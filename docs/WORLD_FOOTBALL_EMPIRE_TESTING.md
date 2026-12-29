@@ -82,6 +82,7 @@
 - Defeitos da revisão independente: resposta de um intermediário no meio da transmissão, rede muda ao sair, duas contas no mesmo navegador, mudança durante o salvamento, plano alterado por outra pessoa e texto ampliado no celular.
 - `scripts/play.sh local`, do banco vazio a um dia que passa, com o ritmo ligado e parado, fechamento e reabertura. O modo com o Supabase só foi aberto até a tela de entrada, e o passo a passo do Windows não foi executado em um Windows.
 - Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
+- Partida em 3D: leitura e interpolação dos quadros, relógio ao vivo, pedidos da repetição, uniformes que não se confundem e o arquivo do jogador (unidade); ao vivo e repetição com o motor de verdade em navegador, pela imagem que aparece, e o aviso em aparelho sem WebGL. A nuvem não tem placa de vídeo: **fluidez em PC e celular reais não foi medida**.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto
