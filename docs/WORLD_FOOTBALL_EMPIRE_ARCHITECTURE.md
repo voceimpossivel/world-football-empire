@@ -88,6 +88,9 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 
 - **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado.
 - **Painel do clube** (`pages/dashboard.tsx`): cada número é uma leitura da API que já existe; o que não chegou, ou o cargo não pode ver, não aparece. Na partida, os onze ficam por setor da vaga, não pela formação jogada: a API não diz qual foi, e `formation` em `getMatch` permitiria desenhá-la.
+- **Contratos acabando:** a partir de meio ano antes da virada, o início e a visão geral avisam, com nomes, quem da equipe principal sai sem custo se ninguém renovar. A lista é a de `getSeasonPreview`, e só aparece a quem pode decidir contratos.
+- **Escalação no celular:** o campo fica em pé. As linhas da formação dividem a largura por igual (`spotsOf`), porque as distâncias reais não cabem; com o texto muito ampliado, os onze viram cartões.
+- **Pedidos ao backend em 29/12/2026:** zonas da classificação em `getStandings` (título, vagas continentais, acesso, rebaixamento); a ordem que cada `command_applied` cumpriu em `getMatch`; e uma rota com a escalação que a comissão sugere, porque "Preencher vagas vazias" olha só posição e descanso.
 - **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 

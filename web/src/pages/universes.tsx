@@ -13,17 +13,19 @@ type Universe = Routes['getUniverses']['response']['universes'][number];
 function Clubs({ universe }: { universe: Universe }) {
   const { i18n } = useUi();
   const { t } = i18n;
+  // Com um país só, a coluna e o filtro não dizem nada.
+  const many = universe.countries.length > 1;
   const [country, setCountry] = useState('');
   const list = usePages('getUniverseClubs', { params: { universeId: universe.id }, query: country ? { country, limit: '100' } : { limit: '100' } });
   return (
     <>
-      <div className="filters"><Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...universe.countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} /></div>
+      {many && <div className="filters"><Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...universe.countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} /></div>}
       <Loaded query={list.first}>{() => (
-        <TableWrap><table className="stacked" role="table">
-          <thead role="rowgroup"><tr role="row"><th scope="col">{t('club.club')}</th><th scope="col">{t('universes.country')}</th><th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>
+        <TableWrap><table className="stacked slim" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col">{t('club.club')}</th>{many && <th scope="col">{t('universes.country')}</th>}<th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>
           <tbody role="rowgroup">{list.pages.flatMap((p) => p.clubs).map((c) => (
             <tr key={c.id} role="row">
-              <th scope="row" role="rowheader"><Link to={href.club(c.id)}><ClubName club={c} /></Link></th><td role="cell" data-label={t('universes.country')}>{c.country.name}</td><td role="cell" data-label={t('universes.division')}>{c.division?.name ?? t('app.none')}</td><td role="cell" className="num fresh" data-label={t('universes.reputation')}>{c.reputation}<Bar value={c.reputation} /></td>
+              <th scope="row" role="rowheader"><Link to={href.club(c.id)}><ClubName club={c} /></Link></th>{many && <td role="cell" data-label={t('universes.country')}>{c.country.name}</td>}<td role="cell" data-label={t('universes.division')}>{c.division?.name ?? t('app.none')}</td><td role="cell" className="num fresh" data-label={t('universes.reputation')}>{c.reputation}<Bar value={c.reputation} /></td>
               <td role="cell" data-label={t('universes.control')}>{t(`universes.control.${c.control}`)}</td>
             </tr>
           ))}</tbody>

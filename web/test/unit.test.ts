@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, spotsOf, sum, type Draft } from '../src/app/game.ts';
+import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, spotsOf, sum, tableOf, type Draft } from '../src/app/game.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
@@ -257,4 +257,14 @@ test('campo em pé: ninguém em cima de ninguém, goleiro atrás e lateral direi
       for (const b of s.slice(i + 1)) assert.ok(Math.abs(a.across - b.across) >= .199 || Math.abs(a.up - b.up) >= .2, `${f}: ${JSON.stringify([a, b])}`);
     }
   }
+});
+
+test('tabela da equipe: a da liga, a do grupo dela, ou nenhuma', () => {
+  const row = (teamId: string) => ({ team: { teamId } }), of = (d: object, id: string) => (tableOf(d as never, id) as unknown as ReturnType<typeof row>[] | null)?.map((r) => r.team.teamId) ?? null;
+  assert.deepEqual(of({ table: [row('1'), row('2')], stages: null }, '2'), ['1', '2']);
+  const stages = [{ groups: [[row('1'), row('2')], [row('3'), row('4')]] }, { groups: [] }, { groups: [[row('1'), row('4')]] }];
+  assert.deepEqual(of({ table: null, stages }, '3'), ['3', '4']);
+  assert.deepEqual(of({ table: null, stages }, '4'), ['1', '4'], 'vale a fase mais recente');
+  assert.equal(of({ table: null, stages }, '9'), null);
+  assert.equal(tableOf(undefined, '1'), null);
 });

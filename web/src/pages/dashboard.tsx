@@ -2,7 +2,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import type { ClubLook } from '../app/identity.ts';
-import { addDays, around, formOf, meanCondition } from '../app/game.ts';
+import { addDays, around, formOf, meanCondition, tableOf } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName } from '../ui/club.tsx';
@@ -74,7 +74,8 @@ export function MiniTable({ club }: { club: DashClub }) {
 }
 function Slice({ editionId, name, teamId }: { editionId: string; name: string; teamId: string }) {
   const { i18n: { t } } = useUi();
-  const table = useQuery('getStandings', { params: { editionId } }, WORLD_REFRESH).data?.table;
+  const d = useQuery('getStandings', { params: { editionId } }, WORLD_REFRESH).data;
+  const table = tableOf(d, teamId);
   if (!table?.length) return null;
   return (
     <Panel title={name} aside={<Link to={href.edition(editionId)}>{t('dash.fullTable')}</Link>}>

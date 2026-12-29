@@ -215,7 +215,11 @@ summary { cursor: pointer; }
 .entries li { display: flex; justify-content: space-between; gap: 1rem; }
 tr.mine > * { background: var(--info-ground); }
 tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
-.ties { display: grid; gap: .75rem; }
+.ties { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .875rem; }
+.ties > li { display: grid; align-content: start; gap: .25rem; padding: .875rem 1rem; border: var(--border) solid var(--line); border-radius: 10px; background: var(--raised); }
+.sides { display: grid; gap: .25rem; margin-bottom: .25rem; }
+.sides p { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding-block: .125rem; } .sides .gone { color: var(--soft); } .sides .through { font-weight: 720; }
+.sides a { color: inherit; min-width: 0; } .sides strong { font-size: 1.5rem; font-stretch: 78%; font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ties .hint { display: block; }
 .events, .roster { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
 .events li { display: grid; grid-template-columns: 3rem 1.5rem 1fr; gap: .75rem; align-items: center; padding: .375rem .5rem; border-left: .25rem solid var(--line); }
@@ -490,10 +494,11 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
   .stacked tbody td:not(.num) { padding-left: 0; } .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
   .stacked td[data-label]::before { content: attr(data-label); display: block; color: var(--soft); font-size: .8125rem; }
   .sums .figure { grid-column: 1 / -1; } .sums > div:last-child { grid-column: 1 / -1; } .sums dd:not(.hint) { font-size: 1.25rem; } .sums .figure strong { font-size: 2rem; }
+  .stacked.slim tbody tr { gap: .125rem 1rem; padding: .625rem 0; } .slim .bar { display: none; } .slim td { font-size: .9375rem; } .stacked.slim td[data-label]::before { content: attr(data-label) ': '; display: inline; }
   .form li { width: 1.5rem; height: 1.5rem; font-size: .875rem; }
   .filters .field { flex: 1 1 calc(50% - .5rem); } .tabs ul { flex-wrap: nowrap; overflow-x: auto; } .tabs a { white-space: nowrap; }
 }
-@container page (max-width: 20rem) { .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters .field { flex-basis: 100%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; } .stacked tr { grid-template-columns: minmax(0, 1fr); }
+@container page (max-width: 20rem) { .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters .field { flex-basis: 100%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; } .stacked tr, .stacked.slim tbody tr { grid-template-columns: minmax(0, 1fr); }
  .next-up, .result { grid-template-columns: minmax(0, 1fr); } .hero { flex-wrap: wrap; } .clubs a { flex-direction: column; align-items: start; padding: 1rem; border-left-width: .5rem; } .clubs .crest { width: 4.5rem; height: 4.625rem; } }
 /* No celular, os atalhos ficam presos embaixo. */
 .tabbar { display: none; }

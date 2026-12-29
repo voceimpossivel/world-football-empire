@@ -167,3 +167,9 @@ export function centsOf(text: string): string | null {
   const digits = s.replace(/\D/g, '').replace(/^0+/, '');
   return digits && digits.length <= 13 ? `${digits}00` : null;
 }
+
+type Table = NonNullable<Routes['getStandings']['response']['table']>;
+/** A tabela em que a equipe está: a da liga, ou a do seu grupo na última fase de grupos que ela disputou. */
+export function tableOf(d: Pick<Routes['getStandings']['response'], 'table' | 'stages'> | null | undefined, teamId: string): Table | null {
+  return d?.table ?? d?.stages?.flatMap((s) => s.groups).findLast((g) => g.some((r) => r.team.teamId === teamId)) ?? null;
+}

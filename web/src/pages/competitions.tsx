@@ -109,6 +109,12 @@ function TieGames({ x }: { x: Tie }) {
   });
 }
 
+/** Gols da equipe no confronto inteiro, para ler de relance; os placares de cada jogo vêm logo abaixo. */
+function goalsOf(x: Tie, teamId: string): number | null {
+  const scores = x.games.flatMap((g) => (g.match?.score ? [g.homeTeamId === teamId ? g.match.score.home : g.match.score.away] : []));
+  return scores.length ? scores.reduce((n, v) => n + v, 0) : null;
+}
+
 function Bracket({ ties, total, stages, champion }: { ties: Tie[]; total: number | null; stages: Standings['stages']; champion: string | null }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -121,7 +127,7 @@ function Bracket({ ties, total, stages, champion }: { ties: Tie[]; total: number
     <Panel key={n} title={stage(n) ? i18n.code('stage', stage(n)!) : round(n, total)}>
       <ul className="ties">{ties.filter((x) => x.round === n).map((x) => (
         <li key={x.slot}>
-          <span>{[x.home, x.away].map((s, i) => s && <span key={s.teamId} className={s.teamId === x.winnerTeamId ? 'strong' : undefined}>{i > 0 && ` ${t('match.versus')} `}<Link to={href.club(s.clubId)}><ClubName club={s} /></Link></span>)}</span>
+          <div className="sides">{[x.home, x.away].map((side, i) => side && <p key={side.teamId} className={x.winnerTeamId === null ? undefined : side.teamId === x.winnerTeamId ? 'through' : 'gone'}>{i > 0 && <span className="sr">{t('match.versus')} </span>}<Link to={href.club(side.clubId)}><ClubName club={side} /></Link>{goalsOf(x, side.teamId) !== null && <strong aria-hidden="true">{goalsOf(x, side.teamId)}</strong>}</p>)}</div>
           <TieGames x={x} />
           <span className="hint">{x.decidedBy === null ? t('competitions.undecided') : x.decidedBy === 'bye' ? t('competitions.by.bye') : t(`competitions.${title(n, x) ? 'won' : 'by'}.${x.decidedBy}`, { winner: (x.winnerTeamId === x.away?.teamId ? x.away : x.home)!.name })}</span>
         </li>
