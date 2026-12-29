@@ -11,6 +11,7 @@ import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureTable, FixturesSection, NextUp, ended } from './fixtures.tsx';
+import { HistorySection } from './history.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
 import { NewsSection } from './news.tsx';
@@ -119,6 +120,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
           {section === 'competitions' && <CompetitionsSection clubId={clubId} />}
           {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} />}
+          {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
               {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
