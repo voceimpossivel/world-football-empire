@@ -15,7 +15,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **A. Estado canônico** | era ausente | **resolvido**: uma só lista gera hash, bytes e inspeção | médio | leitura de volta, na fase B |
 | **A. Primeira divergência** | era ausente: só o hash final | **resolvido**: tick e campo exatos | alto | usar no servidor ao vivo |
 | **A. Ambiente numérico** | era parcial: opções no CMake, que a Unreal não usa | **resolvido**: recusa ao compilar e ao executar | alto | módulo Unreal com `FPSemantics` preciso, etapa 11 |
-| **A. Outras máquinas** | Linux x64 e Windows x64 | ver a tabela em TESTING | médio | macOS e consoles só se virarem alvo |
+| **A. Outras máquinas** | era parcial: Linux e Windows x64 | **resolvido**: também Linux ARM64 | médio | macOS e consoles só se virarem alvo |
 | **A. Versão do motor e das regras** | era parcial: replay não conferia a versão e acusaria partida legítima após atualização | **resolvido** | alto | guardar o executável de cada versão, fase E |
 | **B. Checkpoint** | ausente | não há leitura do estado canônico | alto | gravar, restaurar e continuar com o mesmo hash |
 | **B. Registro de comandos** | pronto: sequencial, imutável, sem duplicatas | sem hash encadeado do próprio registro | médio | conferir integridade ao recuperar |

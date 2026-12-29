@@ -10,8 +10,8 @@
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
-| Núcleo no Windows x64, MSVC (GitHub Actions) | a confirmar no pull request |
-| Núcleo em Linux ARM64 (GitHub Actions) | a confirmar no pull request |
+| Núcleo no Windows x64, MSVC (GitHub Actions) | 748 de 748, mesma referência |
+| Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 34 de 34 testes |
 
 ## O que é coberto
