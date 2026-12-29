@@ -1,6 +1,8 @@
 # Clubes e atletas reais
 
-O universo padrão usa os 40 clubes das Séries A e B do Brasil de 2027 e os elencos profissionais de fim de 2026: 1.204 atletas. O arquivo é `backend/src/app/universe/real-2027.json`; quem monta o mundo é `real.ts`, ao lado. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
+O universo padrão tem 174 clubes reais do Brasil em 2027: as Séries A, B, C e D (20, 20, 24 e 96) e 14 sem divisão nacional, classificados para a Copa do Brasil. **Só as Séries A e B têm atletas reais.** Nas outras, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados, sem equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+
+Os 40 clubes das Séries A e B do Brasil de 2027 usam os elencos profissionais de fim de 2026: 1.204 atletas. O arquivo é `backend/src/app/universe/real-2027.json`; quem monta o mundo é `real.ts`, ao lado. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
 Escudos: só os que o Wikimedia Commons lista em domínio público, por escolha da pessoa em 29/12/2026. São 12 dos 40 até agora, em `web/public/crests/`, com a página de origem em `web/src/app/crests.json`; os outros clubes usam o desenho genérico. Domínio público é a avaliação de quem publicou no Commons e só trata de direito autoral: **todos continuam sendo marca registrada**. Não há foto nem uniforme oficial, e nenhum clube, atleta ou liga autorizou ou patrocina o projeto. Nomes de pessoas e de clubes têm direitos próprios. **Antes de publicar ou vender o jogo, isto precisa de licença ou de parecer jurídico.**
 
@@ -15,8 +17,8 @@ Escudos: só os que o Wikimedia Commons lista em domínio público, por escolha 
 | Nascimento da maioria dos demais; 992 atletas com data ao todo | [Wikidata](https://www.wikidata.org), domínio público (CC0), e, em cerca de 20 casos, a página do atleta ou da temporada na Wikipédia. Lidas em 29/12/2026. `wikidata` guarda o item de cada um | ver abaixo |
 | Nascimento de 75 atletas | página do elenco ou do atleta no site oficial do próprio clube, lida em 29/12/2026: Atlético Goianiense, Atlético Mineiro, Botafogo-SP, CRB, Criciúma, Cuiabá, Goiás, Internacional, Juventude, Maringá, Náutico, Novorizontino, Red Bull Bragantino e Vitória. Daqui sai só a data; textos e fotos dos sites não foram copiados | boa; clube e nome conferem. A página do Botafogo-SP é de um elenco de temporada anterior, mas a data de nascimento não muda |
 | Posição exata, ano aproximado (`yearGuess`, 1 atleta), destaque (`star`), cores, fundação e nome tradicional de alguns estádios | conhecimento do assistente que montou o arquivo | **sem fonte conferida** |
-| Estado (UF), fundação e história curta | texto próprio, escrito a partir da página de cada clube na Wikipédia (o endereço vai em `source`), em `real-history.json` | boa; as cópias lidas são de 2025 e 2026, e o texto evita números que mudam, como total de títulos |
-| Ídolos (207, sendo 58 falecidos) | escolha do assistente; ligação com o clube, anos e morte conferidos na [Wikidata](https://www.wikidata.org) (CC0) em 29/12/2026, com o item em `wikidata`. Jaconi, Gildo, Dimas Filgueiras e Léo Briglia estão ligados ao clube só pela Wikipédia | boa; homônimos foram separados pelo ano de nascimento. Falta de data de morte **não prova** que a pessoa esteja viva. Quem não se confirmou ficou de fora |
+| Estado (UF), fundação e história curta | texto próprio, escrito a partir da página de cada clube na Wikipédia (o endereço vai em `source`), em `real-history.json`, para os 160 clubes das quatro séries. O Agro usa uma notícia de jornal | boa; as cópias lidas são de 2025 e 2026, e o texto evita números que mudam, como total de títulos |
+| Ídolos (266, sendo 68 falecidos) | escolha do assistente; ligação com o clube, anos e morte conferidos na [Wikidata](https://www.wikidata.org) (CC0) em 29/12/2026, com o item em `wikidata`. Jaconi, Gildo, Dimas Filgueiras e Léo Briglia estão ligados ao clube só pela Wikipédia | boa; homônimos foram separados pelo ano de nascimento. Falta de data de morte **não prova** que a pessoa esteja viva. Quem não se confirmou ficou de fora |
 | Treinadores (39 dos 40 clubes) | [Lance, 20/12/2026](https://www.lance.com.br/futebol-nacional/clubes-da-serie-a-definem-todos-os-treinadores-para-2027-veja-lista.html) para a Série A e [FogãoNET, 18/12/2026](https://www.fogaonet.com/noticias-do-botafogo/alem-botafogo-apenas-mais-dois-clubes-serie-b-nao-tem-tecnico-2027/) para a Série B, conferidos com as páginas das duas divisões na Wikipédia em inglês; Botafogo, CRB e Sport, contratados depois, têm fonte própria em `real-coaches.json` | nomes sim; estilo e reputação são sorteados pelo jogo e não são opinião sobre a pessoa |
 | Reputação e perfil do clube (endividado, comprador...) | decisão de equilíbrio do jogo | não é afirmação sobre o clube |
 
@@ -32,7 +34,7 @@ Continuam inventados: o treinador do Athletic, que estava sem um em 29/12/2026, 
 
 ## Limites conhecidos
 
-- Oito clubes estão sem ídolos, porque nenhum nome se confirmou: Mirassol, Novorizontino, Athletic, CRB, Cuiabá, Maringá, Operário Ferroviário e São Bernardo.
+- Nas Séries A e B, oito clubes estão sem ídolos, porque nenhum nome se confirmou; na Série C, outros oito; na Série D, nenhum clube tem ídolos ainda. Os da A e da B: Mirassol, Novorizontino, Athletic, CRB, Cuiabá, Maringá, Operário Ferroviário e São Bernardo.
 - Ídolos são pessoas reais, muitas vivas. O jogo guarda só fatos de carreira. Qualquer cargo que tenham no jogo é ficção, e nenhuma autorizou o uso do nome.
 - Só o Brasil tem clubes. Os outros 27 países existem apenas como nacionalidade.
 - Atleta que aparecia em dois clubes ficou no de página mais recente. Homônimos podem ter sido confundidos.

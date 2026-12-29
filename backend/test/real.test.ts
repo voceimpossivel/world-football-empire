@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
+import { entrants } from '../src/app/universe/clubs/index.ts';
 import { COACHES, placeSquad, REAL, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { clubProfile } from '../src/modules/clubs/contract.ts';
 import { idolsOf } from '../src/modules/staff/contract.ts';
@@ -41,13 +42,14 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
 });
 
 test('história: uma por clube, com a data de fundação do mesmo ano, fonte e ídolos conferidos', () => {
-  assert.deepEqual(STORIES.map((s) => s.club), REAL.clubs.map((c) => c.name));
-  for (const [i, s] of STORIES.entries()) {
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && /^https:\/\/(pt|en)\.wikipedia\.org\//.test(s.source), s.club);
-    if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), REAL.clubs[i]!.founded, s.club);
+  const lower = ['Série C', 'Série D'].flatMap((d) => entrants('BRA', d, 2027)), founded = new Map([...REAL.clubs, ...lower].map((c) => [c.name, 'founded' in c ? c.founded : null]));
+  assert.deepEqual(STORIES.map((s) => s.club), [...REAL.clubs, ...lower].map((c) => c.name));
+  for (const s of STORIES) {
+    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
+    if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), founded.get(s.club), s.club);
     assert.equal(new Set(s.idols.map((p) => plain(p.name))).size, s.idols.length, s.club);
     // Homônimo em outro clube é comum; no mesmo clube, a tela não saberia quem é quem.
-    const squad = new Set(REAL.clubs[i]!.players.map((p) => plain(p.name)));
+    const squad = new Set(REAL.clubs.find((c) => c.name === s.club)?.players.map((p) => plain(p.name)));
     for (const p of s.idols) {
       assert.ok(!squad.has(plain(p.name)), `${s.club}: ${p.name} está no elenco`);
       assert.ok(/^Q\d+$/.test(p.wikidata ?? '') || p.deceased, `${p.name}: só entra vivo quem foi conferido`);
@@ -104,13 +106,13 @@ test('setor sem posição exata vai para onde falta gente; quem tem posição n�
 test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treinadores e primeira rodada', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
-  assert.deepEqual([u.totals.clubs, u.totals.leagues], [40, 4]);
+  assert.deepEqual([u.totals.clubs, u.totals.leagues], [174, 6]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), REAL.clubs.reduce((n, c) => n + c.players.length, 0));
-  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-17 do Brasil', 'Copa Nacional do Brasil']);
-  assert.deepEqual(await one(`SELECT DISTINCT r.promotion_slots || '/' || r.relegation_slots n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.table_rule r ON r.id = e.table_rule_id
-    WHERE c.category = 'men_first' ORDER BY 1`), ['0/4', '4/0']);
-  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '40');
+  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-17 do Brasil', 'Copa Nacional do Brasil']);
+  assert.deepEqual(await one(`SELECT c.tier || ' ' || r.name || ' ' || e.entrants n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
+    WHERE c.category = 'men_first' ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
+  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '174');
   assert.deepEqual((await db.query(`SELECT c.name club, s.name FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'public' ORDER BY c.id`)).rows, COACHES.map(({ club, name }) => ({ club, name })));
   assert.deepEqual(await one(`SELECT c.name n FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'procedural' AND c.name = ANY('{${REAL.clubs.map((c) => `"${c.name}"`).join()}}')`), ['Athletic']);
   const fla = u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Flamengo')]!, about = (await clubProfile(db, fla))!;

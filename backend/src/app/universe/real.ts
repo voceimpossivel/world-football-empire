@@ -2,11 +2,13 @@ import data from './real-2027.json' with { type: 'json' };
 import coaches from './real-coaches.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
 import {
-  CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, RULES, sign, squad,
+  CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
+import { entrants, isListed } from './clubs/index.ts';
+import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
  * O mundo com clubes e atletas reais: Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
@@ -93,7 +95,13 @@ function professionals(r: Rng, club: RealClub, mind: ClubMind, country: (code: s
   })];
 }
 
+const storyOf = (club: string): Pick<ClubPlan, 'foundedOn' | 'history' | 'idols'> => {
+  const s = STORIES.find((x) => x.club === club);
+  return s ? { ...(s.foundedOn ? { foundedOn: s.foundedOn } : {}), history: { text: s.history, source: s.source }, idols: s.idols } : {};
+};
+
 /** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
+/** lower: também as Séries C e D, com elencos inteiramente inventados e sem equipes de base. */
 export function realUniverse(seed: number | bigint | string): UniversePlan {
   if (typeof seed === 'number' && !Number.isSafeInteger(seed) || !/^\d{1,19}$/.test(String(seed))) throw new RangeError('a semente deve ser um inteiro não negativo');
   const canonical = BigInt(seed).toString(), root = new Rng(`wfe-real-2027/${canonical}`);
@@ -106,7 +114,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   };
   const home = country(HOME), perDivision = REAL.clubs.filter((c) => c.tier === 1).length;
   const config: UniverseConfig = {
-    countries: countries.length, confederations: confederations.length, divisions: 2, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20 }, startDay: START,
+    countries: countries.length, confederations: confederations.length, divisions: 4, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20 }, startDay: START,
   };
   // A base é formada só em casa: uma origem basta.
   const origins = [{ pool: BRAZILIAN, confederation: countries[home]!.confederation }];
@@ -119,7 +127,6 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       revenue: (2_000_000 + c.reputation ** 3 * 330) * (c.tier === 1 ? 1 : .75) * q.range(.95, 1.05),
     };
     const coach = COACHES.find((x) => x.club === c.name)?.name;
-    const story = STORIES.find((s) => s.club === c.name)!;
     let payroll = 0n;
     for (const category of CATEGORIES) {
       const s = q.fork(category);
@@ -129,15 +136,42 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     clubs.push({
       country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: c.colours[0]!, secondaryColor: c.colours[1]!,
       stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll), origin: 'public', region: c.region,
-      ...(story.foundedOn ? { foundedOn: story.foundedOn } : {}), history: { text: story.history, source: story.source }, idols: story.idols,
+      ...storyOf(c.name),
       ...(coach ? { coach } : {}),
     });
   }
-  const at = (tier: number): number[] => clubs.map((_, i) => i).filter((i) => REAL.clubs[i]!.tier === tier).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
-  const league = (name: string, category: Category, tier: number, of: number): LeaguePlan => ({ country: home, name, category, tier, clubs: at(of), slots: 4 });
+  // Divisões nacionais abaixo da segunda e, sem divisão, quem só disputa a Copa do Brasil.
+  const tiers: (number | null)[] = REAL.clubs.map((c) => c.tier), lower = [...[3, 4].flatMap((tier) => entrants(HOME, tier === 3 ? 'Série C' : 'Série D', SEASON).map((c) => ({ c, tier }))),
+    ...['fase3', 'fase2', 'fase1'].flatMap((pool) => entrants(HOME, 'Copa do Brasil', SEASON, pool)).map((c) => ({ c, tier: null }))], seen = new Set<string>();
+  for (const { c, tier: division } of lower) {
+    if (seen.has(c.id) || !isListed(c)) {
+      if (division !== null) throw new Error(`${c.name} está em duas divisões`);
+      continue;
+    }
+    seen.add(c.id);
+    tiers.push(division);
+    const tier = division ?? 4;
+    const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, profile = profileOf(q, c.reputation, tier, founded, SEASON);
+    const mind: ClubMind = { index, country: home, profile, reputation: c.reputation, tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * .75 * q.range(.95, 1.05) };
+    // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
+    const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
+    const signed = sign(s, squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, origins, used).map((d) => ({ ...d, country: home })), mind, 'men_first', SEASON);
+    players.push(...signed);
+    const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
+    clubs.push({
+      country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: main!, secondaryColor: second!, categories: ['men_first'],
+      stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n)), origin: 'public',
+      ...(c.region ? { region: c.region } : {}), ...storyOf(c.name),
+    });
+  }
+  const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
+  const league = (name: string, category: Category, tier: number, of: number, regulation?: regulations.Published): LeaguePlan => ({
+    country: home, name, category, tier, clubs: at(of), slots: 4, ...(regulation ? { regulation } : {}),
+  });
   return {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
-    leagues: [league('Série A do Brasil', 'men_first', 1, 1), league('Série B do Brasil', 'men_first', 2, 2), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1)],
+    leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
+      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1)],
     cupName: 'Copa Nacional do Brasil', names: BRAZILIAN,
   };
 }
