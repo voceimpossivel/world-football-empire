@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. Hoje os campeonatos do jogo ainda não leem este catálogo: ele é a fonte de participantes para ligá-los.
 
 <!-- tabela gerada -->
-**6824 clubes em 203 países e 369 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27).
+**6829 clubes em 203 países e 369 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27).
 
 | País | Clubes | Divisões |
 |---|---|---|
@@ -35,7 +35,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Bolívia (`BOL`) | 16 | División Profesional (16) |
 | Bósnia e Herzegovina (`BIH`) | 35 | Premijer Liga (10); Primeira Liga da Federação (14, 2026); Primeira Liga da República Sérvia (13, 2026) |
 | Botsuana (`BOT`) | 16 | Premier League (16, 2026) |
-| Brasil (`BRA`) | 587 | Série A (20); Série B (20); Série C (24); Série D (96) Mais Copa do Brasil, Supercopa Rei e estaduais, abaixo |
+| Brasil (`BRA`) | 592 | Série A (20); Série B (20); Série C (24); Série D (96) Mais Copa do Brasil, Supercopa Rei e estaduais, abaixo |
 | Brunei (`BRU`) | 13 | Super League (13) |
 | Bulgária (`BUL`) | 32 | Primeira Liga (14); Segunda Liga (18) |
 | Burkina Faso (`BFA`) | 16 | Première Division (16) |
@@ -218,7 +218,7 @@ Uma divisão marcada 2026 é a lista mais recente encontrada, não a de 2027: um
 
 ### Estaduais do Brasil
 
-São 53 listas, dos 26 estados e do Distrito Federal; cada uma traz `region` (estado) e `level` (divisão dentro dele). Vale a lista mais nova: 17 são de 2027 e 36 de 2026.
+São 53 listas, dos 26 estados e do Distrito Federal; cada uma traz `region` (estado) e `level` (divisão dentro dele). Vale a lista mais nova: 21 são de 2027 e 32 de 2026.
 
 | Divisões com lista | Estados |
 |---|---|
@@ -227,7 +227,7 @@ São 53 listas, dos 26 estados e do Distrito Federal; cada uma traz `region` (es
 | Duas | AM, AP, BA, ES, MA, MS, MT, PR, RS, TO |
 | Só a primeira | AC, AL, DF, GO, PB, PE, PI, RN, RO, RR, SE |
 
-Faltam as divisões de acesso de vários estados e a terceira do Paraná e a do Rio Grande do Sul. Em Pernambuco as duas divisões foram unificadas em 2026–27 (31 clubes); os dez da fase que decide o título estão em `Campeonato Pernambucano, fase principal`, sem `level`. As edições anteriores substituídas (Cearense e Maranhense de 2026, Piauiense e os dois sul-mato-grossenses de 2025, Tocantinense de 2024) continuam no arquivo, também sem `level`.
+Faltam as divisões de acesso de vários estados e a terceira do Paraná e a do Rio Grande do Sul. Em Pernambuco as duas divisões foram unificadas em 2026–27 (31 clubes); os dez da fase que decide o título estão em `Campeonato Pernambucano, fase principal`, sem `level`. As edições anteriores substituídas (Cearense, Maranhense, Potiguar, Paraibano, Capixaba e Alagoano de 2026, Piauiense e os dois sul-mato-grossenses de 2025, Tocantinense de 2024) continuam no arquivo, também sem `level`.
 
 Não há escudo, uniforme, foto nem elenco. Nenhum clube autorizou ou patrocina o projeto. **Antes de publicar ou vender o jogo, os nomes precisam de licença ou de parecer jurídico.**
 
@@ -237,7 +237,7 @@ Não há escudo, uniforme, foto nem elenco. Nenhum clube autorizou ou patrocina 
 |---|---|
 | Participantes, cidade e estado | páginas de 2027 na Wikipédia em português; `sources` guarda a versão exata lida em `readOn` |
 | Participantes dos outros países e torneios da CONMEBOL e da UEFA | páginas da temporada na Wikipédia em inglês; em francês ou espanhol nos 49 países do segundo lote, quase todos da África e do Caribe; a RSSSF (rsssf.org) em 19 países do Caribe, da Oceania, da Guiana e da Palestina, e nas divisões de baixo de outros 16, como Gana, Angola, Zâmbia e Kosovo |
-| Estaduais acrescentados no terceiro lote | RSSSF Brasil (rsssfbrasil.com); os de 2027 do Maranhão e de Mato Grosso do Sul, notícias da imprensa. O endereço de cada um está em `sources` |
+| Estaduais acrescentados no terceiro lote | RSSSF Brasil (rsssfbrasil.com); os de 2027 de Maranhão, Mato Grosso do Sul, Rio Grande do Norte, Paraíba, Espírito Santo e Alagoas, notícias da imprensa. O endereço de cada um está em `sources` |
 | Estado ou província fora do Brasil | Wikidata, pela cidade; cinco preenchidos à mão |
 | Ranking | nos clubes da Libertadores de fora do Brasil, o da CONMEBOL de 14/12/2026; no Brasil, o Ranking Nacional de Clubes de 2027 da CBF, pela Wikipédia |
 | Estádio e capacidade | tabela da competição (na Série D, a referência de 2026) e, sem ela, a página do clube |
@@ -250,20 +250,21 @@ O texto da Wikipédia é CC BY-SA 4.0; daqui saem só os fatos. Da RSSSF e da RS
 
 ## Limites conhecidos
 
-- Campo sem informação fica nulo. No Brasil: 62 clubes sem estádio, 146 sem capacidade, 51 sem fundação, 52 sem cores e 8 sem cidade, quase todos de divisões estaduais de acesso.
+- Campo sem informação fica nulo. No Brasil: 64 clubes sem estádio, 149 sem capacidade, 52 sem fundação, 54 sem cores e 9 sem cidade, quase todos de divisões estaduais de acesso.
 - Clube fora das quatro séries nacionais tem `tier` nulo, e a reputação vem só da divisão estadual.
 - No Tocantins, a ficha achada para o Tocantins era a do clube de Imperatriz; os campos dele ficaram nulos.
 - Três cidades foram corrigidas à mão: Niteroiense, Barra Mansa e Grapiúna.
 - A Wikipédia e a Wikidata divergem no ano de fundação de 9 clubes, em geral por refundação; vale a Wikipédia.
 - A capacidade do Canarinho, do São Raimundo-RR, foi corrigida: a tabela da Série D repetia a do Castelão do Maranhão.
 - Mandos da Série D de 2027 ainda não foram publicados; os estádios podem mudar.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.072 clubes sem estádio, 1.696 sem capacidade, 1.362 sem fundação, 1.708 sem cores, 864 sem cidade e 1.403 sem estado ou província.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.074 clubes sem estádio, 1.699 sem capacidade, 1.363 sem fundação, 1.710 sem cores, 865 sem cidade e 1.403 sem estado ou província.
 - 224 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
 - Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: a da Série B do Equador é a de 2025. A segunda divisão ainda falta em países como Costa Rica, Bolívia, Austrália e Cazaquistão.
 - Oito países e territórios ainda não têm arquivo, por falta de lista recente: Coreia do Norte, Paquistão, Eritreia, Montserrat, Ilhas Virgens Americanas, Samoa Americana, Tonga e Liechtenstein, que não tem liga própria. Em muitos países faltam as divisões de baixo.
 - A lista da Palestina é a de 2022–23, a última completa achada, com Cisjordânia e Faixa de Gaza em ligas separadas; as da Guiana e de Santa Lúcia são de 2025. Em Santa Lúcia, os participantes são equipes de distritos.
-- O Sul-Mato-Grossense de 2027 pode ganhar dois clubes por decisão da Justiça Desportiva; a lista é a divulgada pela imprensa.
+- No Sul-Mato-Grossense de 2027, o Comercial entrou na vaga do Aquidauanense, que desistiu. A lista ainda pode crescer por decisão da Justiça Desportiva.
+- No Alagoano de 2027, o Murici da tabela foi lido como o Murici SC, que jogou a edição de 2026 na vaga aberta pelo Murici FC.
 - As listas de Belize e Antígua são de 2022–23 e a de Curaçao é de 2022; a de Porto Rico é de 2025.
 - Al Hilal e Al Merreikh, do Sudão, jogam como convidados em Ruanda em 2026–27; aqui só aparecem no Sudão.
 - Sem lista completa de 2026–27, Guiné, Somália, Guiné Equatorial e República Centro-Africana usam a de 2025–26.

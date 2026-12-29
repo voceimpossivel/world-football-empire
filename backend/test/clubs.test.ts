@@ -90,7 +90,7 @@ test('estaduais do Brasil: clubes do próprio estado e uma lista por divisão', 
   const size = (name: string, season = 2027): number => entrants('BRA', name, season).length;
   assert.deepEqual([size('Campeonato Paulista'), size('Campeonato Carioca'), size('Campeonato Mineiro, Módulo I'), size('Campeonato Gaúcho, Série A')], [16, 12, 12, 12]);
   assert.deepEqual([size('Campeonato Pernambucano'), size('Campeonato Pernambucano, fase principal'), size('Campeonato Cearense')], [31, 10, 10]);
-  assert.deepEqual([size('Campeonato Paulista, Série A3', 2026), size('Campeonato Paulista, Série A4', 2026), size('Campeonato Potiguar', 2026), size('Campeonato Brasiliense', 2026)], [16, 16, 8, 10]);
+  assert.deepEqual([size('Campeonato Paulista, Série A3', 2026), size('Campeonato Paulista, Série A4', 2026), size('Campeonato Potiguar'), size('Campeonato Brasiliense', 2026)], [16, 16, 8, 10]);
 });
 
 test('cobertura do mundo: países, ligas grandes e fases de liga da UEFA', () => {
