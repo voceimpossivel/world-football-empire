@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hash64 } from '../src/modules/competitions/draw.ts';
+import { rank } from '../src/modules/competitions/standings.ts';
+import { progress, shootout, stageSizes, type Entrant, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { COPA_DO_BRASIL, LIBERTADORES, REGULATIONS, SERIE_B, SERIE_D, SUDAMERICANA, WORLD_CUP } from '../src/modules/competitions/regulations.ts';
+
+const UF = ['RR', 'AP', 'AM', 'AC', 'RO', 'PA', 'TO', 'MA', 'PI', 'CE', 'RN', 'PB', 'PE', 'AL', 'SE', 'BA', 'MT', 'MS', 'GO', 'DF', 'MG', 'ES', 'RJ', 'SP', 'PR', 'SC', 'RS'];
+const SIX = ['BOL', 'ECU', 'PAR', 'PER', 'URU', 'VEN'], EIGHT = [...SIX, 'CHI', 'COL'];
+const CONFED = [...Array(16).fill('UEFA'), ...Array(10).fill('CAF'), ...Array(9).fill('AFC'), ...Array(6).fill('CONMEBOL'), ...Array(6).fill('CONCACAF'), 'OFC'] as string[];
+/** País de cada inscrito, na ordem do caminho, como nas vagas reais. */
+const COUNTRIES: Record<string, Record<string, string[]>> = {
+  [LIBERTADORES.name]: { fase1: SIX, fase2: ['BRA', 'BRA', 'ARG', 'CHI', 'CHI', 'COL', 'COL', ...SIX], grupos: [...Array(6).fill('ARG'), ...Array(6).fill('BRA'), ...EIGHT, ...EIGHT] },
+  [SUDAMERICANA.name]: { fase1: EIGHT.flatMap((c) => [c, c, c, c]), grupos: [...Array(6).fill('ARG'), ...Array(6).fill('BRA')], libertadores_fase3: ['CHI', 'COL', 'URU', 'PAR'], libertadores_terceiros: EIGHT },
+};
+function enter(reg: Regulation): Entrant[] {
+  let n = 0;
+  return Object.entries(reg.pools).flatMap(([pool, size]) => Array.from({ length: size }, (_, i): Entrant => {
+    n++;
+    return { teamId: `${pool}-${i}`, pool, seed: n, country: COUNTRIES[reg.name]?.[pool]?.[i] ?? 'BRA', region: reg === WORLD_CUP ? CONFED[(i * 7) % 48]! : UF[n % UF.length]! };
+  }));
+}
+/** Joga o torneio inteiro com placares sorteados, fase a fase, como o mundo faria. */
+function play(reg: Regulation, entrants: Entrant[], seed: bigint, each?: (p: Progress) => void) {
+  const results: StageResult[] = [], known = new Map<string, string>();
+  for (let step = 0; step < 60; step++) {
+    const p = progress(reg, entrants, seed, results);
+    each?.(p);
+    // Jogo marcado nunca muda de dono nem de lugar quando chegam resultados novos.
+    for (const g of p.games) { const k = `${g.round}/${g.slot}/${g.leg}`, v = JSON.stringify(g); assert.equal(known.get(k) ?? v, v); known.set(k, v); }
+    if (p.championTeamId || p.waiting) return { p, results };
+    if (p.shootouts.length) { for (const s of p.shootouts) (results.find((r) => r.round === s.round && r.slot === s.slot && r.leg === s.leg) as { penalties?: unknown }).penalties = shootout(seed, s.round, s.slot); continue; }
+    const done = new Set(results.map((r) => `${r.round}/${r.slot}/${r.leg}`)), next = p.games.filter((g) => !done.has(`${g.round}/${g.slot}/${g.leg}`));
+    assert.ok(next.length, `${reg.name} parou sem campeão`);
+    for (const g of next) results.push({ round: g.round, slot: g.slot, leg: g.leg, homeScore: Number(hash64(seed, 90, g.round, g.slot, g.leg) % 4n), awayScore: Number(hash64(seed, 91, g.round, g.slot, g.leg) % 3n) });
+  }
+  throw new Error('não terminou');
+}
+const at = <T,>(m: Map<string, T>, k: string): T => { const v = m.get(k); assert.ok(v !== undefined, k); return v; };
+const stageOf = (p: Progress, k: string) => p.stages.find((s) => s.key === k)!;
+
+test('os regulamentos fecham e têm o número real de clubes e jogos', () => {
+  const games = (r: Regulation) => play(r, enter(r), 5n).p.games.length;
+  for (const r of REGULATIONS) { stageSizes(r); assert.ok(r.sources.length, `${r.name} sem fonte`); }
+  const lib = stageSizes(LIBERTADORES), cb = stageSizes(COPA_DO_BRASIL);
+  assert.deepEqual(['fase2', 'fase3', 'grupos', 'oitavas'].map((k) => at(lib, k)), [16, 8, 32, 16]);
+  assert.deepEqual(['fase1', 'fase2', 'fase3', 'fase4', 'fase5', 'oitavas'].map((k) => at(cb, k)), [40, 80, 48, 24, 32, 16]);
+  assert.equal(games(WORLD_CUP), 104);
+  assert.equal(games(SERIE_B), 384);
+  assert.equal(games(COPA_DO_BRASIL), 20 + 40 + 24 + 12 + 32 + 16 + 8 + 4 + 1);
+});
+
+test('todo campeonato termina com campeão, e a mesma semente conta a mesma história', () => {
+  for (const r of REGULATIONS) for (let s = 1n; s <= 12n; s++) {
+    const e = enter(r), a = play(r, e, s), b = progress(r, [...e].reverse(), s, [...a.results].reverse());
+    assert.deepEqual(b, a.p, r.name);
+    for (const [k, list] of Object.entries(a.p.awards)) assert.equal(new Set(list).size, list.length, `${r.name}: ${k}`);
+  }
+});
+
+test('os sorteios respeitam país, estado, grupo e confederação', () => {
+  for (let s = 1n; s <= 40n; s++) {
+    const lib = enter(LIBERTADORES), who = new Map(lib.map((e) => [e.teamId, e])), { p } = play(LIBERTADORES, lib, s);
+    const groups = stageOf(p, 'grupos').groups;
+    for (const g of groups) { const c = g.map((r) => who.get(r.teamId)!.country); assert.equal(new Set(c).size, 4, `semente ${s}: ${c}`); }
+    const place = new Map(groups.flatMap((g, i) => g.map((r) => [r.teamId, { g: i, pos: r.position }] as const)));
+    for (const t of stageOf(p, 'oitavas').ties) {
+      const [h, a] = [place.get(t.homeTeamId)!, place.get(t.awayTeamId)!];
+      assert.notEqual(h.g, a.g);
+      assert.deepEqual([h.pos, a.pos], [2, 1], 'o primeiro do grupo decide em casa');
+    }
+    const cb = enter(COPA_DO_BRASIL), uf = new Map(cb.map((e) => [e.teamId, e])), c = play(COPA_DO_BRASIL, cb, s).p;
+    for (const k of ['fase1', 'fase2', 'fase3']) for (const t of stageOf(c, k).ties) assert.notEqual(uf.get(t.homeTeamId)!.region, uf.get(t.awayTeamId)!.region, k);
+    const special = stageOf(c, 'fase3').ties.filter((t) => t.homeTeamId.startsWith('fase3-'));
+    assert.equal(special.length, 8, 'os oito especiais jogam em casa e não se cruzam');
+    const wc = enter(WORLD_CUP), conf = new Map(wc.map((e) => [e.teamId, e.region!]));
+    for (const g of stageOf(play(WORLD_CUP, wc, s).p, 'grupos').groups) {
+      const by = g.map((r) => conf.get(r.teamId)!);
+      for (const k of new Set(by)) assert.ok(by.filter((x) => x === k).length <= (k === 'UEFA' ? 2 : 1), `${k}: ${by}`);
+    }
+  }
+  const d = enter(SERIE_D), region = new Map(d.map((e) => [e.teamId, UF.indexOf(e.region!)]));
+  for (const g of progress(SERIE_D, d, 3n, []).stages[0]!.groups) { const r = g.map((x) => region.get(x.teamId)!); assert.ok(Math.max(...r) - Math.min(...r) <= 3); }
+});
+
+test('a Sul-Americana espera quem cai da Libertadores e segue quando eles chegam', () => {
+  const all = enter(SUDAMERICANA), late = (pool: string) => all.filter((e) => e.pool !== pool);
+  assert.equal(play(SUDAMERICANA, late('libertadores_fase3').filter((e) => e.pool !== 'libertadores_terceiros'), 2n).p.waiting, 'grupos');
+  const half = play(SUDAMERICANA, late('libertadores_terceiros'), 2n);
+  assert.equal(half.p.waiting, 'playoff');
+  const full = progress(SUDAMERICANA, all, 2n, half.results);
+  assert.equal(full.waiting, null);
+  assert.deepEqual(full.games.slice(0, half.p.games.length), half.p.games, 'os jogos já disputados não mudam');
+  assert.ok(play(SUDAMERICANA, all, 2n).p.championTeamId);
+});
+
+const pair = (extra: object): Regulation => ({ name: 'par', version: 1, pools: { x: 2 }, champion: { stage: 'f', take: 'winners' },
+  stages: [{ key: 'f', kind: 'knockout', from: [{ pool: 'x' }], legs: 2, tie: ['penalties'], pairing: 'open', host: 'merit', ...extra }] });
+const duo: Entrant[] = [{ teamId: 'forte', pool: 'x', seed: 1, country: 'BRA' }, { teamId: 'fraco', pool: 'x', seed: 2, country: 'BRA' }];
+const legs = (one: [number, number], two: [number, number], penalties?: [number, number]): StageResult[] =>
+  [{ round: 1, slot: 1, leg: 1, homeScore: one[0], awayScore: one[1] }, { round: 1, slot: 1, leg: 2, homeScore: two[0], awayScore: two[1], ...(penalties ? { penalties } : {}) }];
+
+test('ida e volta: agregado, gol fora, melhor campanha e pênaltis', () => {
+  const end = (reg: Regulation, r: StageResult[]) => { const p = progress(reg, duo, 1n, r), t = p.stages[0]!.ties[0]!; return [p.championTeamId, t.decidedBy, p.shootouts.length]; };
+  const games: StageGame[] = progress(pair({}), duo, 1n, []).games;
+  assert.deepEqual(games.map((g) => g.homeTeamId), ['fraco', 'forte'], 'a melhor campanha decide em casa');
+  assert.deepEqual(end(pair({}), legs([2, 0], [1, 0])), ['fraco', 'aggregate', 0]);
+  assert.deepEqual(end(pair({}), legs([1, 0], [1, 0])), [null, null, 1]);
+  assert.deepEqual(end(pair({}), legs([1, 0], [1, 0], [3, 4])), ['fraco', 'penalties', 0]);
+  assert.deepEqual(end(pair({}), legs([1, 0], [1, 0], [5, 4])), ['forte', 'penalties', 0]);
+  assert.deepEqual(end(pair({ tie: ['away_goals', 'penalties'] }), legs([1, 1], [0, 0])), ['forte', 'away_goals', 0]);
+  assert.deepEqual(end(pair({ tie: ['merit'] }), legs([1, 0], [1, 0])), ['forte', 'merit', 0]);
+});
+
+test('regulamento que não fecha é recusado', () => {
+  const r = pair({});
+  assert.throws(() => stageSizes({ ...r, pools: { x: 3 } }), /3 equipes/);
+  assert.throws(() => stageSizes({ ...r, pools: { x: 2, y: 1 } }), /não leva/);
+  assert.throws(() => stageSizes(pair({ tie: ['away_goals'] })), /empatada/);
+  assert.throws(() => stageSizes(pair({ host: { pool: 'z' } })), /não existe/);
+  assert.throws(() => progress(r, [duo[0]!, { ...duo[1]!, seed: 1 }], 1n, []), /repetida/);
+});
+
+test('confronto direto do Brasileirão só vale entre dois', () => {
+  const rule = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['head_to_head_pair'] as const };
+  const g = (h: string, a: string, x: number, y: number) => ({ homeTeamId: h, awayTeamId: a, homeScore: x, awayScore: y });
+  const two = rank([{ teamId: 'a', seed: 1 }, { teamId: 'b', seed: 2 }, { teamId: 'c', seed: 3 }, { teamId: 'd', seed: 4 }], [g('b', 'a', 1, 0), g('a', 'c', 1, 0), g('d', 'c', 1, 1)], rule, 1n);
+  assert.deepEqual(two.slice(0, 2).map((s) => [s.teamId, s.byLot]), [['b', false], ['a', false]]);
+  const three = rank([{ teamId: 'a', seed: 1 }, { teamId: 'b', seed: 2 }, { teamId: 'c', seed: 3 }], [g('a', 'b', 5, 0), g('b', 'c', 1, 0), g('c', 'a', 1, 0)], rule, 1n);
+  assert.ok(three.every((s) => s.byLot));
+});
+
+test('a disputa provisória de pênaltis sempre tem vencedor e é justa para os dois lados', () => {
+  let home = 0;
+  for (let i = 0; i < 4000; i++) { const [a, b] = shootout(9n, i, 1); assert.notEqual(a, b); home += +(a > b); }
+  assert.ok(home > 1850 && home < 2150, String(home));
+});
