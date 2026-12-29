@@ -1,6 +1,6 @@
 # Testes
 
-`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`.
+`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`. `check.sh servidor` ou `check.sh interface` roda só essa parte; o GitHub roda as duas em paralelo.
 
 ## Resultado em 29/12/2026 
 
@@ -13,6 +13,8 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 298 testes: 297 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Interface, unidade | 19 de 19 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 30 de 30 testes |
 
 ### Motor de mentira
 
@@ -65,6 +67,19 @@
 - **Integridade:** cada adulteração feita com os gatilhos desligados é achada pela sua verificação, e só por ela.
 - **Operação e segurança:** métricas, prontidão, alertas no limiar, token reescrito, cargo perdido, inundação de pedidos e cliente lento.
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
+- Interface, em navegador real: entrada, conta, aparelhos, presença, queda do servidor e uso só com teclado, conferindo o que ficou no banco. O provedor de login é local, com assinatura verdadeira.
+- Interface com um universo gerado que anda dia a dia: assumir e deixar clube, elenco, escalação, treino, jogos, súmula, classificação e caixa, comparados com o banco. O placar nesses testes vem do motor falso do backend.
+- Mercado e cargos na interface, com duas pessoas em navegadores separados: proposta, contraproposta, aceite, recusa do atleta, salário escondido do vendedor, convite, retirada de cargo e troca de proprietário. Contrato, caixa e cargos são conferidos no banco.
+- Uma temporada inteira passada, com aposentados, campeão e mercado fechado: todas as telas do clube nos três idiomas, sem violação do axe-core, chave crua ou código sem tradução.
+- Situação financeira do clube com meses fechados pelas regras de verdade: contas em dia, atraso com data do acordo e acordo que impede comprar. Notícias do clube e do mundo nos três idiomas.
+- A verificação de acessibilidade passa também por notícias e operação, e falha se uma tabela partir palavras ao meio ou se só rolar com o mouse.
+- Dia de jogo com o motor C++: a escalação, a formação e as ordens salvas na tela são as que entraram em campo; placar, lances e tabela conferidos.
+- Contratos e atletas sem clube na interface: recusa com motivo, renovação, multa, mudança de equipe e contratação, conferidos no banco.
+- Mundo com ritmo: prazo da escalação, hora marcada, partida do calendário ao vivo pelo motor C++ e resultado oficial, sem recarregar a tela. Os tempos do jogo são encurtados no teste.
+- Uma temporada inteira com copa: fase alcançada, chave, campeão, edição anterior e títulos do clube.
+- Defeitos da revisão independente: resposta de um intermediário no meio da transmissão, rede muda ao sair, duas contas no mesmo navegador, mudança durante o salvamento, plano alterado por outra pessoa e texto ampliado no celular.
+- `scripts/play.sh local`, do banco vazio a um dia que passa, com o ritmo ligado e parado, fechamento e reabertura. O modo com o Supabase só foi aberto até a tela de entrada, e o passo a passo do Windows não foi executado em um Windows.
+- Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto

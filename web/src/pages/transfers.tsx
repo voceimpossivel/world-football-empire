@@ -1,0 +1,222 @@
+import { useState, type FormEvent } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { ApiError } from '../api/client.ts';
+import { Link, useUi } from '../app/context.tsx';
+import { useAction, usePages, useQuery } from '../app/data.ts';
+import { POSITIONS, centsOf } from '../app/game.ts';
+import { WORLD_REFRESH, useMe } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { FreeAgents } from './free-agents.tsx';
+import { Bar, Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, TableWrap, useErrorText } from '../ui/kit.tsx';
+
+type Negotiation = Routes['getTransfers']['response']['negotiations'][number];
+type Market = Routes['getTransfers']['response'];
+type Proposal = Routes['proposeTransfer']['body'];
+type Answer = Routes['answerTransfer']['body'];
+/** O que a tela da proposta precisa saber do atleta. */
+export interface Target { id: string; name: string; club: string; guide?: string }
+
+export const SEASONS = ['1', '2', '3', '4', '5'] as const;
+const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
+const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
+
+export function MoneyField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
+  const { i18n } = useUi();
+  const cents = centsOf(value);
+  return <Field label={label} inputMode="numeric" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} hint={[hint, cents ? i18n.t('transfers.reads', { value: i18n.money(cents) }) : i18n.t('transfers.whole')].filter(Boolean).join(' ')} error={value && !cents ? i18n.t('transfers.badValue') : undefined} />;
+}
+export const whole = (cents: string) => cents.slice(0, -2);
+
+/** Primeira proposta por um atleta de outro clube. */
+export function Propose({ clubId, target, onClose, onDone }: { clubId: string; target: Target; onClose: () => void; onDone: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [fee, setFee] = useState(target.guide ? whole(target.guide) : '');
+  const [wage, setWage] = useState('');
+  const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
+  const [category, setCategory] = useState<Proposal['category']>('men_first');
+  const { busy, error, run } = useAction();
+  const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage);
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!feeCents || !wageCentsMonth) return;
+    if (await run((call) => call('proposeTransfer', { params: { clubId }, body: { playerId: target.id, feeCents, wageCentsMonth, seasons: Number(seasons), category: category ?? 'men_first' } }))) { say(t('transfers.sent', { club: target.club })); onDone(); }
+  };
+  return (
+    <Dialog title={t('transfers.proposeFor', { player: target.name })} onClose={onClose}>
+      <form className="stack" onSubmit={(e) => void send(e)}>
+        <p>{t('transfers.proposeHint', { club: target.club })}</p>
+        <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.money(target.guide) }) })} value={fee} onChange={setFee} />
+        <MoneyField label={t('transfers.wage')} hint={t('transfers.wageHint')} value={wage} onChange={setWage} />
+        <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
+        <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
+        <Failure error={error} />
+        <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!feeCents || !wageCentsMonth}>{t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
+      </form>
+    </Dialog>
+  );
+}
+
+function History({ n }: { n: Negotiation }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (
+    <details><summary>{t('transfers.history')}</summary><ol className="entries">{n.history.map((h, i) => (
+      <li key={i}><span>{i18n.day(h.day)}: {i18n.code('transfers.side', h.side)}, {i18n.code('transfers.kind', h.kind)}{h.reason && ` (${i18n.code('transfers.reason', h.reason)})`}</span>
+        <span className="num">{i18n.money(h.feeCents)}{h.wageCentsMonth && `, ${t(h.side === 'player' && h.kind === 'reject' ? 'transfers.wanted' : 'transfers.wageOf', { value: i18n.money(h.wageCentsMonth) })}`}</span></li>
+    ))}</ol></details>
+  );
+}
+
+function Counter({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Negotiation; send: (a: Answer) => void; busy: boolean; error: unknown; onClose: () => void }) {
+  const { i18n: { t } } = useUi();
+  const [fee, setFee] = useState(whole(n.feeCents));
+  const [wage, setWage] = useState(n.wageCentsMonth ? whole(n.wageCentsMonth) : '');
+  // Campo não mexido vale o que está na mesa, inclusive a parte menor que uma unidade.
+  const keep = (text: string, now: string | null) => (now && text === whole(now) ? now : centsOf(text));
+  const feeCents = keep(fee, n.feeCents), wageCentsMonth = keep(wage, n.wageCentsMonth), buying = n.role === 'buyer';
+  return (
+    <Dialog title={t('transfers.counterFor', { player: n.player.name })} onClose={onClose}>
+      <form className="stack" key={clubId} onSubmit={(e) => { e.preventDefault(); if (feeCents) send({ version: n.version, action: 'counter', feeCents, ...(buying && wageCentsMonth && { wageCentsMonth }) }); }}>
+        <MoneyField label={t('transfers.fee')} value={fee} onChange={setFee} />
+        {buying && <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />}
+        <Failure error={error} />
+        <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!feeCents || (buying && !wageCentsMonth)}>{t('transfers.counter')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
+      </form>
+    </Dialog>
+  );
+}
+
+type Doing = 'accept' | 'reject' | 'withdraw' | 'counter';
+function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; canAct: boolean; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [doing, set] = useState<Doing | null>(null);
+  const { busy, error, run, clear } = useAction();
+  const errorText = useErrorText();
+  const send = async (a: Answer) => {
+    let after: Negotiation | null = null;
+    const ok = await run(async (call) => {
+      try { after = await call('answerTransfer', { params: { clubId, negotiationId: n.id }, body: a }); }
+      catch (e) { if (e instanceof ApiError && ['version_conflict', 'negotiation_closed', 'not_your_turn'].includes(e.code)) { say(errorText(e)); await reload(); } throw e; }
+      await reload();
+    });
+    if (!ok || !after) return;
+    set(null);
+    const { state, closeReason } = after as Negotiation;
+    // O aceite pode terminar em recusa do atleta: diz o que de fato aconteceu.
+    say(state === 'open' ? t('transfers.answered') : t('transfers.ended', { state: i18n.code('transfers.state', state), reason: closeReason ? i18n.code('transfers.reason', closeReason) : '–' }));
+  };
+  const buying = n.role === 'buyer', act = (k: Doing) => <Button key={k} kind={k === 'accept' ? 'primary' : 'plain'} aria-label={t(`transfers.${k}One`, { player: n.player.name })} onClick={() => { clear(); set(k); }}>{t(`transfers.${k}`)}</Button>;
+  return (
+    <li>
+      <p><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong>, {i18n.code('position', n.player.position)}, {t('transfers.years', { n: n.player.age })}</p>
+      <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.money(n.feeCents)}</strong>{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.money(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
+      <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
+      <History n={n} />
+      {canAct && n.state === 'open' && <div className="actions">{mine(n) && (['accept', 'counter', 'reject'] as const).map(act)}{buying && act('withdraw')}</div>}
+      {!doing && <Failure error={error} />}
+      {doing === 'counter' && <Counter clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => set(null)} />}
+      {doing && doing !== 'counter' && <Confirm danger={doing !== 'accept'} title={t(`transfers.${doing}Title`, { player: n.player.name })} action={t(`transfers.${doing}`)} busy={busy} error={error} onConfirm={() => void send({ version: n.version, action: doing })} onClose={() => set(null)}>
+        <p>{t(doing === 'accept' ? (buying ? 'transfers.acceptBuying' : 'transfers.acceptSelling') : 'transfers.finalHint', { value: i18n.money(n.feeCents), club: n.counterpart.name })}</p>
+      </Confirm>}
+    </li>
+  );
+}
+
+function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; universeId: string; canPropose: boolean; reload: () => Promise<void> }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  type Position = Routes['getTransferTargets']['query']['position'];
+  const [position, setPosition] = useState<Position>('ST');
+  const [country, setCountry] = useState('');
+  const [maxAge, setMaxAge] = useState('');
+  const [minLevel, setMinLevel] = useState('');
+  const [target, setTarget] = useState<Target | null>(null);
+  const worlds = useQuery('getUniverses', {}), countries = worlds.data?.universes.find((u) => u.id === universeId)?.countries ?? [];
+  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '25', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }) } });
+  return (
+    <Panel title={t('transfers.search')}>
+      <p className="hint">{t('transfers.searchHint')}</p>
+      {!worlds.data && <Failure error={worlds.error} retry={worlds.reload} />}
+      <div className="filters">
+        <Select label={t('squad.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
+        <Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} />
+        <Select label={t('transfers.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
+        <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
+      </div>
+      <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <p role="status">{t('transfers.noTargets')}</p> : (
+        <TableWrap><table>
+          <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.club')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('transfers.level')}</th><th scope="col" className="num">{t('transfers.guide')}</th>{canPropose && <th scope="col">{t('members.action')}</th>}</tr></thead>
+          <tbody>{players.map((p) => (
+            <tr key={p.id}>
+              <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link></th><td><Link to={href.club(p.club.id)}>{p.club.name}</Link></td><td className="num">{p.age}</td>
+              <td className="with-bar"><span className="num">{t('player.between', { low: p.level.low, high: p.level.high })}</span><Bar value={p.level.high} low={p.level.low} /></td><td className="num">{i18n.money(p.guideFeeCents)}</td>
+              {canPropose && <td><Button kind="quiet" aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button></td>}
+            </tr>
+          ))}</tbody>
+        </table></TableWrap>
+      ); }}</Loaded>
+      <More list={list} />
+      {target && <Propose clubId={clubId} target={target} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void reload(); }} />}
+    </Panel>
+  );
+}
+
+function Window({ market: { window: w, canNegotiate } }: { market: Market }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  if (!w) return <Notice kind="info"><p>{t('transfers.noMarket')}</p></Notice>;
+  return <Notice kind="info"><p>{t(w.open ? 'transfers.windowOpen' : 'transfers.windowNext', { name: i18n.code('transfers.window', w.code), opens: i18n.day(w.opensOn), closes: i18n.day(w.closesOn) })}{!canNegotiate && ` ${t('transfers.readOnly')}`}</p></Notice>;
+}
+
+export function TransfersSection({ clubId, universeId }: { clubId: string; universeId: string }) {
+  const { i18n: { t } } = useUi();
+  const open = usePages('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH);
+  const closed = usePages('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH);
+  const reload = async () => { await Promise.all([open.first.reload(), closed.first.reload()]); };
+  return (
+    <Loaded query={open.first}>{(market) => {
+      const canAct = market.canNegotiate && (market.window?.open ?? false), all = open.pages.flatMap((p) => p.negotiations);
+      const waiting = all.filter(mine), others = all.filter((n) => !mine(n)), past = closed.pages.flatMap((p) => p.negotiations);
+      const list = (l: Negotiation[]) => <ul className="offers">{l.map((n) => <Offer key={n.id} clubId={clubId} n={n} canAct={canAct} reload={reload} />)}</ul>;
+      return (
+        <div className="stack">
+          <Window market={market} />
+          {waiting.length > 0 && <Panel title={t('transfers.waiting')}>{list(waiting)}</Panel>}
+          <Panel title={t('transfers.openTitle')}>{others.length ? list(others) : <p className="hint">{t('transfers.noOpen')}</p>}<More list={open} /></Panel>
+          {market.window && <Targets clubId={clubId} universeId={universeId} canPropose={canAct} reload={reload} />}
+          <FreeAgents clubId={clubId} universeId={universeId} />
+          <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
+        </div>
+      );
+    }}</Loaded>
+  );
+}
+
+/** Aviso das propostas que só andam se a pessoa responder: vencem sozinhas, e o clube nunca responde por ela. */
+export function PendingOffers({ clubId, club }: { clubId: string; club: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH);
+  const waiting = query.data?.negotiations.filter(mine) ?? [];
+  if (!query.data) return <Failure error={query.error} retry={query.reload} />;
+  if (!waiting.length) return null;
+  const first = waiting.map((n) => n.expiresOn).sort()[0]!;
+  return <Notice kind="info"><p>{t(waiting.length === 1 ? 'transfers.pendingOne' : 'transfers.pending', { club, n: waiting.length, day: i18n.day(first) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>;
+}
+
+/** Na ficha de um atleta de outro clube do mesmo universo, para quem pode negociar. Fora da janela diz quando abre. */
+export function ProposeFor({ target, universeId, clubId }: { target: Target; universeId: string; clubId: string }) {
+  const club = useMe().clubs.find((c) => c.universeId === universeId && c.id !== clubId && c.permissions.includes('transfers.negotiate'));
+  return club ? <ProposeFrom clubId={club.id} target={target} /> : null;
+}
+
+function ProposeFrom({ clubId, target }: { clubId: string; target: Target }) {
+  const { i18n: { t } } = useUi();
+  const query = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '1' } }, WORLD_REFRESH), market = query.data;
+  const [asking, ask] = useState(false);
+  if (!market) return <Failure error={query.error} retry={query.reload} />;
+  if (!market.window?.open) return <Window market={market} />;
+  return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <Propose clubId={clubId} target={target} onClose={() => ask(false)} onDone={() => ask(false)} />}</>;
+}

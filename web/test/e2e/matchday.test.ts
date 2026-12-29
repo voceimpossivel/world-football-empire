@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { advanceDay } from '../../../backend/src/app/world/clock.ts';
+import { toast, visible, world } from './stack.ts';
+
+/** O ciclo que importa a quem comanda: o que foi salvo no painel entra em campo, o motor C++ joga e o resultado volta às telas. */
+test('dia de jogo: a escalação e as ordens salvas são as que o motor real jogou, e o placar chega à tabela', { timeout: 120_000 }, async (t) => {
+  const real = process.env['WFE_MATCH_RUNNER'];
+  assert.ok(real, 'compile o motor: scripts/check.sh interface');
+  const s = await world(t, '2027-01-12');
+  const club = s.u.clubIds[0]!;
+  const team = await s.one(`SELECT id v FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [club]);
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'coach')`, [s.s.users[0], club]);
+  // Só o jogo do clube interessa ao motor real; os dias anteriores seguem no motor falso.
+  const day = await s.one(`SELECT min(world_day)::text v FROM calendar.fixture WHERE $1 IN (home_team_id, away_team_id) AND world_day >= '2027-01-12'`, [team]);
+  for (let d = '2027-01-12'; d < day; d = (await advanceDay(s.db, s.u.universeId)).day);
+
+  const page = await s.signedIn('coach0');
+  await page.goto(`${s.origin}/club/${club}/lineup`);
+  await page.getByRole('button', { name: 'Preencher vagas vazias' }).click();
+  const selects = page.locator('.field-map select');
+  const values = () => selects.evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
+  for (const select of await selects.all()) if (!(await select.inputValue())) {
+    const taken = await values();
+    const free = await select.locator('option').evaluateAll((l) => l.map((x) => (x as HTMLOptionElement).value).filter(Boolean));
+    await select.selectOption(free.find((v) => !taken.includes(v))!);
+  }
+  await page.getByLabel('Formação').selectOption('3-5-2');
+  for (const [order, key] of [['altura da defesa', 'End'], ['intensidade', 'Home']] as const) {
+    await page.getByLabel(`Definir ${order}`).check();
+    await page.getByRole('slider', { name: order }).press(key);
+  }
+  const chosen = await values();
+  await page.getByRole('button', { name: 'Salvar escalação' }).click();
+  await toast(page).getByText('Escalação salva.').waitFor();
+
+  process.env['WFE_MATCH_RUNNER'] = real;
+  await advanceDay(s.db, s.u.universeId);
+
+  const match = (await s.db.query<{ id: string; side: 0 | 1; home: number; away: number }>(
+    `SELECT m.id, (f.away_team_id = $1)::int side, m.home_score home, m.away_score away FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.world_day = $2 AND $1 IN (f.home_team_id, f.away_team_id) AND m.status = 'completed'`, [team, day])).rows[0]!;
+  assert.notEqual(await s.one(`SELECT engine_build v FROM matches.match WHERE id = $1`, [match.id]), 'fake-linux', 'quem jogou foi o motor de verdade');
+  // Tipos 0, 1 e 3: formação, altura da defesa e intensidade, todas antes do apito.
+  const orders = (await s.db.query<{ type: number; a: number; tick: string }>(`SELECT type, a, received_tick::text tick FROM matches.command WHERE match_id = $1 AND side = $2 ORDER BY type`, [match.id, match.side])).rows;
+  assert.deepEqual(orders, [{ type: 0, a: 2, tick: '0' }, { type: 1, a: 100, tick: '0' }, { type: 3, a: 0, tick: '0' }]);
+
+  await page.goto(`${s.origin}/club/${club}/fixtures`);
+  await page.locator(`a.score[href="/match/${match.id}"]`).click();
+  await visible(page, `${match.home}–${match.away}`);
+  await visible(page, 'Início de jogo');
+  const links = await page.locator('.roster').nth(match.side).locator('a').evaluateAll((l) => l.map((x) => x.getAttribute('href')!.split('/').pop()!));
+  assert.deepEqual(links.slice(0, 11), chosen, 'os onze da súmula são os onze salvos, na mesma ordem');
+  const goals = await page.locator('.events .goal').count();
+  assert.equal(goals, match.home + match.away, 'cada gol do placar está nos lances');
+
+  // A tabela mostra o jogo: a conta do servidor, não uma da tela.
+  const edition = await s.db.query<{ id: string }>(`SELECT e.edition_id id FROM competitions.entry e WHERE e.team_id = $1`, [team]);
+  const mine = match.side ? match.away : match.home, theirs = match.side ? match.home : match.away;
+  await page.goto(`${s.origin}/edition/${edition.rows[0]!.id}`);
+  const row = page.locator('tbody tr', { has: page.locator(`a[href="/club/${club}"]`) });
+  await row.waitFor();
+  const cells = await row.locator('td').allTextContents();
+  assert.ok(cells.includes(String(mine > theirs ? 3 : mine === theirs ? 1 : 0)), cells.join(' | '));
+  assert.deepEqual(s.problems, []);
+});

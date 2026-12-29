@@ -60,6 +60,16 @@ Os comandos existem e são testados, mas **nenhuma cópia automática está agen
 - ensaiar a restauração periodicamente;
 - **LGPD:** restaurar uma cópia antiga traz de volta contas apagadas depois dela. As exclusões precisam ser reaplicadas antes de reabrir o jogo; esse passo ainda não está automatizado.
 
+## Interface de gestão
+
+`npm run build` em `web/` gera `dist/`, só arquivos estáticos. O proxy HTTPS deve:
+
+- servir `dist/`, devolvendo `index.html` para endereço sem arquivo, e encaminhar `/v1/` ao backend;
+- enviar `Content-Security-Policy: frame-ancestors 'none'` e `Referrer-Policy: no-referrer` (o restante da política já está no HTML);
+- não guardar `index.html` nem `config.json` em cache; os arquivos de `assets/` têm nome único.
+
+No Supabase, o endereço público da interface precisa estar em *Site URL* e *Redirect URLs*, ou os links de e-mail não voltam para o jogo. **Ainda não configurado.**
+
 ## Atualizar universos antigos
 
 1. Fazer cópia de segurança.

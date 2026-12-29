@@ -46,7 +46,7 @@ Interface administrativa (React) ─ HTTPS ─┘        │
 - **Backend:** monólito modular em Node 22/TypeScript. Um processo, um banco, um schema por módulo.
 - **Servidor de partida:** um processo por partida, sem acesso ao banco. Recebe configuração e comandos; devolve eventos e hash.
 - **Cliente 3D:** desenha, toca som, envia comandos. Não calcula resultado.
-- **Interface administrativa:** React, a partir da etapa 10. As telas de gestão dentro do jogo ainda precisam de decisão (UMG ou navegador embutido), com protótipo na etapa 11.
+- **Interface de gestão:** React, em `web/` (ver seção própria). As telas de gestão dentro do jogo ainda precisam de decisão (UMG ou navegador embutido), com protótipo na etapa 11.
 
 Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, microsserviços. O outbox no PostgreSQL cobre os eventos. Cada um entra quando uma medição pedir.
 
@@ -69,6 +69,31 @@ Reação (torcida, avisos) usa evento. A imprensa é exceção: é um gancho do 
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
 - Erros (`backend/src/platform/errors.ts`) seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
+
+## Interface de gestão (`web/`)
+
+Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e encaminha `/v1`. Por isso não há CORS. Regras de código em `web/README.md`.
+
+- **Login:** a interface obtém um token do provedor, troca por uma sessão nossa e encerra a do provedor. Só `web/src/api/login.ts` conhece o Supabase.
+- **Dependências:** React, a fonte Archivo (OFL, servida por nós) e, no desenvolvimento, Vite, TypeScript, Playwright e axe-core. Sem biblioteca de rotas, estado, tradução ou componentes: o uso atual cabe em poucas dezenas de linhas de cada.
+
+- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, transferências, contratos, finanças, notícias), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
+- **Atualização:** releitura a cada 60 s, porque o dia do mundo muda sozinho, e a cada 20 s para a presença. A escalação não relê sozinha: quem edita só descobre outra versão ao salvar, pelo `version_conflict`, e escolhe carregar a atual.
+- **Partida ao vivo:** `web/src/app/live.ts` lê a transmissão com `fetch` e reconecta do último `id`, esperando até 5 s entre tentativas. O placar vem dos gols transmitidos. Quem tem `match.command` dá ordens e avisa que está presente a cada 10 s. As posições dos quadros **não são desenhadas**: ver o campo é função do cliente 3D. Mostrar um campo visto de cima é possível e depende de decisão do dono do projeto.
+- **Aviso de partida em andamento:** aparece em qualquer tela para quem tem `match.command`, por releitura dos jogos a cada 10 s, porque 30 s sem sinal de vida entregam o time à inteligência artificial. O título da aba também muda. Com a aba escondida, quem ligar nas preferências recebe um aviso do navegador, uma vez por partida; o navegador pode atrasar a leitura em até um minuto. Com o jogo fechado não há aviso: isso pede um serviço de envio.
+- **Várias telas da mesma partida:** o servidor aceita três por pessoa. A que perde o lugar (`replaced`) para, esconde as ordens e só volta a pedido. Os controles de ordem seguem o que vale no motor até a pessoa mexer neles.
+- **Operação:** `/operations` mostra alertas, servidor, falhas e filas, e relê a cada 30 s. A investigação de uma partida e o registro de ações só releem a pedido, porque cada leitura vai para a auditoria. O menu só a mostra a operadores; quem decide é o servidor.
+- **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
+
+- **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado.
+- **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
+- **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
+
+- **Relógio do mundo:** quando o universo tem ritmo, a visão do clube e a lista de universos mostram a duração do dia e o próximo fechamento, e a escalação mostra o prazo. A partida marcada aparece com a hora, sem placar, e a tela passa sozinha ao jogo. Dia, hora e velocidade vêm do servidor; o navegador só faz a conta do que falta.
+- **Contratos:** salário, prazo e o que o atleta pede vêm do servidor, que também decide a recusa. Dispensar mostra a multa antes de confirmar.
+- **Sair:** o aparelho esquece a sessão na hora e o servidor a encerra em seguida; se ele não confirmar, a pessoa é avisada. Rascunho de escalação fica preso à conta que o fez.
+
+Os pedidos feitos ao backend até 29/12/2026 foram atendidos e estão em uso.
 
 ## Quatro relógios
 
@@ -201,6 +226,14 @@ Nenhum quadro faltou e nenhuma transmissão caiu. Cada uma usa cerca de 8 kB/s, 
 | 29/12/2026 | Login pelo Supabase Auth | compatível com OpenID Connect; o código continua sem depender dele | não registrada |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
+
+Interface, decididas por Claude em 29/12/2026 e **à espera de revisão do dono do projeto**:
+
+| Decisão | Motivo | Alternativa recusada |
+|---|---|---|
+| Interface e API na mesma origem | sem CORS e com política de conteúdo restrita | domínios separados |
+| Token de sessão no armazenamento do navegador, só na aba por padrão | a API usa `Authorization`; a política de conteúdo bloqueia script de fora | cookie `HttpOnly`: resiste melhor a XSS, mas pede mudança no backend; reavaliar antes de abrir ao público |
+| Link de confirmação de e-mail não abre sessão sozinho | evita entrar sem perceber na conta de outra pessoa | entrar direto |
 
 ## Decisões em aberto
 

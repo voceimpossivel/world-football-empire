@@ -13,6 +13,7 @@
 | Token de login forjado, vencido ou repetido | assinatura assimétrica, emissor, público, idade máxima de 10 min, uso único pelo conteúdo assinado | testado |
 | Alterar partida encerrada | gatilhos no banco, também contra `TRUNCATE` | testado |
 | Vazamento do banco | só o SHA-256 do token de sessão é guardado | testado |
+| Script de terceiros na interface | política de conteúdo só aceita script próprio; nenhum HTML montado com dados | adotado; os testes falham se houver violação |
 | Excesso de tentativas | limite por endereço no login e em sessões inválidas, por usuário nas demais rotas; IPv6 conta pelo bloco /64 | testado, só para um processo |
 | Conexão lenta de propósito | 5 s para os cabeçalhos, 10 s para o pedido inteiro | testado |
 | Mandar ordens depois de perder o cargo | cargo conferido a cada ordem e a cada sinal de presença | testado |
