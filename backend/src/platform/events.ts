@@ -38,17 +38,19 @@ export async function pendingEvents(db: Db | Tx, consumers: Iterable<readonly [s
 
 /**
  * Entrega os eventos pendentes a um consumidor, um por transação. Se o handler falhar,
- * efeito e registro de consumo são desfeitos juntos e o evento continua pendente.
+ * efeito e registro de consumo são desfeitos juntos e o evento continua pendente. A ordem vale dentro de um universo:
+ * o defeito para só os eventos daquele universo, os dos outros seguem, e os erros voltam a quem chamou no fim.
  */
 export async function consume(db: Db, consumer: string, types: string[], handler: (tx: Tx, e: StoredEvent) => Promise<void>): Promise<number> {
   subscriptions.set(consumer, types);
+  const stopped = new Set<string>(), errors: unknown[] = []; // sem universo, a fila é a '0'
   for (let n = 0; ;) {
     // A busca dos pendentes percorre o histórico: uma vez por lote, não por evento.
-    const { rows } = await db.query<{ id: string }>(
-      `SELECT id FROM platform.event e WHERE type = ANY($2) AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)
-       ORDER BY position LIMIT 500`, [consumer, types]);
-    if (!rows.length) return n;
-    for (const { id } of rows) n += await inTx(db, async (tx) => {
+    const { rows } = await db.query<{ id: string; u: string }>(
+      `SELECT id, coalesce(universe_id, 0) u FROM platform.event e WHERE type = ANY($2) AND coalesce(universe_id, 0) <> ALL($3::bigint[]) AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)
+       ORDER BY position LIMIT 500`, [consumer, types, [...stopped]]);
+    if (!rows.length) { if (errors.length > 1) throw new AggregateError(errors, errors.map(String).join('; ')); if (errors.length) throw errors[0]; return n; }
+    for (const { id, u } of rows) if (!stopped.has(u)) n += await inTx(db, async (tx) => {
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [consumer]);
       const e = (await tx.query<StoredEvent>(
         `SELECT position, id, type, version, data FROM platform.event e
@@ -57,6 +59,6 @@ export async function consume(db: Db, consumer: string, types: string[], handler
       await handler(tx, e);
       await tx.query('INSERT INTO platform.event_consumption (consumer, event_id) VALUES ($1,$2)', [consumer, e.id]);
       return 1;
-    });
+    }).catch((e: unknown) => { stopped.add(u); errors.push(e); return 0; });
   }
 }

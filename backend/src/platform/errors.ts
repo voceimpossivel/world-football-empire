@@ -44,6 +44,10 @@ export const ERRORS = {
   negotiation_closed: { status: 409, retry: false },
   not_your_turn: { status: 409, retry: false },
   insufficient_funds: { status: 409, retry: false },
+  /** Preço longe demais da avaliação do mercado. fields: feeCents, minimum:<centavos>, maximum:<centavos>. */
+  price_out_of_range: { status: 409, retry: false },
+  /** O salário levaria a folha do clube comprador além do que ele sustenta. */
+  payroll_limit: { status: 409, retry: false },
   /** O motivo vem em fields: seller.minimum, seller.goalkeepers, buyer.maximum, buyer.over_age. */
   squad_limit: { status: 409, retry: false },
   /** O motivo vem em fields: under_16, foreign_minor, retired, no_contract, moved_this_window. */

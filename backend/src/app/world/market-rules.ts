@@ -18,6 +18,10 @@ export const MARKET = {
   openPerBuyer: 2, openPerHumanSeller: 3,
   /** Anos civis de contrato, contando o atual. Menor de 18: no máximo três. */
   maxSeasons: 5, maxSeasonsMinor: 3,
+  /** Preço que uma pessoa paga, sobre a avaliação do mercado: a outra pessoa e, só o máximo, à IA, que pede no máximo perto disso por um titular. */
+  humanFee: { min: .4, max: 2.5, maxToAi: 6 },
+  /** Folha até a qual uma pessoa ainda contrata, em % da receita de um ano típico; quem tem reserva pode mais, pela folha que ela sustenta. */
+  humanPayrollPct: 85,
 } as const;
 
 /**
@@ -58,7 +62,7 @@ const round = (cents: number): number => Math.max(100_000, Math.round(cents / 10
 
 // ===== quanto se sabe e quanto vale =====
 /** O que o clube acha do nível de um atleta alheio. O erro é do observador, dura o ano todo e não some por perguntar de novo. */
-export function observe(seed: string, club: MarketClub, p: MarketPlayer, year: number): { level: number; low: number; high: number } {
+export function observe(seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number): { level: number; low: number; high: number } {
   const error = 2.5 + (p.seasonAge < 21 ? 1.5 : 0) + (p.country === club.country ? 0 : .5);
   const level = p.level + error * new Rng(`${seed}/observer/${year}/${club.name}/${p.key}`).gauss();
   const low = clamp(Math.round(level - 1.5 * error), 1, 98);
@@ -89,6 +93,16 @@ export function wageRate(players: readonly MarketPlayer[]): number {
 export function value(rate: number, level: number, age: number, position: Position, potential: number | null = null): number {
   const promise = age < 24 ? .4 * Math.max(0, future(level, age, potential) - level) : 0;
   return 12 * rate * wageWeight(level + promise, 25) * horizon(age - (position === 'GK' ? 3 : 0));
+}
+/**
+ * Entre dois clubes de pessoas o preço fica numa faixa ao redor da avaliação do mercado: sem ela, dois amigos passariam todo o caixa de um clube
+ * ao outro num atleta qualquer, ou um craque por um centavo. A avaliação é a de um observador que não é clube nenhum: do nível verdadeiro ou da
+ * estimativa do comprador, os limites do erro contariam o que o outro lado não pode saber.
+ * Com a IA vendendo só há máximo: ela já recusa o que é barato, mas aceitaria o caixa inteiro, e um amigo assumiria aquele clube depois.
+ */
+export function feeRange(rate: number, seed: string, p: MarketPlayer, year: number, seller: MarketClub['control']): { min: number; max: number } {
+  const { low, high } = observe(seed, { name: '', country: p.country }, p, year), fair = value(rate, (low + high) / 2, p.seasonAge, p.position);
+  return seller === 'human' ? { min: round(fair * MARKET.humanFee.min), max: round(fair * MARKET.humanFee.max) } : { min: 1, max: round(fair * MARKET.humanFee.maxToAi) };
 }
 
 // ===== elenco =====

@@ -11,7 +11,7 @@ import {
 import { CATEGORIES, type Category, type Position } from '../universe/generate.ts';
 import { financialHealth } from './finance.ts';
 import {
-  answerOffer, answerPlayer, appraiser, compareInterest, firstOffer, limit, lookingToday, MARKET, unfit, wageRate, wantedSize,
+  answerOffer, answerPlayer, appraiser, compareInterest, feeRange, firstOffer, limit, lookingToday, MARKET, unfit, wageRate, wantedSize,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit,
 } from './market-rules.ts';
 import { compareText, levelOf, seedOf } from './season-plan.ts';
@@ -86,20 +86,27 @@ async function study(tx: Tx, m: Market, clubIds: Iterable<string>): Promise<void
 const buyerOf = (m: Market, id: string): Buyer => ({ club: m.clubs.get(id)!, squad: m.squads.get(id)!, money: m.money.get(id)!, rate: m.rate, seed: m.seed, year: m.year });
 const sellerOf = (m: Market, id: string): Seller => ({ ...buyerOf(m, id), day: m.day });
 
-export type Obstacle = Limit | Unfit | 'no_cash' | 'player_gone';
+export type Obstacle = Limit | Unfit | 'no_cash' | 'player_gone' | 'payroll' | 'price';
 /** O que impede a transferência agora, pelas regras que valem para todos os clubes, de pessoa ou não. */
-export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint }): Promise<Obstacle | null> {
+export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint }): Promise<Obstacle | null> {
   const p = m.players.get(n.playerId), seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
   if (!p || p.clubId !== n.sellerClubId) return 'player_gone';
   const found = unfit(p, seller.country, buyer.country) ?? limit(p, m.squads.get(seller.id)!, m.squads.get(buyer.id)!, n.toCategory as Category);
   if (found) return found;
   await lockAccounts(tx, [buyer.id]);
   // Conta em atraso primeiro: comprar com ela aberta seria gastar o dinheiro dos outros.
-  return (await balance(tx, buyer.id, 'cash')) < n.feeCents || (await balance(tx, buyer.id, 'payables')) < 0n ? 'no_cash' : null;
+  if ((await balance(tx, buyer.id, 'cash')) < n.feeCents || (await balance(tx, buyer.id, 'payables')) < 0n) return 'no_cash';
+  if (buyer.control === 'ai') return null; // a IA paga o que avalia e conta a folga da folha antes de oferecer
+  const { min, max } = feeRange(m.rate, m.seed, p, m.year, seller.control);
+  if (n.feeCents < min || n.feeCents > max) return 'price';
+  // Conta em atraso não derruba ninguém: sem este teto, uma pessoa contrataria todo mundo a qualquer salário. A folha é a de amanhã, com o que já se fechou hoje.
+  const h = (await financialHealth(tx, [buyer.id])).get(buyer.id)!, typical = h.projectedRevenueCents * BigInt(MARKET.humanPayrollPct) / 1200n;
+  const payroll = m.squads.get(buyer.id)!.reduce((sum, x) => sum + BigInt(x.wage), 0n);
+  return payroll + n.wageCentsMonth > (h.suggestedPayrollCents > typical ? h.suggestedPayrollCents : typical) ? 'payroll' : null;
 }
 
 const CLOSES: Record<Obstacle, Reason> = {
-  no_cash: 'no_cash', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
+  no_cash: 'no_cash', payroll: 'payroll_limit', price: 'fee_too_high', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
   'seller.minimum': 'squad_minimum', 'seller.goalkeepers': 'squad_minimum', 'buyer.maximum': 'squad_full', 'buyer.over_age': 'squad_full',
 };
 
