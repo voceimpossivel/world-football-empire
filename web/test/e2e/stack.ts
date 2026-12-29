@@ -23,13 +23,13 @@ const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js
 export const PASSWORD = 'senha-de-teste';
 
 /** Universo gerado de verdade, andado dia a dia pelo relógio do mundo. O placar vem do motor falso do backend, só nos testes. */
-export async function world(t: TestContext, until: string, config = smallUniverse, live?: Parameters<typeof stack>[1]) {
+export async function world(t: TestContext, until: string, config: Parameters<typeof foundUniverse>[1] = smallUniverse, live?: Parameters<typeof stack>[1]) {
   const s = await stack(t, live);
   const real = process.env['WFE_MATCH_RUNNER'];
   process.env['WFE_MATCH_RUNNER'] = new URL('../../../backend/test/fake-engine.mjs', import.meta.url).pathname;
   t.after(() => { if (real === undefined) delete process.env['WFE_MATCH_RUNNER']; else process.env['WFE_MATCH_RUNNER'] = real; });
   const u = await foundUniverse(s.db, config, 7, { name: 'Mundo de teste' });
-  for (let day = config.startDay; day < until; day = (await advanceDay(s.db, u.universeId)).day);
+  for (let day = config === 'real' ? '2027-01-10' : config.startDay; day < until; day = (await advanceDay(s.db, u.universeId)).day);
   const one = async (sql: string, args: unknown[] = []) => (await s.db.query<{ v: string }>(sql, args)).rows[0]!.v;
   return { ...s, u, one };
 }
@@ -105,6 +105,8 @@ export const toast = (page: Page) => page.locator('.toast');
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 /** Violações do axe-core, sem exceções de regra, qualquer rolagem horizontal da página e palavras partidas ao meio nas tabelas. */
 export async function audit(page: Page, where: string): Promise<string[]> {
+  // No meio de uma animação a cor medida não é a que se lê.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
   await page.evaluate(axeSource);
   const found = await page.evaluate(async () => {
     const r = await (globalThis as unknown as { axe: { run: (o: object) => Promise<{ violations: { id: string; nodes: { target: string[]; failureSummary: string }[] }[] }> } }).axe.run({ resultTypes: ['violations'] });

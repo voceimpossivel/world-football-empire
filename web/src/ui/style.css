@@ -423,3 +423,14 @@ code.long { display: block; min-width: 14rem; }
 
 .starts { text-align: center; font-size: 1.125rem; }
 .links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+
+/* História, ídolos e cargos */
+.prose { max-width: 65ch; }
+.idols { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.idols > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .75rem; align-items: center; padding: .75rem; border: var(--border) solid var(--line); border-radius: var(--radius); }
+.idols .shirt { width: 3rem; height: 3rem; }
+.idols strong { overflow-wrap: anywhere; }
+.posts { list-style: none; display: grid; gap: 1.25rem; }
+.posts > li { display: grid; gap: .5rem; }
+.posts > li + li { padding-top: 1.25rem; border-top: var(--border) solid var(--line); }
+.term { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
