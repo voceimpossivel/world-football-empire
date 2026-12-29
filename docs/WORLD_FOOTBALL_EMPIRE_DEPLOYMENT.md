@@ -17,6 +17,18 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 
 **Ao mudar `kRulesVersion` ou `kStateFormat`:** antes de publicar, copie o executável anterior para `WFE_ENGINE_ARCHIVE` como `wfe_match_runner-r<regras>-s<estado>` e espere as partidas em andamento terminarem. Sem ele, os replays antigos ficam indisponíveis, mas nenhum resultado se perde.
 
+## Criar e avançar um universo
+
+Em `backend/`, com `WFE_DATABASE_URL`:
+
+| Comando | O que faz |
+|---|---|
+| `node src/app/universe/create.ts --name X --seed N` | aplica as migrações e cria um universo com calendário; aceita `--countries`, `--confederations`, `--divisions`, `--clubs` e `--kind` (`official`, `custom`, `competitive`) |
+| `node src/app/world/run.ts --universe ID --days N` | avança o mundo; exige `WFE_MATCH_RUNNER`; `WFE_VERBOSE=1` mostra o tempo de cada dia |
+| `node src/app/universe-transfer.ts export\|import` | leva um universo inteiro para outro banco (ver DATABASE) |
+
+**O servidor não avança o mundo e nada está agendado.** Antes de publicar é preciso decidir o ritmo do mundo e quem chama o relógio. Repetir um comando interrompido é seguro: o dia incompleto é refeito com o mesmo resultado. Só o universo `official` permite assumir clubes.
+
 ## Cópias de segurança
 
 Os comandos existem e são testados, mas **nenhuma cópia automática está agendada**, porque não há ambiente publicado. Antes do primeiro usuário real:

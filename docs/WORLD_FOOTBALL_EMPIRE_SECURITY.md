@@ -18,6 +18,10 @@
 | Mandar ordens depois de perder o cargo | cargo conferido a cada ordem e a cada sinal de presença | testado |
 | Estranho segurando a simulação com ordens | cargo conferido antes de reservar o tick | testado |
 | Mudança de cargo escondida | gatilho no banco grava toda mudança em `platform.audit` | testado |
+| Dar a si ou a outro um cargo maior | o banco só aceita cargo com permissões que quem convida já tem | testado |
+| Dar cargo a quem não quer, ou ficar com dois clubes | convite com aceite; um clube por pessoa em cada universo, também em pedidos simultâneos | testado |
+| Listar as contas do jogo pela busca | só quem administra cargos busca; até 5 resultados por prefixo, só número e apelido, com limite próprio de pedidos | testado |
+| Ver o que o clube não deveria saber | perfil de crescimento e data real de volta de lesão não saem do servidor; negociação esconde o nível exato de um lado e o salário do outro | testado |
 | Conta falsa, conluio, automação | análise de comportamento com revisão humana | etapas 46 e 59 |
 | Roubo de conta | lista de aparelhos e revogação testadas; MFA fica no provedor | parcial |
 
@@ -29,7 +33,11 @@ O provedor confirma quem é a pessoa; nós trocamos o token dele por uma sessão
 
 ## Mudança de cargo
 
-Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role_permission` entra na auditoria, inclusive a feita à mão no banco. Quem escrever a tela de cargos deve informar o autor na mesma transação com `set_config('wfe.actor_user_id', id, true)`; sem isso, só o usuário do banco fica registrado. Quem é superusuário do banco ainda consegue desligar gatilhos: contra isso só servem permissões separadas no banco e cópia da auditoria em outro lugar, que não existem.
+Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role_permission` entra na auditoria, inclusive a feita à mão no banco. As rotas informam o autor na mesma transação; numa mudança feita à mão, só o usuário do banco fica registrado. Quem é superusuário do banco ainda consegue desligar gatilhos: contra isso só servem permissões separadas no banco e cópia da auditoria em outro lugar, que não existem.
+
+**Convites:** valem 7 dias, até 20 pendentes por clube, e exigem que número e apelido sejam da mesma conta. Convidar alguém para proprietário é transferir o clube: ao aceitar, um sai e o outro entra. Largar o clube ou apagar a conta encerra cargos e convites, e o clube volta para a IA.
+
+**Permissões:** cada papel tem uma lista em `permissions.role_permission`, conferida na mesma transação da gravação. A tabela em linguagem comum está em GAME_DESIGN.
 
 **Operador do jogo:** papel separado dos cargos de clube, em `permissions.operator`. Vê o resumo, os alertas, a auditoria recente e a investigação de qualquer partida, com as ordens dos dois lados e quem mandou cada uma. Não muda nada: rollback e passos de universo continuam só por comando no servidor. Conceder ou retirar é por `node src/app/operator.ts grant <id ou apelido> "<motivo>"` na máquina do servidor, porque a API não sabe criar operadores. Conceder, retirar e consultar uma partida ou a auditoria deixam rastro. A lista de auditoria é paginada e omite as consultas a ela mesma, que continuam gravadas. No comando, só dígitos é sempre número de conta, nunca apelido. Quem tem cargo em um dos dois clubes não abre a investigação enquanto a partida está em andamento.
 
@@ -49,16 +57,13 @@ Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role
 
 ## Pendências conhecidas
 
-- Não há tempo limite para consulta ao banco nem para esperar uma conexão: banco travado prende as requisições.
 - Os limites de uso são por processo e somem ao reiniciar.
-- Um treinador pode dar até 10 ordens por segundo durante toda a partida; falta um limite próprio para ordens.
 - Um evento que sempre falhe trava a fila do seu consumidor e as seguintes. Há alerta, mas não há desvio automático.
-- Sessões vencidas ou encerradas não são apagadas do banco.
 - O usuário do banco é um só, com todos os poderes.
 
 ## LGPD
 
-Coletar o mínimo: identificador, apelido, idioma e nome do aparelho; o e-mail fica no provedor. Registros de auditoria guardam o número do usuário, não o nome, para permitir exclusão sem destruir o histórico do mundo. Exportação e exclusão estão implementadas. A exclusão remove apelido, vínculo, sessões, cargos e presença; o número da conta permanece no histórico. Cópias de segurança e a conta no provedor precisam de política própria. Se houver público menor de idade, é preciso avaliação jurídica antes do lançamento.
+Coletar o mínimo: identificador, apelido, idioma e nome do aparelho; o e-mail fica no provedor. Registros de auditoria guardam o número do usuário, não o nome, para permitir exclusão sem destruir o histórico do mundo. Exportação e exclusão estão implementadas. A exclusão remove apelido, vínculo, sessões, cargos, convites e presença; o número da conta permanece no histórico. Cópias de segurança e a conta no provedor precisam de política própria. Se houver público menor de idade, é preciso avaliação jurídica antes do lançamento.
 
 ## Segredos
 
@@ -68,7 +73,7 @@ Nunca no repositório. Desenvolvimento usa variáveis de ambiente.
 
 Dois revisores leram e atacaram o código das fases B a G. Em 8 rodadas de quedas e trocas de servidor provocadas, com cerca de 24 mil quadros e 10 mil ordens confirmadas, nenhuma ordem se perdeu e nenhum quadro foi contradito. Os defeitos achados em volta disso foram corrigidos, cada um com teste em `resilience.test.ts`:
 
-- conexão com o banco que morre em silêncio agora vence em 4 s e a partida é retomada; com muitas conexões mortas pode levar algumas dezenas de segundos;
+- conexão da simulação com o banco que morre em silêncio agora vence em 4 s e a partida é retomada (na API, a consulta vence em 35 s); com muitas conexões mortas pode levar algumas dezenas de segundos;
 - máximo de 600 ordens por lado em cada partida, e poucas no banco ao mesmo tempo; a simulação usa conexões separadas das da API;
 - partida quebrada não ocupa a vaga das outras, e a espera entre tentativas recomeça depois de 30 s sem falha;
 - limites de pedidos cobrados antes da consulta, sem expulsar quem já entrou do mesmo endereço;

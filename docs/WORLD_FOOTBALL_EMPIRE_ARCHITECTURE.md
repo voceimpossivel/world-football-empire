@@ -52,7 +52,7 @@ Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, micro
 
 ## Módulos
 
-`backend/src/modules/modules.json` é o contrato: 23 módulos da especificação mais `world` (geografia, universo e relógio).
+`backend/src/modules/modules.json` é o contrato: os 23 módulos da especificação mais `world` (geografia, universo e relógio) e `medical` (lesões). Dez ainda são só o contrato, sem código: `economy`, `staff`, `scouting`, `infrastructure`, `fans`, `press`, `history`, `notifications`, `moderation` e `admin`. As regras econômicas de hoje estão em `src/app/world`, porque combinam vários módulos.
 Regras, todas verificadas por teste automático:
 
 1. Dependências formam um grafo sem ciclos.
@@ -68,7 +68,7 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 - Identificadores trafegam como texto, porque JSON perde precisão em inteiros grandes.
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
-- Erros seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
+- Erros (`backend/src/platform/errors.ts`) seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
 
 ## Quatro relógios
 
@@ -76,8 +76,24 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 |---|---|---|
 | Gráfico | cliente | livre |
 | Simulação | servidor de partida | 50 Hz fixos; decisões e comandos a cada 100 ms |
-| Mundo | módulo `world` | dia do universo |
+| Mundo | `src/app/world/clock.ts` | um dia do universo por vez |
 | Calendário | módulo `calendar` | datas de jogos e janelas |
+
+## Um dia do mundo
+
+`advanceDay`, em `src/app/world/clock.ts`, faz um dia de um universo, nesta ordem:
+
+1. **Cria** as partidas do dia com escalação. Vale a da pessoa; o que falta é completado.
+2. **Joga** as partidas em paralelo, no motor real, e grava cada resultado.
+3. **Entrega** os eventos às competições.
+4. **Fecha o dia** em uma só transação: minutos, lesões, condição, evolução (domingo), estimativas e finanças (fim do mês), ligas encerradas, bilheteria, mercado, virada de temporada (31/12) e, por fim, o relógio.
+
+- **Cair no meio não muda a história.** Cada fase pode ser repetida. Um teste derruba o relógio mais de 200 vezes ao longo de um ano e o resultado é igual ao de um mundo sem quedas. Dois processos no mesmo dia avançam um dia só.
+- **Todo sorteio vem de `world.universe.seed`**, por texto estável como semente, assunto e nome. Nunca de ids, da hora ou da ordem das linhas. A mesma semente dá a mesma história em outro banco.
+- **O banco recusa** pular dia, voltar o relógio ou trocar a semente. Universo sem semente não avança.
+- **O servidor da API não avança o mundo.** Hoje só `node src/app/world/run.ts --universe <id> --days <n>` faz isso.
+
+**Medido com o motor real:** um universo de 1 país e 10 clubes jogou 366 dias e 360 partidas, todas com placar, em 81 s na máquina de nuvem de 4 núcleos. Médias de 1,55 gol do mandante e 1,63 do visitante; mandante vence 40%, empate 21%. Ainda não há vantagem de mandante visível, e a amostra é pequena. O universo padrão ainda não teve um ano medido com o motor real.
 
 ## Limites técnicos medidos
 
@@ -142,6 +158,10 @@ Nenhum quadro faltou e nenhuma transmissão caiu. Cada uma usa cerca de 8 kB/s, 
 | 29/12/2026 | Exportação descobre as tabelas pelo catálogo do PostgreSQL e recusa o que não sabe classificar | tabela nova esquecida viraria perda silenciosa | lista escrita à mão |
 | 29/12/2026 | Mudança de regra em universo existente só com aprovação | atualização do jogo não pode alterar um mundo sem aviso | aplicar tudo ao iniciar |
 | 29/12/2026 | Métricas em texto do Prometheus, sem biblioteca | formato simples e aceito por qualquer coletor | dependência nova |
+| 29/12/2026 | O fechamento do dia é uma transação só | cair no meio repete o dia inteiro, sem estado pela metade | não registrada |
+| 29/12/2026 | O mundo decide as lesões, não o motor | valem para jogo e treino, e o motor continua sem depender da história do atleta | não registrada |
+| 29/12/2026 | Clube com pessoa nunca responde proposta sozinho | silêncio não é decisão | não registrada |
+| 29/12/2026 | Login pelo Supabase Auth | compatível com OpenID Connect; o código continua sem depender dele | não registrada |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 
@@ -149,7 +169,6 @@ A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE
 
 | Decisão | Prazo | Inclinação |
 |---|---|---|
-| Ritmo do mundo compartilhado (quantos dias do universo por dia real) | etapa 09 | universos privados ajustáveis; oficial fixo |
-| Provedor de autenticação | etapa 02 | qualquer um compatível com OpenID Connect; o código não depende da escolha |
+| Ritmo do mundo compartilhado (quantos dias do universo por dia real) | antes de publicar | universos privados ajustáveis; oficial fixo |
 | Formato binário do protocolo | etapa 28 | FlatBuffers ou Protobuf |
 | Interface de gestão dentro da Unreal | etapa 11 | protótipo dos dois caminhos |

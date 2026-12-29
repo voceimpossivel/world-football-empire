@@ -15,11 +15,16 @@ O jogador é treinador: envia poucas decisões, não movimentos por quadro. Logo
 7. Regras esportivas (limite de trocas, atleta já utilizado) são decididas pelo núcleo, que registra aceite ou motivo da recusa.
 
 **Implementado e testado:** todos os passos por HTTP, com relógio real de 50 Hz no servidor.
+**Escalação e ordens deixadas prontas** (`PUT /v1/teams/{teamId}/lineup`) valem desde o início da próxima partida da equipe. A gravação leva a versão lida: se outro administrador mudou antes, a resposta é `version_conflict`.
 **Não implementado:** presença por conexão; quem treina continua mandando o sinal de vida.
 
 ## Presença
 
 O cliente avisa a cada 20 s; sem aviso por 60 s, aparece offline. Só quem administra o mesmo clube vê. Amigos entram na etapa 48.
+
+## Vários administradores
+
+Um clube pode ter proprietário, treinador, diretor esportivo, diretor financeiro e coordenador da base. Os cargos entram por convite aceito; o primeiro proprietário é quem assume um clube livre. Cada pessoa tem no máximo um clube por universo. O papel é conferido na mesma transação da gravação, então quem perde o cargo no meio não grava. Rotas em `/v1/clubs/{clubId}/members`, `/invites` e `/v1/me/invites`; regras em SECURITY.
 
 ## Por que o cliente competitivo não simula junto
 
@@ -69,6 +74,7 @@ A partida nunca pausa, volta no tempo nem muda de resultado porque alguém saiu.
 | Todos os treinadores ausentes | joga-se até o fim | encerrada sem resultado após 5 min |
 
 É competitiva a partida que pertence a uma edição de campeonato. Qualquer ordem ou sinal devolve o comando na hora, e cada troca fica em `matches.control_change`.
+**O mundo e a partida ao vivo ainda não se encontram.** O relógio do mundo joga as partidas do dia de uma vez, com as escalações deixadas prontas. Falta decidir como uma rodada do calendário vira partida ao vivo com pessoas.
 **Limite atual:** ainda não existe treinador de IA. "Automático" quer dizer que a equipe segue as últimas ordens.
 Os prazos são escolhas iniciais, sem teste com pessoas.
 
@@ -94,4 +100,4 @@ O replay refaz a partida no motor; não há vídeo nem quadros guardados.
 
 Medido com o núcleo atual, 90 minutos: 0,35 s na primeira visita, 12 a 17 ms por trecho de 30 s depois, 167 kB de quadros-chave por partida e 214 kB por trecho em base64. Vai mudar com o motor completo.
 
-Falta: câmeras (cliente 3D). Os trechos de gol, cartão e lesão saem da mesma regra quando o motor produzir esses eventos.
+Falta: câmeras (cliente 3D). O motor não produz lesão, então não há trecho de lesão.

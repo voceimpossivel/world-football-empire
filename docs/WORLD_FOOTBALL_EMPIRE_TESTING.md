@@ -1,6 +1,6 @@
 # Testes
 
-`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas.
+`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`.
 
 ## Resultado em 29/12/2026 
 
@@ -12,7 +12,11 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 114 de 114 testes |
+| Backend com PostgreSQL 16 | 234 testes: 233 passam e 1 se pula sozinho, porque só vale para um motor sem gols (rodados arquivo por arquivo) |
+
+### Motor de mentira
+
+`backend/test/fake-engine.mjs` responde o protocolo do motor com um placar tirado da semente. **É só para testes e não é futebol:** serve para um ano de mundo caber em segundos. Testes de temporada, mercado e exportação o usam por `backend/test/world-support.ts`, que também compara a história de dois universos por nomes, sem ids. Nenhum número de futebol pode sair dele. Os testes de partida usam o motor real.
 
 ## O que é coberto
 
@@ -34,10 +38,20 @@
 - **Transmissão:** cada quadro recebido por HTTP é igual ao da partida refeita; ninguém vê a prancheta do rival; quem cai retoma sem perder nem repetir lance, com troca de servidor e com rollback; limites, cargo perdido e cliente que não lê.
 - **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
 - **Replay:** qualquer trecho pelo quadro-chave é igual, byte a byte, ao da partida refeita do começo; cache estragado, registro adulterado, motor antigo, vagas e quem pode ver o quê.
+- **Universo gerado:** mesma semente, mesmo mundo; elencos, contratos e finanças coerentes; nomes longe dos reais.
+- **Competições:** tabela, descanso, desempates um a um, copa com jogo extra e sorteio, dois jogos no mesmo dia recusados também em corrida.
+- **Relógio do mundo:** um ano com mais de 200 quedas provocadas, em todas as fases, conta a mesma história de um ano sem quedas; dois processos no mesmo dia avançam um só.
+- **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.
+- **Evolução:** a semana repetida não muda nada; gerações com promessas que falham e estrelas tardias; perfil oculto não sai do módulo.
+- **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
+- **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação.
+- **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, e transferência pela metade recusada pelo banco.
+- **Cargos e gestão:** matriz de permissões, convites, corridas, versão da escalação e cargo perdido durante a gravação.
 - **Equilíbrio:** mundo pequeno com números conhecidos; o equilibrado não dispara alarme e cada desequilíbrio dispara o seu.
 - Dois processos disputando a mesma partida, rollback, ausência com relógio controlado e supervisor em tempo acelerado.
 - **Cópia e restauração:** com gravações em andamento, cópia corrompida, destino ocupado, divergência e falha no meio.
-- **Universo:** exportar, importar em outro banco e no mesmo, e conferir linha a linha; pasta adulterada, outro esquema e versão desconhecida são recusados sem deixar nada. Passo automático, passo com aprovação e falha no meio.
+- **Exportação:** um universo que viveu um ano é importado com outros ids e segue com a mesma história. Exportar, importar em outro banco e no mesmo, e conferir linha a linha; pasta adulterada, outro esquema e versão desconhecida são recusados sem deixar nada.
+- **Versão do universo:** passo automático, passo com aprovação e falha no meio.
 - **Migrações:** arquivo alterado ou sumido depois de aplicado e banco mais novo que o código são recusados.
 - **Integridade:** cada adulteração feita com os gatilhos desligados é achada pela sua verificação, e só por ela.
 - **Operação e segurança:** métricas, prontidão, alertas no limiar, token reescrito, cargo perdido, inundação de pedidos e cliente lento.
@@ -46,7 +60,7 @@
 
 ## O que não é coberto
 
-Unreal, backend no Windows, provedor de login real, rede real, perda de disco ou de energia, segurança por terceiros e realismo do futebol além das faixas largas de `MATCH_ENGINE.md`.
+Unreal, telas, backend no Windows, provedor de login real, rede real, muitos anos do universo padrão com o motor real, perda de disco ou de energia, segurança por terceiros e realismo do futebol além das faixas largas de `MATCH_ENGINE.md`.
 
 ## Hash de referência
 

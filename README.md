@@ -1,7 +1,8 @@
 # World Football Empire
 
 Simulador global de futebol 3D com gestão, formação, economia e mundo persistente.
-**Estado real:** etapa 01 em andamento. Ainda não há jogo jogável, futebol simulado nem cliente 3D.
+
+**Estado real:** o servidor simula partidas inteiras e um mundo que anda dia a dia, com ligas, base, lesões, mercado e finanças. Ainda não há jogo jogável: falta o cliente 3D, nada está publicado e o login real nunca foi testado. Nenhuma das 60 etapas está concluída.
 Veja [o progresso](docs/WORLD_FOOTBALL_EMPIRE_MASTER_PROGRESS.md) antes de qualquer outra coisa.
 
 | Pasta | Conteúdo |
@@ -9,6 +10,18 @@ Veja [o progresso](docs/WORLD_FOOTBALL_EMPIRE_MASTER_PROGRESS.md) antes de qualq
 | `sim-core/` | Simulação em C++20, sem dependência de Unreal. Servidor e cliente usam este código |
 | `backend/` | Monólito modular em TypeScript, migrações PostgreSQL e testes |
 | `client-ue/` | Contrato do cliente Unreal; o projeto nasce na etapa 11 |
-| `docs/` | Os 12 documentos permanentes e a auditoria técnica |
+| `docs/` | Os documentos permanentes, a auditoria técnica, o contrato da API e as medições |
 
 `./scripts/check.sh` compila, verifica tipos e roda todos os testes. Requer CMake, g++ ou clang++, Node 22.18+ e PostgreSQL 16+.
+
+## Ver o mundo andar
+
+Em `backend/`, com o núcleo compilado e um banco vazio:
+
+```
+export WFE_DATABASE_URL=postgresql://... WFE_MATCH_RUNNER=<caminho de wfe_match_runner>
+node src/app/universe/create.ts --name Teste --seed 7 --countries 1 --confederations 1 --clubs 10 --divisions 1
+node src/app/world/run.ts --universe <id> --days 30
+```
+
+O servidor da API (`npm start`) ainda não avança o mundo sozinho.

@@ -2,12 +2,12 @@
 
 Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da seção 46.
 
-**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto), 02, 03, 04 e 15 a 22, 25 e 26 (corte da fatia).**
+**Concluídas: 0 de 60. Em andamento: 01 a 10, 15 a 22, 25, 26, 31, 32, 36, 38, 39, 41, 43 e 47.** O que falta em cada uma está abaixo.
 
 | Primeira missão (seção 50) | Estado |
 |---|---|
 | 1 a 4. Ambiente, ferramentas, Unreal, limitações | feito; falta o modelo da placa, RAM e disco do PC Windows |
-| 5 a 7. Arquitetura, comunicação, autoridade | definidas; autoridade e ordem de comandos provadas em lote, não em rede |
+| 5 a 7. Arquitetura, comunicação, autoridade | definidas; autoridade e ordem de comandos testadas por HTTP local, não em rede real |
 | 8. Dados essenciais | modelo criado e testado no PostgreSQL 16 |
 | 9. Plano da fatia | em ROADMAP |
 | 10. Etapa 01 | iniciada |
@@ -36,19 +36,30 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [ ] Entrada por um cliente real; não há tela de login
 - [ ] Ambiente publicado com HTTPS
 
-## Etapa 03
+## Mundo e gestão no servidor
 
-- [x] Modelo mundial essencial, com chaves, restrições e índices
-- [x] Universo, categoria, gênero e idade verificados pelo banco
-- [ ] Tabelas das áreas ainda não modeladas (transferências, funcionários, infraestrutura e outras), que nascem com suas etapas
+Cada linha tem código e testes em `backend/`. **Nenhuma cumpre os nove critérios:** em todas faltam pelo menos a tela integrada e o uso por pessoas com login real.
 
-## Etapa 04
+| Etapa | Existe | Falta |
+|---|---|---|
+| 03 Banco de dados | modelo do mundo, chaves por universo, regras no banco, migrações conferidas | tabelas de funcionários, infraestrutura, torcida, imprensa e outras, que nascem com suas etapas |
+| 04 Persistência | eventos com efeito único, cópia e restauração conferidas, queda do banco e do servidor, retomada da partida ao vivo, universo vivido exportado e importado | cópia automática e recuperação para um instante, no ambiente publicado |
+| 05 Universo geográfico | gerador por semente: confederações, países, ligas e divisões; acesso e descenso | copas e torneios entre países no gerador; federações como instituição |
+| 06 Clubes | identidade, reputação, perfil, estádio, três equipes, finanças e cargos | departamentos, estrutura do clube e outras categorias |
+| 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico | personalidade; rota para renovar contrato, promover e dispensar |
+| 08 Competições | ligas, copas, desempates, calendário com no máximo um jogo por equipe por dia | copas criadas pelo gerador; elegibilidade além de idade e gênero; suspensão por cartão |
+| 09 Mundo persistente | relógio de um dia por vez que resiste a quedas em qualquer fase; um ano jogado com o motor real em universo pequeno | o servidor avançar o mundo sozinho; ritmo do mundo; anos do universo padrão com o motor real |
+| 10 Interface principal | telas em React em outra branch, ainda não juntada | juntar, login real, telas de mercado e cargos |
+| 31 Gestão profissional | escalação, ordens, treino e elenco por papel | decisões de contrato e elenco pela pessoa; tela |
+| 32 Estrutura de base | sub-20 e sub-17 com ligas, promoção na virada, nova geração, proteção de menores | categorias mais novas, captação, decisões da pessoa |
+| 36 Desenvolvimento | evolução semanal, perfil oculto, treino, condição, estimativas por clube | efeito de treinadores, estrutura e motivação; anos com o motor real |
+| 38 Medicina | lesões por carga, previsão, reincidência, falta de atletas | departamento médico, prevenção e tratamento; taxas com base em estudo |
+| 39 Finanças | razão, receitas, despesas, dívida, fechamento mensal e extrato | **defeito conhecido:** clubes grandes acumulam atraso sem fim; orçamento e planejamento |
+| 41 IA dos clubes | escalação, renovações, promoções, mercado por perfil | treino, estrutura e planos de longo prazo; efeito medido por anos |
+| 43 Mercado global | compra e venda definitivas, janelas, contrapropostas, sigilo | empréstimo, cláusulas, agentes e parcelas (parte é etapa 44); tela |
+| 47 Clubes cooperativos | cinco papéis, convite com aceite, transferência do clube, auditoria | tela, tarefas e avisos entre administradores; teste com pessoas |
 
-- [x] Eventos com efeito único e recuperação após falha
-- [x] Cópia de segurança e restauração conferidas
-- [x] Queda do banco e do servidor durante a gravação
-- [ ] Cópias automáticas e recuperação para um instante, no ambiente publicado
-- [x] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
+Rotas em `docs/api/v1.json`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
 
 ## Futebol sem gráficos (marco F2, etapas 15 a 22, 25 e 26)
 
@@ -59,13 +70,16 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Elenco melhor vence mais; tática muda posição e cansaço
 - [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
 - [ ] Escanteios e impedimentos na frequência real; passes mais certos, mais cabeceio
-- [ ] Efeito medido de cada atributo isolado
-- [ ] Acréscimos, vantagem, lesão, treinador de IA, posições por atleta
-- [ ] Lote de milhares de partidas e depurador 2D
+- [x] Efeito medido de cada atributo isolado
+- [ ] Peso para os atributos que ainda decidem pouco (ver MATCH_ENGINE)
+- [ ] Vantagem de mandante visível
+- [ ] Acréscimos, lei da vantagem e treinador de IA
+- [x] Depurador 2D interno (`wfe_view`)
+- [ ] Lote de milhares de partidas
 
 ## Código antecipado de etapas futuras
 
-Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de várias áreas (03, 05 a 08), eventos (04), ordem de comandos (29), lançamentos contábeis (39).
+Existe para testar a arquitetura e **não conta como etapa feita**: servidor de partida, ordens e reconexão (28 a 30, ver fase B), regras econômicas (45), sem inflação.
 
 ## Consolidação técnica (fases A a G)
 
@@ -77,10 +91,11 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador e rotas do painel; falta a tela
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
 - [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
-- [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); faltam temporadas simuladas e as decisões de treinador e dirigentes
+- [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); dez temporadas medidas em universo pequeno com placar do motor de teste; faltam temporadas longas com o motor real e as decisões de treinador e dirigentes
 
 ## Registro
 
+- 29/12/2026: mundo no servidor (migrações 0006 a 0018): universo gerado, competições, relógio, evolução, lesões, economia, virada, mercado, cargos por convite e exportação de universo vivido.
 - 29/12/2026: futebol no motor (regras 2): partidas inteiras com placar que nasce da bola cruzando a linha.
 - 29/12/2026: transmissão da partida ao vivo e medida com espectadores.
 - 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
