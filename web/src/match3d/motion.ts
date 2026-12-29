@@ -34,8 +34,6 @@ const rotate = (q: Q, v: V3): V3 => { const u: V3 = [q[0], q[1], q[2]], t = cros
 
 /** Mais passos por segundo que isto viram um borrão, como na partida a oito vezes o relógio. */
 const FASTEST = 2.6;
-/** Instante da caminhada com os dois braços junto ao corpo. */
-const REST = 0.25;
 const LADDER = ['walk', 'jog', 'run', 'sprint'] as const;
 /** Quanto do corpo cada movimento comanda. */
 const RIGHT = new Set(['clavicleR', 'armR', 'forearmR', 'handR']);
@@ -65,7 +63,8 @@ export class Motion {
   /** Para onde a cabeça se vira, a partir do peito. */ #gaze = 0;
   readonly #neck: number;
   readonly #head: number;
-  constructor(asset: PlayerAsset) { this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#right = asset.bones.map((b) => RIGHT.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
+  /** Jeito próprio de cada um, de 0 a 1. */ readonly #own = Math.random();
+  constructor(asset: PlayerAsset) { this.#at = ((map) => (n: string) => map.get(n)!)(new Map(asset.bones.map((b, i) => [b.name, i]))); this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#right = asset.bones.map((b) => RIGHT.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
 
   /** Depois de um salto no tempo: nada de girar ou frear devagar até a situação nova. */
   reset(): void { this.#fresh = true; }
@@ -129,6 +128,35 @@ export class Motion {
     });
     return low;
   }
+  readonly #at: (n: string) => number;
+  /** Leva um osso, com força `w`, a uma rotação. */
+  #set(name: string, t: Q, w: number): void { const q = this.quat, o = this.#at(name) * 4, s = q[o]! * t[0] + q[o + 1]! * t[1] + q[o + 2]! * t[2] + q[o + 3]! * t[3] < 0 ? -1 : 1; for (let k = 0; k < 4; k++) q[o + k] = q[o + k]! * (1 - w) + t[k]! * s * w; }
+  /** Aponta braço e antebraço, vistos do peito: x para fora, y para cima, z para a frente. */
+  #arm(side: 'L' | 'R', upper: V3, fore: V3, w: number): void {
+    const out = side === 'L' ? 1 : -1, bones = this.#a.bones, along = (a: string, b: string): V3 => { const [p, r] = [bones[this.#at(a + side)]!.at, bones[this.#at(b + side)]!.at]; return unit([r[0] - p[0], r[1] - p[1], r[2] - p[2]]); };
+    const face = (v: V3): V3 => unit([v[0] * out, v[1], v[2]]), arm = between(along('arm', 'forearm'), face(upper)), low = between(along('forearm', 'hand'), rotate([-arm[0], -arm[1], -arm[2], arm[3]], face(fore)));
+    this.#set(`clavicle${side}`, [0, 0, 0, 1], w); this.#set(`arm${side}`, arm, w); this.#set(`forearm${side}`, low, w); this.#set(`hand${side}`, [0, 0, 0, 1], w);
+  }
+  /** Em pé, à vontade: pernas firmes, peso em uma delas, braços soltos, respirando. No trecho gravado os joelhos ficavam dobrados e as mãos abertas para os lados. */
+  #relax(w: number, legs = w): void {
+    const breath = Math.sin(this.#idle * 1.5 + this.#own * 9) * 0.015, bend = (x: number, y = 0): Q => { const l = Math.hypot(x, y) || 1, s = Math.sin(l / 2); return [(x / l) * s, (y / l) * s, 0, Math.cos(l / 2)]; }, lazy = this.#own > 0.5 ? 'L' : 'R', loose = 0.1 + 0.12 * ((this.#own * 7) % 1);
+    for (const s of ['L', 'R'] as const) {
+      const slack = s === lazy ? loose : 0, out = s === 'L' ? 1 : -1;
+      this.#set(`thigh${s}`, bend(-slack, out * 0.1), legs); this.#set(`shin${s}`, bend(slack * 1.9), legs); this.#set(`foot${s}`, bend(-slack * 0.9), legs); this.#set(`toe${s}`, [0, 0, 0, 1], legs);
+      this.#arm(s, [0.16 + breath, -1, -0.05], [0.02, -1, 0.2 + 0.25 * ((this.#own * 13) % 1) + breath], w);
+    }
+    this.#set('hips', [0, 0, 0, 1], legs); for (const n of ['waist', 'spine', 'chest']) this.#set(n, bend(0.015 + breath * 0.5), w); this.#set('neck', bend(0.03), w); this.#set('head', [0, 0, 0, 1], w);
+    for (let i = 0; i < 3; i++) this.hips[i]! *= 1 - legs;
+  }
+  /** Comemoração em pé: cada um a seu modo, pulando ou socando o ar. */
+  #joy(at: number, w: number, star: boolean): void {
+    const t = at * (7.5 + this.#own * 2.5) + this.#own * 6, hop = Math.abs(Math.sin(t / 2)), pump = 0.5 + 0.5 * Math.sin(t), kind = star ? 0 : 1 + Math.floor(this.#own * 2.99);
+    if (kind === 0) for (const s of ['L', 'R'] as const) this.#arm(s, [0.95, 0.42 + 0.1 * pump, 0.1], [0.75, 0.75 + 0.1 * pump, 0.12], w);
+    else if (kind === 1) for (const s of ['L', 'R'] as const) this.#arm(s, [0.55, 0.8 + 0.25 * pump, 0.25], [0.05, 1, 0.12 + 0.2 * pump], w);
+    else if (kind === 2) { this.#arm(this.#own > 0.5 ? 'L' : 'R', [0.35, 0.5 + 0.5 * pump, 0.45], [0, 1, 0.3], w); this.#arm(this.#own > 0.5 ? 'R' : 'L', [0.35, -0.9, -0.1], [-0.1, 0.1, 1], w); }
+    else for (const s of ['L', 'R'] as const) this.#arm(s, [0.45, -0.35, 0.75], [-0.35 - 0.35 * pump, 0.65, 0.75], w);
+    if (kind === 1 || kind === 2) this.lift = Math.max(this.lift, hop * 0.22 * w);
+  }
   /** Sentado no banco: coxas para a frente, canelas para baixo e mãos nas pernas. */
   #sit(): void {
     const q = this.quat, bone = (n: string) => this.#a.bones.findIndex((b) => b.name === n), bend = (n: string, x: number) => { const o = bone(n) * 4; q[o] = Math.sin(x / 2); q[o + 1] = q[o + 2] = 0; q[o + 3] = Math.cos(x / 2); };
@@ -167,8 +195,7 @@ export class Motion {
     set.push([still, 1 - moving]);
     this.quat.fill(0); this.hips.fill(0);
     for (const [clip, w] of set) if (w > 0.001) this.#blend(clip, clip === still ? this.#pingPong(clip, this.#idle) : this.#phase, w);
-    // Parado, os braços caem ao lado do corpo: no trecho gravado a pessoa gesticulava.
-    if (!s.keeper && moving < 1) this.#over('walk', REST, 0.85 * (1 - moving), true);
+    if (moving < 1) { const near = s.keeper ? smooth(45, 18, Math.hypot(s.bx, s.by)) : 0; this.#relax((1 - moving) * (1 - 0.6 * near), (1 - moving) * (1 - 0.8 * near)); }
   }
   /** Trecho parado sem emenda: vai e volta. */
   #pingPong(clip: Clip, seconds: number): number { const t = (seconds / clip.seconds) % 2; return (t > 1 ? 2 - t : t) * (1 - 1 / clip.frames); }
@@ -221,8 +248,8 @@ export class Motion {
       case 'throw': case 'hold': this.#over('reach', a.kind === 'throw' ? 0.5 : 0.12, smooth(0, 0.2, a.at), true); return;
       case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
       case 'sit': return;
-      case 'wings': this.#over('wings', this.#pingPong(c['wings']!, a.at), smooth(0.4, 0.9, a.at) * (1 - smooth(7, 8, a.at)), true); return;
-      case 'cheer': this.#over('reach', 0.5 + 0.1 * Math.sin(a.at * 6), smooth(0.4, 0.9, a.at) * (1 - smooth(5, 6, a.at)), true); return;
+      case 'wings': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(7, 8, a.at)), true); return;
+      case 'cheer': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(5, 6, a.at)), false); return;
     }
   }
 }

@@ -52,8 +52,8 @@ export function grass(pitch: Pitch, roof: Opening): Mesh {
       vec2 b = f / vec2(${(pitch.length / 20).toFixed(3)}, ${(pitch.width / 12).toFixed(3)}), w = fwidth(b) + 0.035;
       vec2 cut = smoothstep(0.5 - w, 0.5 + w, abs(fract(b * 0.5 + 0.25) - 0.5) * 2.0) * 2.0 - 1.0;
       float lie = (cut.x * (0.72 + 0.28 * abs(eye.y)) + cut.y * 0.2) * inside;
-      vec3 g = mix(vec3(0.034, 0.088, 0.012), vec3(0.068, 0.142, 0.021), clamp(0.5 + 0.40 * lie, 0.0, 1.0));
-      g = mix(g, g * vec3(1.32, 1.08, 0.75), smoothstep(0.45, 0.8, big) * 0.55 + (turned.g - 0.5) * 0.5);
+      vec3 g = mix(vec3(0.024, 0.074, 0.015), vec3(0.046, 0.118, 0.024), clamp(0.5 + 0.40 * lie, 0.0, 1.0));
+      g = mix(g, g * vec3(1.22, 1.04, 0.85), smoothstep(0.45, 0.8, big) * 0.4 + (turned.g - 0.5) * 0.5);
       g *= 0.74 + 0.30 * mid + 0.22 * fine;
       g *= 0.38 + 1.25 * mix(turned.r, leaf.r, 0.7);
       // Desgaste onde mais se pisa: diante dos gols, marcas de pênalti, meio e o caminho dos assistentes.

@@ -53,7 +53,7 @@ export function plainSky(): HemisphereLight { return new HemisphereLight('#dfe6e
 
 /** Tudo que muda entre dia e noite, fora os materiais. */
 export const MOODS = {
-  day: { from: SUN, colour: '#ffe9c4', power: 5.2, fog: '#b9c9d6', around: 1.4, plain: 2.4, exposure: 1.08, sky: { top: '#5d8fc4', low: '#e6e7e4', glow: 1 } },
+  day: { from: SUN, colour: '#ffeed2', power: 4.7, fog: '#b9c4cc', around: 1.55, plain: 2.4, exposure: 1.08, sky: { top: '#7f9dbd', low: '#e9e7e1', glow: 1 } },
   night: { from: LAMP, colour: '#eef4ff', power: 4.9, fog: '#0b1019', around: 0.62, plain: 1.3, exposure: 1.12, sky: { top: '#04070f', low: '#1a2436', glow: 0 } },
 } as const;
 export type Mood = keyof typeof MOODS;
@@ -81,6 +81,8 @@ export function surroundings(r: WebGLRenderer, mood: Mood = 'day'): Texture {
   const stand = new Mesh(new BoxGeometry(170, 34, 130), [wall, wall, new MeshBasicMaterial({ visible: false }), floor, wall, wall]), grass = new Mesh(new PlaneGeometry(170, 130), floor);
   stand.position.y = 14; grass.rotation.x = -Math.PI / 2; grass.position.y = -2;
   s.add(dome, stand, grass);
+  // A luz que enche a sombra é quase neutra: com o azul do céu inteiro, a grama na sombra ficava esverdeada demais.
+  if (!dark) { (dome.material.uniforms['top']!.value as Color).set('#b4b4ae'); (dome.material.uniforms['low']!.value as Color).set('#d9d2c6'); }
   // Duas fileiras de refletores, que brilham na pele, na bola e nas chuteiras.
   const lamps = [-1, 1].map((z) => { const m = new Mesh(new BoxGeometry(130, 3, 2), new MeshBasicMaterial({ color: new Color('#f2f6ff').multiplyScalar(14) })); m.position.set(0, 30, z * 52); m.visible = dark; s.add(m); return m; });
   const out = gen.fromScene(s, 0.03, 0.5, 900, { size: 64 });

@@ -140,7 +140,7 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWalk; varying float vFlat; uniform vec3 uSeat;').replace('#include <color_fragment>', `#include <color_fragment>
       float way = mod(vWalk.x, ${AISLE.toFixed(1)}), stair = 1.0 - smoothstep(${(GAP - 0.05).toFixed(2)}, ${(GAP + 0.05).toFixed(2)}, way), chair = smoothstep(0.03, 0.07, abs(fract(vWalk.x / 0.55) - 0.5)), near = 1.0 - smoothstep(0.1, 0.5, fwidth(vWalk.x / 0.55));
       vec3 floor_ = vec3(0.20, 0.21, 0.225), chairs = uSeat * mix(0.85, mix(0.35, 1.0, chair), near);
-      diffuseColor.rgb = mix(mix(chairs, floor_ * 0.7, step(0.5, vFlat)), floor_ * mix(1.5, 1.0, vFlat), stair);`);
+      diffuseColor.rgb = mix(mix(chairs, floor_ * 0.7, step(0.5, vFlat)), floor_ * mix(0.85, 0.6, vFlat), stair);`);
   };
   step.customProgramCacheKey = () => 'steps'; underRoof(step, roof);
   for (const t of TIERS) {
@@ -152,7 +152,7 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
     x.setAttribute('flat01', new BufferAttribute(flat, 1)); g.add(new Mesh(x, step));
   }
   const [low, high] = TIERS, back = low.d + low.rows * low.deep, top: [number, number] = [high.d + high.rows * high.deep, high.h + high.rows * high.rise];
-  put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#d5d8dc')); put([[back, low.h + low.rows * low.rise], [back, 11.3]], dark); put([[back, 10.4], [high.d - 1.2, 10.4], [high.d - 1.2, 13.4], [high.d - 1.05, 13.4], [high.d, high.h]], concrete);
+  put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#3b424c')); put([[back, low.h + low.rows * low.rise], [back, 11.3]], dark); put([[back, 10.4], [high.d - 1.2, 10.4], [high.d - 1.2, 13.4], [high.d - 1.05, 13.4], [high.d, high.h]], concrete);
   put([top, [top[0], ROOF.y + 3]], dark);
   // Anel de painéis entre os dois andares, aceso, com o nome do jogo e dos clubes.
   const words = ['WORLD FOOTBALL EMPIRE', clubs[0].toUpperCase(), 'WORLD FOOTBALL EMPIRE', clubs[1].toUpperCase()], plate = (i: number) => (i % 2 ? (colours[i === 1 ? 0 : 1] ?? '#10131a') : '#07101d');

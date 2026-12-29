@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readPlayer, type PlayerAsset } from './asset.ts';
@@ -8,6 +8,7 @@ import { kicksAt } from './feed.ts';
 import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
+import { Lens } from './lens.ts';
 import { leaversAt, MOST } from './leavers.ts';
 import { Motion } from './motion.ts';
 import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
@@ -28,8 +29,8 @@ export interface Status { tick: number; score: [number, number] | null; /** Falt
 /** Segundos da imagem do impedimento, e até que velocidade ela aparece ao vivo: acima disso, perderia jogo demais. */
 const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
-/** Do melhor ao mais leve: resolução máxima, sombra e parte do público. */
-const LEVELS = [{ ratio: 2, shadow: true, crowd: 1 }, { ratio: 1.5, shadow: true, crowd: 1 }, { ratio: 1, shadow: true, crowd: 0.8 }, { ratio: 1, shadow: false, crowd: 0.5 }, { ratio: 0.7, shadow: false, crowd: 0.4 }, { ratio: 0.5, shadow: false, crowd: 0.3 }] as const;
+/** Do melhor ao mais leve: resolução máxima, sombra, parte do público e acabamento de câmera. */
+const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.5, lens: false }, { ratio: 0.7, shadow: false, crowd: 0.4, lens: false }, { ratio: 0.5, shadow: false, crowd: 0.3, lens: false }] as const;
 
 let assets: Promise<[PlayerAsset, Texture, Texture]> | null = null;
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
@@ -55,6 +56,7 @@ export class Viewer {
   speed = 1;
   onStatus: (s: Status) => void = () => {};
   readonly #renderer: WebGLRenderer;
+  /** Nulo em aparelho fraco: a cena vai direto para a tela. */ #lens: Lens | null = null;
   readonly #scene = new Scene();
   readonly #view = new PerspectiveCamera(28, 16 / 9, 0.5, 900);
   readonly #sun = sun();
@@ -152,7 +154,7 @@ export class Viewer {
   private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, asset: PlayerAsset, atlas: Texture, cloth: Texture) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
-    const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: !weak, powerPreference: 'high-performance' });
+    const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     // As texturas morrem com a cena; as imagens ficam guardadas.
     const [mine, folds] = [atlas, cloth].map((x) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; }) as [Texture, Texture];
@@ -197,7 +199,7 @@ export class Viewer {
   set night(yes: boolean) {
     const mood = this.#mood = yes ? 'night' : 'day', m = MOODS[mood], s = this.#scene, u = this.#sky.material.uniforms;
     this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes;
-    this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#renderer.toneMappingExposure = m.exposure;
+    this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#tone();
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
     if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, mood); s.environmentIntensity = m.around; }
   }
@@ -211,13 +213,17 @@ export class Viewer {
   #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); this.#officials.reset(); }
 
   #fit(): void {
-    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd } = LEVELS[this.#level]!;
+    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd, lens } = LEVELS[this.#level]!;
     if (!w || !h) return;
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
     this.#renderer.setSize(w, h, false);
+    if (lens && Lens.fits(this.#renderer)) { this.#lens ??= new Lens(); this.#lens.size(this.#renderer.domElement.width, this.#renderer.domElement.height); } else { this.#lens?.dispose(); this.#lens = null; }
+    this.#tone();
     this.#sun.castShadow = shadow; this.#crowd.share = crowd;
     this.#view.aspect = w / h;
   }
+  /** A curva do filme muda com o caminho até a tela, para a luz ficar parecida nos dois. */
+  #tone(): void { const r = this.#renderer; r.toneMapping = this.#lens ? AgXToneMapping : ACESFilmicToneMapping; r.toneMappingExposure = MOODS[this.#mood].exposure * (this.#lens ? 1.6 : 1); }
   /** Aparelho lento perde nitidez antes de perder fluidez. */
   #pace(ms: number): void {
     if (ms > 3000) return; // aba escondida
@@ -353,7 +359,10 @@ export class Viewer {
     const marks = this.#still?.of;
     this.#lines.forEach((l, i) => { l.visible = marks !== undefined; if (marks) l.position.x = i ? marks.x : marks.line; });
     this.#shoot(dt);
-    this.#renderer.render(this.#scene, this.#view);
+    // De perto o fundo sai de foco; de longe, só a arquibancada, e pouco.
+    const close = this.#hold !== null && !this.#hold.kick && this.#hold.again === null && this.#hold.for > CLOSE;
+    if (this.#lens) this.#lens.render(this.#renderer, this.#scene, this.#view, this.#eye.distanceTo(this.#look) * (close ? 1.15 : 1.45), close ? 1.6 : 0.8, dt);
+    else this.#renderer.render(this.#scene, this.#view);
     this.#tag();
   }
 
@@ -402,7 +411,7 @@ export class Viewer {
     const x = limit(b.x + limit(b.vx * 0.35, 7), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.camera) {
-      case 'tv': eye.set(x * 0.74, 17, W + 25); look.set(x * 0.97, 0.5, z * 0.8 - 1); wide = 37; break;
+      case 'tv': eye.set(x * 0.8, 24, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
       case 'near': eye.set(x * 0.94, 6.5, Math.min(W + 12, z + 24)); look.set(x, 1, z); wide = 19; break;
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
@@ -438,6 +447,6 @@ export class Viewer {
     this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
     for (const m of [...this.#men, ...this.#extras]) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
-    disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
+    disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#lens?.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
   }
 }
