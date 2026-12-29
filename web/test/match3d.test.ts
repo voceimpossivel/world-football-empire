@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ApiError } from '../src/api/client.ts';
+import { leaversAt } from '../src/match3d/leavers.ts';
 import { Actions } from '../src/match3d/actions.ts';
 import { readPlayer } from '../src/match3d/asset.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/match3d/feed.ts';
@@ -68,6 +69,35 @@ test('batida na bola vira chute de quem estava junto dela', () => {
   const did = acts.read(m, 1);
   assert.equal(did[9]!.action?.kind, 'kick');
   assert.equal(did.filter((a) => a.action).length, 1, 'ninguém mais se mexe por isso');
+});
+
+test('machucado cai no lance e depois manca; quem não se machucou segue normal', () => {
+  const track = new Track(), men = { 9: [10, 0] as [number, number], 12: [20, 0] as [number, number] };
+  track.add(join(...Array.from({ length: 200 }, (_, i) => frame(i * 2, { men }))), 200);
+  const m = emptyMoment(), acts = new Actions(track);
+  track.sample(100, m);
+  acts.events = [{ tick: 100, type: 'injury', side: 'home', detail: `player=${m.players[9]!.roster} kind=strain` }];
+  const at = (tick: number) => { track.sample(tick, m); return acts.read(m, 1); };
+  assert.deepEqual([at(90)[9]!.limp, at(90)[9]!.action], [undefined, null]);
+  assert.equal(at(130)[9]!.action?.kind, 'fall');
+  const late = at(350);
+  assert.deepEqual([late[9]!.action, late[9]!.limp, late.filter((a) => a.limp).length], [null, true, 1]);
+});
+
+test('quem sai caminha até a lateral mais próxima e some; no intervalo ninguém sai sozinho', () => {
+  const track = new Track(), men = { 9: [10, 20] as [number, number] };
+  track.add(join(...Array.from({ length: 60 }, (_, i) => frame(i * 2, { men }))), 60);
+  const m = emptyMoment(); track.sample(100, m);
+  const n = m.players[9]!.roster, change = { tick: 100, type: 'substitution', side: 'home' as const, detail: `out=${n} in=14` };
+  const at = (tick: number, more: { tick: number; type: string; side: 'home' | null; detail: string }[] = []) => leaversAt(track, [...more, change], tick, 34);
+  assert.deepEqual(at(90), []);
+  const walk = at(200)[0]!;
+  assert.deepEqual([walk.slot, walk.roster, walk.x, walk.limp, walk.action], [9, n, 10, false, null]);
+  assert.ok(walk.y > 24 && walk.y < 26, `andou até ${walk.y}`);
+  assert.deepEqual(at(100 + 50 * 8), [], 'já saiu');
+  const hurt = [{ tick: 100, type: 'injury', side: 'home' as const, detail: `player=${n} kind=contact` }];
+  assert.deepEqual([at(200, hurt)[0]!.y, at(200, hurt)[0]!.action?.kind, at(400, hurt)[0]!.limp], [20, 'fall', true], 'machucado: primeiro fica no chão');
+  assert.deepEqual(at(200, [{ tick: 100, type: 'half_time', side: null, detail: '' }]), []);
 });
 
 test('relógio ao vivo fica logo atrás da transmissão e salta quando ela volta ou some', () => {
@@ -263,4 +293,10 @@ test('arquivo do jogador: completo, com todos os movimentos e pesos que somam um
   for (let i = 0; i < p.weight.length; i += 4) assert.equal(p.weight[i]! + p.weight[i + 1]! + p.weight[i + 2]! + p.weight[i + 3]!, 255);
   assert.ok(p.index.every((i) => i < p.position.length / 3));
   assert.ok(p.bone.every((i) => i < p.bones.length));
+});
+
+test('queda: o corpo encosta no chão do começo ao fim', () => {
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), m = new Motion(readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
+  const still = { dt: 0.02, game: 0.02, vx: 0, vy: 0, bx: 5, by: 0, keeper: false, aim: null };
+  for (let at = 0.4; at < 2.2; at += 0.1) { m.reset(); m.step({ ...still, action: { kind: 'fall', at } }); assert.ok(Math.abs(m.lowest()) < 0.03, `${at.toFixed(1)} s: ${m.lowest()}`); }
 });

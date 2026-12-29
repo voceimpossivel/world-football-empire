@@ -59,7 +59,7 @@ export class Reel {
 }
 
 /** Decisões do árbitro que aparecem sobre o campo, da que mais importa para a que menos, e por quantos segundos. */
-const CALLS: Record<string, number> = { goal: 5, red_card: 5, penalty: 4, yellow_card: 4, var_decision: 4, var_check: 60, shootout_goal: 4, shootout_miss: 4, shootout_started: 5, extra_time: 5, extra_half_time: 4, stoppage_time: 6, advantage: 2.5, offside: 3, foul: 2 };
+const CALLS: Record<string, number> = { goal: 5, red_card: 5, penalty: 4, yellow_card: 4, var_decision: 4, var_check: 60, shootout_goal: 4, shootout_miss: 4, shootout_started: 5, extra_time: 5, extra_half_time: 4, stoppage_time: 6, advantage: 2.5, withdrawn: 5, injury: 4, offside: 3, foul: 2 };
 /** Avisos da partida, e não de um dos times. */
 const WHOLE = new Set(['stoppage_time', 'extra_time', 'extra_half_time', 'shootout_started']);
 /** O aviso a mostrar em um instante. Na partida acelerada dura mais tempo de jogo, para dar tempo de ler. */

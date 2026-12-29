@@ -8,6 +8,7 @@ import { kicksAt } from './feed.ts';
 import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
+import { leaversAt, MOST } from './leavers.ts';
 import { Motion } from './motion.ts';
 import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
 import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
@@ -80,6 +81,7 @@ export class Viewer {
   /** Há quantos segundos se comemora. */ #glad = 0;
   readonly #coaches: { figure: Figure; motion: Motion }[];
   /** Todos os que não jogam. */
+  /** Quem está saindo de campo. */ readonly #leaving: { figure: Figure; motion: Motion; who: string }[];
   readonly #extras: { figure: Figure; motion: Motion }[];
   readonly #judges: { figure: Figure; motion: Motion; prop: ReturnType<typeof handheld> }[];
   readonly #now = emptyMoment();
@@ -87,7 +89,7 @@ export class Viewer {
   readonly #pitch: Pitch;
   readonly #label: HTMLElement;
   readonly #sides: [ViewerSide, ViewerSide];
-  readonly #dress: (i: number, roster: number) => void;
+  readonly #dress: (figure: Figure, i: number, roster: number) => void;
   readonly #sheets: Texture[] = [];
   readonly #eye = new Vector3();
   readonly #look = new Vector3();
@@ -157,10 +159,10 @@ export class Viewer {
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 130, 520); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const roof = this.#roof = openingOf(o.pitch), turf = grass(o.pitch, roof);
-    this.#contacts = contacts(PLAYERS + 5);
+    this.#contacts = contacts(PLAYERS + 5 + MOST);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
-    this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5);
+    this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5 + MOST);
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, mine, folds, roof);
@@ -178,11 +180,12 @@ export class Viewer {
       figure.dress({ ...kits.referee, shirt: suit, trim: suit, ink: suit, edge: suit, shorts: '#191c22', socks: '#191c22' }, { ...lookOf(`${side.name}|banco`), boots: '#101114' }, plain.texture, [0, 0, 0, 0]); figure.trousers();
       return { figure, motion: new Motion(asset) };
     });
-    this.#extras = [...this.#judges, ...this.#coaches];
+    this.#leaving = Array.from({ length: MOST }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), who: '' }));
+    this.#extras = [...this.#judges, ...this.#coaches, ...this.#leaving];
     const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => ({ name: shirtName(p.name), number: p.rosterIndex + 1 }))); this.#sheets.push(sheet.texture); return { list, sheet }; });
-    this.#dress = (i, roster) => {
+    this.#dress = (figure, i, roster) => {
       const home = i < 11, { list, sheet } = sheets[home ? 0 : 1]!, at = list.findIndex((p) => p.rosterIndex === roster), keeper = i % 11 === 0;
-      this.#men[i]!.figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookOf(list[at]?.playerId ?? `${i}`), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper); this.#men[i]!.figure.far(this.#far);
+      figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookOf(list[at]?.playerId ?? `${i}`), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper); figure.far(this.#far);
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
@@ -296,7 +299,7 @@ export class Viewer {
     const hold = nearest(m, 2.2), inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
     m.players.forEach((p, i) => {
       const man = this.#men[i]!;
-      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); this.#dress(i, p.roster); }
+      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); this.#dress(man.figure, i, p.roster); }
       man.figure.root.visible = p.on;
       if (!p.on) return;
       man.motion.step({ dt, game, vx: still ? 0 : p.vx, vy: still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
@@ -308,6 +311,16 @@ export class Viewer {
       j.motion.step({ dt, game, vx: o.vx, vy: o.vy, bx: b.x - o.x, by: b.y - o.y, keeper: false, action: o.action, aim: null });
       j.figure.pose(j.motion, o.x, o.y);
       j.prop.root.visible = o.holds !== null; if (o.holds === 'yellow' || o.holds === 'red') j.prop.colour(o.holds === 'red' ? '#d81e2c' : '#ffd400');
+    });
+    const gone = leaversAt(this.track, this.#list, m.tick, this.#pitch.width / 2);
+    this.#leaving.forEach((l, i) => {
+      const g = gone[i]; l.figure.root.visible = !!g;
+      if (!g) return;
+      const who = `${g.slot}|${g.roster}`;
+      if (l.who !== who) { l.who = who; l.motion.reset(); this.#dress(l.figure, g.slot, g.roster); }
+      // De costas para a bola, a caminho da lateral.
+      l.motion.step({ dt, game, vx: still ? 0 : g.vx, vy: still ? 0 : g.vy, bx: 0, by: Math.sign(g.y || 1) * 9, keeper: false, action: g.action, aim: null, limp: g.limp });
+      l.figure.pose(l.motion, g.x, g.y);
     });
     const party = this.#merry(m.tick);
     this.#glad = party ? this.#glad + dt : 0;

@@ -114,6 +114,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Cargos e convites, mercado de transferências e lesões na interface
 - [x] Notícias do clube e do mundo; situação financeira, aviso de atraso e plano de recuperação
 - [x] Partida em 3D no navegador: ao vivo, melhores momentos e partida inteira, com quatro câmeras, no PC e no celular
+- [x] Campo em 3D com acréscimos, prorrogação, vantagem, disputa de pênaltis, lesões e saída a pé de quem deixa o jogo (`web/test/match3d.test.ts`, `web/test/e2e/penalties3d.test.ts`)
 - [x] Visual mais realista na partida em 3D (pedido de 29/12/2026): sombras, sombra da cobertura no campo, gramado, estádio com torcida, pele e tecido. Falta medir em aparelho real
 - [x] Partida em 3D: jogo à noite, número nas camisas, luvas e mergulho do goleiro, corpo que inclina e cabeça que segue a bola, rede que estica, autor do gol de perto e gol em câmera lenta. Falta medir em aparelho real
 - [x] Som da partida em 3D, gerado no aparelho e ligado por botão, e telões com o placar no estádio

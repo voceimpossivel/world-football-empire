@@ -15,6 +15,7 @@ export interface Step {
   /** Direção até a bola. */ bx: number; by: number;
   keeper: boolean; action: Action | null;
   /** Para onde o corpo se vira durante o chute, se importa. */ aim: { x: number; y: number } | null;
+  /** Machucado: pisa mal com uma das pernas. */ limp?: boolean;
 }
 
 /** Ângulo em torno do eixo vertical para olhar na direção (x, y) do campo. */
@@ -38,6 +39,8 @@ const REST = 0.25;
 const LADDER = ['walk', 'jog', 'run', 'sprint'] as const;
 /** Quanto do corpo cada movimento comanda. */
 const RIGHT = new Set(['clavicleR', 'armR', 'forearmR', 'handR']);
+/** Do osso até a sola, a pele ou o tecido, em metros. */
+const SKIN: Record<string, number> = { hips: 0.12, shin: 0.06, foot: 0.08, toe: 0.04, hand: 0.03, head: 0.1 };
 const UPPER = new Set(['waist', 'spine', 'chest', 'neck', 'head', 'clavicleL', 'armL', 'forearmL', 'handL', 'clavicleR', 'armR', 'forearmR', 'handR']);
 
 export class Motion {
@@ -83,6 +86,11 @@ export class Motion {
     this.#fresh = false;
     this.#move(s);
     this.#act(s);
+    // No chão de verdade: o movimento gravado de se levantar deixava o corpo no ar.
+    const rises = s.action?.kind === 'fall' ? smooth(0, 0.3, s.action.at) * (1 - smooth(2.3, 2.9, s.action.at)) : s.action?.kind === 'dive' ? smooth(1.3, 1.75, s.action.at) * (1 - smooth(2.2, 2.8, s.action.at)) : 0;
+    if (rises > 0) this.hips[1]! -= this.lowest() * rises;
+    // Mancando: o corpo cai para o lado da perna ruim a cada passada.
+    if (s.limp) { const sink = Math.max(0, Math.sin(2 * Math.PI * this.#phase)) * smooth(0.3, 1.2, this.#speed); this.roll += 0.13 * sink; this.hips[1]! -= 0.05 * sink; }
     // Quatérnios somados precisam voltar ao tamanho 1.
     for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
@@ -103,6 +111,23 @@ export class Motion {
     if (live || this.#fresh) this.#was = [s.vx, s.vy];
     const near = smooth(0.4, 1.2, Math.hypot(s.bx, s.by)), want = down || s.action?.kind === 'wings' ? 0 : clamp(turnBetween(h, headingOf(s.bx, s.by)), -1.15, 1.15) * near;
     this.#gaze += (want - this.#gaze) * Math.min(ease, this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
+  }
+  /** Altura do ponto mais baixo do corpo, com pés, joelhos, mãos e quadril: negativa se entrou no chão. */
+  lowest(): number {
+    const q = this.quat, bones = this.#a.bones, turns: Q[] = [], ats: V3[] = [];
+    let low = Infinity;
+    bones.forEach((b, i) => {
+      const own: Q = [q[i * 4]!, q[i * 4 + 1]!, q[i * 4 + 2]!, q[i * 4 + 3]!], up = turns[b.parent], from = bones[b.parent]?.at;
+      if (!up || !from) { ats[i] = [this.hips[0]!, b.at[1] + this.hips[1]!, this.hips[2]!]; turns[i] = own; }
+      else {
+        const o = rotate(up, [b.at[0] - from[0], b.at[1] - from[1], b.at[2] - from[2]]), p = ats[b.parent]!, [x, y, z, w] = up, [a, c, d, r] = own;
+        ats[i] = [p[0] + o[0], p[1] + o[1], p[2] + o[2]];
+        turns[i] = [w * a + x * r + y * d - z * c, w * c - x * d + y * r + z * a, w * d + x * c - y * a + z * r, w * r - x * a - y * c - z * d];
+      }
+      const skin = SKIN[b.name.replace(/[LR]$/, '')];
+      if (skin !== undefined) low = Math.min(low, ats[i]![1] - skin);
+    });
+    return low;
   }
   /** Sentado no banco: coxas para a frente, canelas para baixo e mãos nas pernas. */
   #sit(): void {

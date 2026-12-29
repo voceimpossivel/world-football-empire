@@ -7,6 +7,8 @@ export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' |
 /** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
 interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number }
 
+interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean }
+
 const LONG = { kick: 0.6, cue: 3 };
 const slot = (m: Moment, home: boolean, roster: number): number => { const from = home ? 0 : 11; for (let i = from; i < from + 11; i++) if (m.players[i]!.roster === roster) return i; return -1; };
 
@@ -14,11 +16,12 @@ export class Actions {
   readonly #track: Track;
   #cues: Cue[] = [];
   #pending: PlayEvent[] = [];
+  /** Machucados que seguem em campo até a bola parar. */ #hurt: { tick: number; home: boolean; roster: number }[] = [];
   readonly #now = emptyMoment();
   readonly #before = emptyMoment();
   constructor(track: Track) { this.#track = track; }
 
-  set events(list: readonly PlayEvent[]) { this.#cues = []; this.#pending = list.filter((e) => ['save', 'foul', 'goal', 'shootout_goal', 'shootout_miss'].includes(e.type)); }
+  set events(list: readonly PlayEvent[]) { this.#cues = []; this.#pending = list.filter((e) => ['save', 'foul', 'goal', 'shootout_goal', 'shootout_miss', 'injury'].includes(e.type)); this.#hurt = list.filter((e) => e.type === 'injury').map((e) => ({ tick: e.tick, home: e.side === 'home', roster: parseDetail(e.detail)('player') ?? -1 })); }
   /** Um lance só vira gesto quando os quadros dele chegam. */
   #settle(tick: number): void {
     this.#pending = this.#pending.filter((e) => {
@@ -27,6 +30,7 @@ export class Actions {
       this.#track.sample(e.tick, this.#now);
       const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0) => { if (player >= 0) this.#cues.push({ tick: e.tick, kind, player, side, home, high: this.#now.ball.z }); };
       if (e.type === 'foul') cue('fall', slot(this.#now, !home, d('victim') ?? -1));
+      else if (e.type === 'injury') cue('fall', slot(this.#now, home, d('player') ?? -1));
       else if (e.type !== 'save') {
         if (e.type === 'goal') cue('goal', d('own') === 1 ? -1 : slot(this.#now, home, d('player') ?? -1));
         // Vencido ou não, o goleiro se joga na bola. No próprio tick os times já voltaram para a saída ou para a cobrança seguinte: vale o quadro anterior.
@@ -49,9 +53,9 @@ export class Actions {
   }
 
   /** stretch: na partida acelerada o gesto dura mais tempo de jogo, para o olho alcançar. goal: gol em exibição, com a imagem parada. */
-  read(m: Moment, stretch: number, goal: { tick: number; for: number } | null = null): { action: Action | null; aim: { x: number; y: number } | null }[] {
+  read(m: Moment, stretch: number, goal: { tick: number; for: number } | null = null): Act[] {
     this.#settle(m.tick);
-    const out: { action: Action | null; aim: { x: number; y: number } | null }[] = Array.from({ length: PLAYERS }, () => ({ action: null, aim: null }));
+    const out: Act[] = Array.from({ length: PLAYERS }, () => ({ action: null, aim: null }));
     const since = (tick: number) => (m.tick - tick) / TICKS;
     for (const c of this.#cues) {
       if (c.kind !== 'goal' || c.tick !== goal?.tick) continue;
@@ -59,7 +63,7 @@ export class Actions {
     }
     if (goal) {
       for (const c of this.#cues) if (c.kind === 'dive' && c.tick === goal.tick) out[c.player] = { action: { kind: 'dive', at: goal.for, side: c.side, high: c.high }, aim: null };
-      return out;
+      return this.#limping(m, out);
     }
     // Bola nas mãos: goleiro com ela, ou lateral por cobrar.
     if (m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn)) {
@@ -81,6 +85,10 @@ export class Actions {
       if (c.kind === 'fall') { if (at >= 0) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
       else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high }, aim: null };
     }
+    return this.#limping(m, out);
+  }
+  #limping(m: Moment, out: Act[]): Act[] {
+    for (const h of this.#hurt) { const i = m.tick >= h.tick ? slot(m, h.home, h.roster) : -1; if (i >= 0) out[i]!.limp = true; }
     return out;
   }
   /** Quem fez o gol deste tick, de 0 a 21; -1 se foi contra ou se o motor não diz. */
