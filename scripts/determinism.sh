@@ -3,14 +3,16 @@
 set -uo pipefail
 cd "$(dirname "$0")/../sim-core"
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
+checked=--quick
 strict="-ffp-contract=off -fno-fast-math"
 case "$(uname -m)" in
   x86_64) native="-march=x86-64-v3" ;;  # AVX2 e FMA
-  *) native="-mcpu=native" ;;
+  # Em ARM os sanitizers passaram de 13 minutos no conjunto que leva um em x86: lá, só o conjunto breve.
+  *) native="-mcpu=native"; checked=--brief ;;
 esac
 build() { "$1" -std=c++20 -Iinclude -DWFE_REFERENCE_FILE='"tests/reference.txt"' $2 src/*.cpp tests/*.cpp -pthread -o "$3" 2>"$3.log"; }
-same() { # nome, compilador, opções
-  if build "$2" "$strict $3" "$dir/$1" && "$dir/$1" --quick >"$dir/$1.out" 2>&1; then echo "ok    $1: reproduz a referência"
+same() { # nome, compilador, opções, conjunto de testes
+  if build "$2" "$strict $3" "$dir/$1" && "$dir/$1" "${4:---quick}" >"$dir/$1.out" 2>&1; then echo "ok    $1: reproduz a referência"
   else echo "FALHA $1"; tail -5 "$dir/$1.log" "$dir/$1.out" 2>/dev/null; touch "$dir/failed"; fi
 }
 refused() { # nome, compilador, opções, motivo esperado
@@ -23,7 +25,7 @@ for cxx in g++ clang++; do
   same "$cxx-O0" "$cxx" "-O0" &
   same "$cxx-O3-native" "$cxx" "-O3 $native" &
   # Só g++: o pacote do clang nem sempre traz as bibliotecas dos sanitizers.
-  [ "$cxx" = g++ ] && same "$cxx-sanitizers" "$cxx" "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" &
+  [ "$cxx" = g++ ] && same "$cxx-sanitizers" "$cxx" "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" "$checked" &
   wait
   refused "$cxx-fast-math" "$cxx" "-O2 -ffast-math" "" &
   refused "$cxx-fma" "$cxx" "-O2 $native -ffp-contract=fast" "multiply-add is fused" &

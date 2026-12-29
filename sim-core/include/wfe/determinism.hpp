@@ -18,13 +18,13 @@ static_assert(std::numeric_limits<double>::is_iec559, "sim-core exige IEEE 754")
 namespace wfe {
 
 // Versão do programa: muda a cada entrega do núcleo.
-inline constexpr const char* kEngineVersion = "0.4.0";
+inline constexpr const char* kEngineVersion = "0.5.0";
 // Regras esportivas: muda quando a mesma entrada passa a dar outra partida.
-inline constexpr std::uint32_t kRulesVersion = 2;
+inline constexpr std::uint32_t kRulesVersion = 3;
 // Conteúdo e ordem do estado canônico: muda quando o hash passa a cobrir outra coisa.
 // 1: só bola, posições, fadiga e sorteio. 2: estado esportivo, configuração e eventos.
 // 3: fase do jogo, placar, intenções, cartões e estatísticas; hash por palavra.
-inline constexpr std::uint32_t kStateFormat = 3;
+inline constexpr std::uint32_t kStateFormat = 4;
 
 // Compilador e arquitetura, para investigar divergências. Não entra no hash.
 std::string engineBuild();

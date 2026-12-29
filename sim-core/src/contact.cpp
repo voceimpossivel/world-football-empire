@@ -128,9 +128,9 @@ void Match::noteTouch(int t, int i, bool deliberate, bool foot) {
     resolveDecision(t != d.team ? "rival" : who == d.player ? "self" : "teammate", who);
   }
   // Desvio do rival não apaga a posição de impedimento; toque deliberado dele, sim.
-  if (deliberate)
-    for (auto& team : field_)
-      for (Runner& r : team) r.offside = false;
+  if (deliberate) clearOffside(0), clearOffside(1);
+  // Rebote do goleiro continua o ataque; bola jogada por outro rival acaba com ele.
+  if (deliberate && i != 0 && play_.doubt.team == 1 - t) play_.doubt = {};
   if (play_.assistTeam != t || (play_.assistTo != i && play_.assistPlayer != i)) play_.assistTeam = play_.assistPlayer = play_.assistTo = -1;
   play_.parryTeam = play_.parryPlayer = -1;
   play_.lastTeam = t;
@@ -143,11 +143,7 @@ void Match::noteTouch(int t, int i, bool deliberate, bool foot) {
 
 void Match::deflect(int t, int i, Vec3 n) {
   Runner& r = field_[t][i];
-  if (r.offside) {
-    emit("offside", t, who(t, i));
-    beginRestart(Restart::IndirectFreeKick, 1 - t, r.pos, 28);
-    return;
-  }
+  if (offsideTouch(t, i)) return;
   noteTouch(t, i, false, false);
   const double vn = dotXY(ball_.vel - r.vel, n);
   ball_.vel = ball_.vel - n * (1.4 * vn);  // o corpo absorve boa parte
@@ -171,11 +167,7 @@ bool Match::headingIn(int defending) const {
 
 void Match::touch(int t, int i, double miss) {
   Runner& r = field_[t][i];
-  if (r.offside) {
-    emit("offside", t, who(t, i));
-    beginRestart(Restart::IndirectFreeKick, 1 - t, r.pos, 28);
-    return;
-  }
+  if (offsideTouch(t, i)) return;
   const bool backPass = play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot;
   if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !backPass) return keeperTouch(t, i, miss);
 
@@ -298,11 +290,19 @@ void Match::tackle(int t, int i) {
   d.busyUntil = tick_ + 40;
   d.downUntil = tick_ + 28;
   d.vel = d.vel * 0.3;
-  if (toMan < 0.86) foul(t, i, c, closing * 0.10 + toBall * 0.5 + 0.12 * rng_.gauss());
+  const double severity = closing * 0.10 + toBall * 0.5 + 0.12 * rng_.gauss();
+  if (toMan > kFoulReach + 0.25) return;
+  // O árbitro vê o lance uma vez, de longe: erra por centímetros o contato e o lugar, e por pouco a força.
+  const double contact = toMan + 0.04 * rng_.gauss();
+  const double force = severity + 0.10 * rng_.gauss();
+  const double dx = 0.35 * rng_.gauss();
+  const double dy = 0.35 * rng_.gauss();
+  judge(t, i, c, {contact, force, inField(a.pos + Vec3{dx, dy, 0})}, {toMan, severity, inField(a.pos)});
 }
 
 void Match::keeperCatches(int t, int i) {
   play_.phase = Phase::KeeperHolds;
+  play_.doubt = {};
   play_.team = t;
   play_.taker = i;
   play_.readyTick = tick_ + 4 * kTickHz;
