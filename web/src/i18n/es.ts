@@ -981,6 +981,8 @@ export const es: Messages = {
   'prefs.notify': 'Avisarme cuando empiece el partido de mi equipo',
   'prefs.notifyHint': 'Muestra un aviso del navegador mientras esta pestaña esté abierta, aunque esté oculta. Puede tardar hasta un minuto.',
   'prefs.notifyRefused': 'El navegador no permitió avisos de este sitio. Permítelos en su configuración e inténtalo de nuevo.',
+  'prefs.crests': 'Escudos de los clubes',
+  'prefs.crestsNotice': 'Estos escudos constan como dominio público en Wikimedia Commons y son marcas registradas de cada club. Ningún club autorizó, apoya ni patrocina este juego. Los demás clubes aparecen con un diseño genérico. Cada nombre lleva a la página de origen.',
   'transfers.pendingOne': '{club}: una oferta esperando tu respuesta hasta el {day}.',
   'competitions.champion': 'Campeón',
   'section.news': 'Noticias',
