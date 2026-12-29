@@ -6,13 +6,13 @@ import { addDays, around, formOf, meanCondition } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName } from '../ui/club.tsx';
-import { Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
+import { Notice, Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
 import type { Fixture } from './fixtures.tsx';
 
 /** O mínimo que a tela inicial e a do clube têm em comum. */
 export type DashClub = ClubLook & { id: string; currentDay: string };
 type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
-const SPAN = 90, FORM = 5, NEWS = 3;
+const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, NAMED = 4;
 
 /** A liga da equipe principal; sem equipe principal, a primeira liga que houver. */
 function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
@@ -86,6 +86,18 @@ function Slice({ editionId, name, teamId }: { editionId: string; name: string; t
       </table></TableWrap>
     </Panel>
   );
+}
+
+/** Quem sai sem render nada na virada do ano, se ninguém decidir. A conta é do servidor, com o elenco de hoje; antes do meio do ano ainda é cedo para avisar. */
+export function EndingContracts({ club }: { club: DashClub }) {
+  const { i18n: { t, day, names } } = useUi();
+  const d = useQuery('getSeasonPreview', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  if (!d?.canManage || d.currentDay < addDays(d.turnsOn, -WARN)) return null;
+  const wage = (p: (typeof d.players)[number]) => Number(p.contract?.wageCentsMonth ?? 0);
+  const going = d.players.filter((p) => p.outcome === 'not_renewed' && p.category === 'men_first').sort((a, b) => wage(b) - wage(a));
+  if (!going.length) return null;
+  const shown = going.slice(0, NAMED).map((p) => p.player.name), more = going.length - shown.length;
+  return <Notice kind="info"><p>{t('dash.ending', { club: club.name, day: day(d.turnsOn), names: names(more ? [...shown, t('dash.more', { n: more })] : shown) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p></Notice>;
 }
 
 /** As últimas notícias do clube. Sem nenhuma, o quadro não aparece. */

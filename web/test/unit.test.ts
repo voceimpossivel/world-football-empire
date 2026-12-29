@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, spotsOf, sum, type Draft } from '../src/app/game.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
@@ -244,4 +244,17 @@ test('escudo: arquivo e fonte de cada um existem, e nada executável dentro', ()
     if (c.file.endsWith('.svg')) assert.doesNotMatch(readFileSync(new URL(c.file, dir), 'utf8'), /<script|\son\w+=|<foreignObject|<!ENTITY|javascript:/i, c.file);
   }
   assert.equal(crestOf('Corinthians'), null);
+});
+
+test('campo em pé: ninguém em cima de ninguém, goleiro atrás e lateral direito à direita', () => {
+  for (const f of ['4-4-2', '4-3-3', '3-5-2'] as const) {
+    const s = spotsOf(f);
+    assert.equal(s.length, 11);
+    assert.deepEqual([s[0]!.across, s[0]!.up], [.5, 0]);
+    assert.ok(s[1]!.across > s[3]!.across, `${f}: direita à direita`);
+    for (const [i, a] of s.entries()) {
+      assert.ok(a.across > 0 && a.across < 1 && a.up >= 0 && a.up <= 1.1, `${f} ${i}`);
+      for (const b of s.slice(i + 1)) assert.ok(Math.abs(a.across - b.across) >= .199 || Math.abs(a.up - b.up) >= .2, `${f}: ${JSON.stringify([a, b])}`);
+    }
+  }
 });

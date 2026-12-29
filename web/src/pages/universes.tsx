@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
-import { WORLD_REFRESH } from '../app/me.tsx';
+import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName } from '../ui/club.tsx';
 import { Bar, Empty, Loaded, More, PageTitle, Select, TableWrap } from '../ui/kit.tsx';
@@ -19,12 +19,12 @@ function Clubs({ universe }: { universe: Universe }) {
     <>
       <div className="filters"><Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...universe.countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} /></div>
       <Loaded query={list.first}>{() => (
-        <TableWrap><table>
-          <thead><tr><th scope="col">{t('club.club')}</th><th scope="col">{t('universes.country')}</th><th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>
-          <tbody>{list.pages.flatMap((p) => p.clubs).map((c) => (
-            <tr key={c.id}>
-              <th scope="row"><Link to={href.club(c.id)}><ClubName club={c} /></Link></th><td>{c.country.name}</td><td>{c.division?.name ?? t('app.none')}</td><td className="num fresh">{c.reputation}<Bar value={c.reputation} /></td>
-              <td>{t(`universes.control.${c.control}`)}</td>
+        <TableWrap><table className="stacked" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col">{t('club.club')}</th><th scope="col">{t('universes.country')}</th><th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>
+          <tbody role="rowgroup">{list.pages.flatMap((p) => p.clubs).map((c) => (
+            <tr key={c.id} role="row">
+              <th scope="row" role="rowheader"><Link to={href.club(c.id)}><ClubName club={c} /></Link></th><td role="cell" data-label={t('universes.country')}>{c.country.name}</td><td role="cell" data-label={t('universes.division')}>{c.division?.name ?? t('app.none')}</td><td role="cell" className="num fresh" data-label={t('universes.reputation')}>{c.reputation}<Bar value={c.reputation} /></td>
+              <td role="cell" data-label={t('universes.control')}>{t(`universes.control.${c.control}`)}</td>
             </tr>
           ))}</tbody>
         </table></TableWrap>
@@ -38,12 +38,13 @@ export function UniversesPage() {
   const { i18n } = useUi();
   const { t } = i18n;
   const list = useQuery('getUniverses', {}, WORLD_REFRESH);
+  const { clubs } = useMe();
   const [picked, pick] = useState<string | null>(null);
   return (
     <>
       <PageTitle sub={<p className="lede">{t('universes.intro')}</p>}>{t('universes.title')}</PageTitle>
       <Loaded query={list}>{({ universes }) => {
-        const universe = universes.find((u) => u.id === picked) ?? universes[0];
+        const universe = universes.find((u) => u.id === picked) ?? universes.find((u) => u.id === clubs[0]?.universeId) ?? universes[0];
         if (!universe) return <Empty title={t('universes.empty')}><p>{t('universes.emptyHint')}</p></Empty>;
         return (
           <>

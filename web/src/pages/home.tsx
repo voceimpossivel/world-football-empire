@@ -4,7 +4,7 @@ import { href } from '../app/paths.ts';
 import { Crest } from '../ui/club.tsx';
 import { identityOf } from '../app/identity.ts';
 import { Empty, PageTitle } from '../ui/kit.tsx';
-import { Headlines, MiniTable, Pulse } from './dashboard.tsx';
+import { EndingContracts, Headlines, MiniTable, Pulse } from './dashboard.tsx';
 import { NextOf } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { PendingOffers } from './transfers.tsx';
@@ -18,6 +18,7 @@ export function HomePage() {
       <PageTitle>{t('home.title')}</PageTitle>
       <MyInvites />
       {clubs.filter((c) => c.permissions.includes('transfers.negotiate')).map((c) => <PendingOffers key={c.id} clubId={c.id} club={c.name} />)}
+      {clubs.filter((c) => c.permissions.includes('contracts.view')).map((c) => <EndingContracts key={c.id} club={c} />)}
       {!clubs.length && <Empty title={t('home.empty')}><p>{t('home.emptyHint')}</p></Empty>}
       <ul className="clubs">
         {clubs.map((c) => (

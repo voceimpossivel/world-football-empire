@@ -9,7 +9,7 @@ import { ClubColours } from '../ui/club.tsx';
 import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
-import { Headlines, MiniTable, Pulse } from './dashboard.tsx';
+import { EndingContracts, Headlines, MiniTable, Pulse } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
@@ -82,6 +82,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+      {canOpen(mine, 'contracts') && <EndingContracts club={club} />}
       <Pulse club={club} permissions={mine?.permissions ?? []} />
       <NextOf club={club} />
       <div className="dash"><div className="stack"><Matches club={club} /></div><div className="stack"><MiniTable club={club} /><Headlines club={club} /></div></div>

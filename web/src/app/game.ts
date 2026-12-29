@@ -19,6 +19,18 @@ export const FORMATIONS = {
   '3-5-2': [[.04, 0], [.18, -.22], [.16, 0], [.18, .22], [.45, -.42], [.4, -.16], [.38, 0], [.4, .16], [.45, .42], [.68, -.12], [.68, .12]],
 } as const;
 export type Formation = keyof typeof FORMATIONS;
+/** Onde cada vaga fica no campo deitado (x, y) e no campo em pé do celular (across, up), em frações da área livre. */
+export interface Spot { x: number; y: number; across: number; up: number }
+/** No campo em pé não cabem as distâncias reais: cada linha da formação divide a largura por igual, na mesma ordem de um lado ao outro. */
+export function spotsOf(f: Formation | null): Spot[] {
+  const name = f ?? '4-4-2', at = FORMATIONS[name], lines = [1, ...name.split('-').map(Number)];
+  return at.map(([x, y], i) => {
+    let line = 0, from = 0;
+    while (i >= from + lines[line]!) from += lines[line++]!;
+    const row = at.slice(from, from + lines[line]!), mean = row.reduce((n, p) => n + p[0], 0) / row.length;
+    return { x, y, across: 1 - (row.filter((p) => p[1] < y).length + .5) / row.length, up: line / (lines.length - 1) + (x - mean) * .8 };
+  });
+}
 
 /** Centavos em texto viram decimal em texto: Intl formata texto sem perder precisão. */
 export function decimal(cents: string): string {

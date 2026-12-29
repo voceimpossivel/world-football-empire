@@ -1247,6 +1247,14 @@ export const ptBR = {
   'table.short.goalsFor': 'GP',
   'table.short.goalsAgainst': 'GC',
   'table.short.difference': 'SG',
+  'finance.result': 'Resultado até hoje',
+  'finance.resultHint': 'Receitas menos despesas.',
+  'finance.debtHint': 'Empréstimos, acordo e contas em atraso.',
+  'finance.payroll': 'Folha usada',
+  'finance.payrollHint': 'Do que o clube sustenta por mês.',
+  'dash.ending': '{club}: se ninguém renovar, saem sem custo em {day}: {names}.',
+  'dash.more': 'mais {n}',
+  'dash.endingSee': 'Ver contratos',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

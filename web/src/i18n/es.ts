@@ -1248,4 +1248,12 @@ export const es: Messages = {
   'table.short.goalsFor': 'GF',
   'table.short.goalsAgainst': 'GC',
   'table.short.difference': 'DG',
+  'finance.result': 'Resultado hasta hoy',
+  'finance.resultHint': 'Ingresos menos gastos.',
+  'finance.debtHint': 'Préstamos, acuerdo y cuentas atrasadas.',
+  'finance.payroll': 'Masa salarial usada',
+  'finance.payrollHint': 'De lo que el club sostiene por mes.',
+  'dash.ending': '{club}: si nadie renueva, se van gratis el {day}: {names}.',
+  'dash.more': '{n} más',
+  'dash.endingSee': 'Ver contratos',
 };
