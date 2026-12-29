@@ -46,6 +46,8 @@ int main(int argc, char** argv) {
   const double edge = argc > 3 ? std::atof(argv[3]) : 0.0;
   const std::string skill = argc > 4 && std::string(argv[4]) != "-" ? argv[4] : "";
   const int shape[2] = {argc > 5 ? std::atoi(argv[5]) : 0, argc > 6 ? std::atoi(argv[6]) : 0};
+  // WFE_LEVEL: nível médio dos dois elencos. O placar entre iguais não pode depender dele.
+  const double level = std::getenv("WFE_LEVEL") ? std::atof(std::getenv("WFE_LEVEL")) : 0.6;
   if (!skill.empty() && skill != "maxSpeed" && skill != "morale" && skill != "condition" && skill != "crowd" && !kSkills.count(skill)) return std::cerr << "atributo desconhecido\n", 2;
   const unsigned workers = std::max(1u, std::thread::hardware_concurrency());
   std::vector<std::map<std::string, double>> parts(workers);
@@ -58,7 +60,7 @@ int main(int argc, char** argv) {
         cfg.seed = first + static_cast<std::uint64_t>(k);
         if (skill == "crowd") cfg.crowd = edge;
         cfg.var = std::getenv("WFE_VAR") != nullptr;
-        Match m(cfg, {better(squad(cfg.seed * 2, 0.6), edge, skill), squad(cfg.seed * 2 + 1, 0.6)});
+        Match m(cfg, {better(squad(cfg.seed * 2, level), edge, skill), squad(cfg.seed * 2 + 1, level)});
         for (int t = 0; t < 2; ++t)
           if (shape[t]) m.submit({0, t, 1, CommandType::SetFormation, shape[t], 0});
         std::size_t seen = 0;
@@ -66,7 +68,7 @@ int main(int argc, char** argv) {
           m.step();
           for (; seen < m.events().size(); ++seen)
             if (const Event& e = m.events()[seen]; e.type == "shot") {
-              const double attack = (e.team == 0) == (e.tick < m.totalTicks() / 2) ? 1 : -1;
+              const double attack = (e.team == 0) == (m.period() % 2 == 0) ? 1 : -1;
               a[e.team ? "visitante: perigo" : "mandante: perigo"] += danger({cfg.pitchLength / 2 - attack * m.ball().pos.x, m.ball().pos.y, 0});
             }
         }
