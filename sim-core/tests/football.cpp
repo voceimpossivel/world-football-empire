@@ -428,6 +428,13 @@ static void statistics() {
   within("time melhor: vitórias a mais", strong.wins[0] - strong.wins[1], 0.2, 1.0);
   within("time melhor: gols a mais", strong.goals[0] - strong.goals[1], 0.5, 6.0);
 
+  // Quem lê o jogo sai antes para o passe do rival: só o posicionamento já decide.
+  const Totals readers = season(48, 500, [](std::uint64_t, TeamSheet& home, TeamSheet& away, std::vector<Command>&) {
+    for (PlayerSpec& p : home.roster) p.positioning = 0.9;
+    for (PlayerSpec& p : away.roster) p.positioning = 0.3;
+  });
+  within("time que lê melhor: gols a mais", readers.goals[0] - readers.goals[1], 0.3, 6.0);
+
   // Tática muda o que se vê em campo, não um multiplicador do resultado.
   const auto coached = [](int line, int width, int intensity) {
     return [=](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>& c) {

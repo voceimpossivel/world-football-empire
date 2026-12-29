@@ -92,10 +92,11 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 |---|---|---|---|---|---|---|
 | 10 | 19.000 | 393 MB | 35 s | 1 min 48 s | 5 s | 7 s |
 | 50 | 95.000 | 1,9 GB | 3 min 21 s | 9 min 2 s | 18 s | 30 s |
+| 100 | 190.000 | 3,7 GB | 5 min 48 s | 18 min 44 s | 33 s | 55 s |
 
-- O tempo cresce em proporção às linhas. A memória do Node fica em cerca de 310 MB nos dois tamanhos.
+- O tempo cresce em proporção às linhas. A memória do Node fica entre 310 e 360 MB nos três tamanhos.
 - A importação é uma única transação longa. Num servidor em uso ela atrasa a limpeza do banco: prefira fazê-la fora do horário de jogo.
-- A pasta exportada ocupa mais que o banco (2,6 GB para 50 temporadas); não é comprimida.
+- A pasta exportada ocupa mais que o banco (5,2 GB para 100 temporadas); não é comprimida.
 - **Universo padrão recém-fundado** (168 clubes, 10.752 atletas): 15,6 MB, ou 1,2 MB com gzip; exporta em 1,0 s e importa em 3,1 s, na máquina de nuvem.
 - **Não medido:** o universo padrão depois de anos jogados, e o efeito em partidas ao vivo no mesmo banco.
 
@@ -106,4 +107,4 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 - Universo sem linhas em `transfers.season_window` não tem mercado; `openWindows` as cria, mas não há comando para universos antigos.
 - `rule_set` é um catálogo comum a todos os universos, imutável; regulamento privado de universo personalizado fica para a etapa 58.
 - Nenhuma chave impede `academy.potential_estimate` de juntar atleta e clube de universos diferentes; a exportação recusa esse caso.
-- Particionamento de `match_event`: decidir medindo as consultas do histórico; exportar e copiar 9,5 milhões de linhas funcionou sem ele.
+- Particionamento de `match_event`: decidir medindo as consultas do histórico; exportar e copiar 19 milhões de linhas funcionou sem ele.

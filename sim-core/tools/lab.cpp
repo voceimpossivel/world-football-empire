@@ -2,6 +2,7 @@
 //   wfe_lab [partidas] [semente inicial] [vantagem do mandante] [atributo]
 // A vantagem soma ao atributo pedido, ou a todos, e mostra se ele muda o jogo.
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
@@ -17,6 +18,14 @@ static const std::map<std::string, double PlayerSpec::*> kSkills{
     {"stamina", &PlayerSpec::stamina},         {"strength", &PlayerSpec::strength},       {"passing", &PlayerSpec::passing},
     {"dribbling", &PlayerSpec::dribbling},     {"finishing", &PlayerSpec::finishing},     {"tackling", &PlayerSpec::tackling},
     {"positioning", &PlayerSpec::positioning}, {"goalkeeping", &PlayerSpec::goalkeeping}, {"composure", &PlayerSpec::composure}};
+
+// Perigo de uma finalização só pelo lugar: a distância e o ângulo do gol visto dali. É medida de análise, com
+// curva escolhida à mão, e o motor não a usa. Oscila bem menos que o gol e mostra efeito com menos partidas.
+static double danger(Vec3 p) {
+  const double d = std::sqrt(p.x * p.x + p.y * p.y), a = std::sqrt(p.x * p.x + (p.y - 3.66) * (p.y - 3.66)), b = std::sqrt(p.x * p.x + (p.y + 3.66) * (p.y + 3.66));
+  const double angle = std::acos(clamp((a * a + b * b - 7.32 * 7.32) / (2 * a * b), -1, 1));
+  return 1.0 / (1.0 + std::exp(0.75 - 1.2 * angle + 0.13 * d));
+}
 
 static TeamSheet better(TeamSheet t, double edge, const std::string& skill) {
   for (PlayerSpec& p : t.roster)
@@ -42,7 +51,15 @@ int main(int argc, char** argv) {
         MatchConfig cfg;
         cfg.seed = first + static_cast<std::uint64_t>(k);
         Match m(cfg, {better(squad(cfg.seed * 2, 0.6), edge, skill), squad(cfg.seed * 2 + 1, 0.6)});
-        m.run();
+        std::size_t seen = 0;
+        while (!m.finished()) {
+          m.step();
+          for (; seen < m.events().size(); ++seen)
+            if (const Event& e = m.events()[seen]; e.type == "shot") {
+              const double attack = (e.team == 0) == (e.tick < m.totalTicks() / 2) ? 1 : -1;
+              a[e.team ? "visitante: perigo" : "mandante: perigo"] += danger({cfg.pitchLength / 2 - attack * m.ball().pos.x, m.ball().pos.y, 0});
+            }
+        }
         for (const Event& e : m.events()) a["evento " + e.type] += 1;
         for (int t = 0; t < 2; ++t) {
           for (const PlayerStats& s : m.stats(t)) {
@@ -52,7 +69,7 @@ int main(int argc, char** argv) {
           }
           for (const PlayerStats& s : m.stats(t)) {
             const std::string side = t ? "visitante: " : "mandante: ";
-            a[side + "gols"] += s.goals; a[side + "faltas"] += s.fouls; a[side + "passes"] += s.passes; a[side + "finalizações"] += s.shots;
+            a[side + "gols"] += s.goals; a[side + "faltas"] += s.fouls; a[side + "passes"] += s.passes; a[side + "desarmes"] += s.tacklesWon; a[side + "tentativas de desarme"] += s.tackles; a[side + "interceptações"] += s.interceptions; a[side + "finalizações"] += s.shots;
           }
           double run = 0, energy = 0;
           for (int i = 1; i < kOnPitch; ++i) run += m.stats(t)[static_cast<std::size_t>(i)].distance / 10000.0, energy += m.player(t, i).energy / 10;
