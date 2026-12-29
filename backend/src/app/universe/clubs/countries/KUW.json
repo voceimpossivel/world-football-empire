@@ -2,10 +2,12 @@
   "country": "KUW",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393103104"
+    "https://en.wikipedia.org/w/index.php?oldid=1393103104",
+    "https://en.wikipedia.org/w/index.php?oldid=1391310735"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["kuw-al-arabi", "kuw-al-jahra", "kuw-al-salmiya", "kuw-al-shabab", "kuw-kazma", "kuw-qadsia", "kuw-al-nasr", "kuw-al-tadamon", "kuw-kuwait", "kuw-sulaibikhat", "kuw-al-sahel", "kuw-fahaheel"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["kuw-al-arabi", "kuw-al-jahra", "kuw-al-salmiya", "kuw-al-shabab", "kuw-kazma", "kuw-qadsia", "kuw-al-nasr", "kuw-al-tadamon", "kuw-kuwait", "kuw-sulaibikhat", "kuw-al-sahel", "kuw-fahaheel"]}},
+    {"competition": "Division One", "season": 2027, "tier": 2, "entries": {"clubes": ["kuw-burgan", "kuw-ittihad-al-shorta", "kuw-al-jazeera", "kuw-khaitan", "kuw-al-shamiya", "kuw-sporty", "kuw-yarmouk"]}}
   ],
   "clubs": [
     {"id": "kuw-al-arabi", "name": "Al-Arabi", "short": "ALA", "region": null, "city": "Kuwait City", "founded": 1953, "stadium": "Sabah Al Salem Stadium", "capacity": 26000, "colours": ["#00A550", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q425270"},
@@ -19,6 +21,13 @@
     {"id": "kuw-kuwait", "name": "Kuwait", "short": "KUW", "region": null, "city": "Kuwait City", "founded": 1960, "stadium": "Al Kuwait Sports Club Stadium", "capacity": 12350, "colours": ["#F7F7F7", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q812716"},
     {"id": "kuw-sulaibikhat", "name": "Sulaibikhat", "short": "SUL", "region": null, "city": null, "founded": 1972, "stadium": "Al Salibikhaet Stadium", "capacity": null, "colours": ["#F43133", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q4704753"},
     {"id": "kuw-al-sahel", "name": "Al-Sahel", "short": "ALS", "region": null, "city": null, "founded": 1967, "stadium": "Abu Halifa City Stadium", "capacity": 2000, "colours": ["#133892", "#F2B71D"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q4165717"},
-    {"id": "kuw-fahaheel", "name": "Fahaheel", "short": "FAH", "region": null, "city": "Kuwait City", "founded": 1964, "stadium": "Nayif Al Dabbous Stadium", "capacity": 2000, "colours": ["#E72041", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q4165220"}
+    {"id": "kuw-fahaheel", "name": "Fahaheel", "short": "FAH", "region": null, "city": "Kuwait City", "founded": 1964, "stadium": "Nayif Al Dabbous Stadium", "capacity": 2000, "colours": ["#E72041", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q4165220"},
+    {"id": "kuw-burgan", "name": "Burgan", "short": "BUR", "region": null, "city": null, "founded": 2007, "stadium": null, "capacity": null, "colours": ["#18356E", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q17005804"},
+    {"id": "kuw-ittihad-al-shorta", "name": "Ittihad Al-Shorta", "short": "IAS", "region": null, "city": null, "founded": 2026, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q141309866"},
+    {"id": "kuw-al-jazeera", "name": "Al-Jazeera", "short": "AJA", "region": null, "city": null, "founded": 2025, "stadium": "Al-Ahmadi Stadium", "capacity": 18000, "colours": ["#DABEA0", "#BEBEBE"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q133270744"},
+    {"id": "kuw-khaitan", "name": "Khaitan", "short": "KHA", "region": null, "city": null, "founded": 1965, "stadium": "Khaitan Stadium", "capacity": 10000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q4165738"},
+    {"id": "kuw-al-shamiya", "name": "Al-Shamiya", "short": "ALH", "region": null, "city": null, "founded": 2025, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q136213460"},
+    {"id": "kuw-sporty", "name": "Sporty", "short": "SPO", "region": null, "city": null, "founded": 2024, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q135494938"},
+    {"id": "kuw-yarmouk", "name": "Yarmouk", "short": "YAR", "region": null, "city": "Mishref", "founded": 1965, "stadium": "Abdullah Alkhalifa Alsabah Satduim", "capacity": 12000, "colours": ["#0E1845", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q2719733"}
   ]
 }
