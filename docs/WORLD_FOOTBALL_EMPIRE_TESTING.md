@@ -1,20 +1,24 @@
 # Testes
 
-`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. Com `servidor` ou `interface`, roda só essa parte; o GitHub roda as duas em paralelo.
+`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`. `check.sh servidor` ou `check.sh interface` roda só essa parte; o GitHub roda as duas em paralelo.
 
 ## Resultado em 29/12/2026 
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.106 de 3.106 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.107 de 3.107 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 114 de 114 testes |
+| Backend com PostgreSQL 16 | 253 testes, todos passam |
 | Interface, unidade | 19 de 19 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 19 de 19 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 20 de 20 testes |
+
+### Motor de mentira
+
+`backend/test/fake-engine.mjs` responde o protocolo do motor com um placar tirado da semente. **É só para testes e não é futebol:** serve para um ano de mundo caber em segundos. Testes de temporada, mercado e exportação o usam por `backend/test/world-support.ts`, que também compara a história de dois universos por nomes, sem ids. Nenhum número de futebol pode sair dele. Os testes de partida usam o motor real.
 
 ## O que é coberto
 
@@ -36,10 +40,20 @@
 - **Transmissão:** cada quadro recebido por HTTP é igual ao da partida refeita; ninguém vê a prancheta do rival; quem cai retoma sem perder nem repetir lance, com troca de servidor e com rollback; limites, cargo perdido e cliente que não lê.
 - **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
 - **Replay:** qualquer trecho pelo quadro-chave é igual, byte a byte, ao da partida refeita do começo; cache estragado, registro adulterado, motor antigo, vagas e quem pode ver o quê.
+- **Universo gerado:** mesma semente, mesmo mundo; elencos, contratos e finanças coerentes; nomes longe dos reais.
+- **Competições:** tabela, descanso, desempates um a um, copa com jogo extra e sorteio, dois jogos no mesmo dia recusados também em corrida.
+- **Relógio do mundo:** um ano com mais de 200 quedas provocadas, em todas as fases, conta a mesma história de um ano sem quedas; dois processos no mesmo dia avançam um só.
+- **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.
+- **Evolução:** a semana repetida não muda nada; gerações com promessas que falham e estrelas tardias; perfil oculto não sai do módulo.
+- **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
+- **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação.
+- **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, e transferência pela metade recusada pelo banco.
+- **Cargos e gestão:** matriz de permissões, convites, corridas, versão da escalação e cargo perdido durante a gravação.
 - **Equilíbrio:** mundo pequeno com números conhecidos; o equilibrado não dispara alarme e cada desequilíbrio dispara o seu.
 - Dois processos disputando a mesma partida, rollback, ausência com relógio controlado e supervisor em tempo acelerado.
 - **Cópia e restauração:** com gravações em andamento, cópia corrompida, destino ocupado, divergência e falha no meio.
-- **Universo:** exportar, importar em outro banco e no mesmo, e conferir linha a linha; pasta adulterada, outro esquema e versão desconhecida são recusados sem deixar nada. Passo automático, passo com aprovação e falha no meio.
+- **Exportação:** um universo que viveu um ano é importado com outros ids e segue com a mesma história. Exportar, importar em outro banco e no mesmo, e conferir linha a linha; pasta adulterada, outro esquema e versão desconhecida são recusados sem deixar nada.
+- **Versão do universo:** passo automático, passo com aprovação e falha no meio.
 - **Migrações:** arquivo alterado ou sumido depois de aplicado e banco mais novo que o código são recusados.
 - **Integridade:** cada adulteração feita com os gatilhos desligados é achada pela sua verificação, e só por ela.
 - **Operação e segurança:** métricas, prontidão, alertas no limiar, token reescrito, cargo perdido, inundação de pedidos e cliente lento.
@@ -48,13 +62,14 @@
 - Interface com um universo gerado que anda dia a dia: assumir e deixar clube, elenco, escalação, treino, jogos, súmula, classificação e caixa, comparados com o banco. O placar nesses testes vem do motor falso do backend.
 - Mercado e cargos na interface, com duas pessoas em navegadores separados: proposta, contraproposta, aceite, recusa do atleta, salário escondido do vendedor, convite, retirada de cargo e troca de proprietário. Contrato, caixa e cargos são conferidos no banco.
 - Uma temporada inteira passada, com aposentados, campeão e mercado fechado: todas as telas do clube nos três idiomas, sem violação do axe-core, chave crua ou código sem tradução.
+- Situação financeira do clube com meses fechados pelas regras de verdade: contas em dia, atraso com data do acordo e acordo que impede comprar. Notícias do clube e do mundo nos três idiomas.
 - `scripts/play.sh local`, do banco vazio a um dia que passa, com fechamento e reabertura. O modo com o Supabase só foi aberto até a tela de entrada, e o passo a passo do Windows não foi executado em um Windows.
 - Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto
 
-Unreal, backend no Windows, provedor de login real, rede real, perda de disco ou de energia, segurança por terceiros e realismo do futebol além das faixas largas de `MATCH_ENGINE.md`.
+Unreal, telas, backend no Windows, provedor de login real, rede real, muitos anos do universo padrão com o motor real, perda de disco ou de energia, segurança por terceiros e realismo do futebol além das faixas largas de `MATCH_ENGINE.md`.
 
 ## Hash de referência
 

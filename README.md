@@ -1,7 +1,8 @@
 # World Football Empire
 
 Simulador global de futebol 3D com gestão, formação, economia e mundo persistente.
-**Estado real:** já dá para comandar um clube pelo navegador, em um mundo que anda dia a dia e com partidas simuladas pelo motor. Não há cliente 3D, e as partidas do mundo ainda não são jogadas ao vivo.
+
+**Estado real:** o servidor simula partidas inteiras e um mundo que anda dia a dia, com ligas, base, lesões, mercado e finanças. Já dá para comandar um clube pelo navegador. Ainda não há jogo completo: falta o cliente 3D, as partidas do mundo não são jogadas ao vivo, nada está publicado e o login real nunca foi testado. Nenhuma das 60 etapas está concluída.
 Veja [o progresso](docs/WORLD_FOOTBALL_EMPIRE_MASTER_PROGRESS.md) antes de qualquer outra coisa.
 
 | Pasta | Conteúdo |
@@ -10,7 +11,7 @@ Veja [o progresso](docs/WORLD_FOOTBALL_EMPIRE_MASTER_PROGRESS.md) antes de qualq
 | `backend/` | Monólito modular em TypeScript, migrações PostgreSQL e testes |
 | `web/` | Interface de gestão em React; dados só da API |
 | `client-ue/` | Contrato do cliente Unreal; o projeto nasce na etapa 11 |
-| `docs/` | Os 12 documentos permanentes e a auditoria técnica |
+| `docs/` | Os documentos permanentes, a auditoria técnica, o contrato da API e as medições |
 
 `./scripts/check.sh` compila, verifica tipos e roda todos os testes. Requer CMake, g++ ou clang++, Node 22.18+, PostgreSQL 16+ e Chrome ou Chromium.
 
@@ -27,3 +28,15 @@ gh auth login && gh repo clone voceimpossivel/world-football-empire && cd world-
 ```
 
 Abra `http://localhost:3000`, crie a conta e assuma um clube. O mundo só anda quando você manda: em outra janela, `./scripts/play.sh dia 7`. `Ctrl+C` fecha e guarda tudo em `~/.world-football-empire`; apagar essa pasta recomeça do zero. O modo `local` não protege nada e serve só para a própria máquina.
+
+## Ver o mundo andar sem a interface
+
+Em `backend/`, com o núcleo compilado e um banco vazio:
+
+```
+export WFE_DATABASE_URL=postgresql://... WFE_MATCH_RUNNER=<caminho de wfe_match_runner>
+node src/app/universe/create.ts --name Teste --seed 7 --countries 1 --confederations 1 --clubs 10 --divisions 1
+node src/app/world/run.ts --universe <id> --days 30
+```
+
+O servidor da API (`npm start`) ainda não avança o mundo sozinho.

@@ -160,6 +160,8 @@ export function createApi(deps: Deps): Server {
       const [sum, id] = cursor?.split('_') ?? [];
       return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
     },
+    getUniverseNews: ({ auth, params, query }) => reads.news(db, auth.userId, { universeId: params.universeId }, query),
+    getClubNews: ({ auth, params, query }) => reads.news(db, auth.userId, { clubId: params.clubId }, query),
     getMatch: ({ auth, params }) => reads.match(db, auth.userId, params.matchId),
     submitCommand: ({ auth, params, body }) =>
       deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),

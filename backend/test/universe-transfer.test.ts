@@ -20,7 +20,7 @@ import { checkIntegrity } from '../src/app/integrity.ts';
 import { universeTables } from '../src/app/universe-catalog.ts';
 import { approveStep } from '../src/app/universe-version.ts';
 import type { UniverseStep } from '../src/modules/world/contract.ts';
-import { balanceDrift, openAccounts, postTransaction } from '../src/modules/finance/contract.ts';
+import { balance, balanceDrift, openAccounts, postTransaction, startRecovery } from '../src/modules/finance/contract.ts';
 import { completeMatch, savePreferred, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { compare, fingerprint } from '../src/platform/fingerprint.ts';
@@ -91,6 +91,12 @@ async function rich(t: TestContext, db: Db) {
   await post(db, clubIds[0]!, 'jogo:1');
   await runTo(db, u, '2028-01-02');
   await debt('2028-01-02', 'd3', 400n);
+  // Um acordo aberto, com desconto: o aperto dele começou em maio.
+  await inTx(db, async (tx) => {
+    const clubId = clubIds[2]!, loans = -(await balance(tx, clubId, 'loans'));
+    await postTransaction(tx, { clubId, worldDay: '2027-05-31', description: 'Dívida', idempotencyKey: 'd4', entries: [{ account: 'payables', cents: -9000n }, { account: 'operations', cents: 9000n }] });
+    await startRecovery(tx, { universeId: u, clubId, distressSince: '2027-05-31', on: '2028-01-02', loans, arrears: 9000n, discount: 100n, total: loans + 8900n, graceMonths: 1, months: 36, interestBp: 500n });
+  });
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
   return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }

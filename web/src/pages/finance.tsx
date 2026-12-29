@@ -4,6 +4,7 @@ import { usePages } from '../app/data.ts';
 import { cashHistory, natural, sum } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { Timeline } from '../ui/timeline.tsx';
+import { HealthPanel } from './health.tsx';
 import { Bar, Empty, Loaded, More, Panel } from '../ui/kit.tsx';
 
 type Finance = Routes['getClubFinance']['response'];
@@ -50,13 +51,14 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
   const { t } = i18n;
   const list = usePages('getClubFinance', { params: { clubId }, query: { limit: '50' } }, WORLD_REFRESH);
   return (
-    <Loaded query={list.first}>{({ accounts }) => {
+    <Loaded query={list.first}>{({ accounts, health }) => {
       const cash = accounts.find((a) => a.code === 'cash');
       const history = cash ? cashHistory(cash.balanceCents, list.pages.flatMap((p) => p.transactions)) : [];
       return (
         <div className="stack">
           {cash && <p className="figure"><span>{t('finance.cash')}</span><strong>{i18n.money(cash.balanceCents)}</strong></p>}
           <p className="hint">{t('finance.unit')}</p>
+          <HealthPanel health={health} />
           {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} tick={i18n.compact} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
           <div className="columns">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div>
           <Panel title={t('finance.transactions')}>

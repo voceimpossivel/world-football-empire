@@ -29,6 +29,7 @@ export interface Inside { list: string; field: string; ref: string }
 const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { inside: Inside } | { fixed: string }> = {
   'matches.rollback.actor_user_id': 'user', 'world.universe_version_change.approved_by': 'user', 'finance.transaction.idempotency_key': 'key',
   'academy.match_minutes.match_id': { ref: 'matches.match' }, 'competitions.tie.winner_team_id': { ref: 'clubs.team' }, 'competitions.tie.decided_by': 'plain',
+  'press.news.params': 'plain', // só nomes e números; os ids da notícia estão nas colunas
   'world.season_turn.summary': { inside: { list: 'held', field: 'countryId', ref: 'world.country' } },
   // Os donos não viajam. Clube 'human' sem dono nunca mais poderia ser assumido: chega como quem foi largado, com a IA.
   'clubs.club.control': { fixed: 'ai' },

@@ -1,19 +1,48 @@
 # Categorias de base
 
-**Existe:** 12 categorias no banco, vínculo do atleta com equipes por período, estimativas de potencial, registro de treinos e partida sub-17 no mesmo núcleo. **Não existe:** evolução, treino com efeito, captação.
+**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada e ligas de base. **Não existe:** captação, observadores, treinadores e estrutura com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
 
-## Modelo de evolução planejado (etapa 36)
+## Evolução
 
-Mudança semanal de cada atributo = curva de idade daquele atributo × maturação individual × estímulo (treino e minutos, com retorno decrescente) × ambiente (treinadores, nível do jogo) × motivação − perda por lesão ou inatividade + variação aleatória com semente.
+Toda semana, em `src/modules/academy/growth.ts`, cada atributo muda por: curva de idade do seu grupo (físico, técnico ou mental) × maturação individual × estímulo (treino e minutos, com retorno decrescente) × ambiente × motivação − declínio − inatividade + variação com semente.
 
-- Maturação é individual: dois atletas de 15 anos podem estar em fases físicas diferentes. Isso torna enganosa a avaliação precoce, de propósito.
-- Não há teto escondido chamado "potencial". O que existe são fatores de crescimento; o futuro é uma distribuição.
-- O observador recebe faixa e confiança. Mais jogos vistos estreitam a faixa; podem também mostrar que ela estava errada.
+- **Maturação é individual:** dois atletas de 15 anos podem estar em fases físicas diferentes. Isso torna enganosa a avaliação precoce, de propósito.
+- **Perfil de crescimento oculto** (`academy.growth_profile`), sorteado ao criar o atleta. Não é um teto chamado "potencial": são fatores, e nenhuma rota os mostra.
+- **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada.
+- **Ainda sem efeito:** ambiente e motivação existem na fórmula, mas o relógio do mundo não os informa e valem sempre o neutro.
+
+Os números do modelo são suposições de projeto. O teste `growth.test.ts` simula gerações e mostra que a maioria não chega ao profissional, há promessas que falham e estrelas tardias, e mais minutos ou melhor treino levam mais longe.
+
+## Treino e condição
+
+- Cada equipe tem um plano semanal: foco (equilibrado, físico, técnico, tático ou goleiros) e intensidade de 0 a 100. Mudança vale a partir da semana seguinte.
+- O cansaço sobe com jogo e treino e baixa toda noite. Atleta cansado perde posição na escalação da IA e entra em campo com menos fôlego.
+
+## Lesões
+
+O mundo decide, pela carga real do dia; o motor de partidas não simula lesão. Regras em `src/modules/medical`, tabela `medical.injury`.
+
+- Oito tipos e quatro gravidades, de 2 a 260 dias. O risco cresce com carga, cansaço, idade e lesões anteriores.
+- A data real de volta (`heals_on`) fica oculta. O clube vê uma previsão, que pode errar.
+- Lesionado não treina, perde ritmo e o banco recusa sua escalação. Machucou depois de o treinador escalar: entra um substituto.
+- **Falta de atletas:** com menos de 14 disponíveis, a equipe chama gente de outras categorias só para aquele dia; com menos de 11, inscreve garotos novos. Assim o mundo nunca para.
+- **Medido em universos gerados** (`node src/app/world/injury-lab.ts --universe <id>`): 26 a 31 lesões por 1.000 h de jogo, 3,4 a 3,8 por 1.000 h de treino e 5% a 7% do elenco fora. As taxas são **supostas**, ordens de grandeza plausíveis sem estudo citado. A medida confirma a calibração, não o realismo.
+
+## Virada de temporada
+
+No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoções entre categorias, contratação de atletas livres, elencos mínimos e uma nova geração de 14 a 16 anos, do país do clube. Cada decisão fica em `contracts.season_decision`, com o motivo.
+
+**Lacuna:** no clube de uma pessoa, o jogo renova por um ano só o mínimo para jogar. Ainda não há rota para ela renovar, promover ou dispensar.
 
 ## Proteção de menores
 
-Atletas são fictícios e gerados. Regras do universo limitarão idade de contrato, transferência internacional e distância da família. Os detalhes serão pesquisados e escritos antes da etapa 32. Nenhum mecanismo de compra aleatória envolverá atletas da base.
+Atletas são fictícios e gerados. O banco impõe:
 
-## Aceite da etapa 36
+- ninguém com menos de 16 anos é negociado;
+- com 16 ou 17, só entre clubes do mesmo país e com contrato de até três anos.
 
-Simular muitas gerações e mostrar: maioria não chega ao profissional, há estrelas tardias, promessas que falham, e minutos e treinadores fazem diferença mensurável.
+São regras do jogo, inspiradas na proteção de menores, sem conferência com um regulamento real. Nenhum mecanismo de compra aleatória envolverá atletas da base.
+
+## O que falta para a etapa 36
+
+Ambiente e motivação com efeito no mundo, telas integradas e muitas gerações medidas com o motor real.

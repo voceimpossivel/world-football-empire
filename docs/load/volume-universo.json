@@ -68,6 +68,37 @@
         "seconds": 29.5,
         "nodeMb": 108
       }
+    },
+    {
+      "seasons": 100,
+      "clubs": 100,
+      "matches": 190000,
+      "players": 32100,
+      "lineups": 6840000,
+      "events": 19000000,
+      "databaseMb": 3723,
+      "integrity": {
+        "seconds": 1.2,
+        "nodeMb": 90
+      },
+      "export": {
+        "seconds": 347.7,
+        "nodeMb": 314
+      },
+      "exportMb": 5227,
+      "import": {
+        "seconds": 1123.7,
+        "nodeMb": 360
+      },
+      "backup": {
+        "seconds": 32.8,
+        "nodeMb": 117
+      },
+      "backupMb": 123,
+      "restore": {
+        "seconds": 55.4,
+        "nodeMb": 122
+      }
     }
   ]
 }

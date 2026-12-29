@@ -10,6 +10,8 @@ import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { closeMonth, matchdayRevenue } from './finance.ts';
 import { marketDay } from './market.ts';
+import { turnReputation } from './health.ts';
+import { pressDay } from './press.ts';
 import { turnSeason } from './season.ts';
 import { candidates, pickLineup, toEngine } from './lineup.ts';
 import { reinforce } from './shortage.ts';
@@ -48,12 +50,13 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
     for (let m; (m = queue.shift());) await completeMatch(db, m.id);
   }));
   await o.checkpoint?.('played');
-  await runConsumers(db);
+  // Fila de contas, de presença ou de outro universo não segura este dia. Se faltar resultado daqui, closeMatches percebe, e o erro mostrado é o de origem.
+  const stuck = await runConsumers(db).then(() => null, (e: unknown) => e);
   await o.checkpoint?.('consumed');
 
   return inTx(db, async (tx) => {
     if ((await lockUniverse(tx, universeId)).day !== u.day) throw new AppError('conflict');
-    const games = await closeMatches(tx, u);
+    const games = await closeMatches(tx, u, stuck);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
     const { absent } = await processInjuries(tx, u);
     await processDay(tx, u.id, u.day, absent);
@@ -63,7 +66,8 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
     await matchdayRevenue(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
-    if (u.day.endsWith('-12-31')) await turnSeason(tx, u.id, u.day);
+    if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
+    await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
     return { closedDay: u.day, day: await nextDay(tx, u.id, u.day), ...games };
   });
@@ -101,12 +105,14 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
 }
 
 /** Confere que o dia acabou mesmo e leva os minutos jogados à academia. */
-async function closeMatches(tx: Tx, u: UniverseClock): Promise<{ played: number; withoutScore: number }> {
+async function closeMatches(tx: Tx, u: UniverseClock, stuck: unknown): Promise<{ played: number; withoutScore: number }> {
   const { rows } = await tx.query<{ id: string | null; status: string | null; scored: boolean; counted: boolean }>(
     `SELECT m.id, m.status, m.home_score IS NOT NULL scored, m.home_score IS NULL OR f.edition_id IS NULL
+       OR e.entrants IS NULL OR e.state = 'finished' -- recordResult não conta estes jogos: esperar por eles prenderia o dia para sempre
        OR EXISTS (SELECT 1 FROM competitions.result r WHERE (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)) counted
-     FROM calendar.fixture f LEFT JOIN matches.match m ON m.fixture_id = f.id WHERE f.universe_id = $1 AND f.world_day = $2 ORDER BY m.id`, [u.id, u.day]);
-  if (rows.some((r) => r.status === null || r.status === 'live' || !r.counted)) throw new AppError('conflict');
+     FROM calendar.fixture f LEFT JOIN matches.match m ON m.fixture_id = f.id LEFT JOIN competitions.edition e ON e.id = f.edition_id
+     WHERE f.universe_id = $1 AND f.world_day = $2 ORDER BY m.id`, [u.id, u.day]);
+  if (rows.some((r) => r.status === null || r.status === 'live' || !r.counted)) throw stuck ?? new AppError('conflict');
   const done = rows.filter((r) => r.status === 'completed');
   const minutes = await minutesPlayed(tx, done.map((r) => r.id!));
   for (const m of done) await recordMinutes(tx, m.id!, minutes.get(m.id!)!, u.day);

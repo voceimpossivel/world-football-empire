@@ -18,6 +18,12 @@ export const MARKET = {
   openPerBuyer: 2, openPerHumanSeller: 3,
   /** Anos civis de contrato, contando o atual. Menor de 18: no máximo três. */
   maxSeasons: 5, maxSeasonsMinor: 3,
+  /** Preço que uma pessoa paga, sobre a avaliação do mercado: a outra pessoa e, só o máximo, à IA, que pede no máximo perto disso por um titular. */
+  humanFee: { min: .4, max: 2.5, maxToAi: 6 },
+  /** Folha até a qual uma pessoa ainda contrata, em % da receita de um ano típico; quem tem reserva pode mais, pela folha que ela sustenta. */
+  humanPayrollPct: 85,
+  /** Quanto a mais os clubes procuram, em pontos de interesse, quem precisa vender por causa de um acordo de dívida. */
+  recoveringAppeal: 4,
 } as const;
 
 /**
@@ -34,6 +40,8 @@ export const STYLE: Record<Profile, { drive: number; spend: number; reserve: num
 export interface MarketClub {
   id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null;
   teams: ReadonlyMap<Category, string>;
+  /** Em acordo de dívida: não compra, e vende quem interessar. É público. */
+  recovering?: boolean;
 }
 export interface MarketPlayer {
   id: string;
@@ -58,7 +66,7 @@ const round = (cents: number): number => Math.max(100_000, Math.round(cents / 10
 
 // ===== quanto se sabe e quanto vale =====
 /** O que o clube acha do nível de um atleta alheio. O erro é do observador, dura o ano todo e não some por perguntar de novo. */
-export function observe(seed: string, club: MarketClub, p: MarketPlayer, year: number): { level: number; low: number; high: number } {
+export function observe(seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number): { level: number; low: number; high: number } {
   const error = 2.5 + (p.seasonAge < 21 ? 1.5 : 0) + (p.country === club.country ? 0 : .5);
   const level = p.level + error * new Rng(`${seed}/observer/${year}/${club.name}/${p.key}`).gauss();
   const low = clamp(Math.round(level - 1.5 * error), 1, 98);
@@ -89,6 +97,16 @@ export function wageRate(players: readonly MarketPlayer[]): number {
 export function value(rate: number, level: number, age: number, position: Position, potential: number | null = null): number {
   const promise = age < 24 ? .4 * Math.max(0, future(level, age, potential) - level) : 0;
   return 12 * rate * wageWeight(level + promise, 25) * horizon(age - (position === 'GK' ? 3 : 0));
+}
+/**
+ * Entre dois clubes de pessoas o preço fica numa faixa ao redor da avaliação do mercado: sem ela, dois amigos passariam todo o caixa de um clube
+ * ao outro num atleta qualquer, ou um craque por um centavo. A avaliação é a de um observador que não é clube nenhum: do nível verdadeiro ou da
+ * estimativa do comprador, os limites do erro contariam o que o outro lado não pode saber.
+ * Com a IA vendendo só há máximo: ela já recusa o que é barato, mas aceitaria o caixa inteiro, e um amigo assumiria aquele clube depois.
+ */
+export function feeRange(rate: number, seed: string, p: MarketPlayer, year: number, seller: MarketClub['control']): { min: number; max: number } {
+  const { low, high } = observe(seed, { name: '', country: p.country }, p, year), fair = value(rate, (low + high) / 2, p.seasonAge, p.position);
+  return seller === 'human' ? { min: round(fair * MARKET.humanFee.min), max: round(fair * MARKET.humanFee.max) } : { min: 1, max: round(fair * MARKET.humanFee.maxToAi) };
 }
 
 // ===== elenco =====
@@ -123,9 +141,9 @@ export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buy
 export interface Buyer { club: MarketClub; squad: readonly MarketPlayer[]; money: Money; rate: number; seed: string; year: number }
 export interface Interest { player: MarketPlayer; /** Até quanto paga, em centavos. */ max: number; wage: number; score: number }
 
-/** O que o clube arrisca em um atleta hoje. Quem tem conta em atraso ou deve mais do que tem em caixa não compra. */
+/** O que o clube arrisca em um atleta hoje. Quem tem acordo de dívida ou conta em atraso, ou deve mais do que tem em caixa não compra. */
 export function purse({ club, money }: Buyer): number {
-  if (money.payables > 0 || money.loans > money.cash) return 0;
+  if (club.recovering || money.payables > 0 || money.loans > money.cash) return 0;
   const s = STYLE[club.profile];
   return Math.max(0, money.cash - s.reserve * money.payroll) * s.spend;
 }
@@ -155,7 +173,7 @@ export function appraiser(b: Buyer): (p: MarketPlayer, seller: MarketClub) => In
     const wage = Math.max(WAGE_FLOOR.men_first * 100, Math.round(own * wageWeight(seen, p.seasonAge) * mood.range(.97, 1.12) / 1000) * 1000);
     if (wage > room) return null;
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2;
-    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) - far - 6 * max / cash + 2 * mood.gauss() };
+    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : 0) - far - 6 * max / cash + 2 * mood.gauss() };
   };
 }
 
@@ -175,7 +193,7 @@ export function askingPrice(s: Seller, p: MarketPlayer): number {
   const years = (Date.parse(p.until) - Date.parse(s.day)) / 31_557_600_000;
   const contract = clamp(.35 + .3 * years, .4, 1.1), role = order < 0 ? 1 : order < Math.ceil(n / 2) ? 1.2 : order < n ? .95 : .7;
   const star = p.level > clubLevel(club.reputation, club.profile) + 8 ? 1.25 : 1;
-  const pressure = money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
+  const pressure = club.recovering || money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
   const mood = new Rng(`${s.seed}/ask/${s.year}/${club.name}/${p.key}`).range(.9, 1.1);
   return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood);
 }
@@ -183,8 +201,8 @@ export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } |
 /** final: o vendedor já fez a sua contraproposta e agora só diz sim ou não. */
 export function answerOffer(s: Seller, p: MarketPlayer, fee: number, final: boolean): SaleAnswer {
   const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
-  // Ficar sem cobertura na posição só por uma oferta fora do comum.
-  if (p.category === 'men_first' && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
+  // Ficar sem cobertura na posição só por uma oferta fora do comum, ou para pagar um acordo de dívida.
+  if (p.category === 'men_first' && !s.club.recovering && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
   if (fee >= ask * (final ? .95 : 1)) return { kind: 'accept' };
   return final || fee < .5 * ask ? { kind: 'reject', reason: 'fee_too_low' } : { kind: 'counter', fee: ask };
 }

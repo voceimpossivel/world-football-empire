@@ -12,7 +12,7 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
   const retired = await s.one('SELECT id v FROM players.player WHERE retired_on IS NOT NULL ORDER BY id LIMIT 1');
   const rival = await s.one(`SELECT m.player_id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id WHERE c.universe_id = $1 AND c.id <> $2 AND m.period @> '2028-02-03'::date ORDER BY 1 LIMIT 1`, [s.u.universeId, club]);
   const page = await s.signedIn('coach0'), looks: string[] = [];
-  const paths = ['/', ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/finance'].map((x) => `/club/${club}${x}`), `/player/${retired}`, `/player/${rival}`, `/edition/${old.id}`];
+  const paths = ['/', ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/finance', '/news'].map((x) => `/club/${club}${x}`), `/player/${retired}`, `/player/${rival}`, `/edition/${old.id}`];
   for (const locale of ['pt-BR', 'en', 'es']) {
     if (locale !== 'pt-BR') { await page.goto(`${s.origin}/preferences`); await page.locator('main select').first().selectOption(locale); await page.waitForFunction((l) => document.documentElement.lang === l, locale); }
     for (const path of paths) {
@@ -24,7 +24,19 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
       const raw = (await page.locator('main').innerText()).match(/\b[a-z]+(_[a-z]+)+\b|\{\w+\}|undefined|NaN/g);
       if (raw) looks.push(`${locale} ${path}: ${[...new Set(raw)].join(', ')}`);
     }
+    // Notícias: a mais nova do clube e a do mundo, no idioma da tela e iguais às que o banco guarda.
+    await page.goto(`${s.origin}/club/${club}/news`);
+    const first = async (where: string, args: unknown[]) => (await s.db.query<{ n: string }>(`SELECT count(*)::text n FROM press.news WHERE ${where}`, args)).rows[0]!.n;
+    assert.ok(Number(await first('universe_id = $1', [s.u.universeId])) > 0);
+    await page.locator('main .offers > li').first().waitFor();
+    await page.locator('main .filters select').selectOption('world');
+    await page.locator('main .filters input').check();
+    const main = Math.min(20, Number(await first('universe_id = $1 AND importance >= 2', [s.u.universeId])));
+    await page.waitForFunction((n) => document.querySelectorAll('main .offers > li').length === n, main);
+    looks.push(...await audit(page, `${locale} notícias do mundo`));
+    if (locale === 'en') await visible(page, /are champions|season over/);
     if (locale !== 'pt-BR') continue;
+    await page.goto(`${s.origin}/edition/${old.id}`);
     await visible(page, `Campeão: ${old.champion}`);
     await page.goto(`${s.origin}/player/${retired}`);
     await visible(page, /aposentado/);

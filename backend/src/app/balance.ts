@@ -57,7 +57,7 @@ async function measure(tx: Tx, universeId: string, year: number): Promise<Year> 
        best AS (SELECT club_id FROM signed WHERE level IS NOT NULL ORDER BY level DESC LIMIT (SELECT ceil(count(level) * 0.05) FROM signed))
      SELECT (SELECT count(*)::int FROM best WHERE club_id = b.id) top, (SELECT coalesce(sum(wage), 0)::float8 FROM signed WHERE club_id = b.id) wage, m.*
      FROM clubs.club b CROSS JOIN LATERAL (
-       SELECT sum(e.amount_cents) FILTER (WHERE a.code IN ('cash', 'payables'))::float8 cash, -sum(e.amount_cents) FILTER (WHERE a.kind = 'revenue' AND a.code <> 'player_sales' AND t.world_day > $2::date - interval '1 year')::float8 revenue,
+       SELECT sum(e.amount_cents) FILTER (WHERE a.code IN ('cash', 'payables'))::float8 cash, -sum(e.amount_cents) FILTER (WHERE a.kind = 'revenue' AND a.code NOT IN ('player_sales', 'debt_relief') AND t.world_day > $2::date - interval '1 year')::float8 revenue,
               sum(e.amount_cents) FILTER (WHERE a.kind = 'expense' AND a.code <> 'player_purchases' AND t.world_day > $2::date - interval '1 year')::float8 expense
        FROM finance.account a JOIN finance.entry e ON e.account_id = a.id JOIN finance.transaction t ON t.id = e.transaction_id WHERE a.club_id = b.id AND t.world_day <= $2::date) m
      WHERE b.universe_id = $1 ORDER BY b.id`, [universeId, day])).rows;

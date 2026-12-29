@@ -12,6 +12,7 @@ const ICONS = {
   squad: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.800c1.900.8 3.100 2.500 3.500 5.200', lineup: 'M4 4h16v16H4zM4 12h16M12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 4v3h6V4M9 20v-3h6v3',
   training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
   operations: 'M3 12.500h4l3-8 4 15 3-7h4',
+  news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4',
   transfers: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   finance: 'M4 20V10M9.300 20V4M14.700 20v-8M20 20V7', world: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.500M12 7.500v.5', alert: 'M12 3.500 2.500 20h19zM12 10v4.500M12 17v.5',
@@ -74,11 +75,18 @@ export function Notice({ kind, children }: { kind: 'error' | 'info'; children: R
 }
 
 export function useErrorText(): (e: unknown) => string {
-  const { i18n: { t, code } } = useUi();
+  const { i18n: { t, code, money } } = useUi();
   return (e) => {
     const text = t(e instanceof LoginError ? `login.error.${e.code}` : e instanceof ApiError ? `error.${e.code}` : 'error.bad_response');
     // Nestes dois, o motivo exato vem nos campos.
     const why = e instanceof ApiError && (e.code === 'squad_limit' || e.code === 'player_not_transferable') ? e.fields.map((f) => code('error.why', f)) : [];
+    if (e instanceof ApiError && e.code === 'insufficient_funds' && e.fields.includes('debt_agreement')) why.push(code('error.why', 'debt_agreement'));
+    if (e instanceof ApiError && e.code === 'price_out_of_range') {
+      const limit = (k: string) => e.fields.find((f) => f.startsWith(`${k}:`))?.slice(k.length + 1);
+      const min = limit('minimum'), max = limit('maximum');
+      // Mínimo de um centavo é o mesmo que não ter mínimo.
+      if (max) why.push(min && min !== '1' ? t('error.why.between', { min: money(min), max: money(max) }) : t('error.why.upTo', { max: money(max) }));
+    }
     return [text, ...why].join(' ');
   };
 }

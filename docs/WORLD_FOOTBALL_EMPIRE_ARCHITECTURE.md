@@ -52,7 +52,7 @@ Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, micro
 
 ## Módulos
 
-`backend/src/modules/modules.json` é o contrato: 23 módulos da especificação mais `world` (geografia, universo e relógio).
+`backend/src/modules/modules.json` é o contrato: os 23 módulos da especificação mais `world` (geografia, universo e relógio) e `medical` (lesões). Dez ainda são só o contrato, sem código: `economy`, `staff`, `scouting`, `infrastructure`, `fans`, `press`, `history`, `notifications`, `moderation` e `admin`. As regras econômicas de hoje estão em `src/app/world`, porque combinam vários módulos.
 Regras, todas verificadas por teste automático:
 
 1. Dependências formam um grafo sem ciclos.
@@ -68,7 +68,7 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 - Identificadores trafegam como texto, porque JSON perde precisão em inteiros grandes.
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
-- Erros seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
+- Erros (`backend/src/platform/errors.ts`) seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
 
 ## Interface de gestão (`web/`)
 
@@ -77,7 +77,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Login:** a interface obtém um token do provedor, troca por uma sessão nossa e encerra a do provedor. Só `web/src/api/login.ts` conhece o Supabase.
 - **Dependências:** React, a fonte Archivo (OFL, servida por nós) e, no desenvolvimento, Vite, TypeScript, Playwright e axe-core. Sem biblioteca de rotas, estado, tradução ou componentes: o uso atual cabe em poucas dezenas de linhas de cada.
 
-- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, transferências, finanças), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
+- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, transferências, finanças, notícias), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
 - **Atualização:** releitura a cada 60 s, porque o dia do mundo muda sozinho, e a cada 20 s para a presença. A escalação não relê sozinha: quem edita só descobre outra versão ao salvar, pelo `version_conflict`, e escolhe carregar a atual.
 - **Partida ao vivo:** `web/src/app/live.ts` lê a transmissão com `fetch` e reconecta do último `id`, esperando até 5 s entre tentativas. O placar vem dos gols transmitidos. Quem tem `match.command` dá ordens e avisa que está presente a cada 10 s. As posições dos quadros **não são desenhadas**: ver o campo é função do cliente 3D. Mostrar um campo visto de cima é possível e depende de decisão do dono do projeto.
 - **Aviso de partida em andamento:** aparece em qualquer tela para quem tem `match.command`, por releitura dos jogos a cada 10 s, porque 30 s sem sinal de vida entregam o time à inteligência artificial. O título da aba também muda. Com a aba escondida, quem ligar nas preferências recebe um aviso do navegador, uma vez por partida; o navegador pode atrasar a leitura em até um minuto. Com o jogo fechado não há aviso: isso pede um serviço de envio.
@@ -86,6 +86,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
 
 - **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado.
+- **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 
 Os pedidos feitos ao backend até 29/12/2026 (países, código do lançamento, filtro de jogos por equipe e cargos) foram atendidos e estão em uso. Abertos:
@@ -101,12 +102,28 @@ Os pedidos feitos ao backend até 29/12/2026 (países, código do lançamento, f
 |---|---|---|
 | Gráfico | cliente | livre |
 | Simulação | servidor de partida | 50 Hz fixos; decisões e comandos a cada 100 ms |
-| Mundo | módulo `world` | dia do universo |
+| Mundo | `src/app/world/clock.ts` | um dia do universo por vez |
 | Calendário | módulo `calendar` | datas de jogos e janelas |
+
+## Um dia do mundo
+
+`advanceDay`, em `src/app/world/clock.ts`, faz um dia de um universo, nesta ordem:
+
+1. **Cria** as partidas do dia com escalação. Vale a da pessoa; o que falta é completado.
+2. **Joga** as partidas em paralelo, no motor real, e grava cada resultado.
+3. **Entrega** os eventos às competições.
+4. **Fecha o dia** em uma só transação: minutos, lesões, condição, evolução (domingo), estimativas e finanças (fim do mês), ligas encerradas, bilheteria, mercado, virada de temporada (31/12) e, por fim, o relógio.
+
+- **Cair no meio não muda a história.** Cada fase pode ser repetida. Um teste derruba o relógio mais de 200 vezes ao longo de um ano e o resultado é igual ao de um mundo sem quedas. Dois processos no mesmo dia avançam um dia só.
+- **Todo sorteio vem de `world.universe.seed`**, por texto estável como semente, assunto e nome. Nunca de ids, da hora ou da ordem das linhas. A mesma semente dá a mesma história em outro banco.
+- **O banco recusa** pular dia, voltar o relógio ou trocar a semente. Universo sem semente não avança.
+- **O servidor da API não avança o mundo.** Hoje só `node src/app/world/run.ts --universe <id> --days <n>` faz isso.
+
+**Medido com o motor real:** um universo de 1 país e 10 clubes jogou 366 dias e 360 partidas, todas com placar, em 81 s na máquina de nuvem de 4 núcleos. Médias de 1,55 gol do mandante e 1,63 do visitante; mandante vence 40%, empate 21%. Ainda não há vantagem de mandante visível, e a amostra é pequena. O universo padrão ainda não teve um ano medido com o motor real.
 
 ## Limites técnicos medidos
 
-Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,78 s em um núcleo com g++ e 0,64 s com clang (p99 por tick perto de 20 µs e 18 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
+Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,74 s em um núcleo com g++ e 0,61 s com clang (p99 por tick perto de 19 µs e 16 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
 O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s na primeira versão do futebol.
 Uma partida medida sozinha não é número de capacidade: rede, banco e concorrência ficam para o laboratório de carga.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
@@ -143,6 +160,25 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 
 Uma partida de 90 minutos custa 1,2 s de um núcleo (p99 por tick de 28 µs, para um orçamento de 20.000 µs). Em 1.500 partidas a máquina usou 3 dos 4 núcleos sem atrasar; o limite não foi procurado. Continua valendo: sem espectadores, sem rede real, repetir na máquina de produção.
 
+**Motor recalibrado e mundo juntos** (`c6a1a1f`, `docs/load/motor-0.4.0-recalibrado.json`), janelas de 8 a 10 s nos primeiros minutos das partidas:
+
+| Partidas | Atraso do quadro (p50 / p99) | Ordem gravada (p50 / p99) | Núcleos: motor / Node / banco | Memória |
+|---|---|---|---|---|
+| 1 | 81,1 / 83 ms | 7,4 / 7,4 ms | 0,001 / 0,018 / 0,002 | 129 MB |
+| 10 | 75 / 102,9 ms | 5,8 / 9,2 ms | 0,009 / 0,061 / 0,015 | 278 MB |
+| 100 | 78,8 / 151,5 ms | 4,3 / 9,9 ms | 0,077 / 0,18 / 0,097 | 399 MB |
+| 500 | 94,7 / 169,1 ms | 4 / 7,9 ms | 0,339 / 0,344 / 0,427 | 566 MB |
+| 1000 | 102,4 / 189,8 ms | 4,9 / 11 ms | 0,626 / 0,525 / 0,771 | 728 MB |
+| 1500 | 101,5 / 187,4 ms | 6,9 / 18,5 ms | 0,91 / 0,705 / 1,155 | 900 MB |
+| 2000 | 105,2 / 195,2 ms | 22,6 / 148,3 ms | 1,126 / 0,87 / 1,549 | 1083 MB |
+| 3000 (abriram 2304 em 90 s) | 134,3 / 886,4 ms | 688 / 1033 ms | 1,009 / 0,872 / 1,781 | 1397 MB |
+
+- **Esta máquina segura 2.000 partidas, já no limite:** a ordem fica mais lenta e sobra meio núcleo. Com 3.000 ela satura; por isso 5.000 e 10.000 não foram tentadas.
+- O banco é o que mais consome, como no núcleo simples.
+- Com espectadores: 1.000 em 100 partidas, 2.000 em 500 e 5.000 em 20, sem quadro faltando; o pior p99 de atraso foi 97 ms e cada transmissão usou 8,5 kB/s.
+- 100 partidas que terminam juntas: todas oficiais em 2,1 s, com partidas de 10 s. Servidor morto com 34 partidas: todas retomadas em 5,5 s.
+- **Não medido:** rede real, máquina de produção, partidas perto do fim e muitas trocas de tática por minuto.
+
 **Com espectadores** (núcleo 0.3.0, sem futebol; `docs/load/espectadores-0.3.0.json`). Quem assiste roda na mesma máquina, por HTTP local. "Atraso" é quanto cada mensagem chegou depois do melhor momento daquela transmissão:
 
 | Partidas × público | Transmissões | Atraso da mensagem (p50 / p99) | Ordem gravada (p99) | Núcleos do Node | Tráfego |
@@ -167,6 +203,10 @@ Nenhum quadro faltou e nenhuma transmissão caiu. Cada uma usa cerca de 8 kB/s, 
 | 29/12/2026 | Exportação descobre as tabelas pelo catálogo do PostgreSQL e recusa o que não sabe classificar | tabela nova esquecida viraria perda silenciosa | lista escrita à mão |
 | 29/12/2026 | Mudança de regra em universo existente só com aprovação | atualização do jogo não pode alterar um mundo sem aviso | aplicar tudo ao iniciar |
 | 29/12/2026 | Métricas em texto do Prometheus, sem biblioteca | formato simples e aceito por qualquer coletor | dependência nova |
+| 29/12/2026 | O fechamento do dia é uma transação só | cair no meio repete o dia inteiro, sem estado pela metade | não registrada |
+| 29/12/2026 | O mundo decide as lesões, não o motor | valem para jogo e treino, e o motor continua sem depender da história do atleta | não registrada |
+| 29/12/2026 | Clube com pessoa nunca responde proposta sozinho | silêncio não é decisão | não registrada |
+| 29/12/2026 | Login pelo Supabase Auth | compatível com OpenID Connect; o código continua sem depender dele | não registrada |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 
@@ -182,7 +222,6 @@ Interface, decididas por Claude em 29/12/2026 e **à espera de revisão do dono 
 
 | Decisão | Prazo | Inclinação |
 |---|---|---|
-| Ritmo do mundo compartilhado (quantos dias do universo por dia real) | etapa 09 | universos privados ajustáveis; oficial fixo |
-| Provedor de autenticação | etapa 02 | qualquer um compatível com OpenID Connect; o código não depende da escolha |
+| Ritmo do mundo compartilhado (quantos dias do universo por dia real) | antes de publicar | universos privados ajustáveis; oficial fixo |
 | Formato binário do protocolo | etapa 28 | FlatBuffers ou Protobuf |
 | Interface de gestão dentro da Unreal | etapa 11 | protótipo dos dois caminhos |

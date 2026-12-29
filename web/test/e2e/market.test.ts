@@ -17,6 +17,9 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   const cash = (c: string) => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [c]);
   const before = [BigInt(await cash(mine)), BigInt(await cash(theirs))] as const;
   const buyer = await s.signedIn('coach0'), seller = await s.signedIn('coach1');
+  const whole = (s: string) => Number(s.replace(/\D/g, '')) / 100;
+  const text = (n: number) => n.toLocaleString('pt-BR');
+  let fee = 0;
   const propose = async (p: { id: string }, wage: string) => {
     await buyer.goto(`${s.origin}/player/${p.id}`);
     await buyer.getByRole('button', { name: 'Fazer proposta' }).click();
@@ -25,6 +28,11 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
     await visible(buyer, 'Digite um número inteiro maior que zero.');
     assert.ok(await buyer.getByRole('button', { name: 'Enviar proposta' }).isDisabled());
     await buyer.getByLabel('Salário por mês').fill(wage);
+    await buyer.getByRole('button', { name: 'Enviar proposta' }).click();
+    // Dez mil é pouco para uma pessoa vender: a recusa diz os limites, e a proposta seguinte usa o menor.
+    const [, min] = /Ofereça entre ([\d.,]+) e /.exec((await buyer.getByText(/Ofereça entre/).textContent())!)!;
+    fee = whole(min!);
+    await buyer.getByLabel('Valor pago ao clube').fill(text(fee));
     await buyer.getByRole('button', { name: 'Enviar proposta' }).click();
     await toast(buyer).getByText(`Proposta enviada a ${names[1]}.`).waitFor();
   };
@@ -38,7 +46,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   assert.doesNotMatch((await offer.textContent())!, /salário/i);
   const looks = await audit(seller, 'proposta recebida');
   await offer.getByRole('button', { name: `Contrapropor por ${targets[0].name}` }).click();
-  await seller.getByLabel('Valor pago ao clube').fill('20.000');
+  await seller.getByLabel('Valor pago ao clube').fill(text(fee + 10_000));
   looks.push(...await audit(seller, 'contraproposta'));
   await seller.getByRole('button', { name: 'Contrapropor', exact: true }).click();
   await toast(seller).getByText('Resposta enviada.').waitFor();
@@ -48,7 +56,8 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.getByRole('button', { name: `Aceitar a proposta por ${targets[0].name}` }).click();
   await buyer.getByRole('dialog').getByRole('button', { name: 'Aceitar', exact: true }).click();
   await toast(buyer).getByText('Concluída: transferência feita.').waitFor();
-  assert.deepEqual([BigInt(await cash(mine)), BigInt(await cash(theirs))], [before[0] - 2_000_000n, before[1] + 2_000_000n]);
+  const paid = BigInt(fee + 10_000) * 100n;
+  assert.deepEqual([BigInt(await cash(mine)), BigInt(await cash(theirs))], [before[0] - paid, before[1] + paid]);
   assert.equal(await s.one(`SELECT club_id v FROM contracts.contract WHERE player_id = $1 AND period @> '2027-01-12'::date`, [targets[0].id]), mine);
 
   // Salário baixo: o clube aceita, o atleta não, e só o comprador vê quanto ele queria.

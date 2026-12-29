@@ -8,7 +8,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, settle, type Market, type Obstacle } from './world/market.ts';
-import { MARKET, observe, unfit, value, wageRate } from './world/market-rules.ts';
+import { feeRange, MARKET, observe, unfit, value, wageRate } from './world/market-rules.ts';
 import { compareText } from './world/season-plan.ts';
 import { snapshot } from './reads.ts';
 
@@ -67,8 +67,14 @@ async function act<T>(db: Db, userId: string, clubId: string, work: (tx: Tx, m: 
 }
 
 /** O obstáculo como erro para quem tentou. */
-function refuse(o: Obstacle): never {
+function refuse(m: Market, playerId: string, o: Obstacle): never {
+  if (o === 'price') {
+    const p = m.players.get(playerId)!, { min, max } = feeRange(m.rate, m.seed, p, m.year, m.clubs.get(p.clubId)!.control);
+    throw new AppError('price_out_of_range', ['feeCents', `minimum:${min}`, `maximum:${max}`]);
+  }
+  if (o === 'payroll') throw new AppError('payroll_limit', ['wageCentsMonth']);
   if (o === 'no_cash') throw new AppError('insufficient_funds');
+  if (o === 'recovering') throw new AppError('insufficient_funds', ['debt_agreement']);
   if (o.includes('.')) throw new AppError('squad_limit', [o]);
   throw new AppError('player_not_transferable', [o]);
 }
@@ -86,13 +92,13 @@ export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewPr
     throw known.rowCount ? new AppError('player_not_transferable', ['no_contract']) : new AppError('player_not_found');
   }
   if (target.clubId === clubId) throw new AppError('player_not_transferable', ['own_player']);
-  const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents) };
+  const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents), wageCentsMonth: BigInt(p.wageCentsMonth) };
   const blocked = await obstacle(tx, m, deal);
-  if (blocked) refuse(blocked);
+  if (blocked) refuse(m, p.playerId, blocked);
   const end = shift(m.day, MARKET.answerDays);
   const n = await propose(tx, {
     ...deal, universeId: m.universeId, windowCode: m.window.code, openedOn: m.day, expiresOn: end < m.window.closesOn ? end : m.window.closesOn, control: 'human',
-    wageCentsMonth: BigInt(p.wageCentsMonth), contractUntil: until(m, p.playerId, p.seasons),
+    contractUntil: until(m, p.playerId, p.seasons),
   });
   await askPerson(tx, m, n);
   await audit(tx, userId, 'transfers.propose', `negotiation:${n.id}`, { clubId, playerId: p.playerId, feeCents: p.feeCents });
@@ -129,7 +135,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
       };
       // O que a própria pessoa pode consertar volta como erro, com a conversa ainda aberta; o que é do outro lado, settle resolve.
       const blocked = await obstacle(tx, m, { ...n, ...terms });
-      if (blocked && (blocked === 'no_cash' ? side === 'buyer' : blocked.startsWith(`${side}.`))) refuse(blocked);
+      if (blocked && (blocked === 'price' || (blocked === 'no_cash' || blocked === 'payroll' || blocked === 'recovering' ? side === 'buyer' : blocked.startsWith(`${side}.`)))) refuse(m, n.playerId, blocked);
       if (a.action === 'counter') await askPerson(tx, m, after = await advance(tx, n, m.day, { kind: 'counter', ...by, terms }));
       else after = await settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
     }

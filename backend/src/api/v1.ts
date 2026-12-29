@@ -3,6 +3,7 @@ import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
+import { LOCALES } from '../modules/press/contract.ts';
 import { TERMS_REASONS } from '../modules/transfers/contract.ts';
 import { CATEGORIES, POSITIONS } from '../app/universe/generate.ts';
 import { MARKET } from '../app/world/market-rules.ts';
@@ -136,7 +137,23 @@ export const Fixtures = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 export const FinanceQuery = z.strictObject({ cursor: id.optional(), limit });
+/**
+ * Aperto: contas em atraso, que pagam juros de interestBp ao ano; se durarem até agreementFrom e passarem de agreementAboveCents, começa um acordo.
+ * Acordo: empréstimos e atrasos em uma dívida só. No mês em que overdueCents passa de breaksAboveCents, ele se rompe e o que falta volta a ser atraso.
+ */
+const FinanceHealth = z.strictObject({
+  status: z.enum(['normal', 'distress', 'agreement']), wagesCentsMonth: cents,
+  // Folha que o clube sustenta pagando o resto. Estimativa das regras, não limite nem promessa.
+  sustainableWagesCentsMonth: cents,
+  distress: z.strictObject({ since: day, arrearsCents: cents, interestBp: z.int(), agreementFrom: day.nullable(), agreementAboveCents: cents }).nullable(),
+  agreement: z.strictObject({
+    startedOn: day, endsOn: day, loansCents: cents, arrearsCents: cents, discountCents: cents, totalCents: cents, graceMonths: z.int(), installments: z.int(), installmentCents: cents, interestBp: z.int(),
+    remainingCents: cents, dueNextCents: cents, overdueCents: cents, breaksAboveCents: cents, canBuyPlayers: z.boolean(), canBorrow: z.boolean(),
+  }).nullable(),
+  pastAgreements: z.array(z.strictObject({ startedOn: day, endedOn: day, outcome: z.enum(['completed', 'broken']), discountCents: cents })),
+});
 export const Finance = z.strictObject({
+  health: FinanceHealth,
   accounts: z.array(z.strictObject({ code: z.string(), kind: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']), balanceCents: cents })),
   transactions: z.array(z.strictObject({
     // code: tipo do lançamento, para traduzir e agrupar (gate, prize, wages, opening_balance...). Podem surgir novos; other é o sem tipo.
@@ -281,6 +298,21 @@ export const Targets = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 
+/** minImportance: 1 traz tudo, 3 só o principal. Sem locale, vale o idioma do perfil. */
+export const NewsQuery = z.strictObject({ locale: z.enum(LOCALES).optional(), minImportance: z.string().regex(/^[1-3]$/).default('1').transform(Number), cursor: id.optional(), limit });
+/**
+ * Da mais nova para a mais antiga. code e params são o fato; headline e body, o texto montado com eles no idioma de locale. Códigos novos podem aparecer.
+ * clubId: de quem é a notícia; em transfer, o clube que contratou. Os nomes são os do dia.
+ */
+export const News = z.strictObject({
+  locale: z.enum(LOCALES),
+  news: z.array(z.strictObject({
+    id, day, code: z.string(), importance: z.int().min(1).max(3), category: z.string(), headline: z.string(), body: z.string(), params: z.record(z.string(), z.union([z.string(), z.int()])),
+    clubId: id, otherClubId: id.nullable(), playerId: id.nullable(), editionId: id.nullable(), matchId: id.nullable(),
+  })),
+  nextCursor: z.string().nullable(),
+});
+
 /** Só para operadores; os demais recebem forbidden. Listas do resumo têm no máximo 100 linhas. */
 const n = z.int().min(0), when = z.iso.datetime(), text = z.string();
 export const Operations = z.strictObject({
@@ -350,6 +382,8 @@ export const routes = {
   proposeTransfer: route('POST', '/v1/clubs/{clubId}/transfers', 201, ClubParams, NewTransfer, Negotiation),
   answerTransfer: route('POST', '/v1/clubs/{clubId}/transfers/{negotiationId}/answer', 200, z.strictObject({ clubId: id, negotiationId: id }), TransferAnswer, Negotiation),
   getTransferTargets: route('GET', '/v1/clubs/{clubId}/transfer-targets', 200, ClubParams, null, Targets, true, TargetsQuery),
+  getUniverseNews: route('GET', '/v1/universes/{universeId}/news', 200, z.strictObject({ universeId: id }), null, News, true, NewsQuery),
+  getClubNews: route('GET', '/v1/clubs/{clubId}/news', 200, ClubParams, null, News, true, NewsQuery),
   getMatch: route('GET', '/v1/matches/{matchId}', 200, MatchParams, null, Match),
   submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
   attendMatch: route('PUT', '/v1/matches/{matchId}/attendance', 200, MatchParams, Attend, Attendance),
