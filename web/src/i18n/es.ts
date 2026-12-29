@@ -675,4 +675,6 @@ export const es: Messages = {
   'orders.inForce': 'En vigor: {value}.',
   'ops.older': 'Mostrar acciones más antiguas',
   'ops.afterMatch': 'Solo al final del partido',
+  'live.now': '{club} x {opponent}: el partido está en curso.',
+  'live.go': 'Ir al partido',
 };

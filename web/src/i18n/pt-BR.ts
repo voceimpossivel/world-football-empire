@@ -674,6 +674,8 @@ export const ptBR = {
   'orders.inForce': 'Em vigor: {value}.',
   'ops.older': 'Mostrar ações mais antigas',
   'ops.afterMatch': 'Só no fim da partida',
+  'live.now': '{club} x {opponent}: a partida está em andamento.',
+  'live.go': 'Ir para a partida',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

@@ -11,6 +11,7 @@ import { PreferencesPage } from '../pages/preferences.tsx';
 import { UniversesPage } from '../pages/universes.tsx';
 import { Dialog, Flag, Icon, Notice, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { Link, navigate, usePath, useSession, useUi } from './context.tsx';
+import { LiveNow } from './live-now.tsx';
 import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 
@@ -176,6 +177,7 @@ function Frame() {
       </header>
       <main id="main" tabIndex={-1}>
         {lost && <Notice kind="error"><p>{t('app.offline')}</p></Notice>}
+        <LiveNow />
         {route.page === 'home' && <HomePage />}
         {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}
         {route.page === 'universes' && <UniversesPage />}

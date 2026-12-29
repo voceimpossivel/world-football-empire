@@ -11,7 +11,9 @@ test('ao vivo: placar e lances da transmissão, queda, retomada e súmula oficia
   t.after(() => live.stop());
   // Tudo que não é da partida acontece antes do início: com a bola rolando, uma máquina lenta perderia o segundo minuto.
   const page = await s.signedIn('coach0'), others = [await s.signedIn('coach0'), await s.signedIn('coach0'), await s.signedIn('coach0')];
-  await page.goto(`${s.origin}/match/${s.s.match}`);
+  // Em qualquer tela, quem comanda o time é avisado da partida e chega a ela por um clique.
+  await page.getByRole('link', { name: 'Ir para a partida' }).click();
+  assert.equal(await page.getByRole('link', { name: 'Ir para a partida' }).count(), 0, 'na própria partida não há aviso');
   await visible(page, /Esperando o servidor de partidas/);
   assert.equal(await page.locator('.big').textContent(), 'Sem placar', 'sem transmissão não há placar');
   await kickOff(s.db, s.s.match);
