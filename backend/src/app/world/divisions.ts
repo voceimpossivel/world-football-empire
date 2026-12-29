@@ -23,22 +23,23 @@ function spread(n: number, ...spans: readonly (readonly [string, string])[]): st
 }
 
 /**
- * Estaduais: aos domingos, e no meio da semana só enquanto o Brasileirão não começou e no Carnaval. Alguns começam de verdade entre 3 e 9 de
- * janeiro; o mundo começa no dia 10, então a tabela deles é apertada para acabar na mesma época.
+ * Estaduais: aos domingos, e em quatro datas do meio da semana que a Copa do Brasil e o Brasileirão não usam. Alguns começam de verdade entre
+ * 3 e 9 de janeiro; o mundo começa no dia 10, então a tabela deles é apertada para acabar na mesma época, até uma semana depois.
  */
-const JAN = ['2027-01-10', '2027-01-13', '2027-01-17', '2027-01-20', '2027-01-24', '2027-01-31'], [F7, F14, F17, F21, F28, M3, M7] = ['2027-02-07', '2027-02-14', '2027-02-17', '2027-02-21', '2027-02-28', '2027-03-03', '2027-03-07'] as const;
-const twoLegs = { quartas: [F7, F14], semifinal: [F17, F21], final: [F28, M7] };
+const SIX = ['2027-01-10', '2027-01-17', '2027-01-20', '2027-01-24', '2027-01-31', '2027-02-07'];
+const [F14, F17, F21, F28, M3, M7, M10, M14] = ['2027-02-14', '2027-02-17', '2027-02-21', '2027-02-28', '2027-03-03', '2027-03-07', '2027-03-10', '2027-03-14'] as const;
+const twoLegs = { quartas: [F14, F17], semifinal: [F21, F28], final: [M3, M7] };
 const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
-  'Campeonato Paulista': () => ({ liga: [...JAN, F7, F14], quartas: [F21], semifinal: [F28], final: [M7] }),
-  'Campeonato Carioca': () => ({ grupos: [...JAN.slice(1), F7], permanencia: [F14, F17, F21, F28, M3, M7], quartas: [F14], semifinal: [F21, F28], final: [M7] }),
-  'Campeonato Mineiro, Módulo I': () => ({ grupos: JAN, ...twoLegs }),
-  'Campeonato Gaúcho, Série A': () => ({ grupos: JAN, permanencia: [F7, F14, F17, F21, F28, M7], quartas: [F7], semifinal: [F14, F21], final: [F28, M7] }),
-  'Campeonato Paranaense': () => ({ grupos: JAN, permanencia: [F7, F14], ...twoLegs }),
-  'Campeonato Catarinense, Série A': () => ({ grupos: [JAN[0]!, ...JAN.slice(2)], ...twoLegs }),
-  'Campeonato Baiano': () => ({ liga: [...JAN, F7, F14, F21], semifinal: [F28], final: [M7] }),
-  'Campeonato Cearense': () => ({ liga: [...JAN, F7, F14, F17], semifinal: [F21], final: [F28, M7] }),
-  'Campeonato Goiano': () => ({ grupos: [...JAN, F7, F14], permanencia: [F21], quartas: [F17], semifinal: [F21, F28], final: [M3, M7] }),
-  'Campeonato Pernambucano': () => ({ liga: [...JAN, F7, F14, F17], quartas: [F21, F28], semifinal: [M3, M7], final: ['2027-03-10', '2027-03-14'] }),
+  'Campeonato Paulista': () => ({ liga: [...SIX, F14, F17], quartas: [F21], semifinal: [F28], final: [M7] }),
+  'Campeonato Carioca': () => ({ grupos: SIX, permanencia: [F14, F17, F21, F28, M3, M7], quartas: [F14], semifinal: [F21, F28], final: [M7] }),
+  'Campeonato Mineiro, Módulo I': () => ({ grupos: SIX, ...twoLegs }),
+  'Campeonato Gaúcho, Série A': () => ({ grupos: SIX, permanencia: [F14, F17, F21, F28, M3, M7], quartas: [F14], semifinal: [F17, F21], final: [F28, M7] }),
+  'Campeonato Paranaense': () => ({ grupos: SIX, permanencia: [F14, F17], ...twoLegs }),
+  'Campeonato Catarinense, Série A': () => ({ grupos: SIX.slice(0, 5), quartas: [SIX[5]!, F14], semifinal: [F17, F21], final: [F28, M7] }),
+  'Campeonato Baiano': () => ({ liga: [...SIX, F14, F17, F21], semifinal: [F28], final: [M7] }),
+  'Campeonato Cearense': () => ({ liga: [...SIX, F14, F17, F21], semifinal: [F28], final: [M3, M7] }),
+  'Campeonato Goiano': () => ({ grupos: [...SIX, F14, F17], permanencia: [F21], quartas: [F21], semifinal: [F28, M3], final: [M7, M14] }),
+  'Campeonato Pernambucano': () => ({ liga: [...SIX, F14, F17, F21], quartas: [F28, M3], semifinal: [M7, M10], final: [M14, '2027-03-17'] }),
 };
 
 /**
@@ -48,7 +49,7 @@ const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
 const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<string, string[]>>> = {
   'Série A': () => ({ liga: [
     // Até os estaduais acabarem, o Brasileirão fica com o meio da semana, e eles com os domingos.
-    '2027-01-27', '2027-02-03', '2027-02-10', '2027-03-03', ...spread(15, ['2027-03-10', '2027-03-21'], ['2027-03-31', '2027-06-06'], ['2027-06-16', '2027-06-16']),
+    '2027-01-27', '2027-02-03', '2027-02-10', ...spread(16, ['2027-03-10', '2027-03-21'], ['2027-03-31', '2027-06-06'], ['2027-06-16', '2027-06-16']),
     ...spread(19, ['2027-07-29', '2027-09-19'], ['2027-10-06', '2027-11-07'], ['2027-11-17', '2027-12-01']),
   ] }),
   'Série B': () => ({ liga: spread(38, ['2027-03-20', '2027-06-14'], ['2027-07-28', '2027-11-20']), playoff: ['2027-11-23', '2027-11-27'] }),

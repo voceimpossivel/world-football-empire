@@ -144,11 +144,11 @@ export function stageSizes(reg: Regulation): Map<string, number> {
 /** Datas de que a fase precisa: as rodadas do grupo, ou a ida e a volta. */
 export const datesOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? s.legs : roundsOf(s, teams));
 export const roundsOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? 1 : s.meet ? tableOf(s, teams)!.length : roundRobin(teams / s.groups) * s.legs);
-/** Primeira rodada de cada fase paralela, na conta do torneio inteiro. */
-export function besideRounds(reg: Regulation): number[] {
+/** Primeira rodada de cada fase do caminho do título, na conta do torneio inteiro. Fases paralelas ficam de fora. */
+export function titlePath(reg: Regulation): number[] {
   const sizes = stageSizes(reg), out: number[] = [];
   let round = 1;
-  for (const s of reg.stages) { if (s.beside) out.push(round); round += roundsOf(s, sizes.get(s.key)!); }
+  for (const s of reg.stages) { if (!s.beside) out.push(round); round += roundsOf(s, sizes.get(s.key)!); }
   return out;
 }
 const tablesOf = (s: GroupStage): number => (s.overall ? 1 : s.groups);

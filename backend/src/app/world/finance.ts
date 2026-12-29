@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { besideRounds, cupRounds, stagedProgress, standings, type Regulation } from '../../modules/competitions/contract.ts';
+import { cupRounds, stagedProgress, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
@@ -191,14 +191,15 @@ async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<st
   const key = (r: { k: string; reached: number }): string => `prize:${r.k}:${r.reached || 'champion'}`;
   const paid = await postedKeys(tx, [...clubs.keys()], rows.map(key)), out = new Map<string, Prize[]>();
   // Quem joga para não cair não recebe por isso.
-  for (const r of rows.filter((x) => !paid.has(key(x)) && !(x.regulation && besideRounds(x.regulation).includes(x.reached)))) {
+  for (const r of rows.filter((x) => !paid.has(key(x)) && (!x.regulation || !x.reached || titlePath(x.regulation).includes(x.reached)))) {
+    const path = r.regulation && titlePath(r.regulation);
     const entrants = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [r.e])).rows.map((x) => byTeam.get(x.t)!);
-    const rounds = r.regulation?.stages.filter((x) => !x.beside).length ?? cupRounds(r.n), { pot } = leagueContext(entrants);
+    const rounds = path?.length ?? cupRounds(r.n), { pot } = leagueContext(entrants);
     // Com entrada em fases diferentes, vale a mesma conta: cada fase custa igual, dividida por quem chegou a ela.
     const amount = cents(r.regulation === null ? cupPrize(pot, rounds, r.reached || rounds + 1) : pot * RULES.cupPrizes / rounds / r.teams.length);
     for (const t of r.teams) {
       const { id } = byTeam.get(t)!;
-      out.set(id, [...(out.get(id) ?? []), { key: key(r), cents: amount, description: r.reached ? `${r.name}: fase ${r.reached} de ${rounds} alcançada` : `${r.name}: título` }]);
+      out.set(id, [...(out.get(id) ?? []), { key: key(r), cents: amount, description: r.reached ? `${r.name}: fase ${path ? path.indexOf(r.reached) + 1 : r.reached} de ${rounds} alcançada` : `${r.name}: título` }]);
     }
   }
   return out;

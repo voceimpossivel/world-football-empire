@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hash64 } from '../src/modules/competitions/draw.ts';
 import { rank } from '../src/modules/competitions/standings.ts';
-import { progress, shootout, stageSizes, type Entrant, type GroupStage, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { progress, shootout, stageSizes, titlePath, type Entrant, type GroupStage, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
 import { CARIOCA, MINEIRO, STATES } from '../src/modules/competitions/states.ts';
 import { COPA_DO_BRASIL, LIBERTADORES, REGULATIONS, SERIE_B, SERIE_D, SUDAMERICANA, WORLD_CUP } from '../src/modules/competitions/regulations.ts';
 
@@ -165,5 +165,7 @@ test('a fase paralela não segura o mata-mata, e o torneio só acaba com as duas
   const p = progress(CARIOCA, e, 9n, results.filter((r) => !late.includes(r)));
   assert.equal(stageOf(p, 'final').done, true);
   assert.equal(p.championTeamId, null);
+  // Grupos em 6 rodadas e quadrangular em outras 6: as quartas abrem na 13ª, e o quadrangular não está no caminho do título.
+  assert.deepEqual(titlePath(CARIOCA), [1, 13, 14, 15]);
   assert.throws(() => stageSizes({ ...CARIOCA, champion: { stage: 'permanencia', from: 1, to: 1 }, stages: CARIOCA.stages.map((s) => (s.key === 'final' ? { ...s, from: [{ stage: 'permanencia', from: 1, to: 2 }] } : s)) }), /fase paralela/);
 });

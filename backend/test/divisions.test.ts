@@ -83,10 +83,14 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
   await foundUniverse(db, 'real', 11, { name: 'Brasil' });
   const { rows: tight } = await db.query(`SELECT 1 FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) gap FROM calendar.team_day) x WHERE gap < 3`);
   assert.equal(tight.length, 0);
-  const { rows } = await db.query<{ name: string; region: string | null; stage: string; far: number; late: string }>(
-    `SELECT c.name, c.region, f.stage, max(abs(f.world_day - d.days[f.round]))::int far, max(f.world_day)::text late FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+  // O estadual não tira a Copa do Brasil da data: só joga em outro dia quem está nos dois.
+  const { rows: copa } = await db.query<{ share: number }>(`SELECT avg((f.world_day = d.days[f.round])::int)::float share FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+     JOIN calendar.stage_days d ON d.edition_id = e.id AND d.stage = f.stage WHERE c.region IS NOT NULL`);
+  assert.ok(copa[0]!.share > .7, `só ${copa[0]!.share} dos jogos de estadual na data-base`);
+  const { rows } = await db.query<{ name: string; region: string | null; stage: string; far: number; exact: number; late: string }>(
+    `SELECT c.name, c.region, f.stage, max(abs(f.world_day - d.days[f.round]))::int far, round(avg((f.world_day = d.days[f.round])::int) * 100)::int exact, max(f.world_day)::text late FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id
      JOIN calendar.stage_days d ON d.edition_id = e.id AND d.stage = f.stage WHERE c.region IS NOT NULL OR c.name = 'Série A do Brasil' GROUP BY 1, 2, 3 ORDER BY 1`);
   assert.equal(rows.length, 11);
-  t.diagnostic(rows.map((r) => `${r.name}: até ${r.far} dias da data-base, último em ${r.late}`).join('; '));
+  t.diagnostic(rows.map((r) => `${r.name}: ${r.exact}% na data-base, até ${r.far} dias dela, último em ${r.late}`).join('; '));
   for (const r of rows) if (r.region) assert.ok(r.late <= '2027-02-28', `${r.name}: ${r.late}`);
 });
