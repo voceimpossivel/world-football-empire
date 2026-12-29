@@ -72,6 +72,8 @@ Torneio em fases (formato `staged`): `regulation` guarda o regulamento como docu
 
 Cartões (`discipline`): `booking` resume os cartões de cada atleta por partida de campeonato, com o trecho da contagem de amarelos; `suspension` tem uma linha por jogo fora, cumprida no jogo seguinte do clube do atleta na mesma edição. Um gatilho em `matches.lineup` recusa suspenso. Só contam jogos encerrados depois da migração 0050.
 
+A inscrição não tem tabela: `src/app/world/registration.ts` decide pelos contratos, pelo calendário e pelos minutos jogados. O banco não recusa atleta não inscrito na escalação, ao contrário do suspenso.
+
 A copa não tem tabela própria: usa as de `competitions`. Universo anterior a ela ganha a sua na virada seguinte.
 
 ## Versão por universo
