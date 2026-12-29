@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { regulations } from '../src/modules/competitions/contract.ts';
-import { windowOf } from '../src/app/world/divisions.ts';
+import { recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
+import { openNextDivisions, windowOf } from '../src/app/world/divisions.ts';
+import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
-import { fakeEngine, runTo } from './world-support.ts';
 
 test('datas das divisões: no ano, em ordem, fora das datas FIFA na Série A, e no mesmo dia da semana em outro ano', () => {
   const divisions = [regulations.SERIE_A, regulations.SERIE_B, regulations.SERIE_C, regulations.SERIE_C_28, regulations.SERIE_D];
@@ -20,15 +20,23 @@ test('datas das divisões: no ano, em ordem, fora das datas FIFA na Série A, e 
   for (const d of windowOf(regulations.SERIE_A, '2027').stages!['liga']!) assert.ok(!fifa.some(([a, b]) => d >= a && d <= b), d);
 });
 
-test('as quatro divisões do Brasil: um ano jogado, acesso e queda, e o ano seguinte com a Série C em 28 clubes', async (t) => {
-  fakeEngine(t);
+test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o ano seguinte com a Série C em 28 clubes', async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' });
-  await runTo(db, u.universeId, '2028-01-05');
+  // Só os resultados, sem simular os dias: o que se confere aqui é o caminho das vagas de uma temporada à outra.
+  await inTx(db, async (tx) => {
+    const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(
+      `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f
+       JOIN competitions.edition e ON e.id = f.edition_id WHERE e.regulation_id IS NOT NULL ORDER BY f.world_day, f.id`)).rows;
+    for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
+      queue.push(...o.games.map((x) => ({ editionId: o.editionId, round: x.round, slot: x.slot, attempt: x.attempt, homeTeamId: x.homeTeamId, awayTeamId: x.awayTeamId })));
+  });
   const { rows: ends } = await db.query<{ tier: number; state: string; teams: number; up: number; down: number }>(
     `SELECT c.tier, e.state, count(s.*)::int teams, count(*) FILTER (WHERE s.outcome = 'promoted')::int up, count(*) FILTER (WHERE s.outcome = 'relegated')::int down
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN competitions.final_standing s ON s.edition_id = e.id
      WHERE c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = '2027' GROUP BY 1, 2 ORDER BY 1`);
   assert.deepEqual(ends, [[1, 20, 0, 4], [2, 20, 4, 4], [3, 24, 4, 2], [4, 96, 6, 0]].map(([tier, teams, up, down]) => ({ tier, state: 'finished', teams, up, down })));
+  const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
+  assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);
   const { rows: next } = await db.query<{ tier: number; name: string; n: number }>(
     `SELECT c.tier, r.version || '/' || e.entrants name, count(*)::int n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
      JOIN competitions.entry x ON x.edition_id = e.id WHERE c.tier IS NOT NULL AND e.season = '2028' GROUP BY 1, 2 ORDER BY 1`);

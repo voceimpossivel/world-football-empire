@@ -23,7 +23,7 @@ export async function currentEntries(db: Db | Tx, clubId: string, season: string
     `SELECT t.id "teamId", t.category, e.id "editionId" FROM clubs.team t
      CROSS JOIN LATERAL (SELECT d.season FROM competitions.entry n JOIN competitions.edition d ON d.id = n.edition_id WHERE n.team_id = t.id AND ($2::text IS NULL OR d.season = $2) ORDER BY d.id DESC LIMIT 1) last
      JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.season = last.season
-     JOIN competitions.competition c ON c.id = e.competition_id WHERE t.club_id = $1 ORDER BY t.id, (c.format = 'league') DESC, e.id`, [clubId, season]);
+     JOIN competitions.competition c ON c.id = e.competition_id WHERE t.club_id = $1 ORDER BY t.id, (c.tier IS NOT NULL) DESC, (c.format = 'league') DESC, e.id`, [clubId, season]);
   return rows;
 }
 
@@ -48,7 +48,7 @@ export async function pastEditions(db: Db | Tx, clubId: string): Promise<PastEdi
        CASE WHEN c.format <> 'league' THEN (SELECT max(x.round) FROM competitions.tie x WHERE x.edition_id = e.id AND t.id IN (x.home_team_id, x.away_team_id)) END "lastRound"
      FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.state = 'finished' JOIN competitions.competition c ON c.id = e.competition_id
      LEFT JOIN competitions.final_standing s ON s.edition_id = e.id AND s.team_id = t.id
-     WHERE t.club_id = $1 ORDER BY e.season DESC, t.id, (c.format = 'league') DESC, e.id`, [clubId])).rows;
+     WHERE t.club_id = $1 ORDER BY e.season DESC, t.id, (c.tier IS NOT NULL) DESC, (c.format = 'league') DESC, e.id`, [clubId])).rows;
 }
 
 export interface Division { competitionId: string; name: string; tier: number }
