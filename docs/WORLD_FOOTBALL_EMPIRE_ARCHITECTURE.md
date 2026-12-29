@@ -81,7 +81,7 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 
 ## Limites técnicos medidos
 
-Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,74 s em um núcleo com g++ e 0,61 s com clang (p99 por tick perto de 19 µs e 16 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
+Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,73 s em um núcleo com g++ e 0,60 s com clang (p99 por tick perto de 19 µs e 16 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
 O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s na primeira versão do futebol.
 Uma partida medida sozinha não é número de capacidade: rede, banco e concorrência ficam para o laboratório de carga.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.

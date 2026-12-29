@@ -67,9 +67,9 @@ A decisão compara opções em uma só moeda, gols. O valor de cada ponto do cam
 
 **Leitura do passe.** O defensor só reage ao passe do rival depois de lê-lo: 0,08 s mais até 1 s, conforme o posicionamento. Antes todos reagiam na mesma hora, o posicionamento não valia nada e se interceptava demais.
 
-**Ainda torto.** Em 40 partidas (`wfe_audit 40`), os jogadores acham que o passe rasteiro dá certo em 64% das vezes e ele dá em 75%; pelo alto, 50% e 73%. A finalização está certa: 8,8% e 9,2%. O gol tocado pelo goleiro no caminho conta como finalização certa.
+**Estimativa contra realidade.** Em 60 partidas (`wfe_audit 60`), o passe rasteiro que o jogador julga dar certo em 71% das vezes dá em 71%. A condução, 84% e 88%; a finalização, 12% e 12%. O passe alto ainda é subestimado: 52% e 65%. O valor do campo usado na decisão bate com o medido no eixo do ataque e exagera nos lados. O gol tocado pelo goleiro no caminho conta como finalização certa.
 
-**Fraqueza conhecida: jogo direto.** Medido de novo em 240 partidas (`wfe_audit 240`), ter a bola nos lados do ataque vale até 7 vezes o que os jogadores acham, e no próprio campo ela rende menos do que eles acham. Um time que soubesse disso levaria a bola para a frente de qualquer jeito e venceria cerca de 87% dos jogos contra 4%. Tirar dele o passe alto não muda isso (95%), portanto não é só a bola longa: sair jogando de trás rende pouco no motor. Com os dois times assim, o jogo vira chutão, com 340 passes e 128 laterais. Atrasar menos a defesa na bola alta e dificultar o passe alto não bastaram (87% contra 6%). Os jogadores seguem com o valor antigo, que dá um jogo parecido com o real, e não existe ordem de treinador que peça jogo direto. Precisa ser resolvido antes de um treinador de IA que aprenda.
+**Jogo direto, a fraqueza que resta.** Até a quarta calibração, um time que levasse a bola para a frente de qualquer jeito venceria cerca de 87% dos jogos, com ou sem passe alto. O chutão valia demais e a área era mal defendida. Agora o chutão só sai no próprio campo e em apuro, a perda da bola pesa mais, finalizar pressionado erra mais e um segundo homem cobre perto da área. Quem ainda decide pelo valor antigo do campo vence 3% e perde 89% (120 partidas). Mesmo assim, um time mais direto que o atual venceria 68%, e 72% se também der chutão à vontade. Não existe ordem de treinador que peça isso, mas precisa ser resolvido antes de um treinador de IA que aprenda.
 
 ## Comparação com o futebol real
 
@@ -77,42 +77,42 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 3,19 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 39%, 23%, 38% | há vantagem do mandante, que o motor não tem | |
-| Finalizações | 26,9 | cerca de 25 | sem fonte conferida |
-| No alvo | 35% | cerca de um terço | sem fonte conferida |
-| Passes | 930 | 849 a 941 | [2] |
-| Acerto de passe | 72% | 78% a 85% | sem fonte conferida |
-| Faltas | 20,6 | 25,9 na La Liga | [1] |
-| Amarelos | 3,0 | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,26 | menos | sem fonte conferida |
-| Escanteios | 8,1 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 0,6 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 51,5 min | cerca de 55 min | [1] |
-| Distância por jogador de linha | 9,2 km | 9,6 a 10,3 km | [4] |
+| Gols | 3,29 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 38%, 24%, 39% | há vantagem do mandante, que o motor não tem | |
+| Finalizações | 19,8 | cerca de 25 | sem fonte conferida |
+| No alvo | 32% | cerca de um terço | sem fonte conferida |
+| Passes | 898 | 849 a 941 | [2] |
+| Acerto de passe | 70% | 78% a 85% | sem fonte conferida |
+| Faltas | 22,7 | 25,9 na La Liga | [1] |
+| Amarelos | 3,4 | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,33 | menos | sem fonte conferida |
+| Escanteios | 6,2 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 0,8 | 3 a 4 | sem fonte conferida |
+| Bola em jogo | 51,8 min | cerca de 55 min | [1] |
+| Distância por jogador de linha | 9,4 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
-**Fora do real, a corrigir:** impedimentos, faltas e escanteios de menos, passes errados demais, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
+**Fora do real, a corrigir:** impedimentos, escanteios e finalizações de menos, pênaltis de mais (0,6 por jogo), passes errados demais, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
 
 ## Os atributos decidem?
 
-Em conjunto, sim. Com 0,2 a mais em todos, o mandante faz 2,55 gols contra 0,88, vence 74% e perde 11%. Um de cada vez, todos puxam para o lado certo. Médias de 600 partidas por linha, mesmas sementes (`wfe_lab 600 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,07, e o da diferença para a referência, 0,1:
+Sim, em conjunto e um a um. Com 0,2 a mais em todos, o mandante faz 4,54 gols contra 0,78, vence 91% e perde 2%. Médias de 600 partidas por linha, mesmas sementes (`wfe_lab 600 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,07, e o da diferença para a referência, 0,1:
 
 | Só este atributo, +0,2 | Saldo de gols | Saldo de perigo criado | Vitórias e derrotas |
 |---|---|---|---|
-| Finalização | +0,38 | +0,06 | 48% e 34% |
-| Goleiro | +0,28 | +0,06 | 47% e 33% |
-| Posicionamento | +0,26 | +0,34 | 46% e 34% |
-| Força | +0,21 | +0,25 | 43% e 34% |
-| Desarme | +0,19 | +0,15 | 43% e 39% |
-| Passe | +0,18 | +0,33 | 43% e 34% |
-| Drible | +0,17 | +0,14 | 45% e 36% |
-| Calma | +0,17 | +0,04 | 45% e 35% |
-| Fôlego | +0,10 | +0,04 | 39% e 36% |
-| Nenhum (referência) | −0,03 | +0,00 | 40% e 39% |
+| Finalização | +0,67 | +0,16 | 52% e 27% |
+| Passe | +0,63 | +0,69 | 51% e 29% |
+| Calma | +0,61 | +0,48 | 53% e 28% |
+| Posicionamento | +0,45 | +0,46 | 47% e 30% |
+| Fôlego | +0,34 | +0,25 | 47% e 31% |
+| Goleiro | +0,29 | +0,07 | 45% e 33% |
+| Força | +0,26 | +0,20 | 45% e 35% |
+| Desarme | +0,25 | +0,12 | 45% e 33% |
+| Drible | +0,23 | +0,21 | 46% e 35% |
+| Nenhum (referência) | +0,05 | +0,02 | 41% e 40% |
 
-Finalização, goleiro, posicionamento e força se separam com folga do acaso. Passe, desarme, drible e calma ficam no limite, e o fôlego ainda não se separa.
+Drible e desarme são os que menos se afastam do acaso. A vantagem somada é grande: 0,2 em tudo é a distância entre um time de ponta e um fraco, e quase não há zebra.
 
 ## Por que o jogador fez isso?
 

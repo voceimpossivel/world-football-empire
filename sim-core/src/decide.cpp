@@ -8,7 +8,7 @@
 
 namespace wfe {
 
-constexpr double kLoss = 0.014;  // perder a bola custa mais do que a posição diz: o time está aberto
+constexpr double kLoss = 0.025;  // perder a bola custa mais do que a posição diz: o time está aberto
 
 struct Match::Option {
   enum Kind { Pass, Loft, Shot, Carry, Clear } kind{Clear};
@@ -72,8 +72,8 @@ double Match::chance(Vec3 p) const {
 // Valor de ter a bola em p, em gols: medido nas próprias partidas do motor, pela diferença entre as
 // chances criadas e cedidas nos 20 s seguintes. Perto do próprio gol, ter a bola ainda é perigoso.
 double Match::worth(Vec3 p) const {
-  const double u = clamp(p.x / halfL(), -1, 1), centre = 1.0 - 0.4 * std::fabs(p.y) / halfW();
-  return (u < 0 ? -0.018 : 0.006) * u * u * centre + 0.40 * chance(p);
+  const double u = clamp(p.x / halfL(), -1, 1);
+  return u < 0 ? 0.015 * u : 0.065 * u * u + 0.33 * chance(p);
 }
 
 double Match::groundSpeed(double dist, double arrival) const {
@@ -150,7 +150,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
   const PlayerSpec& p = spec(t, i);
   const Vec3 at = own(t, ball_.pos);
   const double pressure = restart ? 0.0 : pressureOn(t, i);
-  const double blur = 0.0085 * (1.0 - p.composure) * (1.0 + pressure);  // erro de avaliação
+  const double blur = 0.0045 * (1.36 - p.composure) * (1.0 + pressure);  // erro de avaliação
   Option best;
   if (watch_) {
     Decision d;
@@ -274,8 +274,8 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     offer({Option::Carry, safe * worth(to) + (1 - safe) * std::min(lost(at), lost(to)), own(t, to), 0, -1, safe, worth(to), std::min(lost(at), lost(to))});
   }
 
-  // Chutão: garante pouco, afasta o perigo.
-  if (at.x < 5 || difficulty > 0.4) {
+  // Chutão: só no próprio campo e em apuro. Garante pouco, afasta o perigo.
+  if (at.x < -20 && (pressure > 0.6 || difficulty > 0.4)) {
     const double far = std::min(halfL() - 5, at.x + 38);
     const Vec3 to{far, at.y + (at.y > 0 ? 8.0 : -8.0), 0};
     const Vec3 safeTo{to.x, clamp(to.y, -halfW(), halfW()), 0};
@@ -304,7 +304,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
   const PlayerSpec& p = spec(t, i);
   const double pressure = play_.phase == Phase::Play ? pressureOn(t, i) : 0.0;
   // Situação ruim multiplica o erro técnico.
-  const double strain = (1.0 + 1.5 * pressure * (1.05 - p.composure)) * (1.0 + 4.0 * difficulty) * (1.0 + 0.3 * (1.0 - r.energy)) *
+  const double strain = (1.0 + 2.2 * pressure * (1.32 - p.composure)) * (1.0 + 4.0 * difficulty) * (1.0 + 0.3 * (1.0 - r.energy)) *
                         (1.0 + 0.04 * lengthXY(r.vel));
   const Vec3 from = ball_.pos;
   const Vec3 d = flat(o.target - from);
@@ -335,10 +335,10 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     // Pênalti: bola parada, sem pressa e sem marcação. O erro é bem menor que o de uma finalização em jogo.
     const bool penalty = play_.phase == Phase::Restart && play_.restart == Restart::Penalty;
     const double sigma = penalty ? 0.01 + 0.06 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.055) + (head ? 0.16 : 0.23) * (1.0 - p.finishing);
-    const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * std::min(strain, 2.6));
+    const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * std::min(strain, 4.0));
     const double time = dist / (power * 0.93);
     const double aimZ = 0.5 + 1.1 * rng_.unit();
-    const double up = (aimZ - from.z + 0.5 * kGravity * time * time) / time + rng_.gauss() * sigma * 0.8 * std::min(strain, 2.6) * power;
+    const double up = (aimZ - from.z + 0.5 * kGravity * time * time) / time + rng_.gauss() * sigma * 0.8 * std::min(strain, 4.0) * power;
     emit("shot", t, who(t, i) + (head ? " head=1" : ""));
     ++stat(t, i).shots;
     markOffside(t, i);

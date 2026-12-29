@@ -58,6 +58,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Partida de 90 minutos com placar, súmula e estatísticas por atleta
 - [x] Elenco melhor vence mais; tática muda posição e cansaço
 - [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
+- [ ] Vantagem do mandante, que o motor não tem
 - [ ] Saída de bola que renda contra o jogo direto, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
 - [ ] Efeito medido de cada atributo isolado
