@@ -41,7 +41,7 @@ export function kickOff(db: Db, matchId: string): Promise<void> {
 /** Partida do calendário com hora marcada. Se não terminar em `graceSeconds` além da duração dela, `concludeOverdue` a encerra. */
 export async function scheduleKickOff(tx: Tx, k: { matchId: string; at: Date; speed: number; graceSeconds: number }): Promise<void> {
   await playable(tx, k.matchId);
-  await tx.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) SELECT id, $2::timestamptz, $3::int, $2::timestamptz + (half_seconds * 2.0 / $3::int + $4) * interval '1 s' FROM matches.match WHERE id = $1`, [k.matchId, k.at, k.speed, k.graceSeconds]);
+  await tx.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) SELECT id, $2::timestamptz, $3::int, $2::timestamptz + ((half_seconds * (2.5 + CASE WHEN extra_time THEN 0.9 ELSE 0 END) + CASE WHEN shootout THEN 1800 ELSE 0 END) / $3::int + $4) * interval '1 s' FROM matches.match WHERE id = $1`, [k.matchId, k.at, k.speed, k.graceSeconds]);
   await tx.query('INSERT INTO matches.live (match_id, lease_until) VALUES ($1, $2)', [k.matchId, k.at]); // até lá, ninguém pode assumi-la
 }
 
@@ -158,8 +158,9 @@ export class LiveMatch {
   /** Simula até o tick pedido. Pode ser chamado de novo antes de terminar: as chamadas entram em fila. */
   advanceTo(target: number): Promise<void> {
     return this.#run(async () => {
-      const goal = Math.min(floorTo(target, SAFE), this.totalTicks);
-      while (this.head < goal) {
+      const wanted = floorTo(target, SAFE);
+      // A duração cresce durante o jogo: acréscimos, prorrogação e pênaltis só se conhecem quando chegam.
+      for (let goal; this.head < (goal = Math.min(wanted, this.totalTicks));) {
         if (this.head >= this.#horizon) await this.#reserve();
         const next = Math.min(goal, this.#horizon, floorTo(this.head, this.#o.checkpointEvery) + this.#o.checkpointEvery);
         // Nenhum tick passa por cima de uma ordem que ainda está sendo gravada.
@@ -230,7 +231,7 @@ export class LiveMatch {
     await inTx(this.db, (tx) => requireCoach(tx, c.matchId, c.side, c.userId)).catch((e: unknown) => { throw e instanceof AppError ? e : new AppError('match_server_unavailable'); });
     if (this.#failed) throw new AppError('match_server_unavailable');
     const tick = this.head + SAFE;
-    const write: Promise<{ seq: number; replayed: boolean }> = submitCommand(this.db, c, tick, this.owner).then((ack) => {
+    const write: Promise<{ seq: number; replayed: boolean }> = submitCommand(this.db, c, tick, this.owner, this.totalTicks).then((ack) => {
       if (!ack.replayed) this.#orders.set(`${c.side}.${ack.seq}`, c);
       if (!ack.replayed) this.#session.send({ receivedTick: String(tick), team: c.side, seq: ack.seq, type: c.type, a: c.a, b: c.b ?? 0 } satisfies EngineCommand);
       return ack;

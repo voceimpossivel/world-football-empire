@@ -37,7 +37,7 @@ export class Broadcast {
   static mask(mine: readonly [boolean, boolean]): Mask { return ((mine[0] ? 1 : 0) + (mine[1] ? 2 : 0)) as Mask; }
 
   /** Aceite e recusa de ordem são da prancheta de quem mandou. */
-  static visible(e: LiveEvent, mask: Mask): boolean { return !e.type.startsWith('command_') || (e.team >= 0 && (mask & (1 << e.team)) !== 0); }
+  static visible(e: LiveEvent, mask: Mask): boolean { return e.type !== 'command_skipped' && (!e.type.startsWith('command_') || (e.team >= 0 && (mask & (1 << e.team)) !== 0)); }
   #note(events: readonly LiveEvent[]): Record<Mask, LiveEvent[]> {
     const fresh = {} as Record<Mask, LiveEvent[]>;
     for (const e of events) {

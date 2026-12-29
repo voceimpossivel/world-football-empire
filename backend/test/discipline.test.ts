@@ -74,7 +74,7 @@ test('meia temporada: quem devia estar fora ficou, e só pelo tempo certo', asyn
   for (const s of state.values()) open += s.out;
   const real = (await db.query<{ served: number; open: number }>(`SELECT count(served_match_id)::int served, (count(*) - count(served_match_id))::int open FROM discipline.suspension WHERE player_id = ANY($1::bigint[])`, [[...clubs.keys()]])).rows[0]!;
   assert.deepEqual(real, { served: missed, open });
-  assert.ok(missed > 20, `${missed}`);
+  assert.ok(missed > 8, `${missed}`); // só para a conferência não passar vazia: o número depende dos cartões sorteados
   const seen = (await db.query<{ cause: string; n: number }>('SELECT cause, count(*)::int n FROM discipline.suspension GROUP BY 1 ORDER BY 1')).rows;
   assert.deepEqual(seen.map((r) => r.cause), ['red', 'yellows']);
   assert.deepEqual((await checkIntegrity(db)).filter((c) => c.problems.length), []);

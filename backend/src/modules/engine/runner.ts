@@ -10,8 +10,10 @@ export interface EngineInput {
   crowd?: number;
   /** Árbitro de vídeo na partida. */
   var?: boolean;
+  /** Mata-mata: o que jogar se os 90 minutos, somados aos gols do jogo de ida, acabarem empatados. */
+  extraTime?: boolean; shootout?: boolean; aggregate?: [number, number];
   rosters: [EnginePlayer[], EnginePlayer[]];
-  commands: { receivedTick: string; team: number; seq: number; type: number; a: number; b: number }[];
+  commands: { receivedTick: string; team: number; seq: number; type: number; a: number; b: number; /** Só vale se o jogo estiver assim na hora; 0 ou ausente, sempre. Ver When em match.hpp. */ when?: number }[];
 }
 export interface EnginePlayer {
   maxSpeed: number; accel: number; stamina: number;
@@ -32,6 +34,10 @@ export interface EngineResult {
   trackPeriod: number; track: string;
   /** [mandante, visitante]. Ausentes só em motores de regras 1, que não produziam gols. */
   score?: [number, number];
+  /** Placar dos 90 minutos; `score` soma a prorrogação. Existe a partir das regras 4. */
+  regularScore?: [number, number];
+  /** Só quando houve disputa de pênaltis. Não entra em `score`. */
+  penalties?: [number, number];
   /** Ticks de bola em jogo com cada equipe. */
   possession?: [number, number];
   /** Por equipe, na ordem do elenco. */
@@ -58,11 +64,12 @@ export function runnerFor(rules: number, stateFormat: number | null): string | u
 const skills = ({ skills: s, morale, condition }: EnginePlayer): string =>
   s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}${morale === undefined && condition === undefined ? '' : ` ${morale ?? 0} ${condition ?? 1}`}` : '';
 
+export const orderLine = (c: EngineInput['commands'][number]): string => `CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}${c.when ? ` ${c.when}` : ''}`;
 /** O motor de regras 1 exige mais um campo em MATCH: a máquina de bolas, sempre ligada. O atual ignora esse campo. */
 export const protocol = (i: EngineInput): string => [
-  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface}${i.rules === 1 ? ' 1' : i.var ? ` ${i.crowd ?? 0} 1` : i.crowd ? ` ${i.crowd}` : ''}`,
+  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface}${i.rules === 1 ? ' 1' : i.extraTime || i.shootout ? ` ${i.crowd ?? 0} ${+!!i.var} ${+!!i.extraTime} ${+!!i.shootout} ${(i.aggregate ?? [0, 0]).join(' ')}` : i.var ? ` ${i.crowd ?? 0} 1` : i.crowd ? ` ${i.crowd}` : ''}`,
   ...i.rosters.flatMap((r, t) => r.map((p) => `PLAYER ${t} ${p.maxSpeed} ${p.accel} ${p.stamina}${skills(p)}`)),
-  ...i.commands.map((c) => `CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}`),
+  ...i.commands.map(orderLine),
   'RUN', '',
 ].join('\n');
 
