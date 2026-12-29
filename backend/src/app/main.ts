@@ -35,6 +35,7 @@ const metrics = metricsPort ? metricsServer(() => within(2000, notReady(db).then
 if (metrics) {
   processMetrics();
   gauge('wfe_live_matches', 'Partidas simuladas por este processo.', () => live.running.size);
+  gauge('wfe_live_watchers', 'Transmissões abertas neste processo.', () => live.watchers());
   gauge('wfe_simulation_lag_seconds', 'Maior atraso da simulação em relação ao relógio, entre as partidas deste processo.', () => live.lagSeconds());
   gauge('wfe_db_pool_connections', 'Conexões com o banco.', () => [[{ state: 'busy' }, db.totalCount - db.idleCount], [{ state: 'idle' }, db.idleCount]]);
   gauge('wfe_db_pool_waiting', 'Pedidos na fila por uma conexão.', () => db.waitingCount);

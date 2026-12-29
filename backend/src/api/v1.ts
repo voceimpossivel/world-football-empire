@@ -25,17 +25,32 @@ export const MatchParams = z.strictObject({ matchId: id });
 
 const tick = z.int().min(0);
 const orderBase = { tick, side, undone: z.boolean() };
+const Pitch = z.strictObject({ length: z.number(), width: z.number(), surface: z.string() });
+const Team = z.strictObject({ clubId: id, teamId: id, players: z.array(id) });
+const Teams = z.strictObject({ home: Team, away: Team });
 /** Partida concluída, sem simular. orders traz só as do lado de quem pede; clip é o trecho sugerido para mostrar o lance. */
 export const Replay = z.strictObject({
   matchId: id, tickRate: z.int(), totalTicks: tick, hash: z.string(), engineVersion: z.string(),
-  pitch: z.strictObject({ length: z.number(), width: z.number(), surface: z.string() }),
-  teams: z.strictObject({ home: z.strictObject({ clubId: id, teamId: id, players: z.array(id) }), away: z.strictObject({ clubId: id, teamId: id, players: z.array(id) }) }),
+  pitch: Pitch, teams: Teams,
   events: z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string(), clip: z.strictObject({ fromTick: tick, toTick: tick }) })),
   orders: z.array(z.strictObject({ ...orderBase, type: z.string(), a: z.int(), b: z.int() })),
 });
 /** frames: base64 de `count` quadros seguidos de `frameBytes` bytes, um a cada `every` ticks a partir de fromTick. */
 export const ReplayFrames = z.strictObject({ fromTick: tick, every: z.int().positive(), frameBytes: z.int().positive(), count: z.int().positive(), frames: z.string() });
 const tickText = z.string().regex(/^(0|[1-9][0-9]{0,6})$/);
+
+/**
+ * Partida ao vivo em Server-Sent Events. Uma mensagem `state` ao entrar, depois uma `play` a cada 100 ms e `end` no fim.
+ * Ao reconectar, mande o último id em Last-Event-ID: `state` traz só os lances que faltam; com reset true, descarte os
+ * que tinha. Conexão que cai sem `end`: reconectar. frame e frames são base64 no formato dos quadros do replay.
+ */
+const Control = z.strictObject({ home: z.enum(['human', 'autopilot']), away: z.enum(['human', 'autopilot']) });
+const LiveEvents = z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string() }));
+export const LiveStream = z.strictObject({
+  state: z.strictObject({ matchId: id, tickRate: z.int(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, reset: z.boolean(), events: LiveEvents }),
+  play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, events: LiveEvents }),
+  end: z.strictObject({ status: z.enum(['completed', 'void']), hash: z.string().nullable() }),
+});
 
 const time = z.iso.datetime();
 export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
@@ -188,7 +203,7 @@ const none = z.strictObject({});
 const TeamParams = z.strictObject({ teamId: id });
 const ClubParams = z.strictObject({ clubId: id });
 const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null, Q extends z.ZodType = typeof none>(
-  method: M, path: string, status: number, params: P, body: B, response: R, auth = true, query: Q = none as z.ZodType as Q) => ({ method, path, status, params, query, body, response, auth });
+  method: M, path: string, status: number, params: P, body: B, response: R, auth = true, query: Q = none as z.ZodType as Q, stream: z.ZodType | null = null) => ({ method, path, status, params, query, body, response, auth, stream });
 
 export const routes = {
   createSession: route('POST', '/v1/sessions', 201, none, NewSession, NewSessionResult, false),
@@ -219,6 +234,7 @@ export const routes = {
   getMatch: route('GET', '/v1/matches/{matchId}', 200, MatchParams, null, Match),
   submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
   attendMatch: route('PUT', '/v1/matches/{matchId}/attendance', 200, MatchParams, Attend, Attendance),
+  watchMatch: route('GET', '/v1/matches/{matchId}/live', 200, MatchParams, null, null, true, none, LiveStream),
   getReplay: route('GET', '/v1/matches/{matchId}/replay', 200, MatchParams, null, Replay),
   getReplayFrames: route('GET', '/v1/matches/{matchId}/replay/{fromTick}/{toTick}', 200, z.strictObject({ matchId: id, fromTick: tickText, toTick: tickText }), null, ReplayFrames),
 } as const;
@@ -244,5 +260,6 @@ export const document = () => ({
   routes: Object.fromEntries(Object.entries(routes).map(([name, r]) => [name, {
     method: r.method, path: r.path, status: r.status, auth: r.auth,
     params: z.toJSONSchema(r.params), query: z.toJSONSchema(r.query, { io: 'input' }), body: r.body && z.toJSONSchema(r.body, { io: 'input' }), response: r.response && z.toJSONSchema(r.response),
+    ...(r.stream ? { stream: z.toJSONSchema(r.stream) } : {}),
   }])),
 });

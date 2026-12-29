@@ -15,7 +15,7 @@ O jogador é treinador: envia poucas decisões, não movimentos por quadro. Logo
 7. Regras esportivas (limite de trocas, atleta já utilizado) são decididas pelo núcleo, que registra aceite ou motivo da recusa.
 
 **Implementado e testado:** todos os passos por HTTP, com relógio real de 50 Hz no servidor.
-**Não implementado:** WebSocket, envio de snapshots ao cliente, presença por conexão. Etapas 28 a 30.
+**Não implementado:** presença por conexão; quem treina continua mandando o sinal de vida.
 
 ## Presença
 
@@ -27,7 +27,22 @@ O determinismo permitiria enviar só comandos, mas isso entregaria a tática sec
 
 ## Transporte
 
-Primeira versão: WebSocket seguro, um só protocolo para Unreal e web. TCP pode travar a fila em redes com perda; mediremos na etapa 30 antes de considerar UDP/QUIC.
+Ordens vão por HTTP comum. A partida vem por `GET /v1/matches/{id}/live`, em Server-Sent Events: uma resposta HTTP que não termina.
+
+**Por que não WebSocket, como estava previsto:** o fluxo só vai do servidor ao cliente, e as ordens já têm confirmação e proteção contra repetição por HTTP. WebSocket exigiria uma dependência nova no servidor e um segundo caminho para as ordens. A troca é reversível: o conteúdo das mensagens não depende do transporte. O navegador lê com `fetch`, porque `EventSource` não manda o cabeçalho de autorização. Falta conferir na Unreal.
+
+| Mensagem | Conteúdo |
+|---|---|
+| `state` | ao entrar: equipes, campo, tick, quadro atual, quem comanda cada lado e os lances até aqui |
+| `play` | a cada 100 ms: 2 ou 3 quadros (25 por segundo) e os lances novos |
+| `end` | resultado oficial gravado, ou partida encerrada sem resultado |
+
+- **Reconexão:** o cliente manda o último `id` em `Last-Event-ID` e recebe só os lances que faltam, mesmo que a partida tenha trocado de servidor. Depois de um rollback vem `reset: true`: descartar tudo e recomeçar. Conexão que cai sem `end`: tentar de novo após 1 s.
+- **Nada mostrado é reescrito:** só sai o que já está dentro do horizonte gravado.
+- **Quem não acompanha é desligado** com 256 kB de atraso, cerca de 25 s, e retoma do último id. Ninguém atrasa os outros.
+- **Limites provisórios:** 3 transmissões por pessoa e 1.000 por processo. Sessão e cargo são conferidos de novo a cada minuto.
+
+TCP pode travar a fila em redes com perda; medir na etapa 30 antes de considerar UDP/QUIC.
 
 ## Partida ao vivo e continuidade
 
@@ -63,8 +78,8 @@ Os prazos são escolhas iniciais, sem teste com pessoas.
 
 ## Espectadores
 
-Atraso configurável; táticas ocultas nunca entram no fluxo do espectador.
-Capacidade: **nenhum número é declarado** antes dos testes de carga.
+Vale a mesma permissão do replay: partida de competição é de qualquer pessoa com sessão; amistoso é só dos dois clubes. Aceite e recusa de ordem só chegam ao lado que mandou, e nem a contagem de lances revela que houve uma. Não há atraso proposital: o espectador vê o mesmo que os treinadores já veem.
+Capacidade medida: ver ARCHITECTURE.
 
 ## Replay
 

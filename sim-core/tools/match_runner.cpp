@@ -9,7 +9,8 @@
 //   RESTORE hexCheckpoint                     (opcional, antes de OPEN)
 //   OPEN                                      -> {"open":true,...}; código de saída 3 se o checkpoint não serve
 //   CMD ...                                   sem resposta
-//   ADVANCE tick                              -> {"tick":...,"hash":...,"finished":...,"snapshot":hex,"events":[...]}
+//   ADVANCE tick [1]                          -> {"tick":...,"hash":...,"finished":...,"snapshot":hex,"events":[...]}
+//                                                com o 1, também "frames":[hex,...]: um quadro por tick par do trecho
 //   PLAY tick                                 -> {"tick":...,"hash":...,"from":...,"every":2,"frames":[hex,...]}: um quadro no tick
 //                                                atual e em cada tick par seguinte, até o pedido
 //   CHECKPOINT                                -> {"checkpoint":hex,"tick":...,"hash":...}
@@ -101,16 +102,25 @@ static int live(Match m) {
       if (!in || !m.submit(c)) throw std::invalid_argument("command refused");
     } else if (op == "ADVANCE") {
       std::int64_t to = -1;
+      int filmed = 0;
       in >> to;
+      if (in && !(in >> std::ws).eof()) in >> filmed;
+      else if (in.eof() && to >= 0) in.clear();
       if (!in || to < m.tick() || to > m.totalTicks() || to % kDecisionPeriod) throw std::invalid_argument("bad advance");
-      while (m.tick() < to) m.step();
+      std::string frames;
+      while (m.tick() < to) {
+        m.step();
+        if (filmed && m.tick() % kSnapshotPeriod == 0) frames += (frames.empty() ? "\"" : ",\"") + hexBytes(m.snapshot()) + "\"";
+      }
       std::cout << "{\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\",\"finished\":" << (m.finished() ? "true" : "false")
                 << ",\"snapshot\":\"" << hexBytes(m.snapshot()) << "\",\"events\":[";
       for (bool first = true; sent < m.events().size(); ++sent, first = false) {
         if (!first) std::cout << ",";
         printEvent(m.events()[sent]);
       }
-      std::cout << "]}" << std::endl;
+      std::cout << "]";
+      if (filmed) std::cout << ",\"frames\":[" << frames << "]";
+      std::cout << "}" << std::endl;
     } else if (op == "PLAY") {
       std::int64_t to = -1;
       in >> to;
