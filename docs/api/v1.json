@@ -85,6 +85,14 @@
       "status": 409,
       "retry": false
     },
+    "order_undone": {
+      "status": 409,
+      "retry": false
+    },
+    "order_limit": {
+      "status": 409,
+      "retry": false
+    },
     "match_over": {
       "status": 409,
       "retry": false
@@ -148,7 +156,8 @@
           "device": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 80,
+            "pattern": "^[^\\p{Cc}]*$"
           }
         },
         "required": [

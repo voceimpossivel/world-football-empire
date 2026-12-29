@@ -22,6 +22,7 @@ export async function login(db: Db, verify: LoginVerifier, loginToken: string, d
   const who = await verify(loginToken); // rede fora da transação
   const token = PREFIX + randomBytes(32).toString('base64url');
   return inTx(db, async (tx) => {
+    if (!(await tx.query('INSERT INTO identity.used_login_token (hash) VALUES ($1) ON CONFLICT DO NOTHING', [sha(once(loginToken))])).rowCount) throw new AppError('login_token_used');
     // Dois aparelhos no primeiro acesso não podem criar duas contas.
     await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1))', [`${who.issuer}\n${who.subject}`]);
     const found = await tx.query<{ user_id: string }>('SELECT user_id FROM identity.external_identity WHERE issuer = $1 AND subject = $2', [who.issuer, who.subject]);
@@ -43,6 +44,12 @@ export async function login(db: Db, verify: LoginVerifier, loginToken: string, d
     await audit(tx, userId, 'identity.login', `session:${s.rows[0].id}`);
     return { token, userId, created };
   });
+}
+
+/** Sessões que já não valem há 30 dias e tokens de login usados há mais de 7, muito além da validade deles. */
+export async function purgeSessions(db: Db): Promise<number> {
+  await db.query(`DELETE FROM identity.used_login_token WHERE used_at < now() - interval '7 days'`);
+  return (await db.query(`DELETE FROM identity.session WHERE least(expires_at, revoked_at, last_seen_at + $1::interval) < now() - interval '30 days'`, [IDLE])).rowCount ?? 0;
 }
 
 export async function authenticate(db: Db, token: string): Promise<Session | null> {

@@ -166,6 +166,7 @@ test('limite por endereço: IPv6 conta pelo /64 e o relógio da máquina não in
   assert.equal(addressKey('::1'), '0:0:0:0::/64');
   assert.equal(addressKey('::ffff:10.0.0.1'), '10.0.0.1');
   assert.equal(addressKey('10.0.0.1'), '10.0.0.1');
+  assert.deepEqual([addressKey('10.0.0.1:4000'), addressKey('[2001:db8::1]:4000')], ['10.0.0.1', '2001:db8:0:0::/64']); // proxy que anexa a porta
   const l = new RateLimiter(2, 1);
   assert.deepEqual([l.peek('a', 0), l.take('a', 0), l.take('a', 0), l.peek('a', 0), l.take('a', 0), l.take('a', 1000)], [0, 0, 0, 1, 1, 0]);
 });

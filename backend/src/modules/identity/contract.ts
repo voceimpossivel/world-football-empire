@@ -1,2 +1,2 @@
-export { login, authenticate, logout, listSessions, getProfile, handlesOf, updateProfile, deleteAccount, exportAccount, lockUser, type Session } from './service.ts';
+export { login, purgeSessions, authenticate, logout, listSessions, getProfile, handlesOf, updateProfile, deleteAccount, exportAccount, lockUser, type Session } from './service.ts';
 export { oidcVerifier, type LoginVerifier, type OidcConfig } from './oidc.ts';

@@ -36,16 +36,24 @@ export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId:
  * receivedTick vem do relógio do servidor de partida, nunca do cliente. owner: só grava se este
  * processo ainda for o dono da partida ao vivo; quem perdeu a partida não escreve mais no registro.
  */
+/** Ordens por lado em uma partida: muito acima do uso humano, e o que mantém o custo de refazer a partida sob controle. */
+export const MAX_ORDERS = 600;
+const LAST = 5; // o último ponto seguro que ainda aplica ordens é o anterior ao apito
+
 export function submitCommand(db: Db, c: CommandInput, receivedTick: number, owner?: string): Promise<{ seq: number; replayed: boolean }> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, c.matchId); // serializa a sequência por partida
     if (owner && !(await tx.query('SELECT 1 FROM matches.live WHERE match_id = $1 AND owner = $2', [c.matchId, owner])).rowCount) throw new AppError('match_server_unavailable');
     await requireCoach(tx, c.matchId, c.side, c.userId);
-    const old = await tx.query<{ seq: number }>(
-      'SELECT seq FROM matches.command WHERE match_id = $1 AND user_id = $2 AND client_key = $3', [c.matchId, c.userId, c.clientKey]);
-    if (old.rows[0]) return { seq: old.rows[0].seq, replayed: true };
+    const old = (await tx.query<{ seq: number; same: boolean; undone: boolean }>(
+      `SELECT seq, (side, type, a, b) = ($4::int, $5::int, $6::int, $7::int) same, EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) undone
+       FROM matches.command c WHERE match_id = $1 AND user_id = $2 AND client_key = $3`, [c.matchId, c.userId, c.clientKey, c.side, c.type, c.a, c.b ?? 0])).rows[0];
+    if (old && !old.same) throw new AppError('invalid_request', ['clientKey']); // mesma chave para outra ordem
+    if (old?.undone) throw new AppError('order_undone');
+    if (old) return { seq: old.seq, replayed: true };
     if (m.status !== 'live') throw new AppError('match_not_live');
-    if (receivedTick >= m.half_seconds * 2 * 50) throw new AppError('match_over');
+    if (receivedTick >= m.half_seconds * 2 * 50 - LAST) throw new AppError('match_over');
+    if ((await tx.query<{ n: number }>('SELECT count(*)::int n FROM matches.command WHERE match_id = $1 AND side = $2', [c.matchId, c.side])).rows[0]!.n >= MAX_ORDERS) throw new AppError('order_limit');
     const ins = await tx.query<{ seq: number }>(
       `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b)
        SELECT $1, $2, coalesce(max(seq), 0) + 1, $3, $4, $5, $6, $7, $8 FROM matches.command WHERE match_id = $1 AND side = $2
@@ -71,9 +79,10 @@ export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
 /** Grava o resultado oficial. Um só lugar, para partida em lote e ao vivo. */
 export async function saveResult(tx: Tx, m: MatchRow, r: EngineResult): Promise<void> {
   if (r.rulesVersion !== m.engine_rules_version) throw new Error(`engine rules ${r.rulesVersion}, match expects ${m.engine_rules_version}`);
-  for (const [i, e] of r.events.entries())
-    await tx.query('INSERT INTO matches.match_event (match_id, ordinal, tick, type, side, command_seq, detail) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-      [m.id, i, e.tick, e.type, e.team < 0 ? null : e.team, e.team < 0 ? null : e.seq, e.detail]);
+  const team = r.events.map((e) => (e.team < 0 ? null : e.team));
+  await tx.query(`INSERT INTO matches.match_event (match_id, ordinal, tick, type, side, command_seq, detail)
+    SELECT $1, n - 1, tick, type, side, seq, detail FROM unnest($2::bigint[], $3::text[], $4::smallint[], $5::int[], $6::text[]) WITH ORDINALITY x(tick, type, side, seq, detail, n)`,
+  [m.id, r.events.map((e) => e.tick), r.events.map((e) => e.type), team, r.events.map((e, i) => (team[i] === null ? null : e.seq)), r.events.map((e) => e.detail)]);
   await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now(),
     state_format = $4, engine_version = $5, engine_build = $6, home_score = $7, away_score = $8 WHERE id = $1`,
     [m.id, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild, r.score?.[0] ?? null, r.score?.[1] ?? null]);
