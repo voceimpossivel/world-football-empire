@@ -7,7 +7,8 @@ import { audit, stack, visible } from './stack.ts';
 /** O campo está desenhado e em movimento: a imagem tem gramado e muda com o tempo. */
 async function moving(page: Page): Promise<void> {
   await page.locator('.pitch3d .wait').waitFor({ state: 'detached', timeout: 30_000 });
-  const shot = () => page.locator('.pitch3d canvas').screenshot({ type: 'png' }).then((b) => b.toString('base64'));
+  // Sem placa de vídeo e com outros testes ao lado, um quadro pode levar segundos: o prazo comum não basta.
+  const shot = () => page.locator('.pitch3d canvas').screenshot({ type: 'png', timeout: 30_000 }).then((b) => b.toString('base64'));
   // Conta de fora da página, pela imagem que a pessoa vê: a política de segurança não deixa ler o canvas de outro jeito.
   const green = (png: string) => page.evaluate(async (src) => {
     const img = new Image(); img.src = `data:image/png;base64,${src}`; await img.decode();
