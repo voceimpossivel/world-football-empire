@@ -84,10 +84,10 @@ test('a transmissão é a partida oficial, quadro a quadro, e esconde a pranchet
 
   const input = await inTx(db, async (tx) => engineInput(tx, await lockMatch(tx, s.match))), e = await EngineSession.open(input);
   for (const c of input.commands) e.send(c);
-  const truth = (await e.play(e.totalTicks)).frames;
+  const truth = (await e.play(1e6)).frames;
   await e.close();
   const shown = frames(h.got).map((b) => ({ tick: decodeFrame(b).tick, hex: b.toString('hex') })), first = shown[0]!.tick;
-  assert.deepEqual(shown.slice(1).map((f) => f.tick), Array.from({ length: Math.ceil((6000 - first) / 2) }, (_, i) => first + (first % 2 ? 1 : 2) + i * 2), 'sem buraco nem repetição');
+  assert.deepEqual(shown.slice(1).map((f) => f.tick), Array.from({ length: Math.ceil((2 * (truth.length - 1) - first) / 2) }, (_, i) => first + (first % 2 ? 1 : 2) + i * 2), 'sem buraco nem repetição');
   for (const f of shown) if (f.tick % 2 === 0) assert.equal(f.hex, truth[f.tick / 2], `quadro ${f.tick}`);
   for (const w of joined) { const k = frames(w.got).map((f) => decodeFrame(f).tick); assert.ok(k.every((x, i) => i === 0 || x - k[i - 1]! === (k[i - 1]! % 2 ? 1 : 2)), `buraco em ${k.slice(0, 8).join()}`); }
   assert.deepEqual(events(h.got), await official(db, 0));
