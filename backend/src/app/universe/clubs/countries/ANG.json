@@ -1,0 +1,28 @@
+{
+  "country": "ANG",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391307933"
+  ],
+  "competitions": [
+    {"competition": "Girabola", "season": 2026, "tier": 1, "entries": {"clubes": ["ang-petroleos-de-luanda", "ang-wiliete", "ang-c-d-huila", "ang-academica-do-lobito", "ang-guelson-fc", "ang-kabuscorp", "ang-luanda-city", "ang-primeiro-de-agosto", "ang-interclub", "ang-sagrada-esperanca", "ang-1o-de-maio", "ang-lunda-sul", "ang-bravos-do-maquis", "ang-recreativo-do-libolo", "ang-redonda-fc", "ang-sao-salvador-do-kongo"]}}
+  ],
+  "clubs": [
+    {"id": "ang-petroleos-de-luanda", "name": "Petróleos de Luanda", "short": "PDL", "region": "LUA", "city": "Luanda", "founded": 1980, "stadium": "Estádio Nacional 11 de Novembro", "capacity": 50000, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q757462"},
+    {"id": "ang-wiliete", "name": "Wiliete", "short": "WIL", "region": "BGU", "city": "Benguela", "founded": 2018, "stadium": "Estádio Nacional de Ombaka", "capacity": 35000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q65074134"},
+    {"id": "ang-c-d-huila", "name": "C.D. Huíla", "short": "CDH", "region": "HUI", "city": "Lubango", "founded": 1998, "stadium": "Estádio Nacional da Tundavala", "capacity": 25000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q2980346"},
+    {"id": "ang-academica-do-lobito", "name": "Académica do Lobito", "short": "ADL", "region": "BGU", "city": "Lobito", "founded": 1970, "stadium": "Estádio do Buraco", "capacity": 15000, "colours": ["#FFFFFF", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2526034"},
+    {"id": "ang-guelson-fc", "name": "Guelson FC", "short": "GUE", "region": "LUA", "city": "Kilamba Kiaxi", "founded": null, "stadium": "Estádio dos Coqueiros", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": null},
+    {"id": "ang-kabuscorp", "name": "Kabuscorp", "short": "KAB", "region": "LUA", "city": "Luanda", "founded": 1994, "stadium": "Estádio dos Coqueiros", "capacity": 20000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q693297"},
+    {"id": "ang-luanda-city", "name": "Luanda City", "short": "LUA", "region": "LUA", "city": "Luanda", "founded": null, "stadium": "Estádio dos Coqueiros", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": null},
+    {"id": "ang-primeiro-de-agosto", "name": "Primeiro de Agosto", "short": "PDA", "region": "LUA", "city": "Luanda", "founded": 1977, "stadium": "Estádio França Ndalu", "capacity": 20000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q1023214"},
+    {"id": "ang-interclub", "name": "Interclub", "short": "INT", "region": "LUA", "city": "Luanda", "founded": 1976, "stadium": "Estádio 22 de Junho", "capacity": 12000, "colours": ["#0000FF", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q762006"},
+    {"id": "ang-sagrada-esperanca", "name": "Sagrada Esperança", "short": "SAG", "region": "LNO", "city": "Dundo", "founded": 1976, "stadium": "Estádio Sagrada Esperança", "capacity": 10000, "colours": ["#FFFFFF", "#008800"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q1920431"},
+    {"id": "ang-1o-de-maio", "name": "1º de Maio", "short": "ODM", "region": "BGU", "city": "Benguela", "founded": 1981, "stadium": "Estádio Municipal Edelfride Palhares da Costa", "capacity": 8000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q1305651"},
+    {"id": "ang-lunda-sul", "name": "Lunda Sul", "short": "LUN", "region": "LSU", "city": "Saurimo", "founded": 1990, "stadium": "Estádio das Mangueiras", "capacity": 7000, "colours": ["#87CEEB", "#000000"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q108415764"},
+    {"id": "ang-bravos-do-maquis", "name": "Bravos do Maquis", "short": "BDM", "region": "MOX", "city": "Luena", "founded": 1983, "stadium": "Estádio Mundunduleno", "capacity": 4300, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1914928"},
+    {"id": "ang-recreativo-do-libolo", "name": "Recreativo do Libolo", "short": "RDL", "region": "CUS", "city": "Calulo", "founded": 1942, "stadium": "Estádio Mário Alves Pacheco", "capacity": 5000, "colours": ["#6495ED", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q583772"},
+    {"id": "ang-redonda-fc", "name": "Redonda FC", "short": "RED", "region": "BGO", "city": "Bengo", "founded": null, "stadium": "Estádio Municipal do Dande", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 40, "wikidata": null},
+    {"id": "ang-sao-salvador-do-kongo", "name": "São Salvador do Kongo", "short": "SAO", "region": "ZAI", "city": "M'Banza Kongo", "founded": null, "stadium": "Estádio Municipal Álvaro Buta", "capacity": 3500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q25428348"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "country": "LTU",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391308686"
+  ],
+  "competitions": [
+    {"competition": "TOPLYGA", "season": 2026, "tier": 1, "entries": {"clubes": ["ltu-kauno-zalgiris", "ltu-panevezys", "ltu-fk-riteriai", "ltu-suduva", "ltu-zalgiris", "ltu-fa-siauliai", "ltu-banga", "ltu-dziugas", "ltu-hegelmann", "ltu-transinvest"]}}
+  ],
+  "clubs": [
+    {"id": "ltu-kauno-zalgiris", "name": "Kauno Žalgiris", "short": "KAU", "region": "15", "city": "Kaunas", "founded": 2004, "stadium": "Darius and Girėnas Stadium", "capacity": 15026, "colours": ["#00924F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 49, "wikidata": "Q12654411"},
+    {"id": "ltu-panevezys", "name": "Panevėžys", "short": "PAN", "region": "32", "city": "Panevėžys", "founded": 2015, "stadium": "Aukštaitija Stadium", "capacity": 6600, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q23894576"},
+    {"id": "ltu-fk-riteriai", "name": "FK Riteriai", "short": "FKR", "region": "57", "city": "Vilnius", "founded": 2005, "stadium": "LFF Stadium", "capacity": 5067, "colours": ["#CDFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q14657783"},
+    {"id": "ltu-suduva", "name": "Sūduva", "short": "SUD", "region": "25", "city": "Marijampolė", "founded": 1942, "stadium": "Marijampolė Football Arena", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q757104"},
+    {"id": "ltu-zalgiris", "name": "Žalgiris", "short": "ZAL", "region": "57", "city": "Vilnius", "founded": 1947, "stadium": "LFF Stadium", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q500988"},
+    {"id": "ltu-fa-siauliai", "name": "FA Šiauliai", "short": "FAS", "region": "43", "city": "Šiauliai", "founded": 2007, "stadium": "Savivaldybė Stadium", "capacity": 3030, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q16478096"},
+    {"id": "ltu-banga", "name": "Banga", "short": "BAN", "region": "21", "city": "Gargždai", "founded": 1966, "stadium": "Gargždai Stadium", "capacity": 2300, "colours": ["#FF4200", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q806459"},
+    {"id": "ltu-dziugas", "name": "Džiugas", "short": "DZI", "region": "51", "city": "Telšiai", "founded": 1923, "stadium": "Telšiai Central Stadium", "capacity": 2400, "colours": ["#880000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q12654311"},
+    {"id": "ltu-hegelmann", "name": "Hegelmann", "short": "HEG", "region": "16", "city": "Raudondvaris", "founded": 2009, "stadium": "Raudondvaris Stadium", "capacity": 1550, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q12654265"},
+    {"id": "ltu-transinvest", "name": "TransINVEST", "short": "TRA", "region": null, "city": "Galinė", "founded": 2021, "stadium": "FK Transinvest stadionas", "capacity": 1500, "colours": ["#FFF200", "#0000FF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q117206645"}
+  ]
+}

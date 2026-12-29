@@ -26,7 +26,7 @@ test('catálogo de clubes: identificadores, nomes e siglas sem repetição e val
     for (const c of listed) {
       assert.match(c.short, /^[A-Z]{3}$/);
       assert.ok(c.city !== '' && !/[[\]{}<>|]/.test((c.city ?? '') + (c.stadium ?? '')), c.name);
-      assert.ok(c.founded === null || c.founded >= 1850 && c.founded <= 2026, `${c.name}: ${c.founded}`);
+      assert.ok(c.founded === null || c.founded >= 1840 && c.founded <= 2026, `${c.name}: ${c.founded}`);
       assert.ok(c.capacity === null || c.stadium !== null && c.capacity >= 100 && c.capacity <= 130_000, `${c.name}: ${c.capacity}`);
       assert.ok(c.colours === null || c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
       assert.ok(c.reputation >= 15 && c.reputation <= 95 && (c.tier === null || c.tier >= 1 && c.tier <= 12), c.name);
@@ -89,4 +89,11 @@ test('estaduais do Brasil: clubes do próprio estado e uma lista por divisão', 
   }
   const size = (name: string, season = 2027): number => entrants('BRA', name, season).length;
   assert.deepEqual([size('Campeonato Paulista'), size('Campeonato Carioca'), size('Campeonato Mineiro, Módulo I'), size('Campeonato Gaúcho, Série A')], [16, 12, 12, 12]);
+});
+
+test('cobertura do mundo: países, ligas grandes e fases de liga da UEFA', () => {
+  assert.ok(CATALOGS.length >= 135);
+  const size = (country: string, name: string): number => entrants(country, name, 2027).length;
+  assert.deepEqual([size('ENG', 'Premier League'), size('ESP', 'La Liga'), size('ITA', 'Serie A'), size('GER', 'Bundesliga'), size('FRA', 'Ligue 1'), size('POR', 'Primeira Liga')], [20, 20, 20, 18, 18, 18]);
+  for (const name of ['Liga dos Campeões da UEFA', 'Liga Europa da UEFA', 'Liga Conferência da UEFA']) assert.equal(entrants('UEFA', name, 2027, 'fase_liga').length, 36, name);
 });

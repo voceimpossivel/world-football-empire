@@ -1,0 +1,23 @@
+{
+  "country": "HKG",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393843021"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["hkg-eastern-district", "hkg-eastern", "hkg-lee-man", "hkg-sha-tin", "hkg-southern", "hkg-kitchee", "hkg-tai-po", "hkg-hkfc", "hkg-kowloon-city", "hkg-north-district", "hkg-rangers"]}}
+  ],
+  "clubs": [
+    {"id": "hkg-eastern-district", "name": "Eastern District", "short": "EAD", "region": null, "city": null, "founded": 2002, "stadium": "Siu Sai Wan Sports Ground", "capacity": 11981, "colours": ["#367072", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q5330112"},
+    {"id": "hkg-eastern", "name": "Eastern", "short": "EAS", "region": "HK", "city": "Hong Kong", "founded": 1932, "stadium": "Mong Kok Stadium", "capacity": 6664, "colours": ["#EF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1278130"},
+    {"id": "hkg-lee-man", "name": "Lee Man", "short": "LEE", "region": "HK", "city": "Hong Kong", "founded": 2017, "stadium": "Mong Kok Stadium", "capacity": 6664, "colours": ["#FFEE00", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q33124133"},
+    {"id": "hkg-sha-tin", "name": "Sha Tin", "short": "SHA", "region": null, "city": null, "founded": 1982, "stadium": "Hammer Hill Road Sports Ground", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q867710"},
+    {"id": "hkg-southern", "name": "Southern", "short": "SOU", "region": "HK", "city": "Aberdeen", "founded": 2002, "stadium": "Aberdeen Sports Ground", "capacity": 4500, "colours": ["#DF0D17", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q4352372"},
+    {"id": "hkg-kitchee", "name": "Kitchee", "short": "KIT", "region": "HK", "city": "Kowloon", "founded": 1931, "stadium": "Tseung Kwan O Sports Ground", "capacity": 3500, "colours": ["#052D54", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q141045"},
+    {"id": "hkg-tai-po", "name": "Tai Po", "short": "TAI", "region": null, "city": null, "founded": 2002, "stadium": "Tai Po Sports Ground", "capacity": 3200, "colours": ["#0F714C", "#05264B"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1210621"},
+    {"id": "hkg-hkfc", "name": "HKFC", "short": "HKF", "region": null, "city": null, "founded": 1886, "stadium": "Hong Kong Football Club Stadium", "capacity": 2750, "colours": ["#262F6A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1186068"},
+    {"id": "hkg-kowloon-city", "name": "Kowloon City", "short": "KOW", "region": null, "city": null, "founded": 2002, "stadium": "Kai Tak Youth Sports Ground", "capacity": 2194, "colours": ["#ED253F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q121590593"},
+    {"id": "hkg-north-district", "name": "North District", "short": "NOR", "region": null, "city": null, "founded": 2002, "stadium": "North District Sports Ground", "capacity": 2500, "colours": ["#FB030B", "#000000"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q44712"},
+    {"id": "hkg-rangers", "name": "Rangers", "short": "RAN", "region": "HK", "city": "Kowloon", "founded": 1958, "stadium": "Tsing Yi Sports Ground", "capacity": 1500, "colours": ["#0D3EC9", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2049635"}
+  ]
+}

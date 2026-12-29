@@ -1,0 +1,32 @@
+{
+  "country": "TPE",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393525815",
+    "https://en.wikipedia.org/w/index.php?oldid=1393399272"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["tpe-tatung-taiwan-leopard-cat", "tpe-new-taipei-hang-yuan", "tpe-tainan-city-tsg", "tpe-kaohsiung-attackers", "tpe-sunny-bank-ac-taipei", "tpe-taichung-rock", "tpe-taipower", "tpe-taichung-futuro"]}},
+    {"competition": "Football League 2", "season": 2027, "tier": 2, "entries": {"clubes": ["tpe-babuza", "tpe-inter", "tpe-mfa-taipei", "tpe-ming-chuan-university", "tpe-national-university-of-kaohsiung", "tpe-taichung-city", "tpe-taichung-san-hai-tun-ntus", "tpe-kaohsiung-attackers-reserves", "tpe-new-taipei-hang-yuan-reserves", "tpe-sunny-bank-ac-taipei-reserves"]}}
+  ],
+  "clubs": [
+    {"id": "tpe-tatung-taiwan-leopard-cat", "name": "Tatung Taiwan Leopard Cat", "short": "TTL", "region": "TPE", "city": "Taipei", "founded": 1963, "stadium": "Taipei Municipal Stadium", "capacity": 20000, "colours": ["#1F305E", "#FF1493"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q580003"},
+    {"id": "tpe-new-taipei-hang-yuan", "name": "New Taipei Hang Yuan", "short": "NEW", "region": "NWT", "city": "New Taipei City", "founded": 2012, "stadium": "Fu Jen University Football Stadium", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q16826343"},
+    {"id": "tpe-tainan-city-tsg", "name": "Tainan City TSG", "short": "TCT", "region": "TNN", "city": "Tainan", "founded": 2016, "stadium": "Tainan Municipal Football Field", "capacity": 2000, "colours": ["#ADFF2F", "#00008B"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q16851823"},
+    {"id": "tpe-kaohsiung-attackers", "name": "Kaohsiung Attackers", "short": "KAO", "region": "KHH", "city": "Kaohsiung", "founded": 2016, "stadium": "Kaohsiung Nanzih Football Stadium", "capacity": 1200, "colours": ["#FEDF00", "#000000"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q97300190"},
+    {"id": "tpe-sunny-bank-ac-taipei", "name": "Sunny Bank AC Taipei", "short": "SBA", "region": "TPE", "city": "Taipei", "founded": 2010, "stadium": "Xizhi Sports Field", "capacity": 466, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q97161563"},
+    {"id": "tpe-taichung-rock", "name": "Taichung Rock", "short": "TAR", "region": null, "city": null, "founded": 2024, "stadium": "Xitun Football Field", "capacity": 200, "colours": ["#FF1493", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q135412393"},
+    {"id": "tpe-taipower", "name": "Taipower", "short": "TAP", "region": "KHH", "city": "Fongshan District", "founded": 1978, "stadium": "Kaohsiung Nanzih Football Stadium", "capacity": 1200, "colours": ["#A50021", "#65000B"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q645160"},
+    {"id": "tpe-taichung-futuro", "name": "Taichung Futuro", "short": "TAI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null, "reserve": true},
+    {"id": "tpe-babuza", "name": "Babuza", "short": "BAB", "region": "CHA", "city": "Changhua County", "founded": 2019, "stadium": null, "capacity": null, "colours": ["#FFB6C1", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q141544326"},
+    {"id": "tpe-inter", "name": "Inter", "short": "INT", "region": null, "city": null, "founded": 2003, "stadium": null, "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q109348402"},
+    {"id": "tpe-mfa-taipei", "name": "MFA Taipei", "short": "MFA", "region": null, "city": null, "founded": 2013, "stadium": "Volkswagen Football Park", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q141565980"},
+    {"id": "tpe-ming-chuan-university", "name": "Ming Chuan University", "short": "MCU", "region": null, "city": null, "founded": 1992, "stadium": "Ming Chuan University Stadium", "capacity": 5000, "colours": ["#1034A6", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q16845083"},
+    {"id": "tpe-national-university-of-kaohsiung", "name": "National University of Kaohsiung", "short": "NUO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "tpe-taichung-city", "name": "Taichung City", "short": "TAC", "region": null, "city": null, "founded": 2021, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q141567351"},
+    {"id": "tpe-taichung-san-hai-tun-ntus", "name": "Taichung San Hai Tun NTUS", "short": "TSH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "tpe-kaohsiung-attackers-reserves", "name": "Kaohsiung Attackers Reserves", "short": "KAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "tpe-new-taipei-hang-yuan-reserves", "name": "New Taipei Hang Yuan Reserves", "short": "NTH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "tpe-sunny-bank-ac-taipei-reserves", "name": "Sunny Bank AC Taipei Reserves", "short": "SUN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true}
+  ]
+}
