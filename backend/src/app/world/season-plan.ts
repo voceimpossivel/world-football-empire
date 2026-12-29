@@ -39,7 +39,11 @@ export interface Athlete {
   /** Já estava sem clube no último dia da temporada. */
   idle: boolean;
 }
-export interface World { seed: string; nextYear: number; clubs: readonly Club[]; athletes: readonly Athlete[]; names: ReadonlyMap<string, NamePool>; usedNames: Set<string> }
+export interface World {
+  /** Só o elenco com quem o jogo já conta: sem sortear aposentadorias, contratar livres nem criar atletas. */
+  preview?: boolean;
+  seed: string; nextYear: number; clubs: readonly Club[]; athletes: readonly Athlete[]; names: ReadonlyMap<string, NamePool>; usedNames: Set<string>;
+}
 
 export interface Outcome { athlete: Athlete; retired: boolean; club: Club | null; category: Category | null; deal: Deal | null; decisions: Decision[] }
 export interface Decision { club: Club; kind: Kind; reason: Reason; from: Category | null; to: Category | null; deal: Deal | null; cut: string | null }
@@ -63,6 +67,11 @@ export const TASTE: Record<Profile, { size: number; base: number; youth: number;
   investor: { size: 26, base: 20, youth: .3, veteran: 1.2, payroll: 1.12 }, traditional: { size: 25, base: 20, youth: .3, veteran: .6, payroll: 1.04 },
   rebuilding: { size: 24, base: 20, youth: .5, veteran: 2, payroll: .98 }, conservative: { size: 23, base: 20, youth: .3, veteran: .9, payroll: .96 },
 };
+/** Menor e maior duração, em temporadas, de um contrato assinado nesta categoria e idade. */
+export const contractYears = (c: Category, age: number): readonly [number, number] =>
+  (c !== 'men_first' ? [1, 3] : age <= 17 ? [3, 3] : age <= 22 ? [3, 5] : age <= 28 ? [2, 4] : age <= 31 ? [1, 3] : age <= 33 ? [1, 2] : [1, 1]);
+/** Idade, na temporada, a partir da qual o atleta pode parar. */
+export const mayRetire = (age: number, position: Position): boolean => age - (position === 'GK' ? 3 : 0) >= 32;
 const YOUTH_SIZE = 20;
 /** Quanto abaixo do nível do clube um profissional ainda interessa, e quanto a mais se pede quando a posição já está coberta. */
 const TOLERANCE = 7, SURPLUS = 4;
@@ -129,8 +138,7 @@ export function planSeason(w: World): SeasonPlan {
   const offer = (s: Squads, c: Category, m: Member): Deal => {
     const r = rngOf(seed, `deal-${nextYear}`, `${s.club.name}:${m.key}`), short = s.club.profile === 'conservative' || s.club.profile === 'indebted' ? 1 : 0;
     // No lugar da pessoa, o jogo assume o menor compromisso possível. Contrato de base acaba quando a idade da base acaba.
-    const years = s.club.control === 'human' ? 1 : c !== 'men_first' ? Math.min(r.int(1, 3), Math.max(1, 21 - m.age))
-      : Math.max(1, (m.age <= 17 ? 3 : m.age <= 22 ? r.int(3, 5) : m.age <= 28 ? r.int(2, 4) : m.age <= 31 ? r.int(1, 3) : m.age <= 33 ? r.int(1, 2) : 1) - short);
+    const drawn = r.int(...contractYears(c, m.age)), years = s.club.control === 'human' ? 1 : c !== 'men_first' ? Math.min(drawn, Math.max(1, 21 - m.age)) : Math.max(1, drawn - short);
     return { until: `${nextYear + years}-01-01`, wage: wageOf(s, c, m) };
   };
   const leave = (m: Member, why: Reason): void => {
@@ -146,13 +154,14 @@ export function planSeason(w: World): SeasonPlan {
     m.at = s.club; m.in = c; m.deal = stays ? null : offer(s, c, m);
     s.roster[c].push(m);
   };
+  const outcomes = (): Outcome[] => members.map((m) => ({ athlete: m, retired: m.retired, club: m.at, category: m.in, deal: m.deal, decisions: decide(m) }));
   const promising = (m: Member): boolean => m.age < 24 && (m.potential ?? 0) > m.level + 6;
 
   // 1. Aposentadoria: idade, posição, nível diante do mundo e queda no último ano.
   const pros = members.filter((m) => m.in === 'men_first'), world = pros.reduce((n, m) => n + m.level, 0) / Math.max(1, pros.length);
-  for (const m of members) {
+  if (!w.preview) for (const m of members) {
     const age = m.age - (m.position === 'GK' ? 3 : 0);
-    if (age < 32) continue;
+    if (!mayRetire(m.age, m.position)) continue;
     const p = (RETIREMENT[age - 32] ?? 1) * Math.min(1.8, Math.max(.4, 1 - (m.level - world) * .03)) * (1 + .15 * Math.max(0, m.drop));
     if (age > 40 || rngOf(seed, `retirement-${nextYear}`, m.key).chance(Math.min(p, 1))) { leave(m, 'career_end'); m.retired = true; }
   }
@@ -201,6 +210,8 @@ export function planSeason(w: World): SeasonPlan {
     // Só acontece com elencos inchados à mão: sai o que menos faz falta, nunca o último par de goleiros.
     for (const m of best(s, s.roster[c]).reverse()) if (s.roster[c].length > SQUAD[c].max && (m.position !== 'GK' || count(s.roster[c], 'GK') > SQUAD[c].keepers)) leave(m, 'squad_limit');
   }
+
+  if (w.preview) return { newborns: [], outcomes: outcomes() };
 
   // 3. Livres: uma rodada, dos clubes mais fortes aos mais fracos, por posição que falta e sem estourar a folha.
   const free = new Map<Position, Set<Member>>(POSITIONS.map((p) => [p, new Set()]));
@@ -279,7 +290,7 @@ export function planSeason(w: World): SeasonPlan {
     const p = m.idle ? .7 : m.age > 32 ? .8 : m.age < 21 ? .6 : .35;
     if (rngOf(seed, `no-club-${nextYear}`, m.key).chance(p)) m.retired = true;
   }
-  return { newborns, outcomes: members.map((m) => ({ athlete: m, retired: m.retired, club: m.at, category: m.in, deal: m.deal, decisions: decide(m) })) };
+  return { newborns, outcomes: outcomes() };
 }
 
 /** Compara o começo e o fim: no máximo uma decisão por clube e atleta. */

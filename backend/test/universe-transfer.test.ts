@@ -16,6 +16,7 @@ import { lockUniverse } from '../src/modules/world/contract.ts';
 import { setTrainingPlan } from '../src/modules/academy/contract.ts';
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
 import { createEdition } from '../src/modules/competitions/contract.ts';
+import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { universeTables } from '../src/app/universe-catalog.ts';
 import { approveStep } from '../src/app/universe-version.ts';
@@ -70,6 +71,13 @@ async function rich(t: TestContext, db: Db) {
     const n = await propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: clubIds[3]!, windowCode: m.window.code, openedOn: c.day, expiresOn: c.day, toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01' });
     assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
   });
+
+  // Uma renovação aceita e uma dispensa, pela pessoa.
+  const deals = (await clubContracts(db, home, game.club)).contracts.filter((x) => x.category === 'men_first' && x.player.position !== 'GK' && x.player.age > 20 && x.player.age < 28 && !x.injured).sort((a, b) => Number(a.wageCentsMonth) - Number(b.wageCentsMonth));
+  const renewed = deals.find((x) => x.endsThisSeason)!, fired = deals.find((x) => x !== renewed)!;
+  const ask = await renewContract(db, home, game.club, renewed.player.id, { contractId: renewed.contractId, wageCentsMonth: '100000', seasons: 4 });
+  assert.equal((await renewContract(db, home, game.club, renewed.player.id, { contractId: renewed.contractId, wageCentsMonth: ask.asks!.wageCentsMonth, seasons: ask.asks!.seasons })).outcome, 'accepted');
+  await dismissPlayer(db, home, game.club, fired.player.id, { contractId: fired.contractId, severanceCents: fired.severanceCents! });
 
   // Na estreia, com a partida aberta: ordens das duas pessoas e um trecho desfeito.
   await runTo(db, u, game.day);

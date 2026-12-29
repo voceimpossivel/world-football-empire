@@ -90,7 +90,8 @@ test('matriz: quem lista, busca, convida, cancela e tira', async (t) => {
 
 test('ninguém dá nem tira cargo maior do que o seu, nem direto no banco', async (t) => {
   const { db, s, fails, ask, drop, invited, accept, send, club, ids, roles } = await setup(t);
-  await db.query(`INSERT INTO permissions.role_permission VALUES ('coach','roles.manage')`); // cargo intermediário, que hoje não existe
+  // Cargo intermediário, que hoje não existe: o treinador só passa a base adiante se puder tudo o que o coordenador pode.
+  await db.query(`INSERT INTO permissions.role_permission VALUES ('coach','roles.manage'),('coach','squad.move')`);
   assert.deepEqual((await send('GET', `${club}/members`, 'coach')).body['grantable'], ['coach', 'youth_coordinator']);
   for (const role of ['owner', 'sporting_director', 'finance_director']) {
     await fails(ask('ana', role, 'coach'), 403, 'forbidden', role);

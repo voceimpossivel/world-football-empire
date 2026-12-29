@@ -35,3 +35,30 @@ export async function employersOn(db: Db | Tx, playerIds: readonly string[], day
     'SELECT player_id p, club_id c FROM contracts.contract WHERE player_id = ANY($1) AND period @> $2::date ORDER BY player_id', [playerIds, day]);
   return new Map(rows.map((r) => [r.p, r.c]));
 }
+
+export interface Deal { id: string; clubId: string; playerId: string; startsOn: string; /** Fim, exclusivo. */ until: string; wageCentsMonth: string }
+const DEAL = `id, club_id "clubId", player_id "playerId", lower(period)::text "startsOn", upper(period)::text "until", wage_cents_month::text "wageCentsMonth"`;
+export async function dealOn(tx: Tx, playerId: string, day: string): Promise<Deal | null> {
+  return (await tx.query<Deal>(`SELECT ${DEAL} FROM contracts.contract WHERE player_id = $1 AND period @> $2::date`, [playerId, day])).rows[0] ?? null;
+}
+export async function clubDeals(db: Db | Tx, clubId: string, day: string): Promise<Deal[]> {
+  return (await db.query<Deal>(`SELECT ${DEAL} FROM contracts.contract WHERE club_id = $1 AND period @> $2::date ORDER BY player_id`, [clubId, day])).rows;
+}
+
+export interface Offer {
+  universeId: string; clubId: string; playerId: string; kind: 'renewal' | 'free_agent'; madeOn: string; attempt: number; contractId: string | null; category: string;
+  oldWageCentsMonth: string; wageCentsMonth: string; contractUntil: string; outcome: 'accepted' | 'refused'; reason: string | null; askedWageCentsMonth: string | null; askedUntil: string | null;
+}
+const OFFER = `universe_id "universeId", club_id "clubId", player_id "playerId", kind, made_on::text "madeOn", attempt, contract_id "contractId", category, old_wage_cents_month::text "oldWageCentsMonth",
+  wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil", outcome, reason, asked_wage_cents_month::text "askedWageCentsMonth", asked_until::text "askedUntil"`;
+/** Propostas do clube no mês do dia, da mais antiga à mais nova. */
+export async function offersOf(db: Db | Tx, clubId: string, playerIds: readonly string[], day: string): Promise<Offer[]> {
+  return (await db.query<Offer>(`SELECT ${OFFER} FROM contracts.offer WHERE club_id = $1 AND player_id = ANY($2) AND month = extract(year FROM $3::date) * 100 + extract(month FROM $3::date)
+    ORDER BY player_id, kind, attempt`, [clubId, playerIds, day])).rows;
+}
+
+export interface Release { contractId: string; clubId: string; playerId: string; releasedOn: string; injured: boolean; severanceCents: string; transactionId: string }
+export async function releaseOf(tx: Tx, contractId: string): Promise<Release | null> {
+  return (await tx.query<Release>(`SELECT contract_id "contractId", club_id "clubId", player_id "playerId", released_on::text "releasedOn", injured, severance_cents::text "severanceCents", transaction_id "transactionId"
+    FROM contracts.release WHERE contract_id = $1`, [contractId])).rows[0] ?? null;
+}

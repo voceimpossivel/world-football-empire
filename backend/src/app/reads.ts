@@ -1,14 +1,14 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
 import { administered, permissionsOf } from '../modules/permissions/contract.ts';
-import { clubCards, clubDetail, clubHeads, teamHead, teamLabels } from '../modules/clubs/contract.ts';
+import { clubCards, clubDetail, clubHeads, reputationHistory, teamHead, teamLabels } from '../modules/clubs/contract.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, type FixturePage } from '../modules/calendar/contract.ts';
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
-import { bracket, currentEntries, divisionsOf, editionHeads, tableOf, type EditionHead, type TableRow, type Tie } from '../modules/competitions/contract.ts';
+import { bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow, type Tie } from '../modules/competitions/contract.ts';
 import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
@@ -101,21 +101,45 @@ function cupRun(ties: Tie[], teamId: string, champion: string | null): { round: 
   return { round: last.round, status: champion === teamId ? 'champion' : last.winnerTeamId === null || last.winnerTeamId === teamId ? 'alive' : 'eliminated' };
 }
 
-export const clubCompetitions = (db: Db, clubId: string) => snapshot(db, async (tx) => {
+/** Sem temporada, a mais recente de cada equipe. */
+export const clubCompetitions = (db: Db, clubId: string, season?: string) => snapshot(db, async (tx) => {
   await requireClub(tx, clubId);
-  const mine = await currentEntries(tx, clubId), ids = [...new Set(mine.map((m) => m.editionId))];
+  const mine = await currentEntries(tx, clubId, season ?? null), ids = [...new Set(mine.map((m) => m.editionId))];
   const editions = new Map((await editionHeads(tx, ids)).map((e) => [e.id, e])), scoreless = await scorelessByEdition(tx, ids);
+  const champions = await teamLabels(tx, [...editions.values()].flatMap((e) => e.championTeamId ?? []));
   const competitions = [];
   for (const { teamId, category, editionId } of mine) {
     const e = editions.get(editionId)!, league = e.competition.format === 'league';
     const row = league ? (await tableOf(tx, e)).find((r) => r.teamId === teamId)! : null;
     competitions.push({
-      teamId, category, edition: publicEdition(e), matchesWithoutScore: scoreless.get(editionId) ?? 0,
+      teamId, category, edition: publicEdition(e), champion: e.championTeamId === null ? null : champions.get(e.championTeamId)!, matchesWithoutScore: scoreless.get(editionId) ?? 0,
       league: row && { position: row.position, played: row.played, points: row.points },
       cup: league ? null : cupRun(await bracket(tx, editionId), teamId, e.championTeamId),
     });
   }
-  return { competitions };
+  return { seasons: await seasonsOf(tx, clubId), competitions };
+});
+
+const shown = (hundredths: number): number => Math.floor((hundredths + 50) / 100); // como o banco mostra a reputação do clube
+/**
+ * O que o clube já fez, só com o que está gravado: edições encerradas e a reputação levada de um ano ao outro. A origem de cada parte da
+ * reputação inclui o aperto financeiro, que é segredo do clube: só quem vê as finanças a recebe.
+ */
+export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
+  await requireClub(tx, clubId);
+  const past = await pastEditions(tx, clubId), changes = new Map((await reputationHistory(tx, clubId)).map((r) => [String(r.season), r]));
+  const inside = (await permissionsOf(tx, userId, clubId)).includes('finance.view'), first = past.filter((p) => p.category.endsWith('_first'));
+  return {
+    totals: { titles: first.filter((p) => p.champion).length, youthTitles: past.filter((p) => p.champion).length - first.filter((p) => p.champion).length,
+      promotions: first.filter((p) => p.outcome === 'promoted').length, relegations: first.filter((p) => p.outcome === 'relegated').length },
+    seasons: [...new Set([...past.map((p) => p.season), ...changes.keys()])].sort().reverse().map((season) => {
+      const r = changes.get(season);
+      return {
+        season, competitions: past.filter((p) => p.season === season).map(({ season: _, ...p }) => p),
+        reputation: r ? { before: shown(r.before), after: shown(r.after), parts: inside ? { performance: r.performance, titles: r.titles, division: r.division, finance: r.finance, adjustment: r.adjustment } : null } : null,
+      };
+    }),
+  };
 });
 
 export const editionStandings = (db: Db, editionId: string) => snapshot(db, async (tx) => {

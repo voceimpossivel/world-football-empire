@@ -39,6 +39,8 @@ export async function story(db: Db, universeId: string): Promise<Record<string, 
         (SELECT jsonb_agg(to_jsonb(m) - 'negotiation_id' ORDER BY seq) FROM transfers.move m WHERE m.negotiation_id = n.id),
         (SELECT to_jsonb(t) - '{negotiation_id,universe_id,player_id,from_club_id,to_club_id,sale_transaction_id,purchase_transaction_id}'::text[] FROM transfers.transfer t WHERE t.negotiation_id = n.id)
       FROM transfers.negotiation n JOIN players.player p ON p.id = n.player_id JOIN clubs.club v ON v.id = n.seller_club_id JOIN clubs.club c ON c.id = n.buyer_club_id WHERE n.universe_id = $1`,
+    propostas: `SELECT p.full_name, p.birth_date, c.name, to_jsonb(o) - '{universe_id,club_id,player_id,contract_id}'::text[] FROM contracts.offer o JOIN players.player p ON p.id = o.player_id JOIN clubs.club c ON c.id = o.club_id WHERE o.universe_id = $1`,
+    dispensas: `SELECT p.full_name, p.birth_date, c.name, to_jsonb(r) - '{universe_id,club_id,player_id,contract_id,transaction_id}'::text[] FROM contracts.release r JOIN players.player p ON p.id = r.player_id JOIN clubs.club c ON c.id = r.club_id WHERE r.universe_id = $1`,
     razao: `SELECT c.name, x.world_day, x.description, a.code, e.amount_cents FROM finance.entry e JOIN finance.transaction x ON x.id = e.transaction_id JOIN finance.account a ON a.id = e.account_id JOIN clubs.club c ON c.id = e.club_id WHERE c.universe_id = $1`,
     saldos: `SELECT c.name, a.code, a.balance_cents FROM finance.account a JOIN clubs.club c ON c.id = a.club_id WHERE c.universe_id = $1`,
     apertos: `SELECT c.name, d.since, d.until, d.peak_cents FROM finance.distress d JOIN clubs.club c ON c.id = d.club_id WHERE c.universe_id = $1`,

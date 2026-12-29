@@ -38,7 +38,7 @@ test('meus clubes e página do clube', async (t) => {
   const mine = await get('/v1/me/clubs', 'finance_director');
   assert.deepEqual(mine.body, { clubs: [
     { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', universeId: s.universe, currentDay: '2027-01-10', roles: ['coach', 'finance_director'], permissions: ['contracts.view', 'finance.post', 'finance.view', 'lineup.edit', 'match.command', 'squad.view', 'training.edit', 'transfers.view'] },
-    { id: away, name: 'Longe', shortName: 'LG', universeId: world2, currentDay: '2027-03-01', roles: ['youth_coordinator'], permissions: ['lineup.edit_youth', 'squad.view', 'training.edit_youth'] },
+    { id: away, name: 'Longe', shortName: 'LG', universeId: world2, currentDay: '2027-03-01', roles: ['youth_coordinator'], permissions: ['lineup.edit_youth', 'squad.move_youth', 'squad.view', 'training.edit_youth'] },
   ] });
   assert.deepEqual((await get('/v1/me/clubs', 'nobody')).body, { clubs: [] });
 

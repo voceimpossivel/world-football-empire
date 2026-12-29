@@ -108,9 +108,14 @@ export async function recordMinutes(tx: Tx, matchId: string, played: readonly Pl
 /** O atleta deixa todas as equipes de hoje e passa a compor só `teamId` a partir de `on`. */
 export async function movePlayer(tx: Tx, p: { universeId: string; playerId: string; teamId: string; on: string }): Promise<void> {
   dayNumber(p.on);
-  await tx.query('DELETE FROM academy.squad_member WHERE player_id = $1 AND lower(period) >= $2::date', [p.playerId, p.on]);
-  await tx.query('UPDATE academy.squad_member SET period = daterange(lower(period), $2::date) WHERE player_id = $1 AND period @> $2::date', [p.playerId, p.on]);
+  await leaveSquads(tx, p.playerId, p.on);
   await tx.query('INSERT INTO academy.squad_member (universe_id, team_id, player_id, period) VALUES ($1,$2,$3,daterange($4::date, NULL))', [p.universeId, p.teamId, p.playerId, p.on]);
+}
+
+/** Sai de todas as equipes: a partir do dia, não é de nenhuma. */
+export async function leaveSquads(tx: Tx, playerId: string, on: string): Promise<void> {
+  await tx.query('DELETE FROM academy.squad_member WHERE player_id = $1 AND lower(period) >= $2::date', [playerId, on]);
+  await tx.query('UPDATE academy.squad_member SET period = daterange(lower(period), $2::date) WHERE player_id = $1 AND period @> $2::date', [playerId, on]);
 }
 
 /** Equipe em que cada atleta de `ids` treina no dia: a mais recente, se houver mais de uma. */
