@@ -1,0 +1,462 @@
+{
+  "engineVersion": "0.4.0",
+  "commit": "c6a1a1f (mundo-integrado: motor, mundo e servidor juntos)",
+  "warning": "Motor com futebol e IA dos jogadores já recalibrado. Quem assiste roda na mesma máquina. Sem rede real. Janela de 8 a 10 s nos primeiros minutos das partidas. Vale para esta máquina.",
+  "at": "2026-12-29T08:53:44.351Z",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryGb": 16
+  },
+  "seconds": "8 a 10",
+  "workers": 3,
+  "scenarios": {
+    "orders_and_presence": [
+      {
+        "matches": 1,
+        "running": 1,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 0.4,
+        "lagMs": {
+          "p50": 81.1,
+          "p95": 82.8,
+          "p99": 83,
+          "max": 83
+        },
+        "orderMs": {
+          "count": 2,
+          "p50": 7.4,
+          "p95": 7.4,
+          "p99": 7.4
+        },
+        "cpuCores": {
+          "engine": 0.001,
+          "node": 0.018,
+          "postgres": 0.002,
+          "total": 0.02
+        },
+        "matchesPerCore": 48,
+        "memoryMb": {
+          "engine": 1,
+          "node": 68,
+          "postgres": 60
+        },
+        "nodeLoopP99Ms": 11,
+        "database": {
+          "commitsPerSecond": 1,
+          "walKbPerSecond": 1
+        }
+      },
+      {
+        "matches": 10,
+        "running": 10,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 1,
+        "lagMs": {
+          "p50": 75,
+          "p95": 99.8,
+          "p99": 102.9,
+          "max": 103.1
+        },
+        "orderMs": {
+          "count": 17,
+          "p50": 5.8,
+          "p95": 9.2,
+          "p99": 9.2
+        },
+        "cpuCores": {
+          "engine": 0.009,
+          "node": 0.061,
+          "postgres": 0.015,
+          "total": 0.09
+        },
+        "matchesPerCore": 118,
+        "memoryMb": {
+          "engine": 5,
+          "node": 205,
+          "postgres": 68
+        },
+        "nodeLoopP99Ms": 11,
+        "database": {
+          "commitsPerSecond": 17,
+          "walKbPerSecond": 6
+        }
+      },
+      {
+        "matches": 100,
+        "running": 100,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 3,
+        "lagMs": {
+          "p50": 78.8,
+          "p95": 133.4,
+          "p99": 151.5,
+          "max": 174.8
+        },
+        "orderMs": {
+          "count": 157,
+          "p50": 4.3,
+          "p95": 7,
+          "p99": 9.9
+        },
+        "cpuCores": {
+          "engine": 0.077,
+          "node": 0.18,
+          "postgres": 0.097,
+          "total": 0.35
+        },
+        "matchesPerCore": 282,
+        "memoryMb": {
+          "engine": 31,
+          "node": 284,
+          "postgres": 84
+        },
+        "nodeLoopP99Ms": 11,
+        "database": {
+          "commitsPerSecond": 127,
+          "walKbPerSecond": 60
+        }
+      },
+      {
+        "matches": 500,
+        "running": 500,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 4.4,
+        "lagMs": {
+          "p50": 94.7,
+          "p95": 153.4,
+          "p99": 169.1,
+          "max": 199.5
+        },
+        "orderMs": {
+          "count": 786,
+          "p50": 4,
+          "p95": 6.7,
+          "p99": 7.9
+        },
+        "cpuCores": {
+          "engine": 0.339,
+          "node": 0.344,
+          "postgres": 0.427,
+          "total": 1.11
+        },
+        "matchesPerCore": 450,
+        "memoryMb": {
+          "engine": 141,
+          "node": 310,
+          "postgres": 115
+        },
+        "nodeLoopP99Ms": 11,
+        "database": {
+          "commitsPerSecond": 611,
+          "walKbPerSecond": 304
+        }
+      },
+      {
+        "matches": 1000,
+        "running": 1000,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 7.5,
+        "lagMs": {
+          "p50": 102.4,
+          "p95": 172.1,
+          "p99": 189.8,
+          "max": 202.5
+        },
+        "orderMs": {
+          "count": 2004,
+          "p50": 4.9,
+          "p95": 8.3,
+          "p99": 11
+        },
+        "cpuCores": {
+          "engine": 0.626,
+          "node": 0.525,
+          "postgres": 0.771,
+          "total": 1.92
+        },
+        "matchesPerCore": 520,
+        "memoryMb": {
+          "engine": 277,
+          "node": 319,
+          "postgres": 132
+        },
+        "nodeLoopP99Ms": 11,
+        "database": {
+          "commitsPerSecond": 1209,
+          "walKbPerSecond": 521
+        }
+      },
+      {
+        "matches": 1500,
+        "running": 1500,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 12.1,
+        "lagMs": {
+          "p50": 101.5,
+          "p95": 170.3,
+          "p99": 187.4,
+          "max": 205.1
+        },
+        "orderMs": {
+          "count": 3017,
+          "p50": 6.9,
+          "p95": 14,
+          "p99": 18.5
+        },
+        "cpuCores": {
+          "engine": 0.91,
+          "node": 0.705,
+          "postgres": 1.155,
+          "total": 2.77
+        },
+        "matchesPerCore": 542,
+        "memoryMb": {
+          "engine": 414,
+          "node": 344,
+          "postgres": 142
+        },
+        "nodeLoopP99Ms": 12,
+        "database": {
+          "commitsPerSecond": 1815,
+          "walKbPerSecond": 785
+        }
+      },
+      {
+        "matches": 2000,
+        "running": 2000,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 20.6,
+        "lagMs": {
+          "p50": 105.2,
+          "p95": 176.2,
+          "p99": 195.2,
+          "max": 309.6
+        },
+        "orderMs": {
+          "count": 4036,
+          "p50": 22.6,
+          "p95": 77.9,
+          "p99": 148.3
+        },
+        "cpuCores": {
+          "engine": 1.126,
+          "node": 0.87,
+          "postgres": 1.549,
+          "total": 3.55
+        },
+        "matchesPerCore": 564,
+        "memoryMb": {
+          "engine": 550,
+          "node": 379,
+          "postgres": 154
+        },
+        "nodeLoopP99Ms": 19,
+        "database": {
+          "commitsPerSecond": 2380,
+          "walKbPerSecond": 1042
+        }
+      },
+      {
+        "matches": 3000,
+        "running": 2304,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 90.4,
+        "lagMs": {
+          "p50": 134.3,
+          "p95": 567.3,
+          "p99": 886.4,
+          "max": 1634.1
+        },
+        "orderMs": {
+          "count": 4814,
+          "p50": 688.2,
+          "p95": 976.3,
+          "p99": 1033.1
+        },
+        "cpuCores": {
+          "engine": 1.009,
+          "node": 0.872,
+          "postgres": 1.781,
+          "total": 3.66
+        },
+        "matchesPerCore": 629,
+        "memoryMb": {
+          "engine": 641,
+          "node": 530,
+          "postgres": 226
+        },
+        "nodeLoopP99Ms": 27,
+        "database": {
+          "commitsPerSecond": 2806,
+          "walKbPerSecond": 1218
+        }
+      }
+    ],
+    "spectators": [
+      {
+        "matches": 100,
+        "viewers": 1000,
+        "open": 1000,
+        "framesMissing": 0,
+        "messagesPerSecond": 9936,
+        "megabitsPerSecond": 69.7,
+        "kbPerSecondEach": 8.5,
+        "lateMs": {
+          "p50": 35.1,
+          "p95": 60.4,
+          "p99": 73
+        },
+        "lagMs": {
+          "p50": 105,
+          "p99": 180.6
+        },
+        "orderMs": {
+          "p50": 4.1,
+          "p99": 7.3
+        },
+        "failed": 0,
+        "cpuCores": {
+          "engine": 0.085,
+          "node": 0.265,
+          "postgres": 0.097,
+          "viewers": 0.135
+        },
+        "nodeMb": 307
+      },
+      {
+        "matches": 20,
+        "viewers": 5000,
+        "open": 5000,
+        "framesMissing": 0,
+        "messagesPerSecond": 49415,
+        "megabitsPerSecond": 348,
+        "kbPerSecondEach": 8.5,
+        "lateMs": {
+          "p50": 43.2,
+          "p95": 84.1,
+          "p99": 96.5
+        },
+        "lagMs": {
+          "p50": 85.7,
+          "p99": 183.8
+        },
+        "orderMs": {
+          "p50": 4.4,
+          "p99": 9.2
+        },
+        "failed": 0,
+        "cpuCores": {
+          "engine": 0.019,
+          "node": 0.43,
+          "postgres": 0.024,
+          "viewers": 0.691
+        },
+        "nodeMb": 340
+      },
+      {
+        "matches": 500,
+        "viewers": 2000,
+        "open": 2000,
+        "framesMissing": 0,
+        "messagesPerSecond": 19777,
+        "megabitsPerSecond": 139.2,
+        "kbPerSecondEach": 8.5,
+        "lateMs": {
+          "p50": 35.3,
+          "p95": 74.2,
+          "p99": 87.1
+        },
+        "lagMs": {
+          "p50": 96.1,
+          "p99": 183.5
+        },
+        "orderMs": {
+          "p50": 4.8,
+          "p99": 17.4
+        },
+        "failed": 0,
+        "cpuCores": {
+          "engine": 0.368,
+          "node": 0.609,
+          "postgres": 0.428,
+          "viewers": 0.289
+        },
+        "nodeMb": 343
+      }
+    ],
+    "no_orders": [
+      {
+        "matches": 100,
+        "running": 100,
+        "failed": 0,
+        "refusedCalls": 0,
+        "errors": [],
+        "openSeconds": 2,
+        "lagMs": {
+          "p50": 86.1,
+          "p95": 134.9,
+          "p99": 146.1,
+          "max": 158.8
+        },
+        "orderMs": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "cpuCores": {
+          "engine": 0.082,
+          "node": 0.182,
+          "postgres": 0.031,
+          "total": 0.3
+        },
+        "matchesPerCore": 339,
+        "memoryMb": {
+          "engine": 31,
+          "node": 196,
+          "postgres": 71
+        },
+        "nodeLoopP99Ms": 11,
+        "database": {
+          "commitsPerSecond": 64,
+          "walKbPerSecond": 68
+        }
+      }
+    ],
+    "round_ends_together": [
+      {
+        "matches": 100,
+        "completed": 100,
+        "matchSeconds": 10,
+        "wallSeconds": 12.5,
+        "spreadSeconds": 2.1
+      }
+    ],
+    "server_killed": [
+      {
+        "matches": 100,
+        "orphaned": 34,
+        "resumed": 34,
+        "secondsUntilAll": 5.5,
+        "leaseSeconds": 5
+      }
+    ]
+  }
+}

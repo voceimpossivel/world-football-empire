@@ -51,7 +51,7 @@ async function prepare(root: Db, url: string, n: number, halfSeconds: number): P
   await migrate(db);
   const s = await seed(db, 'men_first', { half: halfSeconds, l: 105, w: 68 });
   await inTx(db, async (tx) => {
-    await tx.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, $2, $3, '2027-01-11' FROM generate_series(2, $4::int)`, [s.universe, s.teams[0], s.teams[1], n]);
+    await tx.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, $2, $3, date '2027-01-09' + g FROM generate_series(2, $4::int) g`, [s.universe, s.teams[0], s.teams[1], n]);
     await tx.query(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
       SELECT f.id, engine_rules_version, f.id, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface FROM calendar.fixture f, matches.match m WHERE m.id = $1 AND f.id <> m.fixture_id`, [s.match]);
     await tx.query('INSERT INTO matches.lineup SELECT m.id, side, roster_index, player_id, max_speed, accel, stamina FROM matches.match m, matches.lineup l WHERE l.match_id = $1 AND m.id <> $1', [s.match]);
