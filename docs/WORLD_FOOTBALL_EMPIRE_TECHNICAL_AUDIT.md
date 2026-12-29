@@ -31,11 +31,25 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; volume de 100 temporadas medido com linhas inventadas, falta com temporadas reais |
 | **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
 | **F. Auditoria de IA** | parcial: toda decisão com a bola explicada a partir da partida oficial, e esperado contra acontecido | sem a bola, goleiro e desarme; treinador e dirigentes de IA não existem; saída em texto, sem tela | médio | cada IA nova nasce com registro; ver MATCH_ENGINE |
-| **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | nenhuma sequência de temporadas simulada; sem mercado nem economia | médio | rodar 5, 10, 25, 50 e 100 temporadas quando o mundo avançar sozinho; ver ECONOMY |
+| **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | 25 temporadas medidas com o motor real em 3 universos pequenos (ver abaixo); faltam o universo padrão e 50 e 100 temporadas | médio | rever caixa acumulado, queda dos melhores atletas e domínio de títulos |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
 | **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
 | **G. Auditoria administrativa** | parcial: contas, cargos, rollback e importação auditados; papel de operador e rotas de investigação | sem tela | baixo | junto da interface administrativa |
 | **G. Observabilidade** | parcial: métricas, prontidão, resumo operacional e alertas, em log e pela API | sem tela, sem envio de alerta; limiares provisórios | médio | definir quem recebe os alertas ao publicar |
+
+## Medido com o mundo e o motor juntos (PRs 5 e 6)
+
+**25 temporadas, motor real** (`docs/load/temporadas-25.json`): 3 universos de 2 países e 16 clubes, 8.451 partidas, motor em `59c56e3` e regras do mundo em `6e006b6`, antes das correções da revisão. Nenhum parou.
+
+- **Dinheiro se acumula:** a receita anual quase não muda, e o caixa somado dos clubes sobe de 17% a 21% dessa receita para 93% a 124%. O crescimento perde força na segunda metade.
+- **Os melhores atletas pioram:** o nível máximo cai de 91 a 96 para 83 a 86, e o corte dos 5% melhores, de 72 para 67 a 69. A média fica perto de 50. Novas gerações não repõem os craques iniciais.
+- **Poucos campeões:** em cada primeira divisão, um clube ganhou de 12 a 20 dos 25 títulos. As divisões têm só 4 clubes, o que exagera o efeito.
+- Mercado com 4 a 30 transferências por ano depois dos dois primeiros anos; insolvência só nos primeiros anos.
+- É um universo pequeno: serve para achar tendência, não para prever o universo padrão de 168 clubes.
+
+**Uma rodada ao vivo no universo padrão:** 168 partidas no dia, 32 delas ao vivo em velocidade 8 para 60 clubes de pessoas, na mesma máquina de 4 núcleos. Servidor morto 4 minutos reais depois do apito: as 32 voltaram do último checkpoint, com cerca de 5 s de atraso, terminaram e viraram resultado oficial, e o dia fechou sozinho. Ordem gravada com p99 de 115 a 124 ms. Integridade: nenhum problema em 40 partidas refeitas e 1.642 transações.
+
+**Atualização de um banco com dados,** do `main` até os quatro PRs: em etapas ou de uma vez, o esquema final é igual ao de um banco novo, as partidas antigas conferem o hash com o executável arquivado, e o universo exporta e importa. Partida em andamento precisa terminar antes de trocar as regras do motor.
 
 ## Dependências e incompatibilidades
 
