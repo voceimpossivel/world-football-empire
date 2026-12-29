@@ -6,38 +6,53 @@
   "history": "Nasceu da fusão entre Internacional e América, dois clubes de Curitiba. O apelido Furacão vem de 1949, quando goleou uma série de onze adversários seguidos. Foi campeão brasileiro em 2001 e ganhou a Copa Sul-Americana em 2018 e 2021 e a Copa do Brasil em 2019.",
   "idols": [
    {
-    "name": "Sicupira",
-    "line": "FW"
-   },
-   {
     "name": "Caju",
     "line": "GK",
-    "deceased": true
+    "deceased": true,
+    "wikidata": "Q9147917"
    },
    {
     "name": "Assis",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1982,
+    "toYear": 1990,
+    "deceased": true,
+    "wikidata": "Q1648368"
    },
    {
     "name": "Alex Mineiro",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 2001,
+    "toYear": 2010,
+    "wikidata": "Q2001590"
    },
    {
     "name": "Kléberson",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1999,
+    "toYear": 2011,
+    "wikidata": "Q311035"
    },
    {
-    "name": "Washington Stecanela",
-    "line": "FW"
+    "name": "Washington",
+    "line": "FW",
+    "fromYear": 2004,
+    "toYear": 2004,
+    "wikidata": "Q467194"
    },
    {
     "name": "Paulo Rink",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1990,
+    "toYear": 2007,
+    "wikidata": "Q695858"
    },
    {
     "name": "Ricardo Pinto",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1995,
+    "toYear": 1997,
+    "wikidata": "Q7322773"
    }
   ]
  },
@@ -48,36 +63,58 @@
   "history": "Foi fundado por um grupo de estudantes de Belo Horizonte. Uma excursão à Europa em 1950, com jogos sobre a neve, rendeu o título simbólico de Campeão do Gelo. Conquistou o Brasileirão em 1971 e 2021 e a Libertadores em 2013, decidida nos pênaltis contra o Olimpia.",
   "idols": [
    {
-    "name": "Reinaldo Lima",
-    "line": "FW"
+    "name": "Reinaldo",
+    "line": "FW",
+    "fromYear": 1973,
+    "toYear": 1985,
+    "wikidata": "Q742644"
    },
    {
     "name": "Toninho Cerezo",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1972,
+    "toYear": 1998,
+    "wikidata": "Q552917"
    },
    {
     "name": "João Leite",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1976,
+    "toYear": 1992,
+    "wikidata": "Q553025"
    },
    {
     "name": "Éder Aleixo",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1980,
+    "toYear": 1995,
+    "wikidata": "Q273766"
    },
    {
     "name": "Luizinho",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1978,
+    "toYear": 1989,
+    "wikidata": "Q1353703"
    },
    {
     "name": "Dadá Maravilha",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1968,
+    "toYear": 1978,
+    "wikidata": "Q517914"
    },
    {
     "name": "Marques",
-    "line": "FW"
+    "line": "FW",
+    "wikidata": "Q197729"
    },
    {
     "name": "Victor",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 2012,
+    "toYear": 2021,
+    "wikidata": "Q563649"
    }
   ]
  },
@@ -89,24 +126,33 @@
   "idols": [
    {
     "name": "Bobô",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1985,
+    "toYear": 1997,
+    "wikidata": "Q2051961"
    },
    {
     "name": "Charles Fabian",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1988,
+    "toYear": 1996,
+    "wikidata": "Q2351691"
    },
    {
     "name": "Beijoca",
-    "line": "FW"
+    "line": "FW",
+    "wikidata": "Q10308053"
    },
    {
     "name": "Baiaco",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q9643489"
    },
    {
     "name": "Léo Briglia",
     "line": "FW",
-    "deceased": true
+    "deceased": true,
+    "wikidata": "Q10321955"
    }
   ]
  },
@@ -118,44 +164,72 @@
   "idols": [
    {
     "name": "Rivellino",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1965,
+    "toYear": 1974,
+    "wikidata": "Q220283"
    },
    {
     "name": "Sócrates",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1978,
+    "toYear": 1984,
+    "deceased": true,
+    "wikidata": "Q102331"
    },
    {
     "name": "Wladimir",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1972,
+    "toYear": 1987,
+    "wikidata": "Q2119081"
    },
    {
     "name": "Basílio",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q10312139"
    },
    {
     "name": "Biro-Biro",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1978,
+    "toYear": 1989,
+    "wikidata": "Q579566"
    },
    {
     "name": "Zenon",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1981,
+    "toYear": 1985,
+    "wikidata": "Q1747611"
    },
    {
     "name": "Casagrande",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1980,
+    "toYear": 1995,
+    "wikidata": "Q1378124"
    },
    {
     "name": "Ronaldo Giovanelli",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1986,
+    "toYear": 1998,
+    "wikidata": "Q1607691"
    },
    {
     "name": "Neto",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1989,
+    "toYear": 1997,
+    "wikidata": "Q2308830"
    },
    {
     "name": "Marcelinho Carioca",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1994,
+    "toYear": 2010,
+    "wikidata": "Q378101"
    }
   ]
  },
@@ -168,19 +242,22 @@
    {
     "name": "Dirceu Krüger",
     "line": "MF",
-    "deceased": true
-   },
-   {
-    "name": "Rafael Cammarota",
-    "line": "GK"
+    "deceased": true,
+    "wikidata": "Q4113776"
    },
    {
     "name": "Lela",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1983,
+    "toYear": 1988,
+    "wikidata": "Q3932224"
    },
    {
     "name": "Alex",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1995,
+    "toYear": 2014,
+    "wikidata": "Q507815"
    }
   ]
  },
@@ -192,43 +269,70 @@
   "idols": [
    {
     "name": "Tostão",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1964,
+    "toYear": 1971,
+    "wikidata": "Q311407"
    },
    {
     "name": "Dirceu Lopes",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1964,
+    "toYear": 1977,
+    "wikidata": "Q2570335"
    },
    {
     "name": "Wilson Piazza",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q535520"
    },
    {
     "name": "Raul Plassmann",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1965,
+    "toYear": 1978,
+    "wikidata": "Q1616952"
    },
    {
     "name": "Nelinho",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1973,
+    "toYear": 1982,
+    "wikidata": "Q919825"
    },
    {
     "name": "Joãozinho",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1973,
+    "toYear": 1984,
+    "wikidata": "Q1617994"
    },
    {
     "name": "Palhinha",
-    "line": "FW"
+    "line": "FW",
+    "deceased": true,
+    "wikidata": "Q2570605"
    },
    {
     "name": "Sorín",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 2000,
+    "toYear": 2009,
+    "wikidata": "Q220746"
    },
    {
     "name": "Alex",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 2001,
+    "toYear": 2004,
+    "wikidata": "Q507815"
    },
    {
     "name": "Marcelo Ramos",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1995,
+    "toYear": 2003,
+    "wikidata": "Q928137"
    }
   ]
  },
@@ -240,46 +344,74 @@
   "idols": [
    {
     "name": "Zico",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1971,
+    "toYear": 1989,
+    "wikidata": "Q47526"
    },
    {
     "name": "Júnior",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1974,
+    "toYear": 1993,
+    "wikidata": "Q311424"
    },
    {
     "name": "Leandro",
-    "line": "DF"
+    "line": "DF",
+    "wikidata": "Q969872"
    },
    {
     "name": "Andrade",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1977,
+    "toYear": 1988,
+    "wikidata": "Q2520149"
    },
    {
     "name": "Adílio",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1975,
+    "toYear": 1993,
+    "deceased": true,
+    "wikidata": "Q380405"
    },
    {
     "name": "Nunes",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1980,
+    "toYear": 1987,
+    "wikidata": "Q2448647"
    },
    {
     "name": "Carlinhos",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1958,
+    "toYear": 1969,
+    "deceased": true,
+    "wikidata": "Q693043"
    },
    {
     "name": "Zagallo",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1950,
+    "toYear": 1958,
+    "deceased": true,
+    "wikidata": "Q311511"
    },
    {
     "name": "Dejan Petković",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 2000,
+    "toYear": 2011,
+    "wikidata": "Q2015351"
    },
    {
     "name": "Adriano Imperador",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 2000,
+    "toYear": 2012,
+    "wikidata": "Q170452"
    }
   ]
  },
@@ -292,51 +424,67 @@
    {
     "name": "Castilho",
     "line": "GK",
-    "deceased": true
+    "fromYear": 1946,
+    "toYear": 1964,
+    "deceased": true,
+    "wikidata": "Q667127"
    },
    {
     "name": "Telê Santana",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1951,
+    "toYear": 1960,
+    "deceased": true,
+    "wikidata": "Q361252"
    },
    {
     "name": "Waldo",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1954,
+    "toYear": 1961,
+    "deceased": true,
+    "wikidata": "Q1333472"
    },
    {
     "name": "Rivellino",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1974,
+    "toYear": 1978,
+    "wikidata": "Q220283"
    },
    {
     "name": "Romerito",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1983,
+    "toYear": 1988,
+    "wikidata": "Q332006"
    },
    {
     "name": "Assis",
     "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Washington",
-    "line": "FW",
-    "deceased": true
+    "deceased": true,
+    "wikidata": "Q1648368"
    },
    {
     "name": "Branco",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1981,
+    "toYear": 1998,
+    "wikidata": "Q351827"
    },
    {
     "name": "Ricardo Gomes",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1982,
+    "toYear": 1988,
+    "wikidata": "Q440999"
    },
    {
     "name": "Darío Conca",
-    "line": "MF"
-   },
-   {
-    "name": "Fred Guedes",
-    "line": "FW"
+    "line": "MF",
+    "fromYear": 2008,
+    "toYear": 2014,
+    "wikidata": "Q470113"
    }
   ]
  },
@@ -348,15 +496,22 @@
   "idols": [
    {
     "name": "Clodoaldo",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1998,
+    "toYear": 1998,
+    "wikidata": "Q10284698"
    },
    {
     "name": "Rinaldo",
-    "line": "FW"
+    "line": "FW",
+    "wikidata": "Q495287"
    },
    {
     "name": "Ronaldo Angelim",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 2001,
+    "toYear": 2013,
+    "wikidata": "Q1632593"
    }
   ]
  },
@@ -369,49 +524,82 @@
    {
     "name": "Eurico Lara",
     "line": "GK",
-    "deceased": true
+    "fromYear": 1920,
+    "toYear": 1935,
+    "deceased": true,
+    "wikidata": "Q10278267"
    },
    {
-    "name": "Everaldo Marques",
+    "name": "Everaldo",
     "line": "DF",
-    "deceased": true
+    "fromYear": 1966,
+    "toYear": 1974,
+    "deceased": true,
+    "wikidata": "Q438442"
    },
    {
     "name": "Tarciso",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1973,
+    "toYear": 1986,
+    "deceased": true,
+    "wikidata": "Q1988696"
    },
    {
     "name": "Renato Portaluppi",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1982,
+    "toYear": 1991,
+    "wikidata": "Q1345763"
    },
    {
     "name": "Hugo de León",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1981,
+    "toYear": 1984,
+    "wikidata": "Q2087275"
    },
    {
     "name": "Mazaropi",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1983,
+    "toYear": 1990,
+    "wikidata": "Q2449611"
    },
    {
     "name": "Baltazar",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1979,
+    "toYear": 1982,
+    "wikidata": "Q455799"
    },
    {
     "name": "Danrlei",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1993,
+    "toYear": 2003,
+    "wikidata": "Q953573"
    },
    {
     "name": "Dinho",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1995,
+    "toYear": 1997,
+    "wikidata": "Q2429057"
    },
    {
     "name": "Paulo Nunes",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1995,
+    "toYear": 2002,
+    "wikidata": "Q2734022"
    },
    {
     "name": "Jardel",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1995,
+    "toYear": 1996,
+    "wikidata": "Q317863"
    }
   ]
  },
@@ -425,10 +613,6 @@
     "name": "Alfredo Jaconi",
     "line": "MF",
     "deceased": true
-   },
-   {
-    "name": "Lauro",
-    "line": "MF"
    }
   ]
  },
@@ -454,62 +638,95 @@
   "idols": [
    {
     "name": "Ademir da Guia",
-    "line": "MF"
-   },
-   {
-    "name": "Olegário \"Dudu\" Tolói",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1962,
+    "toYear": 1977,
+    "wikidata": "Q355742"
    },
    {
     "name": "Luís Pereira",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1968,
+    "toYear": 1984,
+    "wikidata": "Q2316590"
    },
    {
     "name": "Leivinha",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1971,
+    "toYear": 1975,
+    "deceased": true,
+    "wikidata": "Q2306110"
    },
    {
     "name": "César Maluco",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1967,
+    "toYear": 1975,
+    "wikidata": "Q2625446"
    },
    {
     "name": "Émerson Leão",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1971,
+    "toYear": 1985,
+    "wikidata": "Q274872"
    },
    {
     "name": "Oberdan Cattani",
     "line": "GK",
-    "deceased": true
+    "fromYear": 1940,
+    "toYear": 1954,
+    "deceased": true,
+    "wikidata": "Q4217483"
    },
    {
     "name": "Djalma Santos",
     "line": "DF",
-    "deceased": true
+    "fromYear": 1959,
+    "toYear": 1968,
+    "deceased": true,
+    "wikidata": "Q299693"
    },
    {
     "name": "Evair",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1991,
+    "toYear": 1999,
+    "wikidata": "Q195426"
    },
    {
     "name": "César Sampaio",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1991,
+    "toYear": 2000,
+    "wikidata": "Q316436"
    },
    {
     "name": "Zinho",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1992,
+    "toYear": 2003,
+    "wikidata": "Q204555"
    },
    {
     "name": "Edmundo",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1993,
+    "toYear": 2007,
+    "wikidata": "Q445541"
    },
    {
     "name": "Alex",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1997,
+    "toYear": 2002,
+    "wikidata": "Q507815"
    },
    {
     "name": "Marcos",
-    "line": "GK"
+    "line": "GK",
+    "wikidata": "Q342474"
    }
   ]
  },
@@ -521,19 +738,29 @@
   "idols": [
    {
     "name": "Gil Baiano",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1988,
+    "toYear": 2002,
+    "wikidata": "Q1647574"
    },
    {
     "name": "Mauro Silva",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1989,
+    "toYear": 1992,
+    "wikidata": "Q342457"
    },
    {
     "name": "Mazinho Oliveira",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1990,
+    "toYear": 2001,
+    "wikidata": "Q694542"
    },
    {
     "name": "Sílvio",
-    "line": "FW"
+    "line": "FW",
+    "wikidata": "Q3979318"
    }
   ]
  },
@@ -546,59 +773,79 @@
    {
     "name": "Pelé",
     "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Pepe Macia",
-    "line": "FW"
+    "fromYear": 1956,
+    "toYear": 1974,
+    "deceased": true,
+    "wikidata": "Q12897"
    },
    {
     "name": "Coutinho",
     "line": "FW",
-    "deceased": true
+    "deceased": true,
+    "wikidata": "Q612073"
    },
    {
     "name": "Zito",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1952,
+    "toYear": 1967,
+    "deceased": true,
+    "wikidata": "Q372092"
    },
    {
     "name": "Gylmar",
     "line": "GK",
-    "deceased": true
+    "fromYear": 1961,
+    "toYear": 1969,
+    "deceased": true,
+    "wikidata": "Q257606"
    },
    {
     "name": "Carlos Alberto Torres",
     "line": "DF",
-    "deceased": true
+    "fromYear": 1966,
+    "toYear": 1974,
+    "deceased": true,
+    "wikidata": "Q295262"
    },
    {
     "name": "Clodoaldo",
-    "line": "MF"
-   },
-   {
-    "name": "Edu",
-    "line": "FW"
+    "line": "MF",
+    "fromYear": 1966,
+    "toYear": 1979,
+    "wikidata": "Q464419"
    },
    {
     "name": "Juary",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1976,
+    "toYear": 1990,
+    "deceased": true,
+    "wikidata": "Q1071060"
    },
    {
     "name": "Giovanni",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q382069"
    },
    {
     "name": "Elano",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 2001,
+    "toYear": 2016,
+    "wikidata": "Q207407"
    },
    {
-    "name": "Renato Florêncio",
-    "line": "MF"
+    "name": "Renato",
+    "line": "MF",
+    "wikidata": "Q29097"
    },
    {
     "name": "Léo",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 2000,
+    "toYear": 2014,
+    "wikidata": "Q2452835"
    }
   ]
  },
@@ -611,62 +858,104 @@
    {
     "name": "Leônidas da Silva",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1943,
+    "toYear": 1950,
+    "deceased": true,
+    "wikidata": "Q311739"
    },
    {
     "name": "Canhoteiro",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1954,
+    "toYear": 1963,
+    "deceased": true,
+    "wikidata": "Q2417923"
    },
    {
     "name": "Roberto Dias",
     "line": "DF",
-    "deceased": true
+    "fromYear": 1961,
+    "toYear": 1973,
+    "deceased": true,
+    "wikidata": "Q1988786"
    },
    {
-    "name": "Pedro Virgílio Rocha",
+    "name": "Pedro Rocha",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1970,
+    "toYear": 1977,
+    "deceased": true,
+    "wikidata": "Q516417"
    },
    {
     "name": "Darío Pereyra",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1977,
+    "toYear": 1988,
+    "wikidata": "Q687174"
    },
    {
     "name": "Oscar",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1980,
+    "toYear": 1987,
+    "wikidata": "Q714500"
    },
    {
     "name": "Serginho Chulapa",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1973,
+    "toYear": 1983,
+    "wikidata": "Q731260"
    },
    {
     "name": "Careca",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1983,
+    "toYear": 1987,
+    "wikidata": "Q342489"
    },
    {
     "name": "Müller",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1984,
+    "toYear": 1996,
+    "wikidata": "Q381729"
    },
    {
     "name": "Zetti",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1990,
+    "toYear": 1996,
+    "wikidata": "Q196897"
    },
    {
     "name": "Raí",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1987,
+    "toYear": 2000,
+    "wikidata": "Q312895"
    },
    {
     "name": "Kaká",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 2014,
+    "toYear": 2014,
+    "wikidata": "Q531814"
    },
    {
     "name": "Diego Lugano",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 2003,
+    "toYear": 2017,
+    "wikidata": "Q373547"
    },
    {
     "name": "Rogério Ceni",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1992,
+    "toYear": 2015,
+    "wikidata": "Q1249859"
    }
   ]
  },
@@ -679,54 +968,91 @@
    {
     "name": "Barbosa",
     "line": "GK",
-    "deceased": true
+    "fromYear": 1945,
+    "toYear": 1960,
+    "deceased": true,
+    "wikidata": "Q703920"
    },
    {
     "name": "Ademir de Menezes",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1942,
+    "toYear": 1956,
+    "deceased": true,
+    "wikidata": "Q332012"
    },
    {
     "name": "Bellini",
     "line": "DF",
-    "deceased": true
+    "fromYear": 1952,
+    "toYear": 1961,
+    "deceased": true,
+    "wikidata": "Q262826"
    },
    {
     "name": "Roberto Dinamite",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1971,
+    "toYear": 1993,
+    "deceased": true,
+    "wikidata": "Q550019"
    },
    {
     "name": "Mazaropi",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1970,
+    "toYear": 1984,
+    "wikidata": "Q2449611"
    },
    {
     "name": "Geovani",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1983,
+    "toYear": 1996,
+    "deceased": true,
+    "wikidata": "Q1509622"
    },
    {
     "name": "Romário",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1985,
+    "toYear": 2007,
+    "wikidata": "Q178649"
    },
    {
     "name": "Edmundo",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1990,
+    "toYear": 2008,
+    "wikidata": "Q445541"
    },
    {
     "name": "Carlos Germano",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1991,
+    "toYear": 2004,
+    "wikidata": "Q2469877"
    },
    {
     "name": "Mauro Galvão",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1997,
+    "toYear": 2000,
+    "wikidata": "Q928184"
    },
    {
     "name": "Felipe",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1996,
+    "toYear": 2012,
+    "wikidata": "Q2579383"
    },
    {
     "name": "Juninho Pernambucano",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1995,
+    "toYear": 2014,
+    "wikidata": "Q203451"
    }
   ]
  },
@@ -738,7 +1064,10 @@
   "idols": [
    {
     "name": "Túlio Maravilha",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1999,
+    "toYear": 2008,
+    "wikidata": "Q714354"
    }
   ]
  },
@@ -749,35 +1078,41 @@
   "history": "Começou como clube de críquete, criado por jovens do Corredor da Vitória, em Salvador. Foi vice-campeão brasileiro em 1993 e da Copa do Brasil em 2010. Seu primeiro título nacional foi a Série B de 2023.",
   "idols": [
    {
-    "name": "Osni",
-    "line": "FW"
-   },
-   {
     "name": "André Catimba",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1971,
+    "toYear": 1975,
+    "deceased": true,
+    "wikidata": "Q6421551"
    },
    {
     "name": "Mário Sérgio",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1971,
+    "toYear": 1975,
+    "deceased": true,
+    "wikidata": "Q647438"
    },
    {
     "name": "Dida",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1992,
+    "toYear": 1993,
+    "wikidata": "Q188544"
    },
    {
     "name": "Vampeta",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1993,
+    "toYear": 2004,
+    "wikidata": "Q1982869"
    },
    {
-    "name": "Alexandro \"Alex\" Alves",
-    "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Ramon Menezes Hubner",
-    "line": "MF"
+    "name": "Ramon Menezes",
+    "line": "MF",
+    "fromYear": 1993,
+    "toYear": 2010,
+    "wikidata": "Q181139"
    }
   ]
  },
@@ -796,23 +1131,34 @@
   "idols": [
    {
     "name": "Márcio",
-    "line": "GK"
+    "line": "GK",
+    "wikidata": "Q6949652"
    },
    {
     "name": "Baltazar",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1978,
+    "toYear": 1979,
+    "wikidata": "Q455799"
    },
    {
     "name": "Valdeir",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1986,
+    "toYear": 1989,
+    "wikidata": "Q2080529"
    },
    {
     "name": "Anailson",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 2007,
+    "toYear": 2011,
+    "wikidata": "Q1440130"
    },
    {
     "name": "Lindomar",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q10318588"
    }
   ]
  },
@@ -825,64 +1171,104 @@
    {
     "name": "Heleno de Freitas",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1939,
+    "toYear": 1948,
+    "deceased": true,
+    "wikidata": "Q735449"
    },
    {
     "name": "Nilton Santos",
     "line": "DF",
-    "deceased": true
+    "fromYear": 1948,
+    "toYear": 1964,
+    "deceased": true,
+    "wikidata": "Q83329"
    },
    {
     "name": "Garrincha",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1953,
+    "toYear": 1965,
+    "deceased": true,
+    "wikidata": "Q180642"
    },
    {
     "name": "Didi",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1957,
+    "toYear": 1965,
+    "deceased": true,
+    "wikidata": "Q312486"
    },
    {
     "name": "Quarentinha",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1954,
+    "toYear": 1965,
+    "deceased": true,
+    "wikidata": "Q2604130"
    },
    {
-    "name": "Gérson Nunes",
-    "line": "MF"
+    "name": "Gérson",
+    "line": "MF",
+    "fromYear": 1963,
+    "toYear": 1969,
+    "wikidata": "Q280306"
    },
    {
     "name": "Jairzinho",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1959,
+    "toYear": 1982,
+    "wikidata": "Q210102"
    },
    {
     "name": "Paulo César Caju",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1967,
+    "toYear": 1978,
+    "wikidata": "Q552922"
    },
    {
     "name": "Mendonça",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1975,
+    "toYear": 1982,
+    "deceased": true,
+    "wikidata": "Q3858102"
    },
    {
-    "name": "Maurício Anastácio",
-    "line": "FW"
+    "name": "Maurício",
+    "line": "FW",
+    "fromYear": 1986,
+    "toYear": 1987,
+    "wikidata": "Q6794019"
    },
    {
     "name": "Túlio Maravilha",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1994,
+    "toYear": 2012,
+    "wikidata": "Q714354"
    },
    {
     "name": "Gonçalves",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1989,
+    "toYear": 1998,
+    "wikidata": "Q548880"
    },
    {
     "name": "Loco Abreu",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 2010,
+    "toYear": 2012,
+    "wikidata": "Q132056"
    },
    {
     "name": "Jefferson",
-    "line": "GK"
+    "line": "GK",
+    "wikidata": "Q514252"
    }
   ]
  },
@@ -895,11 +1281,17 @@
    {
     "name": "Sócrates",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1974,
+    "toYear": 1989,
+    "deceased": true,
+    "wikidata": "Q102331"
    },
    {
     "name": "Raí",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1984,
+    "toYear": 1987,
+    "wikidata": "Q312895"
    }
   ]
  },
@@ -912,28 +1304,35 @@
    {
     "name": "Gildo",
     "line": "FW",
-    "deceased": true
+    "deceased": true,
+    "wikidata": "Q10289588"
    },
    {
     "name": "Dimas Filgueiras",
     "line": "DF",
-    "deceased": true
-   },
-   {
-    "name": "Sérgio Alves",
-    "line": "FW"
+    "deceased": true,
+    "wikidata": "Q959740"
    },
    {
     "name": "Mota",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1997,
+    "toYear": 2013,
+    "wikidata": "Q489966"
    },
    {
-    "name": "Pedro Iarley",
-    "line": "FW"
+    "name": "Iarley",
+    "line": "FW",
+    "fromYear": 2001,
+    "toYear": 2011,
+    "wikidata": "Q2066580"
    },
    {
     "name": "Magno Alves",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 2010,
+    "toYear": 2015,
+    "wikidata": "Q483457"
    }
   ]
  },
@@ -945,25 +1344,32 @@
   "idols": [
    {
     "name": "Nivaldo",
-    "line": "GK"
+    "line": "GK",
+    "wikidata": "Q20195438"
    },
    {
     "name": "Bruno Rangel",
     "line": "FW",
-    "deceased": true
+    "deceased": true,
+    "wikidata": "Q9667711"
    },
    {
     "name": "Danilo Padilha",
     "line": "GK",
-    "deceased": true
+    "deceased": true,
+    "wikidata": "Q19957249"
    },
    {
     "name": "Neto",
-    "line": "DF"
+    "line": "DF",
+    "wikidata": "Q892981"
    },
    {
     "name": "Jakson Follmann",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 2016,
+    "toYear": 2016,
+    "wikidata": "Q10304761"
    }
   ]
  },
@@ -972,16 +1378,7 @@
   "foundedOn": "1912-09-20",
   "source": "https://pt.wikipedia.org/wiki/Clube_de_Regatas_Brasil",
   "history": "Foi criado para o remo na Pajuçara, em Maceió, e adotou o futebol em 1916. Goleou o rival CSA por 6 a 0 em 1939. Foi vice-campeão da Copa do Nordeste em 1994 e 2024.",
-  "idols": [
-   {
-    "name": "Joãozinho Paulista",
-    "line": "FW"
-   },
-   {
-    "name": "Inha",
-    "line": "FW"
-   }
-  ]
+  "idols": []
  },
  {
   "club": "Criciúma",
@@ -990,32 +1387,26 @@
   "history": "Nasceu Comerciário e adotou o nome da cidade em 1978. Ganhou a Copa do Brasil de 1991 sem perder e chegou às quartas da Libertadores no ano seguinte. Venceu a Série B em 2002.",
   "idols": [
    {
-    "name": "Itá",
-    "line": "DF"
-   },
-   {
     "name": "Roberto Cavalo",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q10363323"
    },
    {
     "name": "Grizzo",
-    "line": "MF"
-   },
-   {
-    "name": "Jairo Lenzi",
-    "line": "FW"
-   },
-   {
-    "name": "Soares",
-    "line": "FW"
+    "line": "MF",
+    "wikidata": "Q10392070"
    },
    {
     "name": "Paulo Baier",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1996,
+    "toYear": 2014,
+    "wikidata": "Q3898221"
    },
    {
     "name": "Valdomiro",
-    "line": "FW"
+    "line": "FW",
+    "wikidata": "Q2427622"
    }
   ]
  },
@@ -1035,7 +1426,10 @@
    {
     "name": "Bazzani",
     "line": "MF",
-    "deceased": true
+    "fromYear": 1959,
+    "toYear": 1973,
+    "deceased": true,
+    "wikidata": "Q10340740"
    }
   ]
  },
@@ -1047,36 +1441,58 @@
   "idols": [
    {
     "name": "Luvanor",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1977,
+    "toYear": 1991,
+    "wikidata": "Q3840928"
    },
    {
     "name": "Zé Teodoro",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1981,
+    "toYear": 1995,
+    "wikidata": "Q10395466"
    },
    {
     "name": "Túlio Maravilha",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1988,
+    "toYear": 1992,
+    "wikidata": "Q714354"
    },
    {
     "name": "Araújo",
-    "line": "FW"
+    "line": "FW",
+    "wikidata": "Q2277516"
    },
    {
     "name": "Fernandão",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1996,
+    "toYear": 2010,
+    "deceased": true,
+    "wikidata": "Q664053"
    },
    {
     "name": "Dill",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1994,
+    "toYear": 2000,
+    "wikidata": "Q2351637"
    },
    {
     "name": "Dimba",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 2002,
+    "toYear": 2004,
+    "wikidata": "Q2555691"
    },
    {
     "name": "Harlei",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 1999,
+    "toYear": 2014,
+    "wikidata": "Q1988145"
    }
   ]
  },
@@ -1089,19 +1505,10 @@
    {
     "name": "Kita",
     "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Tato",
-    "line": "FW"
-   },
-   {
-    "name": "Gilberto Costa",
-    "line": "MF"
-   },
-   {
-    "name": "Bolívar",
-    "line": "DF"
+    "fromYear": 1985,
+    "toYear": 1988,
+    "deceased": true,
+    "wikidata": "Q2347514"
    }
   ]
  },
@@ -1114,59 +1521,89 @@
    {
     "name": "Tesourinha",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1939,
+    "toYear": 1949,
+    "deceased": true,
+    "wikidata": "Q2414922"
    },
    {
     "name": "Larry",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1954,
+    "toYear": 1962,
+    "deceased": true,
+    "wikidata": "Q1991979"
    },
    {
     "name": "Claudiomiro",
     "line": "FW",
-    "deceased": true
+    "fromYear": 1967,
+    "toYear": 1979,
+    "deceased": true,
+    "wikidata": "Q2072841"
    },
    {
     "name": "Manga",
     "line": "GK",
-    "deceased": true
+    "fromYear": 1975,
+    "toYear": 1976,
+    "deceased": true,
+    "wikidata": "Q984275"
    },
    {
     "name": "Elías Figueroa",
-    "line": "DF"
+    "line": "DF",
+    "fromYear": 1972,
+    "toYear": 1976,
+    "wikidata": "Q310981"
    },
    {
     "name": "Carpegiani",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1970,
+    "toYear": 1977,
+    "wikidata": "Q389196"
    },
    {
     "name": "Valdomiro",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1968,
+    "toYear": 1982,
+    "wikidata": "Q2427622"
    },
    {
     "name": "Falcão",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1972,
+    "toYear": 1980,
+    "wikidata": "Q312454"
    },
    {
     "name": "Fernandão",
     "line": "FW",
-    "deceased": true
+    "fromYear": 2004,
+    "toYear": 2008,
+    "deceased": true,
+    "wikidata": "Q664053"
    },
    {
     "name": "Clemer",
-    "line": "GK"
+    "line": "GK",
+    "fromYear": 2002,
+    "toYear": 2009,
+    "wikidata": "Q1132464"
    },
    {
-    "name": "Marcos \"Índio\"",
-    "line": "DF"
-   },
-   {
-    "name": "Pedro Iarley",
-    "line": "FW"
+    "name": "Iarley",
+    "line": "FW",
+    "fromYear": 2005,
+    "toYear": 2008,
+    "wikidata": "Q2066580"
    },
    {
     "name": "D'Alessandro",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q313741"
    }
   ]
  },
@@ -1186,29 +1623,25 @@
    {
     "name": "Bita",
     "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Salomão",
-    "line": "MF"
-   },
-   {
-    "name": "Neneca",
-    "line": "GK",
-    "deceased": true
+    "fromYear": 1962,
+    "toYear": 1968,
+    "deceased": true,
+    "wikidata": "Q3640481"
    },
    {
     "name": "Jorge Mendonça",
     "line": "MF",
-    "deceased": true
-   },
-   {
-    "name": "Baiano",
-    "line": "FW"
+    "fromYear": 1973,
+    "toYear": 1976,
+    "deceased": true,
+    "wikidata": "Q1345151"
    },
    {
     "name": "Kuki",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 2001,
+    "toYear": 2009,
+    "wikidata": "Q3960898"
    }
   ]
  },
@@ -1226,26 +1659,9 @@
   "history": "Nasceu Grupo do Remo, criado por dissidentes de outro clube de Belém. Ganhou sete estaduais seguidos entre 1913 e 1919. Venceu a Série C em 2005 e a Copa Verde em 2021.",
   "idols": [
    {
-    "name": "Alcino",
-    "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Bira",
-    "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Dadinho",
-    "line": "FW"
-   },
-   {
     "name": "Mesquita",
-    "line": "MF"
-   },
-   {
-    "name": "Agnaldo",
-    "line": "FW"
+    "line": "MF",
+    "wikidata": "Q56348681"
    }
   ]
  },
@@ -1256,37 +1672,44 @@
   "history": "Foi fundado por onze garotos que jogavam bola no pátio da Igreja de Santa Cruz, no Recife. Em 1934 venceu a Seleção Brasileira por 3 a 2. Ganhou a Série C em 2013 e a Copa do Nordeste em 2016.",
   "idols": [
    {
-    "name": "Tará",
-    "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Luciano Veloso",
-    "line": "FW"
-   },
-   {
     "name": "Givanildo Oliveira",
-    "line": "MF"
+    "line": "MF",
+    "fromYear": 1969,
+    "toYear": 1979,
+    "wikidata": "Q729372"
    },
    {
-    "name": "Ramon Ramos",
-    "line": "FW"
+    "name": "Ramon",
+    "line": "FW",
+    "fromYear": 1970,
+    "toYear": 1975,
+    "wikidata": "Q2448126"
    },
    {
     "name": "Fumanchu",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1975,
+    "toYear": 1975,
+    "wikidata": "Q6701448"
    },
    {
     "name": "Nunes",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 1975,
+    "toYear": 1992,
+    "wikidata": "Q2448647"
    },
    {
     "name": "Tiago Cardoso",
-    "line": "GK"
+    "line": "GK",
+    "wikidata": "Q2919690"
    },
    {
     "name": "Grafite",
-    "line": "FW"
+    "line": "FW",
+    "fromYear": 2001,
+    "toYear": 2017,
+    "wikidata": "Q159059"
    }
   ]
  },
@@ -1304,29 +1727,19 @@
   "history": "Foi fundado por Guilherme de Aquino Fonseca, no Recife. O leão do símbolo lembra um troféu ganho em Belém em 1919. Foi campeão brasileiro em 1987 e da Copa do Brasil em 2008.",
   "idols": [
    {
-    "name": "Ribamar",
-    "line": "MF"
-   },
-   {
     "name": "Roberto Coração de Leão",
-    "line": "FW"
-   },
-   {
-    "name": "Leonardo",
     "line": "FW",
-    "deceased": true
-   },
-   {
-    "name": "Alessandro \"Magrão\" Rosa",
-    "line": "GK"
+    "wikidata": "Q9311214"
    },
    {
     "name": "Durval",
-    "line": "DF"
+    "line": "DF",
+    "wikidata": "Q1185500"
    },
    {
     "name": "Diego Souza",
-    "line": "MF"
+    "line": "MF",
+    "wikidata": "Q2449294"
    }
   ]
  }

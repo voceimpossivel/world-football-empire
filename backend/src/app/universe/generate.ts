@@ -44,7 +44,7 @@ export interface ClubPlan {
   region?: string; foundedOn?: string; history?: { text: string; source: string }; idols?: IdolPlan[];
 }
 /** Ex-atleta de verdade. fromYear e toYear só quando uma fonte os confirma. */
-export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean }
+export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean; /** Item da Wikidata que confirma quem é. */ wikidata?: string }
 export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number }
 export interface RuleSetPlan { category: Category; name: string; version: number; halfSeconds: number; maxSubstitutions: number; length: number; width: number }
 export interface UniversePlan {

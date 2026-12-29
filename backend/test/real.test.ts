@@ -35,14 +35,19 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
   assert.equal(new Set(known).size, known.length);
 });
 
-test('história: uma por clube, com a data de fundação do mesmo ano, fonte e ídolos que não estão em nenhum elenco', () => {
+test('história: uma por clube, com a data de fundação do mesmo ano, fonte e ídolos conferidos', () => {
   assert.deepEqual(STORIES.map((s) => s.club), REAL.clubs.map((c) => c.name));
-  const active = new Set(REAL.clubs.flatMap((c) => c.players.map((p) => plain(p.name))));
   for (const [i, s] of STORIES.entries()) {
     assert.ok(s.history.length >= 100 && s.history.length <= 400 && /^https:\/\/(pt|en)\.wikipedia\.org\//.test(s.source), s.club);
     if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), REAL.clubs[i]!.founded, s.club);
     assert.equal(new Set(s.idols.map((p) => plain(p.name))).size, s.idols.length, s.club);
-    for (const p of s.idols) assert.ok(!active.has(plain(p.name)), `${p.name} ainda joga`);
+    // Homônimo em outro clube é comum; no mesmo clube, a tela não saberia quem é quem.
+    const squad = new Set(REAL.clubs[i]!.players.map((p) => plain(p.name)));
+    for (const p of s.idols) {
+      assert.ok(!squad.has(plain(p.name)), `${s.club}: ${p.name} está no elenco`);
+      assert.ok(/^Q\d+$/.test(p.wikidata ?? '') || p.deceased, `${p.name}: só entra vivo quem foi conferido`);
+      assert.ok((p.fromYear === undefined) === (p.toYear === undefined) && (p.fromYear ?? 0) <= (p.toYear ?? 0), p.name);
+    }
   }
 });
 
