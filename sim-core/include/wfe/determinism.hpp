@@ -18,7 +18,7 @@ static_assert(std::numeric_limits<double>::is_iec559, "sim-core exige IEEE 754")
 namespace wfe {
 
 // Versão do programa: muda a cada entrega do núcleo.
-inline constexpr const char* kEngineVersion = "0.2.0";
+inline constexpr const char* kEngineVersion = "0.3.0";
 // Regras esportivas: muda quando a mesma entrada passa a dar outra partida.
 inline constexpr std::uint32_t kRulesVersion = 1;
 // Conteúdo e ordem do estado canônico: muda quando o hash passa a cobrir outra coisa.

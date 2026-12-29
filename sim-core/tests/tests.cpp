@@ -254,6 +254,51 @@ int main(int argc, char** argv) {
     n.run();
     CHECK(m.track()[1] == n.track()[1] && m.track()[2] != n.track()[2]);
   }
+  // --- checkpoint: retomar em qualquer ponto dá a mesma partida, campo a campo
+  for (const Scenario& s : scenarios()) {
+    Match whole(s.cfg, s.sheets);
+    for (const Command& c : s.commands) whole.submit(c);
+    std::vector<std::vector<std::uint8_t>> saved;
+    // Inclui 0, o fim, e o ponto seguro em que ordens recém-recebidas ainda não valeram.
+    const std::vector<std::int64_t> at{0, 5, 780, 895, whole.totalTicks() / 2, whole.totalTicks() - 5, whole.totalTicks()};
+    for (;; whole.step()) {
+      if (std::find(at.begin(), at.end(), whole.tick()) != at.end()) saved.push_back(whole.checkpoint());
+      if (whole.finished()) break;
+    }
+    CHECK(saved.size() == at.size());
+    for (std::size_t i = 0; i < saved.size(); ++i) {
+      Match m = Match::restore(s.cfg, s.sheets, saved[i]);
+      CHECK(m.tick() == at[i] && m.checkpoint() == saved[i]);
+      for (const Command& c : s.commands)
+        if (c.receivedTick >= m.tick() - kDecisionPeriod) CHECK(m.submit(c));
+      m.run();
+      CHECK(m.hash() == whole.hash() && m.canonicalState() == whole.canonicalState());
+    }
+  }
+  // --- checkpoint adulterado, cortado ou de outra partida é recusado
+  {
+    Match m(shortCfg(), sheets());
+    for (int i = 0; i < 500; ++i) m.step();
+    const auto good = m.checkpoint();
+    const auto refuses = [&](const std::vector<std::uint8_t>& b, const MatchConfig& c) { return throws([&] { Match::restore(c, sheets(), b); }); };
+    CHECK(!refuses(good, shortCfg()));
+    int missed = 0;
+    for (std::size_t i = 0; i < good.size(); ++i) {
+      auto bad = good;
+      bad[i] ^= 1;
+      missed += !refuses(bad, shortCfg());
+      missed += !refuses({good.begin(), good.begin() + static_cast<std::ptrdiff_t>(i)}, shortCfg());
+    }
+    CHECK(missed == 0);
+    CHECK(refuses(good, shortCfg(8)));
+    m.step();
+    CHECK(throws([&] { m.checkpoint(); }));                            // fora de ponto seguro
+    // Ordem anterior ao que o estado já contém não entra pela segunda vez.
+    Match r = Match::restore(shortCfg(), sheets(), good);
+    CHECK(!r.submit({494, 0, 1, CommandType::SetLine, 60, 0}));
+    CHECK(r.submit({495, 0, 1, CommandType::SetLine, 60, 0}));
+    CHECK(!r.submit({495, 0, 1, CommandType::SetLine, 60, 0}));
+  }
   // --- ambiente numérico inadequado é recusado em vez de divergir em silêncio
   {
     CHECK(floatingPointProblem().empty());

@@ -4,8 +4,16 @@
 //   CMD receivedTick team seq type a b
 //   DUMP fromTick toTick                      (opcional: estado exato, campo a campo, nesses ticks)
 //   RUN
+// Modo ao vivo, no lugar de RUN:
+//   RESTORE hexCheckpoint                     (opcional, antes de OPEN)
+//   OPEN                                      -> {"open":true,...}; código de saída 3 se o checkpoint não serve
+//   CMD ...                                   sem resposta
+//   ADVANCE tick                              -> {"tick":...,"hash":...,"finished":...,"snapshot":hex,"events":[...]}
+//   CHECKPOINT                                -> {"checkpoint":hex,"tick":...,"hash":...}
+//   Fim da entrada encerra o processo.
 // "track" traz o hash encadeado nos ticks 0, trackPeriod, 2*trackPeriod..., 16 dígitos cada.
 #include <iostream>
+#include <optional>
 #include <sstream>
 
 #include "wfe/match.hpp"
@@ -28,14 +36,79 @@ static void dump(const char* label, std::int64_t tick, const std::vector<StateFi
   std::cout << "]}\n";
 }
 
+static std::string hexBytes(const std::vector<std::uint8_t>& b) {
+  std::string s;
+  s.reserve(b.size() * 2);
+  for (std::uint8_t v : b) { s += "0123456789abcdef"[v >> 4]; s += "0123456789abcdef"[v & 15]; }
+  return s;
+}
+static std::vector<std::uint8_t> unhex(const std::string& s) {
+  const auto digit = [](char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    throw std::invalid_argument("invalid checkpoint: not hexadecimal");
+  };
+  if (s.size() % 2) throw std::invalid_argument("invalid checkpoint: truncated");
+  std::vector<std::uint8_t> b;
+  for (std::size_t i = 0; i < s.size(); i += 2) b.push_back(static_cast<std::uint8_t>(digit(s[i]) * 16 + digit(s[i + 1])));
+  return b;
+}
+static void printEvent(const Event& e) {
+  std::cout << "{\"tick\":" << e.tick << ",\"type\":\"" << e.type << "\",\"team\":" << e.team << ",\"seq\":" << e.seq
+            << ",\"detail\":\"" << e.detail << "\"}";
+}
+static Command parseCommand(std::istream& in) {
+  Command c;
+  int type = -1;
+  in >> c.receivedTick >> c.team >> c.seq >> type >> c.a >> c.b;
+  c.type = static_cast<CommandType>(type);
+  return c;
+}
+
+static int live(Match m) {
+  std::cout << "{\"open\":true,\"engineVersion\":\"" << kEngineVersion << "\",\"rulesVersion\":" << kRulesVersion
+            << ",\"stateFormat\":" << kStateFormat << ",\"tick\":" << m.tick() << ",\"totalTicks\":" << m.totalTicks()
+            << ",\"hash\":\"" << hex(m.hash()) << "\"}" << std::endl;
+  std::size_t sent = 0;
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    std::istringstream in(line);
+    in.imbue(std::locale::classic());
+    std::string op;
+    in >> op;
+    if (op == "CMD") {
+      const Command c = parseCommand(in);
+      if (!in || !m.submit(c)) throw std::invalid_argument("command refused");
+    } else if (op == "ADVANCE") {
+      std::int64_t to = -1;
+      in >> to;
+      if (!in || to < m.tick() || to > m.totalTicks() || to % kDecisionPeriod) throw std::invalid_argument("bad advance");
+      while (m.tick() < to) m.step();
+      std::cout << "{\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\",\"finished\":" << (m.finished() ? "true" : "false")
+                << ",\"snapshot\":\"" << hexBytes(m.snapshot()) << "\",\"events\":[";
+      for (bool first = true; sent < m.events().size(); ++sent, first = false) {
+        if (!first) std::cout << ",";
+        printEvent(m.events()[sent]);
+      }
+      std::cout << "]}" << std::endl;
+    } else if (op == "CHECKPOINT") {
+      std::cout << "{\"checkpoint\":\"" << hexBytes(m.checkpoint()) << "\",\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\"}" << std::endl;
+    } else {
+      throw std::invalid_argument("unknown op");
+    }
+  }
+  return 0;
+}
+
 int main() try {
   MatchConfig cfg;
   std::array<TeamSheet, 2> sheets;
   std::vector<Command> cmds;
   std::string line;
   std::int64_t dumpFrom = 0, dumpTo = -1;
-  bool haveMatch = false, run = false;
-  while (!run && std::getline(std::cin, line)) {
+  std::string saved;
+  bool haveMatch = false, run = false, open = false;
+  while (!run && !open && std::getline(std::cin, line)) {
     std::istringstream in(line);
     in.imbue(std::locale::classic());
     std::string op;
@@ -55,13 +128,13 @@ int main() try {
       if (team < 0 || team > 1) throw std::invalid_argument("bad team");
       sheets[static_cast<std::size_t>(team)].roster.push_back(p);
     } else if (op == "CMD") {
-      Command c;
-      int type = -1;
-      in >> c.receivedTick >> c.team >> c.seq >> type >> c.a >> c.b;
-      c.type = static_cast<CommandType>(type);
-      cmds.push_back(c);
+      cmds.push_back(parseCommand(in));
     } else if (op == "DUMP") {
       in >> dumpFrom >> dumpTo;
+    } else if (op == "RESTORE") {
+      in >> saved;
+    } else if (op == "OPEN") {
+      open = true;
     } else if (op == "RUN") {
       run = true;
     } else {
@@ -69,7 +142,17 @@ int main() try {
     }
     if (!in) throw std::invalid_argument("malformed line");
   }
-  if (!haveMatch || !run) throw std::invalid_argument("incomplete input");
+  if (!haveMatch || (!run && !open)) throw std::invalid_argument("incomplete input");
+  if (open) {
+    if (!cmds.empty()) throw std::invalid_argument("send commands after OPEN");
+    if (saved.empty()) return live(Match(cfg, sheets));
+    std::optional<Match> m;
+    try { m.emplace(Match::restore(cfg, sheets, unhex(saved))); } catch (const std::invalid_argument& e) {
+      std::cerr << "match_runner: " << e.what() << "\n";
+      return 3;
+    }
+    return live(std::move(*m));
+  }
 
   Match m(cfg, sheets);
   for (const Command& c : cmds)
@@ -79,9 +162,7 @@ int main() try {
     if (m.tick() >= dumpFrom && m.tick() <= dumpTo) dump("dump", m.tick(), m.state());
     if (m.finished()) break;
   }
-  for (const Event& e : m.events())
-    std::cout << "{\"tick\":" << e.tick << ",\"type\":\"" << e.type << "\",\"team\":" << e.team << ",\"seq\":" << e.seq
-              << ",\"detail\":\"" << e.detail << "\"}\n";
+  for (const Event& e : m.events()) { printEvent(e); std::cout << "\n"; }
   std::cout << "{\"result\":true,\"engineVersion\":\"" << kEngineVersion << "\",\"engineBuild\":\"" << engineBuild()
             << "\",\"rulesVersion\":" << kRulesVersion << ",\"stateFormat\":" << kStateFormat << ",\"ticks\":" << m.tick()
             << ",\"hash\":\"" << hex(m.hash()) << "\",\"trackPeriod\":" << kTrackPeriod << ",\"track\":\"";
