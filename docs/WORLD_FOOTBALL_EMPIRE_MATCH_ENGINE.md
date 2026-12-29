@@ -89,7 +89,21 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 ## Os atributos decidem?
 
-@@SENS@@
+Em conjunto, sim. Com 0,2 a mais em todos, o mandante faz 2,68 gols contra 0,70, vence 77% e perde 10%. Um de cada vez, depende. Médias de 600 partidas por linha, mesmas sementes (`wfe_lab 600 9000 0.2 <atributo>`); sem vantagem nenhuma o saldo já é +0,08, por acaso das sementes, e o erro de cada saldo é de cerca de 0,07:
+
+| Só este atributo, +0,2 | Saldo de gols por jogo | Vitórias e derrotas |
+|---|---|---|
+| Calma | +0,36 | 45% e 29% |
+| Finalização | +0,34 | 47% e 33% |
+| Drible | +0,31 | 46% e 33% |
+| Passe | +0,19 | 41% e 32% |
+| Goleiro | +0,14 | 41% e 33% |
+| Fôlego | +0,12 | 41% e 35% |
+| Força | +0,08 | 40% e 34% |
+| Desarme | +0,05 | 37% e 35% |
+| Posicionamento | +0,04 | 38% e 38% |
+
+Só calma, finalização e drible se separam com folga desse acaso; passe fica no limite. Os demais ainda pesam pouco ou nada: treino e mercado não devem cobrar por eles até isso mudar.
 
 ## Por que o jogador fez isso?
 

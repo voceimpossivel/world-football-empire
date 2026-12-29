@@ -12,7 +12,7 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 106 de 106 testes |
+| Backend com PostgreSQL 16 | 114 de 114 testes |
 
 ## O que é coberto
 
