@@ -1,7 +1,8 @@
 import data from './real-2027.json' with { type: 'json' };
+import stories from './real-history.json' with { type: 'json' };
 import {
   CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, RULES, sign, squad,
-  type Category, type ClubMind, type ClubPlan, type Draft, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
+  type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
@@ -18,10 +19,12 @@ interface RealPlayer {
   /** 1 ou 2: acima do nível do clube. Opinião de quem montou o arquivo. */ star?: number;
 }
 interface RealClub {
-  name: string; short: string; tier: number; city: string; founded: number; stadium: string; capacity: number; reputation: number; profile: string;
+  name: string; short: string; tier: number; city: string; /** UF. */ region: string; founded: number; stadium: string; capacity: number; reputation: number; profile: string;
   colours: string[]; squadAsOf: string | null; players: RealPlayer[];
 }
 export const REAL = data as { countries: { code: string; name: string; confederation: string }[]; clubs: RealClub[] };
+/** Fundação, história curta (texto próprio) e ídolos de cada clube, na mesma ordem. */
+export const STORIES = stories as { club: string; foundedOn: string | null; source: string; history: string; idols: IdolPlan[] }[];
 const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
 /** O menor elenco profissional que o jogo aceita. Página incompleta é completada com atletas inventados, marcados como tais. */
 const MINIMUM = { players: 20, keepers: 2 };
@@ -111,6 +114,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       index, country: home, profile, reputation: c.reputation, tier: c.tier, foundedYear: c.founded,
       revenue: (2_000_000 + c.reputation ** 3 * 330) * (c.tier === 1 ? 1 : .75) * q.range(.95, 1.05),
     };
+    const story = STORIES.find((s) => s.club === c.name)!;
     let payroll = 0n;
     for (const category of CATEGORIES) {
       const s = q.fork(category);
@@ -119,7 +123,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     }
     clubs.push({
       country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: c.colours[0]!, secondaryColor: c.colours[1]!,
-      stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll), origin: 'public',
+      stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll), origin: 'public', region: c.region,
+      ...(story.foundedOn ? { foundedOn: story.foundedOn } : {}), history: { text: story.history, source: story.source }, idols: story.idols,
     });
   }
   const at = (tier: number): number[] => clubs.map((_, i) => i).filter((i) => REAL.clubs[i]!.tier === tier).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);

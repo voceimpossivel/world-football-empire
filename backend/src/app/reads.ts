@@ -1,7 +1,7 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
-import { clubCards, clubDetail, clubHeads, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
+import { clubCards, clubDetail, clubHeads, clubProfile, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
@@ -9,7 +9,7 @@ import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
 import { bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow } from '../modules/competitions/contract.ts';
-import { coachesOf } from '../modules/staff/contract.ts';
+import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
@@ -47,6 +47,11 @@ export async function club(db: Db, userId: string, clubId: string) {
     return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
   });
 }
+
+export const clubAbout = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
+  await requireClub(tx, userId, clubId);
+  return { ...(await clubProfile(tx, clubId))!, idols: await idolsOf(tx, clubId) };
+});
 
 export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
   const team = await teamHead(tx, teamId);
