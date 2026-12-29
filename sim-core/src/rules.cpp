@@ -33,6 +33,7 @@ void Match::checkBounds() {
       else award(1 - defending, false, {play_.lastTeam, play_.lastPlayer});
       return;
     }
+    if (play_.lastTeam == defending && play_.doubt.raised && play_.doubt.team == 1 - defending) return lateFlag();
     if (play_.lastTeam == defending) {
       emit("corner", 1 - defending, "");
       beginRestart(Restart::Corner, 1 - defending, {side * (halfL() - 0.3), (p.y > 0 ? 1.0 : -1.0) * (halfW() - 0.3), 0}, 34);
@@ -42,17 +43,30 @@ void Match::checkBounds() {
     }
   } else if (std::fabs(p.y) > halfW() + kBallRadius) {
     const int team = 1 - play_.lastTeam;
+    if (play_.doubt.raised && play_.doubt.team == team) return lateFlag();
     emit("throw_in", team, "");
     beginRestart(Restart::ThrowIn, team, {clamp(p.x, -halfL() + 0.5, halfL() - 0.5), p.y > 0 ? halfW() : -halfW(), 0}, 16);
   }
 }
 
 void Match::award(int team, bool ownGoal, Id s) {
+  const Doubt& d = play_.doubt;
+  if (cfg_.var && d.kind != DoubtKind::None && d.team == team) {
+    play_.review.ownGoal = ownGoal;
+    play_.review.changed = d.real;
+    return openReview(ReviewKind::Goal, s, 45);
+  }
+  score(team, ownGoal, s, tick_);
+}
+
+void Match::score(int team, bool ownGoal, Id s, std::int64_t when) {
   ++score_[team];
+  feel(team, 0.35);
+  feel(1 - team, -0.30);
   if (watch_ && !watch_->empty()) resolveDecision(watch_->back().team == team ? "goal" : "conceded", -1);
   // Tocada pelo goleiro ou por um zagueiro antes de entrar, a finalização deu certo assim mesmo.
   if (watch_ && !ownGoal)
-    for (auto d = watch_->rbegin(); d != watch_->rend() && tick_ - d->tick < 5 * kTickHz; ++d)
+    for (auto d = watch_->rbegin(); d != watch_->rend() && when - d->tick < 5 * kTickHz; ++d)
       if (d->team == s.team && d->player == field_[s.team][s.i].roster && std::string(d->done) == "shot") {
         d->outcome = "goal";
         break;
@@ -71,43 +85,127 @@ void Match::award(int team, bool ownGoal, Id s) {
       detail += " assist=" + std::to_string(field_[s.team][play_.assistPlayer].roster);
     }
   }
+  // Sem VAR, o erro do apito fica valendo. O registro conta a verdade.
+  if (!cfg_.var && play_.doubt.team == team && play_.doubt.real) detail += play_.doubt.kind == DoubtKind::Offside ? " wrong=offside" : " wrong=foul";
   emit("goal", team, detail);
   beginRestart(Restart::KickOff, 1 - team, {}, 55);
 }
 
+void Match::clearOffside(int team) {
+  for (Runner& r : field_[team]) r.offside = r.offsideReal = r.offsideClose = false, r.offsideX = 0;
+}
+
 void Match::markOffside(int team, int passer) {
-  const double line = offsideLine(team);
+  // Só cabeça, corpo e pés contam; 0,2 m aproxima a diferença entre o centro e o ombro.
+  const double line = offsideLine(team) + 0.2;
+  play_.offsideLine = line * dir(team);
+  play_.offsideTick = tick_;
   for (int j = 0; j < kOnPitch; ++j) {
     Runner& r = field_[team][j];
-    // Só cabeça, corpo e pés contam; 0,2 m aproxima a diferença entre o centro e o ombro.
-    r.offside = j != passer && r.active && own(team, r.pos).x > line + 0.2;
+    const double by = own(team, r.pos).x - line;
+    r.offsideReal = j != passer && r.active && by > 0;
+    r.offsideClose = j != passer && r.active && std::fabs(by) < 0.5;
+    r.offsideX = r.pos.x;
+    r.offside = r.offsideReal;
+    // O bandeirinha erra por centímetros: só o que é por pouco engana.
+    if (j != passer && r.active && std::fabs(by) < 1.0) r.offside = by + 0.28 * rng_.gauss() > 0;
   }
 }
 
-void Match::foul(int t, int i, Id victim, double severity) {
-  Runner& f = field_[t][i];
-  Runner& v = field_[victim.team][victim.i];
+static std::string cm(double v) { return std::to_string(static_cast<int>(std::lround(v * 100))); }
+
+void Match::callOffside(int t, int i, Vec3 spot, double x, double line, std::int64_t pass, bool wrong) {
+  emit("offside", t, "player=" + std::to_string(field_[t][i].roster) + " x=" + cm(x) + " y=" + cm(field_[t][i].pos.y) + " pass=" + std::to_string(pass) + " line=" + cm(line) + (wrong ? " wrong=1" : ""));
+  beginRestart(Restart::IndirectFreeKick, 1 - t, spot, 28);
+}
+
+// Com VAR, num lance por pouco perto do gol, o bandeirinha espera o ataque terminar.
+bool Match::offsideTouch(int t, int i) {
+  const Runner& r = field_[t][i];
+  if (!r.offside && !r.offsideReal && !r.offsideClose) return false;
+  if (r.offside && !(cfg_.var && r.offsideClose && own(t, r.pos).x > halfL() - 30)) {
+    callOffside(t, i, r.pos, r.offsideX, play_.offsideLine, play_.offsideTick, !r.offsideReal);
+    return true;
+  }
+  Doubt& d = play_.doubt;
+  if (d.team != t || !(d.real || d.raised))
+    d = {DoubtKind::Offside, r.offsideReal, r.offside, t, i, -1, play_.offsideTick, flat(r.pos), r.offsideX, play_.offsideLine};
+  return false;
+}
+
+// O ataque acabou sem gol e a bola ainda seria dele: a bandeira que esperava sobe agora.
+void Match::lateFlag() {
+  const Doubt d = play_.doubt;
+  callOffside(d.team, d.player, d.spot, d.x, d.line, d.tick, !d.real);
+}
+
+Match::Ruling Match::rule(int t, int i, Id victim, const Look& look) const {
   // Fora do campo no embalo do lance, a cobrança é sobre a linha; se é a da área, é pênalti (regra 12).
-  const Vec3 at = inField(v.pos);
-  ++stat(t, i).fouls;
-  emit("foul", t, who(t, i) + " victim=" + std::to_string(v.roster));
-  v.downUntil = std::max(v.downUntil, tick_ + 50);
+  if (look.contact >= kFoulReach) return {false, false, 0, 0};
   // Último homem: ninguém da defesa além do goleiro entre a falta e o gol.
-  const Vec3 q = own(victim.team, at);
+  const Vec3 q = own(victim.team, look.at);
   int behind = 0;
   for (int j = 1; j < kOnPitch; ++j)
     if (j != i && field_[t][j].active && own(victim.team, field_[t][j].pos).x > q.x - 1) ++behind;
-  const bool penalty = inOwnBox(t, at);
+  const bool penalty = inOwnBox(t, look.at);
   const bool denied = behind == 0 && q.x > halfL() - 30 && std::fabs(q.y) < 15;
   const bool promising = worth(q) > 0.035;
   // Tentou jogar a bola dentro da área: o pênalti já pune, e o vermelho vira amarelo.
-  if ((denied && !penalty) || severity > 1.75) {
+  if (look.severity > kSerious) return {true, penalty, 2, 0};
+  if (denied && !penalty) return {true, penalty, 2, 1};
+  return {true, penalty, denied || look.severity > (promising ? 0.84 : 1.02) ? 1 : 0, 0};
+}
+
+void Match::foul(int t, int i, Id victim, double severity) {
+  const Look look{0, severity, inField(field_[victim.team][victim.i].pos)};
+  judge(t, i, victim, look, look);
+}
+
+void Match::judge(int t, int i, Id victim, Look seen, Look truth) {
+  const Ruling given = rule(t, i, victim, seen), real = rule(t, i, victim, truth);
+  Runner& v = field_[victim.team][victim.i];
+  if (given.foul || real.foul) v.downUntil = std::max(v.downUntil, tick_ + 50);
+  if (cfg_.var) {
+    // O vídeo mostra o lugar exato, mas só muda contato e força em erro claro.
+    Look video = seen;
+    video.at = truth.at;
+    if (std::fabs(truth.contact - kFoulReach) > 0.02) video.contact = truth.contact;
+    if (std::fabs(truth.severity - kSerious) > 0.07 && (truth.severity > kSerious) != (seen.severity > kSerious)) video.severity = truth.severity;
+    // Segundo amarelo: o vídeo pode tirar um que não existiu, nunca pedir um que faltou.
+    const bool second = given.card == 1 && field_[t][i].yellows == 1;
+    if (second && real.foul && real.card == 0) video.severity = truth.severity;
+    const Ruling r = rule(t, i, victim, video);
+    const bool penalty = given.penalty || r.penalty;
+    if (penalty || given.card == 2 || r.card == 2 || (second && r.card != given.card)) {
+      Review& w = play_.review;
+      w.victim = victim.i;
+      w.changed = r.foul != given.foul || r.penalty != given.penalty || (r.card == 2) != (given.card == 2) || (second && r.card != given.card);
+      w.foul = r.foul;
+      w.penalty = r.penalty;
+      w.card = r.card;
+      w.reason = r.reason;
+      w.spot = video.at;
+      return openReview(penalty ? ReviewKind::Penalty : ReviewKind::RedCard, {t, i}, 50);
+    }
+  }
+  if (given.foul) return punish(t, i, victim, given, seen.at, !real.foul || real.penalty != given.penalty);
+  // Falta que ninguém viu: se o ataque que nasce dela virar gol, o VAR pode voltar.
+  if (real.foul) play_.doubt = {DoubtKind::Foul, true, false, t, i, v.roster, tick_, truth.at, 0, 0};
+}
+
+void Match::punish(int t, int i, Id victim, const Ruling& r, Vec3 at, bool wrong) {
+  Runner& f = field_[t][i];
+  ++stat(t, i).fouls;
+  emit("foul", t, who(t, i) + " victim=" + std::to_string(field_[victim.team][victim.i].roster) + (wrong ? " wrong=1" : ""));
+  if (r.card == 2) {
     f.active = false;
-    emit("red_card", t, "player=" + std::to_string(f.roster) + (severity > 1.75 ? " reason=serious_foul" : " reason=denied_goal"));
-  } else if (denied || severity > (promising ? 0.84 : 1.02)) {
+    feel(t, -0.25);
+    emit("red_card", t, "player=" + std::to_string(f.roster) + (r.reason == 0 ? " reason=serious_foul" : " reason=denied_goal"));
+  } else if (r.card == 1) {
     emit("yellow_card", t, "player=" + std::to_string(f.roster));
     if (++f.yellows == 2) {
       f.active = false;
+      feel(t, -0.25);
       emit("red_card", t, "player=" + std::to_string(f.roster) + " reason=second_yellow");
     }
   }
@@ -121,12 +219,58 @@ void Match::foul(int t, int i, Id victim, double severity) {
         break;
       }
   }
-  if (penalty) {
-    emit("penalty", victim.team, "");
+  if (r.penalty) {
+    emit("penalty", victim.team, wrong ? "wrong=1" : "");
     beginRestart(Restart::Penalty, victim.team, own(victim.team, {halfL() - kPenaltySpot, 0, 0}), 50);
   } else {
-    beginRestart(Restart::DirectFreeKick, victim.team, at, q.x > halfL() - 32 ? 45 : 28);
+    beginRestart(Restart::DirectFreeKick, victim.team, at, own(victim.team, at).x > halfL() - 32 ? 45 : 28);
   }
+}
+
+static const char* const kReviewNames[] = {"", "goal", "penalty", "red_card"};
+
+// No pênalti, a equipe do aviso é a que ataca; no gol, a que marcou; no vermelho, a do acusado.
+void Match::openReview(ReviewKind kind, Id s, double seconds) {
+  Review& w = play_.review;
+  w.kind = kind;
+  w.team = s.team;
+  w.player = s.i;
+  w.tick = tick_;
+  play_.phase = Phase::Review;
+  play_.readyTick = tick_ + static_cast<std::int64_t>(seconds * kTickHz);
+  ball_.vel = ball_.spin = {};
+  const bool other = kind == ReviewKind::Goal ? w.ownGoal : kind == ReviewKind::Penalty;
+  emit("var_check", other ? 1 - s.team : s.team, std::string("reason=") + kReviewNames[static_cast<int>(kind)] + " of=" + std::to_string(tick_) + " player=" + std::to_string(field_[s.team][s.i].roster));
+  if (tick_ + 1 == totalTicks() / 2 || tick_ + 1 == totalTicks()) closeReview();
+}
+
+void Match::closeReview() {
+  const Review w = play_.review;
+  const Doubt d = play_.doubt;
+  play_.review = {};
+  const bool other = w.kind == ReviewKind::Goal ? w.ownGoal : w.kind == ReviewKind::Penalty;
+  const int team = other ? 1 - w.team : w.team;
+  emit("var_decision", team, std::string("reason=") + kReviewNames[static_cast<int>(w.kind)] + " of=" + std::to_string(w.tick) + " player=" + std::to_string(field_[w.team][w.player].roster) + (w.changed ? " result=overturned" : " result=confirmed"));
+  if (w.kind == ReviewKind::Goal) {
+    if (!w.changed) return score(team, w.ownGoal, {w.team, w.player}, w.tick);
+    if (d.kind == DoubtKind::Offside) return callOffside(d.team, d.player, d.spot, d.x, d.line, d.tick, false);
+    ++stat(d.team, d.player).fouls;
+    emit("foul", d.team, who(d.team, d.player) + " victim=" + std::to_string(d.victim));
+    return beginRestart(Restart::DirectFreeKick, 1 - d.team, d.spot, 28);
+  }
+  const int t = w.team, rival = 1 - t;
+  if (w.foul) return punish(t, w.player, {rival, w.victim}, {w.foul, w.penalty, w.card, w.reason}, w.spot, false);
+  // Não houve falta. Na área, bola ao chão com o goleiro; fora dela, segue com quem a tinha.
+  if (!inOwnBox(t, w.spot) || !field_[t][0].active) return beginRestart(Restart::IndirectFreeKick, rival, w.spot, 20);
+  endPass(-1, -1);
+  play_.shotTeam = play_.shotPlayer = play_.parryTeam = play_.parryPlayer = -1;
+  play_.assistTeam = play_.assistPlayer = play_.assistTo = -1;
+  play_.lastTeam = t;
+  play_.lastPlayer = 0;
+  play_.possession = t;
+  clearOffside(0);
+  clearOffside(1);
+  keeperCatches(t, 0);
 }
 
 int Match::pickTaker(Restart r, int team, Vec3 spot) const {
@@ -156,6 +300,8 @@ void Match::beginRestart(Restart r, int team, Vec3 spot, double seconds) {
   ball_ = Ball{};
   ball_.pos = {spot.x, spot.y, kBallRadius};
   play_.phase = Phase::Restart;
+  play_.doubt = {};
+  play_.review = {};
   play_.restart = r;
   play_.team = team;
   play_.spot = spot;
@@ -165,11 +311,16 @@ void Match::beginRestart(Restart r, int team, Vec3 spot, double seconds) {
   play_.barredTeam = play_.barredPlayer = -1;
   play_.assistTeam = play_.assistPlayer = play_.assistTo = -1;
   play_.shotTeam = play_.shotPlayer = play_.parryTeam = play_.parryPlayer = -1;
-  for (auto& side : field_)
-    for (Runner& p : side) p.offside = false;
+  clearOffside(0);
+  clearOffside(1);
 }
 
 void Match::updateRestart() {
+  if (play_.phase == Phase::Review) {
+    // O tempo não acaba com um lance por decidir.
+    if (tick_ >= play_.readyTick || tick_ + 1 == totalTicks() / 2 || tick_ + 1 == totalTicks()) closeReview();
+    return;
+  }
   const int t = play_.team;
   Runner& k = field_[t][play_.taker];
   if (play_.phase == Phase::KeeperHolds) {

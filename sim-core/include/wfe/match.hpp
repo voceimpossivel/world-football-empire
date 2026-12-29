@@ -24,6 +24,7 @@ inline constexpr int kOnPitch = 11;
 inline constexpr double kGoalHalf = 3.66, kGoalHeight = 2.44, kPostRadius = 0.06;
 inline constexpr double kBoxDepth = 16.5, kBoxHalf = 20.16, kSmallBoxDepth = 5.5;
 inline constexpr double kPenaltySpot = 11.0, kFreeKickDistance = 9.15;
+inline constexpr double kFoulReach = 0.86, kSerious = 1.75;  // carrinho que pega o homem, em metros; força que vale vermelho direto
 
 enum class Formation : int { F442 = 0, F433 = 1, F352 = 2 };
 enum class CommandType : int { SetFormation = 0, SetLine = 1, SetWidth = 2, SetIntensity = 3, Substitute = 4 };
@@ -45,6 +46,8 @@ struct PlayerSpec {
   double strength{0.6}, passing{0.6}, dribbling{0.6}, finishing{0.6}, tackling{0.6};
   double positioning{0.6}, goalkeeping{0.6}, composure{0.6};
   double height{1.80};   // m
+  double morale{0};      // -1 abatido .. 0 normal .. 1 confiante, como chega ao jogo
+  double condition{1};   // 0 exausto .. 1 descansado: o fôlego com que entra em campo
 };
 
 struct TeamSheet {
@@ -57,6 +60,8 @@ struct MatchConfig {
   int halfSeconds{45 * 60};
   int maxSubs{5};
   Surface surface{kDryGrass};
+  double crowd{0};  // 1: casa cheia do mandante; 0: campo neutro; -1: torcida toda do visitante
+  bool var{false};  // árbitro de vídeo: o regulamento da competição decide
 };
 
 struct Tactics {
@@ -76,11 +81,37 @@ struct Runner {
   double effort{0.5}, arrive{0};  // fração da velocidade máxima; velocidade ao chegar
   std::int64_t busyUntil{0};   // antes disso não toca de novo na bola
   std::int64_t downUntil{0};   // caído ou batido: não corre
-  bool offside{false};         // em posição de impedimento no último toque do companheiro
+  // No último toque do companheiro: o que o bandeirinha viu, a verdade e se foi por pouco.
+  bool offside{false}, offsideReal{false}, offsideClose{false};
+  double offsideX{0};          // onde ele estava naquele toque, no eixo do campo
 };
 
-enum class Phase : int { Play = 0, Restart = 1, KeeperHolds = 2 };
+enum class Phase : int { Play = 0, Restart = 1, KeeperHolds = 2, Review = 3 };
 enum class Restart : int { KickOff = 0, ThrowIn = 1, GoalKick = 2, Corner = 3, IndirectFreeKick = 4, DirectFreeKick = 5, Penalty = 6 };
+
+// Lance do ataque em andamento que pode anular um gol. Acaba quando o rival joga a bola.
+enum class DoubtKind : int { None = 0, Offside = 1, Foul = 2 };
+struct Doubt {
+  DoubtKind kind{DoubtKind::None};
+  bool real{false};                 // falso: impedimento por pouco que não existiu
+  bool raised{false};               // com VAR, o bandeirinha viu e esperou o fim do ataque
+  int team{-1}, player{-1}, victim{-1};  // quem infringiu e, na falta, o elenco de quem sofreu
+  std::int64_t tick{0};             // do passe, no impedimento; do contato, na falta
+  Vec3 spot{};
+  double x{0}, line{0};             // impedimento: atleta e linha no eixo do campo
+};
+
+// Revisão do VAR em andamento, já com a decisão final. O jogo só a aplica no fim do prazo.
+enum class ReviewKind : int { None = 0, Goal = 1, Penalty = 2, RedCard = 3 };
+struct Review {
+  ReviewKind kind{ReviewKind::None};
+  int team{-1}, player{-1}, victim{-1};  // autor do gol ou da falta e, na falta, a posição de quem sofreu
+  std::int64_t tick{0};
+  bool ownGoal{false}, changed{false};
+  bool foul{false}, penalty{false};
+  int card{0}, reason{0};           // como em Ruling
+  Vec3 spot{};
+};
 
 struct Play {
   Phase phase{Phase::Restart};
@@ -101,6 +132,10 @@ struct Play {
   std::int64_t shotTick{0};
   double shotRead{0};               // erro de leitura do goleiro nesta finalização, em metros
   int firstKickOff{0};
+  std::int64_t offsideTick{0};      // toque que valeu para o impedimento
+  double offsideLine{0};            // a linha naquele toque, no eixo do campo
+  Doubt doubt{};
+  Review review{};
 };
 
 struct PlayerStats {
@@ -181,6 +216,9 @@ class Match {
   const Runner& player(int team, int i) const { return field_[team][i]; }
   const Tactics& tactics(int team) const { return tactics_[team]; }
   int score(int team) const { return score_[team]; }
+  double mood(int team) const { return mood_[team]; }
+  // O dia de cada atleta, por posição no elenco: 0 é o normal dele, na escala dos atributos.
+  const std::vector<double>& day(int team) const { return day_[team]; }
   const std::vector<PlayerStats>& stats(int team) const { return stats_[team]; }  // por posição no elenco
   std::int64_t possessionTicks(int team) const { return possessionTicks_[team]; } // bola em jogo com a equipe
   const std::vector<Event>& events() const { return events_; }
@@ -201,6 +239,8 @@ class Match {
   struct Reach { double time{1e9}; Vec3 point{}, vel{}; };  // até onde e quando alguém alcança a bola
   struct Future { double t; Vec3 pos, vel; };
   struct Option;  // decide.cpp
+  struct Look { double contact, severity; Vec3 at; };  // um lance como aconteceu, ou como alguém o viu
+  struct Ruling { bool foul, penalty; int card, reason; };  // cartão: 0, 1 amarelo, 2 vermelho; motivo: 0 falta grave, 1 último homem
 
   // match.cpp
   void applyDue();
@@ -210,7 +250,10 @@ class Match {
   void sealSafePoint();
   void emit(const char* type, int team, std::string detail);
   std::string who(int team, int i) const;
-  const PlayerSpec& spec(int t, int i) const { return sheets_[t].roster[static_cast<std::size_t>(field_[t][i].roster)]; }
+  // O que o atleta rende agora: atributos do elenco mais o dia, a moral e a torcida.
+  const PlayerSpec& spec(int t, int i) const { return live_[t][static_cast<std::size_t>(field_[t][i].roster)]; }
+  void feel(int team, double change) { mood_[team] = clamp(mood_[team] + change, -1.0, 1.0); }
+  void updateLive();
   PlayerStats& stat(int t, int i) { return stats_[t][static_cast<std::size_t>(field_[t][i].roster)]; }
   // Única lista do que é estado: hash, bytes e inspeção percorrem esta mesma função.
   template <class Self, class V> static void visitState(Self& self, V&& v);
@@ -277,7 +320,17 @@ class Match {
   void updateRestart();
   void keeperCatches(int t, int i);
   void award(int team, bool ownGoal, Id scorer);
-  void foul(int t, int i, Id victim, double severity);
+  void score(int team, bool ownGoal, Id scorer, std::int64_t when);
+  void foul(int t, int i, Id victim, double severity);  // vista como aconteceu
+  void judge(int t, int i, Id victim, Look seen, Look truth);
+  Ruling rule(int t, int i, Id victim, const Look& look) const;
+  void punish(int t, int i, Id victim, const Ruling& r, Vec3 at, bool wrong);
+  void openReview(ReviewKind kind, Id who, double seconds);
+  void closeReview();
+  bool offsideTouch(int t, int i);  // true quando o jogo parou
+  void callOffside(int t, int i, Vec3 spot, double x, double line, std::int64_t pass, bool wrong);
+  void clearOffside(int team);
+  void lateFlag();
   void markOffside(int team, int passer);
   void endPass(int t, int i);
   int pickTaker(Restart r, int team, Vec3 spot) const;
@@ -291,6 +344,9 @@ class Match {
   std::array<int, 2> score_{0, 0};
   std::array<std::int64_t, 2> possessionTicks_{0, 0};
   std::array<std::vector<PlayerStats>, 2> stats_{};
+  std::array<double, 2> mood_{0, 0};  // ânimo da equipe, movido pelo que acontece no jogo
+  std::array<std::vector<double>, 2> day_{};  // o dia de cada atleta: sai da semente, não é estado
+  std::array<std::vector<PlayerSpec>, 2> live_{};  // refeito em todo ponto seguro, não é estado
   Play play_{};
   Ball ball_{};
   Rng rng_;
