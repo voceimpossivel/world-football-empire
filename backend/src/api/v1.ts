@@ -33,11 +33,70 @@ export const AccountExport = z.strictObject({
   roles: z.array(z.strictObject({ clubId: id, role: z.string() })), activity: z.array(z.strictObject({ action: z.string(), target: z.string(), at: time })),
 });
 export const Presence = z.strictObject({ status: z.enum(['online', 'busy', 'in_match']) });
-export const ClubPresence = z.strictObject({ members: z.array(z.strictObject({ userId: id, status: z.enum(['online', 'busy', 'in_match', 'offline']) })) });
+export const ClubPresence = z.strictObject({ members: z.array(z.strictObject({ userId: id, handle: z.string(), status: z.enum(['online', 'busy', 'in_match', 'offline']) })) });
+
+const day = z.iso.date().refine((d) => d >= '0001'); // o PostgreSQL não tem ano zero
+const cents = z.string().regex(/^(0|-?[1-9][0-9]*)$/); // centavos como texto; débito positivo, crédito negativo
+const limit = z.string().regex(/^([1-9][0-9]?|100)$/).default('50').transform(Number);
+const teamRef = { teamId: id, clubId: id, category: z.string() };
+const clubHead = { id, name: z.string(), shortName: z.string(), universeId: id, currentDay: day };
+/** Nulo enquanto não há resultado: a partida não terminou ou o motor ainda não produz gols. */
+const score = z.strictObject({ home: z.int().min(0), away: z.int().min(0) }).nullable();
+const matchStatus = z.enum(['live', 'completed', 'void']);
+const rating = z.int().min(1).max(100);
+
+export const MyClubs = z.strictObject({ clubs: z.array(z.strictObject({ ...clubHead, roles: z.array(z.string()), permissions: z.array(z.string()) })) });
+export const Club = z.strictObject({
+  ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
+  teams: z.array(z.strictObject({ id, category: z.string() })),
+});
+export const Squad = z.strictObject({
+  ...teamRef, currentDay: day,
+  players: z.array(z.strictObject({
+    id, name: z.string(), birthDate: day, age: z.int(), preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(),
+    attributes: z.strictObject({
+      effectiveOn: day, pace: rating, acceleration: rating, stamina: rating, strength: rating, passing: rating, dribbling: rating,
+      finishing: rating, tackling: rating, positioning: rating, goalkeeping: rating, composure: rating,
+    }).nullable(),
+    // endsOn: último dia de vigência. Salário nulo: falta a permissão contracts.view.
+    contract: z.strictObject({ endsOn: day, wageCentsMonth: cents.nullable() }).nullable(),
+  })),
+});
+export const FixturesQuery = z.strictObject({
+  from: day.optional(), to: day.optional(), limit,
+  cursor: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}_[1-9][0-9]{0,17}$/).refine((c) => day.safeParse(c.slice(0, 10)).success).optional(),
+}).refine((q) => !q.from || !q.to || q.from <= q.to, { path: ['to'] });
+export const Fixtures = z.strictObject({
+  fixtures: z.array(z.strictObject({
+    id, day, teamId: id, category: z.string(), venue: side, opponent: z.strictObject({ clubId: id, name: z.string(), shortName: z.string() }),
+    competition: z.strictObject({ id, name: z.string(), season: z.string() }).nullable(),
+    match: z.strictObject({ id, status: matchStatus, score }).nullable(),
+  })),
+  nextCursor: z.string().nullable(),
+});
+export const FinanceQuery = z.strictObject({ cursor: id.optional(), limit });
+export const Finance = z.strictObject({
+  accounts: z.array(z.strictObject({ code: z.string(), kind: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']), balanceCents: cents })),
+  transactions: z.array(z.strictObject({
+    id, worldDay: day, description: z.string(), postedAt: time, entries: z.array(z.strictObject({ account: z.string(), cents })),
+  })),
+  nextCursor: z.string().nullable(),
+});
+const MatchSide = z.strictObject({
+  ...teamRef, name: z.string(), shortName: z.string(),
+  lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string() })),
+});
+export const Match = z.strictObject({
+  id, fixtureId: id, day, status: matchStatus, score, halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
+  home: MatchSide, away: MatchSide,
+  // A súmula só existe depois da partida concluída. Eventos command_* são só os do próprio lado.
+  events: z.array(z.strictObject({ tick: z.int().min(0), type: z.string(), side: side.nullable(), commandSeq: z.int().positive().nullable(), detail: z.string() })),
+});
 
 const none = z.strictObject({});
-const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null>(
-  method: M, path: string, status: number, params: P, body: B, response: R, auth = true) => ({ method, path, status, params, body, response, auth });
+const ClubParams = z.strictObject({ clubId: id });
+const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null, Q extends z.ZodType = typeof none>(
+  method: M, path: string, status: number, params: P, body: B, response: R, auth = true, query: Q = none as z.ZodType as Q) => ({ method, path, status, params, query, body, response, auth });
 
 export const routes = {
   createSession: route('POST', '/v1/sessions', 201, none, NewSession, NewSessionResult, false),
@@ -48,7 +107,13 @@ export const routes = {
   deleteMe: route('DELETE', '/v1/me', 204, none, null, null),
   exportMe: route('GET', '/v1/me/export', 200, none, null, AccountExport),
   setPresence: route('PUT', '/v1/me/presence', 204, none, Presence, null),
-  getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, z.strictObject({ clubId: id }), null, ClubPresence),
+  getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, ClubParams, null, ClubPresence),
+  getMyClubs: route('GET', '/v1/me/clubs', 200, none, null, MyClubs),
+  getClub: route('GET', '/v1/clubs/{clubId}', 200, ClubParams, null, Club),
+  getSquad: route('GET', '/v1/teams/{teamId}/squad', 200, z.strictObject({ teamId: id }), null, Squad),
+  getClubFixtures: route('GET', '/v1/clubs/{clubId}/fixtures', 200, ClubParams, null, Fixtures, true, FixturesQuery),
+  getClubFinance: route('GET', '/v1/clubs/{clubId}/finance', 200, ClubParams, null, Finance, true, FinanceQuery),
+  getMatch: route('GET', '/v1/matches/{matchId}', 200, MatchParams, null, Match),
   submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
 } as const;
 export type Routes = typeof routes;
@@ -69,6 +134,6 @@ export const document = () => ({
   errors: ERRORS,
   routes: Object.fromEntries(Object.entries(routes).map(([name, r]) => [name, {
     method: r.method, path: r.path, status: r.status, auth: r.auth,
-    params: z.toJSONSchema(r.params), body: r.body && z.toJSONSchema(r.body), response: r.response && z.toJSONSchema(r.response),
+    params: z.toJSONSchema(r.params), query: z.toJSONSchema(r.query, { io: 'input' }), body: r.body && z.toJSONSchema(r.body), response: r.response && z.toJSONSchema(r.response),
   }])),
 });

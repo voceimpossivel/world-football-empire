@@ -6,8 +6,9 @@ import { AppError, toProblem } from '../platform/errors.ts';
 import { RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
 import { rolesOf } from '../modules/permissions/contract.ts';
-import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
+import { beat } from '../modules/multiplayer/contract.ts';
 import { submitCommand } from '../modules/matches/contract.ts';
+import * as reads from '../app/reads.ts';
 import { routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -22,7 +23,7 @@ export interface Deps {
   logError?: (requestId: string, e: unknown) => void;
 }
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
-type Handlers = { [K in keyof Routes]: (c: { params: z.infer<Routes[K]['params']>; body: Out<Routes[K]['body']>; auth: identity.Session }) => Promise<Out<Routes[K]['response']>> };
+type Handlers = { [K in keyof Routes]: (c: { params: z.infer<Routes[K]['params']>; query: z.infer<Routes[K]['query']>; body: Out<Routes[K]['body']>; auth: identity.Session }) => Promise<Out<Routes[K]['response']>> };
 
 const MAX_BODY = 16 * 1024;
 
@@ -34,6 +35,14 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
     chunks.push(c);
   }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new AppError('invalid_request'); }
+}
+
+function readQuery(url: string): Record<string, string> {
+  const q = [...new URLSearchParams(url.split('?').slice(1).join('?'))];
+  const names = q.map(([k]) => k);
+  const twice = names.filter((k, i) => names.indexOf(k) !== i);
+  if (twice.length) throw new AppError('invalid_request', [...new Set(twice)]);
+  return Object.fromEntries(q);
 }
 
 function parse(schema: z.ZodType, v: unknown): unknown {
@@ -62,7 +71,16 @@ export function createApi(deps: Deps): Server {
     deleteMe: ({ auth }) => identity.deleteAccount(db, auth.userId),
     exportMe: async ({ auth }) => ({ ...(await identity.exportAccount(db, auth.userId)), roles: await rolesOf(db, auth.userId) }),
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
-    getClubPresence: async ({ auth, params }) => ({ members: await clubPresence(db, auth.userId, params.clubId) }) as Out<Routes['getClubPresence']['response']>,
+    getClubPresence: async ({ auth, params }) => await reads.presence(db, auth.userId, params.clubId) as Out<Routes['getClubPresence']['response']>,
+    getMyClubs: ({ auth }) => reads.myClubs(db, auth.userId),
+    getClub: async ({ params }) => await reads.club(db, params.clubId) as Out<Routes['getClub']['response']>,
+    getSquad: async ({ auth, params }) => await reads.squad(db, auth.userId, params.teamId) as Out<Routes['getSquad']['response']>,
+    getClubFixtures: ({ params, query: { cursor, ...q } }) => {
+      const [day, id] = cursor?.split('_') ?? [];
+      return reads.fixtures(db, params.clubId, { ...q, after: day && id ? { day, id } : undefined });
+    },
+    getClubFinance: async ({ auth, params, query }) => await reads.finance(db, auth.userId, params.clubId, query.cursor, query.limit) as Out<Routes['getClubFinance']['response']>,
+    getMatch: ({ auth, params }) => reads.match(db, auth.userId, params.matchId),
     submitCommand: async ({ auth, params, body }) => {
       const tick = await deps.currentTick(params.matchId);
       if (tick === null) throw new AppError('match_server_unavailable');
@@ -91,9 +109,10 @@ export function createApi(deps: Deps): Server {
         limit(userLimit, s.userId);
       } else limit(loginLimit, clientIp(req));
       const params = parse(r.params, { ...m.groups });
+      const query = parse(r.query, readQuery(req.url ?? ''));
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;
       // Os tipos de cada rota são conferidos em Handlers; aqui o nome é dinâmico.
-      const out = await (handlers[name] as (c: unknown) => Promise<unknown>)({ params, body, auth });
+      const out = await (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
       return { status: r.status, body: r.response ? r.response.parse(out) : undefined };
     }
     throw new AppError('route_not_found');

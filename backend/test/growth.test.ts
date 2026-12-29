@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ATTRIBUTES, type Attribute, type AttributeValues } from '../src/modules/players/contract.ts';
+import { advanceWeek, constant, drawTraits, POINT, rating, type Athlete, type GrowthTraits, type Week } from '../src/modules/academy/growth.ts';
+import { estimatePotential } from '../src/modules/academy/estimate.ts';
+import { normal } from '../src/modules/academy/random.ts';
+
+/** Nível geral que esta suíte chama de profissional. É uma régua do teste, não uma regra do jogo. */
+const PRO = 60;
+const BASE: Omit<Week, 'ageDays' | 'week'> = { focus: 'balanced', intensity: 60, minutes: 60, environment: 1, motivation: 1 };
+const GOLDEN = [48, 48, 47, 47, 64, 63, 65, 62, 58, 15, 58];
+const mean = (a: number[]): number => a.reduce((s, x) => s + x, 0) / a.length;
+const share = (a: boolean[]): number => a.filter(Boolean).length / a.length;
+
+/** Carreira a partir dos 12 anos. years[i] são os atributos aos 12 + i anos. */
+function career(seed: number, untilAge: number, week: Partial<Week> = {}, goalkeeper = false, traits: GrowthTraits = drawTraits(seed)) {
+  const a: Athlete = { ...traits, seed, goalkeeper };
+  let v = constant(0), carry = constant(0);
+  for (const [i, n] of ATTRIBUTES.entries())
+    v[n] = Math.round(24 + 3 * normal(seed, 90, 0, 0) + 2.5 * normal(seed, 91, i, 0) + (i < 4 ? (1.5 * traits.maturationDays) / 365 : 0));
+  if (!goalkeeper) v.goalkeeping = 8;
+  const years: AttributeValues[] = [];
+  for (let w = 0; w <= (untilAge - 12) * 52; w++) {
+    if (w % 52 === 0) years.push(v);
+    ({ values: v, carry } = advanceWeek(a, { ...BASE, ageDays: 12 * 365 + 90 + w * 7, week: 2900 + w, ...week }, v, carry));
+  }
+  return { seed, years, level: years.map((y) => rating(y, goalkeeper)) };
+}
+const cohort = (n: number, ...args: [number, Partial<Week>?, boolean?]) => Array.from({ length: n }, (_, i) => career(1000 + i, ...args));
+/** Posição de cada um no grupo: 0 é o melhor. */
+function ranks(levels: number[]): number[] {
+  const out: number[] = [];
+  levels.map((x, i) => [x, i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i], p) => { out[i] = p / levels.length; });
+  return out;
+}
+
+test('gerações: a maioria não chega, há promessas que falham e estrelas tardias', (t) => {
+  const c = cohort(2000, 23), at = (age: number) => c.map((x) => x.level[age - 12]!);
+  const pro = share(at(23).map((x) => x >= PRO));
+  const r15 = ranks(at(15)), r23 = ranks(at(23));
+  const failed = share(c.flatMap((_, i) => (r15[i]! < 0.1 ? [at23(i) < PRO] : [])));
+  const late = share(c.flatMap((_, i) => (r23[i]! < 0.05 ? [r15[i]! >= 0.25] : [])));
+  const veryLate = share(c.flatMap((_, i) => (r23[i]! < 0.05 ? [r15[i]! >= 0.5] : [])));
+  function at23(i: number): number { return c[i]!.level[11]!; }
+  t.diagnostic(`profissionais aos 23: ${(100 * pro).toFixed(1)}%; dos 10% melhores aos 15, não chegaram: ${(100 * failed).toFixed(1)}%; dos 5% melhores aos 23, fora dos 25% melhores aos 15: ${(100 * late).toFixed(1)}%, fora da metade melhor: ${(100 * veryLate).toFixed(1)}%`);
+  assert.ok(pro > 0.05 && pro < 0.25);
+  assert.ok(failed > 0.2 && failed < 0.6);
+  assert.ok(late > 0.08 && late < 0.5);
+  assert.ok(veryLate > 0);
+  for (const { years } of c) for (const y of years) for (const n of ATTRIBUTES) assert.ok(Number.isInteger(y[n]) && y[n] >= 1 && y[n] <= 100);
+});
+
+test('os mesmos atletas com mais jogos, melhor treino ou melhor academia chegam mais longe', (t) => {
+  const end = (w: Partial<Week>) => cohort(200, 23, w).map((x) => x.level[11]!);
+  const base = end({});
+  for (const [name, worse] of [['sem jogar', end({ minutes: 0 })], ['treino em 30', end({ intensity: 30 })], ['academia 0,8', end({ environment: 0.8 })]] as const) {
+    const gap = mean(base.map((x, i) => x - worse[i]!)), wins = share(base.map((x, i) => x > worse[i]!));
+    t.diagnostic(`${name}: ${gap.toFixed(1)} pontos a menos aos 23; profissionais ${(100 * share(worse.map((x) => x >= PRO))).toFixed(1)}% contra ${(100 * share(base.map((x) => x >= PRO))).toFixed(1)}%`);
+    assert.ok(gap > 2 && gap < 12, name);
+    assert.ok(wins > 0.95, name);
+  }
+});
+
+test('o corpo atinge o auge antes da cabeça, e goleiros amadurecem mais tarde', (t) => {
+  const peaks = (goalkeeper: boolean) => {
+    const c = cohort(150, 40, {}, goalkeeper);
+    const peak = (n: Attribute): number => { const m = c[0]!.years.map((_, y) => mean(c.map((x) => x.years[y]![n]))); return 12 + m.indexOf(Math.max(...m)); };
+    const level = c[0]!.level.map((_, y) => mean(c.map((x) => x.level[y]!)));
+    return { pace: peak('pace'), strength: peak('strength'), passing: peak('passing'), positioning: peak('positioning'), keeping: peak('goalkeeping'), level: 12 + level.indexOf(Math.max(...level)), drop: level.at(-1)! - Math.max(...level) };
+  };
+  const field = peaks(false), keeper = peaks(true);
+  t.diagnostic(`linha: ${JSON.stringify(field)}; goleiro: ${JSON.stringify(keeper)}`);
+  assert.ok(field.pace < field.strength && field.strength < field.passing && field.passing < field.positioning);
+  assert.ok(field.pace >= 24 && field.pace <= 29 && field.drop < -3);
+  assert.ok(keeper.level >= field.level + 2);
+});
+
+test('mesma entrada, mesma saída, sem alterar a entrada', () => {
+  assert.deepEqual(career(7, 30), career(7, 30));
+  assert.notDeepEqual(career(7, 30).level, career(8, 30).level);
+  const v = Object.freeze(constant(50)), c = Object.freeze(constant(0));
+  advanceWeek({ ...drawTraits(1), seed: 1, goalkeeper: false }, { ...BASE, ageDays: 6000, week: 1 }, v, c);
+  // Valor fixo: se mudar sem mudança intencional do modelo, universos existentes deixam de ser reproduzíveis.
+  assert.deepEqual(Object.values(career(42, 23).years[11]!), GOLDEN);
+});
+
+test('progresso fracionário se conserva: inteiro mais resto é a soma exata das semanas', () => {
+  const a: Athlete = { ...drawTraits(5), seed: 5, goalkeeper: false };
+  let v = constant(50), carry = constant(0), changes = 0;
+  for (let w = 0; w < 400; w++) {
+    const o = advanceWeek(a, { ...BASE, ageDays: 5500 + 7 * w, week: w }, v, carry);
+    // O mesmo passo a partir do valor exato, com o resto em outra divisão, dá o mesmo total.
+    for (const n of ATTRIBUTES) {
+      assert.ok(Math.abs(o.carry[n]) < POINT);
+      const step = (o.values[n] - v[n]) * POINT + o.carry[n] - carry[n];
+      assert.ok(Number.isInteger(step) && Math.abs(step) < POINT);
+      const split = advanceWeek(a, { ...BASE, ageDays: 5500 + 7 * w, week: w }, { ...v, [n]: v[n] + 1 }, { ...carry, [n]: carry[n] - POINT });
+      assert.ok(Math.abs((split.values[n] - o.values[n]) * POINT + split.carry[n] - o.carry[n]) <= 1);
+    }
+    if (o.changed) changes++;
+    ({ values: v, carry } = o);
+  }
+  assert.ok(changes > 50 && changes < 400, `${changes} semanas com mudança`);
+});
+
+test('limites: ninguém passa de 100 nem cai abaixo de 1, nem nos extremos', () => {
+  const extreme: GrowthTraits = { maturationDays: 0, learningDays: 0, physical: 2200, technical: 2200, mental: 2200, longevity: 600 };
+  for (const [start, age, w] of [[99, 5500, { intensity: 100, minutes: 180, environment: 1.5, motivation: 1.5 }], [2, 16000, { intensity: 0, minutes: 0, environment: 0.5, motivation: 0.5 }]] as const) {
+    let v = constant(start), carry = constant(0);
+    for (let k = 0; k < 1500; k++) {
+      ({ values: v, carry } = advanceWeek({ ...extreme, seed: 3, goalkeeper: false }, { focus: 'balanced', ...w, ageDays: age, week: k }, v, carry));
+      for (const n of ATTRIBUTES) { const exact = v[n] + carry[n] / POINT; assert.ok(exact >= 1 && exact <= 100, `${n} ${exact}`); }
+    }
+  }
+});
+
+test('sem treino nem jogo o atleta regride; quem amadurece cedo parece melhor só no começo', (t) => {
+  const idle = cohort(100, 25, { intensity: 0, minutes: 0 });
+  assert.ok(mean(idle.map((x) => x.level.at(-1)! - x.level[0]!)) < 0);
+  const same = (days: number, seed: number): GrowthTraits => ({ ...drawTraits(seed), maturationDays: days });
+  const gap = Array.from({ length: 14 }, (_, y) => y);
+  const early = Array.from({ length: 150 }, (_, i) => career(i, 25, {}, false, same(700, i))), late = Array.from({ length: 150 }, (_, i) => career(i, 25, {}, false, same(-700, i)));
+  const diff = gap.map((y) => mean(early.map((x, i) => x.level[y]! - late[i]!.level[y]!)));
+  t.diagnostic(`vantagem de quem amadurece cedo: ${diff[3]!.toFixed(1)} aos 15, ${diff[13]!.toFixed(1)} aos 25`);
+  assert.ok(diff[3]! > 3 && diff[13]! < diff[3]! / 2);
+});
+
+test('estimativa: estreita com observação, erra às vezes e não recebe nada oculto', (t) => {
+  const c = cohort(200, 30);
+  const at = (age: number, weeks: number, matches: number) => c.map((x) => {
+    const e = estimatePotential({ level: x.level[age - 12]!, ageDays: age * 365.25, goalkeeper: false, weeks, matches }, x.seed);
+    const best = Math.max(...x.level.slice(age - 12));
+    assert.ok(e.low >= 1 && e.high <= 100 && e.low < e.high && e.confidence > 0 && e.confidence < 1);
+    return { ...e, width: e.high - e.low, hit: best >= e.low && best <= e.high };
+  });
+  const first = at(15, 0, 0), later = at(15, 100, 50);
+  const hits = [first, later].map((l) => share(l.map((e) => e.hit)));
+  t.diagnostic(`aos 15: faixa ${mean(first.map((e) => e.width)).toFixed(1)} e acerto ${(100 * hits[0]!).toFixed(0)}% ao chegar; ${mean(later.map((e) => e.width)).toFixed(1)} e ${(100 * hits[1]!).toFixed(0)}% depois de 100 semanas e 50 jogos`);
+  assert.ok(first.every((e, i) => later[i]!.width < e.width && later[i]!.confidence > e.confidence));
+  assert.ok(hits.every((h) => h > 0.6 && h < 0.97));
+  assert.ok(first.some((e, i) => later[i]!.low + later[i]!.high !== e.low + e.high), 'observar também desloca a faixa');
+});

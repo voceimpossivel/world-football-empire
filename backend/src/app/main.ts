@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'node:net';
 import { connect, migrate } from '../platform/db.ts';
 import { oidcVerifier } from '../modules/identity/contract.ts';
 import { createApi } from '../api/server.ts';
@@ -22,7 +23,7 @@ await migrate(db);
 let running: Promise<unknown> = Promise.resolve();
 const timer = setInterval(() => { running = running.then(() => runConsumers(db)).catch((e: unknown) => console.error('consumidores', e)); }, 1000);
 const port = Number(process.env['PORT'] ?? 8080);
-api.listen(port, process.env['HOST'] ?? '127.0.0.1', () => console.log(`api na porta ${port}`));
+api.listen(port, process.env['HOST'] ?? '127.0.0.1', () => console.log(`api na porta ${(api.address() as AddressInfo).port}`));
 
 for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   clearInterval(timer);

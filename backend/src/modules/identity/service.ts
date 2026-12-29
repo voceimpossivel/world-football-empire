@@ -72,6 +72,11 @@ export async function getProfile(db: Db | Tx, userId: string): Promise<Profile> 
   return { id: r.id, handle: r.handle, locale: r.locale, createdAt: r.c.toISOString() };
 }
 
+export async function handlesOf(db: Db | Tx, userIds: string[]): Promise<Map<string, string>> {
+  const { rows } = await db.query<{ id: string; handle: string }>('SELECT id, handle FROM identity.app_user WHERE id = ANY($1)', [userIds]);
+  return new Map(rows.map((r) => [r.id, r.handle]));
+}
+
 export async function updateProfile(db: Db, userId: string, p: { handle?: string | undefined; locale?: string | undefined }): Promise<Profile> {
   try {
     await db.query('UPDATE identity.app_user SET handle = coalesce($2, handle), locale = coalesce($3, locale) WHERE id = $1 AND deleted_at IS NULL', [userId, p.handle ?? null, p.locale ?? null]);

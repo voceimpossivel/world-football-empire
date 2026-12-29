@@ -19,18 +19,21 @@ export WFE_MATCH_RUNNER="$runner" WFE_DRIFT_RUNNER="${runner}_drift"
 if [ -z "${WFE_TEST_DATABASE_URL:-}" ]; then
   bin=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
   dir=$(mktemp -d); as=()
+  port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
   if [ "$(id -u)" = 0 ]; then chown postgres "$dir"; as=(setpriv --reuid=postgres --regid=postgres --init-groups); fi
   "${as[@]}" "$bin/initdb" -D "$dir/data" -U wfe -A trust >/dev/null
-  "${as[@]}" "$bin/pg_ctl" -D "$dir/data" -w -l "$dir/log" -o "-p 54329 -k $dir -c listen_addresses=127.0.0.1" start >/dev/null
+  "${as[@]}" "$bin/pg_ctl" -D "$dir/data" -w -l "$dir/log" -o "-p $port -k $dir -c listen_addresses=127.0.0.1" start >/dev/null
   trap '"${as[@]}" "$bin/pg_ctl" -D "$dir/data" -m immediate stop >/dev/null; rm -rf "$dir"' EXIT
-  export WFE_TEST_DATABASE_URL="postgresql://wfe@127.0.0.1:54329/postgres"
+  export WFE_TEST_DATABASE_URL="postgresql://wfe@127.0.0.1:$port/postgres"
 fi
 cd backend
 # Ferramentas do PostgreSQL da mesma versão do servidor ou mais novas.
 export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
 [ -d node_modules ] || npm ci
-echo "== tipos"; npm run -s typecheck
-echo "== backend"; npm test -s
+npm run -s typecheck & types=$!
+echo "== backend"; npm test -s && rc=0 || rc=$?
+echo "== tipos"; wait "$types"
+[ "$rc" = 0 ] || exit "$rc"
 cd ../web
 [ -d node_modules ] || npm ci
 echo "== interface: tipos"; npm run -s typecheck

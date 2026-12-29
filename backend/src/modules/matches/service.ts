@@ -12,7 +12,7 @@ export interface CommandInput {
 }
 
 interface MatchRow {
-  id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
+  id: string; fixture_id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
   pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string;
   state_format: number | null; engine_version: string | null;
 }
@@ -70,11 +70,12 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
       await tx.query('INSERT INTO matches.match_event (match_id, ordinal, tick, type, side, command_seq, detail) VALUES ($1,$2,$3,$4,$5,$6,$7)',
         [matchId, i, e.tick, e.type, e.team < 0 ? null : e.team, e.team < 0 ? null : e.seq, e.detail]);
     await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now(),
-      state_format = $4, engine_version = $5, engine_build = $6 WHERE id = $1`, [matchId, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild]);
+      state_format = $4, engine_version = $5, engine_build = $6, home_score = $7, away_score = $8 WHERE id = $1`,
+      [matchId, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild, r.score?.[0] ?? null, r.score?.[1] ?? null]);
     await tx.query('INSERT INTO matches.state_track (match_id, period, hashes) VALUES ($1,$2,$3)', [matchId, r.trackPeriod, Buffer.from(r.track, 'hex')]);
     await publish(tx, {
       type: 'matches.match_completed', version: 1, source: 'matches', universeId: m.universe_id,
-      data: { matchId, hash: r.hash }, dedupeKey: `match-completed:${matchId}`,
+      data: { matchId, fixtureId: m.fixture_id, hash: r.hash, score: r.score ?? null }, dedupeKey: `match-completed:${matchId}`,
     });
     return { hash: r.hash, replayed: false };
   });

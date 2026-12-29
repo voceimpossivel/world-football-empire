@@ -8,6 +8,8 @@ export const ERRORS = {
   login_token_invalid: { status: 401, retry: false },
   forbidden: { status: 403, retry: false },
   route_not_found: { status: 404, retry: false },
+  club_not_found: { status: 404, retry: false },
+  team_not_found: { status: 404, retry: false },
   match_not_found: { status: 404, retry: false },
   session_not_found: { status: 404, retry: false },
   login_token_used: { status: 409, retry: false },
