@@ -167,6 +167,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: dez campeonatos estaduais de 2027 no mundo real, com 24 clubes a mais (migração 0052).
 - 29/12/2026: Copa do Brasil e Supercopa reais no mundo, no lugar da copa nacional inventada.
 - 29/12/2026: Séries A, B, C e D do Brasil no mundo real, com 174 clubes, calendário de 2027 e acesso e queda (migração 0051).
 - 29/12/2026: nova geração recalibrada para repor os craques.

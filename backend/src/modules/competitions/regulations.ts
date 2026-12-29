@@ -2,6 +2,8 @@ import type { Conduct, Regulation, Source } from './tournament.ts';
 import type { TableRule } from './standings.ts';
 import { STATES } from './states.ts';
 
+export { STATES };
+
 /** Regulamento de um campeonato real, com a origem de cada regra e o que o jogo ainda simplifica. */
 export interface Published extends Regulation {
   /** De onde vieram as regras, conferidas em 29/12/2026. */

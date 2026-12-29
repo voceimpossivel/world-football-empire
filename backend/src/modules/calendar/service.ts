@@ -47,7 +47,7 @@ async function saveStageDays(tx: Tx, editionId: string, w: Window, last: number)
     const days = given[s.key]?.map(toDay);
     // Datas em ordem crescente dentro da fase, e cada fase depois da anterior de que ela depende.
     if (days?.length !== datesOf(s, sizes.get(s.key)!) || days.some((d, i) => !(d > (i ? days[i - 1]! : before - 1)) || d > last)) throw new AppError('invalid_request', ['stages']);
-    before = days[0]!;
+    if (!s.beside) before = days[0]!;
     await tx.query('INSERT INTO calendar.stage_days VALUES ($1,$2,$3)', [editionId, s.key, given[s.key]]);
   }
 }

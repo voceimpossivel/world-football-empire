@@ -439,6 +439,7 @@ export const es: Messages = {
   'stage.liga': 'Fase de liga',
   'stage.grupos': 'Fase de grupos',
   'stage.quadrangular': 'Cuadrangular',
+  'stage.permanencia': 'Fase de permanencia',
   'stage.fase1': 'Fase 1',
   'stage.fase2': 'Fase 2',
   'stage.fase3': 'Fase 3',

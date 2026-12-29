@@ -438,6 +438,7 @@ export const ptBR = {
   'stage.liga': 'Fase de liga',
   'stage.grupos': 'Fase de grupos',
   'stage.quadrangular': 'Quadrangular',
+  'stage.permanencia': 'Permanência',
   'stage.fase1': '1ª fase',
   'stage.fase2': '2ª fase',
   'stage.fase3': '3ª fase',

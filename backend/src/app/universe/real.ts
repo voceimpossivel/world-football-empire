@@ -6,7 +6,7 @@ import {
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
-import { entrants, isListed } from './clubs/index.ts';
+import { clubById, entrants, isListed } from './clubs/index.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
@@ -32,6 +32,16 @@ const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
 const MINIMUM = { players: 20, keepers: 2 };
 
 const w = (s: string): string[] => s.trim().split(/\s+/);
+/** Estaduais jogados, pelo estado. Onde a lista do catálogo não é a de 2027, os clubes vêm escritos aqui. */
+const STATES: readonly { region: string; regulation: regulations.Published; ids?: readonly string[] }[] = regulations.STATES.map((regulation) => ({ regulation, ...({
+  'Campeonato Paulista': { region: 'SP' }, 'Campeonato Carioca': { region: 'RJ' }, 'Campeonato Mineiro, Módulo I': { region: 'MG' }, 'Campeonato Gaúcho, Série A': { region: 'RS' }, 'Campeonato Paranaense': { region: 'PR' },
+  'Campeonato Catarinense, Série A': { region: 'SC' }, 'Campeonato Baiano': { region: 'BA' }, 'Campeonato Goiano': { region: 'GO' },
+  // O Itapipoca, que subiu, ainda não está no catálogo: o Quixadá, que disputou o de 2026, fica no lugar dele.
+  'Campeonato Cearense': { region: 'CE', ids: w('bra-fortaleza bra-ceara bra-ferroviario bra-iguatu bra-floresta bra-horizonte bra-maranguape bra-maracana-ce bra-icasa bra-quixada') },
+  // Sete confirmados na fase principal; dos quatro que disputavam as três vagas restantes, os três primeiros da lista.
+  'Campeonato Pernambucano': { region: 'PE', ids: w('bra-sport bra-nautico bra-santa-cruz bra-retro bra-maguary bra-decisao-goiana bra-vitoria-das-tabocas bra-america-pe bra-central bra-ibis') },
+} as Record<string, { region: string; ids?: readonly string[] }>)[regulation.name]! }));
+const stateClubs = (s: (typeof STATES)[number]) => (s.ids ? s.ids.map(clubById) : entrants(HOME, s.regulation.name, SEASON));
 /** Nomes comuns no Brasil, para a base, os treinadores e quem falta. O mundo real não usa as culturas inventadas. */
 export const BRAZILIAN: NamePool = {
   given: w(`João Gabriel Lucas Pedro Matheus Guilherme Gustavo Rafael Felipe Bruno Vinícius Caio Thiago Leonardo Eduardo Daniel Henrique Igor Diego Rodrigo André Victor Arthur Murilo
@@ -130,9 +140,9 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       ...(story.foundedOn ? { foundedOn: story.foundedOn } : {}), history: { text: story.history, source: story.source }, idols: story.idols,
     });
   }
-  // Divisões nacionais abaixo da segunda e, sem divisão, quem só disputa a Copa do Brasil.
+  // Divisões nacionais abaixo da segunda e, sem divisão, quem só disputa a Copa do Brasil ou o estadual.
   const tiers: (number | null)[] = REAL.clubs.map((c) => c.tier), lower = [...[3, 4].flatMap((tier) => entrants(HOME, tier === 3 ? 'Série C' : 'Série D', SEASON).map((c) => ({ c, tier }))),
-    ...['fase3', 'fase2', 'fase1'].flatMap((pool) => entrants(HOME, 'Copa do Brasil', SEASON, pool)).map((c) => ({ c, tier: null }))], seen = new Set<string>();
+    ...['fase3', 'fase2', 'fase1'].flatMap((pool) => entrants(HOME, 'Copa do Brasil', SEASON, pool)).map((c) => ({ c, tier: null })), ...STATES.flatMap(stateClubs).map((c) => ({ c, tier: null }))], seen = new Set<string>();
   for (const { c, tier: division } of lower) {
     if (seen.has(c.id) || !isListed(c)) {
       if (division !== null) throw new Error(`${c.name} está em duas divisões`);
@@ -155,12 +165,13 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     });
   }
   const indexOf = new Map([...REAL.clubs.map((c, i) => [plain(c.name), i] as const), ...clubs.map((c, i) => [plain(c.name), i] as const)]);
+  const place = (c: { name: string }, name: string): number => {
+    const i = indexOf.get(plain(c.name));
+    if (i === undefined) throw new Error(`${name}: ${c.name} não está no mundo`);
+    return i;
+  };
   const cup = (name: string, regulation: regulations.Published) => ({
-    country: home, name, regulation, pools: Object.fromEntries(Object.keys(regulation.pools).map((pool) => [pool, entrants(HOME, name, SEASON, pool).map((c) => {
-      const i = indexOf.get(plain(c.name));
-      if (i === undefined) throw new Error(`${name}: ${c.name} não está no mundo`);
-      return i;
-    })])),
+    country: home, name, regulation, pools: Object.fromEntries(Object.keys(regulation.pools).map((pool) => [pool, entrants(HOME, name, SEASON, pool).map((c) => place(c, name))])),
   });
   const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
   const league = (name: string, category: Category, tier: number, of: number, regulation?: regulations.Published): LeaguePlan => ({
@@ -170,6 +181,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
       league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1)],
-    cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA)], names: BRAZILIAN,
+    cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
+      ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b) } }))], names: BRAZILIAN,
   };
 }
