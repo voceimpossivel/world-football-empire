@@ -20,7 +20,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);
-    await appointCoaches(tx, u.universeId, plan.seed, plan.names);
+    await appointCoaches(tx, u.universeId, plan.seed, plan.names, new Map(plan.clubs.flatMap((c) => (c.coach ? [[c.name, c.coach]] : []))));
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     for (const [i, l] of u.leagues.entries()) {
       const { regulation } = plan.leagues[i]!;
@@ -44,7 +44,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
         const wanted = [...new Set(cups.flatMap((c) => Object.values(c.pools).flat()))].map((c) => u.clubIds[c]!);
         const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
         for (const c of cups) await openCupSeason(tx, {
-          universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
+          universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, ...(c.region ? { region: c.region } : {}), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
           pools: Object.fromEntries(Object.entries(c.pools).map(([k, list]) => [k, list.map((x) => teamOf.get(u.clubIds[x]!)!)])),
         });
         continue;
