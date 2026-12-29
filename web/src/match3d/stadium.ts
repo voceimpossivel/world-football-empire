@@ -154,6 +154,9 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   const [low, high] = TIERS, back = low.d + low.rows * low.deep, top: [number, number] = [high.d + high.rows * high.deep, high.h + high.rows * high.rise];
   put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#3b424c')); put([[back, low.h + low.rows * low.rise], [back, 11.3]], dark); put([[back, 10.4], [high.d - 1.2, 10.4], [high.d - 1.2, 13.4], [high.d - 1.05, 13.4], [high.d, high.h]], concrete);
   put([top, [top[0], ROOF.y + 3]], dark);
+  // Guarda-corpo no alto da mureta: três tubos e um poste a cada dois metros.
+  for (const y of [1.42, 1.62, 1.82]) g.add(new Mesh(bowl.sweep([[0.04, y], [0.09, y + 0.045]]), steel));
+  { const n = Math.round(bowl.length / 2), post = new InstancedMesh(new BoxGeometry(0.05, 0.62, 0.05), steel, n), o = new Object3D(); for (let i = 0; i < n; i++) { const [x, z] = bowl.at((i * bowl.length) / n, 0.06); o.position.set(x, 1.55, z); o.updateMatrix(); post.setMatrixAt(i, o.matrix); } post.frustumCulled = false; g.add(post); }
   // Anel de painéis entre os dois andares, aceso, com o nome do jogo e dos clubes.
   const words = ['WORLD FOOTBALL EMPIRE', clubs[0].toUpperCase(), 'WORLD FOOTBALL EMPIRE', clubs[1].toUpperCase()], plate = (i: number) => (i % 2 ? (colours[i === 1 ? 0 : 1] ?? '#10131a') : '#07101d');
   const board = canvasOf(2048, 64, (c) => {
@@ -162,7 +165,7 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
     c.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < 2048; x += 4) c.fillRect(x, 0, 1, 64); for (let y = 0; y < 64; y += 4) c.fillRect(0, y, 2048, 1);
   });
   board.wrapS = RepeatWrapping;
-  const lit = (t: Texture) => new MeshStandardMaterial({ color: '#111111', roughness: 0.35, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.85, side: DoubleSide });
+  const lit = (t: Texture) => new MeshStandardMaterial({ color: '#111111', roughness: 0.35, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.1, side: DoubleSide });
   const ribbon = bowl.sweep([[high.d - 1.24, 11.5], [high.d - 1.24, 12.9]]), uv = ribbon.getAttribute('uv') as BufferAttribute, loops = Math.round(bowl.length / 45);
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) / bowl.length) * loops, uv.getY(i) / 1.4);
   g.add(new Mesh(ribbon, lit(board)));
@@ -207,6 +210,7 @@ export const benchSeats = (p: Pitch): Seat[] => [-1, 1].flatMap((s) => Array.fro
 /** Os dois bancos de reservas, com cobertura curva, atrás da linha lateral do outro lado da câmera. */
 function benches(p: Pitch, colours: readonly string[], roof: Opening): Group {
   const g = new Group(), glass = underRoof(new MeshStandardMaterial({ color: '#b9cbd8', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.38, side: DoubleSide }), roof), frame = underRoof(new MeshStandardMaterial({ color: '#e9ecef', roughness: 0.4, metalness: 0.4 }), roof);
+  const shade = underRoof(new MeshStandardMaterial({ color: '#1c222b', roughness: 0.55 }), roof);
   for (const s of [-1, 1]) {
     const one = new Group(), long = 9, shell = new Mesh(new CylinderGeometry(1.75, 1.75, long, 14, 1, true, Math.PI * 0.62, Math.PI * 0.62), glass);
     shell.rotation.z = Math.PI / 2; shell.position.y = 0.35; one.add(shell);
@@ -214,6 +218,9 @@ function benches(p: Pitch, colours: readonly string[], roof: Opening): Group {
     const chairs = new InstancedMesh(new BoxGeometry(0.52, 0.75, 0.1), seat, 24), o = new Object3D();
     for (let i = 0; i < 24; i++) { const flat = i % 2; o.position.set(-long / 2 + 0.55 + (i >> 1) * 0.72, flat ? 0.5 : 0.9, flat ? -0.65 : -0.92); o.rotation.x = flat ? Math.PI / 2 : 0; o.scale.y = flat ? 0.65 : 1; o.updateMatrix(); chairs.setMatrixAt(i, o.matrix); }
     chairs.castShadow = true; one.add(chairs);
+    // Fundo e laterais fechados embaixo: sem eles as placas apareciam através do banco.
+    const rear = new Mesh(new BoxGeometry(long, 1.45, 0.06), shade), base = new Mesh(new BoxGeometry(long, 0.1, 2), shade); rear.position.set(0, 0.73, -1.32); base.position.set(0, 0.05, -0.55); rear.castShadow = rear.receiveShadow = base.receiveShadow = true; one.add(rear, base);
+    for (const x of [-long / 2, long / 2]) { const side = new Mesh(new BoxGeometry(0.05, 1.1, 1.1), shade); side.position.set(x, 0.55, -0.8); one.add(side); }
     for (const x of [-long / 2, 0, long / 2]) { const rib = new Mesh(new TorusGeometry(1.76, 0.04, 6, 16, Math.PI * 0.62), frame); rib.rotation.set(0, Math.PI / 2, 0); rib.position.set(x, 0.35, 0); one.add(rib); }
     one.position.set(s * 14, 0, -(p.width / 2 + 3.2)); g.add(one);
   }

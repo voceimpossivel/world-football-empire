@@ -72,7 +72,7 @@ function turfMaterial(pitch: Pitch, roof: Opening, [leaf, patch]: [CanvasTexture
       float lie = (cut.x * (0.72 + 0.28 * abs(eye.y)) + cut.y * 0.2) * inside;
       vec3 g = mix(vec3(0.017, 0.064, 0.009), vec3(0.034, 0.102, 0.014), clamp(0.5 + 0.40 * lie, 0.0, 1.0));
       g = mix(g, g * vec3(1.22, 1.04, 0.85), smoothstep(0.45, 0.8, big) * 0.4 + (turned.g - 0.5) * 0.5);
-      g *= 0.74 + 0.30 * mid + 0.22 * fine;
+      g *= 0.52 + 0.46 * mid + 0.34 * fine + 0.20 * big;
       g *= 0.38 + 1.25 * mix(turned.r, leaf.r, 0.7);
       g = mix(g, g * vec3(0.93, 1.06, 0.82) * (${tall ? '0.18 + 1.15 * vLayer + 0.45 * blade.g' : '0.42 + 0.75 * blade.r'}), close * ${tall ? '1.0' : '0.75'});
       // Desgaste onde mais se pisa: diante dos gols, marcas de pênalti, meio e o caminho dos assistentes.
