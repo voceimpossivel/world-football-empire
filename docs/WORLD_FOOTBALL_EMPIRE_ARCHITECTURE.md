@@ -1,0 +1,87 @@
+# Arquitetura
+
+## Ambiente verificado em 29/12/2026
+
+| Item | Máquina de desenvolvimento na nuvem | Computador do projeto |
+|---|---|---|
+| Sistema | Linux x64, 4 núcleos, 15 GB de RAM, 61 GB livres | Windows x64 |
+| Placa de vídeo | nenhuma | NVIDIA (há NVIDIA App); **modelo, memória e disco não verificados** |
+| Unreal Engine | ausente | não aparece na lista de aplicativos |
+| Visual Studio | ausente | não aparece na lista de aplicativos |
+| Outros | g++ 13, clang 18, Node 22, Go, Rust, PostgreSQL 16, Redis | Blender 5.3, Git, Node, Python |
+
+**Conclusão:** Unreal é viável no computador Windows, sujeito à verificação do hardware, e inviável na nuvem.
+A Epic recomenda para a versão atual (5.9) Windows 11, 32 GB de RAM, 8 GB ou mais de memória de vídeo e Visual Studio 2026
+([especificações](https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine)).
+Núcleo esportivo, backend e banco não dependem disso e avançam na nuvem.
+
+## Decisão principal: a simulação não mora dentro da Unreal
+
+O futebol é uma biblioteca C++20 pura (`sim-core`). O servidor de partidas e o cliente Unreal ligam o mesmo código.
+
+Motivos:
+- **Autoridade barata.** Um servidor dedicado Unreal exige compilar a engine a partir do código-fonte
+  ([documentação](https://dev.epicgames.com/documentation/unreal-engine/setting-up-dedicated-servers-in-unreal-engine))
+  e carrega a engine em cada partida. O núcleo é um processo pequeno.
+- **Um só motor.** Profissional, feminino e base mudam configuração, não código.
+- **Mundo offline.** Milhares de partidas sem espectador precisam rodar sem renderizar.
+- **Auditoria.** Semente + escalações + comandos reproduzem a partida bit a bit.
+
+Custos aceitos:
+- Não usamos Chaos nem a replicação da Unreal para o jogo; física e colisões são nossas.
+- A animação segue a simulação. Se um pé não alcança a bola no desenho, corrige-se com IK e warping, ou devolve-se ao núcleo um limite físico melhor. O desenho nunca muda o resultado.
+
+**Quando rever:** se até o fim da etapa 18 a animação guiada pela simulação não convencer visualmente, reavaliar mover a locomoção para dentro da Unreal.
+
+## Componentes
+
+```
+Cliente Unreal (3D) ──snapshots 25 Hz / comandos── Servidor de partida (C++, sim-core)
+        │                                                   │ resultado, eventos, hash
+        └────────── HTTPS / WebSocket ── Backend TypeScript ┘
+Interface administrativa (React) ─ HTTPS ─┘        │
+                                              PostgreSQL
+```
+
+- **Backend:** monólito modular em Node 22/TypeScript. Um processo, um banco, um schema por módulo.
+- **Servidor de partida:** um processo por partida, sem acesso ao banco. Recebe configuração e comandos; devolve eventos e hash.
+- **Cliente 3D:** desenha, toca som, envia comandos. Não calcula resultado.
+- **Interface administrativa:** React, a partir da etapa 10. As telas de gestão dentro do jogo ainda precisam de decisão (UMG ou navegador embutido), com protótipo na etapa 11.
+
+Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, microsserviços. O outbox no PostgreSQL cobre os eventos. Cada um entra quando uma medição pedir.
+
+## Módulos
+
+`backend/src/modules/modules.json` é o contrato: 23 módulos da especificação mais `world` (geografia, universo e relógio).
+Regras, todas verificadas por teste automático:
+
+1. Dependências formam um grafo sem ciclos.
+2. Um módulo só importa outro por `contract.ts`, e só se declarado.
+3. Cada schema do banco tem um dono; chave estrangeira entre schemas exige dependência declarada.
+4. Evento tem o prefixo do dono; só se escuta evento que alguém publica.
+
+Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para quando a resposta é necessária na mesma transação.
+
+## Quatro relógios
+
+| Relógio | Quem controla | Passo |
+|---|---|---|
+| Gráfico | cliente | livre |
+| Simulação | servidor de partida | 50 Hz fixos; decisões e comandos a cada 100 ms |
+| Mundo | módulo `world` | dia do universo |
+| Calendário | módulo `calendar` | datas de jogos e janelas |
+
+## Limites técnicos medidos
+
+Na máquina de nuvem, uma partida de 90 minutos **do núcleo atual** roda em cerca de 0,24 s em um núcleo (p99 por tick perto de 2,3 µs; orçamento do tick: 20.000 µs).
+O núcleo ainda não tem IA nem colisões entre jogadores, então esse custo **vai subir** e não serve como número de capacidade.
+Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
+
+## Decisões em aberto
+
+| Decisão | Prazo | Inclinação |
+|---|---|---|
+| Ritmo do mundo compartilhado (quantos dias do universo por dia real) | etapa 09 | universos privados ajustáveis; oficial fixo |
+| Provedor de autenticação | etapa 02 | provedor pronto, sem guardar senha própria |
+| Formato binário do protocolo | etapa 28 | FlatBuffers ou Protobuf |
+| Interface de gestão dentro da Unreal | etapa 11 | protótipo dos dois caminhos |

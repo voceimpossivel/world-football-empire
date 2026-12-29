@@ -1,0 +1,29 @@
+{
+  "$comment": "Contrato dos módulos. O teste de arquitetura lê este arquivo. dependsOn: chamada síncrona ou chave estrangeira permitida. listensTo: reação por evento, sem dependência de código.",
+  "modules": {
+    "world":          { "spec": 0,  "schema": "world",        "dependsOn": [], "publishes": ["world.day_advanced", "world.season_ended"], "listensTo": [] },
+    "identity":       { "spec": 1,  "schema": "identity",     "dependsOn": [], "publishes": ["identity.user_created"], "listensTo": [] },
+    "clubs":          { "spec": 3,  "schema": "clubs",        "dependsOn": ["world"], "publishes": ["clubs.club_created"], "listensTo": [] },
+    "permissions":    { "spec": 2,  "schema": "permissions",  "dependsOn": ["identity", "clubs"], "publishes": ["permissions.role_changed"], "listensTo": [] },
+    "players":        { "spec": 4,  "schema": "players",      "dependsOn": ["world"], "publishes": ["players.player_created"], "listensTo": [] },
+    "competitions":   { "spec": 5,  "schema": "competitions", "dependsOn": ["world", "clubs"], "publishes": ["competitions.club_promoted", "competitions.title_won"], "listensTo": ["matches.match_completed"] },
+    "calendar":       { "spec": 6,  "schema": "calendar",     "dependsOn": ["world", "clubs", "competitions"], "publishes": ["calendar.fixture_scheduled"], "listensTo": ["world.day_advanced"] },
+    "matches":        { "spec": 7,  "schema": "matches",      "dependsOn": ["world", "identity", "permissions", "clubs", "players", "calendar", "engine"], "publishes": ["matches.match_completed"], "listensTo": [] },
+    "engine":         { "spec": 8,  "schema": null,           "dependsOn": [], "publishes": [], "listensTo": [] },
+    "multiplayer":    { "spec": 9,  "schema": "multiplayer",  "dependsOn": ["identity", "permissions", "matches"], "publishes": [], "listensTo": [] },
+    "contracts":      { "spec": 11, "schema": "contracts",    "dependsOn": ["world", "clubs", "players"], "publishes": ["contracts.contract_signed"], "listensTo": [] },
+    "finance":        { "spec": 12, "schema": "finance",      "dependsOn": ["world", "clubs"], "publishes": ["finance.transaction_posted"], "listensTo": ["matches.match_completed"] },
+    "transfers":      { "spec": 10, "schema": "transfers",    "dependsOn": ["world", "clubs", "players", "contracts", "finance"], "publishes": ["transfers.transfer_completed"], "listensTo": [] },
+    "economy":        { "spec": 13, "schema": "economy",      "dependsOn": ["world", "finance"], "publishes": ["economy.rate_changed"], "listensTo": ["world.season_ended"] },
+    "academy":        { "spec": 14, "schema": "academy",      "dependsOn": ["world", "clubs", "players"], "publishes": ["academy.player_developed"], "listensTo": ["matches.match_completed", "world.day_advanced"] },
+    "staff":          { "spec": 16, "schema": "staff",        "dependsOn": ["world", "clubs"], "publishes": ["staff.coach_dismissed"], "listensTo": [] },
+    "scouting":       { "spec": 15, "schema": "scouting",     "dependsOn": ["world", "clubs", "players", "staff"], "publishes": ["scouting.report_filed"], "listensTo": [] },
+    "infrastructure": { "spec": 17, "schema": "infrastructure", "dependsOn": ["world", "clubs", "finance"], "publishes": ["infrastructure.work_completed"], "listensTo": ["world.day_advanced"] },
+    "fans":           { "spec": 18, "schema": "fans",         "dependsOn": ["world", "clubs"], "publishes": ["fans.mood_changed"], "listensTo": ["matches.match_completed", "transfers.transfer_completed"] },
+    "press":          { "spec": 19, "schema": "press",        "dependsOn": ["world"], "publishes": [], "listensTo": ["matches.match_completed", "transfers.transfer_completed", "staff.coach_dismissed"] },
+    "history":        { "spec": 20, "schema": "history",      "dependsOn": ["world"], "publishes": [], "listensTo": ["matches.match_completed", "transfers.transfer_completed", "competitions.title_won"] },
+    "notifications":  { "spec": 21, "schema": "notifications", "dependsOn": ["identity"], "publishes": [], "listensTo": ["matches.match_completed"] },
+    "moderation":     { "spec": 22, "schema": "moderation",   "dependsOn": ["identity"], "publishes": [], "listensTo": [] },
+    "admin":          { "spec": 23, "schema": "admin",        "dependsOn": ["identity", "permissions"], "publishes": [], "listensTo": [] }
+  }
+}
