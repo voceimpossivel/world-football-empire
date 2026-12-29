@@ -69,7 +69,7 @@ A decisão compara opções em uma só moeda, gols. O valor de cada ponto do cam
 
 **Ainda torto.** Em 40 partidas (`wfe_audit 40`), os jogadores acham que o passe rasteiro dá certo em 64% das vezes e ele dá em 75%; pelo alto, 50% e 73%. A finalização está certa: 8,8% e 9,2%. O gol tocado pelo goleiro no caminho conta como finalização certa.
 
-**Fraqueza conhecida: bola longa.** Medido de novo em 240 partidas (`wfe_audit 240`), ter a bola nos lados do ataque vale até 7 vezes o que os jogadores acham. Um time que soubesse disso lançaria bola longa sem parar e venceria 87% contra 4%, e, com os dois assim, o jogo viraria chutão, com 340 passes e 128 laterais. O defeito está na defesa da bola alta, não no valor. Enquanto não for corrigida, os jogadores seguem com o valor antigo, que dá um jogo realista, e não existe ordem de treinador que peça bola longa.
+**Fraqueza conhecida: jogo direto.** Medido de novo em 240 partidas (`wfe_audit 240`), ter a bola nos lados do ataque vale até 7 vezes o que os jogadores acham, e no próprio campo ela rende menos do que eles acham. Um time que soubesse disso levaria a bola para a frente de qualquer jeito e venceria cerca de 87% dos jogos contra 4%. Tirar dele o passe alto não muda isso (95%), portanto não é só a bola longa: sair jogando de trás rende pouco no motor. Com os dois times assim, o jogo vira chutão, com 340 passes e 128 laterais. Atrasar menos a defesa na bola alta e dificultar o passe alto não bastaram (87% contra 6%). Os jogadores seguem com o valor antigo, que dá um jogo parecido com o real, e não existe ordem de treinador que peça jogo direto. Precisa ser resolvido antes de um treinador de IA que aprenda.
 
 ## Comparação com o futebol real
 
@@ -97,22 +97,22 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 ## Os atributos decidem?
 
-Em conjunto, sim. Com 0,2 a mais em todos, o mandante faz 2,49 gols contra 0,84, vence 68% e perde 11%. Um de cada vez, a maioria também. Médias de 600 partidas por linha, na calibração anterior ao ajuste de escanteios e pênaltis, mesmas sementes (`wfe_lab 600 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,07:
+Em conjunto, sim. Com 0,2 a mais em todos, o mandante faz 2,55 gols contra 0,88, vence 74% e perde 11%. Um de cada vez, todos puxam para o lado certo. Médias de 600 partidas por linha, mesmas sementes (`wfe_lab 600 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,07, e o da diferença para a referência, 0,1:
 
 | Só este atributo, +0,2 | Saldo de gols | Saldo de perigo criado | Vitórias e derrotas |
 |---|---|---|---|
-| Passe | +0,40 | +0,37 | 48% e 32% |
-| Finalização | +0,39 | +0,05 | 48% e 31% |
-| Goleiro | +0,38 | +0,10 | 47% e 30% |
-| Posicionamento | +0,32 | +0,41 | 45% e 33% |
-| Drible | +0,19 | +0,21 | 42% e 35% |
-| Desarme | +0,14 | +0,10 | 41% e 36% |
-| Calma | +0,09 | +0,05 | 40% e 35% |
-| Força | +0,09 | +0,07 | 40% e 35% |
-| Fôlego | +0,08 | +0,09 | 42% e 37% |
-| Nenhum (referência) | −0,07 | +0,12 | 35% e 41% |
+| Finalização | +0,38 | +0,06 | 48% e 34% |
+| Goleiro | +0,28 | +0,06 | 47% e 33% |
+| Posicionamento | +0,26 | +0,34 | 46% e 34% |
+| Força | +0,21 | +0,25 | 43% e 34% |
+| Desarme | +0,19 | +0,15 | 43% e 39% |
+| Passe | +0,18 | +0,33 | 43% e 34% |
+| Drible | +0,17 | +0,14 | 45% e 36% |
+| Calma | +0,17 | +0,04 | 45% e 35% |
+| Fôlego | +0,10 | +0,04 | 39% e 36% |
+| Nenhum (referência) | −0,03 | +0,00 | 40% e 39% |
 
-Passe, finalização, goleiro e posicionamento decidem com clareza; drible, um pouco menos. **Desarme, calma, força e fôlego** ficam perto do acaso em gols, embora mudem o que se vê (com desarme melhor, o time ganha 24 divididas contra 15 e faz 6 faltas contra 9). Treino e mercado não devem cobrar caro por eles até isso mudar.
+Finalização, goleiro, posicionamento e força se separam com folga do acaso. Passe, desarme, drible e calma ficam no limite, e o fôlego ainda não se separa.
 
 ## Por que o jogador fez isso?
 
