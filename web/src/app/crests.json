@@ -1,4 +1,5 @@
 [
+  {"club": "Athletico Paranaense", "file": "athletico-paranaense.svg", "source": "https://commons.wikimedia.org/wiki/File:Club_Athletico_Paranaense_logo.svg"},
   {"club": "Atlético Mineiro", "file": "atletico-mineiro.svg", "source": "https://commons.wikimedia.org/wiki/File:Clube_Atl%C3%A9tico_Mineiro_logo.svg"},
   {"club": "Bahia", "file": "bahia.svg", "source": "https://commons.wikimedia.org/wiki/File:Esporte_Clube_Bahia_logo.svg"},
   {"club": "Coritiba", "file": "coritiba.svg", "source": "https://commons.wikimedia.org/wiki/File:Coritiba_Foot_Ball_Club_logo.svg"},
@@ -6,9 +7,11 @@
   {"club": "Fluminense", "file": "fluminense.gif", "source": "https://commons.wikimedia.org/wiki/File:Fluminense_logo.gif"},
   {"club": "Fortaleza", "file": "fortaleza.svg", "source": "https://commons.wikimedia.org/wiki/File:Fortaleza_Esporte_Clube_logo.svg"},
   {"club": "Grêmio", "file": "gremio.svg", "source": "https://commons.wikimedia.org/wiki/File:Gremio_logo.svg"},
+  {"club": "Juventude", "file": "juventude.svg", "source": "https://commons.wikimedia.org/wiki/File:Esporte_Clube_Juventude_logo.svg"},
   {"club": "Mirassol", "file": "mirassol.png", "source": "https://commons.wikimedia.org/wiki/File:Mirassol_FC_logo.png"},
   {"club": "Palmeiras", "file": "palmeiras.svg", "source": "https://commons.wikimedia.org/wiki/File:Palmeiras_logo.svg"},
   {"club": "Santos", "file": "santos.png", "source": "https://commons.wikimedia.org/wiki/File:Santos_Futebol_Clube_logo_(with_stars_and_crown).png"},
   {"club": "São Paulo", "file": "sao-paulo.svg", "source": "https://commons.wikimedia.org/wiki/File:S%C3%A3o_Paulo_Futebol_Clube_logo_(2022).svg"},
-  {"club": "Vila Nova", "file": "vila-nova.svg", "source": "https://commons.wikimedia.org/wiki/File:Vila_Nova_Logo_Oficial.svg"}
+  {"club": "Vila Nova", "file": "vila-nova.svg", "source": "https://commons.wikimedia.org/wiki/File:Vila_Nova_Logo_Oficial.svg"},
+  {"club": "Vitória", "file": "vitoria.svg", "source": "https://commons.wikimedia.org/wiki/File:Esporte_Clube_Vit%C3%B3ria_(2024).svg"}
 ]
