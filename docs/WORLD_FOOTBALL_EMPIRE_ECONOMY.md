@@ -131,21 +131,21 @@ Medido em `c420085` (PR 18), com as mesmas sementes e o mesmo motor. Dados em `d
 
 ### Depois da correção do caixa parado
 
-Medido em `d923bde`, com as mesmas sementes e o mesmo motor. Dados em `docs/load/temporadas-25-d923bde.json`. O mundo D ainda está sendo medido.
+Medido em `d923bde`, com as mesmas sementes e o mesmo motor. Dados em `docs/load/temporadas-25-d923bde.json`.
 
-| Em 25 anos, antes → depois | A | B | C |
-|---|---|---|---|
-| Caixa de todos os clubes no 25º ano, em % da receita do ano | 96 → 39 | 112 → 36 | 93 → 34 |
-| Maior valor em qualquer ano | 98 → 45 | 112 → 48 | 93 → 42 |
-| Menor folha em qualquer ano, em % da receita | 51 → 58 | 55 → 60 | 56 → 59 |
-| Transferências pagas, em 25 anos | 335 → 115 | 270 → 122 | 224 → 95 |
+| Em 25 anos, antes → depois | A | B | C | D |
+|---|---|---|---|---|
+| Caixa de todos os clubes no 25º ano, em % da receita do ano | 96 → 39 | 112 → 36 | 93 → 34 | 131 → 47 |
+| Maior valor em qualquer ano | 98 → 45 | 112 → 48 | 93 → 42 | 131 → 54 |
+| Menor folha em qualquer ano, em % da receita | 51 → 58 | 55 → 60 | 56 → 59 | 56 → 57 |
+| Transferências pagas, em 25 anos | 335 → 115 | 270 → 122 | 224 → 95 | 329 → 98 |
 
 - **Eram três causas:**
   1. **Defeito no acordo de dívida.** Quem adiantava parcelas ficava à frente do prazo, a parcela seguinte saía negativa e devolvia o dinheiro ao caixa. A dívida quase não andava, e o clube seguia anos em aperto, com a folha cortada e o caixa cheio.
   2. **Contratos novos ignoravam os antigos.** Um elenco com contratos baratos em vigor deixava a folha abaixo da pretendida até eles vencerem.
   3. **Clube rico gastava pouco do que sobrava.** A reserva era de meio ano de receita, e o gasto do excedente, de 8% a 35% por ano. Agora são um quarto de ano e 24% a 100%.
 - **Efeito ruim: o mercado encolheu para menos da metade.** Com a folha perto do limite, sobra menos espaço para contratar. É o próximo ajuste.
-- **Os títulos não se espalharam:** o maior campeão de cada primeira divisão segue com 12 a 24 dos 25. O dinheiro parado não era a causa. Falta medir em divisões de tamanho real.
+- **Os títulos quase não se espalharam:** em A, B e C, com divisões de 4 clubes, o maior campeão segue com 12 a 24 dos 25. Em D, com 8 clubes, caiu de 18 para 10, com 5 campeões. É um mundo só: não prova que o dinheiro era a causa.
 
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 
