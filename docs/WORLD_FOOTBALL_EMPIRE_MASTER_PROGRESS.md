@@ -59,9 +59,9 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Elenco melhor vence mais; tática muda posição e cansaço
 - [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
 - [ ] Vantagem do mandante, que o motor não tem
-- [ ] Saída de bola que renda contra o jogo direto, impedimentos na frequência real, passes mais certos, mais cabeceio
+- [ ] Saída de bola que renda contra o jogo direto (57% contra 20%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
-- [ ] Efeito medido de cada atributo isolado
+- [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
 - [ ] Acréscimos, vantagem, lesão, treinador de IA, posições por atleta
 - [ ] Lote de milhares de partidas e depurador 2D
 

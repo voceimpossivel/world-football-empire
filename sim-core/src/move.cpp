@@ -286,7 +286,7 @@ void Match::keeperDive(int t) {
   const double time = std::max(0.02, (b.x - k.x) / -v.x);
   const double y = b.y + v.y * time + play_.shotRead * clamp(time / 0.5, 0.0, 1.0);
   if (std::fabs(b.y + v.y * (b.x + halfL()) / -v.x) > kGoalHalf + 2.5) return;  // vai para fora
-  const double burst = 4.0 + 2.6 * p.goalkeeping;
+  const double burst = 3.4 + 3.6 * p.goalkeeping;
   Vec3 kv = own(t, r.vel);
   const double want = clamp((y - k.y) / (0.6 * time), -burst, burst);
   kv.y += clamp(want - kv.y, -0.6, 0.6);  // 30 m/s^2 de impulsão
