@@ -1,0 +1,24 @@
+{
+  "country": "TRI",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://es.wikipedia.org/w/index.php?oldid=176911141"
+  ],
+  "competitions": [
+    {"competition": "Premier Football League", "season": 2027, "tier": 1, "entries": {"clubes": ["tri-caledonia-aia", "tri-defence-force", "tri-la-horquetta-rangers", "tri-port-of-spain", "tri-san-juan-jabloteh", "tri-central-fc", "tri-carnbee-mt-pleasant-fc", "tri-eagles-fc", "tri-fc-phoenix-1976", "tri-police-fc", "tri-qpcc-fc", "tri-point-fortin-civic"]}}
+  ],
+  "clubs": [
+    {"id": "tri-caledonia-aia", "name": "Caledonia AIA", "short": "CAL", "region": "SJL", "city": "Morvant", "founded": 1979, "stadium": "Hasely Crawford Stadium", "capacity": 23000, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q931431"},
+    {"id": "tri-defence-force", "name": "Defence Force", "short": "DEF", "region": "POS", "city": "Chaguaramas", "founded": 1962, "stadium": "Hasely Crawford Stadium", "capacity": 23000, "colours": ["#FFEE00", "#000099"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q113009"},
+    {"id": "tri-la-horquetta-rangers", "name": "La Horquetta Rangers", "short": "LHR", "region": "POS", "city": "La Horquetta", "founded": 1980, "stadium": "Hasely Crawford Stadium", "capacity": 23000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q84036"},
+    {"id": "tri-port-of-spain", "name": "Port of Spain", "short": "POS", "region": "POS", "city": "Port of Spain", "founded": 2002, "stadium": "Hasely Crawford Stadium", "capacity": 23000, "colours": ["#FF0000", "#00FF7F"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q112864"},
+    {"id": "tri-san-juan-jabloteh", "name": "San Juan Jabloteh", "short": "SAN", "region": "POS", "city": "Port of Spain", "founded": 1974, "stadium": "Hasely Crawford Stadium", "capacity": 23000, "colours": ["#00693E", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q473599"},
+    {"id": "tri-central-fc", "name": "Central FC", "short": "CEN", "region": "CTT", "city": "Couva", "founded": 2012, "stadium": "Ato Boldon Stadium", "capacity": 10000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q84044"},
+    {"id": "tri-carnbee-mt-pleasant-fc", "name": "Carnbee/MT Pleasant FC", "short": "CMP", "region": null, "city": "Mt. Pleasant", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "tri-eagles-fc", "name": "Eagles FC", "short": "EAG", "region": "CHA", "city": "Cunupia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "tri-fc-phoenix-1976", "name": "FC Phoenix 1976", "short": "FCP", "region": "SGE", "city": "Scarborough", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "tri-police-fc", "name": "Police FC", "short": "POL", "region": "POS", "city": "Saint James", "founded": 1975, "stadium": "Police Barracks Ground", "capacity": null, "colours": ["#0000CC", "#000000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q3030826"},
+    {"id": "tri-qpcc-fc", "name": "QPCC FC", "short": "QPC", "region": "POS", "city": "Port of Spain", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "tri-point-fortin-civic", "name": "Point Fortin Civic", "short": "PFC", "region": "PTF", "city": "Point Fortin", "founded": 1967, "stadium": "Mahaica Oval Pavilion", "capacity": 2500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q16847792"}
+  ]
+}

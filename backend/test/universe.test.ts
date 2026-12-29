@@ -49,7 +49,7 @@ test('nomes: únicos, variados e longe dos reais', () => {
   const [given, family] = [top(big.players.map((p) => p.fullName.split(' ')[0]!)), top(big.players.map((p) => p.fullName.split(' ')[1]!))];
   assert.ok(given.distinct > 1000 && given.most < big.players.length * .004, JSON.stringify(given));
   assert.ok(family.distinct > 3000 && family.most < big.players.length * .0025, JSON.stringify(family));
-  for (const key of ['name', 'shortName', 'stadium'] as const) assert.equal(new Set(big.clubs.map((c) => plain(c[key]))).size, big.clubs.length, key);
+  for (const key of ['name', 'shortName', 'stadium'] as const) assert.equal(new Set(big.clubs.map((c) => plain(c[key]!))).size, big.clubs.length, key);
   // A lista funciona: sem ela, os mesmos sons produzem lugares e craques reais.
   for (const real of ['Verona', 'Dinamarca', 'Zé Ronaldo', 'Moscou', 'Pelé', 'São Bélgica', 'Novobarcelona']) assert.ok(isBlocked(real), real);
   for (let s = 0; s < 12; s++) {
@@ -62,8 +62,8 @@ test('geografia: países da mesma confederação trocam mais atletas; menores n�
   assert.deepEqual([big.confederations.length, big.countries.length, big.clubs.length], [2, 6, 168]);
   const cityOwner = new Map<string, number>();
   for (const c of big.clubs) {
-    assert.equal(cityOwner.get(c.city) ?? c.country, c.country);
-    cityOwner.set(c.city, c.country);
+    assert.equal(cityOwner.get(c.city!) ?? c.country, c.country);
+    cityOwner.set(c.city!, c.country);
   }
   assert.ok(cityOwner.size < big.clubs.length, 'há clássicos locais');
   const abroad = big.players.filter((p) => p.country !== big.clubs[p.club]!.country);
@@ -111,8 +111,8 @@ test('clubes melhores têm elencos melhores, sem que todo atleta deles seja melh
     assert.ok(better > .02 && better < .3, `sobreposição ${better}`);
   }
   assert.deepEqual([...new Set(big.clubs.map((c) => c.profile))].sort(), [...PROFILES].sort());
-  assert.ok(correlation(big.clubs.map((c) => c.reputation), big.clubs.map((c) => c.foundedYear)) < -.4, 'clubes grandes tendem a ser antigos');
-  assert.ok(correlation(big.clubs.map((c) => c.reputation), big.clubs.map((c) => c.capacity)) > .8);
+  assert.ok(correlation(big.clubs.map((c) => c.reputation), big.clubs.map((c) => c.foundedYear!)) < -.4, 'clubes grandes tendem a ser antigos');
+  assert.ok(correlation(big.clubs.map((c) => c.reputation), big.clubs.map((c) => c.capacity!)) > .8);
 });
 
 test('contratos, folha e abertura contábil fazem sentido', () => {
@@ -121,7 +121,7 @@ test('contratos, folha e abertura contábil fazem sentido', () => {
     const squad = big.players.filter((p) => p.club === i);
     for (const { contract: k, birthDate, category } of squad) {
       assert.ok(k.from <= day && k.until > day && k.wageCents > 0n);
-      assert.ok(Number(k.from.slice(0, 4)) >= c.foundedYear && Number(k.from.slice(0, 4)) - Number(birthDate.slice(0, 4)) >= (category === 'men_first' ? 16 : 14));
+      assert.ok(Number(k.from.slice(0, 4)) >= c.foundedYear! && Number(k.from.slice(0, 4)) - Number(birthDate.slice(0, 4)) >= (category === 'men_first' ? 16 : 14));
     }
     const payroll = squad.reduce((n, p) => n + p.contract.wageCents, 0n);
     const cash = c.opening.find((e) => e.account === 'cash')!.cents;

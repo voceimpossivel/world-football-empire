@@ -1,0 +1,22 @@
+{
+  "country": "TLS",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=238996737"
+  ],
+  "competitions": [
+    {"competition": "Primeira Divisão", "season": 2026, "tier": 1, "entries": {"clubes": ["tls-assalam-fc", "tls-coracao-fc", "tls-dili-itfc", "tls-emmanuel-fc", "tls-fc-aitana", "tls-fc-porto-taibesse", "tls-karketu-dili-fc", "tls-marca-fc", "tls-santa-cruz-fc", "tls-sl-benfica"]}}
+  ],
+  "clubs": [
+    {"id": "tls-assalam-fc", "name": "Assalam FC", "short": "ASS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-coracao-fc", "name": "Coração FC", "short": "COR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-dili-itfc", "name": "Dili ITFC", "short": "DIL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-emmanuel-fc", "name": "Emmanuel FC", "short": "EMM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-fc-aitana", "name": "FC Aitana", "short": "FCA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-fc-porto-taibesse", "name": "FC Porto Taibesse", "short": "FPT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-karketu-dili-fc", "name": "Karketu Dili FC", "short": "KDF", "region": null, "city": "Dili", "founded": 2015, "stadium": "Estadiu Munisipal Díli", "capacity": 5000, "colours": ["#008800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q25429081"},
+    {"id": "tls-marca-fc", "name": "Marca FC", "short": "MAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-santa-cruz-fc", "name": "Santa Cruz FC", "short": "SCF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tls-sl-benfica", "name": "SL Benfica", "short": "SLB", "region": "AL", "city": "Alieu", "founded": null, "stadium": "Stade national du Timor oriental", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q7390753"}
+  ]
+}

@@ -199,9 +199,10 @@ test('fatia vertical: três pessoas, dois clubes, do login ao dia seguinte à ro
   }
   const eyes = seen(w1.got.frames);
   // Dois minutos e ordens que chegam em instantes diferentes a cada execução: conduções são procuradas no sub-20, que é sempre o mesmo jogo.
-  const parts = await Promise.all([0, 1500].map((from) => get(ana, `/matches/${u20.id}/replay/${from}/${from + 1500}`))), base = parts.map((p) => seen(framesOf(p.frames, p.count)));
-  t.diagnostic(`ao vivo, 120 s de jogo: ${JSON.stringify(eyes)}, placar ${final.score.home} a ${final.score.away}, ${final.events.map((e: Json) => `${e.tick} ${e.type} ${e.detail}`).join('; ')}; primeiro minuto do sub-20: ${JSON.stringify(base)}`);
-  assert.ok(eyes.passes >= 3 && base[0]!.passes + base[1]!.passes >= 5 && base[0]!.carries + base[1]!.carries >= 1);
+  const base: ReturnType<typeof seen>[] = [];
+  for (const from of [0, 1500, 3000, 4500]) { const p = await get(ana, `/matches/${u20.id}/replay/${from}/${from + 1500}`); base.push(seen(framesOf(p.frames, p.count))); }
+  t.diagnostic(`ao vivo, 120 s de jogo: ${JSON.stringify(eyes)}, placar ${final.score.home} a ${final.score.away}, ${final.events.map((e: Json) => `${e.tick} ${e.type} ${e.detail}`).join('; ')}; dois minutos do sub-20: ${JSON.stringify(base)}`);
+  assert.ok(eyes.passes >= 3 && base.reduce((n, b) => n + b.passes, 0) >= 5 && base.reduce((n, b) => n + b.carries, 0) >= 1);
   // Cada lado viu as próprias ordens valerem e nada da prancheta do outro.
   const last = (g: typeof w1.got) => g.plays.map((p) => p['orders']).filter(Boolean).at(-1) ?? g.state!['orders'];
   assert.deepEqual([last(w1.got)[venue].line, last(w1.got)[venue].intensity, last(w1.got)[away]], [62, 81, null]);

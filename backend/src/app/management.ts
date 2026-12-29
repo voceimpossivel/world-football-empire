@@ -12,7 +12,7 @@ import { handlesOf } from '../modules/identity/contract.ts';
 import { openingOrders, preferredLineups, savePreferred, type LineupOrders } from '../modules/matches/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
 
-/** Vagas dos titulares no 4-4-2, na ordem em que o motor recebe o elenco. Em outra formação, o motor redistribui as mesmas vagas. */
+/** Vagas dos titulares no 4-4-2, na ordem em que o motor recebe o elenco. Em outra formação cada um fica do seu lado: no 4-3-3 o primeiro atacante joga de meia; no 3-5-2 o lateral-esquerdo fecha a zaga e o ponta-direita vai por dentro. */
 export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
 export const PROBLEMS = ['retired', 'not_in_squad', 'no_contract', 'wrong_gender', 'over_age', 'injured', 'suspended', 'not_goalkeeper', 'goalkeeper_outfield'] as const;
 export type Problem = (typeof PROBLEMS)[number];
