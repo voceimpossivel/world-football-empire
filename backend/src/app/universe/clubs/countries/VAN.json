@@ -1,0 +1,38 @@
+{
+  "country": "VAN",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tablesv/vanuatu2026.html"
+  ],
+  "competitions": [
+    {"competition": "PVFA Super League", "season": 2026, "tier": 1, "entries": {"clubes": ["van-galaxy-fc", "van-yatel-fc", "van-ifira-black-bird-fc", "van-north-efate-united-fc", "van-naka-fc", "van-mauriki-fc"]}},
+    {"competition": "PVFA Premia Divisen", "season": 2026, "tier": 2, "entries": {"clubes": ["van-tafea-fc", "van-erakor-golden-star-fc", "van-tupuji-imere-fc", "van-penama-fc", "van-united-malampa-fc", "van-pango-green-bird-fc"]}},
+    {"competition": "PVFA League 1", "season": 2026, "tier": 3, "entries": {"clubes": ["van-amicale-cv-fc", "van-mauwia-fc", "van-black-diamond-fc", "van-varona-fc", "van-taut-iamak-fc", "van-shalom-fc", "van-shepherds-united-fc", "van-lakotau-fc", "van-seveners-united-fc", "van-threeland-fc", "van-pele-fc", "van-as-tewalu-fc"]}}
+  ],
+  "clubs": [
+    {"id": "van-galaxy-fc", "name": "Galaxy FC", "short": "GAL", "region": null, "city": "Port Vila", "founded": 2014, "stadium": "Port Vila Municipal Stadium", "capacity": 6500, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q65052892"},
+    {"id": "van-yatel-fc", "name": "Yatel FC", "short": "YAT", "region": null, "city": "Port Vila", "founded": null, "stadium": "Korman Stadium", "capacity": 6500, "colours": ["#FFFFFF", "#000080"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q8050193"},
+    {"id": "van-ifira-black-bird-fc", "name": "Ifira Black Bird FC", "short": "IBB", "region": null, "city": "Port Vila", "founded": 1918, "stadium": "Port Vila Municipal Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q18350971"},
+    {"id": "van-north-efate-united-fc", "name": "North Efate United FC", "short": "NEU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "van-naka-fc", "name": "Naka FC", "short": "NAK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "van-mauriki-fc", "name": "Mauriki FC", "short": "MAU", "region": null, "city": "Port Vila", "founded": null, "stadium": "Port Vila Municipal Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q25058753"},
+    {"id": "van-tafea-fc", "name": "Tafea FC", "short": "TAF", "region": null, "city": "Port Vila", "founded": 1994, "stadium": "Korman Stadium", "capacity": 6500, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q930050"},
+    {"id": "van-erakor-golden-star-fc", "name": "Erakor Golden Star FC", "short": "EGS", "region": null, "city": "Port Vila", "founded": 1926, "stadium": "Korman Stadium", "capacity": 6500, "colours": ["#FDDF43", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q5384828"},
+    {"id": "van-tupuji-imere-fc", "name": "Tupuji Imere FC", "short": "TIF", "region": null, "city": "Port Vila", "founded": 1999, "stadium": "Korman Stadium", "capacity": 6500, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2080402"},
+    {"id": "van-penama-fc", "name": "Penama FC", "short": "PEN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "van-united-malampa-fc", "name": "United Malampa FC", "short": "UMF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q126947648"},
+    {"id": "van-pango-green-bird-fc", "name": "Pango Green Bird FC", "short": "PGB", "region": null, "city": "Port Vila", "founded": null, "stadium": "Korman Stadium", "capacity": 6500, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q27963366"},
+    {"id": "van-amicale-cv-fc", "name": "Amicale CV FC", "short": "ACF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "van-mauwia-fc", "name": "Mauwia FC", "short": "MAF", "region": null, "city": "Port Vila", "founded": 1991, "stadium": "Port Vila Municipal Stadium", "capacity": 10000, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q28447753"},
+    {"id": "van-black-diamond-fc", "name": "Black Diamond FC", "short": "BDF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "van-varona-fc", "name": "Varona FC", "short": "VAR", "region": null, "city": "Port Vila", "founded": null, "stadium": "Port Vila Municipal Stadium", "capacity": 10000, "colours": ["#21017E", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q55642521"},
+    {"id": "van-taut-iamak-fc", "name": "Taut Iamak FC", "short": "TAU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "van-shalom-fc", "name": "Shalom FC", "short": "SHA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "van-shepherds-united-fc", "name": "Shepherds United FC", "short": "SUF", "region": null, "city": "Port Vila", "founded": null, "stadium": "Port Vila Municipal Stadium", "capacity": 10000, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q7494507"},
+    {"id": "van-lakotau-fc", "name": "Lakotau FC", "short": "LAK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "van-seveners-united-fc", "name": "Seveners United FC", "short": "SEV", "region": null, "city": "Port Vila", "founded": null, "stadium": "Korman Stadium", "capacity": 6500, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q27963365"},
+    {"id": "van-threeland-fc", "name": "Threeland FC", "short": "THR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "van-pele-fc", "name": "Pele FC", "short": "PEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "van-as-tewalu-fc", "name": "AS Tewalu FC", "short": "ATF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null}
+  ]
+}
