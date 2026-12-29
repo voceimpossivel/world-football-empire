@@ -62,6 +62,14 @@ Regras, todas verificadas por teste automático:
 
 Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para quando a resposta é necessária na mesma transação.
 
+## API e erros
+
+- O contrato público é escrito em `backend/src/api/v1.ts` e publicado em `docs/api/v1.json`. Um teste falha se os dois divergirem. Mudança incompatível cria a v2.
+- Identificadores trafegam como texto, porque JSON perde precisão em inteiros grandes.
+- Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
+- `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
+- Erros seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
+
 ## Quatro relógios
 
 | Relógio | Quem controla | Passo |

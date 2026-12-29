@@ -2,6 +2,7 @@
 # Verificação completa. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+runner=
 for cxx in g++ clang++; do
   command -v "$cxx" >/dev/null || { echo "AVISO: $cxx ausente, pulado"; continue; }
   cmake -S sim-core -B "build-$cxx" -DCMAKE_CXX_COMPILER="$cxx" >/dev/null

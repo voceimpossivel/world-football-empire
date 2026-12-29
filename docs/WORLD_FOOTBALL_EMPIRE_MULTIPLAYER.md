@@ -14,7 +14,7 @@ O jogador é treinador: envia poucas decisões, não movimentos por quadro. Logo
 6. No ponto seguro, a ordem é (equipe, sequência) e só depois a simulação avança. Dois rivais simultâneos são aplicados juntos, sem vantagem por chegar primeiro.
 7. Regras esportivas (limite de trocas, atleta já utilizado) são decididas pelo núcleo, que registra aceite ou motivo da recusa.
 
-**Implementado e testado:** passos 2 a 7, com a partida processada em lote.
+**Implementado e testado:** passos 2 a 7, com a partida processada em lote, e a rota HTTP do passo 1 com autenticação e relógio substituídos por versões de teste.
 **Não implementado:** WebSocket, relógio ao vivo, autenticação real. Etapas 02 e 28 a 30.
 
 ## Por que o cliente competitivo não simula junto

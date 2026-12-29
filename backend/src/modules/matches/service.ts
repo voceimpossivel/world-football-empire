@@ -1,4 +1,5 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
+import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { userCan } from '../permissions/contract.ts';
 import { runMatch, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
@@ -9,7 +10,6 @@ export interface CommandInput {
   clientKey: string;
   type: number; a: number; b?: number;
 }
-export class CommandError extends Error {}
 
 interface MatchRow {
   id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
@@ -19,7 +19,7 @@ interface MatchRow {
 async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
   const { rows } = await tx.query<MatchRow>(
     `SELECT m.*, f.universe_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.id = $1 FOR UPDATE OF m`, [id]);
-  if (!rows[0]) throw new CommandError('match_not_found');
+  if (!rows[0]) throw new AppError('match_not_found');
   return rows[0];
 }
 
@@ -30,12 +30,12 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number): Pr
     const { rows } = await tx.query<{ club_id: string }>(
       `SELECT t.club_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
        JOIN clubs.team t ON t.id = CASE WHEN $2 = 0 THEN f.home_team_id ELSE f.away_team_id END WHERE m.id = $1`, [c.matchId, c.side]);
-    if (!(await userCan(tx, c.userId, rows[0]!.club_id, 'match.command'))) throw new CommandError('forbidden');
+    if (!(await userCan(tx, c.userId, rows[0]!.club_id, 'match.command'))) throw new AppError('forbidden');
     const old = await tx.query<{ seq: number }>(
       'SELECT seq FROM matches.command WHERE match_id = $1 AND user_id = $2 AND client_key = $3', [c.matchId, c.userId, c.clientKey]);
     if (old.rows[0]) return { seq: old.rows[0].seq, replayed: true };
-    if (m.status !== 'live') throw new CommandError('match_not_live');
-    if (receivedTick >= m.half_seconds * 2 * 50) throw new CommandError('match_over');
+    if (m.status !== 'live') throw new AppError('match_not_live');
+    if (receivedTick >= m.half_seconds * 2 * 50) throw new AppError('match_over');
     const ins = await tx.query<{ seq: number }>(
       `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b)
        SELECT $1, $2, coalesce(max(seq), 0) + 1, $3, $4, $5, $6, $7, $8 FROM matches.command WHERE match_id = $1 AND side = $2
@@ -62,7 +62,7 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, matchId);
     if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
-    if (m.status !== 'live') throw new CommandError('match_not_live');
+    if (m.status !== 'live') throw new AppError('match_not_live');
     const r = await runMatch(await engineInput(tx, m));
     if (r.rulesVersion !== m.engine_rules_version) throw new Error(`engine rules ${r.rulesVersion}, match expects ${m.engine_rules_version}`);
     for (const [i, e] of r.events.entries())
@@ -81,7 +81,7 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
 export function verifyReplay(db: Db, matchId: string): Promise<{ ok: boolean; expected: string; actual: string }> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, matchId);
-    if (!m.final_hash) throw new CommandError('match_not_completed');
+    if (!m.final_hash) throw new AppError('match_not_completed');
     const r: EngineResult = await runMatch(await engineInput(tx, m));
     return { ok: r.hash === m.final_hash, expected: m.final_hash, actual: r.hash };
   });

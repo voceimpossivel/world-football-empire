@@ -1,0 +1,40 @@
+/**
+ * Política de erros. O código é contrato estável: o cliente decide por ele e traduz a mensagem.
+ * Erro fora deste catálogo é defeito: vira `internal`, sem detalhe para o cliente, com registro no servidor.
+ */
+export const ERRORS = {
+  invalid_request: { status: 400, retry: false },
+  unauthenticated: { status: 401, retry: false },
+  forbidden: { status: 403, retry: false },
+  route_not_found: { status: 404, retry: false },
+  match_not_found: { status: 404, retry: false },
+  match_not_live: { status: 409, retry: false },
+  match_not_completed: { status: 409, retry: false },
+  match_over: { status: 409, retry: false },
+  conflict: { status: 409, retry: true },
+  payload_too_large: { status: 413, retry: false },
+  internal: { status: 500, retry: false },
+  match_server_unavailable: { status: 503, retry: true },
+} as const;
+export type ErrorCode = keyof typeof ERRORS;
+
+export class AppError extends Error {
+  readonly code: ErrorCode;
+  readonly fields: string[];
+  constructor(code: ErrorCode, fields: string[] = []) {
+    super(code);
+    this.code = code;
+    this.fields = fields;
+  }
+}
+
+/** Corpo no formato RFC 9457 (application/problem+json). */
+export interface Problem { type: string; status: number; code: ErrorCode; retry: boolean; requestId: string; fields?: string[] }
+
+export function toProblem(e: unknown, requestId: string): Problem {
+  const pg = (e as { code?: unknown } | null)?.code;
+  // Serialização ou deadlock: a transação foi desfeita e pode ser repetida com a mesma chave.
+  const err = e instanceof AppError ? e : new AppError(pg === '40001' || pg === '40P01' ? 'conflict' : 'internal');
+  const { status, retry } = ERRORS[err.code];
+  return { type: `urn:wfe:error:${err.code}`, status, code: err.code, retry, requestId, ...(err.fields.length ? { fields: err.fields } : {}) };
+}

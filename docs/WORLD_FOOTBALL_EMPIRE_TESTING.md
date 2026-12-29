@@ -10,7 +10,7 @@
 | Núcleo com AddressSanitizer e UBSan | 64 de 64 |
 | Núcleo com `-O3` e instruções FMA | mesmo hash de referência |
 | Verificação de tipos | sem erros |
-| Backend com PostgreSQL 16 | 13 de 13 testes |
+| Backend com PostgreSQL 16 | 18 de 18 testes |
 
 ## O que é coberto
 
@@ -18,6 +18,7 @@
 - Determinismo, ordem de chegada irrelevante, comando ao vivo igual a comando em lote.
 - Comandos simultâneos, repetidos, atrasados, inválidos e sem permissão.
 - Contrato duplo em corrida, contabilidade desbalanceada, conclusão dupla de partida, falha de consumidor.
+- API v1: contrato publicado, cada código de erro, repetição, tamanho máximo, nenhum detalhe interno na resposta.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto

@@ -36,4 +36,4 @@ Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e as
 
 ## Próximo passo
 
-Fechar a etapa 01: contrato de API versionado, política de erros e revisão deste desenho. Depois, etapa 02 (contas e sessões).
+Fechar a etapa 01: integração contínua, hash conferido no Windows e revisão deste desenho. Depois, etapa 02 (contas e sessões).
