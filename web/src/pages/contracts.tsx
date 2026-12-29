@@ -116,7 +116,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
               <Check label={t('contracts.ending')} checked={ending} onChange={setEnding} />
             </div>
             {!shown.length ? <Empty title={t('contracts.none')}><p>{t('contracts.noneHint')}</p></Empty> : (
-              <TableWrap><table className="stacked" role="table">
+              <TableWrap><table className="stacked deals" role="table">
                 <thead role="rowgroup"><tr role="row"><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('contracts.until')}</th><th scope="col" className="num">{t('transfers.wage')}</th>{acts && <th scope="col">{t('members.action')}</th>}</tr></thead>
                 <tbody role="rowgroup">{shown.map((c) => {
                   const started = c.startsOn <= d.currentDay;

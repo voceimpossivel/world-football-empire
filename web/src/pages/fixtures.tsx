@@ -34,7 +34,7 @@ export function FixtureList({ fixtures }: { fixtures: Fixture[] }) {
         <Crest club={f.opponent} size="m" />
         <div className="game-who">
           <p><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></p>
-          <p className="hint">{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.stage ? `, ${i18n.code('stage', f.competition.stage)}` : f.competition?.format === 'cup' && `, ${t('competitions.round', { n: f.competition.round })}`}{f.competition?.replay && `, ${t('fixtures.replay')}`}<br />{i18n.code('category', f.category)}</p>
+          <p className="hint">{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.stage && f.competition.stage !== 'liga' ? `, ${i18n.code('stage', f.competition.stage)}` : f.competition?.format === 'cup' && `, ${t('competitions.round', { n: f.competition.round })}`}{f.competition?.replay && `, ${t('fixtures.replay')}`}<br />{i18n.code('category', f.category)}</p>
         </div>
         <p className="game-score"><Score match={f.match} />{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</p>
       </li>
