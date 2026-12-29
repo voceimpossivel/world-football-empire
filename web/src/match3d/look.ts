@@ -42,11 +42,36 @@ function drawer(key: string): () => number {
 export function lookOf(playerId: string): Look {
   const roll = drawer(playerId), of = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)]!;
   const skin = Math.floor(roll() * SKINS.length), shape: Record<string, number> = {};
-  for (const [name, most] of Object.entries(RANGE)) shape[name] = (roll() + roll() - 1) * most * (Math.min(1, 1.4 * Math.max(0.4, roll())));
+  for (const [name, most] of Object.entries(RANGE)) shape[name] = Math.max(-1, Math.min(1, (roll() + roll() - 1) * most * 1.9));
   const dark = skin > 2, cuts: CutName[] = dark ? ['buzz', 'buzz', 'crop', 'curlyTop', 'afroShort', 'short', 'shaved', 'bald', 'curlyTop', 'afro'] : ['short', 'short', 'crop', 'quiff', 'full', 'buzz', 'receding', 'quiff', 'curlyTop', 'shaved'];
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
     skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,
     cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee', 'moustache'])], brow: 0.45 + roll() * 0.45,
+  };
+}
+
+/** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
+export interface Portrait {
+  /** Clube na data da coleta: separa homônimos. */ club: string; skin: string; hair: string; eyes?: string; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>;
+}
+/** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
+export interface Portraits { enabled: boolean; players: Readonly<Record<string, readonly Portrait[]>> }
+export const NO_PORTRAITS: Portraits = { enabled: false, players: {} };
+export interface Person { playerId: string; name: string; heightCm?: number }
+/** Medidas do rosto, que a foto manda; as do corpo continuam sorteadas. */
+const BODY = new Set(['muscle', 'weight', 'shoulders', 'vshape', 'thighs', 'calves', 'arms', 'neckWide']);
+export function portraitOf(p: Person, club: string, known: Portraits): Portrait | null {
+  const all = known.enabled ? known.players[p.name] : undefined;
+  // Um só com esse nome: vale mesmo depois de trocar de clube. Homônimos só pelo clube.
+  return all?.find((x) => x.club === club) ?? (all?.length === 1 ? all[0]! : null);
+}
+export function lookFor(p: Person, club: string, known: Portraits): Look {
+  const base = lookOf(p.playerId), height = p.heightCm ? p.heightCm / 100 / MODEL_HEIGHT : base.height, real = portraitOf(p, club, known);
+  if (!real) return { ...base, height };
+  const cut = CUTS[real.cut];
+  return {
+    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, cut: { ...cut, curl: real.curl ?? cut.curl }, beard: BEARDS[real.beard],
+    shape: { ...Object.fromEntries(Object.entries(base.shape).filter(([k]) => BODY.has(k))), ...real.shape },
   };
 }

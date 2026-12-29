@@ -176,7 +176,7 @@ test('partida: escalações para os dois lados, ordens táticas só do próprio'
   const m = (await get(path, 'rival')).body;
   assert.deepEqual([m['status'], m['score'], m['home'].clubId, m['away'].name, m['finalTick']], ['completed', { home: goals('home'), away: goals('away') }, s.clubs[0], 'Porto Bravo', 6000]);
   assert.deepEqual(m['home'].lineup.map((p: { playerId: string }) => p.playerId), s.squads[0]);
-  assert.deepEqual(m['away'].lineup[3], { rosterIndex: 3, playerId: s.squads[1]![3], name: 'Jogador 1-3' });
+  assert.deepEqual(m['away'].lineup[3], { rosterIndex: 3, playerId: s.squads[1]![3], name: 'Jogador 1-3', heightCm: 178 });
   await denied(path, 'nobody', 403, 'forbidden');
   await denied('/v1/matches/999999', 'owner', 404, 'match_not_found');
 });

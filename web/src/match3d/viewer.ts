@@ -7,7 +7,7 @@ import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './fra
 import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
 import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
-import { lookOf } from './look.ts';
+import { lookFor, NO_PORTRAITS, type Portraits } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { Crowd } from './crowd.ts';
@@ -18,7 +18,7 @@ import { grass } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
 export type CameraMode = (typeof CAMERAS)[number];
-export interface Entrant { rosterIndex: number; playerId: string; name: string }
+export interface Entrant { rosterIndex: number; playerId: string; name: string; heightCm?: number }
 export interface ViewerSide extends ClubLook { lineup: readonly Entrant[] }
 export interface Status { tick: number; score: [number, number] | null; /** Falta quadro para continuar. */ waiting: boolean; /** Mostrando a imagem parada do impedimento. */ still: boolean; /** Revendo o gol em câmera lenta. */ again: boolean }
 
@@ -28,13 +28,15 @@ const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de l
 /** Do melhor ao mais leve: resolução máxima, sombra e parte do público. */
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1 }, { ratio: 1.5, shadow: true, crowd: 1 }, { ratio: 1, shadow: true, crowd: 0.8 }, { ratio: 1, shadow: false, crowd: 0.5 }, { ratio: 0.7, shadow: false, crowd: 0.4 }, { ratio: 0.5, shadow: false, crowd: 0.3 }] as const;
 
-interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps }
+interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; portraits: Portraits }
 let assets: Promise<Model> | null = null;
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
 function load(): Promise<Model> {
   const bytes = async (name: string) => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string) => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), document.fonts.load(`800 40px 'Archivo Variable'`)])
-    .then(([body, faces, atlas, cloth, face, fields]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields } })).catch((e: unknown) => { assets = null; throw e; });
+  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'),
+    // Sem este arquivo a partida acontece igual, com rostos inventados.
+    bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
+    .then(([body, faces, atlas, cloth, face, fields, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields }, portraits })).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
 
@@ -116,7 +118,7 @@ export class Viewer {
     const model = await load();
     return !o.wanted() ? null : new Viewer(canvas, label, o, model);
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, { asset, measures, maps }: Model) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, { asset, measures, maps, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: !weak, powerPreference: 'high-performance' });
@@ -138,7 +140,7 @@ export class Viewer {
     const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => ({ name: shirtName(p.name), number: p.rosterIndex + 1 }))); this.#sheets.push(sheet.texture); return { list, sheet }; });
     this.#dress = (i, roster) => {
       const home = i < 11, { list, sheet } = sheets[home ? 0 : 1]!, at = list.findIndex((p) => p.rosterIndex === roster), keeper = i % 11 === 0;
-      this.#men[i]!.figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookOf(list[at]?.playerId ?? `${i}`), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper);
+      this.#men[i]!.figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookFor(list[at] ?? { playerId: `${i}`, name: '' }, this.#sides[home ? 0 : 1].name, portraits), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper);
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
