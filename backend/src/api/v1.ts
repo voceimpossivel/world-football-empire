@@ -441,6 +441,8 @@ export const Operations = z.strictObject({
   rollbacks: z.array(z.strictObject({ matchId: id, fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, voided: n.nullable(), at: when })),
   autopilot: z.array(z.strictObject({ clubId: id, club: text, matches: n, switches: n, ended: n })),
   worlds: z.array(z.strictObject({ universeId: id, name: text, day: text, paused: z.boolean(), lateSeconds: z.number(), failures: n, lastError: text.nullable() })),
+  /** Nulo: nunca conferida. problems vale para checkedAt; error, para a tentativa mais nova. */
+  integrity: z.strictObject({ checkedAt: when.nullable(), ageHours: z.number().nullable(), error: text.nullable(), problems: z.array(z.strictObject({ check: text, count: n, first: text })) }).nullable(),
 });
 /** Investigação de uma partida, com a prancheta dos dois lados. result: applied, o motivo da recusa, ou nulo antes do fim. */
 export const Investigation = z.strictObject({

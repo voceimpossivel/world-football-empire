@@ -3,6 +3,7 @@
 import { readdir } from 'node:fs/promises';
 import { connect, inTx, type Db } from '../platform/db.ts';
 import { pendingEvents } from '../platform/events.ts';
+import { integrityState, type IntegrityState } from './integrity-watch.ts';
 
 /** Quem consome o quê. Um teste confere esta lista com o que `runConsumers` realmente pede. */
 export const CONSUMERS: [string, string[]][] = [['permissions', ['identity.user_deleted']], ['multiplayer', ['identity.user_deleted']], ['calendar', ['matches.match_completed']]];
@@ -21,6 +22,8 @@ export interface Summary {
   /** ended: partidas concluídas com o lado ainda no automático. Indício para investigar, não prova de abuso. */
   autopilot: { clubId: string; club: string; matches: number; switches: number; ended: number }[];
   worlds: World[];
+  /** Nulo: a conferência automática nunca rodou. */
+  integrity: IntegrityState | null;
 }
 /** Universos com ritmo. lateSeconds: há quanto tempo o próximo passo passou da hora; esperar uma partida ao vivo dentro do prazo não conta. */
 export interface World { universeId: string; name: string; day: string; paused: boolean; lateSeconds: number; failures: number; lastError: string | null }
@@ -56,6 +59,7 @@ export function summary(db: Db, days = 7): Promise<Summary> {
           JOIN clubs.team t ON t.id = CASE c.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END JOIN clubs.club b ON b.id = t.club_id
           WHERE c.control = 'autopilot' GROUP BY b.id, b.name ORDER BY matches DESC, switches DESC, b.id`),
       worlds: await all('worlds', WORLDS),
+      integrity: await integrityState(tx),
     };
   });
 }
@@ -82,6 +86,7 @@ function print(s: Summary): string {
     part(`Rollbacks em ${s.days} dias`, s.rollbacks, (r) => `partida ${r.matchId}: tick ${r.fromTick} → ${r.toTick}, ${r.voided === null ? 'partida em andamento' : `${r.voided} ordens anuladas`}, ${r.reason}, usuário ${r.actorUserId}, ${at(r.at)}: ${r.note}`),
     part(`Trocas para o automático em ${s.days} dias`, s.autopilot, (r) => `${r.club} (${r.clubId}): ${r.switches} trocas em ${r.matches} partidas, ${r.ended} concluídas sem o treinador`),
     part('Universos com ritmo', s.worlds, (r) => `${r.name} (${r.universeId}), em ${r.day}${r.paused ? ', pausado' : ''}${r.lateSeconds >= 1 ? `, ATRASADO ${r.lateSeconds.toFixed(0)} s` : ''}${r.failures ? `, ${r.failures} falhas seguidas: ${r.lastError}` : ''}`),
+    `Integridade: ${!s.integrity ? 'nunca conferida' : `${s.integrity.checkedAt ? `conferida às ${at(s.integrity.checkedAt)}` : 'nunca terminou'}${s.integrity.error ? `, a última tentativa falhou: ${s.integrity.error}` : ''}`}\n${(s.integrity?.problems ?? []).map((p) => `  PROBLEMA ${p.check}: ${p.count}, o primeiro ${p.first}\n`).join('')}`,
   ].join('\n');
 }
 
