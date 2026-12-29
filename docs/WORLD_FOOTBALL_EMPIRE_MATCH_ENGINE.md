@@ -93,7 +93,22 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 ## Os atributos decidem?
 
-@@SENS@@
+Em conjunto, sim. Com 0,2 a mais em todos, o mandante faz 2,49 gols contra 0,84, vence 68% e perde 11%. Um de cada vez, a maioria também. Médias de 600 partidas por linha, mesmas sementes (`wfe_lab 600 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,07:
+
+| Só este atributo, +0,2 | Saldo de gols | Saldo de perigo criado | Vitórias e derrotas |
+|---|---|---|---|
+| Passe | +0,40 | +0,37 | 48% e 32% |
+| Finalização | +0,39 | +0,05 | 48% e 31% |
+| Goleiro | +0,38 | +0,10 | 47% e 30% |
+| Posicionamento | +0,32 | +0,41 | 45% e 33% |
+| Drible | +0,19 | +0,21 | 42% e 35% |
+| Desarme | +0,14 | +0,10 | 41% e 36% |
+| Calma | +0,09 | +0,05 | 40% e 35% |
+| Força | +0,09 | +0,07 | 40% e 35% |
+| Fôlego | +0,08 | +0,09 | 42% e 37% |
+| Nenhum (referência) | −0,07 | +0,12 | 35% e 41% |
+
+Passe, finalização, goleiro e posicionamento decidem com clareza; drible, um pouco menos. **Desarme, calma, força e fôlego** ficam perto do acaso em gols, embora mudem o que se vê (com desarme melhor, o time ganha 24 divididas contra 15 e faz 6 faltas contra 9). Treino e mercado não devem cobrar caro por eles até isso mudar.
 
 ## Por que o jogador fez isso?
 

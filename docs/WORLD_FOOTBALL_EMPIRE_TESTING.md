@@ -6,13 +6,13 @@
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.106 de 3.106 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.107 de 3.107 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 114 de 114 testes |
+| Backend com PostgreSQL 16 | 122 de 122 testes |
 
 ## O que é coberto
 
