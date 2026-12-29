@@ -86,7 +86,7 @@ export class Viewer {
   /** Há quantos segundos se comemora. */ #glad = 0;
   readonly #coaches: { figure: Figure; motion: Motion }[];
   /** Todos os que não jogam. */
-  /** Grama com volume, só nos planos de perto. */ readonly #tufts: InstancedMesh;
+  /** Grama com volume, só nos planos de perto. */ readonly #tufts: InstancedMesh; readonly #ahead = new Vector3();
   /** A corrida de quem acabou de marcar, enquanto a imagem da partida está parada. */ #revel: Map<number, Runner> | null = null;
   /** Quem está saindo de campo. */ readonly #leaving: { figure: Figure; motion: Motion; who: string }[];
   readonly #extras: { figure: Figure; motion: Motion }[];
@@ -367,7 +367,9 @@ export class Viewer {
     this.#shoot(dt);
     // De perto o fundo sai de foco; de longe, só a arquibancada, e pouco.
     const close = this.#hold !== null && !this.#hold.kick && this.#hold.again === null && this.#hold.for > CLOSE;
-    this.#tufts.visible = this.#lens !== null && this.#eye.y < 9 && this.#eye.distanceTo(this.#look) < 32; this.#tufts.position.set(this.#look.x + (this.#eye.x - this.#look.x) * 0.35, 0, this.#look.z + (this.#eye.z - this.#look.z) * 0.35);
+    // Fica à frente da câmera, onde o chão está perto o bastante para se verem as folhas.
+    const lens = this.#view.position, ahead = this.#ahead.setFromMatrixColumn(this.#view.matrixWorld, 2).setY(0).normalize();
+    this.#tufts.visible = this.#lens !== null && lens.y < 4 && this.#view.fov < 80; this.#tufts.position.set(lens.x - ahead.x * 12, 0, lens.z - ahead.z * 12);
     if (this.#lens) this.#lens.render(this.#renderer, this.#scene, this.#view, this.#eye.distanceTo(this.#look) * (close ? 1.15 : 1.45), close ? 1.6 : 0.8, dt);
     else this.#renderer.render(this.#scene, this.#view);
     this.#tag();

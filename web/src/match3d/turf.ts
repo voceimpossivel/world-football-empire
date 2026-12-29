@@ -62,19 +62,19 @@ function turfMaterial(pitch: Pitch, roof: Opening, [leaf, patch]: [CanvasTexture
       float inside = smoothstep(-0.6, -0.4, min(e.x, e.y));
       vec4 leaf = texture2D(uLeaf, f * 0.31), turned = texture2D(uLeaf, mat2(0.8, 0.6, -0.6, 0.8) * f * 0.137);
       // De perto cada folha aparece: a mesma imagem, bem menor, com a base escura e a ponta clara.
-      vec4 blade = texture2D(uLeaf, f * 1.15 + turned.rg * 0.05); float from = distance(cameraPosition, vec3(f.x, 0.0, -f.y)), close = 1.0 - smoothstep(9.0, 26.0, from);
-      ${tall ? 'float height = (blade.r - 0.12) * 1.25 * smoothstep(17.0, 11.0, length(f - vMiddle)) * (1.0 - smoothstep(18.0, 30.0, from)); if (height < vLayer) discard;' : ''}
+      vec4 blade = texture2D(uLeaf, f * 1.15 + turned.rg * 0.05, -0.8); float from = distance(cameraPosition, vec3(f.x, 0.0, -f.y)), close = 1.0 - smoothstep(9.0, 26.0, from);
+      ${tall ? 'float height = (blade.r - 0.2) * 1.7 * smoothstep(17.0, 11.0, length(f - vMiddle)) * (1.0 - smoothstep(18.0, 30.0, from)); if (height < vLayer) discard;' : ''}
       float big = texture2D(uPatch, f * 0.021).r, mid = texture2D(uPatch, f * 0.093 + 0.4).r, fine = texture2D(uPatch, f * 0.61).r;
       // Folha deitada para longe de quem olha brilha; para perto, escurece. É isso que faz as faixas do corte.
       vec2 eye = normalize(cameraPosition.xz - vec2(f.x, -f.y));
       vec2 b = f / vec2(${(pitch.length / 20).toFixed(3)}, ${(pitch.width / 12).toFixed(3)}), w = fwidth(b) + 0.035;
       vec2 cut = smoothstep(0.5 - w, 0.5 + w, abs(fract(b * 0.5 + 0.25) - 0.5) * 2.0) * 2.0 - 1.0;
       float lie = (cut.x * (0.72 + 0.28 * abs(eye.y)) + cut.y * 0.2) * inside;
-      vec3 g = mix(vec3(0.024, 0.074, 0.015), vec3(0.046, 0.118, 0.024), clamp(0.5 + 0.40 * lie, 0.0, 1.0));
+      vec3 g = mix(vec3(0.017, 0.064, 0.009), vec3(0.034, 0.102, 0.014), clamp(0.5 + 0.40 * lie, 0.0, 1.0));
       g = mix(g, g * vec3(1.22, 1.04, 0.85), smoothstep(0.45, 0.8, big) * 0.4 + (turned.g - 0.5) * 0.5);
       g *= 0.74 + 0.30 * mid + 0.22 * fine;
       g *= 0.38 + 1.25 * mix(turned.r, leaf.r, 0.7);
-      g = mix(g, g * vec3(0.93, 1.06, 0.82) * (${tall ? '0.34 + 0.95 * vLayer + 0.45 * blade.g' : '0.42 + 0.75 * blade.r'}), close * ${tall ? '1.0' : '0.75'});
+      g = mix(g, g * vec3(0.93, 1.06, 0.82) * (${tall ? '0.18 + 1.15 * vLayer + 0.45 * blade.g' : '0.42 + 0.75 * blade.r'}), close * ${tall ? '1.0' : '0.75'});
       // Desgaste onde mais se pisa: diante dos gols, marcas de pênalti, meio e o caminho dos assistentes.
       vec2 q = vec2(abs(f.x), f.y);
       float worn = 0.85 * exp(-dot((q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6), (q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6)))
