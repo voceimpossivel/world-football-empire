@@ -87,6 +87,7 @@ test('estaduais do Brasil: clubes do próprio estado e uma lista por divisão', 
     const clubs = entrants('BRA', c.competition, c.season);
     assert.ok(clubs.length >= 4 && clubs.every((x) => x.region === c.region), c.competition);
   }
+  assert.deepEqual(state.filter((c) => c.inferred).map((c) => `${c.competition} ${c.season}`), ['Campeonato Alagoano 2027'], 'lista deduzida leva marca');
   const size = (name: string, season = 2027): number => entrants('BRA', name, season).length;
   assert.deepEqual([size('Campeonato Paulista'), size('Campeonato Carioca'), size('Campeonato Mineiro, Módulo I'), size('Campeonato Gaúcho, Série A')], [16, 12, 12, 12]);
   assert.deepEqual([size('Campeonato Pernambucano'), size('Campeonato Pernambucano, fase principal'), size('Campeonato Cearense')], [31, 10, 10]);

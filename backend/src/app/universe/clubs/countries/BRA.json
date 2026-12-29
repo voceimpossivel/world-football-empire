@@ -144,7 +144,7 @@
     {"competition": "Campeonato Potiguar", "season": 2027, "region": "RN", "level": 1, "entries": {"clubes": ["bra-abc", "bra-america-de-natal", "bra-potiguar-de-mossoro", "bra-laguna", "bra-qfc", "bra-santa-cruz-rn", "bra-alecrim", "bra-palmeira-rn"]}},
     {"competition": "Campeonato Paraibano", "season": 2027, "region": "PB", "level": 1, "entries": {"clubes": ["bra-botafogo-pb", "bra-sousa", "bra-treze", "bra-serra-branca", "bra-campinense", "bra-atletico-pb", "bra-esporte-pb", "bra-nacional-pb", "bra-cruzeiro-pb", "bra-atletico-santa-rita"]}},
     {"competition": "Campeonato Capixaba", "season": 2027, "region": "ES", "level": 1, "entries": {"clubes": ["bra-porto-vitoria", "bra-serra", "bra-vitoria-es", "bra-desportiva-ferroviaria", "bra-forte", "bra-real-noroeste", "bra-rio-branco-es", "bra-vilavelhense", "bra-estrela-do-norte", "bra-linhares"]}},
-    {"competition": "Campeonato Alagoano", "season": 2027, "region": "AL", "level": 1, "entries": {"clubes": ["bra-crb", "bra-csa", "bra-asa", "bra-coruripe", "bra-cruzeiro-de-arapiraca", "bra-murici-sc", "bra-penedense", "bra-sporting-al"]}}
+    {"competition": "Campeonato Alagoano", "season": 2027, "region": "AL", "level": 1, "inferred": "Acesso do Sporting confirmado; os outros sete vêm da edição de 2026 sem o rebaixado CSE, com o Murici lido como Murici SC. Lista completa não confirmada.", "entries": {"clubes": ["bra-crb", "bra-csa", "bra-asa", "bra-coruripe", "bra-cruzeiro-de-arapiraca", "bra-murici-sc", "bra-penedense", "bra-sporting-al"]}}
   ],
   "clubs": [
     {"id": "bra-flamengo", "name": "Flamengo", "region": "RJ", "wikidata": "Q17479", "detailed": true},

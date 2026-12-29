@@ -260,11 +260,11 @@ O texto da Wikipédia é CC BY-SA 4.0; daqui saem só os fatos. Da RSSSF e da RS
 - Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.074 clubes sem estádio, 1.699 sem capacidade, 1.363 sem fundação, 1.710 sem cores, 865 sem cidade e 1.403 sem estado ou província.
 - 224 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
-- Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: a da Série B do Equador é a de 2025. A segunda divisão ainda falta em países como Costa Rica, Bolívia, Austrália e Cazaquistão.
+- Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: **a da Série B do Equador é a de 2025** (`season` 2025), a mais nova achada. A segunda divisão ainda falta em países como Costa Rica, Bolívia, Austrália e Cazaquistão.
 - Oito países e territórios ainda não têm arquivo, por falta de lista recente: Coreia do Norte, Paquistão, Eritreia, Montserrat, Ilhas Virgens Americanas, Samoa Americana, Tonga e Liechtenstein, que não tem liga própria. Em muitos países faltam as divisões de baixo.
 - A lista da Palestina é a de 2022–23, a última completa achada, com Cisjordânia e Faixa de Gaza em ligas separadas; as da Guiana e de Santa Lúcia são de 2025. Em Santa Lúcia, os participantes são equipes de distritos.
 - No Sul-Mato-Grossense de 2027, o Comercial entrou na vaga do Aquidauanense, que desistiu. A lista ainda pode crescer por decisão da Justiça Desportiva.
-- No Alagoano de 2027, o Murici da tabela foi lido como o Murici SC, que jogou a edição de 2026 na vaga aberta pelo Murici FC.
+- **A lista do Alagoano de 2027 é em parte deduzida**, e o arquivo a marca com `inferred`: o acesso do Sporting foi confirmado, e os outros sete clubes são os da edição de 2026 sem o CSE, rebaixado. O Murici foi lido como o Murici SC, que jogou em 2026 na vaga aberta pelo Murici FC.
 - As listas de Belize e Antígua são de 2022–23 e a de Curaçao é de 2022; a de Porto Rico é de 2025.
 - Al Hilal e Al Merreikh, do Sudão, jogam como convidados em Ruanda em 2026–27; aqui só aparecem no Sudão.
 - Sem lista completa de 2026–27, Guiné, Somália, Guiné Equatorial e República Centro-Africana usam a de 2025–26.
