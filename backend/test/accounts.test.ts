@@ -192,15 +192,16 @@ test('processo real: entra, reinicia e a sessão continua valendo', async (t) =>
   const url = new URL(process.env['WFE_TEST_DATABASE_URL']!);
   url.pathname = `/${(await db.query<{ d: string }>('SELECT current_database() d')).rows[0]!.d}`;
   const main = new URL('../src/app/main.ts', import.meta.url).pathname;
-  const env = { ...process.env, WFE_DATABASE_URL: url.href, WFE_OIDC_ISSUER: 'https://login.test', WFE_OIDC_AUDIENCE: 'wfe', WFE_OIDC_JWKS_URL: p.jwksUrl, PORT: '18473' };
+  const env = { ...process.env, WFE_DATABASE_URL: url.href, WFE_OIDC_ISSUER: 'https://login.test', WFE_OIDC_AUDIENCE: 'wfe', WFE_OIDC_JWKS_URL: p.jwksUrl, PORT: '0' };
+  let base = '';
   const boot = async () => {
     const child = spawn(process.execPath, [main], { env, stdio: ['ignore', 'pipe', 'inherit'] });
     t.after(() => child.kill('SIGKILL'));
-    await once(child.stdout, 'data');
+    const [line] = await once(child.stdout.setEncoding('utf8'), 'data') as [string];
+    base = `http://127.0.0.1:${/\d+/.exec(line)![0]}/v1`;
     return child;
   };
   const stop = async (c: Awaited<ReturnType<typeof boot>>) => { const end = once(c, 'exit'); c.kill('SIGTERM'); assert.equal((await end)[0], 0); };
-  const base = 'http://127.0.0.1:18473/v1';
   const a = await boot();
   const r = await fetch(`${base}/sessions`, { method: 'POST', body: JSON.stringify({ loginToken: await p.sign(), device: 'PC' }) });
   assert.equal(r.status, 201);

@@ -10,6 +10,8 @@ export interface EngineResult {
   engineVersion: string; engineBuild: string; rulesVersion: number; stateFormat: number; ticks: number; hash: string;
   /** Hash encadeado nos ticks 0, trackPeriod, 2*trackPeriod...; 16 dígitos por ponto. */
   trackPeriod: number; track: string;
+  /** [mandante, visitante]. Ausente enquanto o motor não souber produzir gols. */
+  score?: [number, number];
   events: { tick: number; type: string; team: number; seq: number; detail: string }[];
 }
 
@@ -17,8 +19,6 @@ export interface EngineResult {
 export interface StateDump { fields: [string, 0 | 1, string][] }
 export interface EngineOutput extends EngineResult { setup?: StateDump; dumps: StateDump[] }
 export interface RunOptions { runner?: string; dump?: [from: number, to: number] }
-
-const RUNNER = process.env['WFE_MATCH_RUNNER'];
 
 export const protocol = (i: EngineInput): string => [
   `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface} 1`,
@@ -29,7 +29,7 @@ export const protocol = (i: EngineInput): string => [
 
 /** Executa a partida no processo C++. O backend nunca calcula resultado esportivo. Aceita a entrada já em texto. */
 export async function simulate(input: EngineInput | string, o: RunOptions = {}): Promise<EngineOutput> {
-  const runner = o.runner ?? RUNNER;
+  const runner = o.runner ?? process.env['WFE_MATCH_RUNNER'];
   if (!runner) throw new Error('WFE_MATCH_RUNNER is not set');
   let text = typeof input === 'string' ? input : protocol(input);
   if (o.dump) text = text.replace(/^RUN\r?$/m, `DUMP ${o.dump[0]} ${o.dump[1]}\nRUN`);
