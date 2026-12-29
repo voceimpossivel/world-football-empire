@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { plain } from '../src/app/universe/names.ts';
+import { CATALOGS, entrants, isListed } from '../src/app/universe/clubs/index.ts';
+
+test('catálogo de clubes: identificadores, nomes e siglas sem repetição e valores possíveis', () => {
+  const all = CATALOGS.flatMap((c) => c.clubs), codes = all.flatMap((c) => c.wikidata ?? []);
+  assert.equal(new Set(all.map((c) => c.id)).size, all.length);
+  assert.equal(new Set(codes).size, codes.length, 'o mesmo clube em dois registros');
+  for (const { country, clubs, sources } of CATALOGS) {
+    assert.match(country, /^[A-Z]{3}$/);
+    assert.ok(sources.length > 0);
+    assert.equal(new Set(clubs.map((c) => plain(c.name))).size, clubs.length, `${country}: nome repetido`);
+    const listed = clubs.filter(isListed);
+    assert.equal(new Set(listed.map((c) => c.short)).size, listed.length, `${country}: sigla repetida`);
+    for (const c of clubs) {
+      assert.match(c.id, new RegExp(`^${country.toLowerCase()}-[a-z0-9-]+$`));
+      assert.ok(c.name === c.name.trim() && c.name.length > 1 && !/[[\]{}<>|]/.test(c.name), c.name);
+      assert.ok(c.region === null || /^[A-Z0-9]{1,5}$/.test(c.region), c.name);
+      assert.ok(c.wikidata === null || /^Q\d+$/.test(c.wikidata), c.name);
+    }
+    for (const c of listed) {
+      assert.match(c.short, /^[A-Z]{3}$/);
+      assert.ok(c.city.length > 1 && !/[[\]{}<>|]/.test(c.city + (c.stadium ?? '')), c.name);
+      assert.ok(c.founded === null || c.founded >= 1850 && c.founded <= 2026, `${c.name}: ${c.founded}`);
+      assert.ok(c.capacity === null || c.stadium !== null && c.capacity >= 300 && c.capacity <= 130_000, `${c.name}: ${c.capacity}`);
+      assert.ok(c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
+      assert.ok(c.reputation >= 15 && c.reputation <= 95 && (c.tier === null || c.tier >= 1 && c.tier <= 12), c.name);
+    }
+  }
+});
+
+test('participantes existem, não se repetem na mesma edição e batem com a divisão do clube', () => {
+  for (const { country, clubs, competitions } of CATALOGS) {
+    const ids = new Set(clubs.map((c) => c.id));
+    for (const { competition, season, entries } of competitions) {
+      const inside = Object.values(entries).flat();
+      assert.ok(inside.every((id) => ids.has(id)), `${country}, ${competition}`);
+      assert.equal(new Set(inside).size, inside.length, `${competition} ${season}: clube repetido`);
+    }
+    const used = new Set(competitions.flatMap((c) => Object.values(c.entries).flat()));
+    assert.deepEqual(clubs.filter((c) => !used.has(c.id)).map((c) => c.name), [], 'clube sem campeonato');
+  }
+});
+
+test('Brasil de 2027: tamanhos das quatro divisões, da Copa do Brasil e da Supercopa', () => {
+  const size = (competition: string, pool?: string): number => entrants('BRA', competition, 2027, pool).length;
+  assert.deepEqual(['Série A', 'Série B', 'Série C', 'Série D'].map((c) => size(c)), [20, 20, 24, 96]);
+  assert.deepEqual(['serie_a', 'fase3', 'fase2', 'fase1'].map((p) => size('Copa do Brasil', p)), [20, 8, 60, 40]);
+  assert.equal(size('Supercopa Rei', 'campeoes'), 2);
+  assert.deepEqual(entrants('BRA', 'Copa do Brasil', 2027, 'serie_a'), entrants('BRA', 'Série A', 2027));
+  assert.equal(new Set(entrants('BRA', 'Série D', 2027).map((c) => c.region)).size, 27, 'todos os estados na Série D');
+  for (const [i, name] of ['Série C', 'Série D'].entries()) assert.ok(entrants('BRA', name, 2027).every((c) => isListed(c) && c.tier === i + 3), name);
+  assert.ok(entrants('BRA', 'Série A', 2027).every((c) => !isListed(c)));
+  assert.throws(() => entrants('BRA', 'Série E', 2027));
+});
