@@ -4,7 +4,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { matchMinute, parseDetail, varKey } from '../app/game.ts';
+import { matchMinute, parseDetail, varKey, varSide } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
 import type { PlayEvent } from './actions.ts';
@@ -52,7 +52,8 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
   if (view.failed) return <Notice kind="error"><p>{t('pitch.failed')}</p></Notice>;
   const call = callAt(events, tick, speed), side = call?.side, d = parseDetail(call?.detail ?? '');
   // No gol contra, o autor está do outro lado.
-  const by = side && match[d('own') === 1 ? (side === 'home' ? 'away' : 'home') : side].lineup.find((p) => p.rosterIndex === d('player'))?.name;
+  const team = call && side ? (call.type.startsWith('var_') ? varSide(call.detail, side) : d('own') === 1 ? (side === 'home' ? 'away' : 'home') : side) : null;
+  const by = team && match[team].lineup.find((p) => p.rosterIndex === d('player'))?.name;
   const ruling = call && varKey(call.type, call.detail);
   return (
     <div className="pitch3d" ref={box}>

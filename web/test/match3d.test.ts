@@ -8,7 +8,7 @@ import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.
 import { Clock, emptyMoment, Track } from '../src/match3d/frames.ts';
 import { openingOf, seatsOf } from '../src/match3d/stadium.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
-import { varKey } from '../src/app/game.ts';
+import { varKey, varSide } from '../src/app/game.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
@@ -126,6 +126,7 @@ test('VAR: o aviso fica até a decisão, e o impedimento só tem linha com as me
   assert.equal(callAt(events, 1600, 1)?.type, 'var_decision');
   assert.equal(callAt(events, 1900, 1), null, 'a revisão encerrada não volta');
   assert.deepEqual(events.map((x) => varKey(x.type, x.detail)), ['var.goal.check', 'var.goal.overturned', null]);
+  assert.deepEqual(['goal', 'penalty', 'red_card'].map((r) => varSide(`reason=${r} of=90 player=9`, 'home')), [null, 'away', 'home'], 'de quem é o atleta citado');
   assert.equal(varKey('var_decision', 'reason=other of=1 result=confirmed'), null);
   assert.deepEqual(stillOf(events[2]!), { home: true, player: 9, tick: 1600, pass: 60, line: -35.12, x: -35.4 });
   assert.deepEqual(reviewsOf(events), [{ from: 100, to: 1600, of: 90 }]);
