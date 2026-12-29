@@ -1,0 +1,305 @@
+// Jogador e bola: voo com traves, quem alcança, domínio, desvio, defesa e desarme.
+// O acaso só entra como erro de execução, cujo tamanho vem dos atributos e da situação.
+#include <algorithm>
+#include <cmath>
+
+#include "wfe/match.hpp"
+
+namespace wfe {
+namespace {
+
+// Bate a bola na trave ou no travessão se o trecho percorrido passou por eles.
+bool hitCylinder(Ball& b, Vec3 from, Vec3 axisPoint, bool vertical) {
+  // Distância no plano perpendicular ao eixo do cilindro.
+  const auto cut = [&](Vec3 p) { return vertical ? Vec3{p.x - axisPoint.x, p.y - axisPoint.y, 0} : Vec3{p.x - axisPoint.x, p.z - axisPoint.z, 0}; };
+  const Vec3 a = cut(from), d = cut(b.pos) - a;
+  const double dd = dotXY(d, d), r = kPostRadius + kBallRadius;
+  const double s = dd > 0 ? clamp(-dotXY(a, d) / dd, 0, 1) : 0;
+  Vec3 n = a + d * s;
+  const double dist = lengthXY(n);
+  if (dist >= r) return false;
+  n = unitXY(n, unitXY(a, {1, 0, 0}));
+  Vec3 v = vertical ? Vec3{b.vel.x, b.vel.y, 0} : Vec3{b.vel.x, b.vel.z, 0};
+  const double vn = dotXY(v, n);
+  if (vn >= 0) return false;
+  v = v - n * (1.7 * vn);  // aço: devolve 70% da velocidade normal
+  const Vec3 out = n * (r + 0.001);
+  if (vertical) {
+    b.vel = {v.x, v.y, b.vel.z};
+    b.pos = {axisPoint.x + out.x, axisPoint.y + out.y, b.pos.z};
+  } else {
+    b.vel = {v.x, b.vel.y, v.y};
+    b.pos = {axisPoint.x + out.x, b.pos.y, axisPoint.z + out.y};
+  }
+  return true;
+}
+
+}  // namespace
+
+void Match::moveBall() {
+  ++possessionTicks_[play_.possession];
+  for (int k = 0; k < 4 && play_.phase == Phase::Play; ++k) {
+    const Vec3 from = ball_.pos;
+    stepBall(ball_, cfg_.surface, kAir, kDt / 4);
+    if (std::fabs(ball_.pos.x) > halfL() - 1.0 && std::fabs(from.x) < halfL() + 1.0) {
+      const double gx = ball_.pos.x > 0 ? halfL() : -halfL();
+      bool hit = false;
+      if (ball_.pos.z < kGoalHeight + 0.3)
+        for (double y : {-kGoalHalf - kPostRadius, kGoalHalf + kPostRadius}) hit = hit || hitCylinder(ball_, from, {gx, y, 0}, true);
+      if (!hit && std::fabs(ball_.pos.y) < kGoalHalf + 0.1) hit = hitCylinder(ball_, from, {gx, 0, kGoalHeight + kPostRadius}, false);
+      if (hit) emit("woodwork", play_.lastTeam, who(play_.lastTeam, play_.lastPlayer));
+    }
+    resolveContacts(from);
+    if (play_.phase == Phase::Play) checkBounds();
+  }
+}
+
+// O último a tocar ainda tem a bola ao alcance e ela acompanha seu passo.
+bool Match::ballControlled() const {
+  if (play_.lastTeam < 0 || !play_.lastDeliberate || play_.shotTeam >= 0) return false;
+  const Runner& r = field_[play_.lastTeam][play_.lastPlayer];
+  return r.active && ball_.pos.z < 0.8 && lengthXY(ball_.pos - r.pos) < 1.6 && lengthXY(ball_.vel - r.vel) < 4.5;
+}
+
+void Match::resolveContacts(Vec3 from) {
+  const bool controlled = ballControlled();
+  const Vec3 seg = flat(ball_.pos - from);
+  const double segLen2 = dotXY(seg, seg);
+  double best = 1e9;
+  Id who{};
+  bool body = false;
+  Vec3 normal{};
+  for (int t = 0; t < 2; ++t)
+    for (int i = 0; i < kOnPitch; ++i) {
+      const Runner& r = field_[t][i];
+      if (!r.active) continue;
+      const Vec3 rel = flat(r.pos - from);
+      const double s = segLen2 > 0 ? clamp(dotXY(rel, seg) / segLen2, 0, 1) : 0;
+      const double d = lengthXY(rel - seg * s);
+      if (d > 1.6) continue;
+      const double z = from.z + (ball_.pos.z - from.z) * s;
+      const PlayerSpec& p = spec(t, i);
+      const double pace = lengthXY(ball_.vel - r.vel);
+      const bool ownKick = play_.lastTeam == t && play_.lastPlayer == i;
+      const bool free = canAct(t, i) && tick_ >= r.busyUntil && !barred(t, i);
+      double reach = 0;
+      if (free) {
+        if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !(play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot))
+          reach = z < p.height * 1.35 + 0.15 ? 0.95 + 0.30 * p.goalkeeping : 0;  // braços
+        else if (z < 0.6) reach = 0.85;
+        else if (z < 1.3) reach = 0.6;
+        else if (z < p.height + 0.25 + 0.35 * p.strength) reach = 0.55;           // cabeça, com salto
+        // Bola rápida dá menos tempo de esticar a perna; quem lê o jogo se antecipa.
+        if (i != 0) reach /= 1.0 + std::max(0.0, pace - 7.0) * 0.06 * (1.35 - p.positioning);
+        // Bola dominada pelo rival só sai no desarme.
+        if (controlled && t != play_.lastTeam) reach = 0;
+        // Bola rápida que já se afasta não é alcançada por trás.
+        if (pace > 3.0 && s <= 0 && dotXY(rel, ball_.vel - r.vel) <= 0) reach = 0;
+      }
+      if (d < reach) {
+        if (d < best) best = d, who = {t, i}, body = false;
+      } else if (d < 0.34 && z < p.height && !(ownKick && tick_ - play_.lastTick < 25) && !barred(t, i) && !controlled && d < best) {
+        // Corpo no caminho: ninguém é atravessado.
+        const Vec3 n = unitXY(from - r.pos, {dir(t), 0, 0});
+        if (dotXY(ball_.vel - r.vel, n) < 0) best = d, who = {t, i}, body = true, normal = n;
+      }
+    }
+  if (who.team < 0) return;
+  if (body) deflect(who.team, who.i, normal);
+  else {
+    // O contato acontece ao entrar no alcance; o quanto ele se estica é a menor distância que a bola teria.
+    const Runner& r = field_[who.team][who.i];
+    const Vec3 rel = flat(r.pos - ball_.pos), v = flat(ball_.vel - r.vel), u = unitXY(v, {});
+    if (dotXY(rel, u) > 0) best = std::fabs(rel.x * u.y - rel.y * u.x);
+    touch(who.team, who.i, best);
+  }
+}
+
+void Match::noteTouch(int t, int i, bool deliberate, bool foot) {
+  endPass(t, i);
+  if (deliberate && play_.shotTeam >= 0) {
+    if (i != 0 && t != play_.shotTeam) emit("shot_blocked", t, who(t, i));
+    play_.shotTeam = play_.shotPlayer = -1;
+  }
+  if (deliberate) ++stat(t, i).touches;
+  // Desvio do rival não apaga a posição de impedimento; toque deliberado dele, sim.
+  if (deliberate)
+    for (auto& team : field_)
+      for (Runner& r : team) r.offside = false;
+  if (play_.assistTeam != t || (play_.assistTo != i && play_.assistPlayer != i)) play_.assistTeam = play_.assistPlayer = play_.assistTo = -1;
+  play_.parryTeam = play_.parryPlayer = -1;
+  play_.lastTeam = t;
+  play_.lastPlayer = i;
+  play_.lastDeliberate = deliberate;
+  play_.lastByFoot = foot;
+  play_.lastTick = tick_;
+  play_.barredTeam = play_.barredPlayer = -1;
+}
+
+void Match::deflect(int t, int i, Vec3 n) {
+  Runner& r = field_[t][i];
+  if (r.offside) {
+    emit("offside", t, who(t, i));
+    beginRestart(Restart::IndirectFreeKick, 1 - t, r.pos, 28);
+    return;
+  }
+  noteTouch(t, i, false, false);
+  const double vn = dotXY(ball_.vel - r.vel, n);
+  ball_.vel = ball_.vel - n * (1.4 * vn);  // o corpo absorve boa parte
+  ball_.vel = ball_.vel * 0.85;
+  ball_.spin = {};
+  r.busyUntil = std::max(r.busyUntil, tick_ + 6);
+  // Desviada para fora, a finalização acaba; desviada para dentro, segue sendo de quem chutou.
+  if (play_.shotTeam >= 0 && !headingIn(1 - play_.shotTeam)) {
+    if (t != play_.shotTeam) emit("shot_blocked", t, who(t, i));
+    play_.shotTeam = play_.shotPlayer = -1;
+  }
+}
+
+// A bola entraria no gol desta equipe se ninguém tocasse nela?
+bool Match::headingIn(int defending) const {
+  const Vec3 b = own(defending, ball_.pos), v = own(defending, ball_.vel);
+  if (v.x > -1.0) return false;
+  const double time = (b.x + halfL()) / -v.x;
+  return std::fabs(b.y + v.y * time) < kGoalHalf + 0.05 && b.z + v.z * time - 0.5 * kGravity * time * time < kGoalHeight + 0.05;
+}
+
+void Match::touch(int t, int i, double miss) {
+  Runner& r = field_[t][i];
+  if (r.offside) {
+    emit("offside", t, who(t, i));
+    beginRestart(Restart::IndirectFreeKick, 1 - t, r.pos, 28);
+    return;
+  }
+  const bool backPass = play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot;
+  if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !backPass) return keeperTouch(t, i, miss);
+
+  const bool own = play_.lastTeam == t && play_.lastPlayer == i;
+  const bool rival = play_.lastTeam == 1 - t;
+  const double pace = lengthXY(ball_.vel - r.vel), z = ball_.pos.z;
+  if (!own && pace > 17) {  // só dá para pôr o corpo na frente
+    r.busyUntil = tick_ + 10;
+    const Vec3 n = unitXY(flat(ball_.pos - r.pos), unitXY(ball_.vel * -1.0, {1, 0, 0}));
+    return deflect(t, i, dotXY(ball_.vel, n) < 0 ? n : unitXY(ball_.vel * -1.0, n));
+  }
+  if (rival && play_.passTeam == 1 - t) ++stat(t, i).interceptions;
+  noteTouch(t, i, true, z < 1.1);
+  // Dificuldade do toque: velocidade, altura e quanto precisou se esticar.
+  const double difficulty = clamp((own ? 0.0 : 0.02 * pace) + 0.30 * clamp(z - 0.3, 0, 1.5) + (own ? 0.10 : 0.25) * miss, 0, 1);
+  actOnBall(t, i, difficulty);
+}
+
+// Amortece a bola e a deixa perto, para o lado mais livre. O erro cresce com a dificuldade.
+void Match::control(int t, int i, double difficulty) {
+  Runner& r = field_[t][i];
+  const PlayerSpec& p = spec(t, i);
+  const double tired = 1.0 + 0.35 * (1.0 - r.energy);
+  const double error = (0.25 + 3.4 * difficulty) * (1.25 - p.dribbling) * tired * (1.0 + 0.5 * pressureOn(t, i));
+  Vec3 away{};
+  for (int j = 0; j < kOnPitch; ++j) {
+    const Runner& o = field_[1 - t][j];
+    const Vec3 d = flat(r.pos - o.pos);
+    const double l = lengthXY(d);
+    if (o.active && l < 4 && l > 1e-6) away = away + d * ((4 - l) / (4 * l));
+  }
+  const Vec3 step = r.vel * 0.7 + away * 1.6;
+  ball_.vel = {step.x + rng_.gauss() * error, step.y + rng_.gauss() * error, 0};
+  if (ball_.pos.z > kBallRadius + 0.05) ball_.vel.z = std::min(0.0, ball_.vel.z) * 0.2;
+  ball_.spin = {};
+  r.busyUntil = tick_ + 12;
+}
+
+void Match::strike(int t, int i, Vec3 velocity, Vec3 spin, double cooldown) {
+  ball_.vel = velocity;
+  ball_.spin = spin;
+  if (ball_.pos.z < kBallRadius) ball_.pos.z = kBallRadius;
+  field_[t][i].busyUntil = tick_ + static_cast<std::int64_t>(cooldown * kTickHz);
+}
+
+void Match::keeperTouch(int t, int i, double miss) {
+  Runner& r = field_[t][i];
+  const PlayerSpec& p = spec(t, i);
+  const double pace = lengthXY(ball_.vel - r.vel);
+  const Vec3 b = own(t, ball_.pos), v = own(t, ball_.vel);
+  // A finalização só se resolve depois de saber para onde a bola foi.
+  const Id shooter{play_.shotTeam, play_.shotPlayer};
+  const bool onTarget = shooter.team == 1 - t && headingIn(t);
+  const std::string where = who(t, i);
+  play_.shotTeam = play_.shotPlayer = -1;
+  noteTouch(t, i, true, false);
+  const auto saved = [&] {
+    if (!onTarget) return;
+    ++stat(shooter.team, shooter.i).onTarget;
+    ++stat(t, i).saves;
+    emit("save", t, where + " shooter=" + std::to_string(field_[shooter.team][shooter.i].roster));
+  };
+  // Segura quando chega bem e a bola não vem forte demais para suas mãos.
+  const double grip = 11.0 + 13.0 * p.goalkeeping - 8.0 * miss + 1.5 * rng_.gauss();
+  if (pace < grip) {
+    saved();
+    return keeperCatches(t, i);
+  }
+  // Espalma: tira velocidade e joga para o lado; na ponta dos dedos só raspa.
+  const double firm = clamp(1.25 - miss + 0.2 * rng_.gauss(), 0.15, 1.0);
+  const double side = b.y >= own(t, r.pos).y ? 1.0 : -1.0;
+  Vec3 out{v.x * (1.0 - 1.18 * firm), v.y * 0.5 + side * (3.0 + 6.0 * firm + rng_.gauss()), std::fabs(v.z) * 0.4 + 1.5 * firm};
+  // Se dá para tirar da reta do gol antes da linha, desvia para fora: escanteio é melhor que rebote.
+  const double room = b.x + halfL(), need = kGoalHalf + 0.7 - side * b.y;
+  const double past = need > 0.1 ? std::fabs(out.y) * room / need : 1e9;
+  if (firm > 0.35 && past > 4.0) out.x = -std::min(past, 0.45 * std::fabs(v.x));
+  ball_.vel = own(t, out);
+  ball_.spin = {};
+  r.busyUntil = tick_ + 20;
+  r.downUntil = std::max(r.downUntil, tick_ + 15);
+  if (onTarget && headingIn(t)) {  // só raspou: continua entrando, e o gol é de quem chutou
+    play_.shotTeam = shooter.team;
+    play_.shotPlayer = shooter.i;
+  } else {
+    saved();
+    if (onTarget) play_.parryTeam = shooter.team, play_.parryPlayer = shooter.i;
+  }
+}
+
+// O defensor estica o pé para onde acha que a bola está. Se o pé encontra a bola, ela sai;
+// se encontra só o rival, é falta; se não encontra nada, ele fica para trás.
+void Match::tackle(int t, int i) {
+  Runner& d = field_[t][i];
+  const PlayerSpec& p = spec(t, i);
+  const Id c{play_.lastTeam, play_.lastPlayer};
+  Runner& a = field_[c.team][c.i];
+  const PlayerSpec& ap = spec(c.team, c.i);
+  const double closing = lengthXY(d.vel - a.vel);
+  const double sigma = 0.04 + 0.50 * (1.0 - p.tackling) + 0.12 * (ap.strength - p.strength) + 0.22 * ap.dribbling * (0.6 + 0.4 * a.energy) + 0.025 * closing + 0.08 * (1.0 - d.energy);
+  Vec3 foot = flat(ball_.pos) + Vec3{rng_.gauss() * sigma, rng_.gauss() * sigma, 0};
+  const Vec3 lunge = foot - d.pos;
+  const double reach = 1.25;
+  if (lengthXY(lunge) > reach) foot = d.pos + unitXY(lunge, {1, 0, 0}) * reach;
+  const double toBall = lengthXY(foot - ball_.pos), toMan = lengthXY(foot - a.pos);
+  ++stat(t, i).tackles;
+  if (toBall < 0.26) {
+    noteTouch(t, i, true, true);
+    ++stat(t, i).tacklesWon;
+    const Vec3 fwd = unitXY(ball_.pos - d.pos, {dir(t), 0, 0});
+    // Toque limpo mantém a bola perto; no limite, ela espirra. Quem é forte divide melhor.
+    const double loose = toBall / 0.26 + 0.5 * (ap.strength - p.strength);
+    const double speed = clamp(1.5 + 5.0 * loose + rng_.gauss(), 1.0, 8.0);
+    ball_.vel = turnXY(fwd, 0.7 * rng_.gauss()) * speed;
+    d.busyUntil = tick_ + (loose < 0.4 ? 5 : 14);
+    a.busyUntil = std::max(a.busyUntil, tick_ + 22);
+    return;
+  }
+  d.busyUntil = tick_ + 40;
+  d.downUntil = tick_ + 28;
+  d.vel = d.vel * 0.3;
+  if (toMan < 0.64) foul(t, i, c, closing * 0.10 + toBall * 0.5 + 0.12 * rng_.gauss());
+}
+
+void Match::keeperCatches(int t, int i) {
+  play_.phase = Phase::KeeperHolds;
+  play_.team = t;
+  play_.taker = i;
+  play_.readyTick = tick_ + 4 * kTickHz;
+  ball_.vel = ball_.spin = {};
+}
+
+}  // namespace wfe

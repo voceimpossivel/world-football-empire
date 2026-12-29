@@ -1,6 +1,7 @@
 // Processo de partida. Lê o protocolo de texto v1 no stdin e escreve JSON por linha.
-//   MATCH seed length width halfSeconds maxSubs surface ballMachine
-//   PLAYER team maxSpeed accel stamina        (na ordem do elenco)
+//   MATCH seed length width halfSeconds maxSubs surface
+//   PLAYER team maxSpeed accel stamina [strength passing dribbling finishing tackling positioning goalkeeping composure height]
+//                                             na ordem do elenco; o trecho entre colchetes vem inteiro ou não vem
 //   CMD receivedTick team seq type a b
 //   DUMP fromTick toTick                      (opcional: estado exato, campo a campo, nesses ticks)
 //   RUN
@@ -58,6 +59,23 @@ static std::vector<std::uint8_t> unhex(const std::string& s) {
 static void printEvent(const Event& e) {
   std::cout << "{\"tick\":" << e.tick << ",\"type\":\"" << e.type << "\",\"team\":" << e.team << ",\"seq\":" << e.seq
             << ",\"detail\":\"" << e.detail << "\"}";
+}
+// "score":[mandante,visitante],"possession":[ticks,ticks],"players":[[{...} por elenco],[...]]
+static void printOutcome(const Match& m) {
+  std::cout << ",\"score\":[" << m.score(0) << "," << m.score(1) << "],\"possession\":[" << m.possessionTicks(0) << "," << m.possessionTicks(1) << "],\"players\":[";
+  for (int t = 0; t < 2; ++t) {
+    std::cout << (t ? ",[" : "[");
+    const char* comma = "";
+    for (const PlayerStats& s : m.stats(t)) {
+      std::cout << comma << "{\"goals\":" << s.goals << ",\"assists\":" << s.assists << ",\"shots\":" << s.shots << ",\"onTarget\":" << s.onTarget
+                << ",\"passes\":" << s.passes << ",\"completed\":" << s.completed << ",\"tackles\":" << s.tackles << ",\"tacklesWon\":" << s.tacklesWon
+                << ",\"interceptions\":" << s.interceptions << ",\"fouls\":" << s.fouls << ",\"saves\":" << s.saves << ",\"touches\":" << s.touches
+                << ",\"distance\":" << static_cast<std::int64_t>(s.distance) << "}";
+      comma = ",";
+    }
+    std::cout << "]";
+  }
+  std::cout << "]";
 }
 static Command parseCommand(std::istream& in) {
   Command c;
@@ -127,7 +145,7 @@ int main() try {
     in >> op;
     if (op == "MATCH") {
       std::string surface;
-      in >> cfg.seed >> cfg.pitchLength >> cfg.pitchWidth >> cfg.halfSeconds >> cfg.maxSubs >> surface >> cfg.ballMachine;
+      in >> cfg.seed >> cfg.pitchLength >> cfg.pitchWidth >> cfg.halfSeconds >> cfg.maxSubs >> surface;
       if (surface == "dry_grass") cfg.surface = kDryGrass;
       else if (surface == "wet_grass") cfg.surface = kWetGrass;
       else if (surface == "synthetic") cfg.surface = kSynthetic;
@@ -138,6 +156,9 @@ int main() try {
       PlayerSpec p;
       in >> team >> p.maxSpeed >> p.accel >> p.stamina;
       if (team < 0 || team > 1) throw std::invalid_argument("bad team");
+      if (in && !(in >> std::ws).eof())
+        in >> p.strength >> p.passing >> p.dribbling >> p.finishing >> p.tackling >> p.positioning >> p.goalkeeping >> p.composure >> p.height;
+      else if (in.eof()) in.clear();
       sheets[static_cast<std::size_t>(team)].roster.push_back(p);
     } else if (op == "CMD") {
       cmds.push_back(parseCommand(in));
@@ -179,7 +200,9 @@ int main() try {
             << "\",\"rulesVersion\":" << kRulesVersion << ",\"stateFormat\":" << kStateFormat << ",\"ticks\":" << m.tick()
             << ",\"hash\":\"" << hex(m.hash()) << "\",\"trackPeriod\":" << kTrackPeriod << ",\"track\":\"";
   for (std::uint64_t h : m.track()) std::cout << hex(h);
-  std::cout << "\"}\n";
+  std::cout << "\"";
+  printOutcome(m);
+  std::cout << "}\n";
   return 0;
 } catch (const std::exception& e) {
   std::cerr << "match_runner: " << e.what() << "\n";

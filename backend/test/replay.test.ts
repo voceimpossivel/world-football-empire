@@ -121,7 +121,9 @@ test('quem pode ver: competição é pública depois do fim, amistoso é dos doi
   const ed = await one(`INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id) VALUES ($1,$2,'men_first','2027',$3) RETURNING id`, [s.universe, comp, rules]);
   await tamper(db, `UPDATE calendar.fixture SET edition_id = ${ed}, category = 'men_first'`);
   const [pub, seen] = await get(other);
-  assert.deepEqual([pub, seen.orders, seen.events.map((e: any) => e.type)], [200, [], ['match_started', 'half_time', 'full_time']]);
+  const types: string[] = seen.events.map((e: any) => e.type);
+  assert.deepEqual([pub, seen.orders, types.filter((k) => k.startsWith('command_'))], [200, [], []]); // o jogo é público; as ordens, não
+  assert.ok(['match_started', 'half_time', 'full_time'].every((k) => types.includes(k)));
   assert.equal((await get(other, '/0/10'))[0], 200);
 });
 

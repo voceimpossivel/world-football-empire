@@ -8,9 +8,9 @@ case "$(uname -m)" in
   x86_64) native="-march=x86-64-v3" ;;  # AVX2 e FMA
   *) native="-mcpu=native" ;;
 esac
-build() { "$1" -std=c++20 -Iinclude -DWFE_REFERENCE_FILE='"tests/reference.txt"' $2 src/*.cpp tests/tests.cpp -o "$3" 2>"$3.log"; }
+build() { "$1" -std=c++20 -Iinclude -DWFE_REFERENCE_FILE='"tests/reference.txt"' $2 src/*.cpp tests/*.cpp -pthread -o "$3" 2>"$3.log"; }
 same() { # nome, compilador, opções
-  if build "$2" "$strict $3" "$dir/$1" && "$dir/$1" >"$dir/$1.out" 2>&1; then echo "ok    $1: reproduz a referência"
+  if build "$2" "$strict $3" "$dir/$1" && "$dir/$1" --quick >"$dir/$1.out" 2>&1; then echo "ok    $1: reproduz a referência"
   else echo "FALHA $1"; tail -5 "$dir/$1.log" "$dir/$1.out" 2>/dev/null; touch "$dir/failed"; fi
 }
 refused() { # nome, compilador, opções, motivo esperado

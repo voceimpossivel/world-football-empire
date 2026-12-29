@@ -6,7 +6,7 @@
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 2.159 de 2.159 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.098 de 3.098 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
@@ -18,7 +18,10 @@
 
 - Bola contra soluções analíticas: alcance no vácuo, altura do quique, distância de rolamento, simetria do efeito.
 - Determinismo, ordem de chegada irrelevante, comando ao vivo igual a comando em lote.
-- Três partidas de referência: 90 minutos com 300 ordens, sub-13 em campo molhado e bola parada em sintético.
+- Quatro partidas de referência: 90 minutos com 300 ordens, 90 minutos com atributos variados, sub-13 em campo molhado e curta em sintético.
+- **Lances montados:** gol, bola sobre a linha, gol contra, traves, lateral, escanteio, tiro de meta, impedimento (e quando não é), falta, pênalti, último homem, segundo amarelo, goleiro expulso, defesa, recuo, toque duplo, distância da barreira e troca só com bola parada.
+- **Partidas inteiras:** em todo gol a bola estava cruzando a meta; súmula, placar e estatísticas batem; ninguém sai do lugar possível.
+- **Estatística:** 48 partidas dentro de faixas largas, sem vantagem de lado; elenco melhor vence mais; linha, largura e intensidade mudam posição e cansaço.
 - Um motor desviado de propósito em 1 ulp é localizado no tick e no campo exatos.
 - Adulteração de comando, escalação ou súmula; partida de motor antigo não é acusada.
 - Comandos simultâneos, repetidos, atrasados, inválidos e sem permissão.
@@ -42,8 +45,8 @@
 
 ## O que não é coberto
 
-Unreal, backend no Windows, provedor de login real, rede real, carga, perda de disco ou de energia, segurança por terceiros e qualquer comportamento de futebol.
+Unreal, backend no Windows, provedor de login real, rede real, carga, perda de disco ou de energia, segurança por terceiros e realismo do futebol além das faixas largas de `MATCH_ENGINE.md`.
 
 ## Hash de referência
 
-`WFE_RULES1_GOLDEN` só muda quando a regra esportiva muda, junto com `kRulesVersion`. `sim-core/tests/reference.txt` muda também com `kStateFormat` e é regerado por `wfe_tests --print-reference`. Mudança inesperada é defeito: nunca regere para fazer o teste passar.
+`sim-core/tests/reference.txt` só muda junto com `kRulesVersion` ou `kStateFormat` e é regerado por `wfe_tests --print-reference`. Mudança inesperada é defeito: nunca regere para fazer o teste passar.
