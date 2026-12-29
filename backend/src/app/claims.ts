@@ -6,6 +6,7 @@ import { clubControl, setControl } from '../modules/clubs/contract.ts';
 import { actingAs, cancelInvites, dropRoles, grantRole, lockClubRoles, ownedClubs, recordDeparture, removeUser, rolesInUniverse, seesUniverse, waitsUntil } from '../modules/permissions/contract.ts';
 import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
+import { endTerms } from '../modules/staff/contract.ts';
 import { lockDay } from '../modules/world/contract.ts';
 
 /** Assume um clube da IA em universo oficial. Repetir devolve o mesmo resultado, sem nova auditoria. */
@@ -45,7 +46,9 @@ async function release(tx: Tx, userId: string, clubId: string, reason: 'released
   await cancelInvites(tx, clubId);
   await forgetLineups(tx, clubId);
   // O universo antes do clube, como todo mundo: o fechamento do dia segura os dois.
-  await dropNegotiations(tx, clubId, await lockDay(tx, universeId));
+  const day = await lockDay(tx, universeId);
+  await dropNegotiations(tx, clubId, day);
+  await endTerms(tx, clubId, day); // a IA não mantém ídolos em cargos
   if (reason === 'released') await recordDeparture(tx, userId, universeId, clubId);
   await setControl(tx, clubId, 'ai');
   await audit(tx, userId, 'clubs.release', `club:${clubId}`, { universeId, reason, removed });

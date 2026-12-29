@@ -155,7 +155,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador, rotas e tela de operação (`/operations`, no menu de quem é operador)
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
 - [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
-- [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); dez temporadas de mercado e trinta de dívidas e reputação em universo pequeno, com placar do motor de teste; faltam temporadas longas com o motor real e as decisões de treinador e dirigentes
+- [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); dez temporadas de mercado e trinta de dívidas e reputação em universo pequeno, com placar do motor de teste; 25 temporadas com o motor real em quatro universos pequenos (ver ECONOMY); faltam o universo padrão, 50 e 100 temporadas e as decisões de treinador e dirigentes
 
 ## Registro
 
