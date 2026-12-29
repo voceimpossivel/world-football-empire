@@ -18,7 +18,7 @@ export interface StateDump { fields: [string, 0 | 1, string][] }
 export interface EngineOutput extends EngineResult { setup?: StateDump; dumps: StateDump[] }
 export interface RunOptions { runner?: string; dump?: [from: number, to: number] }
 
-const RUNNER = process.env['WFE_MATCH_RUNNER'];
+export const RUNNER = process.env['WFE_MATCH_RUNNER'];
 
 export const protocol = (i: EngineInput): string => [
   `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface} 1`,

@@ -94,6 +94,9 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 | 29/12/2026 | Guardar trilha de hashes, não estados | 4,3 kB por partida bastam para achar a janela; o resto se recalcula | gravar todos os snapshots |
 | 29/12/2026 | Parar a partida se a CPU estiver em modo numérico errado | divergência silenciosa é pior que erro visível | só documentar as opções de compilação |
 | 29/12/2026 | FNV-1a de 64 bits | detecta divergência e é barato; quem altera o banco é tratado por permissões e auditoria | SHA-256 a cada 100 ms, sem ganho para divergência |
+| 29/12/2026 | Ordem gravada antes de simular, com 100 ms de antecedência | queda nunca perde ordem confirmada; a simulação só espera se o banco demorar mais que isso | gravar em segundo plano |
+| 29/12/2026 | Horizonte gravado antes de publicar | quem retoma não reescreve o que já foi visto | retomar do checkpoint e aceitar um pequeno salto |
+| 29/12/2026 | Refazer a partida inteira antes de oficializar | o registro prova sozinho o resultado; custa simular duas vezes, a rever quando o motor ficar completo | confiar no processo ao vivo |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 

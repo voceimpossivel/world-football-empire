@@ -59,10 +59,12 @@ Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de v
 Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 
 - [x] Fase A: hash do estado inteiro, trilha, primeira divergência, travas numéricas, versões
-- [ ] Fases B a G
+- [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência (falta WebSocket, etapas 28 a 30)
+- [ ] Fases C a G
 
 ## Registro
 
+- 29/12/2026: fase B (continuidade das partidas) e servidor de partida com relógio real.
 - 29/12/2026: etapas 03 e 04: integridade do banco, cópia, restauração e testes de queda.
 - 29/12/2026: auditoria técnica e fase A (determinismo).
 - 29/12/2026: integração contínua ativa; contas, sessões e presença implementadas no backend.

@@ -16,6 +16,9 @@ export const Command = z.discriminatedUnion('type', [
 ]);
 export type Command = z.infer<typeof Command>;
 export const CommandAck = z.strictObject({ seq: z.int().positive(), replayed: z.boolean() });
+export const Attend = z.strictObject({ side });
+/** Situação ao reconectar. lastSeq diz quais ordens foram registradas; snapshot é o estado visível atual, em hexadecimal. */
+export const Attendance = z.strictObject({ tick: z.int().min(0), control: z.enum(['human', 'autopilot']), lastSeq: z.int().min(0), snapshot: z.string().nullable() });
 export const MatchParams = z.strictObject({ matchId: id });
 
 const time = z.iso.datetime();
@@ -50,6 +53,7 @@ export const routes = {
   setPresence: route('PUT', '/v1/me/presence', 204, none, Presence, null),
   getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, z.strictObject({ clubId: id }), null, ClubPresence),
   submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
+  attendMatch: route('PUT', '/v1/matches/{matchId}/attendance', 200, MatchParams, Attend, Attendance),
 } as const;
 export type Routes = typeof routes;
 

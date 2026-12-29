@@ -11,27 +11,36 @@ export interface CommandInput {
   type: number; a: number; b?: number;
 }
 
-interface MatchRow {
+export interface MatchRow {
   id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
-  pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string;
+  pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string; edition_id: string | null;
   state_format: number | null; engine_version: string | null;
 }
 
-async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
+export async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
   const { rows } = await tx.query<MatchRow>(
-    `SELECT m.*, f.universe_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.id = $1 FOR UPDATE OF m`, [id]);
+    `SELECT m.*, f.universe_id, f.edition_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.id = $1 FOR UPDATE OF m`, [id]);
   if (!rows[0]) throw new AppError('match_not_found');
   return rows[0];
 }
 
-/** receivedTick vem do relógio do servidor de partida, nunca do cliente. */
-export function submitCommand(db: Db, c: CommandInput, receivedTick: number): Promise<{ seq: number; replayed: boolean }> {
+export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId: string): Promise<void> {
+  const { rows } = await tx.query<{ club_id: string }>(
+    `SELECT t.club_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
+     JOIN clubs.team t ON t.id = CASE WHEN $2 = 0 THEN f.home_team_id ELSE f.away_team_id END WHERE m.id = $1`, [matchId, side]);
+  if (!rows[0]) throw new AppError('match_not_found');
+  if (!(await userCan(tx, userId, rows[0].club_id, 'match.command'))) throw new AppError('forbidden');
+}
+
+/**
+ * receivedTick vem do relógio do servidor de partida, nunca do cliente. owner: só grava se este
+ * processo ainda for o dono da partida ao vivo; quem perdeu a partida não escreve mais no registro.
+ */
+export function submitCommand(db: Db, c: CommandInput, receivedTick: number, owner?: string): Promise<{ seq: number; replayed: boolean }> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, c.matchId); // serializa a sequência por partida
-    const { rows } = await tx.query<{ club_id: string }>(
-      `SELECT t.club_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
-       JOIN clubs.team t ON t.id = CASE WHEN $2 = 0 THEN f.home_team_id ELSE f.away_team_id END WHERE m.id = $1`, [c.matchId, c.side]);
-    if (!(await userCan(tx, c.userId, rows[0]!.club_id, 'match.command'))) throw new AppError('forbidden');
+    if (owner && !(await tx.query('SELECT 1 FROM matches.live WHERE match_id = $1 AND owner = $2', [c.matchId, owner])).rowCount) throw new AppError('match_server_unavailable');
+    await requireCoach(tx, c.matchId, c.side, c.userId);
     const old = await tx.query<{ seq: number }>(
       'SELECT seq FROM matches.command WHERE match_id = $1 AND user_id = $2 AND client_key = $3', [c.matchId, c.userId, c.clientKey]);
     if (old.rows[0]) return { seq: old.rows[0].seq, replayed: true };
@@ -45,17 +54,33 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number): Pr
   });
 }
 
-async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
+export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
   const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number }>(
     'SELECT side, max_speed, accel, stamina FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index', [m.id]);
   const rosters: [EnginePlayer[], EnginePlayer[]] = [[], []];
   for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina });
   const cmd = await tx.query<EngineInput['commands'][number]>(
-    `SELECT received_tick "receivedTick", side team, seq, type, a, b FROM matches.command WHERE match_id = $1 ORDER BY side, seq`, [m.id]);
+    `SELECT received_tick "receivedTick", side team, seq, type, a, b FROM matches.command c WHERE match_id = $1
+       AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);
   return {
     seed: m.seed, pitchLength: m.pitch_length_m, pitchWidth: m.pitch_width_m, halfSeconds: m.half_seconds,
     maxSubs: m.max_substitutions, surface: m.surface, rosters, commands: cmd.rows,
   };
+}
+
+/** Grava o resultado oficial. Um só lugar, para partida em lote e ao vivo. */
+export async function saveResult(tx: Tx, m: MatchRow, r: EngineResult): Promise<void> {
+  if (r.rulesVersion !== m.engine_rules_version) throw new Error(`engine rules ${r.rulesVersion}, match expects ${m.engine_rules_version}`);
+  for (const [i, e] of r.events.entries())
+    await tx.query('INSERT INTO matches.match_event (match_id, ordinal, tick, type, side, command_seq, detail) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [m.id, i, e.tick, e.type, e.team < 0 ? null : e.team, e.team < 0 ? null : e.seq, e.detail]);
+  await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now(),
+    state_format = $4, engine_version = $5, engine_build = $6 WHERE id = $1`, [m.id, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild]);
+  await tx.query('INSERT INTO matches.state_track (match_id, period, hashes) VALUES ($1,$2,$3)', [m.id, r.trackPeriod, Buffer.from(r.track, 'hex')]);
+  await publish(tx, {
+    type: 'matches.match_completed', version: 1, source: 'matches', universeId: m.universe_id,
+    data: { matchId: m.id, hash: r.hash }, dedupeKey: `match-completed:${m.id}`,
+  });
 }
 
 /** Executa e grava tudo em uma transação. Chamar de novo devolve o resultado já gravado. */
@@ -64,18 +89,9 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
     const m = await lockMatch(tx, matchId);
     if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
     if (m.status !== 'live') throw new AppError('match_not_live');
+    if ((await tx.query('SELECT 1 FROM matches.live WHERE match_id = $1', [m.id])).rowCount) throw new AppError('conflict'); // o servidor ao vivo a encerra
     const r = await runMatch(await engineInput(tx, m));
-    if (r.rulesVersion !== m.engine_rules_version) throw new Error(`engine rules ${r.rulesVersion}, match expects ${m.engine_rules_version}`);
-    for (const [i, e] of r.events.entries())
-      await tx.query('INSERT INTO matches.match_event (match_id, ordinal, tick, type, side, command_seq, detail) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-        [matchId, i, e.tick, e.type, e.team < 0 ? null : e.team, e.team < 0 ? null : e.seq, e.detail]);
-    await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now(),
-      state_format = $4, engine_version = $5, engine_build = $6 WHERE id = $1`, [matchId, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild]);
-    await tx.query('INSERT INTO matches.state_track (match_id, period, hashes) VALUES ($1,$2,$3)', [matchId, r.trackPeriod, Buffer.from(r.track, 'hex')]);
-    await publish(tx, {
-      type: 'matches.match_completed', version: 1, source: 'matches', universeId: m.universe_id,
-      data: { matchId, hash: r.hash }, dedupeKey: `match-completed:${matchId}`,
-    });
+    await saveResult(tx, m, r);
     return { hash: r.hash, replayed: false };
   });
 }

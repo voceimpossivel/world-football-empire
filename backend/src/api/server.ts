@@ -7,14 +7,17 @@ import { RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
 import { rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
-import { submitCommand } from '../modules/matches/contract.ts';
+import type { Attendance, CommandInput } from '../modules/matches/contract.ts';
 import { routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
   db: Db;
   verifyLogin: identity.LoginVerifier;
-  /** Relógio do servidor de partida (etapa 28). null quando não há partida ao vivo em execução. */
-  currentTick: (matchId: string) => Promise<number | null>;
+  /** Partidas simuladas por este processo. Lança match_server_unavailable para as demais. */
+  live: {
+    submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }>;
+    attend(matchId: string, userId: string, side: 0 | 1): Promise<Attendance>;
+  };
   /** Ligue somente atrás de um proxy próprio que acrescente X-Forwarded-For. */
   trustProxy?: boolean;
   loginLimit?: RateLimiter;
@@ -63,11 +66,9 @@ export function createApi(deps: Deps): Server {
     exportMe: async ({ auth }) => ({ ...(await identity.exportAccount(db, auth.userId)), roles: await rolesOf(db, auth.userId) }),
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
     getClubPresence: async ({ auth, params }) => ({ members: await clubPresence(db, auth.userId, params.clubId) }) as Out<Routes['getClubPresence']['response']>,
-    submitCommand: async ({ auth, params, body }) => {
-      const tick = await deps.currentTick(params.matchId);
-      if (tick === null) throw new AppError('match_server_unavailable');
-      return submitCommand(db, { matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }, tick);
-    },
+    submitCommand: ({ auth, params, body }) =>
+      deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),
+    attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
   };
 
   const clientIp = (req: IncomingMessage): string =>
