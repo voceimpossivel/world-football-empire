@@ -1,5 +1,5 @@
 // Laboratório de carga da partida ao vivo, em tempo real, com PostgreSQL próprio e fsync ligado. Rode por scripts/load-lab.sh.
-// Uso: node bench/load-lab.ts [--levels=1,10,100] [--seconds=12] [--workers=3] [--out=arquivo.json]
+// Uso: node bench/load-lab.ts [--levels=1,10,100] [--seconds=12] [--workers=3] [--spectators=100:10] [--extra] [--out=arquivo.json]
 // Mede o motor que existir em WFE_MATCH_RUNNER. O número só vale para esse motor e esta máquina.
 import { fork, type ChildProcess } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,19 +10,19 @@ import { seed } from '../test/support.ts';
 import { connect, inTx, migrate, type Db } from '../src/platform/db.ts';
 
 const opt = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const levels = opt('levels', '1,10,100').split(',').map(Number), seconds = Number(opt('seconds', '12')), workers = Number(opt('workers', '3'));
+const levels = opt('levels', '1,10,100').split(',').filter(Boolean).map(Number), seconds = Number(opt('seconds', '12')), workers = Number(opt('workers', '3'));
 const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const pct = (v: number[], p: number): number | null => (v.length ? Math.round([...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * p))]! * 10) / 10 : null);
 const cleanups: (() => unknown)[] = [];
 const ctx = { after: (f: () => unknown) => { cleanups.unshift(f); } } as unknown as TestContext;
 
-type Kind = 'engine' | 'node' | 'postgres' | 'lab';
+type Kind = 'engine' | 'node' | 'postgres' | 'lab' | 'viewers';
 /** Por processo: CPU em segundos, com precisão de nanossegundos (o contador comum arredonda para 10 ms e perderia os motores), e memória proporcional. */
 function usage(memory = false): Map<string, { kind: Kind; cpu: number; mb: number }> {
   const out = new Map<string, { kind: Kind; cpu: number; mb: number }>();
   for (const pid of readdirSync('/proc').filter((d) => /^\d+$/.test(d))) try {
     const stat = readFileSync(`/proc/${pid}/stat`, 'utf8'), name = stat.slice(stat.indexOf('(') + 1, stat.lastIndexOf(')'));
-    const kind = Number(pid) === process.pid ? 'lab' : name.startsWith('wfe_match_runne') ? 'engine' : name === 'postgres' ? 'postgres' : children.some((c) => c.pid === Number(pid)) ? 'node' : null;
+    const kind = Number(pid) === process.pid ? 'lab' : name.startsWith('wfe_match_runne') ? 'engine' : name === 'postgres' ? 'postgres' : children.some((c) => c.pid === Number(pid)) ? 'node' : viewers.some((c) => c.pid === Number(pid)) ? 'viewers' : null;
     if (!kind) continue;
     let cpu = 0;
     for (const t of readdirSync(`/proc/${pid}/task`)) cpu += Number(readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0]) / 1e9;
@@ -30,12 +30,13 @@ function usage(memory = false): Map<string, { kind: Kind; cpu: number; mb: numbe
   } catch { /* o processo acabou no meio da leitura */ }
   return out;
 }
-let children: ChildProcess[] = [];
+let children: ChildProcess[] = [], viewers: ChildProcess[] = [];
 const spawnWorker = (cfg: object): ChildProcess => { const c = fork(new URL('./load-worker.ts', import.meta.url), [JSON.stringify(cfg)], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] }); children.push(c); return c; };
 interface Stats { running: number; resumed: number; lags: number[]; orders: number[]; refused: number; failures: string[]; failed: number; loopP99: number }
 const ask = (c: ChildProcess): Promise<Stats> => new Promise((ok) => { c.once('message', (m) => ok(m as Stats)); c.send('stats'); });
 const askAll = () => Promise.all(children.map(ask));
 async function stopAll(): Promise<void> {
+  for (const v of viewers.splice(0)) v.kill('SIGKILL');
   const gone = children.map((c) => new Promise((ok) => { if (c.exitCode !== null || c.signalCode) ok(0); else c.once('exit', ok); }));
   for (const c of children) c.kill('SIGKILL');
   await Promise.all(gone); children = []; await sleep(300); // os motores percebem o fim da entrada e saem
@@ -94,6 +95,36 @@ async function level(root: Db, url: string, n: number, o: { orderEveryMs: number
   return result;
 }
 
+/** Partidas transmitidas por HTTP. Quem assiste roda nesta mesma máquina e disputa processador: na prática sobra mais para o servidor. */
+async function spectators(root: Db, url: string, n: number, each: number) {
+  const p = await prepare(root, url, n, 2700), w = Math.min(workers, n);
+  await p.db.query(`INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ('lab', 'lab', $1)`, [p.user]);
+  const ports = await Promise.all(Array.from({ length: w }, () => new Promise<number>((ok) => spawnWorker({ url: p.url, capacity: Math.ceil(n / w), user: p.user, orderEveryMs: 5000, attendEveryMs: 5000, serve: true }).once('message', (m) => ok((m as { port: number }).port)))));
+  while ((await askAll()).reduce((k, x) => k + x.running, 0) < n) await sleep(200);
+  const token = ((await (await fetch(`http://127.0.0.1:${ports[0]}/v1/sessions`, { method: 'POST', body: JSON.stringify({ loginToken: String(Date.now()), device: 'lab' }) })).json()) as { token: string }).token;
+  const own = await Promise.all(children.map((c) => new Promise<string[]>((ok) => { c.once('message', (m) => ok(m as string[])); c.send('matches'); })));
+  const targets = own.flatMap((ids, i) => ids.flatMap((id) => Array.from({ length: each }, () => ({ port: ports[i]!, id }))));
+  viewers.push(fork(new URL('./load-viewers.ts', import.meta.url), [token], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] }));
+  const view = viewers[0]!, say = <T>(m: unknown): Promise<T> => new Promise((ok) => { view.once('message', (x) => ok(x as T)); view.send(m as object); });
+  await say({ targets });
+  await sleep(2000);
+  for (const c of children) c.send('reset');
+  await say('reset');
+  const [u0, m0] = [usage(), performance.now()];
+  await sleep(seconds * 1000);
+  const [r, v, u1] = [await askAll(), await say<{ open: number; bytes: number; messages: number; late: number[]; gaps: number }>('stats'), usage(true)], secs = (performance.now() - m0) / 1000;
+  const lags = r.flatMap((x) => x.lags), orders = r.flatMap((x) => x.orders);
+  const cores = (k: Kind) => Math.round([...u1].filter(([, x]) => x.kind === k).reduce((sum, [pid, x]) => sum + x.cpu - (u0.get(pid)?.cpu ?? 0), 0) / secs * 1000) / 1000;
+  const out = {
+    matches: n, viewers: targets.length, open: v.open, framesMissing: v.gaps, messagesPerSecond: Math.round(v.messages / secs), megabitsPerSecond: Math.round(v.bytes * 8 / secs / 1e5) / 10,
+    kbPerSecondEach: Math.round(v.bytes / secs / targets.length / 102.4) / 10, lateMs: { p50: pct(v.late, 0.5), p95: pct(v.late, 0.95), p99: pct(v.late, 0.99) },
+    lagMs: { p50: pct(lags, 0.5), p99: pct(lags, 0.99) }, orderMs: { p50: pct(orders, 0.5), p99: pct(orders, 0.99) }, failed: r.reduce((k, x) => k + x.failed, 0),
+    cpuCores: { engine: cores('engine'), node: cores('node'), postgres: cores('postgres'), viewers: cores('viewers') }, nodeMb: Math.round([...u1.values()].filter((x) => x.kind === 'node').reduce((sum, x) => sum + x.mb, 0)),
+  };
+  await stopAll(); await p.db.end();
+  return out;
+}
+
 /** Todas as partidas de uma rodada terminam juntas: quanto demora até todas terem resultado oficial. */
 async function round(root: Db, url: string, n: number, half: number) {
   const p = await prepare(root, url, n, half);
@@ -134,7 +165,9 @@ try {
   for (const n of levels) {
     show('orders_and_presence', await level(root, c.url, n, { orderEveryMs: 5000, attendEveryMs: 5000 }));
   }
-  const mid = Math.min(100, Math.max(...levels));
+  // --spectators=partidas:quem assiste cada uma,...
+  for (const s of opt('spectators', '').split(',').filter(Boolean)) { const [n, each] = s.split(':').map(Number); show('spectators', await spectators(root, c.url, n!, each!)); }
+  const mid = Math.min(100, Math.max(1, ...levels));
   if (process.argv.includes('--extra')) {
     show('no_orders', await level(root, c.url, mid, { orderEveryMs: 0, attendEveryMs: 0 }));
     show('round_ends_together', await round(root, c.url, mid, 5));

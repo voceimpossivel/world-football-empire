@@ -1,2 +1,2 @@
-export { actingAs, userCan, clubMembers, rolesOf, administered, permissionsOf, removeUser, lockClubRoles, rolesInUniverse, ownedClubs, grantRole, revokeRole, dropRoles } from './service.ts';
+export { actingAs, userCan, clubMembers, rolesOf, isOperator, administered, permissionsOf, removeUser, lockClubRoles, rolesInUniverse, ownedClubs, grantRole, revokeRole, dropRoles } from './service.ts';
 export { ROLES, MAX_PENDING, canGrant, grantable, clubStaff, inviteById, invite, pendingOfClub, pendingOfUser, invitesTo, settleInvite, cancelInvites, purgeInvites, type Role, type Invite } from './invites.ts';

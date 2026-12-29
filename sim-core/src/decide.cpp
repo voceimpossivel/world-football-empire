@@ -16,8 +16,10 @@ struct Match::Option {
   Vec3 target{};   // absoluto
   double speed{0};
   int receiver{-1};
-  double ok{0};
+  double ok{0}, win{0}, lose{0};
 };
+
+namespace { constexpr const char* kKindName[] = {"pass", "loft", "shot", "carry", "clear"}; }
 
 bool Match::inOwnBox(int team, Vec3 p) const {
   const Vec3 q = own(team, p);
@@ -45,7 +47,7 @@ double Match::pressureOn(int t, int i) const {
     const double d = lengthXY(o.pos + o.vel * 0.2 - field_[t][i].pos);
     if (d < 4.0) free *= 1.0 - 0.75 * (1.0 - d / 4.0);
   }
-  return 1.0 - free;
+  return clamp((1.0 - free) * (1.6 - spec(t, i).strength), 0, 1);  // o forte protege a bola com o corpo
 }
 
 double Match::offsideLine(int team) const {
@@ -137,10 +139,10 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
   double theirs = 1e9;
   for (int o = 0; o < kOnPitch; ++o) theirs = std::min(theirs, timeTo(1 - t, o, to));
   const double arrive = std::max(mine, time);
-  margin = std::min(margin, theirs - arrive + (lofted ? -0.3 : 0.15));
+  margin = std::min(margin, theirs - arrive + (lofted ? -0.05 : 0.15));
   if (mine > time + 1.2) margin = std::min(margin, 0.5 - (mine - time - 1.2));  // corre demais e a bola vai embora
   const PlayerSpec& p = spec(t, i);
-  const double skill = 0.985 - (0.14 + 0.0055 * dist) * (1.0 - p.passing) - 1.2 * difficulty * (1.05 - p.passing) - (lofted ? 0.26 : 0.0);
+  const double skill = 0.985 - (0.14 + 0.0055 * dist) * (1.0 - p.passing) - 2.4 * difficulty * (1.05 - p.passing) - (lofted ? 0.12 : 0.0);
   return clamp(0.45 + 0.75 * margin, 0.03, 1.0) * clamp(skill, 0.1, 1.0);
 }
 
@@ -148,11 +150,25 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
   const PlayerSpec& p = spec(t, i);
   const Vec3 at = own(t, ball_.pos);
   const double pressure = restart ? 0.0 : pressureOn(t, i);
-  const double blur = 0.0045 * (1.35 - p.composure) * (1.0 + pressure);  // erro de avaliação
+  const double blur = 0.0085 * (1.0 - p.composure) * (1.0 + pressure);  // erro de avaliação
   Option best;
+  if (watch_) {
+    Decision d;
+    d.tick = tick_, d.team = t, d.player = field_[t][i].roster;
+    d.restart = restart ? (play_.phase == Phase::KeeperHolds ? 7 : static_cast<int>(kind)) : -1;
+    d.ball = ball_.pos, d.pressure = pressure, d.difficulty = difficulty;
+    watch_->push_back(std::move(d));
+  }
   const auto offer = [&](Option o) {
+    const double merit = o.value;
     o.value += rng_.gauss() * blur;
-    if (o.value > best.value) best = o;
+    const bool leads = o.value > best.value;
+    if (leads) best = o;
+    if (watch_) {
+      Decision& d = watch_->back();
+      if (leads) d.chosen = static_cast<int>(d.options.size());
+      d.options.push_back({kKindName[o.kind], o.target, o.receiver < 0 ? -1 : field_[t][o.receiver].roster, o.ok, o.win, o.lose, merit, o.value - merit});
+    }
   };
   const auto lost = [&](Vec3 where) { return -worth({-where.x, -where.y, 0}) - kLoss; };
   const bool hands = kind == Restart::ThrowIn && restart;
@@ -166,7 +182,10 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     if (j == i || !m.active || (kind == Restart::Penalty && restart)) continue;
     if (j == 0 && at.x > 0) continue;
     const Vec3 mp = own(t, m.pos), mv = own(t, m.vel);
-    if (canOffside && mp.x > at.x && mp.x > line + 0.5 + 1.7 * rng_.gauss() * (1.3 - p.composure)) continue;
+    if (canOffside && mp.x > at.x && mp.x > line + 0.9 + 2.6 * rng_.gauss() * (1.3 - p.composure)) {
+      if (watch_) watch_->back().offside.push_back(m.roster);
+      continue;
+    }
     const double dist0 = lengthXY(mp - at);
     if (dist0 < 3 || dist0 > (hands ? 22 : 62)) continue;
     const double lead = 0.25 + dist0 / 26.0;
@@ -192,13 +211,13 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
       if (!hands && !keeperHands && dist < 45) {
         const double v0 = std::min(24.0, groundSpeed(dist, s == 1 ? 4.0 : 6.5));
         const double ok = passSafety(t, i, j, abs, v0, false, difficulty);
-        offer({Option::Pass, ok * (gain + room) + (1 - ok) * loss, abs, v0, j, ok});
+        offer({Option::Pass, ok * (gain + room) + (1 - ok) * loss, abs, v0, j, ok, gain + room, loss});
       }
       if (dist > 14 || hands || keeperHands) {
         const double ok = passSafety(t, i, j, abs, 0, true, difficulty);
         // Pelo alto o companheiro recebe pior, e na área costuma sobrar a cabeçada.
         const double received = gain > 0.12 ? 0.6 * gain : 0.9 * gain;
-        offer({Option::Loft, ok * (received + room) + (1 - ok) * loss, abs, 0, j, ok});
+        offer({Option::Loft, ok * (received + room) + (1 - ok) * loss, abs, 0, j, ok, received + room, loss});
       }
     }
   }
@@ -229,7 +248,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
       const double openSide = keeper.active ? clamp(0.45 + 0.25 * cover, 0.45, 1.6) : 2.0;
       const double base = kind == Restart::Penalty && restart ? 1.0 : chance(at);
       const double good = base * clear * openSide * (0.55 + 0.75 * p.finishing) * (1.0 - 0.35 * pressure) * (1.0 - 0.45 * difficulty);
-      offer({Option::Shot, good - (1 - good) * (kLoss + 0.010), own(t, aim), 0, -1, good});
+      offer({Option::Shot, good - (1 - good) * (kLoss + 0.006), own(t, aim), 0, -1, good, 1, -(kLoss + 0.006)});
     }
   }
   if (restart) return best;
@@ -252,10 +271,10 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
       const double along = clamp(dotXY(rel, way), 0, 5), off = lengthXY(rel - way * along);
       // Passar por um marcador depende do drible de um e do desarme do outro.
       const double danger = clamp(1.0 - off / (2.6 + 0.12 * along), 0, 1);
-      safe *= 1.0 - danger * clamp(0.62 + 0.45 * (spec(1 - t, o).tackling - p.dribbling), 0.15, 0.95);
+      safe *= 1.0 - danger * clamp(0.62 + 0.8 * (spec(1 - t, o).tackling - p.dribbling), 0.15, 0.95);
     }
     safe *= grip * 0.985 * (1.0 - 0.22 * pressure);
-    offer({Option::Carry, safe * (worth(to) + 0.0025) + (1 - safe) * std::min(lost(at), lost(to)), own(t, to), 0, -1, safe});
+    offer({Option::Carry, safe * (worth(to) + 0.0025) + (1 - safe) * std::min(lost(at), lost(to)), own(t, to), 0, -1, safe, worth(to) + 0.0025, std::min(lost(at), lost(to))});
   }
 
   // Chutão: garante pouco, afasta o perigo.
@@ -263,9 +282,17 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     const double far = std::min(halfL() - 5, at.x + 38);
     const Vec3 to{far, at.y + (at.y > 0 ? 8.0 : -8.0), 0};
     const Vec3 safeTo{to.x, clamp(to.y, -halfW(), halfW()), 0};
-    offer({Option::Clear, 0.22 * worth(safeTo) + 0.78 * lost(safeTo) - 0.004, own(t, safeTo), 0, -1, 0});
+    offer({Option::Clear, 0.22 * worth(safeTo) + 0.78 * lost(safeTo) - 0.004, own(t, safeTo), 0, -1, 0, worth(safeTo), lost(safeTo)});
   }
   return best;
+}
+
+// O que aconteceu com a última decisão. Só a primeira consequência conta.
+void Match::resolveDecision(const char* outcome, int player) {
+  if (!watch_ || watch_->empty()) return;
+  Decision& d = watch_->back();
+  if (*d.outcome || !*d.done) return;  // já resolvida, ou ainda por executar
+  d.outcome = outcome, d.outcomeTick = tick_, d.outcomePlayer = player;
 }
 
 void Match::actOnBall(int t, int i, double difficulty) {
@@ -275,11 +302,12 @@ void Match::actOnBall(int t, int i, double difficulty) {
 }
 
 void Match::execute(int t, int i, const Option& o, double difficulty) {
+  if (watch_) watch_->back().done = o.kind == Option::Carry && difficulty > 0.12 ? "control" : kKindName[o.kind];
   Runner& r = field_[t][i];
   const PlayerSpec& p = spec(t, i);
   const double pressure = play_.phase == Phase::Play ? pressureOn(t, i) : 0.0;
   // Situação ruim multiplica o erro técnico.
-  const double strain = (1.0 + 1.5 * pressure * (1.05 - p.composure)) * (1.0 + 2.0 * difficulty) * (1.0 + 0.3 * (1.0 - r.energy)) *
+  const double strain = (1.0 + 1.5 * pressure * (1.05 - p.composure)) * (1.0 + 4.0 * difficulty) * (1.0 + 0.3 * (1.0 - r.energy)) *
                         (1.0 + 0.04 * lengthXY(r.vel));
   const Vec3 from = ball_.pos;
   const Vec3 d = flat(o.target - from);
@@ -307,7 +335,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     const bool head = from.z > 1.1;
     double power = head ? 13.0 + 5.0 * p.strength : 20.0 + 5.0 * p.finishing + 2.0 * p.strength + 1.2 * rng_.gauss();
     if (!head && dist < 12) power *= 0.88;
-    const double sigma = (head ? 0.12 : 0.072) + (head ? 0.13 : 0.15) * (1.0 - p.finishing);
+    const double sigma = (head ? 0.10 : 0.040) + (head ? 0.16 : 0.19) * (1.0 - p.finishing);
     const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * std::min(strain, 2.6));
     const double time = dist / (power * 0.93);
     const double aimZ = 0.5 + 1.1 * rng_.unit();

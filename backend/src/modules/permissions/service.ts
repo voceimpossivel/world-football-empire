@@ -18,6 +18,11 @@ export async function rolesOf(db: Db | Tx, userId: string): Promise<{ clubId: st
   return rows;
 }
 
+/** Papel de operação do jogo, sem relação com cargos em clubes. */
+export async function isOperator(db: Db | Tx, userId: string): Promise<boolean> {
+  return (await db.query('SELECT 1 FROM permissions.operator WHERE user_id = $1', [userId])).rowCount === 1;
+}
+
 /** Papéis e permissões efetivas em cada clube que o usuário administra. */
 export async function administered(db: Db | Tx, userId: string): Promise<{ clubId: string; roles: string[]; permissions: string[] }[]> {
   const { rows } = await db.query<{ clubId: string; roles: string[]; permissions: string[] }>(
@@ -42,6 +47,7 @@ export async function actingAs(tx: Tx, userId: string, reason: string): Promise<
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
   await actingAs(tx, userId, 'account_deleted');
   await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1', [userId]);
+  await tx.query('DELETE FROM permissions.operator WHERE user_id = $1', [userId]);
   await tx.query(`UPDATE permissions.role_invite SET state = 'cancelled' WHERE state = 'pending' AND (user_id = $1 OR invited_by = $1)`, [userId]);
 }
 

@@ -1,8 +1,16 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { installedRunner, protocol, type EngineInput, type EngineResult } from './runner.ts';
 
-export interface Advance { tick: number; hash: string; finished: boolean; snapshot: string; events: EngineResult['events'] }
+export interface Advance { tick: number; hash: string; finished: boolean; snapshot: string; events: EngineResult['events']; /** Um quadro por tick par do trecho, se pedido. */ frames?: string[] }
 export interface Play { from: number; every: number; frames: string[]; tick: number; hash: string }
+/** Uma jogada que o atleta avaliou. Valores em gols; posições em metros no campo; `mate` é o índice no elenco. */
+export interface Alternative { kind: 'pass' | 'loft' | 'shot' | 'carry' | 'clear'; x: number; y: number; mate: number; ok: number; win: number; lose: number; value: number; noise: number; chosen: boolean; best: boolean }
+/** Decisão com a bola. `options` traz as seis melhores e `considered` o total; `offside`, os companheiros descartados. */
+export interface Decision {
+  tick: number; team: 0 | 1; player: number; restart: number; ball: [number, number, number]; pressure: number; difficulty: number;
+  considered: number; options: Alternative[]; offside: number[]; done: Alternative['kind'] | 'control' | '';
+  outcome: 'teammate' | 'self' | 'rival' | 'goal' | 'conceded' | 'restart_for' | 'restart_against' | 'end' | ''; outcomeTick: number; outcomePlayer: number;
+}
 export interface SavedState { tick: number; hash: string; checkpoint: string }
 export type EngineCommand = EngineInput['commands'][number];
 
@@ -56,8 +64,8 @@ export class EngineSession {
     if (this.#dead) throw this.#dead;
     this.#p.stdin!.write(`CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}\n`);
   }
-  async advance(to: number): Promise<Advance> {
-    const r = await this.#ask<Advance>(`ADVANCE ${to}\n`);
+  async advance(to: number, frames = false): Promise<Advance> {
+    const r = await this.#ask<Advance>(`ADVANCE ${to}${frames ? ' 1' : ''}\n`);
     this.tick = r.tick; this.hash = r.hash;
     return r;
   }
@@ -66,6 +74,12 @@ export class EngineSession {
     const r = await this.#ask<Play>(`PLAY ${to}\n`);
     this.tick = r.tick; this.hash = r.hash;
     return r;
+  }
+  /** Joga até `to` anotando cada decisão com a bola. Só existe a partir do estado 3 do motor. */
+  async decide(to: number): Promise<Decision[]> {
+    const r = await this.#ask<{ decisions: Decision[]; tick: number; hash: string }>(`DECIDE ${to}\n`);
+    this.tick = r.tick; this.hash = r.hash;
+    return r.decisions;
   }
   checkpoint(): Promise<SavedState> { return this.#ask<SavedState>('CHECKPOINT\n'); }
   /** Encerra o processo e espera ele sair. */

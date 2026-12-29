@@ -38,7 +38,7 @@ Custos aceitos:
 ```
 Cliente Unreal (3D) ──snapshots 25 Hz / comandos── Servidor de partida (C++, sim-core)
         │                                                   │ resultado, eventos, hash
-        └────────── HTTPS / WebSocket ── Backend TypeScript ┘
+        └────────── HTTPS (com SSE) ──── Backend TypeScript ┘
 Interface administrativa (React) ─ HTTPS ─┘        │
                                               PostgreSQL
 ```
@@ -81,8 +81,8 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 
 ## Limites técnicos medidos
 
-Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,87 s em um núcleo com g++ e 0,71 s com clang (p99 por tick perto de 21 µs e 18 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
-O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s.
+Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,78 s em um núcleo com g++ e 0,64 s com clang (p99 por tick perto de 20 µs e 18 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
+O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s na primeira versão do futebol.
 Uma partida medida sozinha não é número de capacidade: rede, banco e concorrência ficam para o laboratório de carga.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
 
@@ -105,7 +105,7 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 - O primeiro gargalo hoje é o **banco**, não o motor: cada partida renova o horizonte a cada 2 s. Em 4.000 a máquina saturou, nem todas abriram e a ordem passou de 0,5 s. Se o motor completo não mudar isso, renovar várias partidas em uma só gravação é a primeira otimização a medir.
 - Rodada de 100 partidas terminando juntas: todas com resultado oficial em 2 s entre a primeira e a última.
 - Servidor morto com 37 partidas: todas assumidas pelos outros em 5,5 s, sendo 5 s o prazo de espera.
-- **Não medido:** espectadores e rede real (não existe transmissão por WebSocket), IA, colisões, 5.000 e 10.000 partidas, disco e máquina de produção.
+- **Não medido:** rede real, 5.000 e 10.000 partidas, disco e máquina de produção.
 
 **Com o motor de futebol 0.4.0** (passe, gol, regras e IA dos jogadores; commit `9a56ab4`, ainda em calibração), na mesma máquina e no mesmo cenário:
 
@@ -117,6 +117,15 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 | 1500 | 102,7 / 190,3 ms | 11,1 / 39,4 ms | 1,046 / 0,743 / 1,282 | 834 MB |
 
 Uma partida de 90 minutos custa 1,2 s de um núcleo (p99 por tick de 28 µs, para um orçamento de 20.000 µs). Em 1.500 partidas a máquina usou 3 dos 4 núcleos sem atrasar; o limite não foi procurado. Continua valendo: sem espectadores, sem rede real, repetir na máquina de produção.
+
+**Com espectadores** (núcleo 0.3.0, sem futebol; `docs/load/espectadores-0.3.0.json`). Quem assiste roda na mesma máquina, por HTTP local. "Atraso" é quanto cada mensagem chegou depois do melhor momento daquela transmissão:
+
+| Partidas × público | Transmissões | Atraso da mensagem (p50 / p99) | Ordem gravada (p99) | Núcleos do Node | Tráfego |
+|---|---|---|---|---|---|
+| 100 × 10 | 1000 | 30,5 / 68,7 ms | 7 ms | 0,248 | 66,7 Mbit/s |
+| 20 × 250 | 5000 | 39,7 / 91,5 ms | 10,1 ms | 0,425 | 333 Mbit/s |
+
+Nenhum quadro faltou e nenhuma transmissão caiu. Cada uma usa cerca de 8 kB/s, então **a rede contratada limita antes do processador**: 5.000 pessoas pedem 333 Mbit/s. O teto de 1.000 por processo continua até medir na máquina de produção.
 
 ## Decisões registradas
 
