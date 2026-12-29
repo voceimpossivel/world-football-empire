@@ -81,9 +81,21 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 
 ## Limites técnicos medidos
 
-Na máquina de nuvem, uma partida de 90 minutos **do núcleo atual** roda em cerca de 0,24 s em um núcleo (p99 por tick perto de 2,3 µs; orçamento do tick: 20.000 µs).
+Na máquina de nuvem, uma partida de 90 minutos **do núcleo atual** roda em cerca de 0,42 s em um núcleo (p99 por tick perto de 3,6 µs; orçamento do tick: 20.000 µs).
+Cobrir o estado inteiro no hash custou cerca de 28% sobre o núcleo anterior, medidos lado a lado (0,33 s para 0,42 s).
 O núcleo ainda não tem IA nem colisões entre jogadores, então esse custo **vai subir** e não serve como número de capacidade.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
+
+## Decisões registradas
+
+| Data | Decisão | Motivo | Alternativa recusada |
+|---|---|---|---|
+| 29/12/2026 | Hash cobre todo o estado esportivo; `state_format` 2 | partidas com limites de troca diferentes tinham o mesmo hash | manter o hash antigo ao lado: dois valores oficiais para sempre |
+| 29/12/2026 | Guardar trilha de hashes, não estados | 4,3 kB por partida bastam para achar a janela; o resto se recalcula | gravar todos os snapshots |
+| 29/12/2026 | Parar a partida se a CPU estiver em modo numérico errado | divergência silenciosa é pior que erro visível | só documentar as opções de compilação |
+| 29/12/2026 | FNV-1a de 64 bits | detecta divergência e é barato; quem altera o banco é tratado por permissões e auditoria | SHA-256 a cada 100 ms, sem ganho para divergência |
+
+A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 
 ## Decisões em aberto
 

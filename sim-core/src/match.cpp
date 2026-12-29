@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <stdexcept>
 #include <tuple>
 
@@ -23,16 +24,56 @@ void put16(std::vector<std::uint8_t>& o, double v, double scale) {
   o.push_back(static_cast<std::uint8_t>(q >> 8));
 }
 
+// Caminho de um campo sem alocar: o hash ignora o nome, a inspeção o monta.
+struct Name {
+  const char* group;
+  int team{-1}, index{-1};
+  const char* leaf{nullptr};
+  std::string str() const {
+    std::string s = group;
+    if (team >= 0) s += "[" + std::to_string(team) + "]";
+    if (index >= 0) s += "[" + std::to_string(index) + "]";
+    if (leaf) s += std::string(".") + leaf;
+    return s;
+  }
+};
+
+struct HashVisitor {
+  Hash& h;
+  void real(const Name&, double v) { h.word(std::bit_cast<std::uint64_t>(v)); }
+  void integer(const Name&, std::uint64_t v) { h.word(v); }
+};
+struct ListVisitor {
+  std::vector<StateField>& out;
+  void real(const Name& n, double v) { out.push_back({n.str(), std::bit_cast<std::uint64_t>(v), true}); }
+  void integer(const Name& n, std::uint64_t v) { out.push_back({n.str(), v, false}); }
+};
+struct ByteVisitor {
+  std::vector<std::uint8_t>& out;
+  void real(const Name& n, double v) { integer(n, std::bit_cast<std::uint64_t>(v)); }
+  void integer(const Name&, std::uint64_t v) {
+    for (int i = 0; i < 8; ++i) out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
+  }
+};
+
+void requireSoundFloatingPoint() {
+  if (const auto why = floatingPointProblem(); !why.empty()) throw std::runtime_error("nondeterministic floating point: " + std::string(why));
+}
+
 }  // namespace
 
 Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
     : cfg_(cfg), sheets_(std::move(sheets)), rng_(cfg.seed) {
+  requireSoundFloatingPoint();
+  // NaN e infinito passam por comparações comuns e têm bits diferentes em cada CPU.
+  for (double v : {cfg_.pitchLength, cfg_.pitchWidth, cfg_.surface.restitution, cfg_.surface.bounceFriction, cfg_.surface.rollDecel})
+    if (!std::isfinite(v)) throw std::invalid_argument("invalid match config");
   if (cfg_.halfSeconds <= 0 || cfg_.pitchLength <= 0 || cfg_.pitchWidth <= 0 || cfg_.maxSubs < 0)
     throw std::invalid_argument("invalid match config");
   for (int t = 0; t < 2; ++t) {
     if (sheets_[t].roster.size() < kOnPitch) throw std::invalid_argument("roster needs 11 players");
     for (const PlayerSpec& p : sheets_[t].roster)
-      if (!(p.maxSpeed > 0 && p.accel > 0 && p.stamina >= 0 && p.stamina <= 1))
+      if (!(std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.stamina >= 0 && p.stamina <= 1))
         throw std::invalid_argument("invalid player attributes");
     used_[t].assign(sheets_[t].roster.size(), false);
     for (int i = 0; i < kOnPitch; ++i) {
@@ -42,6 +83,12 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
     }
   }
   events_.push_back({0, "match_started", -1, 0, ""});
+  Hash h;
+  h.word(kStateFormat);
+  h.word(kRulesVersion);
+  visitSetup(HashVisitor{h});
+  hash_ = h.value();
+  sealSafePoint();
 }
 
 bool Match::submit(const Command& c) {
@@ -146,34 +193,94 @@ void Match::movePlayers() {
   }
 }
 
-void Match::mixHash() {
-  auto mix = [&](std::uint64_t v) {
-    for (int i = 0; i < 8; ++i) {
-      hash_ ^= (v >> (8 * i)) & 0xff;
-      hash_ *= 0x100000001b3ULL;
+template <class V>
+void Match::visitSetup(V&& v) const {
+  v.integer({"seed"}, cfg_.seed);
+  v.real({"pitch", -1, -1, "length"}, cfg_.pitchLength);
+  v.real({"pitch", -1, -1, "width"}, cfg_.pitchWidth);
+  v.integer({"half_seconds"}, static_cast<std::uint64_t>(cfg_.halfSeconds));
+  v.integer({"max_subs"}, static_cast<std::uint64_t>(cfg_.maxSubs));
+  v.real({"surface", -1, -1, "restitution"}, cfg_.surface.restitution);
+  v.real({"surface", -1, -1, "bounce_friction"}, cfg_.surface.bounceFriction);
+  v.real({"surface", -1, -1, "roll_decel"}, cfg_.surface.rollDecel);
+  v.integer({"ball_machine"}, cfg_.ballMachine);
+  for (int t = 0; t < 2; ++t) {
+    const auto& roster = sheets_[t].roster;
+    v.integer({"roster", t, -1, "size"}, roster.size());
+    for (int i = 0; i < static_cast<int>(roster.size()); ++i) {
+      const PlayerSpec& p = roster[static_cast<std::size_t>(i)];
+      v.real({"roster", t, i, "max_speed"}, p.maxSpeed);
+      v.real({"roster", t, i, "accel"}, p.accel);
+      v.real({"roster", t, i, "stamina"}, p.stamina);
     }
+  }
+}
+
+template <class V>
+void Match::visitState(V&& v) const {
+  v.integer({"tick"}, static_cast<std::uint64_t>(tick_));
+  v.integer({"rng"}, rng_.state());
+  const auto vec = [&](const char* g, int t, int i, std::array<const char*, 3> n, const Vec3& p) {
+    v.real({g, t, i, n[0]}, p.x);
+    v.real({g, t, i, n[1]}, p.y);
+    v.real({g, t, i, n[2]}, p.z);
   };
-  auto mixv = [&](const Vec3& v) {
-    mix(std::bit_cast<std::uint64_t>(v.x));
-    mix(std::bit_cast<std::uint64_t>(v.y));
-    mix(std::bit_cast<std::uint64_t>(v.z));
-  };
-  mix(static_cast<std::uint64_t>(tick_));
-  mix(rng_.state());
-  mixv(ball_.pos);
-  mixv(ball_.vel);
-  mixv(ball_.spin);
-  for (const auto& team : field_)
-    for (const Runner& r : team) {
-      mixv(r.pos);
-      mixv(r.vel);
-      mix(std::bit_cast<std::uint64_t>(r.energy));
-      mix(static_cast<std::uint64_t>(r.roster));
+  constexpr std::array<const char*, 3> kPos{"pos.x", "pos.y", "pos.z"}, kVel{"vel.x", "vel.y", "vel.z"}, kSpin{"spin.x", "spin.y", "spin.z"};
+  vec("ball", -1, -1, kPos, ball_.pos);
+  vec("ball", -1, -1, kVel, ball_.vel);
+  vec("ball", -1, -1, kSpin, ball_.spin);
+  for (int t = 0; t < 2; ++t) {
+    v.integer({"tactics", t, -1, "formation"}, static_cast<std::uint64_t>(tactics_[t].formation));
+    v.integer({"tactics", t, -1, "line"}, static_cast<std::uint64_t>(tactics_[t].line));
+    v.integer({"tactics", t, -1, "width"}, static_cast<std::uint64_t>(tactics_[t].width));
+    v.integer({"tactics", t, -1, "intensity"}, static_cast<std::uint64_t>(tactics_[t].intensity));
+    v.integer({"subs", t}, static_cast<std::uint64_t>(subs_[t]));
+    for (int i = 0; i < static_cast<int>(used_[t].size()); ++i) v.integer({"used", t, i}, used_[t][static_cast<std::size_t>(i)]);
+    for (int i = 0; i < kOnPitch; ++i) {
+      const Runner& r = field_[t][i];
+      v.integer({"player", t, i, "roster"}, static_cast<std::uint64_t>(r.roster));
+      vec("player", t, i, kPos, r.pos);
+      vec("player", t, i, kVel, r.vel);
+      v.real({"player", t, i, "energy"}, r.energy);
     }
+  }
+}
+
+std::vector<StateField> Match::state() const {
+  std::vector<StateField> o;
+  visitState(ListVisitor{o});
+  return o;
+}
+std::vector<StateField> Match::setup() const {
+  std::vector<StateField> o;
+  visitSetup(ListVisitor{o});
+  return o;
+}
+std::vector<std::uint8_t> Match::canonicalState() const {
+  std::vector<std::uint8_t> o;
+  visitState(ByteVisitor{o});
+  return o;
+}
+
+void Match::sealSafePoint() {
+  Hash h(hash_);
+  for (; sealedEvents_ < events_.size(); ++sealedEvents_) {
+    const Event& e = events_[sealedEvents_];
+    h.word(static_cast<std::uint64_t>(e.tick));
+    h.text(e.type);
+    h.word(static_cast<std::uint64_t>(static_cast<std::int64_t>(e.team)));
+    h.word(e.seq);
+    h.text(e.detail);
+  }
+  visitState(HashVisitor{h});
+  hash_ = h.value();
+  if (tick_ % kTrackPeriod == 0) track_.push_back(hash_);
 }
 
 void Match::step() {
   if (finished()) return;
+  // O programa hospedeiro pode trocar o modo da CPU no meio da partida.
+  if (tick_ % kDecisionPeriod == 0) requireSoundFloatingPoint();
   applyDue();
   if (cfg_.ballMachine && tick_ % (10 * kTickHz) == 0) {
     ball_ = Ball{};
@@ -183,9 +290,13 @@ void Match::step() {
   movePlayers();
   for (int i = 0; i < 4; ++i) stepBall(ball_, cfg_.surface, kAir, kDt / 4);
   ++tick_;
+#ifdef WFE_TEST_DRIFT_TICK  // só no executável de teste que imita um motor divergente
+  if (tick_ == WFE_TEST_DRIFT_TICK) field_[1][6].pos.x = std::nextafter(field_[1][6].pos.x, 1e9);
+#endif
   if (tick_ == totalTicks() / 2) events_.push_back({tick_, "half_time", -1, 0, ""});
-  if (tick_ % kDecisionPeriod == 0) mixHash();
   if (finished()) events_.push_back({tick_, "full_time", -1, 0, ""});
+  // O último tick é sempre ponto seguro: a duração é múltipla de um segundo.
+  if (tick_ % kDecisionPeriod == 0) sealSafePoint();
 }
 
 std::vector<std::uint8_t> Match::snapshot() const {

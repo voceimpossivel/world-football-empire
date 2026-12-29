@@ -1,10 +1,20 @@
 #include <algorithm>
+#include <bit>
+#include <cfenv>
+#include <cstring>
+#include <fstream>
 #include <iostream>
+#include <limits>
+#include <map>
+#if defined(__SSE2__) || defined(_M_X64)
+#include <xmmintrin.h>
+#endif
 
-#include "wfe/match.hpp"
+#include "scenarios.hpp"
 
 using namespace wfe;
-static constexpr std::uint64_t WFE_GOLDEN = 0x1cb88e4065ca4f68ULL;
+// Hash do formato de estado 1, recalculado por legacyHash(). Só muda se a regra esportiva mudar.
+static constexpr std::uint64_t WFE_RULES1_GOLDEN = 0x1cb88e4065ca4f68ULL;
 static int failures = 0, checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) { ++failures; std::cerr << "FAIL " << __LINE__ << ": " #c "\n"; } } while (0)
 
@@ -35,7 +45,56 @@ static double carry(AirModel air, Vec3 v, Vec3 spin, Vec3* end = nullptr) {
   return b.pos.x;
 }
 
-int main() {
+// Hash como era no formato 1: tick, sorteio, bola e corpos. Prova que ampliar o hash não mudou o jogo.
+static std::uint64_t legacyHash(MatchConfig cfg, const std::vector<Command>& cmds) {
+  Match m(cfg, sheets());
+  for (const auto& c : cmds) m.submit(c);
+  Hash h;
+  while (!m.finished()) {
+    m.step();
+    if (m.tick() % kDecisionPeriod) continue;
+    std::map<std::string, std::uint64_t> f;
+    for (const StateField& x : m.state()) f[x.name] = x.bits;
+    const auto vec = [&](const std::string& p) { for (const char* a : {".x", ".y", ".z"}) h.word(f.at(p + a)); };
+    h.word(f.at("tick"));
+    h.word(f.at("rng"));
+    vec("ball.pos"); vec("ball.vel"); vec("ball.spin");
+    for (int t = 0; t < 2; ++t)
+      for (int i = 0; i < kOnPitch; ++i) {
+        const std::string p = "player[" + std::to_string(t) + "][" + std::to_string(i) + "]";
+        vec(p + ".pos"); vec(p + ".vel");
+        h.word(f.at(p + ".energy"));
+        h.word(f.at(p + ".roster"));
+      }
+  }
+  return h.value();
+}
+
+// Uma linha por ponto: cenário, tick, hash. O último ponto é o hash final.
+struct Point { std::string name; std::int64_t tick; std::uint64_t hash; };
+static std::vector<Point> referencePoints() {
+  std::vector<Point> out;
+  for (const Scenario& s : scenarios()) {
+    Match m(s.cfg, s.sheets);
+    for (const Command& c : s.commands) CHECK(m.submit(c));
+    m.run();
+    // A cada minuto basta no arquivo; a trilha completa tem um ponto a cada 10 s.
+    for (std::size_t i = 0; i < m.track().size(); i += 6) out.push_back({s.name, static_cast<std::int64_t>(i) * kTrackPeriod, m.track()[i]});
+    out.push_back({s.name, m.tick(), m.hash()});
+  }
+  return out;
+}
+
+template <class F> static bool throws(F f) {
+  try { f(); } catch (const std::exception&) { return true; }
+  return false;
+}
+
+int main(int argc, char** argv) {
+  if (argc > 1 && std::strcmp(argv[1], "--print-reference") == 0) {
+    for (const Point& p : referencePoints()) std::cout << p.name << " " << p.tick << " " << std::hex << p.hash << std::dec << "\n";
+    return failures;
+  }
   // --- bola: comparação com soluções analíticas
   {
     const double range = carry({0, 0}, {15, 0, 10}, {});
@@ -156,9 +215,93 @@ int main() {
     try { Match m(shortCfg(), {TeamSheet{}, TeamSheet{}}); } catch (const std::invalid_argument&) { threw = true; }
     CHECK(threw);
   }
-  // Valor de referência: precisa ser idêntico em todo compilador e plataforma.
-  std::cout << "golden=" << std::hex << h << std::dec << "\n";
-  CHECK(h == WFE_GOLDEN);
+  // --- o hash enxerga todo o estado esportivo (o formato 1 não enxergava estes três casos)
+  {
+    MatchConfig noSubs = shortCfg();
+    noSubs.maxSubs = 0;
+    CHECK(play(noSubs, {}) != play(shortCfg(), {}));
+    CHECK(play(shortCfg(), {{10, 0, 1, CommandType::SetLine, 999, 0}}) != play(shortCfg(), {}));  // recusa fica registrada
+    // Largura não move o goleiro nem a defesa em um tick; a tática em si precisa contar.
+    Match a(shortCfg(), sheets()), b(shortCfg(), sheets());
+    CHECK(a.submit({0, 0, 1, CommandType::SetIntensity, 50, 0}));  // mesmo valor que já valia
+    while (a.tick() < 10) { a.step(); b.step(); }
+    CHECK(a.canonicalState() == b.canonicalState() && a.hash() != b.hash());
+  }
+  // --- trilha e estado canônico
+  {
+    Match m(shortCfg(), sheets());
+    for (const auto& c : cmds) CHECK(m.submit(c));
+    CHECK(m.track().size() == 1 && m.track()[0] == m.hash());
+    m.run();
+    CHECK(m.track().size() == 13 && m.track().back() == m.hash() && m.hash() == h);
+    const auto fields = m.state();
+    const auto bytes = m.canonicalState();
+    CHECK(bytes.size() == fields.size() * 8);
+    std::map<std::string, int> names;
+    for (std::size_t i = 0; i < fields.size(); ++i) {
+      std::uint64_t v = 0;
+      for (std::size_t k = 0; k < 8; ++k) v |= static_cast<std::uint64_t>(bytes[i * 8 + k]) << (8 * k);
+      CHECK(v == fields[i].bits);
+      ++names[fields[i].name];
+    }
+    CHECK(names.size() == fields.size());                              // nenhum nome repetido
+    CHECK(bytes[0] == 0x70 && bytes[1] == 0x17);                       // tick 6000, little-endian
+    // O primeiro ponto diferente cai logo depois do comando que mudou.
+    auto other = cmds;
+    other[2].a = 8;                                                    // vale no tick 905
+    Match n(shortCfg(), sheets());
+    for (const auto& c : other) CHECK(n.submit(c));
+    n.run();
+    CHECK(m.track()[1] == n.track()[1] && m.track()[2] != n.track()[2]);
+  }
+  // --- ambiente numérico inadequado é recusado em vez de divergir em silêncio
+  {
+    CHECK(floatingPointProblem().empty());
+    const auto create = [] { Match m(shortCfg(), sheets()); };
+    Match running(shortCfg(), sheets());
+    std::fesetround(FE_UPWARD);
+    const bool refusedNew = throws(create), refusedRunning = throws([&] { running.step(); });
+    std::fesetround(FE_TONEAREST);
+    CHECK(refusedNew && refusedRunning && running.tick() == 0);
+    CHECK(!throws(create));
+#if defined(__SSE2__) || defined(_M_X64)
+    for (unsigned mode : {0x8000u, 0x0040u}) {                         // FTZ e DAZ, comuns em jogos e áudio
+      const unsigned saved = _mm_getcsr();
+      _mm_setcsr(saved | mode);
+      const bool refused = throws(create);
+      _mm_setcsr(saved);
+      CHECK(refused);
+    }
+#endif
+    for (double bad : {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()}) {
+      MatchConfig c = shortCfg();
+      c.pitchLength = bad;
+      CHECK(throws([&] { Match m(c, sheets()); }));
+      auto s = sheets();
+      s[1].roster[3].accel = bad;
+      CHECK(throws([&] { Match m(shortCfg(), s); }));
+    }
+  }
+
+  // --- valores de referência, idênticos em todo compilador e plataforma
+  CHECK(legacyHash(shortCfg(), cmds) == WFE_RULES1_GOLDEN);
+  {
+    std::ifstream in(WFE_REFERENCE_FILE);
+    const auto got = referencePoints();
+    std::string name;
+    std::string hex;
+    std::int64_t tick = 0;
+    std::size_t i = 0;
+    std::string reported;
+    for (; in >> name >> tick >> hex; ++i) {
+      const bool same = i < got.size() && got[i].name == name && got[i].tick == tick && got[i].hash == std::stoull(hex, nullptr, 16);
+      CHECK(same);
+      if (!same && reported != name) std::cerr << "primeira divergencia em " << name << ": ate o tick " << tick << "\n";
+      if (!same) reported = name;
+    }
+    CHECK(i == got.size() && i > 90);
+  }
+  std::cout << "motor " << kEngineVersion << " (" << engineBuild() << "), regras " << kRulesVersion << ", estado " << kStateFormat << "\n";
 
   std::cout << checks - failures << "/" << checks << " checks passed\n";
   return failures ? 1 : 0;

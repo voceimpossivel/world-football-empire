@@ -7,14 +7,15 @@
 #include <vector>
 
 #include "wfe/ball.hpp"
+#include "wfe/determinism.hpp"
 
 namespace wfe {
 
-inline constexpr std::uint32_t kRulesVersion = 1;
 inline constexpr int kTickHz = 50;
 inline constexpr double kDt = 1.0 / kTickHz;
 inline constexpr int kDecisionPeriod = 5;  // pontos seguros: a cada 100 ms
 inline constexpr int kSnapshotPeriod = 2;  // 25 snapshots por segundo
+inline constexpr int kTrackPeriod = 500;   // trilha de hashes: um ponto a cada 10 s
 inline constexpr int kOnPitch = 11;
 
 enum class Formation : int { F442 = 0, F433 = 1, F352 = 2 };
@@ -68,6 +69,13 @@ struct Event {
   std::string detail;
 };
 
+// Um valor do estado canônico: nome legível e os 64 bits exatos.
+struct StateField {
+  std::string name;
+  std::uint64_t bits;
+  bool real;  // true: bits de um double; false: inteiro
+};
+
 class Match {
  public:
   Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets);
@@ -80,19 +88,31 @@ class Match {
   bool finished() const { return tick_ >= totalTicks(); }
   std::int64_t tick() const { return tick_; }
   std::int64_t totalTicks() const { return 2LL * cfg_.halfSeconds * kTickHz; }
+  // Hash encadeado: configuração, eventos e estado de todos os pontos seguros até aqui.
   std::uint64_t hash() const { return hash_; }
+  // Hash encadeado nos ticks 0, kTrackPeriod, 2*kTrackPeriod... Localiza a janela da divergência.
+  const std::vector<std::uint64_t>& track() const { return track_; }
   const Ball& ball() const { return ball_; }
   const Runner& player(int team, int i) const { return field_[team][i]; }
   const Tactics& tactics(int team) const { return tactics_[team]; }
   const std::vector<Event>& events() const { return events_; }
-  std::vector<std::uint8_t> snapshot() const;
+  std::vector<std::uint8_t> snapshot() const;  // para clientes: arredondado e parcial
+
+  // Estado esportivo exato, sempre na mesma ordem. Comandos já recebidos e ainda não aplicados
+  // ficam de fora: quando chegaram não altera a partida, e eles estão no registro de comandos.
+  std::vector<StateField> state() const;
+  std::vector<StateField> setup() const;               // configuração e elencos, fixos na partida
+  std::vector<std::uint8_t> canonicalState() const;    // state() com 8 bytes little-endian por valor
 
  private:
   void applyDue();
   std::string apply(const Command& c);  // vazio quando aceito, senão o motivo
   Vec3 anchor(int team, int slot) const;
   void movePlayers();
-  void mixHash();
+  void sealSafePoint();
+  // Única lista do que é estado: hash, bytes e inspeção percorrem esta mesma função.
+  template <class V> void visitState(V&& v) const;
+  template <class V> void visitSetup(V&& v) const;
 
   MatchConfig cfg_;
   std::array<TeamSheet, 2> sheets_;
@@ -106,7 +126,9 @@ class Match {
   Ball ball_{};
   Rng rng_;
   std::int64_t tick_{0};
-  std::uint64_t hash_{0xcbf29ce484222325ULL};
+  std::uint64_t hash_{0};
+  std::size_t sealedEvents_{0};
+  std::vector<std::uint64_t> track_;
 };
 
 }  // namespace wfe

@@ -7,7 +7,7 @@
 | Cliente altera resultado ou atributos | cliente só envia comandos; servidor simula | implementado no núcleo e backend |
 | Repetição de comando ou pagamento | chave de idempotência única no banco | testado |
 | Comandar o clube de outro | cargo conferido na mesma transação | testado |
-| Trocar dados da partida depois | registros imutáveis e verificação por replay | testado |
+| Trocar dados da partida depois | registros imutáveis; o replay confere hash, trilha e súmula e aponta a janela alterada | testado |
 | Ver a tática do rival | snapshots só com o visível | planejado, etapa 28 |
 | Injeção SQL | consultas parametrizadas | adotado |
 | Token de login forjado, vencido ou repetido | assinatura assimétrica, emissor, público, idade máxima de 10 min, uso único | testado |

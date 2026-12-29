@@ -9,7 +9,8 @@ endif()
 
 # Biblioteca sem dependência de Unreal, SO ou relógio real. O plugin Unreal,
 # o servidor de partidas e as ferramentas compilam exatamente estes arquivos.
-add_library(wfe_sim src/ball.cpp src/match.cpp)
+set(WFE_SIM_SOURCES src/ball.cpp src/determinism.cpp src/match.cpp)
+add_library(wfe_sim ${WFE_SIM_SOURCES})
 target_include_directories(wfe_sim PUBLIC include)
 # Determinismo: proíbe fusão de multiplicação-soma e reordenação de ponto flutuante.
 if(MSVC)
@@ -26,4 +27,11 @@ target_link_libraries(wfe_bench PRIVATE wfe_sim)
 enable_testing()
 add_executable(wfe_tests tests/tests.cpp)
 target_link_libraries(wfe_tests PRIVATE wfe_sim)
+target_compile_definitions(wfe_tests PRIVATE WFE_REFERENCE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference.txt")
 add_test(NAME wfe_tests COMMAND wfe_tests)
+
+# Motor propositalmente divergente em 1 ulp no tick 1234, para provar que a busca o encontra.
+add_executable(wfe_match_runner_drift EXCLUDE_FROM_ALL tools/match_runner.cpp ${WFE_SIM_SOURCES})
+target_include_directories(wfe_match_runner_drift PRIVATE include)
+target_compile_options(wfe_match_runner_drift PRIVATE $<TARGET_PROPERTY:wfe_sim,INTERFACE_COMPILE_OPTIONS>)
+target_compile_definitions(wfe_match_runner_drift PRIVATE WFE_TEST_DRIFT_TICK=1234)

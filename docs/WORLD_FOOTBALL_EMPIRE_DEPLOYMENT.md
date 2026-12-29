@@ -18,7 +18,7 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 ## Regras
 
 - Migrações só avançam e são compatíveis com a versão anterior do código durante a troca.
-- Partida em andamento termina na versão do motor em que começou. A versão fica gravada e o backend recusa executar outra.
+- Partida em andamento termina na versão do motor em que começou. Versão do motor, das regras e do formato de estado ficam gravadas. A conferência com motor de outra versão responde `wrong_engine`, sem julgar a partida.
 - **Consequência:** é preciso guardar o executável de cada versão do motor enquanto quisermos reproduzir partidas antigas.
 - Integração contínua: executar `scripts/check.sh` a cada mudança, no GitHub Actions.
 
