@@ -1,5 +1,5 @@
 /** Gramado e linhas: folhas, faixas de corte, manchas e desgaste. Tudo desenhado aqui, sem foto. */
-import { Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
+import { InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
 import { underRoof, type Opening } from './light.ts';
 import { canvasOf, dice, type Pitch } from './paint.ts';
 /** Medidas da regra 1, as mesmas de sim-core/include/wfe/match.hpp. */
@@ -34,18 +34,36 @@ function patches(): CanvasTexture {
   return t;
 }
 
+/** Camadas da grama de pé, e altura dela em metros. */
+const LAYERS = 9, TALL = 0.034;
+/** Grama com volume para os planos de perto: fatias finas, uma sobre a outra, cada vez com menos folhas. Fica em volta de quem a câmera segue. */
+export function tufts(pitch: Pitch, roof: Opening, ground: Mesh): InstancedMesh {
+  const size = 34, m = turfMaterial(pitch, roof, ground.userData['more'] as [CanvasTexture, CanvasTexture], true), mesh = new InstancedMesh(new PlaneGeometry(size, size, 1, 1), m, LAYERS), at = new Matrix4();
+  for (let i = 0; i < LAYERS; i++) mesh.setMatrixAt(i, at.makeTranslation(0, 0, ((i + 1) / LAYERS) * TALL));
+  mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false;
+  return mesh;
+}
 export function grass(pitch: Pitch, roof: Opening): Mesh {
-  const f = (n: number) => n.toFixed(2), leaf = blades(), patch = patches(), L = (pitch.length / 2).toFixed(2), W = (pitch.width / 2).toFixed(2);
+  const more = [blades(), patches()] as [CanvasTexture, CanvasTexture], mesh = new Mesh(new PlaneGeometry(pitch.length + 18, pitch.width + 16), turfMaterial(pitch, roof, more, false));
+  mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
+  mesh.userData['more'] = more;
+  return mesh;
+}
+function turfMaterial(pitch: Pitch, roof: Opening, [leaf, patch]: [CanvasTexture, CanvasTexture], tall: boolean): MeshStandardMaterial {
+  const f = (n: number) => n.toFixed(2), L = (pitch.length / 2).toFixed(2), W = (pitch.width / 2).toFixed(2);
   const m = new MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.75 });
   m.onBeforeCompile = (s) => {
     s.uniforms['uLeaf'] = { value: leaf }; s.uniforms['uPatch'] = { value: patch };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = position.xy;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vField; uniform sampler2D uLeaf, uPatch;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField; varying float vLayer; varying vec2 vMiddle;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvField = ${tall ? '(modelMatrix * vec4(position, 1.0)).xz * vec2(1.0, -1.0)' : 'position.xy'}; vLayer = ${tall ? `(float(gl_InstanceID) + 1.0) / ${LAYERS}.0` : '0.0'}; vMiddle = ${tall ? 'modelMatrix[3].xz * vec2(1.0, -1.0)' : 'vec2(0.0)'};`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vField; varying float vLayer; uniform sampler2D uLeaf, uPatch; varying vec2 vMiddle;
       // Quanto de uma linha de 12 cm cobre este ponto da imagem. De longe ela fica fraca, mas não some nem falha.
       float lined(float d) { float w = max(fwidth(d), 1e-4); return clamp((0.06 - abs(d)) / w + 0.5, 0.0, 1.0) * pow(min(1.0, 0.12 / w), 0.45); }`).replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       vec2 f = vField, q2 = abs(f), e = vec2(${L}, ${W}) - abs(f);
       float inside = smoothstep(-0.6, -0.4, min(e.x, e.y));
       vec4 leaf = texture2D(uLeaf, f * 0.31), turned = texture2D(uLeaf, mat2(0.8, 0.6, -0.6, 0.8) * f * 0.137);
+      // De perto cada folha aparece: a mesma imagem, bem menor, com a base escura e a ponta clara.
+      vec4 blade = texture2D(uLeaf, f * 1.15 + turned.rg * 0.05); float from = distance(cameraPosition, vec3(f.x, 0.0, -f.y)), close = 1.0 - smoothstep(9.0, 26.0, from);
+      ${tall ? 'float height = (blade.r - 0.12) * 1.25 * smoothstep(17.0, 11.0, length(f - vMiddle)) * (1.0 - smoothstep(18.0, 30.0, from)); if (height < vLayer) discard;' : ''}
       float big = texture2D(uPatch, f * 0.021).r, mid = texture2D(uPatch, f * 0.093 + 0.4).r, fine = texture2D(uPatch, f * 0.61).r;
       // Folha deitada para longe de quem olha brilha; para perto, escurece. É isso que faz as faixas do corte.
       vec2 eye = normalize(cameraPosition.xz - vec2(f.x, -f.y));
@@ -56,6 +74,7 @@ export function grass(pitch: Pitch, roof: Opening): Mesh {
       g = mix(g, g * vec3(1.22, 1.04, 0.85), smoothstep(0.45, 0.8, big) * 0.4 + (turned.g - 0.5) * 0.5);
       g *= 0.74 + 0.30 * mid + 0.22 * fine;
       g *= 0.38 + 1.25 * mix(turned.r, leaf.r, 0.7);
+      g = mix(g, g * vec3(0.93, 1.06, 0.82) * (${tall ? '0.34 + 0.95 * vLayer + 0.45 * blade.g' : '0.42 + 0.75 * blade.r'}), close * ${tall ? '1.0' : '0.75'});
       // Desgaste onde mais se pisa: diante dos gols, marcas de pênalti, meio e o caminho dos assistentes.
       vec2 q = vec2(abs(f.x), f.y);
       float worn = 0.85 * exp(-dot((q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6), (q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6)))
@@ -71,9 +90,6 @@ export function grass(pitch: Pitch, roof: Opening): Mesh {
       float dot_ = min(length(spot), length(f)); white = max(white, 1.0 - smoothstep(0.11, 0.11 + max(0.02, fwidth(dot_)), dot_));
       diffuseColor.rgb = mix(g, vec3(0.80, 0.83, 0.77) * (0.72 + 0.4 * leaf.r), white * (0.62 + 0.38 * smoothstep(0.25, 0.6, leaf.r)));`);
   };
-  m.customProgramCacheKey = () => 'turf';
-  const mesh = new Mesh(new PlaneGeometry(pitch.length + 18, pitch.width + 16), underRoof(m, roof));
-  mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
-  mesh.userData['more'] = [leaf, patch];
-  return mesh;
+  m.customProgramCacheKey = () => (tall ? 'turf-tall' : 'turf');
+  return underRoof(m, roof);
 }

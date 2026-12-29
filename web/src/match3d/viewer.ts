@@ -5,7 +5,7 @@ import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
 import { kicksAt } from './feed.ts';
-import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
+import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
 import { revelAt, type Runner } from './revel.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
@@ -20,7 +20,7 @@ import { Crowd } from './crowd.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import type { Pitch } from './paint.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, openingOf, seatsOf, stadium } from './stadium.ts';
-import { grass } from './turf.ts';
+import { grass, tufts } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
 export type CameraMode = (typeof CAMERAS)[number];
@@ -86,6 +86,7 @@ export class Viewer {
   /** Há quantos segundos se comemora. */ #glad = 0;
   readonly #coaches: { figure: Figure; motion: Motion }[];
   /** Todos os que não jogam. */
+  /** Grama com volume, só nos planos de perto. */ readonly #tufts: InstancedMesh;
   /** A corrida de quem acabou de marcar, enquanto a imagem da partida está parada. */ #revel: Map<number, Runner> | null = null;
   /** Quem está saindo de campo. */ readonly #leaving: { figure: Figure; motion: Motion; who: string }[];
   readonly #extras: { figure: Figure; motion: Motion }[];
@@ -164,13 +165,13 @@ export class Viewer {
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 130, 520); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
-    const roof = this.#roof = openingOf(o.pitch), turf = grass(o.pitch, roof);
+    const roof = this.#roof = openingOf(o.pitch), turf = grass(o.pitch, roof); this.#tufts = tufts(o.pitch, roof, turf);
     this.#contacts = contacts(PLAYERS + 5 + MOST);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5 + MOST);
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
-    s.add(this.#sky, turf, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
+    s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
     this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
@@ -366,6 +367,7 @@ export class Viewer {
     this.#shoot(dt);
     // De perto o fundo sai de foco; de longe, só a arquibancada, e pouco.
     const close = this.#hold !== null && !this.#hold.kick && this.#hold.again === null && this.#hold.for > CLOSE;
+    this.#tufts.visible = this.#lens !== null && this.#eye.y < 9 && this.#eye.distanceTo(this.#look) < 32; this.#tufts.position.set(this.#look.x + (this.#eye.x - this.#look.x) * 0.35, 0, this.#look.z + (this.#eye.z - this.#look.z) * 0.35);
     if (this.#lens) this.#lens.render(this.#renderer, this.#scene, this.#view, this.#eye.distanceTo(this.#look) * (close ? 1.15 : 1.45), close ? 1.6 : 0.8, dt);
     else this.#renderer.render(this.#scene, this.#view);
     this.#tag();
@@ -428,9 +430,7 @@ export class Viewer {
     if (this.camera === 'tv' && kicksAt(this.#list, this.#now.tick)) { eye.set(L - 34, 5.2, 7); look.set(L - 3, 1.2, 0); wide = 19; }
     // O autor do gol de frente, com a torcida atrás.
     const star = this.camera === 'tv' && this.#hold && !this.#hold.kick && this.#hold.for > CLOSE ? this.#revel?.get(this.#scorer()) : undefined;
-    if (star) { const near = 7; const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 4.6;
-      // Da cintura para cima: é o plano que a transmissão usa, e o rosto ainda é aproximado demais para encher a tela.
-      if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 4.6, top.y - 0.1, top.z + Math.cos(h - 0.2) * 4.6); look.set(top.x, top.y - 0.36, top.z); wide = 3; }
+    if (star) { const near = 10.5; const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 0.95, -star.y + Math.cos(h) * near); look.set(star.x, 1.15, -star.y); wide = 6.6;
     }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
