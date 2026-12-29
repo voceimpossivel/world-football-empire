@@ -21,6 +21,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 - **Estaduais.** Dez são jogados no mundo real, entre janeiro e março, com os clubes de 2027: Paulista, Carioca, Mineiro, Gaúcho, Paranaense, Catarinense, Baiano, Cearense, Goiano e Pernambucano. Ficam com os domingos, e o Brasileirão com o meio da semana. Quem cai dá lugar ao clube de maior reputação do estado que ficou de fora, porque as divisões de acesso não são jogadas; sem ninguém de fora, continua. O título estadual rende prêmio e notícia, mas não muda a reputação. Faltam os outros 16 estados e o Distrito Federal.
 - **Ligas dos vizinhos.** Argentina, Uruguai, Chile, Colômbia, Equador, Peru, Paraguai, Bolívia e Venezuela jogam a primeira divisão com o formato de cada uma. Só o time principal existe, com elenco inventado. **Ninguém cai**, porque as segundas divisões não estão no mundo. Onde a liga dá dois títulos por ano (Colômbia e Paraguai), o campeão registrado é o do segundo semestre, e o do primeiro fica com a vaga na Libertadores.
 - **Libertadores e Sul-Americana** são jogadas todo ano. Em 2027, os clubes e o caminho de cada um são os reais. Quem perde na fase 3 da Libertadores vai aos grupos da Sul-Americana, e os terceiros dos grupos vão ao playoff dela. Nos anos seguintes, os dois campeões entram direto nos grupos da Libertadores, sem gastar vaga do país; o Brasil tem mais 7 vagas, a Argentina 6 e os outros oito países 4 cada, com 5, 5 e 2 direto nos grupos. A ordem em cada país é: campeão da liga, outros títulos que dão vaga (Copa do Brasil, Apertura e Clausura, e na Bolívia os finalistas da copa, depois do vice) e a classificação do ano. O vice da Copa do Brasil fica com uma vaga nas fases prévias. A Sul-Americana leva os 6 seguintes do Brasil e da Argentina e os 4 seguintes dos demais. Os potes seguem a reputação do jogo, e não o ranking da Conmebol. As datas do meio da fase de grupos são suposição.
+- **Recopa Sul-Americana** é jogada todo ano, em fevereiro, entre os campeões da Libertadores e da Sul-Americana do ano anterior, com a volta na casa do primeiro. Em 2027, Boca Juniors x Palmeiras em 18 de fevereiro e a volta no dia 25, como na vida real. A data dela é fixa: são os jogos dos dois clubes nos torneios do país que mudam de dia. Se uma das copas não acabou no ano, não há Recopa. Empate na soma vai aos pênaltis, sem prorrogação.
 - **Zonas da tabela.** `getStandings` diz o que cada faixa de colocações dá: título, fase seguinte, acesso, queda e vagas continentais, tudo tirado do regulamento, mais a tabela anual de quem a usa. Na Série A, a faixa da Sul-Americana (6º ao 11º) vem com `certain: false`, porque muda com os campeões das copas. As vagas continentais dos vizinhos ainda não aparecem na tabela.
 - **Campeonatos reais.** Os regulamentos estão escritos em `backend/src/modules/competitions/regulations.ts`, `states.ts` e `south-america.ts`, cada um com as fontes e a lista do que ainda difere do real (`simplified`):
 
@@ -45,6 +46,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
   | Pernambucano 2027 | 10 | turno único; os 2 primeiros vão à semifinal; mata-mata em ida e volta; 2 caem |
   | Libertadores 2027 | 47 | três fases prévias, 8 grupos, mata-mata |
   | Sul-Americana 2027 | 56 | fase nacional, 8 grupos, playoff com os terceiros da Libertadores |
+  | Recopa Sul-Americana 2027 | 2 | ida e volta; o campeão da Libertadores decide em casa |
   | Argentina 2027 | 30 | 29 rodadas cortadas em Apertura e Clausura, cada um com mata-mata; a tabela anual dá o campeão da liga |
   | Uruguai 2027 | 16 | Apertura, Clausura e decisão com o líder da tabela anual (**decisão de 2026**); Copa de la Liga antes |
   | Chile 2027 | 16 | turno e returno (**formato de 2026**) |
@@ -65,6 +67,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
   | Estaduais | 3 (não confirmado) | não | 12 (não confirmado) | sem limite (não confirmado) |
   | Copa do Brasil | 3 | depois da 4ª e da 7ª fase | 12 (não confirmado) | sem limite (não confirmado) |
   | Libertadores e Sul-Americana | 3 | antes da semifinal | 12 (não confirmado) | sem limite |
+  | Recopa Sul-Americana | 3 (não confirmado) | não | 12 (não confirmado) | sem limite (não confirmado) |
   | Ligas dos nove vizinhos | 5 (não conferido) | não | 12 (não conferido) | sem limite (não conferido) |
   | Copa do Mundo | 2 | depois dos grupos e das quartas | 15 (não confirmado) | não se aplica |
 
