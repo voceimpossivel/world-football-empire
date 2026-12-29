@@ -217,7 +217,7 @@ tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 .ties { display: grid; gap: .75rem; }
 .ties .hint { display: block; }
 .events, .roster { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
-.events li { display: grid; grid-template-columns: 3rem 1.5rem 1fr; gap: .75rem; align-items: center; padding: .375rem .5rem; border-left: .25rem solid var(--line); }
+.events li { display: grid; grid-template-columns: 3.75rem 1.5rem minmax(0, 1fr); gap: .5rem; align-items: center; padding: .375rem .5rem; border-left: .25rem solid var(--line); } .events .num { white-space: nowrap; }
 .events [data-type='goal'] { border-color: var(--on); } .events [data-type='yellow_card'] { border-color: var(--flag-a); } .events [data-type='red_card'] { border-color: var(--flag-b); }
 .events .goal { background: var(--info-ground); font-size: 1.125rem; }
 .roster li { display: flex; justify-content: space-between; gap: 1rem; }
@@ -313,6 +313,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 .result .hint { color: inherit; }
 .result .big { padding: .25rem 1.25rem .375rem; border-radius: 8px; background: var(--side-hover); color: var(--side-ink); font-size: 5rem; font-stretch: 75%; font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .result .big:has(.no-score) { white-space: normal; padding-block: .75rem; }
+.result .kicks { font-size: 1.125rem; font-weight: 720; color: var(--side-ink); }
 .result .clock { font-size: 1.25rem; font-weight: 720; font-variant-numeric: tabular-nums; color: var(--side-ink); }
 .result .no-score { font-size: 1.25rem; font-stretch: 90%; }
 .duel { display: flex; gap: 2px; height: .5rem; max-width: 18rem; margin-top: .375rem; }
@@ -425,3 +426,14 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 
 .starts { text-align: center; font-size: 1.125rem; }
 .links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+
+/* História, ídolos e cargos */
+.prose { max-width: 65ch; }
+.idols { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.idols > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .75rem; align-items: center; padding: .75rem; border: var(--border) solid var(--line); border-radius: var(--radius); }
+.idols .shirt { width: 3rem; height: 3rem; }
+.idols strong { overflow-wrap: anywhere; }
+.posts { list-style: none; display: grid; gap: 1.25rem; }
+.posts > li { display: grid; gap: .5rem; }
+.posts > li + li { padding-top: 1.25rem; border-top: var(--border) solid var(--line); }
+.term { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }

@@ -13,10 +13,10 @@ import { compareMoments, decodeFrames, follow } from '../src/app/replay.ts';
 import { start } from './api-support.ts';
 import { freshDb, seed } from './support.ts';
 
-const HALF = 150, TOTAL = HALF * 100; // 5 minutos: quatro quadros-chave
+const HALF = 150; // 5 minutos e os acréscimos
 type Seed = Awaited<ReturnType<typeof seed>>;
 const tamper = (db: Db, sql: string) => inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(sql); });
-async function played(db: Db, s: Seed): Promise<void> {
+async function played(db: Db, s: Seed): Promise<number> {
   await tamper(db, `UPDATE matches.match SET half_seconds = ${HALF}`); // a semente faz partidas de 2 minutos
   const order = (side: 0 | 1, type: number, a: number, b: number, tick: number) => submitCommand(db, { matchId: s.match, userId: s.users[side]!, side, clientKey: randomUUID(), type, a, b }, tick);
   await order(0, 1, 90, 0, 400);
@@ -24,20 +24,22 @@ async function played(db: Db, s: Seed): Promise<void> {
   await order(1, 4, 0, 99, 5000);   // recusada
   await order(0, 4, 9, 12, 6001);   // troca
   await completeMatch(db, s.match);
+  return Number((await db.query('SELECT final_tick FROM matches.match WHERE id = $1', [s.match])).rows[0].final_tick);
 }
 /** Os mesmos quadros sem atalho nenhum: do tick 0, com todas as ordens. */
 async function direct(db: Db, id: string): Promise<string[]> {
   const input = await inTx(db, async (tx) => engineInput(tx, await lockMatch(tx, id)));
   const e = await EngineSession.open(input);
   for (const c of input.commands) e.send(c);
-  const r = await e.play(e.totalTicks);
+  const r = await e.play(1e6);
   await e.close();
   return r.frames;
 }
 
 test('qualquer trecho pelo quadro-chave é igual ao da partida refeita do começo', async (t) => {
   const db = await freshDb(t), s = await seed(db);
-  await played(db, s);
+  const TOTAL = await played(db, s);
+  assert.ok(TOTAL >= HALF * 100);
   const truth = await direct(db, s.match), p = new ReplayPlayer(db), user = s.users[0]!;
   assert.equal(truth.length, TOTAL / 2 + 1);
   for (const [from, to] of [[0, 0], [0, 500], [2990, 3010], [3000, 3000], [3001, 4207], [5990, 6050], [TOTAL - MAX_WINDOW, TOTAL], [TOTAL, TOTAL]] as const) {
@@ -48,7 +50,7 @@ test('qualquer trecho pelo quadro-chave é igual ao da partida refeita do começ
     assert.ok(decodeFrames(f).at(-1)!.tick >= to);
   }
   const { rows } = await db.query('SELECT tick, length(state) n FROM matches.replay_keyframe ORDER BY tick');
-  assert.deepEqual(rows.map((r) => r.tick), [1, 2, 3, 4].map((i) => i * KEYFRAME_TICKS));
+  assert.deepEqual(rows.map((r) => r.tick), Array.from({ length: Math.ceil(TOTAL / KEYFRAME_TICKS) - 1 }, (_, i) => (i + 1) * KEYFRAME_TICKS));
   for (const [a, b] of [[10, 5], [0, MAX_WINDOW + 1], [TOTAL, TOTAL + 10]] as const) await assert.rejects(p.frames(s.match, user, a, b), /invalid_request/);
 
   // Seguir um jogador e comparar momentos saem dos mesmos quadros.
@@ -110,7 +112,7 @@ test('quem pode ver: competição é pública depois do fim, amistoso é dos doi
   assert.ok(r.events.every((e: any) => !e.type.startsWith('command_') || e.side === 'home'));
   assert.deepEqual((await get(away))[1].events.filter((e: any) => e.type === 'command_rejected').map((e: any) => e.side), ['away']);
   const half = r.events.find((e: any) => e.type === 'half_time');
-  assert.deepEqual(half.clip, { fromTick: TOTAL / 2 - 400, toTick: TOTAL / 2 + 200 });
+  assert.deepEqual(half.clip, { fromTick: half.tick - 400, toTick: half.tick + 200 });
   const [ok, clip] = await get(home, `/${half.clip.fromTick}/${half.clip.toTick}`);
   assert.deepEqual([ok, clip.count, Buffer.from(clip.frames, 'base64').length], [200, 301, 301 * clip.frameBytes]);
   assert.deepEqual(await get(home, '/0/9999'), [400, 'invalid_request']);
@@ -132,12 +134,12 @@ test('quem pode ver: competição é pública depois do fim, amistoso é dos doi
 
 test('replay tem vagas limitadas, e a primeira visita simultânea refaz a partida uma vez', async (t) => {
   const db = await freshDb(t), s = await seed(db);
-  await played(db, s);
+  const total = await played(db, s);
   const p = new ReplayPlayer(db, 3), user = s.users[0]!;
   const r = await Promise.allSettled(Array.from({ length: 6 }, () => p.frames(s.match, user, 100, 200)));
   assert.equal(r.filter((x) => x.status === 'fulfilled').length, 3);
   for (const x of r) if (x.status === 'rejected') assert.equal(x.reason.code, 'replay_busy');
-  assert.equal((await db.query('SELECT 1 FROM matches.replay_keyframe')).rowCount, 4);
+  assert.equal((await db.query('SELECT 1 FROM matches.replay_keyframe')).rowCount, Math.ceil(total / KEYFRAME_TICKS) - 1);
   assert.equal((await p.frames(s.match, user, 100, 200)).count, 51, 'as vagas voltam');
 });
 

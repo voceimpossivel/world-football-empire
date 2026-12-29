@@ -208,7 +208,7 @@ test('com dois horários, os jogos se dividem; outro servidor cuidando do univer
   other.release(true); // a conexão morre, a trava some
   await until(async () => (await stepUniverse(db, u)) === 'opened');
   assert.deepEqual((await db.query(`SELECT round(extract(epoch FROM k.kickoff_at - p.day_starts_at))::int at, k.speed, extract(epoch FROM k.deadline_at - k.kickoff_at)::int took FROM matches.kickoff k, world.pace p ORDER BY 1`)).rows,
-    [{ at: 130, speed: 4, took: 630 }, { at: 400, speed: 4, took: 630 }]); // 120 s de jogo a 4x, mais dez minutos de folga
+    [{ at: 130, speed: 4, took: 638 }, { at: 400, speed: 4, took: 638 }]); // 120 s de jogo e até 30 s de acréscimos a 4x, mais dez minutos de folga
   const live = new LiveMatches(db);
   await live.poll();
   assert.equal(live.running.size, 0, 'ninguém começa antes da hora');
