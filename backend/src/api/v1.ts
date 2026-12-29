@@ -60,6 +60,8 @@ export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, 
 const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
 export const SessionList = z.strictObject({ currentId: z.uuid(), sessions: z.array(SessionInfo) });
 export const Profile = z.strictObject({ id, handle: z.string(), locale: z.string(), createdAt: time });
+/** operator: pode abrir as rotas de operação. */
+export const Me = Profile.extend({ operator: z.boolean() });
 export const ProfilePatch = z.strictObject({
   handle: z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u).refine((h) => !/^(apagado|treinador)-/i.test(h)).optional(),
   locale: z.enum(['pt-BR', 'en', 'es']).optional(),
@@ -78,7 +80,7 @@ export const Operations = z.strictObject({
   /** Do processo que respondeu; com vários servidores, cada resposta pode vir de outro. */
   server: z.strictObject({ name: text, uptimeSeconds: n, memoryMb: n, liveMatches: n, watchers: n, lagSeconds: z.number() }),
   alerts: z.array(z.strictObject({ rule: text, severity: z.enum(['critical', 'warning']), subject: text, value: z.number(), threshold: z.number(), detail: text })),
-  live: z.array(z.strictObject({ matchId: id, server: text.nullable(), hasOwner: z.boolean(), overdueSeconds: z.number(), recoveries: z.int(), tick, startedAt: when })),
+  live: z.array(z.strictObject({ matchId: id, server: text.nullable(), hasOwner: z.boolean(), overdueSeconds: z.number(), recoveries: n, tick, startedAt: when })),
   failures: z.array(z.strictObject({ matchId: id, stillLive: z.boolean(), count: n, lastHour: n, servers: z.array(text), lastAt: when, lastPhase: text, lastTick: tick.nullable(), lastMessage: text })),
   pending: z.array(z.strictObject({ consumer: text, pending: n, oldestSeconds: z.number() })),
   refusedOrders: z.array(z.strictObject({ matchId: id, side, reason: text, count: n })),
@@ -103,8 +105,8 @@ export const routes = {
   createSession: route('POST', '/v1/sessions', 201, none, NewSession, NewSessionResult, false),
   listSessions: route('GET', '/v1/sessions', 200, none, null, SessionList),
   deleteSession: route('DELETE', '/v1/sessions/{sessionId}', 204, z.strictObject({ sessionId: z.uuid() }), null, null),
-  getMe: route('GET', '/v1/me', 200, none, null, Profile),
-  updateMe: route('PATCH', '/v1/me', 200, none, ProfilePatch, Profile),
+  getMe: route('GET', '/v1/me', 200, none, null, Me),
+  updateMe: route('PATCH', '/v1/me', 200, none, ProfilePatch, Me),
   deleteMe: route('DELETE', '/v1/me', 204, none, null, null),
   exportMe: route('GET', '/v1/me/export', 200, none, null, AccountExport),
   setPresence: route('PUT', '/v1/me/presence', 204, none, Presence, null),

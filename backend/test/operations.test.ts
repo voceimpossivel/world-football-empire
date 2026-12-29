@@ -20,14 +20,18 @@ test('painel é só de operador, e o papel só nasce por comando no servidor', a
 
   assert.equal(cli(db, 'grant', 'coach0').status, 2, 'sem motivo não concede');
   assert.match(cli(db, 'grant', 'ninguem', 'teste').stderr, /conta não encontrada/);
+  const me = async () => (await call('GET', '/v1/me', { token })).body['operator'];
+  assert.equal(await me(), false);
   assert.equal(cli(db, 'grant', 'coach0', 'plantão').status, 0);
+  assert.equal(await me(), true);
   assert.match(cli(db, 'list').stdout, /coach0.*plantão/);
   const [added] = await audited(db, 'permissions.operator_added');
   assert.deepEqual([added.target, added.detail.after.note], [`user:${s.users[0]}`, 'plantão']);
 
+  await kickOff(db, s.match);
   const r = await get();
   assert.equal(r.status, 200);
-  assert.deepEqual([r.body['days'], r.body['alerts'], r.body['server'].liveMatches], [7, [], 0]);
+  assert.deepEqual([r.body['days'], r.body['alerts'], r.body['server'].liveMatches, r.body['live'][0].recoveries], [7, [], 0, 0]);
   assert.ok(r.body['server'].memoryMb > 0);
   assert.equal(cli(db, 'revoke', 'coach0').status, 0);
   assert.equal((await get()).status, 403, 'vale na hora');
