@@ -1,0 +1,52 @@
+import type { TestContext } from 'node:test';
+import { createHash } from 'node:crypto';
+import { advanceDay, type ClockOptions } from '../src/app/world/clock.ts';
+import type { Db } from '../src/platform/db.ts';
+
+const real = process.env['WFE_MATCH_RUNNER'];
+/** Até o fim do teste, as partidas são do motor de mentira: placar derivado da semente, em milissegundos. */
+export function fakeEngine(t: TestContext): void {
+  t.after(() => { process.env['WFE_MATCH_RUNNER'] = real; });
+  process.env['WFE_MATCH_RUNNER'] = new URL('./fake-engine.mjs', import.meta.url).pathname;
+}
+
+export const today = async (db: Db, universeId: string): Promise<string> =>
+  (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [universeId])).rows[0]!.d;
+/** Anda até o dia pedido. Um erro 'queda' faz repetir o dia. */
+export async function runTo(db: Db, id: string, day: string, o: (n: number) => ClockOptions = () => ({})): Promise<void> {
+  for (let n = 0; (await today(db, id)) < day; n++) await advanceDay(db, id, o(n)).catch((e: Error) => { if (e.message !== 'queda') throw e; });
+}
+
+/** A história de um universo contada por nomes, sem nenhum id: bancos diferentes podem ser comparados. */
+export async function story(db: Db, universeId: string): Promise<Record<string, string>> {
+  const q: Record<string, string> = {
+    jogos: `SELECT f.world_day, h.name, a.name, t.category, m.seed, m.home_score, m.away_score, m.final_hash,
+        (SELECT string_agg(p.full_name, ',' ORDER BY l.side, l.roster_index) FROM matches.lineup l JOIN players.player p ON p.id = l.player_id WHERE l.match_id = m.id)
+      FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club h ON h.id = t.club_id
+      JOIN clubs.team s ON s.id = f.away_team_id JOIN clubs.club a ON a.id = s.club_id WHERE f.universe_id = $1`,
+    calendario: `SELECT f.world_day, h.name, a.name, t.category, f.round, f.slot, f.attempt FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club h ON h.id = t.club_id
+      JOIN clubs.team s ON s.id = f.away_team_id JOIN clubs.club a ON a.id = s.club_id WHERE f.universe_id = $1`,
+    atletas: `SELECT p.full_name, p.birth_date, to_jsonb(a) - 'player_id' FROM players.player p JOIN players.attribute_history a ON a.player_id = p.id WHERE p.universe_id = $1`,
+    pessoas: `SELECT full_name, birth_date, height_cm, position, retired_on FROM players.player WHERE universe_id = $1`,
+    condicao: `SELECT p.full_name, p.birth_date, c.fatigue, to_jsonb(g) - 'player_id' - 'universe_id' FROM players.player p JOIN academy.condition c ON c.player_id = p.id JOIN academy.progress g ON g.player_id = p.id WHERE p.universe_id = $1`,
+    estimativas: `SELECT p.full_name, p.birth_date, c.name, e.estimated_on, e.low, e.high, e.confidence FROM academy.potential_estimate e JOIN players.player p ON p.id = e.player_id JOIN clubs.club c ON c.id = e.club_id WHERE p.universe_id = $1`,
+    minutos: `SELECT p.full_name, p.birth_date, m.world_day, m.counts_on, m.minutes FROM players.player p JOIN academy.match_minutes m ON m.player_id = p.id WHERE p.universe_id = $1`,
+    elencos: `SELECT p.full_name, p.birth_date, c.name, t.category, s.period FROM academy.squad_member s JOIN players.player p ON p.id = s.player_id JOIN clubs.team t ON t.id = s.team_id JOIN clubs.club c ON c.id = t.club_id WHERE p.universe_id = $1`,
+    contratos: `SELECT p.full_name, p.birth_date, c.name, k.period, k.wage_cents_month FROM contracts.contract k JOIN players.player p ON p.id = k.player_id JOIN clubs.club c ON c.id = k.club_id WHERE p.universe_id = $1`,
+    decisoes: `SELECT p.full_name, p.birth_date, c.name, to_jsonb(d) - 'universe_id' - 'club_id' - 'player_id' FROM contracts.season_decision d JOIN players.player p ON p.id = d.player_id JOIN clubs.club c ON c.id = d.club_id WHERE d.universe_id = $1`,
+    razao: `SELECT c.name, x.world_day, x.description, a.code, e.amount_cents FROM finance.entry e JOIN finance.transaction x ON x.id = e.transaction_id JOIN finance.account a ON a.id = e.account_id JOIN clubs.club c ON c.id = e.club_id WHERE c.universe_id = $1`,
+    saldos: `SELECT c.name, a.code, a.balance_cents FROM finance.account a JOIN clubs.club c ON c.id = a.club_id WHERE c.universe_id = $1`,
+    apertos: `SELECT c.name, d.since, d.until, d.peak_cents FROM finance.distress d JOIN clubs.club c ON c.id = d.club_id WHERE c.universe_id = $1`,
+    publico: `SELECT f.world_day, c.name, x.capacity, x.spectators FROM matches.attendance x JOIN matches.match m ON m.id = x.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club c ON c.id = t.club_id WHERE f.universe_id = $1`,
+    inscritos: `SELECT c.name, e.season, e.state, e.draw_seed, n.seed, b.name FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = n.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,
+    titulos: `SELECT c.name, e.season, s.position, s.points, s.outcome, b.name FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+      JOIN clubs.team t ON t.id = s.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,
+  };
+  const out: Record<string, string> = {};
+  for (const [k, sql] of Object.entries(q)) {
+    const { rows } = await db.query<unknown[]>({ text: sql, values: [universeId], rowMode: 'array' } as never);
+    const lines = rows.map((r) => JSON.stringify(r)).sort();
+    out[k] = `${lines.length}:${createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 16)}`;
+  }
+  return out;
+}

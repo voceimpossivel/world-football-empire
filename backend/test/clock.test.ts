@@ -1,53 +1,19 @@
-import test, { type TestContext } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { advanceDay, type ClockOptions } from '../src/app/world/clock.ts';
+import { advanceDay } from '../src/app/world/clock.ts';
 import { SLOTS, candidates, pickLineup, rating, type Candidate } from '../src/app/world/lineup.ts';
 import { savePreferred, verifyReplay } from '../src/modules/matches/contract.ts';
 import { balanceDrift } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { freshDb, walkTo } from './support.ts';
+import { fakeEngine, runTo, story, today } from './world-support.ts';
 
-const real = process.env['WFE_MATCH_RUNNER'];
-const fake = (t: TestContext) => {
-  t.after(() => { process.env['WFE_MATCH_RUNNER'] = real; });
-  process.env['WFE_MATCH_RUNNER'] = new URL('./fake-engine.mjs', import.meta.url).pathname;
-};
 const count = async (db: Db, sql: string, args: unknown[] = []): Promise<number> => (await db.query(sql, args)).rowCount!;
-const today = async (db: Db): Promise<string> => (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe')).rows[0]!.d;
-async function runTo(db: Db, id: string, day: string, o: (n: number) => ClockOptions = () => ({})): Promise<void> {
-  for (let n = 0; (await today(db)) < day; n++) await advanceDay(db, id, o(n)).catch((e: Error) => { if (e.message !== 'queda') throw e; });
-}
-
-/** A história contada por nomes, sem nenhum id: dois bancos diferentes podem ser comparados. */
-async function story(db: Db): Promise<Record<string, string>> {
-  const q: Record<string, string> = {
-    jogos: `SELECT f.world_day, h.name, a.name, t.category, m.seed, m.home_score, m.away_score, m.final_hash,
-        (SELECT string_agg(p.full_name, ',' ORDER BY l.side, l.roster_index) FROM matches.lineup l JOIN players.player p ON p.id = l.player_id WHERE l.match_id = m.id)
-      FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club h ON h.id = t.club_id
-      JOIN clubs.team s ON s.id = f.away_team_id JOIN clubs.club a ON a.id = s.club_id`,
-    atletas: `SELECT p.full_name, p.birth_date, a.* FROM players.player p JOIN players.attribute_history a ON a.player_id = p.id`,
-    condicao: `SELECT p.full_name, p.birth_date, c.fatigue FROM players.player p JOIN academy.condition c ON c.player_id = p.id`,
-    minutos: `SELECT p.full_name, p.birth_date, m.world_day, m.counts_on, m.minutes FROM players.player p JOIN academy.match_minutes m ON m.player_id = p.id`,
-    contratos: `SELECT p.full_name, p.birth_date, c.name, k.period, k.wage_cents_month FROM contracts.contract k JOIN players.player p ON p.id = k.player_id JOIN clubs.club c ON c.id = k.club_id`,
-    razao: `SELECT c.name, x.world_day, x.description, a.code, e.amount_cents FROM finance.entry e JOIN finance.transaction x ON x.id = e.transaction_id JOIN finance.account a ON a.id = e.account_id JOIN clubs.club c ON c.id = e.club_id`,
-    titulos: `SELECT c.name, e.season, s.position, b.name FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
-      JOIN clubs.team t ON t.id = s.team_id JOIN clubs.club b ON b.id = t.club_id`,
-  };
-  const out: Record<string, string> = {};
-  for (const [k, sql] of Object.entries(q)) {
-    const { rows } = await db.query<Record<string, unknown>>({ text: sql, rowMode: 'array' } as never);
-    // attribute_history traz player_id na terceira coluna; os demais não têm ids.
-    const lines = (rows as unknown as unknown[][]).map((r) => JSON.stringify(k === 'atletas' ? [...r.slice(0, 2), ...r.slice(3)] : r)).sort();
-    out[k] = `${lines.length}:${createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 16)}`;
-  }
-  return out;
-}
 
 test('um ano inteiro e a virada: com quedas em todas as fases, a história é a mesma', async (t) => {
-  fake(t);
+  fakeEngine(t);
   const [a, b] = [await freshDb(t), await freshDb(t)];
   const [ua, ub] = [await foundUniverse(a, smallUniverse, 11), (await foundUniverse(b, { ...smallUniverse, countries: 1, confederations: 1 }, 12, { name: 'desloca os ids' }), await foundUniverse(b, smallUniverse, 11))];
   const phases = ['created', 'played', 'consumed', 'closing'] as const;
@@ -58,8 +24,8 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
     runTo(b, ub.universeId, '2028-02-02', (n) => ({ checkpoint: (p) => { if (p === phases[n % 9]) { falls++; throw new Error('queda'); } } })),
   ]);
   assert.ok(falls > 200, `${falls} quedas`);
-  const s = await story(a);
-  assert.deepEqual(await story(b), s);
+  const s = await story(a, ua.universeId);
+  assert.deepEqual(await story(b, ub.universeId), s);
   assert.match(s['jogos']!, /^112:/);
 
   // O ano aconteceu de verdade.
@@ -76,13 +42,13 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
 });
 
 test('dois processos no mesmo dia: o mundo anda um dia só', async (t) => {
-  fake(t);
+  fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, smallUniverse, 3);
   const r = await Promise.allSettled([1, 2, 3].map(() => advanceDay(db, u.universeId)));
   const ok = r.filter((x) => x.status === 'fulfilled').length;
   assert.ok(ok >= 1);
   assert.equal(await count(db, `SELECT 1 FROM platform.event WHERE type = 'world.day_advanced'`), ok);
-  assert.equal(await today(db), `2027-01-${10 + ok}`);
+  assert.equal(await today(db, u.universeId), `2027-01-${10 + ok}`);
 });
 
 test('motor sem gols: a partida acontece, o placar fica nulo e nenhuma tabela a conta', async (t) => {
@@ -100,7 +66,7 @@ async function scores(): Promise<boolean> {
 }
 
 test('a escalação da pessoa vale; o que falta é completado', async (t) => {
-  fake(t);
+  fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, smallUniverse, 8);
   // walkTo não processa a academia, então este teste só olha a criação das partidas.
   await walkTo(db, u.universeId, '2027-02-01');
