@@ -37,7 +37,7 @@ async function edition(tx: Tx, id: string, lock = false): Promise<EditionRow> {
   return rows[0];
 }
 
-const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
+export const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
   (await tx.query<{ teamId: string; seed: number }>('SELECT team_id "teamId", seed FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [editionId])).rows;
 
 /** Mesmo nome e versão com o mesmo conteúdo devolve o regulamento existente; com outro conteúdo, é recusado. */
@@ -70,7 +70,9 @@ export async function createEdition(tx: Tx, n: NewEdition): Promise<{ editionId:
   if ((c.format === 'league') !== (n.tableRuleId !== undefined)) throw new AppError('invalid_request', ['tableRuleId']);
   await lockCalendar(tx, c.universe_id);
   const old = (await tx.query<EditionRow>('SELECT * FROM competitions.edition WHERE competition_id = $1 AND season = $2', [n.competitionId, n.season])).rows[0];
-  if (old) {
+  // Edição só anunciada, sem inscritos nem semente: recebe agora as inscrições.
+  const blank = old && old.draw_seed === null && old.rule_set_id === n.ruleSetId && !(await entries(tx, old.id)).length ? old.id : null;
+  if (old && !blank) {
     const teams = (await entries(tx, old.id)).map((e) => e.teamId);
     const same = old.rule_set_id === n.ruleSetId && (old.table_rule_id ?? undefined) === n.tableRuleId && old.draw_seed === String(n.drawSeed)
       && teams.join() === n.teamIds.join();
@@ -88,7 +90,7 @@ export async function createEdition(tx: Tx, n: NewEdition): Promise<{ editionId:
     // Uma vizinha encerrada já decidiu suas vagas sem contar com esta divisão.
     if (above?.state === 'finished' || below?.state === 'finished') throw new AppError('invalid_request', ['season']);
   }
-  const { rows } = await tx.query<{ id: string }>(
+  const { rows } = blank ? await tx.query<{ id: string }>('UPDATE competitions.edition SET table_rule_id = $2, draw_seed = $3 WHERE id = $1 RETURNING id', [blank, n.tableRuleId ?? null, String(n.drawSeed)]) : await tx.query<{ id: string }>(
     `INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id, table_rule_id, draw_seed) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
     [c.universe_id, n.competitionId, c.category, n.season, n.ruleSetId, n.tableRuleId ?? null, String(n.drawSeed)]);
   const editionId = rows[0]!.id;

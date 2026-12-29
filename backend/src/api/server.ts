@@ -9,6 +9,8 @@ import { rolesOf } from '../modules/permissions/contract.ts';
 import { beat } from '../modules/multiplayer/contract.ts';
 import { submitCommand } from '../modules/matches/contract.ts';
 import * as reads from '../app/reads.ts';
+import * as management from '../app/management.ts';
+import { claimClub, releaseClub } from '../app/claims.ts';
 import { routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -80,6 +82,17 @@ export function createApi(deps: Deps): Server {
       return reads.fixtures(db, params.clubId, { ...q, after: day && id ? { day, id } : undefined });
     },
     getClubFinance: async ({ auth, params, query }) => await reads.finance(db, auth.userId, params.clubId, query.cursor, query.limit) as Out<Routes['getClubFinance']['response']>,
+    getLineup: ({ auth, params }) => management.getLineup(db, auth.userId, params.teamId),
+    putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
+    getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
+    putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
+    getClubCompetitions: ({ params }) => reads.clubCompetitions(db, params.clubId),
+    getStandings: ({ params }) => reads.editionStandings(db, params.editionId),
+    getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,
+    claimClub: ({ auth, params }) => claimClub(db, auth.userId, params.clubId),
+    releaseClub: ({ auth, params }) => releaseClub(db, auth.userId, params.clubId),
+    getUniverses: () => reads.universes(db),
+    getUniverseClubs: ({ params, query }) => reads.universeClubs(db, params.universeId, query),
     getMatch: ({ auth, params }) => reads.match(db, auth.userId, params.matchId),
     submitCommand: async ({ auth, params, body }) => {
       const tick = await deps.currentTick(params.matchId);

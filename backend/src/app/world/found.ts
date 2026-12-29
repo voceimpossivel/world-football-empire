@@ -4,7 +4,7 @@ import { createEdition, createTableRule } from '../../modules/competitions/contr
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles } from '../../modules/academy/contract.ts';
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
-import { saveUniverse, type SavedUniverse } from '../universe/save.ts';
+import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
 /** Ligas de fevereiro a novembro: sobra folga para as férias e para a virada da temporada. */
 export const seasonWindow = (year: number | string) => ({ from: `${year}-02-01`, to: `${year}-11-30` });
@@ -13,8 +13,7 @@ export const seasonWindow = (year: number | string) => ({ from: `${year}-02-01`,
 export async function foundUniverse(db: Db, config: UniverseConfig, seed: number | bigint | string, as: { name?: string; kind?: 'official' | 'custom' | 'competitive' } = {}): Promise<SavedUniverse> {
   const plan = generateUniverse(config, seed);
   return inTx(db, async (tx) => {
-    const u = await saveUniverse(tx, plan, as);
-    await tx.query('UPDATE world.universe SET seed = $2 WHERE id = $1', [u.universeId, plan.seed]);
+    const u = await writeUniverse(tx, plan, as);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     for (const l of u.leagues) {
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));

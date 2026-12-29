@@ -46,10 +46,10 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number): Pr
 }
 
 async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
-  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number }>(
-    'SELECT side, max_speed, accel, stamina FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index', [m.id]);
+  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number; skills: (number | null)[] }>(
+    'SELECT side, max_speed, accel, stamina, ARRAY[strength, passing, dribbling, finishing, tackling, positioning, goalkeeping, composure, height_m] skills FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index', [m.id]);
   const rosters: [EnginePlayer[], EnginePlayer[]] = [[], []];
-  for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina });
+  for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina, ...(m.engine_rules_version >= 2 && p.skills[0] !== null ? { skills: p.skills as number[] } : {}) });
   const cmd = await tx.query<EngineInput['commands'][number]>(
     `SELECT received_tick "receivedTick", side team, seq, type, a, b FROM matches.command WHERE match_id = $1 ORDER BY side, seq`, [m.id]);
   return {

@@ -6,6 +6,9 @@ import { completeMatch, createMatches, minutesPlayed, type NewMatch } from '../.
 import { closeEdition } from '../../modules/competitions/contract.ts';
 import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
 import { runConsumers } from '../consumers.ts';
+import { chosenLineups } from '../management.ts';
+import { closeMonth, matchdayRevenue } from './finance.ts';
+import { turnSeason } from './season.ts';
 import { candidates, pickLineup, toEngine } from './lineup.ts';
 
 /** Amistoso não tem regulamento próprio. */
@@ -52,6 +55,9 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
     if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6));
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
+    await matchdayRevenue(tx, u.id, u.day);
+    if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
+    if (u.day.endsWith('-12-31')) await turnSeason(tx, u.id, u.day);
     await o.checkpoint?.('closing');
     return { closedDay: u.day, day: await nextDay(tx, u.id, u.day), ...games };
   });
@@ -66,16 +72,20 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.rule_set r ON r.id = e.rule_set_id
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
   if (!rows.length) return;
-  const squads = await candidates(tx, rows.flatMap((f) => [f.home, f.away]), u.day);
+  const teams = rows.flatMap((f) => [f.home, f.away]);
+  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>();
   const line = (team: string) => {
-    const xi = pickLineup(squads.get(team)!, BENCH);
+    // Quem está inscrito em duas equipes joga uma vez por dia.
+    const xi = pickLineup(squads.get(team)!.filter((c) => !busy.has(c.playerId)), BENCH, chosen.get(team));
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
+    for (const c of xi) busy.add(c.playerId);
     return xi.map(toEngine);
   };
+  const orders = (team: string) => { const c = chosen.get(team); return c ? { userId: c.userId, commands: c.orders } : null; };
   await createMatches(tx, rows.map((f): NewMatch => {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
-    return { fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), halfSeconds: r.half, maxSubstitutions: r.subs, pitchLength: r.length, pitchWidth: r.width, lineups: [line(f.home), line(f.away)] };
+    return { fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), halfSeconds: r.half, maxSubstitutions: r.subs, pitchLength: r.length, pitchWidth: r.width, lineups: [line(f.home), line(f.away)], orders: [orders(f.home), orders(f.away)] };
   }));
 }
 

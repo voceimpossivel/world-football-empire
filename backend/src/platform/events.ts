@@ -28,19 +28,21 @@ export async function publishMany(tx: Tx, events: readonly NewEvent[]): Promise<
  * efeito e registro de consumo são desfeitos juntos e o evento continua pendente.
  */
 export async function consume(db: Db, consumer: string, types: string[], handler: (tx: Tx, e: StoredEvent) => Promise<void>): Promise<number> {
-  for (let n = 0; ; n++) {
-    const found = await inTx(db, async (tx) => {
+  for (let n = 0; ;) {
+    // A busca dos pendentes percorre o histórico: uma vez por lote, não por evento.
+    const { rows } = await db.query<{ id: string }>(
+      `SELECT id FROM platform.event e WHERE type = ANY($2) AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)
+       ORDER BY position LIMIT 500`, [consumer, types]);
+    if (!rows.length) return n;
+    for (const { id } of rows) n += await inTx(db, async (tx) => {
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [consumer]);
-      const { rows } = await tx.query<StoredEvent>(
+      const e = (await tx.query<StoredEvent>(
         `SELECT position, id, type, version, data FROM platform.event e
-         WHERE type = ANY($2) AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)
-         ORDER BY position LIMIT 1`, [consumer, types]);
-      const e = rows[0];
-      if (!e) return false;
+         WHERE id = $2 AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)`, [consumer, id])).rows[0];
+      if (!e) return 0; // outro processo chegou antes
       await handler(tx, e);
       await tx.query('INSERT INTO platform.event_consumption (consumer, event_id) VALUES ($1,$2)', [consumer, e.id]);
-      return true;
+      return 1;
     });
-    if (!found) return n;
   }
 }

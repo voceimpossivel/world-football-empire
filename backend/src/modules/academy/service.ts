@@ -17,7 +17,7 @@ export interface WeekResult { replayed: boolean; athletes: number; changed: numb
 
 const FOCUSES: readonly Focus[] = ['balanced', 'physical', 'technical', 'tactical', 'goalkeeping'];
 /** Equipe sem plano nenhum treina assim; atleta sem equipe não treina. */
-const DEFAULT_PLAN = { focus: 'balanced' as Focus, intensity: 50 };
+export const DEFAULT_PLAN = { focus: 'balanced' as Focus, intensity: 50 };
 const BATCH = 5000;
 const DAY_MS = 86_400_000;
 

@@ -11,7 +11,6 @@ import { walkTo } from './support.ts';
 /** Universo salvo com semente do mundo e perfis de crescimento, pronto para virar temporadas. */
 export async function world(db: Db, config: UniverseConfig, seed: number) {
   const plan = generateUniverse(config, seed), saved = await saveUniverse(db, plan);
-  await db.query('UPDATE world.universe SET seed = $2 WHERE id = $1', [saved.universeId, seed]);
   await inTx(db, (tx) => createGrowthProfiles(tx, saved.universeId, config.startDay, plan.players.map((p, i) => ({
     playerId: saved.playerIds[i]!, seed: seedOf(String(seed), 'growth', `${p.fullName}|${p.birthDate}`), goalkeeper: p.position === 'GK',
   }))));

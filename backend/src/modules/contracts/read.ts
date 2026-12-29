@@ -28,3 +28,10 @@ export async function monthlyWages(db: Db | Tx, clubIds: string[], day: string):
     `SELECT club_id c, sum(wage_cents_month)::text v FROM contracts.contract WHERE club_id = ANY($1) AND period @> $2::date GROUP BY club_id`, [clubIds, day]);
   return new Map(rows.map((r) => [r.c, BigInt(r.v)]));
 }
+
+/** Clube com que cada atleta tem contrato no dia. Sem contrato, fica fora do resultado. */
+export async function employersOn(db: Db | Tx, playerIds: readonly string[], day: string): Promise<Map<string, string>> {
+  const { rows } = await db.query<{ p: string; c: string }>(
+    'SELECT player_id p, club_id c FROM contracts.contract WHERE player_id = ANY($1) AND period @> $2::date ORDER BY player_id', [playerIds, day]);
+  return new Map(rows.map((r) => [r.p, r.c]));
+}

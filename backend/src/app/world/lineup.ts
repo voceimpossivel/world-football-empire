@@ -38,25 +38,33 @@ export function rating(c: Candidate, slot: string): number {
 /**
  * Titulares na ordem de SLOTS e depois os reservas. Não sorteia nada. Nulo se não há onze atletas.
  * Escolhe o melhor par (posição, atleta) por vez e depois troca dois a dois enquanto a soma melhorar.
+ * O que a pessoa escolheu (chosen) é respeitado; só as vagas nulas são completadas.
  */
-export function pickLineup(squad: Candidate[], benchSize: number): Candidate[] | null {
+export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { playerIds: readonly (string | null)[]; bench: readonly string[] }): Candidate[] | null {
   if (squad.length < SLOTS.length) return null;
   const pool = [...squad].sort((a, b) => (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
   const score = SLOTS.map((s) => pool.map((c) => rating(c, s)));
   const at = new Array<number>(pool.length).fill(-1); // atleta -> vaga
   const who = new Array<number>(SLOTS.length).fill(-1);
-  for (let n = 0; n < SLOTS.length; n++) {
+  const fixed = SLOTS.map((_, s) => {
+    const p = pool.findIndex((c) => c.playerId === chosen?.playerIds[s]);
+    if (p < 0) return false;
+    who[s] = p; at[p] = s;
+    return true;
+  });
+  while (who.includes(-1)) {
     let best = -1, bs = 0, bp = 0;
     // O gol primeiro: ninguém improvisa ali por engano.
-    for (let s = n ? 1 : 0; s < (n ? SLOTS.length : 1); s++) if (who[s] === -1)
+    const goal = who[0] === -1;
+    for (let s = goal ? 0 : 1; s < (goal ? 1 : SLOTS.length); s++) if (who[s] === -1)
       for (let p = 0; p < pool.length; p++) if (at[p] === -1 && score[s]![p]! > best) { best = score[s]![p]!; bs = s; bp = p; }
     who[bs] = bp; at[bp] = bs;
   }
   for (let better = true; better;) {
     better = false;
-    for (let s = 0; s < SLOTS.length; s++) for (let p = 0; p < pool.length; p++) {
+    for (let s = 0; s < SLOTS.length; s++) if (!fixed[s]) for (let p = 0; p < pool.length; p++) {
       const o = who[s]!, t = at[p]!;
-      if (p === o) continue;
+      if (p === o || (t >= 0 && fixed[t])) continue;
       const gain = score[s]![p]! - score[s]![o]! + (t >= 0 ? score[t]![o]! - score[t]![p]! : 0);
       if (gain <= 1e-9) continue;
       who[s] = p; at[p] = s; at[o] = t; if (t >= 0) who[t] = o;
@@ -65,9 +73,11 @@ export function pickLineup(squad: Candidate[], benchSize: number): Candidate[] |
   }
   const top = (c: Candidate) => Math.max(...SLOTS.slice(1).map((s) => rating(c, s)));
   const rest = pool.filter((_, p) => at[p] === -1);
-  const keepers = rest.filter((c) => c.position === 'GK').sort((a, b) => rating(b, 'GK') - rating(a, 'GK'));
-  const field = rest.filter((c) => c.position !== 'GK').sort((a, b) => top(b) - top(a));
-  return [...who.map((p) => pool[p]!), ...[...keepers.slice(0, 1), ...field].slice(0, benchSize)];
+  const wanted = (chosen?.bench ?? []).flatMap((id) => rest.filter((c) => c.playerId === id));
+  const others = rest.filter((c) => !wanted.includes(c));
+  const keepers = others.filter((c) => c.position === 'GK').sort((a, b) => rating(b, 'GK') - rating(a, 'GK'));
+  const field = others.filter((c) => c.position !== 'GK').sort((a, b) => top(b) - top(a));
+  return [...who.map((p) => pool[p]!), ...[...wanted, ...(wanted.some((c) => c.position === 'GK') ? [] : keepers.slice(0, 1)), ...field].slice(0, benchSize)];
 }
 
 /** Quem pode jogar no dia, por equipe: no elenco, com contrato no clube e dentro da idade da categoria. */

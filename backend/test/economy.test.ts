@@ -19,9 +19,8 @@ const rows = async <T extends object>(db: Db, sql: string, args: unknown[] = [])
 
 /** Universo pequeno com semente e as duas divisões profissionais de cada país sorteadas e marcadas. */
 async function world(db: Db, name: string, seedValue = '77') {
-  const s = await saveUniverse(db, generateUniverse(smallUniverse, 1), { name });
+  const s = await saveUniverse(db, { ...generateUniverse(smallUniverse, 1), seed: seedValue }, { name });
   await inTx(db, async (tx) => {
-    await tx.query('UPDATE world.universe SET seed = $2 WHERE id = $1', [s.universeId, seedValue]);
     const rule = async (tier: number) => createTableRule(tx, { name: `divisão ${tier}`, version: 1, pointsWin: 3, pointsDraw: 1, tiebreakers: ['goal_difference'], promotionSlots: tier - 1, relegationSlots: 2 - tier });
     for (const l of s.leagues.filter((x) => x.category === 'men_first')) {
       await tx.query('UPDATE competitions.edition SET table_rule_id = $2, draw_seed = 5 WHERE id = $1', [l.editionId, await rule(l.tier)]);
@@ -127,7 +126,7 @@ test('dia e mês: base e amistoso, datas inválidas, universo sem semente, repet
   assert.equal((await inTx(db, (tx) => closeMonth(tx, u, '2027-02-28'))).closed, true);
   await conserved(db);
 
-  const old = await saveUniverse(db, generateUniverse(smallUniverse, 2), { name: 'sem semente' });
+  const old = await saveUniverse(db, { ...generateUniverse(smallUniverse, 2), seed: null as never }, { name: 'sem semente' });
   const [h, v] = (await rows<{ id: string }>(db, `SELECT id FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' ORDER BY id LIMIT 2`, [old.universeId])).map((r) => r.id);
   await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,'2027-01-20')`, [old.universeId, h, v]);
   await play(db, old.universeId, '2027-01-20');

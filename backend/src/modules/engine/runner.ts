@@ -5,7 +5,11 @@ export interface EngineInput {
   rosters: [EnginePlayer[], EnginePlayer[]];
   commands: { receivedTick: string; team: number; seq: number; type: number; a: number; b: number }[];
 }
-export interface EnginePlayer { maxSpeed: number; accel: number; stamina: number }
+export interface EnginePlayer {
+  maxSpeed: number; accel: number; stamina: number;
+  /** Na ordem do protocolo: strength passing dribbling finishing tackling positioning goalkeeping composure height. Só a partir das regras 2. */
+  skills?: number[];
+}
 export interface EngineResult {
   engineVersion: string; engineBuild: string; rulesVersion: number; stateFormat: number; ticks: number; hash: string;
   /** Hash encadeado nos ticks 0, trackPeriod, 2*trackPeriod...; 16 dígitos por ponto. */
@@ -22,7 +26,7 @@ export interface RunOptions { runner?: string; dump?: [from: number, to: number]
 
 export const protocol = (i: EngineInput): string => [
   `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface} 1`,
-  ...i.rosters.flatMap((r, t) => r.map((p) => `PLAYER ${t} ${p.maxSpeed} ${p.accel} ${p.stamina}`)),
+  ...i.rosters.flatMap((r, t) => r.map((p) => ['PLAYER', t, p.maxSpeed, p.accel, p.stamina, ...(p.skills ?? [])].join(' '))),
   ...i.commands.map((c) => `CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}`),
   'RUN', '',
 ].join('\n');
@@ -57,3 +61,15 @@ export async function simulate(input: EngineInput | string, o: RunOptions = {}):
 }
 
 export const runMatch = (i: EngineInput): Promise<EngineResult> => simulate(i);
+
+const versions = new Map<string, Promise<number>>();
+/** Versão das regras do motor instalado, perguntada a ele uma vez por processo com uma partida de um segundo. */
+export function rulesVersion(): Promise<number> {
+  const runner = process.env['WFE_MATCH_RUNNER'] ?? '';
+  const player: EnginePlayer = { maxSpeed: 8, accel: 4, stamina: .6 }, team = Array.from({ length: 11 }, () => player);
+  const asked = versions.get(runner)
+    ?? simulate({ seed: '1', pitchLength: 105, pitchWidth: 68, halfSeconds: 1, maxSubs: 0, surface: 'dry_grass', rosters: [team, team], commands: [] }).then((r) => r.rulesVersion);
+  versions.set(runner, asked);
+  asked.catch(() => versions.delete(runner));
+  return asked;
+}
