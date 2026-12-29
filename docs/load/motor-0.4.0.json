@@ -1,0 +1,165 @@
+{
+ "engineVersion": "0.4.0",
+ "commit": "9a56ab4",
+ "warning": "Motor com futebol e IA dos jogadores, antes da recalibração. Sem espectadores nem rede. Vale para esta máquina.",
+ "at": "2026-12-29T07:20:01.131Z",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "memoryGb": 16
+ },
+ "seconds": 11,
+ "workers": 3,
+ "scenarios": {
+  "orders_and_presence": [
+   {
+    "matches": 1,
+    "running": 1,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 0.2,
+    "lagMs": {
+     "p50": 81.6,
+     "p95": 187.2,
+     "p99": 187.3,
+     "max": 187.3
+    },
+    "orderMs": {
+     "count": 2,
+     "p50": 7.6,
+     "p95": 7.6,
+     "p99": 7.6
+    },
+    "cpuCores": {
+     "engine": 0.001,
+     "node": 0.011,
+     "postgres": 0.002,
+     "total": 0.01
+    },
+    "matchesPerCore": 71,
+    "memoryMb": {
+     "engine": 1,
+     "node": 67,
+     "postgres": 42
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 2,
+     "walKbPerSecond": 0
+    }
+   },
+   {
+    "matches": 100,
+    "running": 100,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 2.2,
+    "lagMs": {
+     "p50": 86.6,
+     "p95": 147.3,
+     "p99": 168,
+     "max": 179.7
+    },
+    "orderMs": {
+     "count": 226,
+     "p50": 5.3,
+     "p95": 7.5,
+     "p99": 8.6
+    },
+    "cpuCores": {
+     "engine": 0.091,
+     "node": 0.2,
+     "postgres": 0.112,
+     "total": 0.4
+    },
+    "matchesPerCore": 248,
+    "memoryMb": {
+     "engine": 31,
+     "node": 203,
+     "postgres": 64
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 123,
+     "walKbPerSecond": 43
+    }
+   },
+   {
+    "matches": 500,
+    "running": 500,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 6.3,
+    "lagMs": {
+     "p50": 105.5,
+     "p95": 173.7,
+     "p99": 189.2,
+     "max": 200.8
+    },
+    "orderMs": {
+     "count": 1097,
+     "p50": 4.8,
+     "p95": 7.7,
+     "p99": 9.7
+    },
+    "cpuCores": {
+     "engine": 0.391,
+     "node": 0.392,
+     "postgres": 0.455,
+     "total": 1.24
+    },
+    "matchesPerCore": 404,
+    "memoryMb": {
+     "engine": 140,
+     "node": 266,
+     "postgres": 96
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 593,
+     "walKbPerSecond": 216
+    }
+   },
+   {
+    "matches": 1500,
+    "running": 1500,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 12.5,
+    "lagMs": {
+     "p50": 102.7,
+     "p95": 172.3,
+     "p99": 190.3,
+     "max": 221.5
+    },
+    "orderMs": {
+     "count": 3313,
+     "p50": 11.1,
+     "p95": 25.8,
+     "p99": 39.4
+    },
+    "cpuCores": {
+     "engine": 1.046,
+     "node": 0.743,
+     "postgres": 1.282,
+     "total": 3.07
+    },
+    "matchesPerCore": 488,
+    "memoryMb": {
+     "engine": 414,
+     "node": 291,
+     "postgres": 129
+    },
+    "nodeLoopP99Ms": 15,
+    "database": {
+     "commitsPerSecond": 1787,
+     "walKbPerSecond": 696
+    }
+   }
+  ]
+ }
+}
