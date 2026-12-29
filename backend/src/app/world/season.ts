@@ -263,7 +263,7 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
       for (const t of (await tx.query<{ tier: number; team: string }>(
         `SELECT c.tier, y.id team FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.entry n ON n.edition_id = x.id
          JOIN clubs.team t ON t.id = n.team_id JOIN clubs.team y ON y.club_id = t.club_id AND y.category = $4
-         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'league' AND c.tier IS NOT NULL AND x.season = $3 ORDER BY c.tier, n.seed`,
+         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND x.season = $3 ORDER BY c.tier, n.seed`,
         [universeId, g.country, nextSeason, g.category])).rows) follow.set(t.tier, [...(follow.get(t.tier) ?? []), t.team]);
     const made = await openNextSeason(tx, {
       universeId, countryId: g.country, category: g.category, season: g.season, nextSeason, follow,

@@ -1,9 +1,9 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
-import { clubOf, edition, finish, lockCalendar, type EditionRow } from './edition.ts';
+import { clubOf, edition, finish, lockCalendar, saveStandings, type EditionRow } from './edition.ts';
 import type { Draw, Game, GameResult } from './service.ts';
-import { progress, roundsOf, shootout, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from './tournament.ts';
+import { finalTable, progress, roundsOf, shootout, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from './tournament.ts';
 
 /** Quem ocupa uma vaga. Região: estado, no Brasil; confederação, entre seleções. */
 export interface Place { teamId: string; country: string; region?: string | null }
@@ -138,7 +138,10 @@ async function settle(tx: Tx, e: EditionRow, before: Progress, after: Progress):
     const to = (await tx.query<{ id: string; pool: string }>('SELECT to_edition_id id, pool FROM competitions.feed WHERE (edition_id, award) = ($1,$2)', [e.id, award])).rows[0];
     if (to) out.push(...(await receive(tx, to.id, to.pool, teams, e.id)));
   }
-  if (after.championTeamId) await finish(tx, e, after.championTeamId);
+  if (after.championTeamId) {
+    if (e.tier !== null) await saveStandings(tx, e, finalTable(after));
+    await finish(tx, e, after.championTeamId);
+  }
   return out;
 }
 

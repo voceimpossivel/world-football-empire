@@ -58,7 +58,7 @@ export async function divisionsOf(db: Db | Tx, clubIds: readonly string[]): Prom
     `SELECT DISTINCT ON (t.club_id) t.club_id "clubId", c.id "competitionId", c.name, c.tier
      FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id
      JOIN competitions.competition c ON c.id = e.competition_id
-     WHERE t.club_id = ANY($1) AND t.category = 'men_first' AND c.format = 'league' AND c.tier IS NOT NULL ORDER BY t.club_id, e.id DESC`, [clubIds]);
+     WHERE t.club_id = ANY($1) AND t.category = 'men_first' AND c.tier IS NOT NULL ORDER BY t.club_id, e.id DESC`, [clubIds]);
   return new Map(rows.map(({ clubId, ...d }) => [clubId, d]));
 }
 
