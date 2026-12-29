@@ -11,13 +11,15 @@ test('operação: só operador entra; alerta, investigação e registro vêm do 
   await page.goto(`${s.origin}/operations`);
   await visible(page, 'Você não tem permissão para ver ou fazer isto.');
 
+  assert.equal(await page.getByRole('link', { name: 'Operação' }).count(), 0);
   await s.db.query(`INSERT INTO permissions.operator (user_id, note) VALUES ($1, 'teste')`, [s.s.users[0]]);
   const order = (side: 0 | 1, type: number, a: number, b: number, tick: number) => submitCommand(s.db, { matchId: match, userId: s.s.users[side]!, side, clientKey: randomUUID(), type, a, b }, tick);
   await order(0, 1, 70, 0, 100);
   await order(1, 4, 0, 99, 3100); // reserva que não existe
   await kickOff(s.db, match);
   for (let i = 0; i < 3; i++) await s.db.query(`INSERT INTO matches.failure (match_id, server, phase, tick, message) VALUES ($1, 'servidor-a', 'play', 50, 'motor parou')`, [match]);
-  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await page.goto(s.origin);
+  await page.getByRole('link', { name: 'Operação' }).click();
   const alert = page.getByRole('row', { name: /Partida falhando/ });
   await alert.getByText('Crítico').waitFor();
   await alert.getByText('3 (limite 3)').waitFor();

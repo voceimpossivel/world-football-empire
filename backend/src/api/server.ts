@@ -6,7 +6,7 @@ import { AppError, toProblem } from '../platform/errors.ts';
 import { counter, histogram, internalErrors, LATENCY, SERVER_NAME } from '../platform/metrics.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
-import { rolesOf } from '../modules/permissions/contract.ts';
+import { isOperator, rolesOf } from '../modules/permissions/contract.ts';
 import { beat } from '../modules/multiplayer/contract.ts';
 import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
 import * as reads from '../app/reads.ts';
@@ -41,6 +41,8 @@ export interface Deps {
   maxStreamsPerUser?: number;
   /** De quanto em quanto tempo a sessão e o cargo de quem assiste são conferidos de novo. */
   recheckMs?: number;
+  /** Quanto esperar quem não lê o fim da transmissão. */
+  lingerMs?: number;
   logError?: (requestId: string, e: unknown) => void;
 }
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
@@ -110,8 +112,8 @@ export function createApi(deps: Deps): Server {
     createSession: ({ body }) => identity.login(db, deps.verifyLogin, body.loginToken, body.device),
     listSessions: async ({ auth }) => ({ currentId: auth.sessionId, sessions: await identity.listSessions(db, auth.userId) }),
     deleteSession: ({ auth, params }) => identity.logout(db, auth.userId, params.sessionId),
-    getMe: ({ auth }) => identity.getProfile(db, auth.userId),
-    updateMe: ({ auth, body }) => identity.updateProfile(db, auth.userId, body),
+    getMe: async ({ auth }) => ({ ...(await identity.getProfile(db, auth.userId)), operator: await isOperator(db, auth.userId) }),
+    updateMe: async ({ auth, body }) => ({ ...(await identity.updateProfile(db, auth.userId, body)), operator: await isOperator(db, auth.userId) }),
     deleteMe: ({ auth }) => identity.deleteAccount(db, auth.userId),
     exportMe: async ({ auth }) => ({ ...(await identity.exportAccount(db, auth.userId)), roles: await rolesOf(db, auth.userId) }),
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
@@ -174,7 +176,7 @@ export function createApi(deps: Deps): Server {
       if (!mine.size && streamsOf.get(auth.userId) === mine) streamsOf.delete(auth.userId);
     };
     /** Encerra com educação; quem não lê o fim é cortado. */
-    const finish = (): void => { done(); res.end(); setTimeout(() => res.destroy(), 10_000).unref(); };
+    const finish = (): void => { done(); res.end(); setTimeout(() => res.destroy(), deps.lingerMs ?? 10_000).unref(); };
     const replaced = (): void => { if (res.headersSent) { res.write(endMessage('replaced', null)); finish(); } else drop('replaced'); };
     streams++; streamsOf.set(auth.userId, mine.add(replaced));
     res.on('close', done);

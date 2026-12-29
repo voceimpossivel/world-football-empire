@@ -94,4 +94,4 @@ Dois revisores leram e atacaram o código das fases B a G. Em 8 rodadas de queda
 | banco instável podia adiar a saída de quem perdeu o acesso | cada conferência vale sozinha |
 | conexões velhas ou plateia barravam o próprio treinador | a nova substitui a antiga, e há vagas reservadas |
 
-Todos têm teste, menos três: as conexões de banco separadas, o corte após 10 s e a conferência com banco instável. Não verificado: rede real com perda, proxy, cliente Unreal e mistura de versões do servidor.
+Cada um tem teste. Não verificado: rede real com perda, proxy, cliente Unreal e mistura de versões do servidor.

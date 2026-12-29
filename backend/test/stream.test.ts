@@ -1,10 +1,10 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { connect as dial } from 'node:net';
+import { connect as dial, type Socket } from 'node:net';
 import { createApi } from '../src/api/server.ts';
 import { LiveStream, toEngine } from '../src/api/v1.ts';
-import { inTx, type Db } from '../src/platform/db.ts';
+import { connect, inTx, type Db } from '../src/platform/db.ts';
 import { decodeFrame, EngineSession } from '../src/modules/engine/contract.ts';
 import { kickOff, LiveMatch, LiveMatches, LostMatch, rollback } from '../src/modules/matches/contract.ts';
 import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
@@ -265,6 +265,45 @@ test('rollback e checkpoint pegam as travas na mesma ordem', async (t) => {
     await tx.query('COMMIT');
     assert.ok(await going instanceof LostMatch);
   } finally { tx.release(); }
+});
+
+test('conferir quem assiste não gasta conexão da simulação', async (t) => {
+  const { db, s } = await setup(t), dead = connect('postgresql://nao-usado');
+  assert.equal(await new LiveMatches(dead, { viewerDb: db }).mayWatch(s.match, s.users[0]!), 'true,false');
+});
+
+test('sessão encerrada tira da transmissão mesmo com a outra conferência falhando; e quem não lê o fim é cortado', async (t) => {
+  const x = await setup(t), token = await x.login('u0'), closers: (() => void)[] = [];
+  let asked = 0, socket!: Socket;
+  const api = createApi({ db: x.db, recheckMs: 50, lingerMs: 200, verifyLogin: async () => ({ issuer: 'test', subject: 'u0' }), live: {
+    submit: async () => { throw new Error(); }, attend: async () => { throw new Error(); }, ...idle,
+    mayWatch: async () => { if (asked++) throw new Error('banco fora do ar'); return 'true,false'; },
+    watch: async (_m, _u, _s, w) => { 
+      closers.push(() => w.close());
+      for (let i = 0; i < 2000 && socket.writableLength < 100_000; i++) { w.send(Buffer.alloc(32_768, 32)); await sleep(1); } // até o sistema parar de aceitar
+      assert.ok(socket.writableLength >= 100_000);
+      return () => {};
+    } } });
+  api.on('connection', (c) => { socket = c; });
+  await new Promise<void>((ok) => api.listen(0, '127.0.0.1', ok));
+  t.after(() => { api.closeAllConnections(); api.close(); });
+  const open = () => new Promise<number>((ok) => api.getConnections((_e, n) => ok(n)));
+  const mute = async () => {
+    const c = dial((api.address() as { port: number }).port, '127.0.0.1');
+    c.on('error', () => {}); c.pause(); t.after(() => c.destroy());
+    c.write(`GET /v1/matches/1/live HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${token}\r\n\r\n`);
+    const n = closers.length;
+    await until(() => closers.length > n);
+  };
+  await mute();
+  await until(() => asked > 3);
+  assert.equal(await open(), 1, 'falha do banco, sozinha, não tira ninguém');
+  closers[0]!();
+  await until(async () => (await open()) === 0, 3000);
+  asked = 0;
+  await mute();
+  await x.db.query('DELETE FROM identity.session').catch(() => x.db.query('UPDATE identity.session SET revoked_at = now()'));
+  await until(async () => (await open()) === 0, 3000);
 });
 
 test('quem abre e não lê é desligado, sem crescer na memória', async (t) => {

@@ -29,7 +29,7 @@ export function summary(db: Db, days = 7): Promise<Summary> {
     const recent = `> now() - $1 * interval '1 day'`;
     return {
       days,
-      live: await all('live', `SELECT match_id "matchId", server, owner IS NOT NULL "hasOwner", recoveries, horizon::int tick, started_at "startedAt",
+      live: await all('live', `SELECT match_id "matchId", server, owner IS NOT NULL "hasOwner", greatest(recoveries, 0) recoveries, horizon::int tick, started_at "startedAt",
           greatest(0, extract(epoch FROM clock_timestamp() - lease_until))::float8 "overdueSeconds" FROM matches.live ORDER BY "overdueSeconds" DESC, match_id`),
       failures: await all('failures', `SELECT match_id "matchId", EXISTS (SELECT 1 FROM matches.live l WHERE l.match_id = f.match_id) "stillLive", count(*)::int count,
           count(*) FILTER (WHERE at > now() - interval '1 hour')::int "lastHour", array_agg(DISTINCT server) servers, max(at) "lastAt",

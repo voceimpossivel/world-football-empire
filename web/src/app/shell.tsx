@@ -43,12 +43,13 @@ function usePresence(status: 'online' | 'busy'): boolean {
 
 function Palette({ onClose }: { onClose: () => void }) {
   const { i18n: { t } } = useUi();
-  const { clubs } = useMe();
+  const { profile, clubs } = useMe();
   const sections = useSections();
   const all: Destination[] = [
     { to: href.home(), label: t('nav.home'), icon: 'home' },
     ...clubs.flatMap((c) => sections(c).map((d): Destination => ({ ...d, label: d.to === href.club(c.id) ? c.name : `${c.name}: ${d.label}` }))),
     { to: href.universes(), label: t('universes.title'), icon: 'world' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
+    ...(profile.operator ? [{ to: href.operations(), label: t('ops.title'), icon: 'operations' } as const] : []),
   ];
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
@@ -163,6 +164,7 @@ function Frame() {
               {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
               {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}
               {item({ to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' })}
+              {profile.operator && item({ to: href.operations(), label: t('ops.title'), icon: 'operations' }, path.startsWith(href.operations()))}
             </ul>
           </nav>
           <div className="me">
