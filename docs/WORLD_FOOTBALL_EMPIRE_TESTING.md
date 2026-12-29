@@ -12,7 +12,7 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | 748 de 748, mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 34 de 34 testes |
+| Backend com PostgreSQL 16 | 43 de 43 testes |
 
 ## O que é coberto
 
@@ -26,11 +26,14 @@
 - API v1: contrato publicado, cada código de erro, repetição, tamanho máximo, nenhum detalhe interno na resposta.
 - Contas: tokens forjados, vencidos, de outro emissor ou repetidos; primeiro acesso simultâneo; revogação; expiração; reinício do processo real; exclusão conferida em todas as tabelas.
 - Toda rota não pública recusa quem não entrou.
+- **Queda real:** o teste mata com `SIGKILL` ora o PostgreSQL, ora o servidor, cinco vezes, durante lançamentos e conclusão de partidas. Tudo que foi confirmado continua lá, o que ficou em dúvida é repetido sem duplicar, e cada partida está inteira ou intocada.
+- **Cópia e restauração:** com gravações em andamento, cópia corrompida, destino ocupado, divergência e falha no meio.
+- Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto
 
-Unreal, backend no Windows, provedor de login real, rede real, carga, queda do banco no meio da gravação, restauração de cópia, segurança por terceiros e qualquer comportamento de futebol.
+Unreal, backend no Windows, provedor de login real, rede real, carga, perda de disco ou de energia, segurança por terceiros e qualquer comportamento de futebol.
 
 ## Hash de referência
 

@@ -2,7 +2,7 @@
 
 Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da seção 46.
 
-**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto) e 02.**
+**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto) 02, 03 e 04.**
 
 | Primeira missão (seção 50) | Estado |
 |---|---|
@@ -31,9 +31,24 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Presença visível entre administradores do mesmo clube
 - [x] Exportar e apagar a conta
 - [x] Limite de tentativas, em memória, para um processo
-- [ ] Provedor real escolhido e configurado (até aqui só um provedor local de teste)
+- [x] Provedor escolhido: Supabase Auth, projeto criado em São Paulo no plano gratuito
+- [ ] Login de ponta a ponta com o provedor real; as chaves públicas dele ainda não foram conferidas
 - [ ] Entrada por um cliente real; não há tela de login
 - [ ] Ambiente publicado com HTTPS
+
+## Etapa 03
+
+- [x] Modelo mundial essencial, com chaves, restrições e índices
+- [x] Universo, categoria, gênero e idade verificados pelo banco
+- [ ] Tabelas das áreas ainda não modeladas (transferências, funcionários, infraestrutura e outras), que nascem com suas etapas
+
+## Etapa 04
+
+- [x] Eventos com efeito único e recuperação após falha
+- [x] Cópia de segurança e restauração conferidas
+- [x] Queda do banco e do servidor durante a gravação
+- [ ] Cópias automáticas e recuperação para um instante, no ambiente publicado
+- [ ] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
 
 ## Código antecipado de etapas futuras
 
@@ -48,6 +63,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: etapas 03 e 04: integridade do banco, cópia, restauração e testes de queda.
 - 29/12/2026: auditoria técnica e fase A (determinismo).
 - 29/12/2026: integração contínua ativa; contas, sessões e presença implementadas no backend.
 - 29/12/2026: contrato de API v1, catálogo de erros e servidor HTTP.

@@ -4,7 +4,13 @@ import { readdir, readFile } from 'node:fs/promises';
 export type Db = pg.Pool;
 export type Tx = pg.PoolClient;
 
-export const connect = (connectionString: string): Db => new pg.Pool({ connectionString, max: 10 });
+export function connect(connectionString: string): Db {
+  const pool = new pg.Pool({ connectionString, max: 10 });
+  // Sem estes ouvintes, a queda do banco derruba o processo Node. Quem fez a consulta recebe o erro dela.
+  pool.on('error', () => {});
+  pool.on('connect', (c) => { c.on('error', () => {}); });
+  return pool;
+}
 
 export async function inTx<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> {
   const tx = await db.connect();

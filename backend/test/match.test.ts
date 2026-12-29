@@ -51,7 +51,7 @@ test('partida sub-17 usa o mesmo motor com campo e duração próprios', async (
 test('motor indisponível não deixa partida pela metade', async (t) => {
   const db = await freshDb(t);
   const s = await seed(db);
-  await db.query('UPDATE matches.match SET engine_rules_version = 999');
+  await db.query('ALTER TABLE matches.match DISABLE TRIGGER protect_match; UPDATE matches.match SET engine_rules_version = 999; ALTER TABLE matches.match ENABLE TRIGGER protect_match');
   await assert.rejects(completeMatch(db, s.match), /engine rules/);
   const r = await db.query('SELECT (SELECT status FROM matches.match) status, (SELECT count(*)::int FROM matches.match_event) events, (SELECT count(*)::int FROM platform.event) published');
   assert.deepEqual(r.rows[0], { status: 'live', events: 0, published: 0 });
