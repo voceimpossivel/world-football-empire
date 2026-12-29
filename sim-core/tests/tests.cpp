@@ -290,6 +290,28 @@ int main(int argc, char** argv) {
     }
     CHECK(missed == 0);
     CHECK(refuses(good, shortCfg(8)));
+    // Soma refeita sobre um estado impossível: também não entra.
+    const auto forged = [&](const std::string& field, std::uint64_t bits) {
+      const auto list = m.state();
+      auto bad = good;
+      const auto put = [&](std::size_t word, std::uint64_t v) { for (std::size_t k = 0; k < 8; ++k) bad[word * 8 + k] = static_cast<std::uint8_t>(v >> (8 * k)); };
+      std::size_t at = 0;
+      while (at < list.size() && list[at].name != field) ++at;
+      CHECK(at < list.size());
+      put(5 + at, bits);
+      Hash h;
+      for (std::size_t k = 0; k + 8 < bad.size(); ++k) h.byte(bad[k]);
+      put(bad.size() / 8 - 1, h.value());
+      return bad;
+    };
+    std::string firstRoster, firstReal;
+    for (const auto& f : m.state()) {
+      if (firstRoster.empty() && f.name.find("roster") != std::string::npos) firstRoster = f.name;
+      if (firstReal.empty() && f.real && f.name.find("ball") != std::string::npos) firstReal = f.name;
+    }
+    CHECK(refuses(forged(firstRoster, 5), shortCfg()));                                       // atleta repetido
+    CHECK(refuses(forged(firstReal, std::bit_cast<std::uint64_t>(1e9)), shortCfg()));         // bola fora do mundo
+    CHECK(refuses(forged(firstReal, 0x7ff8000000000000ULL), shortCfg()));                     // não é número
     m.step();
     CHECK(throws([&] { m.checkpoint(); }));                            // fora de ponto seguro
     // Ordem anterior ao que o estado já contém não entra pela segunda vez.

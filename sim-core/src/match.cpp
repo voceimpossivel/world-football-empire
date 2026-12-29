@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 
 namespace wfe {
 namespace {
@@ -418,6 +419,21 @@ Match Match::restore(MatchConfig cfg, std::array<TeamSheet, 2> sheets, const std
     need(someone(p.lastTeam, p.lastPlayer) && someone(p.barredTeam, p.barredPlayer) && someone(p.passTeam, p.passPlayer) &&
          someone(p.assistTeam, p.assistPlayer) && within(p.assistTo, -1, kOnPitch - 1) && someone(p.shotTeam, p.shotPlayer) && someone(p.parryTeam, p.parryPlayer), "bad reference");
   }
+  need(std::equal(b.begin() + 40, b.end() - 8, m.canonicalState().begin()), "not canonical");
+  for (const StateField& f : m.state()) need(!f.real || std::fabs(std::bit_cast<double>(f.bits)) < 1e6, "value out of range");
+  const auto placed = [&](Vec3 p, Vec3 v) { return std::fabs(p.x) < m.halfL() + 60 && std::fabs(p.y) < m.halfW() + 60 && std::fabs(p.z) < 200 && lengthXY(v) < 100 && std::fabs(v.z) < 100; };
+  need(placed(m.ball_.pos, m.ball_.vel) && placed(m.play_.spot, {}), "ball out of range");
+  const auto soon = [&](std::int64_t when) { return when >= 0 && when <= m.tick_ + 300 * kTickHz; };
+  need(soon(m.play_.readyTick) && soon(m.play_.lastTick) && soon(m.play_.shotTick), "bad deadline");
+  for (const auto& side : m.field_) {
+    std::array<bool, 256> seen{};
+    for (const Runner& p : side) {
+      need(placed(p.pos, p.vel) && soon(p.busyUntil) && soon(p.downUntil), "player out of range");
+      need(p.roster < 256 && !std::exchange(seen[static_cast<std::size_t>(p.roster)], true), "repeated player");
+    }
+  }
+  need(m.play_.phase != Phase::Play || m.play_.lastTeam >= 0, "bad last touch");
+  need(m.play_.phase != Phase::KeeperHolds || m.field_[m.play_.team][m.play_.taker].active, "bad holder");
   m.acceptFrom_ = std::max<std::int64_t>(0, m.tick_ - kDecisionPeriod);
   m.events_.clear();
   m.sealedEvents_ = 0;

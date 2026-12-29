@@ -234,7 +234,7 @@ test('temporadas passadas e histórico do clube saem do que está gravado', asyn
   // O ano sem jogar partidas: placares gravados direto na competição, encerramento, reputação e virada de verdade.
   await walkTo(db, u, '2027-12-31');
   await inTx(db, async (tx) => {
-    const games = (await tx.query<{ e: string; round: number; slot: number; h: string; a: string }>('SELECT edition_id e, round, slot, home_team_id h, away_team_id a FROM calendar.fixture WHERE universe_id = $1 AND edition_id IS NOT NULL ORDER BY edition_id, round, slot', [u])).rows;
+    const games = (await tx.query<{ e: string; round: number; slot: number; h: string; a: string }>('SELECT edition_id e, round, slot, home_team_id h, away_team_id a FROM calendar.fixture WHERE edition_id IN (SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'league') AND universe_id = $1 AND edition_id IS NOT NULL ORDER BY edition_id, round, slot', [u])).rows;
     for (const [i, g] of games.entries()) await recordResult(tx, { editionId: g.e, round: g.round, slot: g.slot, attempt: 1, homeTeamId: g.h, awayTeamId: g.a, homeScore: i * 7 % 5, awayScore: i * 3 % 4 });
     for (const e of new Set(games.map((g) => g.e))) assert.equal((await closeEdition(tx, e)).closed, true);
     await turnReputation(tx, u, '2027-12-31');
@@ -243,8 +243,8 @@ test('temporadas passadas e histórico do clube saem do que está gravado', asyn
   const now = (await get('competitions')).body, past = (await get('competitions?season=2027')).body, none = await get('competitions?season=1999');
   assert.deepEqual([now['seasons'], none.status, none.body['competitions'], (await get('competitions?season=x')).status], [['2028', '2027'], 200, [], 400]);
   assert.ok(now['competitions'].every((c: any) => c.edition.season === '2028' && c.champion === null));
-  assert.equal(past['competitions'].length, 1);
-  for (const c of past['competitions']) {
+  assert.deepEqual(past['competitions'].map((c: any) => c.edition.competition.format).sort(), ['cup', 'league']);
+  for (const c of past['competitions'].filter((c: any) => c.edition.competition.format === 'league')) { // a copa ficou por jogar
     assert.equal(c.edition.state, 'finished');
     assert.equal(c.champion.teamId, c.edition.championTeamId);
     assert.equal(c.champion.name, await one(db, 'SELECT c.name FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = $1', [c.edition.championTeamId]));
