@@ -18,6 +18,7 @@ interface RealPlayer {
   name: string; /** Posição do jogo, ou só o setor: DF, MF, FW; '?' quando nem isso se sabe. */ pos: string;
   /** Sem país: Brasil. */ country?: string;
   birth?: string; height?: number; /** Ano aproximado, sem fonte conferida. */ yearGuess?: number;
+  /** Item da Wikidata a que o atleta foi ligado. */ wikidata?: string; /** A ligação só tem o nome como prova forte: pode ser um homônimo. */ byName?: boolean;
   /** 1 ou 2: acima do nível do clube. Opinião de quem montou o arquivo. */ star?: number;
 }
 interface RealClub {
