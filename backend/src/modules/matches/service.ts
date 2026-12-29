@@ -69,7 +69,7 @@ export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
   for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina, ...(m.engine_rules_version >= 2 && p.skills ? { skills: p.skills } : {}),
     ...(m.engine_rules_version >= 3 && p.morale !== null ? { morale: p.morale } : {}), ...(m.engine_rules_version >= 3 && p.condition !== null ? { condition: p.condition } : {}) });
   const cmd = await tx.query<EngineInput['commands'][number]>(
-    `SELECT received_tick "receivedTick", side team, seq, type, a, b FROM matches.command c WHERE match_id = $1
+    `SELECT received_tick "receivedTick", side team, seq, type, a, b, only_when "when" FROM matches.command c WHERE match_id = $1
        AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);
   return {
     rules: m.engine_rules_version, seed: m.seed, pitchLength: m.pitch_length_m, pitchWidth: m.pitch_width_m, halfSeconds: m.half_seconds,

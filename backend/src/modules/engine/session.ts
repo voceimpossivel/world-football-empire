@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { installedRunner, protocol, type EngineInput, type EngineResult } from './runner.ts';
+import { installedRunner, orderLine, protocol, type EngineInput, type EngineResult } from './runner.ts';
 
 export interface Advance { tick: number; hash: string; finished: boolean; /** Duração conhecida: cresce com acréscimos, prorrogação e pênaltis. */ totalTicks?: number; snapshot: string; events: EngineResult['events']; /** Um quadro por tick par do trecho, se pedido. */ frames?: string[] }
 export interface Play { from: number; every: number; frames: string[]; tick: number; hash: string }
@@ -62,7 +62,7 @@ export class EngineSession {
   }
   send(c: EngineCommand): void {
     if (this.#dead) throw this.#dead;
-    this.#p.stdin!.write(`CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}\n`);
+    this.#p.stdin!.write(`${orderLine(c)}\n`);
   }
   async advance(to: number, frames = false): Promise<Advance> {
     const r = await this.#ask<Advance>(`ADVANCE ${to}${frames ? ' 1' : ''}\n`);

@@ -23,7 +23,7 @@ export interface NewMatch {
   orders: [Orders | null, Orders | null];
 }
 /** userId nulo: o treinador da IA. */
-export interface Orders { userId: string | null; commands: { type: number; a: number; b: number; tick?: number }[] }
+export interface Orders { userId: string | null; commands: { type: number; a: number; b: number; tick?: number; /** Condição da ordem, como em matches.command.only_when. */ when?: number }[] }
 
 /** Cria as partidas prontas para jogar, em lote. Quem chama garante que os jogos ainda não têm partida; o banco também recusa. Devolve a partida de cada jogo. */
 export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<string, string>> {
@@ -42,31 +42,41 @@ export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<st
   }))));
   const cols = Object.keys(line[0]!).join(', '); // nomes vêm deste arquivo
   await tx.query(`INSERT INTO matches.lineup (${cols}) SELECT ${cols} FROM json_populate_recordset(NULL::matches.lineup, $1::json)`, [JSON.stringify(line)]);
-  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map(({ tick, ...c }, i) => ({
-    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: o.userId, client_key: randomUUID(), received_tick: tick ?? 0, ...c })) : [])));
+  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map(({ tick, when, ...c }, i) => ({
+    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: o.userId, client_key: randomUUID(), received_tick: tick ?? 0, only_when: when ?? 0, ...c })) : [])));
   if (orders.length) await tx.query(
-    `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b)
-     SELECT match_id, side, seq, user_id, client_key, received_tick, type, a, b FROM json_populate_recordset(NULL::matches.command, $1::json)`, [JSON.stringify(orders)]);
+    `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when)
+     SELECT match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when FROM json_populate_recordset(NULL::matches.command, $1::json)`, [JSON.stringify(orders)]);
   return id;
 }
 
-/** Minutos de cada atleta que entrou em campo, pelas substituições que o motor aplicou de fato. */
+/** Minutos de cada atleta que entrou em campo, pela súmula: trocas feitas, lesão sem troca e expulsão. */
 export async function minutesPlayed(tx: Tx, matchIds: string[]): Promise<Map<string, { playerId: string; minutes: number }[]>> {
   const out = new Map<string, { playerId: string; minutes: number }[]>(matchIds.map((m) => [m, []]));
   const line = (await tx.query<{ m: string; s: number; i: number; p: string; ticks: number }>(
     `SELECT l.match_id m, l.side s, l.roster_index i, l.player_id p, m.final_tick::int ticks FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id
      WHERE l.match_id = ANY($1) ORDER BY 1, 2, 3`, [matchIds])).rows;
-  const subs = (await tx.query<{ m: string; s: number; off: number; on: number; tick: number }>(
-    `SELECT e.match_id m, e.side s, c.a "off", c.b "on", e.tick::int tick FROM matches.match_event e
-     JOIN matches.command c ON (c.match_id, c.side, c.seq) = (e.match_id, e.side, e.command_seq)
-     WHERE e.match_id = ANY($1) AND e.type = 'command_applied' AND c.type = 4 ORDER BY e.match_id, e.ordinal`, [matchIds])).rows;
+  const subs = (await tx.query<{ m: string; s: number; detail: string; tick: number }>(
+    `SELECT match_id m, side s, detail, tick::int tick FROM matches.match_event
+     WHERE match_id = ANY($1) AND type IN ('substitution', 'withdrawn', 'red_card') ORDER BY match_id, ordinal`, [matchIds])).rows;
   const change = new Map<string, { on?: number; off?: number }>();
   const mark = (m: string, s: number, i: number, v: { on?: number; off?: number }) => change.set(`${m}:${s}:${i}`, { ...change.get(`${m}:${s}:${i}`), ...v });
-  for (const x of subs) { mark(x.m, x.s, x.off, { off: x.tick }); mark(x.m, x.s, x.on, { on: x.tick }); }
+  for (const x of subs) {
+    const off = /(?:^| )(?:out|player)=(\d+)/.exec(x.detail), on = /(?:^| )in=(\d+)/.exec(x.detail);
+    if (off) mark(x.m, x.s, Number(off[1]), { off: x.tick });
+    if (on) mark(x.m, x.s, Number(on[1]), { on: x.tick });
+  }
   for (const l of line) {
     const c = change.get(`${l.m}:${l.s}:${l.i}`), from = l.i < 11 ? 0 : c?.on;
     if (from === undefined) continue;
-    out.get(l.m)!.push({ playerId: l.p, minutes: Math.round(((c?.off ?? l.ticks) - from) / 3000) });
+    out.get(l.m)!.push({ playerId: l.p, minutes: Math.max(1, Math.round(((c?.off ?? l.ticks) - from) / 3000)) }); // quem entrou jogou, nem que por segundos
   }
   return out;
+}
+
+/** Quem se machucou em campo nestas partidas, pela súmula. */
+export async function hurtInMatches(tx: Tx, matchIds: string[]): Promise<string[]> {
+  return (await tx.query<{ p: string }>(
+    `SELECT DISTINCT l.player_id p FROM matches.match_event e JOIN matches.lineup l ON l.match_id = e.match_id AND l.side = e.side
+       AND l.roster_index = substring(e.detail FROM 'player=([0-9]+)')::int WHERE e.match_id = ANY($1) AND e.type = 'injury' ORDER BY 1`, [matchIds])).rows.map((r) => r.p);
 }

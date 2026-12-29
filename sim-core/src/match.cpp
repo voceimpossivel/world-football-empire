@@ -73,9 +73,15 @@ struct LoadVisitor {
 constexpr std::int64_t kLastOrder = 4LL * 3600 * kTickHz;  // nenhuma partida chega a quatro horas
 constexpr double kRest[4] = {0.0, 0.05, 0.03, 0.01};           // fôlego recuperado antes de cada tempo
 constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equipe e do dia de cada um
+// O elenco vale o que vale contra quem está do outro lado: só parte da distância até o nível de uma primeira divisão chega ao campo.
+// Sem isto a Série A com elencos reais saía com 4,8 gols por jogo; bench/league-lab.ts mede.
+constexpr double kTop = 0.70, kGap = 0.42;        // nível de uma primeira divisão e quanto da diferença conta
+constexpr double kField = 0.57, kKeeper = 0.80;   // o que esse nível vale em campo e no gol
+constexpr double kPace = 8.3, kBurst = 4.3, kFast = 0.5;  // velocidade e aceleração médias, e quanto da diferença conta
 constexpr double kMorale = 0.04;   // moral máxima, sobre a cabeça
 constexpr double kCrowd = 0.015;   // casa cheia: ajuda o mandante e pesa no visitante
 constexpr double kEase = 0.015;    // por gol de vantagem além do primeiro
+constexpr double kStrain = 4e-4;  // risco por segundo correndo no limite
 constexpr double kMoodFade = 1.0 / (10 * 60 * 10);  // o ânimo de um lance passa em cerca de 10 minutos
 constexpr std::uint64_t kCheckpointMagic = 0x3154504b43454657ULL;  // "WFECKPT1"
 
@@ -155,12 +161,15 @@ void Match::updateLive() {
       const double hand = day_[t][i] + 0.6 * head - ease;     // execução
       PlayerSpec& p = live_[t][i];
       p = b;
-      const auto shift = [](double v, double by) { return clamp(v + by, 0.0, 1.0); };
+      const auto shift = [](double v, double by) { return clamp(kField + kGap * (v - kTop) + by, 0.0, 1.0); };
+      p.maxSpeed = kPace + kFast * (b.maxSpeed - kPace);
+      p.accel = kBurst + kFast * (b.accel - kBurst);
+      p.strength = shift(b.strength, 0);
       p.passing = shift(b.passing, hand);
       p.dribbling = shift(b.dribbling, hand);
       p.finishing = shift(b.finishing, hand);
       p.tackling = shift(b.tackling, hand);
-      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand) : b.goalkeeping;
+      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField) : b.goalkeeping;
       p.positioning = shift(b.positioning, day_[t][i] + head - ease);
       p.composure = shift(b.composure, day_[t][i] + 1.6 * head);
       p.stamina = shift(b.stamina, head);
@@ -190,6 +199,10 @@ void Match::applyDue() {
     return std::tie(x.team, x.seq) < std::tie(y.team, y.seq);
   });
   for (const Command& c : due) {
+    if (!holds(c.team, c.when)) {
+      events_.push_back({tick_, "command_skipped", c.team, c.seq, ""});
+      continue;
+    }
     const std::string why = apply(c);
     events_.push_back({tick_, why.empty() ? "command_applied" : "command_rejected", c.team, c.seq, why});
   }
@@ -244,7 +257,99 @@ std::string Match::who(int team, int i) const {
   return "player=" + std::to_string(field_[team][i].roster) + " x=" + cm(ball_.pos.x) + " y=" + cm(ball_.pos.y);
 }
 
+bool Match::holds(int team, When when) const {
+  const int lead = score_[team] - score_[1 - team];
+  int more = 0;
+  for (int i = 0; i < kOnPitch; ++i) more += field_[team][i].active - field_[1 - team][i].active;
+  switch (when) {
+    case When::Always: return true;
+    case When::Losing: return lead < 0;
+    case When::Drawing: return lead == 0;
+    case When::Winning: return lead > 0;
+    case When::LosingByTwo: return lead <= -2;
+    case When::WinningByTwo: return lead >= 2;
+    case When::FewerPlayers: return more < 0;
+    case When::MorePlayers: return more > 0;
+  }
+  return false;
+}
+
+// Acaso de cada atleta em cada instante, fora do sorteio principal: observar o risco não muda o resto da partida.
+double Match::fate(int t, int i) const {
+  Rng r(cfg_.seed ^ (static_cast<std::uint64_t>(tick_ * 64 + t * kOnPitch + i) * 0xD6E8FEB86659FD93ULL));
+  return r.unit();
+}
+
+void Match::injure(int t, int i, const char* kind) {
+  Runner& r = field_[t][i];
+  if (r.hurt || !r.active || period_ == 4) return;
+  r.hurt = true;
+  r.downUntil = std::max(r.downUntil, tick_ + 3 * kTickHz);
+  loseTime(30);
+  emit("injury", t, "player=" + std::to_string(r.roster) + " kind=" + kind);
+}
+
+// Distensão: vem de correr no limite, e muito mais de correr no limite cansado.
+void Match::strains() {
+  for (int t = 0; t < 2; ++t)
+    for (int i = 0; i < kOnPitch; ++i) {
+      const Runner& r = field_[t][i];
+      const double load = lengthXY(r.vel) / spec(t, i).maxSpeed;
+      if (!r.active || load < 0.7) continue;
+      const double tired = 1.0 - r.energy;
+      if (fate(t, i) < kStrain * load * load * (0.3 + 2.5 * tired * tired)) injure(t, i, "strain");
+    }
+}
+
+// O reserva que mais serve à vaga de quem sai; -1 se não há.
+int Match::reserveFor(int t, int i) const {
+  const auto& roster = sheets_[t].roster;
+  const double depth = anchor(t, i, false).x;
+  int best = -1;
+  double top = -1;
+  for (int k = kOnPitch; k < static_cast<int>(roster.size()); ++k) {
+    if (used_[t][static_cast<std::size_t>(k)]) continue;
+    const PlayerSpec& p = roster[static_cast<std::size_t>(k)];
+    const bool keeper = p.goalkeeping > 0.3 && p.goalkeeping > p.passing;
+    double fit = p.positioning + p.stamina;
+    if (i == 0) fit += 4 * p.goalkeeping;
+    else if (depth < -halfL() * 0.45) fit += 2 * p.tackling + p.strength;
+    else if (depth < -halfL() * 0.1) fit += 2 * p.passing + p.dribbling;
+    else fit += 2 * p.finishing + p.dribbling;
+    if (i != 0 && keeper) fit *= 0.1;
+    if (fit > top) top = fit, best = k;
+  }
+  return best;
+}
+
+// Sem goleiro, um jogador de linha, o mais adiantado, vai para o gol.
+void Match::coverGoal(int t) {
+  for (int j = kOnPitch - 1; j > 0; --j)
+    if (field_[t][j].active) {
+      std::swap(field_[t][0], field_[t][j]);
+      emit("outfield_goalkeeper", t, "player=" + std::to_string(field_[t][0].roster));
+      return;
+    }
+}
+
 void Match::makeSubstitutions() {
+  // Machucado sai na primeira parada: troca se ainda há troca e reserva; senão, a equipe fica com um a menos.
+  for (int t = 0; t < 2; ++t)
+    for (int i = 0; i < kOnPitch; ++i) {
+      Runner& r = field_[t][i];
+      if (!r.hurt || !r.active || r.nextRoster >= 0) continue;
+      const int in = subs_[t] < cfg_.maxSubs + (period_ >= 2 ? 1 : 0) ? reserveFor(t, i) : -1;
+      if (in >= 0) {
+        r.nextRoster = in;
+        used_[t][static_cast<std::size_t>(in)] = true;
+        ++subs_[t];
+        continue;
+      }
+      r.active = r.owed = false;
+      r.vel = {};
+      emit("withdrawn", t, "player=" + std::to_string(r.roster));
+      if (i == 0) coverGoal(t);
+    }
   for (int t = 0; t < 2; ++t)
     for (Runner& r : field_[t]) {
       if (r.nextRoster < 0) continue;
@@ -433,6 +538,7 @@ void Match::visitState(Self& self, V&& v) {
       v.integer({"player", t, i, "active"}, r.active);
       v.integer({"player", t, i, "yellows"}, r.yellows);
       v.integer({"player", t, i, "owed"}, r.owed);
+      v.integer({"player", t, i, "hurt"}, r.hurt);
       vec("player", t, i, kTarget, r.target);
       v.real({"player", t, i, "effort"}, r.effort);
       v.real({"player", t, i, "arrive"}, r.arrive);
@@ -680,6 +786,7 @@ void Match::step() {
   if (tick_ % kDecisionPeriod == 0) {
     for (double& v : mood_) v -= v * kMoodFade;
     updateLive();
+    if (tick_ % kTickHz == 0 && play_.phase == Phase::Play) strains();
     decideMovement();
   }
   movePlayers();

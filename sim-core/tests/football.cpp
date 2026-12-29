@@ -68,6 +68,9 @@ struct MatchTest {
     r.offside = flagged; r.offsideReal = real; r.offsideClose = true; r.offsideX = r.pos.x;
     m.play_.offsideLine = r.pos.x + (real ? -0.3 : 0.3); m.play_.offsideTick = m.tick_;
   }
+  void injure(int t, int i) { m.injure(t, i, "contact"); }
+  void subs(int most) { m.cfg_.maxSubs = most; }
+  double top(int t, int i) const { return m.topSpeed(t, i); }
   void stop() { m.beginRestart(Restart::ThrowIn, 0, {0, 0, 0}, 16); }
   bool reviewing() const { return m.play_.phase == Phase::Review; }
   void decide() { while (reviewing()) { m.updateRestart(); ++m.tick_; } }
@@ -675,6 +678,54 @@ static void advantageLaw() {
   }
 }
 
+// Machucado manca até a próxima parada; sai trocado ou deixa a equipe com um a menos.
+static void injuries() {
+  const auto full = [] { MatchTest a; for (int t = 0; t < 2; ++t) for (int i = 0; i < kOnPitch; ++i) a.put(t, i, t ? 10 + i : -10 - i, 3.0 * i - 15); a.ball({0, 0, 0}, {}, 0, 9); return a; };
+  {
+    MatchTest a = full();
+    const double before = a.top(0, 9);
+    a.injure(0, 9);
+    a.injure(0, 9);  // só conta uma vez
+    CHECK(a.count("injury") == 1 && a.top(0, 9) < 0.5 * before && a.count("substitution") == 0);
+    a.stop();
+    CHECK(a.count("substitution") == 1 && a.m.player(0, 9).roster >= kOnPitch && a.m.player(0, 9).roster != 11 && !a.m.player(0, 9).hurt && a.m.player(0, 9).active);
+  }
+  {  // goleiro por goleiro
+    MatchTest a = full();
+    a.injure(1, 0);
+    a.stop();
+    CHECK(a.m.player(1, 0).roster == 11);
+  }
+  {  // sem trocas: um a menos, e alguém vai para o gol
+    MatchTest a = full();
+    a.subs(0);
+    a.injure(1, 0);
+    a.injure(0, 4);
+    a.stop();
+    int on[2]{};
+    for (int t = 0; t < 2; ++t) for (int i = 0; i < kOnPitch; ++i) on[t] += a.m.player(t, i).active;
+    CHECK(on[0] == 10 && on[1] == 10 && a.count("withdrawn") == 2 && a.count("outfield_goalkeeper") == 1 && a.m.player(1, 0).active && a.count("substitution") == 0);
+  }
+}
+
+// Ordem condicional: vale ou é pulada pelo que o jogo mostra na hora, e o registro diz qual das duas.
+static void conditionalOrders() {
+  const auto run = [](int home, int away, int goneHome, When when) {
+    MatchTest a;
+    for (int t = 0; t < 2; ++t) for (int i = 0; i < kOnPitch - (t == 0 ? goneHome : 0); ++i) a.put(t, i, t ? 10 + i : -10 - i, 3.0 * i - 15);
+    for (int k = 0; k < home; ++k) a.score(0);
+    for (int k = 0; k < away; ++k) a.score(1);
+    CHECK(a.m.submit({0, 0, 1, CommandType::SetLine, 77, 0, when}));
+    for (int k = 0; k < 10; ++k) a.m.step();
+    CHECK(a.count("command_applied") + a.count("command_skipped") == 1 && (a.m.tactics(0).line == 77) == (a.count("command_applied") == 1));
+    return a.m.tactics(0).line == 77;
+  };
+  CHECK(run(0, 0, 0, When::Always) && run(0, 0, 0, When::Drawing) && !run(1, 0, 0, When::Drawing));
+  CHECK(run(0, 1, 0, When::Losing) && !run(1, 1, 0, When::Losing) && run(1, 0, 0, When::Winning) && !run(0, 1, 0, When::Winning));
+  CHECK(run(0, 2, 0, When::LosingByTwo) && !run(0, 1, 0, When::LosingByTwo) && run(2, 0, 0, When::WinningByTwo) && !run(1, 0, 0, When::WinningByTwo));
+  CHECK(run(0, 0, 1, When::FewerPlayers) && !run(0, 0, 0, When::FewerPlayers) && !run(0, 0, 1, When::MorePlayers));
+}
+
 // Acréscimos, prorrogação e pênaltis em partidas inteiras, e retomadas no meio de cada período.
 static void longerMatches(int matches) {
   const auto count = [](const Match& m, const std::string& type) { int n = 0; for (const Event& e : m.events()) n += e.type == type; return n; };
@@ -812,6 +863,8 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   conditions();
   videoReferee(withStatistics ? 24 : wholeMatches ? 5 : 0);
   advantageLaw();
+  injuries();
+  conditionalOrders();
   longerMatches(withStatistics ? 48 : wholeMatches ? 8 : 0);
   if (withStatistics) statistics();
 }

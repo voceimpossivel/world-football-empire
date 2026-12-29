@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
         cfg.seed = first + static_cast<std::uint64_t>(k);
         if (skill == "crowd") cfg.crowd = edge;
         cfg.var = std::getenv("WFE_VAR") != nullptr;
-        Match m(cfg, {better(squad(cfg.seed * 2, 0.6), edge, skill), squad(cfg.seed * 2 + 1, 0.6)});
+        Match m(cfg, {better(squad(cfg.seed * 2, level), edge, skill), squad(cfg.seed * 2 + 1, level)});
         for (int t = 0; t < 2; ++t)
           if (shape[t]) m.submit({0, t, 1, CommandType::SetFormation, shape[t], 0});
         std::size_t seen = 0;

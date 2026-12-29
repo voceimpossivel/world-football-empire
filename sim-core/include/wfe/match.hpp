@@ -27,6 +27,8 @@ inline constexpr double kPenaltySpot = 11.0, kFreeKickDistance = 9.15;
 inline constexpr double kFoulReach = 0.86, kSerious = 1.75;  // carrinho que pega o homem, em metros; força que vale vermelho direto
 
 enum class Formation : int { F442 = 0, F433 = 1, F352 = 2 };
+// Ordem condicional: só vale se, na hora de aplicar, o jogo estiver assim para a equipe.
+enum class When : int { Always = 0, Losing = 1, Drawing = 2, Winning = 3, LosingByTwo = 4, WinningByTwo = 5, FewerPlayers = 6, MorePlayers = 7 };
 enum class CommandType : int { SetFormation = 0, SetLine = 1, SetWidth = 2, SetIntensity = 3, Substitute = 4 };
 
 struct Command {
@@ -36,6 +38,7 @@ struct Command {
   CommandType type{CommandType::SetFormation};
   int a{0};
   int b{0};
+  When when{When::Always};
 };
 
 // Atributos técnicos de 0 a 1, com os mesmos nomes de players.attribute_history.
@@ -79,6 +82,7 @@ struct Runner {
   int nextRoster{-1};          // troca aceita, à espera de bola parada
   bool active{true};           // false depois de expulso
   int yellows{0};
+  bool hurt{false};            // machucado: manca até a próxima parada e sai
   bool owed{false};            // amarelo a mostrar na próxima parada, por causa da vantagem
   // Intenção de movimento, refeita a cada 100 ms.
   Vec3 target{};
@@ -349,6 +353,12 @@ class Match {
   void book(int t, int i);
   void sendOff(int t, int i, const char* reason);
   void showOwed();
+  bool holds(int team, When when) const;
+  double fate(int t, int i) const;
+  void injure(int t, int i, const char* kind);
+  void strains();
+  int reserveFor(int t, int i) const;
+  void coverGoal(int t);
   void openReview(ReviewKind kind, Id who, double seconds);
   void closeReview();
   bool offsideTouch(int t, int i);  // true quando o jogo parou

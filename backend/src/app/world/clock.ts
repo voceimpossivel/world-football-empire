@@ -2,7 +2,7 @@ import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
-import { completeMatch, createMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
+import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
 import { closeEdition, conductOf, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
@@ -76,10 +76,10 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 
   return inTxAgain(db, async (tx) => {
     if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
-    const games = await closeMatches(tx, u, stuck);
+    const { hurt, ...games } = await closeMatches(tx, u, stuck);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
-    const { absent } = await processInjuries(tx, u);
+    const { absent } = await processInjuries(tx, u, hurt);
     await processDay(tx, u.id, u.day, absent);
     if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: await youthEnvironment(tx, u) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
@@ -148,7 +148,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
 }
 
 /** Confere que o dia acabou mesmo e leva os minutos jogados à academia. */
-async function closeMatches(tx: Tx, u: UniverseClock, stuck: unknown): Promise<{ played: number; withoutScore: number }> {
+async function closeMatches(tx: Tx, u: UniverseClock, stuck: unknown): Promise<{ played: number; withoutScore: number; hurt: string[] }> {
   const { rows } = await tx.query<{ id: string | null; status: string | null; scored: boolean; counted: boolean }>(
     `SELECT m.id, m.status, m.home_score IS NOT NULL scored, m.home_score IS NULL OR f.edition_id IS NULL
        OR e.entrants IS NULL OR e.state = 'finished' -- recordResult não conta estes jogos: esperar por eles prenderia o dia para sempre
@@ -159,7 +159,7 @@ async function closeMatches(tx: Tx, u: UniverseClock, stuck: unknown): Promise<{
   const done = rows.filter((r) => r.status === 'completed');
   const minutes = await minutesPlayed(tx, done.map((r) => r.id!));
   for (const m of done) await recordMinutes(tx, m.id!, minutes.get(m.id!)!, u.day);
-  return { played: done.length, withoutScore: done.filter((r) => !r.scored).length };
+  return { played: done.length, withoutScore: done.filter((r) => !r.scored).length, hurt: await hurtInMatches(tx, done.map((r) => r.id!)) };
 }
 
 /** Liga sem jogo pendente encerra: campeão, acesso e queda. */

@@ -36,6 +36,15 @@ export const RULES = {
   /** Condição média dos titulares, em %. */
   tired: 75, fresh: 92, tiredIntensity: -8, freshIntensity: 4,
   /** Minutos das trocas (em 90), no máximo uma em cada; quem entra rende ao menos esta parte (%) de quem sai. */
+  /** Reações ao placar e às expulsões: quanto muda em relação ao plano, em cada minuto conferido. A última que valer é a que fica. */
+  reactions: [
+    { minute: 60, when: 'losing', line: 8, intensity: 8 },
+    { minute: 60, when: 'winning_by_two', intensity: -10 },
+    { minute: 75, when: 'losing', line: 14, intensity: 16 },
+    { minute: 75, when: 'drawing', line: 0, intensity: 0 },
+    { minute: 75, when: 'winning', line: -8, intensity: -4 },
+    { minute: 46, when: 'fewer_players', line: -10 }, { minute: 61, when: 'fewer_players', line: -10 }, { minute: 76, when: 'fewer_players', line: -10 },
+  ],
   swaps: [60, 70, 78], earlySwaps: [54, 64, 74], worth: 85,
 } as const;
 
@@ -51,7 +60,7 @@ export interface OwnTeam {
 /** Uma troca possível: índices no elenco da partida, fôlego em % e rendimento em centésimos, na mesma vaga. */
 export interface Swap { out: number; in: number; stamina: number; outRating: number; inRating: number }
 /** code diz o motivo; os números são os que decidiram e, em line, width e intensity, quanto mudou. */
-export type Reason = { code: 'style' | 'formation' | 'favourite' | 'underdog' | 'rival_in_form' | 'rival_out_of_form' | 'tired' | 'fresh' | 'substitution' } & { [k: string]: string | number };
+export type Reason = { code: 'style' | 'formation' | 'favourite' | 'underdog' | 'rival_in_form' | 'rival_out_of_form' | 'tired' | 'fresh' | 'substitution' | 'reaction' } & { [k: string]: string | number };
 export interface MatchPlan extends Orders { formation: Formation; reasons: Reason[] }
 
 const pct = (n: number): number => Math.min(100, Math.max(0, n));
@@ -78,8 +87,15 @@ export function planMatch(style: Style, own: OwnTeam, rival: Rival): MatchPlan {
   return { formation, line: total('line'), width: total('width'), intensity: total('intensity'), reasons };
 }
 
+/** Como em matches.command.only_when. */
+export const WHEN = { losing: 1, drawing: 2, winning: 3, winning_by_two: 5, fewer_players: 6 } as const;
+export type Reaction = { code: 'reaction'; minute: number; when: keyof typeof WHEN; line?: number; intensity?: number };
+/** O que o treinador já deixa combinado para o segundo tempo, conforme o placar, e para quando perder alguém. Valores finais, não diferenças. */
+export const planReactions = (plan: Orders): Reaction[] => (RULES.reactions as readonly { minute: number; when: keyof typeof WHEN; line?: number; intensity?: number }[]).map(({ minute, when, line, intensity }) => ({
+  code: 'reaction', minute, when, ...(line === undefined ? {} : { line: pct(plan.line + line) }), ...(intensity === undefined ? {} : { intensity: pct(plan.intensity + intensity) }) }));
+
 /**
- * Trocas marcadas antes do apito, sem olhar o placar: saem os de menos fôlego que tenham um reserva à altura.
+ * Trocas marcadas antes do apito: saem os de menos fôlego que tenham um reserva à altura.
  * O plano não muda se alguém se machucar ou for expulso: o motor recusa a troca que não couber mais.
  */
 export function planSwaps(style: Style, options: readonly Swap[], max: number): Reason[] {

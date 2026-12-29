@@ -26,7 +26,7 @@ bool Match::inOwnBox(int team, Vec3 p) const {
   return q.x >= -halfL() - 0.5 && q.x < -halfL() + kBoxDepth && std::fabs(q.y) < kBoxHalf;
 }
 
-double Match::topSpeed(int t, int i) const { return spec(t, i).maxSpeed * (0.72 + 0.28 * field_[t][i].energy); }
+double Match::topSpeed(int t, int i) const { return spec(t, i).maxSpeed * (0.72 + 0.28 * field_[t][i].energy) * (field_[t][i].hurt ? 0.45 : 1.0); }
 
 double Match::timeTo(int t, int i, Vec3 p) const {
   const Runner& r = field_[t][i];

@@ -171,6 +171,8 @@ void Match::judge(int t, int i, Id victim, Look seen, Look truth) {
   const Ruling given = rule(t, i, victim, seen), real = rule(t, i, victim, truth);
   Runner& v = field_[victim.team][victim.i];
   if (given.foul || real.foul) v.downUntil = std::max(v.downUntil, tick_ + 50);
+  // Pancada: quanto mais forte a entrada, maior o risco, com ou sem apito.
+  if (real.foul && fate(victim.team, victim.i) < 0.002 + 0.010 * truth.severity * truth.severity) injure(victim.team, victim.i, "contact");
   if (cfg_.var) {
     // O vídeo mostra o lugar exato, mas só muda contato e força em erro claro.
     Look video = seen;
@@ -232,13 +234,7 @@ void Match::sendOff(int t, int i, const char* reason) {
   feel(t, -0.25);
   loseTime(20);
   emit("red_card", t, "player=" + std::to_string(f.roster) + " reason=" + reason);
-  // Goleiro expulso: um jogador de linha, o mais adiantado, vai para o gol.
-  for (int j = kOnPitch - 1; i == 0 && j > 0; --j)
-    if (field_[t][j].active) {
-      std::swap(field_[t][0], field_[t][j]);
-      emit("outfield_goalkeeper", t, "player=" + std::to_string(field_[t][0].roster));
-      break;
-    }
+  if (i == 0) coverGoal(t);
 }
 
 void Match::showOwed() {
