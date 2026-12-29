@@ -153,8 +153,8 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const team = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'].map((position, i) => ({ id: `t${i}`, position, secondaryPositions: i === 10 ? ['CM'] : [] }));
   const flat: Draft = { ...d, starters: team.map((x) => x.id), orders: { ...d.orders, formation: null } };
   const wide = reshape(flat, team, '4-3-3');
-  assert.deepEqual(wide.starters, ['t0', 't1', 't2', 't3', 't4', 't10', 't6', 't7', 't5', 't9', 't8']);
-  assert.deepEqual(reshape(wide, team, '4-4-2').starters, flat.starters);
+  assert.deepEqual(wide.starters, ['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't10', 't9'], 'recua o atacante que também é meia');
+  assert.deepEqual(reshape(wide, team, '4-4-2').starters, [...flat.starters.slice(0, 9), 't10', 't9'], 'e ele volta ao ataque');
   assert.deepEqual([...reshape(flat, team, '3-5-2').starters].sort(), [...flat.starters].sort(), 'ninguém some nem se repete');
   assert.deepEqual([...lineupProblems(['starters.3.over_age', 'bench.0.repeated', 'version'])], [['starters.3', 'over_age'], ['bench.0', 'repeated']]);
 });

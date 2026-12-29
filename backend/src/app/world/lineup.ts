@@ -16,8 +16,8 @@ export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST'
 /** Quem ocupa cada índice do elenco em cada formação do motor (kFormations em move.cpp), com os papéis que sabemos avaliar. */
 export const FORMATION_SLOTS = {
   '4-4-2': SLOTS,
-  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'CM', 'CM', 'CM', 'RW', 'ST', 'LW'],
-  '3-5-2': ['GK', 'CB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
+  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'CM', 'ST'],
+  '3-5-2': ['GK', 'RB', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
 } as const;
 const LINE: Record<string, number> = { GK: 0, RB: 1, CB: 1, LB: 1, DM: 2, CM: 2, AM: 2, RW: 2, LW: 2, ST: 3 };
 // O que pesa em cada posição. Soma 10.
@@ -128,8 +128,8 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
 }
 
 /** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. */
-export const toEngine = (c: Candidate) => ({
-  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100 * (.6 + .4 * c.condition),
+export const toEngine = (c: Candidate, morale = 0) => ({
+  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100, condition: c.condition, morale,
   skills: {
     strength: c.skills.strength / 100, passing: c.skills.passing / 100, dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
     tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100, goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100, height: c.heightCm / 100,

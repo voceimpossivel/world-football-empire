@@ -6,6 +6,10 @@ export interface EngineInput {
   /** Regras da partida. Só importam para falar com o executável arquivado das regras 1. */
   rules?: number;
   seed: string; pitchLength: number; pitchWidth: number; halfSeconds: number; maxSubs: number; surface: string;
+  /** 1 casa cheia do mandante, 0 campo neutro (padrão), -1 torcida toda do visitante. */
+  crowd?: number;
+  /** Árbitro de vídeo na partida. */
+  var?: boolean;
   rosters: [EnginePlayer[], EnginePlayer[]];
   commands: { receivedTick: string; team: number; seq: number; type: number; a: number; b: number }[];
 }
@@ -13,10 +17,14 @@ export interface EnginePlayer {
   maxSpeed: number; accel: number; stamina: number;
   /** De 0 a 1, e altura em metros. Sem eles, o motor usa um jogador médio (0,6 e 1,80 m). */
   skills?: { strength: number; passing: number; dribbling: number; finishing: number; tackling: number; positioning: number; goalkeeping: number; composure: number; height: number };
+  /** Moral, de -1 a 1 (padrão 0), e fôlego com que entra, de 0 a 1 (padrão 1). Só valem junto com skills. */
+  morale?: number; condition?: number;
 }
 export interface PlayerStats {
   goals: number; assists: number; shots: number; onTarget: number; passes: number; completed: number; tackles: number; tacklesWon: number;
   interceptions: number; fouls: number; saves: number; touches: number; distance: number;
+  /** O dia do atleta, em milésimos da escala dos atributos: 0 é o normal dele. */
+  day?: number;
 }
 export interface EngineResult {
   engineVersion: string; engineBuild: string; rulesVersion: number; stateFormat: number; ticks: number; hash: string;
@@ -47,12 +55,12 @@ export function runnerFor(rules: number, stateFormat: number | null): string | u
   return old && existsSync(old) ? old : installedRunner();
 }
 
-const skills = ({ skills: s }: EnginePlayer): string =>
-  s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}` : '';
+const skills = ({ skills: s, morale, condition }: EnginePlayer): string =>
+  s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}${morale === undefined && condition === undefined ? '' : ` ${morale ?? 0} ${condition ?? 1}`}` : '';
 
 /** O motor de regras 1 exige mais um campo em MATCH: a máquina de bolas, sempre ligada. O atual ignora esse campo. */
 export const protocol = (i: EngineInput): string => [
-  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface}${i.rules === 1 ? ' 1' : ''}`,
+  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface}${i.rules === 1 ? ' 1' : i.var ? ` ${i.crowd ?? 0} 1` : i.crowd ? ` ${i.crowd}` : ''}`,
   ...i.rosters.flatMap((r, t) => r.map((p) => `PLAYER ${t} ${p.maxSpeed} ${p.accel} ${p.stamina}${skills(p)}`)),
   ...i.commands.map((c) => `CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}`),
   'RUN', '',

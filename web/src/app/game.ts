@@ -15,15 +15,15 @@ export const BENCH = 7;
 /** Onde o motor põe cada vaga, cópia de kFormations em sim-core/src/move.cpp. x: 0 é o próprio gol; y negativo é a direita de quem ataca. */
 export const FORMATIONS = {
   '4-4-2': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.45, -.36], [.42, -.12], [.42, .12], [.45, .36], [.68, -.12], [.68, .12]],
-  '4-3-3': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.38, 0], [.48, -.2], [.48, .2], [.7, -.36], [.74, 0], [.7, .36]],
-  '3-5-2': [[.04, 0], [.18, -.22], [.16, 0], [.18, .22], [.45, -.42], [.4, -.16], [.38, 0], [.4, .16], [.45, .42], [.68, -.12], [.68, .12]],
+  '4-3-3': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.6, -.36], [.38, 0], [.48, .2], [.6, .36], [.48, -.2], [.68, 0]],
+  '3-5-2': [[.04, 0], [.45, -.42], [.19, -.3], [.16, 0], [.19, .3], [.4, -.16], [.38, 0], [.4, .16], [.45, .42], [.68, -.12], [.68, .12]],
 } as const;
 export type Formation = keyof typeof FORMATIONS;
-/** A posição de cada vaga em cada formação, cópia de FORMATION_SLOTS do servidor: a sexta vaga é ponta direita no 4-4-2 e volante no 4-3-3. */
+/** A posição de cada vaga em cada formação, cópia de FORMATION_SLOTS do servidor: a décima vaga é atacante no 4-4-2 e meia no 4-3-3. */
 export const FORMATION_SLOTS: Record<Formation, readonly string[]> = {
   '4-4-2': SLOTS,
-  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'CM', 'CM', 'CM', 'RW', 'ST', 'LW'],
-  '3-5-2': ['GK', 'CB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
+  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'CM', 'ST'],
+  '3-5-2': ['GK', 'RB', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
 };
 export const slotsOf = (f: Formation | null): readonly string[] => FORMATION_SLOTS[f ?? '4-4-2'];
 
@@ -119,7 +119,15 @@ export function reshape(d: Draft, squad: readonly Fits[], formation: Formation |
   const kept = d.starters.map((id, i) => (before[i] === slots[i] ? id : null));
   const loose = d.starters.filter((id, i) => id !== null && kept[i] === null);
   const known = loose.flatMap((id) => squad.find((p) => p.id === id) ?? []);
-  const starters = seat(kept, slots, known), left = loose.filter((id) => !starters.includes(id));
+  const starters = seat(kept, slots, known);
+  // Dois atacantes para uma vaga: vai para o meio o que também joga ali, mesmo que a vaga de ataque já fosse dele.
+  for (const [i, slot] of slots.entries()) if (!starters[i]) {
+    const from = starters.findIndex((id, k) => squad.find((p) => p.id === id)?.secondaryPositions?.includes(slot) && known.some((p) => p.position === slots[k]));
+    if (from < 0) continue;
+    starters[i] = starters[from]!;
+    starters[from] = known.splice(known.findIndex((p) => p.position === slots[from]), 1)[0]!.id;
+  }
+  const left = loose.filter((id) => !starters.includes(id));
   return { ...d, orders, starters: starters.map((id) => id ?? left.shift() ?? null) };
 }
 
