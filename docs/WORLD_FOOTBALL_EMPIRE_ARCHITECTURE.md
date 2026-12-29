@@ -94,6 +94,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Contratos:** salário, prazo e o que o atleta pede vêm do servidor, que também decide a recusa. Dispensar mostra a multa antes de confirmar.
 - **Sair:** o aparelho esquece a sessão na hora e o servidor a encerra em seguida; se ele não confirmar, a pessoa é avisada. Rascunho de escalação fica preso à conta que o fez.
 
+- **História e ídolos:** `web/src/pages/history.tsx` mostra `getClubAbout` a qualquer pessoa e, a quem trabalha no clube, os cargos de `getClubPosts`. O aviso de que o cargo é ficção aparece no painel e na confirmação. O texto da história só existe em português, e as outras línguas dizem isso.
 - **Identidade dos clubes:** escudo e camisa são desenhos genéricos feitos a partir do nome do clube (`web/src/app/identity.ts`), iguais em qualquer aparelho. Clube com escudo em domínio público no Commons (`web/src/app/crests.json`) mostra o arquivo de `web/public/crests/`; a lista de fontes e o aviso de marca registrada ficam em Preferências. Nenhuma foto ou uniforme oficial é usado. As cores são as do campo `colours` do clube, quando a API o manda; sem ele, também saem do nome.
 - **Campo da escalação:** cada vaga aparece onde o motor a põe em cada formação, com uma cópia de `kFormations` em `web/src/app/game.ts`; um teste de unidade falha se as duas divergirem. É um editor da escalação, não uma partida.
 
