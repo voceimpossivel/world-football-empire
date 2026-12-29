@@ -1,0 +1,99 @@
+/** Torcida: o próprio boneco do jogo, com roupas variadas, fotografado uma vez e repetido milhares de vezes nas fileiras. */
+import { DirectionalLight, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, BufferAttribute, Mesh, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type WebGLRenderer } from 'three';
+import type { PlayerAsset } from './asset.ts';
+import type { Kit } from './kit.ts';
+import { SUN, sunGlsl, type Opening } from './light.ts';
+import { Motion, type Action } from './motion.ts';
+import { dice } from './paint.ts';
+import { lookOf, nameSheet, type Squad } from './players.ts';
+
+/** Um lugar na arquibancada: posição dos pés e se é da ala visitante. */
+export interface Seat { x: number; y: number; z: number; away: boolean }
+const COLS = 16, KINDS = 32, CELL = { w: 64, h: 128, wide: 1.15, tall: 2.3 };
+const CLOTHES = ['#e6e3dc', '#23262d', '#7c8696', '#3f6fa8', '#2f4668', '#8c93a0', '#a83232', '#3e6a4c', '#f4f2ee', '#15171b'];
+
+/** Quatro fileiras: 32 pessoas paradas e as mesmas 32 comemorando. Um quarto delas veste a cor do visitante. */
+function portraits(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }): WebGLRenderTarget {
+  const rt = new WebGLRenderTarget(COLS * CELL.w, 4 * CELL.h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, samples: 4 });
+  rt.texture.colorSpace = SRGBColorSpace; rt.texture.anisotropy = 4;
+  const s = new Scene(), top = new DirectionalLight('#ffffff', 1.7), blank = nameSheet([]), roll = dice(41), view = new OrthographicCamera(-CELL.wide / 2, CELL.wide / 2, CELL.tall - 0.05, -0.05, -5, 5);
+  top.position.set(-0.7, 1.4, 0.9); s.add(new HemisphereLight('#ffffff', '#6d6a66', 1.9), top);
+  const old = { target: r.getRenderTarget(), tone: r.toneMapping, shadow: r.shadowMap.enabled, clear: r.getClearAlpha(), auto: r.autoClear };
+  r.toneMapping = 0; r.shadowMap.enabled = false; r.setClearAlpha(0); r.setRenderTarget(rt); r.clear(); r.autoClear = false;
+  rt.scissorTest = true;
+  for (let i = 0; i < KINDS; i++) {
+    const f = squad.create(), team = i < 24 ? kits.home : kits.away, pick = () => CLOTHES[Math.floor(roll() * CLOTHES.length)]!, fan = i < 17 || (i >= 24 && i < 30), shirt = fan ? team.shirt : pick(), pants = ['#1d2431', '#2c2c30', '#3b4a63', '#57504a'][i % 4]!;
+    f.dress({ shirt, trim: fan ? team.trim : shirt, ink: shirt, edge: shirt, pattern: fan ? team.pattern : 0, shorts: pants, socks: pants }, { ...lookOf(`fan${i * 13}`), boots: '#1c1c1e' }, blank.texture, [0, 0, 0, 0]);
+    s.add(f.root);
+    for (const wild of [0, 1]) {
+      const m = new Motion(asset), a: Action | null = wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : null, turn = (roll() - 0.5) * 0.7;
+      for (let n = 0; n < 30; n++) m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: Math.sin(turn), by: -Math.cos(turn), keeper: false, action: a, aim: null });
+      f.pose(m, 0, 0);
+      const x = (i % COLS) * CELL.w, y = (Math.floor(i / COLS) + wild * 2) * CELL.h;
+      rt.viewport.set(x, y, CELL.w, CELL.h); rt.scissor.set(x, y, CELL.w, CELL.h);
+      r.setRenderTarget(rt); r.render(s, view);
+    }
+    s.remove(f.root); f.root.removeFromParent(); f.dispose();
+  }
+  r.setRenderTarget(old.target); r.toneMapping = old.tone; r.shadowMap.enabled = old.shadow; r.setClearAlpha(old.clear); r.autoClear = old.auto;
+  blank.texture.dispose();
+  return rt;
+}
+
+export class Crowd {
+  readonly mesh: Mesh;
+  readonly #rt: WebGLRenderTarget;
+  readonly #geometry = new InstancedBufferGeometry();
+  readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] } };
+  readonly #total: number;
+  constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening) {
+    this.#rt = portraits(r, squad, asset, kits); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
+    // Embaralhados: tirar gente em aparelho lento deixa falhas espalhadas, e não um setor vazio.
+    const roll = dice(97), g = this.#geometry;
+    for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
+    const at = new Float32Array(seats.length * 4), who = new Float32Array(seats.length * 2);
+    seats.forEach((p, i) => { at.set([p.x, p.y, p.z, 0.92 + roll() * 0.14], i * 4); who.set([p.away ? 24 + Math.floor(roll() * 8) : Math.floor(roll() * 24), roll()], i * 2); });
+    g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('who', new InstancedBufferAttribute(who, 2));
+    g.instanceCount = seats.length;
+    this.mesh = new Mesh(g, new ShaderMaterial({
+      uniforms: this.#u, alphaToCoverage: true,
+      vertexShader: /* glsl */ `
+attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone;
+void main() {
+  float away = step(23.5, who.x), glad = step(who.y * 0.9 + 0.05, away > 0.5 ? joy.y : joy.x), beat = time * (5.0 + who.y * 3.0) + who.y * 40.0;
+  vec2 cell = vec2(mod(who.x, ${COLS}.0), floor(who.x / ${COLS}.0) + glad * 2.0);
+  vAt = (cell + vec2(position.x + 0.5, position.y)) / vec2(${COLS}.0, 4.0); vTall = position.y;
+  vec3 p = seat.xyz; p.y += glad * abs(sin(beat)) * 0.16; vGround = p + vec3(0.0, 1.2, 0.0); vTone = 0.82 + 0.36 * fract(who.y * 17.0);
+  // Sempre de frente para a câmera, em pé.
+  vec2 to = normalize(cameraPosition.xz - p.xz); vec3 side = vec3(to.y, 0.0, -to.x);
+  p += side * (position.x + sin(time * 0.7 + who.y * 50.0) * 0.012 * position.y) * ${CELL.wide.toFixed(2)} * seat.w; p.y += position.y * ${CELL.tall.toFixed(2)} * seat.w - 0.05;
+  // Quem está colado na câmera sai da frente dela.
+  if (distance(cameraPosition, seat.xyz) < 11.0) p = seat.xyz;
+  vec4 v = viewMatrix * vec4(p, 1.0); vDepth = -v.z; gl_Position = projectionMatrix * v;
+}`,
+      fragmentShader: /* glsl */ `
+uniform sampler2D map; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone;
+${sunGlsl(roof)}
+void main() {
+  vec4 c = texture2D(map, vAt);
+  // De longe a miniatura da imagem fica transparente demais: devolve o corpo.
+  float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
+  vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.82);
+  k *= mix(vec3(0.62, 0.65, 0.70), vec3(1.75, 1.58, 1.32), openSky(vGround) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
+  gl_FragColor = vec4(mix(k, vec3(0.55, 0.62, 0.70), smoothstep(90.0, 420.0, vDepth) * 0.5), a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    }));
+    this.mesh.frustumCulled = false;
+  }
+  /** Parte do público que cabe no aparelho, de 0 a 1. */
+  set share(k: number) { this.#geometry.instanceCount = Math.round(this.#total * k); }
+  /** joy: quanto cada torcida comemora, mandante e visitante, de 0 a 1. */
+  step(dt: number, home: number, away: number): void {
+    this.#u.time.value += dt; const j = this.#u.joy.value, ease = (now: number, to: number) => now + (to - now) * Math.min(1, dt * (to > now ? 5 : 0.8));
+    j[0] = ease(j[0]!, home); j[1] = ease(j[1]!, away);
+  }
+  dispose(): void { this.#rt.dispose(); }
+}

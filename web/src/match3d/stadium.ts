@@ -1,51 +1,18 @@
 /** Campo com as medidas da simulação, traves, rede e um estádio genérico. Nada aqui representa um estádio de verdade. */
-import { BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, type Material, type Object3D, type Texture } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, type CanvasTexture, type Material, type Texture } from 'three';
 import { contrast } from '../app/identity.ts';
+import type { Seat } from './crowd.ts';
+import { apart } from './kit.ts';
+import { underRoof, type Opening } from './light.ts';
+import { canvasOf, dice, type Pitch } from './paint.ts';
+import { chalk } from './turf.ts';
 
 /** Letra branca, ou escura quando o fundo é claro. */
 const inkOn = (hex: string): string => (contrast(hex, '#ffffff') >= 3 ? '#ffffff' : '#10131a');
-export interface Pitch { length: number; width: number }
 /** Medidas da regra 1, as mesmas de sim-core/include/wfe/match.hpp. */
 const GOAL = { half: 3.66, height: 2.44, post: 0.06, depth: 2 }, BOX = { depth: 16.5, half: 20.16 }, SMALL = { depth: 5.5, half: 9.16 }, SPOT = 11, CIRCLE = 9.15, LINE = 0.12;
 
-function canvasOf(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  draw(canvas.getContext('2d')!);
-  const t = new CanvasTexture(canvas);
-  t.colorSpace = SRGBColorSpace; t.anisotropy = 8;
-  return t;
-}
-/** Sorteio fixo: o estádio é o mesmo a cada visita. */
-function dice(seed: number): () => number { let s = seed; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 2 ** 32; }; }
-
-export function grass(pitch: Pitch): Mesh {
-  const roll = dice(7);
-  const noise = canvasOf(256, 256, (c) => {
-    const img = c.createImageData(256, 256);
-    for (let i = 0; i < img.data.length; i += 4) { const v = 96 + roll() * 64 + roll() * 64; img.data.set([v, v, v, 255], i); }
-    c.putImageData(img, 0, 0);
-  });
-  noise.wrapS = noise.wrapT = RepeatWrapping;
-  const m = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 });
-  m.onBeforeCompile = (s) => {
-    s.uniforms['uNoise'] = { value: noise };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = position.xy;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vField; uniform sampler2D uNoise;').replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-      vec2 f = vField; float band = f.x / ${(pitch.length / 20).toFixed(3)}, w = fwidth(band) + 0.02, cut = abs(fract(band * 0.5) - 0.5) * 2.0;
-      float mown = smoothstep(0.5 - w, 0.5 + w, cut);
-      float inside = step(abs(f.x), ${(pitch.length / 2 + 0.1).toFixed(2)}) * step(abs(f.y), ${(pitch.width / 2 + 0.1).toFixed(2)});
-      vec3 g = mix(vec3(0.060, 0.185, 0.034), vec3(0.092, 0.250, 0.045), mix(0.4, mown, inside));
-      float n = texture2D(uNoise, f * 0.9).r * 0.5 + texture2D(uNoise, f * 0.071).r * 0.3 + texture2D(uNoise, f * 0.013).r * 0.3;
-      diffuseColor.rgb = g * (0.55 + 0.85 * n);`);
-  };
-  const mesh = new Mesh(new PlaneGeometry(pitch.length + 18, pitch.width + 16), m);
-  mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
-  mesh.userData['noise'] = noise;
-  return mesh;
-}
-
-export function lines(p: Pitch): Mesh {
+export function lines(p: Pitch, roof: Opening, leaf: CanvasTexture): Mesh {
   const at: number[] = [], L = p.length / 2, W = p.width / 2, y = 0.012;
   const quad = (a: number[], b: number[], c: number[], d: number[]) => at.push(a[0]!, y, a[1]!, b[0]!, y, b[1]!, c[0]!, y, c[1]!, a[0]!, y, a[1]!, c[0]!, y, c[1]!, d[0]!, y, d[1]!);
   const bar = (x1: number, z1: number, x2: number, z2: number) => { const [a, b, c, d] = [Math.min(x1, x2), Math.max(x1, x2), Math.min(z1, z2), Math.max(z1, z2)]; quad([a, d], [b, d], [b, c], [a, c]); };
@@ -65,13 +32,13 @@ export function lines(p: Pitch): Mesh {
   across(0, W); arc(0, 0, CIRCLE, 0, 2 * Math.PI); arc(0, 0, 0.1, 0, 2 * Math.PI);
   const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
   g.computeVertexNormals();
-  const mesh = new Mesh(g, new MeshStandardMaterial({ color: '#f2f5ee', roughness: 0.9, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const mesh = new Mesh(g, chalk(roof, leaf));
   mesh.receiveShadow = true;
   return mesh;
 }
 
-export function goal(pitch: Pitch, side: 1 | -1): Group {
-  const g = new Group(), white = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 }), { half, height, post, depth } = GOAL;
+export function goal(pitch: Pitch, side: 1 | -1, roof: Opening): Group {
+  const g = new Group(), white = underRoof(new MeshStandardMaterial({ color: '#f7f7f5', roughness: 0.3 }), roof), { half, height, post, depth } = GOAL;
   const rod = (len: number, thick = post) => { const m = new Mesh(new CylinderGeometry(thick, thick, len, 10), white); m.castShadow = true; g.add(m); return m; };
   for (const z of [-1, 1]) {
     rod(height + post).position.set(0, (height + post) / 2, z * (half + post));
@@ -91,95 +58,157 @@ export function goal(pitch: Pitch, side: 1 | -1): Group {
   face([0.8, H, -Z], [0.8, H, Z], [depth, 0, Z], [depth, 0, -Z]); face([0, H, -Z], [0, H, Z], [0.8, H, Z], [0.8, H, -Z]);
   for (const z of [-Z, Z]) face([0, 0, z], [depth, 0, z], [0.8, H, z], [0, H, z]);
   const mesh = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)).setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
-  g.add(new Mesh(mesh, new MeshBasicMaterial({ map: net, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false })));
+  g.add(new Mesh(mesh, new MeshBasicMaterial({ map: net, color: '#dfe5ea', transparent: true, opacity: 0.5, side: DoubleSide, depthWrite: false })));
   g.position.x = side * (pitch.length / 2); g.rotation.y = side > 0 ? 0 : Math.PI;
   return g;
 }
 
-/** Torcida: gente desenhada em fileiras, com as cores dos dois clubes. */
-function crowd(colours: readonly string[]): Texture {
-  const roll = dice(23), other = ['#d8d4cc', '#2a2d33', '#8d95a3', '#6b5a4c', '#b9a68c'], skin = ['#e3b594', '#bd8560', '#84532f', '#5a3820'];
-  const t = canvasOf(1024, 512, (c) => {
-    c.fillStyle = '#20242b'; c.fillRect(0, 0, 1024, 512);
-    for (let row = 0; row < 16; row++) for (let x = 0; x < 64; x++) {
-      const px = x * 16 + 2 + roll() * 3, py = row * 32 + 8 + roll() * 5;
-      c.fillStyle = '#343b47'; c.fillRect(x * 16 + 1, row * 32 + 22, 14, 10);
-      if (roll() < 0.07) continue;
-      c.fillStyle = roll() < 0.62 ? colours[Math.floor(roll() * colours.length)]! : other[Math.floor(roll() * other.length)]!;
-      c.beginPath(); c.roundRect(px, py + 8, 12, 18, 4); c.fill();
-      c.fillStyle = skin[Math.floor(roll() * skin.length)]!;
-      c.beginPath(); c.arc(px + 6, py + 4, 4.2, 0, 7); c.fill();
-    }
-  });
-  t.wrapS = t.wrapT = RepeatWrapping;
-  return t;
-}
-/** Pontos de um retângulo de cantos redondos, afastado `d` do primeiro anel. */
-function ring(L: number, W: number, r: number, d: number): [number, number, number][] {
-  const out: [number, number, number][] = [], arcs = 10, long = 14, short = 9;
-  const corners = [[L - r, W - r, 0], [-(L - r), W - r, 1], [-(L - r), -(W - r), 2], [L - r, -(W - r), 3]] as const;
-  let walked = 0, last: [number, number] | null = null;
-  const put = (x: number, z: number, bx: number, bz: number) => { if (last) walked += Math.hypot(bx - last[0], bz - last[1]); last = [bx, bz]; out.push([x, z, walked]); };
-  corners.forEach(([cx, cz, q], i) => {
-    for (let k = 0; k <= arcs; k++) { const t = (q + k / arcs) * (Math.PI / 2), c = Math.cos(t), s = Math.sin(t); put(cx + c * (r + d), cz + s * (r + d), cx + c * r, cz + s * r); }
-    const [nx, nz] = corners[(i + 1) % 4]!, steps = i % 2 ? short : long, t = (q + 1) * (Math.PI / 2), c = Math.cos(t), s = Math.sin(t);
-    for (let k = 1; k < steps; k++) { const x = cx + ((nx - cx) * k) / steps, z = cz + ((nz - cz) * k) / steps; put(x + c * (r + d), z + s * (r + d), x + c * r, z + s * r); }
-  });
-  const [x, z] = [L, W - r];
-  put(x + d, z, x, z);
-  return out;
-}
-/** Uma faixa em volta do campo entre dois perfis (afastamento, altura). */
-function band(L: number, W: number, r: number, a: [number, number], b: [number, number], su: number, sv: number): BufferGeometry {
-  const p = ring(L, W, r, a[0]), q = ring(L, W, r, b[0]), at: number[] = [], uv: number[] = [], tall = Math.hypot(b[0] - a[0], b[1] - a[1]) * sv;
-  for (let i = 0; i + 1 < p.length; i++) {
-    const [p0, p1, q0, q1] = [p[i]!, p[i + 1]!, q[i]!, q[i + 1]!];
-    at.push(p0[0], a[1], p0[1], q0[0], b[1], q0[1], p1[0], a[1], p1[1], p1[0], a[1], p1[1], q0[0], b[1], q0[1], q1[0], b[1], q1[1]);
-    uv.push(p0[2] * su, 0, p0[2] * su, tall, p1[2] * su, 0, p1[2] * su, 0, p0[2] * su, tall, p1[2] * su, tall);
+/** Contorno de cantos redondos em volta do campo: para cada distância andada no anel de dentro, o ponto afastado `d` para fora. */
+class Bowl {
+  readonly length: number;
+  readonly #sides: { from: number; long: number; at: (s: number, d: number) => [number, number, number, number] }[] = [];
+  readonly r: number;
+  constructor(L: number, W: number, r: number) {
+    this.r = r;
+    let from = 0;
+    const add = (long: number, at: (s: number, d: number) => [number, number, number, number]) => { this.#sides.push({ from, long, at }); from += long; };
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], q) => {
+      const cx = sx! * (L - r), cz = sz! * (W - r), next = q % 2 ? 2 * (W - r) : 2 * (L - r), end = ((q + 1) * Math.PI) / 2, [nx, nz] = [Math.cos(end), Math.sin(end)];
+      add((r * Math.PI) / 2, (s, d) => { const a = (q * Math.PI) / 2 + s / r, [c, n] = [Math.cos(a), Math.sin(a)]; return [cx + c * (r + d), cz + n * (r + d), c, n]; });
+      add(next, (s, d) => [cx + nx * (r + d) - nz * s, cz + nz * (r + d) + nx * s, nx, nz]);
+    });
+    this.length = from;
   }
-  const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)).setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
-  g.computeVertexNormals();
-  return g;
+  #side(u: number) { return this.#sides.findLast((x) => u >= x.from) ?? this.#sides[0]!; }
+  /** x, z e a direção para fora. */
+  at(u: number, d: number): [number, number, number, number] { const s = this.#side(u); return s.at(u - s.from, d); }
+  /** Quanto um passo no anel de dentro cresce no anel afastado `d`: só nos cantos. */
+  stretch(u: number, d: number): number { const s = this.#side(u); return s.long < this.r * 1.6 ? (this.r + d) / this.r : 1; }
+  /** Onde cortar o contorno para os cantos saírem redondos. */
+  cuts(): number[] { return [...this.#sides.flatMap((s) => { const n = Math.max(1, Math.round(s.long / (s.long < this.r * 1.6 ? 1.6 : 9))); return Array.from({ length: n }, (_, k) => s.from + (s.long * k) / n); }), this.length - 1e-6]; }
+  /** Faixa contínua que segue um perfil de pontos (afastamento, altura), com quinas vivas. uv: metros andados e metros de perfil. */
+  sweep(profile: readonly [number, number][]): BufferGeometry {
+    const at: number[] = [], uv: number[] = [], u = this.cuts();
+    let v = 0;
+    profile.slice(1).forEach((b, k) => {
+      const a = profile[k]!, tall = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let i = 0; i + 1 < u.length; i++) {
+        const [p, q] = [u[i]!, u[i + 1]!], A = this.at(p, a[0]), B = this.at(q, a[0]), C = this.at(p, b[0]), D = this.at(q, b[0]);
+        at.push(A[0], a[1], A[1], C[0], b[1], C[1], B[0], a[1], B[1], B[0], a[1], B[1], C[0], b[1], C[1], D[0], b[1], D[1]);
+        uv.push(p, v, p, v + tall, q, v, q, v, p, v + tall, q, v + tall);
+      }
+      v += tall;
+    });
+    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)).setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+    g.computeVertexNormals();
+    return g;
+  }
 }
 
-export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string]): Group {
-  const g = new Group(), L = pitch.length / 2 + 9, W = pitch.width / 2 + 8, r = 12, people = crowd(colours);
-  const seats = new MeshStandardMaterial({ map: people, roughness: 1, side: DoubleSide }), wall = new MeshStandardMaterial({ color: '#3a414d', roughness: 0.9, side: DoubleSide }), roof = new MeshStandardMaterial({ color: '#c9d0da', roughness: 0.7, side: DoubleSide });
-  const add = (a: [number, number], b: [number, number], m: Material, su = 0.05, sv = 0.05) => { g.add(new Mesh(band(L, W, r, a, b, su, sv), m)); };
-  // Arquibancada de baixo, corredor, arquibancada de cima, parede e cobertura.
-  const per = 1 / 32, rows = 1 / 12.8;
-  add([0, 0], [0, 1.1], wall); add([0, 1.1], [17, 9.6], seats, per, rows); add([17, 9.6], [17, 13], wall); add([17, 13], [36, 27], seats, per, rows);
-  add([36, 27], [38, 36], wall); add([38, 36], [17, 33], roof); add([17, 33], [17, 34], wall); add([17, 34], [38, 37], roof);
-  const track = new Mesh(new PlaneGeometry(2 * L + 90, 2 * W + 90), new MeshStandardMaterial({ color: '#4c5a4c', roughness: 1 }));
-  track.rotation.x = -Math.PI / 2; track.position.y = -0.06; track.receiveShadow = true; g.add(track);
-  // Placas em volta do campo: o nome do jogo e os dos clubes, sem marca de ninguém.
-  const words = ['WORLD FOOTBALL EMPIRE', clubs[0].toUpperCase(), 'WORLD FOOTBALL EMPIRE', clubs[1].toUpperCase()];
+/** Dois anéis de arquibancada: afastamento e altura da primeira fileira, número de fileiras, fundura e degrau de cada uma. */
+const TIERS = [{ d: 0.6, h: 1.25, rows: 20, deep: 0.82, rise: 0.41 }, { d: 17.6, h: 12.6, rows: 23, deep: 0.8, rise: 0.6 }] as const;
+const AISLE = 13, GAP = 1.3, ROOF = { d: 14, y: 33 }, CORNER = 12;
+const bowlOf = (p: Pitch): Bowl => new Bowl(p.length / 2 + 9, p.width / 2 + 8, CORNER);
+/** Abertura da cobertura, que decide onde bate sol. */
+export const openingOf = (p: Pitch): Opening => ({ x: p.length / 2 + 9 + ROOF.d, z: p.width / 2 + 8 + ROOF.d, r: CORNER + ROOF.d, y: ROOF.y });
+
+/** Lugares ocupados. O visitante fica em um canto, como de costume. */
+export function seatsOf(p: Pitch): Seat[] {
+  const bowl = bowlOf(p), roll = dice(5), out: Seat[] = [];
+  for (const t of TIERS) for (let k = 0; k < t.rows; k++) {
+    const d = t.d + (k + 0.45) * t.deep;
+    for (let u = roll() * 0.5; u < bowl.length;) {
+      const wide = bowl.stretch(u, d), [x, z] = bowl.at(u, d);
+      if (u % AISLE > GAP / wide && roll() > 0.06) out.push({ x: x + (roll() - 0.5) * 0.12, y: t.h + k * t.rise, z: z + (roll() - 0.5) * 0.12, away: x > 36 && z < -26 });
+      u += (0.52 + roll() * 0.08) / wide;
+    }
+  }
+  return out;
+}
+
+export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], roof: Opening): Group {
+  const g = new Group(), bowl = bowlOf(pitch);
+  const solid = (color: string, more: object = {}) => underRoof(new MeshStandardMaterial({ color, roughness: 0.9, side: DoubleSide, ...more }), roof);
+  const put = (profile: [number, number][], m: Material, shade = false) => { const x = new Mesh(bowl.sweep(profile), m); x.receiveShadow = shade; g.add(x); };
+  const concrete = solid('#8d9097'), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
+  // Degraus: piso de concreto e, no espelho, os assentos na cor do mandante, com escadas a cada treze metros.
+  const step = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, side: DoubleSide }), seat = new Color(apart(colours[0]!, '#ffffff') < 90 ? colours[2] ?? '#2a3a5c' : colours[0]!).multiplyScalar(0.55);
+  step.onBeforeCompile = (s) => {
+    s.uniforms['uSeat'] = { value: seat };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWalk; varying float vFlat; attribute float flat01;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWalk = uv; vFlat = flat01;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWalk; varying float vFlat; uniform vec3 uSeat;').replace('#include <color_fragment>', `#include <color_fragment>
+      float way = mod(vWalk.x, ${AISLE.toFixed(1)}), stair = 1.0 - smoothstep(${(GAP - 0.05).toFixed(2)}, ${(GAP + 0.05).toFixed(2)}, way), chair = smoothstep(0.03, 0.07, abs(fract(vWalk.x / 0.55) - 0.5)), near = 1.0 - smoothstep(0.1, 0.5, fwidth(vWalk.x / 0.55));
+      vec3 floor_ = vec3(0.20, 0.21, 0.225), chairs = uSeat * mix(0.85, mix(0.35, 1.0, chair), near);
+      diffuseColor.rgb = mix(mix(chairs, floor_ * 0.7, step(0.5, vFlat)), floor_ * mix(1.5, 1.0, vFlat), stair);`);
+  };
+  step.customProgramCacheKey = () => 'steps'; underRoof(step, roof);
+  for (const t of TIERS) {
+    const line: [number, number][] = [[t.d, t.h]];
+    // O encosto sobe acima do piso de trás: esconde o degrau e dá volume à fileira.
+    for (let k = 0; k < t.rows; k++) { const d = t.d + (k + 1) * t.deep, h = t.h + k * t.rise; line.push([d, h], [d, h + t.rise]); }
+    const x = bowl.sweep(line), n = x.getAttribute('position').count, each = n / (line.length - 1), flat = new Float32Array(n);
+    for (let i = 0; i < n; i++) flat[i] = Math.floor(i / each) % 2 ? 0 : 1;
+    x.setAttribute('flat01', new BufferAttribute(flat, 1)); g.add(new Mesh(x, step));
+  }
+  const [low, high] = TIERS, back = low.d + low.rows * low.deep, top: [number, number] = [high.d + high.rows * high.deep, high.h + high.rows * high.rise];
+  put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#d5d8dc')); put([[back, low.h + low.rows * low.rise], [back, 11.3]], dark); put([[back, 10.4], [high.d - 1.2, 10.4], [high.d - 1.2, 13.4], [high.d - 1.05, 13.4], [high.d, high.h]], concrete);
+  put([top, [top[0], ROOF.y + 3]], dark);
+  // Anel de painéis entre os dois andares, aceso, com o nome do jogo e dos clubes.
+  const words = ['WORLD FOOTBALL EMPIRE', clubs[0].toUpperCase(), 'WORLD FOOTBALL EMPIRE', clubs[1].toUpperCase()], plate = (i: number) => (i % 2 ? (colours[i === 1 ? 0 : 1] ?? '#10131a') : '#07101d');
   const board = canvasOf(2048, 64, (c) => {
-    words.forEach((w, i) => { c.fillStyle = i % 2 ? (colours[i === 1 ? 0 : 1] ?? '#10131a') : '#07101d'; c.fillRect(i * 512, 0, 512, 64); c.fillStyle = i % 2 ? inkOn(colours[i === 1 ? 0 : 1] ?? '#10131a') : '#f5c518'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 5; c.font = `800 36px 'Archivo Variable', system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, i * 512 + 256, 34, 480); });
+    words.forEach((w, i) => { c.fillStyle = plate(i); c.fillRect(i * 512, 0, 512, 64); c.fillStyle = i % 2 ? inkOn(plate(i)) : '#f5c518'; c.font = `800 36px 'Archivo Variable', system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, i * 512 + 256, 34, 480); });
+    // Pontos de luz do painel.
+    c.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < 2048; x += 4) c.fillRect(x, 0, 1, 64); for (let y = 0; y < 64; y += 4) c.fillRect(0, y, 2048, 1);
   });
   board.wrapS = RepeatWrapping;
+  const lit = (t: Texture) => new MeshStandardMaterial({ color: '#111111', roughness: 0.35, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.85, side: DoubleSide });
+  const ribbon = bowl.sweep([[high.d - 1.24, 11.5], [high.d - 1.24, 12.9]]), uv = ribbon.getAttribute('uv') as BufferAttribute, loops = Math.round(bowl.length / 45);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) / bowl.length) * loops, uv.getY(i) / 1.4);
+  g.add(new Mesh(ribbon, lit(board)));
+  // Cobertura: telha, treliças, borda e refletores.
+  put([[top[0] + 1, ROOF.y + 3], [ROOF.d, ROOF.y]], solid('#e4e8ec', { roughness: 0.6 })); put([[ROOF.d, ROOF.y - 0.9], [ROOF.d, ROOF.y + 0.5], [ROOF.d + 0.4, ROOF.y + 0.5]], steel);
+  const ribs = Math.round(bowl.length / 8), span = top[0] - ROOF.d, rib = new InstancedMesh(new BoxGeometry(span, 0.55, 0.22), steel, ribs), lamps = new InstancedMesh(new BoxGeometry(0.25, 0.7, 3.2), new MeshBasicMaterial({ color: new Color('#fff8e6').multiplyScalar(2.2) }), ribs), o = new Object3D();
+  for (let i = 0; i < ribs; i++) {
+    const u = (i * bowl.length) / ribs, [x, z, nx, nz] = bowl.at(u, ROOF.d + span / 2), [lx, lz] = bowl.at(u, ROOF.d - 0.15);
+    o.position.set(x, ROOF.y + 0.75, z); o.rotation.set(0, Math.atan2(-nz, nx), Math.atan2(3, span + 1)); o.rotation.order = 'YXZ'; o.updateMatrix(); rib.setMatrixAt(i, o.matrix);
+    o.position.set(lx, ROOF.y - 0.4, lz); o.rotation.set(0, Math.atan2(-nz, nx), 0); o.updateMatrix(); lamps.setMatrixAt(i, o.matrix);
+  }
+  rib.frustumCulled = lamps.frustumCulled = false; g.add(rib, lamps);
+  const track = new Mesh(new PlaneGeometry(2 * pitch.length, 2 * pitch.width), solid('#5b6470'));
+  track.rotation.x = -Math.PI / 2; track.position.y = -0.06; track.receiveShadow = true; g.add(track);
+  // Painéis em volta do campo.
   const place = (length: number, x: number, z: number, turn: number) => {
     const t = board.clone(); t.repeat.set(length / 30, 1); t.needsUpdate = true;
-    const m = new Mesh(new BoxGeometry(length, 0.95, 0.12), new MeshStandardMaterial({ map: t, roughness: 0.6, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.25 }));
-    m.position.set(x, 0.475, z); m.rotation.y = turn; m.castShadow = true; g.add(m);
+    const m = new Mesh(new BoxGeometry(length, 0.95, 0.1), [dark, dark, dark, dark, lit(t), dark]), foot = new Mesh(new BoxGeometry(length, 0.06, 0.7), dark);
+    foot.position.set(0, -0.45, -0.35); m.add(foot);
+    m.position.set(x, 0.5, z); m.rotation.y = turn; m.castShadow = true; g.add(m);
   };
   const bx = pitch.length / 2 + 5, bz = pitch.width / 2 + 5;
   place(pitch.length - 4, 0, -bz, 0); for (const s of [-1, 1]) { place(24, s * bx, 20, s * -Math.PI / 2); place(24, s * bx, -20, s * -Math.PI / 2); }
+  g.add(benches(pitch, colours, roof));
   // Bandeirinhas de escanteio.
-  const pole = new MeshStandardMaterial({ color: '#f5c518' }), cloth = new MeshStandardMaterial({ color: '#e0483c', side: DoubleSide });
+  const pole = solid('#f2f2f2'), cloth = solid('#e8402f');
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const p = new Mesh(new CylinderGeometry(0.02, 0.02, 1.5, 6), pole), f = new Mesh(new PlaneGeometry(0.4, 0.3), cloth);
-    p.position.set((x * pitch.length) / 2, 0.75, (z * pitch.width) / 2); f.position.set((x * pitch.length) / 2 + 0.2, 1.33, (z * pitch.width) / 2); p.castShadow = true; g.add(p, f);
+    const p = new Mesh(new CylinderGeometry(0.02, 0.02, 1.5, 6), pole), f = new Mesh(new PlaneGeometry(0.42, 0.32), cloth);
+    p.position.set((x * pitch.length) / 2, 0.75, (z * pitch.width) / 2); f.position.set((x * pitch.length) / 2 + 0.22, 1.33, (z * pitch.width) / 2); p.castShadow = f.castShadow = true; g.add(p, f);
   }
   return g;
 }
 
-export function sky(): Mesh {
-  return new Mesh(new SphereGeometry(400, 24, 12), new ShaderMaterial({
-    side: BackSide, depthWrite: false, uniforms: { top: { value: new Color('#2f6fb8') }, low: { value: new Color('#cfe2f2') } },
-    vertexShader: 'varying float h; void main() { h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 top, low; varying float h; void main() { gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.6, h)), 1.0);\n#include <colorspace_fragment>\n}',
-  }));
+/** Os dois bancos de reservas, com cobertura curva, atrás da linha lateral do outro lado da câmera. */
+function benches(p: Pitch, colours: readonly string[], roof: Opening): Group {
+  const g = new Group(), glass = underRoof(new MeshStandardMaterial({ color: '#b9cbd8', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.38, side: DoubleSide }), roof), frame = underRoof(new MeshStandardMaterial({ color: '#e9ecef', roughness: 0.4, metalness: 0.4 }), roof);
+  for (const s of [-1, 1]) {
+    const one = new Group(), long = 9, shell = new Mesh(new CylinderGeometry(1.75, 1.75, long, 14, 1, true, Math.PI * 0.62, Math.PI * 0.62), glass);
+    shell.rotation.z = Math.PI / 2; shell.position.y = 0.35; one.add(shell);
+    const seat = new MeshStandardMaterial({ color: new Color(colours[s < 0 ? 0 : 1]!).multiplyScalar(0.7), roughness: 0.6 }); underRoof(seat, roof);
+    const chairs = new InstancedMesh(new BoxGeometry(0.52, 0.75, 0.1), seat, 24), o = new Object3D();
+    for (let i = 0; i < 24; i++) { const flat = i % 2; o.position.set(-long / 2 + 0.55 + (i >> 1) * 0.72, flat ? 0.5 : 0.9, flat ? -0.65 : -0.92); o.rotation.x = flat ? Math.PI / 2 : 0; o.scale.y = flat ? 0.65 : 1; o.updateMatrix(); chairs.setMatrixAt(i, o.matrix); }
+    chairs.castShadow = true; one.add(chairs);
+    for (const x of [-long / 2, 0, long / 2]) { const rib = new Mesh(new TorusGeometry(1.76, 0.04, 6, 16, Math.PI * 0.62), frame); rib.rotation.set(0, Math.PI / 2, 0); rib.position.set(x, 0.35, 0); one.add(rib); }
+    one.position.set(s * 14, 0, -(p.width / 2 + 3.2)); g.add(one);
+  }
+  return g;
 }
 
 /** Bola branca com doze gomos escuros, nos vértices de um icosaedro. */
@@ -196,6 +225,13 @@ export function ball(radius: number): Mesh {
   });
   const m = new Mesh(new SphereGeometry(radius, 20, 14), new MeshStandardMaterial({ map, roughness: 0.45 }));
   m.castShadow = true;
+  return m;
+}
+/** Escuro macio sob cada jogador, onde o corpo tapa a luz do céu: é o que prende o pé ao chão. */
+export function contacts(n: number): InstancedMesh {
+  const spot = canvasOf(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(0.35, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+  const m = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: spot, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), n);
+  m.frustumCulled = false;
   return m;
 }
 /** Marca no chão de quem está com a bola. */
@@ -217,6 +253,6 @@ export function disposeAll(root: Object3D): void {
     if (!(o instanceof Mesh)) return;
     (o.geometry as BufferGeometry).dispose();
     for (const m of [o.material].flat() as (Material & { map?: Texture | null; emissiveMap?: Texture | null })[]) { m.map?.dispose(); m.emissiveMap?.dispose(); m.dispose(); }
-    (o.userData['noise'] as Texture | undefined)?.dispose();
+    for (const t of (o.userData['more'] as Texture[] | undefined) ?? []) t.dispose();
   });
 }

@@ -6,6 +6,7 @@ import { Actions } from '../src/match3d/actions.ts';
 import { readPlayer } from '../src/match3d/asset.ts';
 import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, Track } from '../src/match3d/frames.ts';
+import { openingOf, seatsOf } from '../src/match3d/stadium.ts';
 import { stillOf } from '../src/match3d/review.ts';
 import { varKey } from '../src/app/game.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
@@ -139,6 +140,15 @@ test('uniformes: os dois times e os goleiros nunca se confundem', () => {
     assert.ok(apart(k.home.shirt, k.away.shirt) > 90, `${h.name} x ${a.name}: ${k.home.shirt} ${k.away.shirt}`);
     for (const g of [k.homeKeeper, k.awayKeeper]) for (const s of [k.home, k.away]) assert.ok(apart(g.shirt, s.shirt) > 60, `goleiro em ${h.name} x ${a.name}`);
   }
+});
+
+test('estádio: a torcida fica fora do gramado, sob a mesma cobertura que faz a sombra, com ala visitante', () => {
+  const pitch = { length: 105, width: 68 }, seats = seatsOf(pitch), roof = openingOf(pitch);
+  assert.ok(seats.length > 20_000 && seats.length < 45_000, `${seats.length} lugares`);
+  assert.ok(seats.every((s) => (Math.abs(s.x) > pitch.length / 2 + 5 || Math.abs(s.z) > pitch.width / 2 + 5) && s.y > 1 && s.y < roof.y));
+  const away = seats.filter((s) => s.away).length / seats.length;
+  assert.ok(away > 0.03 && away < 0.25, `visitantes: ${away}`);
+  assert.deepEqual(seatsOf(pitch).slice(0, 50), seats.slice(0, 50), 'o mesmo estádio a cada visita');
 });
 
 test('arquivo do jogador: completo, com todos os movimentos e pesos que somam um', () => {

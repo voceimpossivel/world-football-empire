@@ -1,5 +1,5 @@
 """
-Monta web/public/match3d/player.bin e player.webp: o jogador da partida em 3D (malha, esqueleto, movimentos e textura).
+Monta web/public/match3d/player.bin, player.webp e cloth.webp: o jogador da partida em 3D (malha, esqueleto, movimentos e textura).
 
 Só precisa rodar de novo para mudar o modelo ou os movimentos; os dois arquivos prontos ficam no repositório.
   python build-player-3d.py <pasta data do MakeHuman> <cmu_2020_dfe3e9e0.h5> <humanoid_CMU_V2020.xml> <pasta de saída>
@@ -179,14 +179,14 @@ add(body, SKIN, PLACE[SKIN], 'body'); add(eyes, EYE, PLACE[EYE], 'body'); add(sh
 for i, h in enumerate(hairs): add(h, HAIR, PLACE[f'hair{i}'], f'hair{i}')
 V = {k: np.concatenate(v) for k, v in cols.items()}
 
-# ----- textura: tons de cinza em volta de 1/2, que clareiam ou escurecem a cor escolhida no jogo -----
+# ----- textura: valores em volta de 1/2, que clareiam ou escurecem a cor escolhida no jogo; na pele, com cor (lábios, orelhas, juntas) -----
 def gray(path, size, resize=Image.LANCZOS):
     im = Image.open(path)
     if im.mode == 'RGBA': im = Image.alpha_composite(Image.new('RGBA', im.size, (60, 60, 60, 255)), im)
     return np.asarray(im.convert('L').resize(size, resize), float)
-atlas = np.full((1024, 2048), 128.0)
+atlas = np.full((1024, 2048, 3), 128.0)
 def put(img, place):
-    x, y, w, h = place; H_, W_ = atlas.shape; r = slice(int((1 - y - h) * H_), int((1 - y) * H_)); c = slice(int(x * W_), int((x + w) * W_)); atlas[r, c] = np.clip(img, 0, 255)
+    x, y, w, h = place; H_, W_, _ = atlas.shape; img = img if img.ndim == 3 else img[..., None]; r = slice(int((1 - y - h) * H_), int((1 - y) * H_)); c = slice(int(x * W_), int((x + w) * W_)); atlas[r, c] = np.clip(img, 0, 255)
 def spread(img, *parts):
     """Fora dos pedaços da peça, repete a cor da beirada: sem isso o fundo da textura risca as costuras."""
     from PIL import ImageDraw
@@ -197,14 +197,16 @@ def spread(img, *parts):
     _, near_ = distance_transform_edt(~binary_erosion(np.asarray(mask) > 0, iterations=1), return_indices=True)
     return img[near_[0], near_[1]]
 size = lambda pl: (int(pl[2] * 2048), int(pl[3] * 1024))
-s = gray(MH / 'skins/textures/young_lightskinned_male_diffuse2.png', (1024, 1024)); put(s / np.median(s[100:400, 200:600]) * 128, PLACE[SKIN])
+s = np.asarray(Image.open(MH / 'skins/textures/young_lightskinned_male_diffuse2.png').convert('RGB').resize((1024, 1024), Image.LANCZOS), float); put((s / np.median(s[100:400, 200:600], axis=(0, 1))) ** 1.7 * 128, PLACE[SKIN])
 ao = gray(MH / 'clothes/male_casualsuit06/male_casualsuit06_ao.png', size(PLACE[SHIRT])); ao = spread(ao, shirt, shorts); put(ao / np.percentile(ao, 80) * 128, PLACE[SHIRT])
-b = gray(MH / 'clothes/shoes05/shoes05_diffuse.png', size(PLACE[BOOT])); put(70 + spread(b, boots) * .45, PLACE[BOOT])
+b = gray(MH / 'clothes/shoes05/shoes05_diffuse.png', size(PLACE[BOOT])); put(28 + spread(b, boots) * .62, PLACE[BOOT])
 e = gray(MH / 'eyes/materials/brown_eye.png', size(PLACE[EYE])); put(e * .75, PLACE[EYE])
 for i, h in enumerate(('short04', 'short02')):
     x = gray(MH / f'hair/{h}/{h}_diffuse.png', size(PLACE[f'hair{i}'])); x = spread(x, hairs[i]); put(x / np.median(x) * 110, PLACE[f'hair{i}'])
 OUT.mkdir(parents=True, exist_ok=True)
-Image.fromarray(atlas.astype(np.uint8)).save(OUT / 'player.webp', quality=82, method=6)
+Image.fromarray(atlas.astype(np.uint8)).save(OUT / 'player.webp', quality=86, method=6)
+# Dobras do tecido, na mesma posição da camisa e do calção no atlas, em arquivo próprio e mais nítido.
+Image.open(MH / 'clothes/male_casualsuit06/male_casualsuit06_normal.png').convert('RGB').resize((1024, 1024), Image.LANCZOS).save(OUT / 'cloth.webp', quality=88, method=6)
 
 # ----- movimentos -----
 model = mujoco.MjModel.from_xml_path(XML); data = mujoco.MjData(model); data.qpos[:] = 0; mujoco.mj_forward(model, data)

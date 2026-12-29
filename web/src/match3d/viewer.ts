@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, DirectionalLight, Fog, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, Fog, InstancedMesh, Matrix4, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, TextureLoader, Vector3, WebGLRenderer, type CanvasTexture, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readPlayer, type PlayerAsset } from './asset.ts';
@@ -8,7 +8,11 @@ import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
 import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
 import { stillOf, type Still } from './review.ts';
-import { ball as makeBall, disposeAll, goal, grass, lines, marker, offsideLine, sky, stadium, type Pitch } from './stadium.ts';
+import { Crowd } from './crowd.ts';
+import { SUN, sky, sun, surroundings } from './light.ts';
+import type { Pitch } from './paint.ts';
+import { ball as makeBall, contacts, disposeAll, goal, lines, marker, offsideLine, openingOf, seatsOf, stadium } from './stadium.ts';
+import { grass } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
 export type CameraMode = (typeof CAMERAS)[number];
@@ -21,16 +25,16 @@ const CHEER = 2.6, FRAME = 2;
 /** Segundos da imagem do impedimento, e até que velocidade ela aparece ao vivo: acima disso, perderia jogo demais. */
 const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
-/** Do melhor ao mais leve: resolução máxima e sombra. */
-const LEVELS = [{ ratio: 2, shadow: true }, { ratio: 1.5, shadow: true }, { ratio: 1, shadow: true }, { ratio: 1, shadow: false }, { ratio: 0.7, shadow: false }, { ratio: 0.5, shadow: false }] as const;
+/** Do melhor ao mais leve: resolução máxima, sombra e parte do público. */
+const LEVELS = [{ ratio: 2, shadow: true, crowd: 1 }, { ratio: 1.5, shadow: true, crowd: 1 }, { ratio: 1, shadow: true, crowd: 0.8 }, { ratio: 1, shadow: false, crowd: 0.5 }, { ratio: 0.7, shadow: false, crowd: 0.4 }, { ratio: 0.5, shadow: false, crowd: 0.3 }] as const;
 
-let assets: Promise<[PlayerAsset, Texture]> | null = null;
+let assets: Promise<[PlayerAsset, Texture, Texture]> | null = null;
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
-function load(): Promise<[PlayerAsset, Texture]> {
+function load(): Promise<[PlayerAsset, Texture, Texture]> {
   assets ??= Promise.all([
     fetch('/match3d/player.bin').then(async (r) => { if (!r.ok) throw new Error('player.bin'); return readPlayer(await r.arrayBuffer()); }),
-    new TextureLoader().loadAsync('/match3d/player.webp'), document.fonts.load(`800 40px 'Archivo Variable'`),
-  ]).then(([a, t]) => [a, t] as [PlayerAsset, Texture]).catch((e: unknown) => { assets = null; throw e; });
+    new TextureLoader().loadAsync('/match3d/player.webp'), new TextureLoader().loadAsync('/match3d/cloth.webp'), document.fonts.load(`800 40px 'Archivo Variable'`),
+  ]).then(([a, t, c]) => [a, t, c] as [PlayerAsset, Texture, Texture]).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
 
@@ -47,7 +51,10 @@ export class Viewer {
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
   readonly #view = new PerspectiveCamera(28, 16 / 9, 0.5, 900);
-  readonly #sun = new DirectionalLight('#fff3dc', 3.1);
+  readonly #sun = sun();
+  readonly #crowd: Crowd;
+  readonly #contacts: InstancedMesh;
+  readonly #around: Texture;
   readonly #ball: Object3D;
   readonly #ring: Object3D;
   readonly #squad: Squad;
@@ -72,6 +79,9 @@ export class Viewer {
   /** Impedimento em exibição: a imagem do passe e há quanto tempo está na tela. */
   #still: { of: Still; for: number } | null = null;
   readonly #lines: [Object3D, Object3D];
+  readonly #spot = new Matrix4();
+  #scored = new Map<number, 'home' | 'away' | null>();
+  #party: 'home' | 'away' | null = null;
   #cut = true;
   #last = 0;
   #request = 0;
@@ -83,27 +93,32 @@ export class Viewer {
   #slow = 0;
   #count = 0;
   #begun = 0;
+  /** Pausa entre um desenho e outro, em ms. */
+  #rest = 0;
+  #drawn = 0;
+  /** Tempo real e de jogo que passou sem desenho. */
+  #owed: [number, number] = [0, 0];
   readonly #sight: IntersectionObserver;
 
   static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
-    const [asset, atlas] = await load();
-    return !o.wanted() ? null : new Viewer(canvas, label, o, asset, atlas);
+    const [asset, atlas, cloth] = await load();
+    return !o.wanted() ? null : new Viewer(canvas, label, o, asset, atlas, cloth);
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, asset: PlayerAsset, atlas: Texture) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, asset: PlayerAsset, atlas: Texture, cloth: Texture) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
-    const mine = atlas.clone(); // a textura morre com a cena; a imagem fica guardada
-    mine.minFilter = LinearMipmapLinearFilter; mine.magFilter = LinearFilter; mine.anisotropy = 4; mine.needsUpdate = true;
+    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
+    // As texturas morrem com a cena; as imagens ficam guardadas.
+    const [mine, folds] = [atlas, cloth].map((x) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; }) as [Texture, Texture];
     const kits = kitsFor(o.home, o.away), s = this.#scene;
-    s.fog = new Fog('#c9d9e6', 140, 420);
+    s.fog = new Fog('#b9c9d6', 130, 520); this.#around = surroundings(r); s.environment = this.#around; s.environmentIntensity = 1.4;
+    const roof = openingOf(o.pitch), turf = grass(o.pitch, roof), leaf = (turf.userData['more'] as CanvasTexture[])[0]!;
+    this.#contacts = contacts(PLAYERS);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
-    s.add(sky(), new HemisphereLight('#dcebff', '#5f7a4a', 1.5), grass(o.pitch), lines(o.pitch), goal(o.pitch, 1), goal(o.pitch, -1), stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name]), this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
-    const sun = this.#sun;
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
-    Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 36, bottom: -36, near: 10, far: 160 });
-    this.#squad = new Squad(asset, mine); s.add(this.#squad.root);
+    s.add(sky(), turf, lines(o.pitch, roof, leaf), goal(o.pitch, 1, roof), goal(o.pitch, -1, roof), stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof), this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
+    this.#squad = new Squad(asset, mine, folds, roof);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof); s.add(this.#crowd.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => shirtName(p.name))); this.#sheets.push(sheet.texture); return { list, sheet }; });
     this.#dress = (i, roster) => {
@@ -112,33 +127,39 @@ export class Viewer {
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
+    // Sem placa de vídeo o navegador desenha pelo processador: já começa no mais leve.
+    const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) this.#level = LEVELS.length - 1;
     this.#fit();
     this.#request = requestAnimationFrame(this.#frame);
   }
-  set events(list: readonly PlayEvent[]) { this.#actions.events = list; this.#goals = list.filter((e) => e.type === 'goal').map((e) => e.tick); this.#stills = list.map(stillOf).filter((s) => s !== null); }
+  set events(list: readonly PlayEvent[]) { this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#goals = goals.map((e) => e.tick); this.#scored = new Map(goals.map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); }
   /** Vai direto para um instante. */
   seek(tick: number): void { this.#hold = null; this.#still = null; this.clock.tick = tick; this.#jump(); }
   /** Próximo quadro sem transição: câmera corta e ninguém desliza até o lugar. */
   #jump(): void { this.#cut = true; for (const m of this.#men) m.motion.reset(); }
 
   #fit(): void {
-    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow } = LEVELS[this.#level]!;
+    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd } = LEVELS[this.#level]!;
     if (!w || !h) return;
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
     this.#renderer.setSize(w, h, false);
-    this.#sun.castShadow = shadow;
+    this.#sun.castShadow = shadow; this.#crowd.share = crowd;
     this.#view.aspect = w / h;
   }
   /** Aparelho lento perde nitidez antes de perder fluidez. */
   #pace(ms: number): void {
-    if (ms > 500) return;
+    if (ms > 3000) return; // aba escondida
     this.#slow += ms; this.#count++;
-    if (this.#count < 45) return;
-    const mean = this.#slow / this.#count;
+    // Muito lento decide logo, para a página não ficar presa esperando a conta.
+    if (this.#count < 45 && this.#slow < 1500) return;
+    const mean = this.#slow / this.#count, last = LEVELS.length - 1;
     this.#slow = this.#count = 0;
-    if (mean > 30 && this.#level < LEVELS.length - 1) { this.#level++; this.#fit(); }
+    if (mean > 30 && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
     // Sobe só no começo, para não ficar trocando.
     else if (mean < 17.5 && this.#level > 0 && this.#begun < 4) { this.#begun++; this.#level--; this.#fit(); }
+    // No mínimo e ainda pesado: desenha menos vezes e deixa folga para os botões responderem.
+    if (this.#level === last && mean > 50) this.#rest = Math.min(400, mean * 2);
   }
 
   readonly #frame = (at: number): void => {
@@ -153,7 +174,7 @@ export class Viewer {
     else if (this.live) this.clock.follow(dt, this.speed, this.track.last); else if (this.playing) this.clock.play(dt, this.speed, reach);
     // Passou por um gol agora: fica no último quadro antes da recolocação.
     const scored = this.#hold || this.clock.tick - before > 10 * TICKS ? undefined : this.#goals.find((g) => g > before && g <= this.clock.tick);
-    if (scored !== undefined) { this.#hold = { tick: scored, for: 0 }; this.clock.tick = scored - FRAME; }
+    if (scored !== undefined) { this.#hold = { tick: scored, for: 0 }; this.#party = this.#scored.get(scored) ?? null; this.clock.tick = scored - FRAME; }
     // Passou por um impedimento medido: mostra o instante do passe, se ele estiver na memória, e volta de onde parou.
     if (!this.#hold && !this.#still && this.clock.tick - before <= 10 * TICKS && !(this.live && this.speed > CALM)) {
       const of = this.#stills.find((s) => s.tick > before && s.tick <= this.clock.tick && this.track.reach(s.pass) !== null);
@@ -163,7 +184,11 @@ export class Viewer {
     if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null }); }
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     if (!this.#seen || reach === null || !this.track.sample(this.#still?.of.pass ?? tick, this.#now)) return;
-    this.#draw(dt, Math.max(0, tick - before) / TICKS);
+    this.#owed[0] += dt; this.#owed[1] += Math.max(0, tick - before) / TICKS;
+    if (at - this.#drawn < this.#rest) return;
+    const [real, game] = this.#owed;
+    this.#drawn = at; this.#owed = [0, 0];
+    this.#draw(real, game);
   };
 
   #draw(dt: number, game: number): void {
@@ -177,6 +202,14 @@ export class Viewer {
       man.motion.step({ dt, game, vx: still ? 0 : p.vx, vy: still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
       man.figure.pose(man.motion, p.x, p.y);
     });
+    // Pés no ar, sombra de contato mais fraca e larga.
+    this.#men.forEach((man, i) => {
+      const at = man.figure.root.position, lying = Math.min(1, Math.abs(Math.sin(man.motion.roll)) + Math.max(0, -man.motion.hips[1]! * 1.6)), size = man.figure.root.visible ? 1.15 + lying * 0.9 : 0;
+      this.#contacts.setMatrixAt(i, this.#spot.makeScale(size, 1, size).setPosition(at.x, 0.016, at.z));
+    });
+    this.#contacts.instanceMatrix.needsUpdate = true;
+    const party = this.#hold ? this.#party : null;
+    this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03);
     const from = this.#ball.position.clone();
     if (inHands && hold >= 0) this.#men[hold]!.figure.hands(this.#ball.position); else this.#ball.position.set(b.x, b.z + BALL * SEEN, -b.y);
     const moved = this.#ball.position.clone().sub(from), far = moved.length();
@@ -230,7 +263,7 @@ export class Viewer {
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld();
     // A sombra acompanha a jogada em passos inteiros, para a borda não tremer.
     const sx = Math.round(limit(this.#look.x, L - 20) / 4) * 4, sz = Math.round((this.#look.z * 0.6) / 4) * 4;
-    this.#sun.target.position.set(sx, 0, sz); this.#sun.position.set(sx - 34, 62, sz + 30);
+    this.#sun.target.position.set(sx, 0, sz); this.#sun.position.copy(SUN).multiplyScalar(90).add(this.#sun.target.position);
   }
   cut(): void { this.#cut = true; }
 
@@ -238,6 +271,6 @@ export class Viewer {
     cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
     for (const m of this.#men) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
-    disposeAll(this.#scene); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
+    disposeAll(this.#scene); this.#crowd.dispose(); this.#around.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
   }
 }

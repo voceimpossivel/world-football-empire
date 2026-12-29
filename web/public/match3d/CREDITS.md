@@ -1,6 +1,6 @@
 # Origem do jogador em 3D
 
-`player.bin` e `player.webp` são montados por `web/scripts/build-player-3d.py`. Nada aqui representa uma pessoa, um clube ou uma marca.
+`player.bin`, `player.webp` e `cloth.webp` são montados por `web/scripts/build-player-3d.py`. Nada aqui representa uma pessoa, um clube ou uma marca.
 
 | O quê | De onde | Licença |
 |---|---|---|
@@ -9,4 +9,4 @@
 
 Os dados de movimento usados neste projeto foram obtidos de mocap.cs.cmu.edu. O banco foi criado com financiamento da NSF EIA-0196217.
 
-A cena usa [Three.js](https://threejs.org/) (MIT). Gramado, estádio, bola, placas e uniformes são desenhados pelo próprio jogo.
+A cena usa [Three.js](https://threejs.org/) (MIT). Gramado, estádio, bola, placas e uniformes são desenhados pelo próprio jogo. A torcida é o mesmo boneco, com outras roupas.

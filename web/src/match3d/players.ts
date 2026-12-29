@@ -2,6 +2,7 @@
 import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
 import type { PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
+import { underRoof, type Opening } from './light.ts';
 import type { Motion } from './motion.ts';
 
 /** Aparência genérica: o jogo não tem dado de pele nem de cabelo de ninguém. Sai do código do atleta, sempre a mesma. */
@@ -20,7 +21,7 @@ const VERTEX = /* glsl */ `
 attribute float region;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;`;
 const FRAGMENT = /* glsl */ `
-uniform sampler2D uAtlas, uNames; uniform vec4 uName; uniform vec3 uSkin, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots; uniform int uPattern; uniform float uSock, uShaved;
+uniform sampler2D uAtlas, uNames, uCloth; uniform vec4 uName; uniform vec3 uSkin, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots; uniform int uPattern; uniform float uSock, uShaved;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;
 float edge(float d) { float w = max(fwidth(d), 1e-5); return smoothstep(-w, w, d); }
 vec3 shirt(vec3 p) {
@@ -35,17 +36,17 @@ vec3 shirt(vec3 p) {
   return mix(uShirt, uTrim, t);
 }`;
 const COLOUR = /* glsl */ `
-float shade = texture2D(uAtlas, vAtlas).r * 2.0;
+vec3 tint = texture2D(uAtlas, vAtlas).rgb * 2.0; float shade = tint.g;
 // A parte vem inteira; na camisa, a sobra diz quanto falta para a gola ou o punho.
 int part = int(vRegion + 0.5);
-vec3 tone = uSkin * mix(1.0, shade, 0.85);
+vec3 tone = uSkin * mix(vec3(1.0), tint, 0.9); float rough = 0.46;
 if (part == 0) {
   // Cabelo raspado: a cor cobre o couro cabeludo, com a linha acima da testa e atrás da orelha.
   float scalp = (vRest.y - 1.700) - max(0.0, vRest.z - 0.02) * 0.55 + max(0.0, 0.02 - vRest.z) * 0.95;
   tone = mix(tone, uHair * (0.75 + 0.35 * shade), smoothstep(-0.006, 0.01, scalp) * uShaved);
   float leg = edge(uSock - vRest.y) * step(abs(vRest.x), 0.5);
   vec3 sock = mix(uSocks, uTrim, 1.0 - edge(abs(vRest.y - uSock + 0.03) - 0.012));
-  tone = mix(tone, sock, leg);
+  tone = mix(tone, sock, leg); rough = mix(rough, 0.9, max(leg, step(0.0, scalp) * uShaved));
 } else if (part == 1) {
   tone = mix(shirt(vRest), uTrim, edge(vRegion - 1.14)) * mix(1.0, shade, 0.9);
   // Nome nas costas.
@@ -55,7 +56,16 @@ if (part == 0) {
 else if (part == 3) tone = vRegion > 3.2 ? uSocks : uBoots * shade;
 else if (part == 4) tone = uHair * (0.35 + 0.8 * shade);
 else tone = vec3(shade * 0.5);
+if (part == 1 || part == 2) rough = 0.74; else if (part == 3) rough = vRegion > 3.2 ? 0.9 : 0.34; else if (part == 4) rough = 0.62; else if (part == 5) rough = 0.12;
 diffuseColor.rgb = tone;`;
+/** Dobras do tecido. O lado da textura sai das derivadas na tela: a malha não guarda tangente. */
+const FOLDS = /* glsl */ `#include <normal_fragment_maps>
+if (part == 1 || part == 2) {
+  vec2 at = (vAtlas - vec2(0.5)) / vec2(0.25, 0.5); vec3 n = texture2D(uCloth, at).xyz * 2.0 - 1.0; n.xy *= 1.5;
+  vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), a = cross(py, normal), b = cross(normal, px); vec2 tx = dFdx(at), ty = dFdy(at);
+  vec3 T = a * tx.x + b * ty.x, B = a * tx.y + b * ty.y; float k = max(dot(T, T), dot(B, B));
+  if (k > 0.0) { k = inversesqrt(k) * -sign(dot(cross(px, py), normal)); normal = normalize(T * (n.x * k) + B * (n.y * k) + normal * n.z); }
+}`;
 
 const REACH = new Sphere(new Vector3(0, 0.9, 0), 1.7);
 
@@ -66,7 +76,11 @@ export class Squad {
   readonly #asset: PlayerAsset;
   readonly #atlas: Texture;
   readonly #hips: number;
-  constructor(asset: PlayerAsset, atlas: Texture) {
+  readonly #roof: Opening;
+  readonly #cloth: Texture;
+  constructor(asset: PlayerAsset, atlas: Texture, cloth: Texture, roof: Opening) {
+    this.#cloth = cloth;
+    this.#roof = roof;
     this.#asset = asset; this.#atlas = atlas; this.#hips = asset.bones[0]!.at[1];
     const shared = new BufferGeometry();
     shared.setAttribute('position', new BufferAttribute(asset.position, 3)).setAttribute('normal', new BufferAttribute(asset.normal, 3, true)).setAttribute('atlas', new BufferAttribute(asset.uv, 2, true))
@@ -83,8 +97,8 @@ export class Squad {
     });
     this.#inverse = asset.bones.map((b) => new Matrix4().makeTranslation(-b.at[0], -b.at[1], -b.at[2]));
   }
-  create(): Figure { const f = new Figure(this.#asset, this.#geometry, this.#inverse, this.#atlas, this.#hips); this.root.add(f.root); return f; }
-  dispose(): void { for (const g of this.#geometry) g.dispose(); this.#atlas.dispose(); }
+  create(): Figure { const f = new Figure(this.#asset, this.#geometry, this.#inverse, this.#atlas, this.#cloth, this.#hips, this.#roof); this.root.add(f.root); return f; }
+  dispose(): void { for (const g of this.#geometry) g.dispose(); this.#atlas.dispose(); this.#cloth.dispose(); }
 }
 
 export class Figure {
@@ -94,7 +108,7 @@ export class Figure {
   readonly #hips: number;
   readonly #geometry: BufferGeometry[];
   readonly #u: Record<string, IUniform>;
-  constructor(asset: PlayerAsset, geometry: BufferGeometry[], inverse: Matrix4[], atlas: Texture, hips: number) {
+  constructor(asset: PlayerAsset, geometry: BufferGeometry[], inverse: Matrix4[], atlas: Texture, cloth: Texture, hips: number, roof: Opening) {
     this.#hips = hips; this.#geometry = geometry;
     this.#bones = asset.bones.map((b) => { const o = new Bone(); o.name = b.name; return o; });
     asset.bones.forEach((b, i) => {
@@ -103,14 +117,15 @@ export class Figure {
       if (up) this.#bones[b.parent]!.add(o);
     });
     const colour = () => ({ value: new Color() });
-    this.#u = { uAtlas: { value: atlas }, uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uShaved: { value: 1 } };
+    this.#u = { uAtlas: { value: atlas }, uCloth: { value: cloth }, uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uShaved: { value: 1 } };
     const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0 });
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.#u);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 atlas;${VERTEX}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vRestN = normal; vRegion = region / 50.0; vAtlas = atlas;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAGMENT}`).replace('#include <color_fragment>', `#include <color_fragment>\n${COLOUR}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAGMENT}`).replace('#include <color_fragment>', `#include <color_fragment>\n${COLOUR}`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;').replace('#include <normal_fragment_maps>', FOLDS);
     };
-    material.customProgramCacheKey = () => 'player';
+    material.customProgramCacheKey = () => 'player'; underRoof(material, roof);
     this.#mesh = new SkinnedMesh(geometry[0]!, material);
     this.#mesh.boundingSphere = REACH;
     this.#mesh.add(this.#bones[0]!);

@@ -30,3 +30,5 @@
   .pitch3d .board { left: .375rem; top: .375rem; gap: .375rem; max-width: calc(100% - .75rem); padding: .25rem .5rem; font-size: .8125rem; } .pitch3d .board b { font-size: 1.0625rem; }
   .pitch3d .call { padding: .5rem 1rem; font-size: 1rem; width: max-content; max-width: calc(100% - 1rem); } .pitch3d .call[data-type='goal'] strong { font-size: 1.5rem; }
 }
+/* Cantos um pouco mais escuros, como em uma lente. */
+.pitch3d .scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgb(0 0 0 / .3) 112%); } .pitch3d .overlay { z-index: 1; }
