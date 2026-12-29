@@ -9,21 +9,22 @@ interface Orders { line: number; width: number; intensity: number }
 /** De onde cada estilo parte. 50 é o neutro do motor. */
 const BASE: Record<Style, Orders> = {
   balanced: { line: 50, width: 50, intensity: 50 },
-  possession: { line: 56, width: 60, intensity: 46 },
+  possession: { line: 50, width: 60, intensity: 50 },
   pressing: { line: 62, width: 50, intensity: 64 },
-  counter: { line: 38, width: 44, intensity: 52 },
+  counter: { line: 42, width: 46, intensity: 56 },
   wide: { line: 50, width: 66, intensity: 52 },
 };
 /**
- * A formação preferida em jogo parelho, como favorito e como azarão. No motor atual o 4-3-3 rende cerca de um terço de ponto por jogo a mais
- * que as outras duas (bench/coach-lab.ts); por isso cada estilo o prefere em uma das três situações, e nenhum vive dele.
+ * A formação preferida em jogo parelho, como favorito e como azarão. No motor atual (regras 4) o 4-4-2 rende um pouco
+ * mais que as outras duas; por isso cada estilo o prefere em ao menos uma situação, e o contra-ataque, o que mais rende, não o usa em jogo parelho.
+ * Medido por bench/coach-lab.ts; refazer quando as regras do motor mudarem.
  */
 const SHAPE: Record<Style, { even: Formation; favourite: Formation; underdog: Formation }> = {
   balanced: { even: '4-4-2', favourite: '4-3-3', underdog: '4-4-2' },
-  possession: { even: '3-5-2', favourite: '4-3-3', underdog: '4-4-2' },
+  possession: { even: '4-4-2', favourite: '4-3-3', underdog: '3-5-2' },
   pressing: { even: '4-3-3', favourite: '3-5-2', underdog: '4-4-2' },
-  counter: { even: '4-4-2', favourite: '3-5-2', underdog: '4-3-3' },
-  wide: { even: '3-5-2', favourite: '4-3-3', underdog: '3-5-2' },
+  counter: { even: '3-5-2', favourite: '4-3-3', underdog: '4-4-2' },
+  wide: { even: '4-4-2', favourite: '4-3-3', underdog: '3-5-2' },
 };
 export const RULES = {
   /** Quanto a formação preferida pode render menos e ainda ser a escolhida, em centésimos de ponto por atleta. */

@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { installedRunner, protocol, type EngineInput, type EngineResult } from './runner.ts';
 
-export interface Advance { tick: number; hash: string; finished: boolean; snapshot: string; events: EngineResult['events']; /** Um quadro por tick par do trecho, se pedido. */ frames?: string[] }
+export interface Advance { tick: number; hash: string; finished: boolean; /** Duração conhecida: cresce com acréscimos, prorrogação e pênaltis. */ totalTicks?: number; snapshot: string; events: EngineResult['events']; /** Um quadro por tick par do trecho, se pedido. */ frames?: string[] }
 export interface Play { from: number; every: number; frames: string[]; tick: number; hash: string }
 /** Uma jogada que o atleta avaliou. Valores em gols; posições em metros no campo; `mate` é o índice no elenco. */
 export interface Alternative { kind: 'pass' | 'loft' | 'shot' | 'carry' | 'clear'; x: number; y: number; mate: number; ok: number; win: number; lose: number; value: number; noise: number; chosen: boolean; best: boolean }
@@ -66,7 +66,7 @@ export class EngineSession {
   }
   async advance(to: number, frames = false): Promise<Advance> {
     const r = await this.#ask<Advance>(`ADVANCE ${to}${frames ? ' 1' : ''}\n`);
-    this.tick = r.tick; this.hash = r.hash;
+    this.tick = r.tick; this.hash = r.hash; this.totalTicks = r.totalTicks ?? this.totalTicks;
     return r;
   }
   /** Quadros de 25 por segundo, do tick atual até `to`. */

@@ -62,6 +62,9 @@ struct MatchConfig {
   Surface surface{kDryGrass};
   double crowd{0};  // 1: casa cheia do mandante; 0: campo neutro; -1: torcida toda do visitante
   bool var{false};  // árbitro de vídeo: o regulamento da competição decide
+  // Mata-mata: o que fazer se, somado o jogo de ida, os 90 minutos acabam empatados.
+  bool extraTime{false}, shootout{false};
+  std::array<int, 2> aggregate{0, 0};  // gols do jogo de ida, na ordem das equipes deste jogo
 };
 
 struct Tactics {
@@ -76,6 +79,7 @@ struct Runner {
   int nextRoster{-1};          // troca aceita, à espera de bola parada
   bool active{true};           // false depois de expulso
   int yellows{0};
+  bool owed{false};            // amarelo a mostrar na próxima parada, por causa da vantagem
   // Intenção de movimento, refeita a cada 100 ms.
   Vec3 target{};
   double effort{0.5}, arrive{0};  // fração da velocidade máxima; velocidade ao chegar
@@ -86,7 +90,7 @@ struct Runner {
   double offsideX{0};          // onde ele estava naquele toque, no eixo do campo
 };
 
-enum class Phase : int { Play = 0, Restart = 1, KeeperHolds = 2, Review = 3 };
+enum class Phase : int { Play = 0, Restart = 1, KeeperHolds = 2, Review = 3, Over = 4 };  // Over: disputa de pênaltis decidida
 enum class Restart : int { KickOff = 0, ThrowIn = 1, GoalKick = 2, Corner = 3, IndirectFreeKick = 4, DirectFreeKick = 5, Penalty = 6 };
 
 // Lance do ataque em andamento que pode anular um gol. Acaba quando o rival joga a bola.
@@ -136,6 +140,9 @@ struct Play {
   double offsideLine{0};            // a linha naquele toque, no eixo do campo
   Doubt doubt{};
   Review review{};
+  int advantageTeam{-1};            // sofreu falta e segue com a bola; se a perder logo, o árbitro volta
+  std::int64_t advantageUntil{0};
+  Vec3 advantageSpot{};
 };
 
 struct PlayerStats {
@@ -206,7 +213,13 @@ class Match {
 
   bool finished() const { return tick_ >= totalTicks(); }
   std::int64_t tick() const { return tick_; }
-  std::int64_t totalTicks() const { return 2LL * cfg_.halfSeconds * kTickHz; }
+  // Duração pelo que se sabe agora. Cresce com os acréscimos, a prorrogação e os pênaltis; nunca diminui.
+  std::int64_t totalTicks() const { return periodEnd_ + (period_ == 0 || period_ == 2 ? periodTicks() : 0); }
+  // 0 e 1: tempos normais; 2 e 3: prorrogação; 4: disputa de pênaltis.
+  int period() const { return period_; }
+  int regularScore(int team) const { return period_ < 2 ? score_[team] : regular_[team]; }
+  int shootoutGoals(int team) const { return shootoutGoals_[team]; }
+  int shootoutKicks(int team) const { return shootoutKicks_[team]; }
   // Hash encadeado: configuração, eventos e estado de todos os pontos seguros até aqui.
   std::uint64_t hash() const { return hash_; }
   // Hash encadeado nos ticks 0, kTrackPeriod, 2*kTrackPeriod... Localiza a janela da divergência.
@@ -247,6 +260,13 @@ class Match {
   std::string apply(const Command& c);  // vazio quando aceito, senão o motivo
   void makeSubstitutions();
   void startHalf(int kickOffTeam);
+  std::int64_t periodTicks() const { return static_cast<std::int64_t>(period_ < 2 ? cfg_.halfSeconds : std::max(1, cfg_.halfSeconds / 3)) * kTickHz; }
+  void announceStoppage();
+  void endPeriod();
+  void loseTime(double seconds) { lost_ += static_cast<std::int64_t>(seconds * kTickHz); }
+  void nextKick();
+  void kickDone(bool goal);
+  std::vector<int> kickers(int team) const;
   void sealSafePoint();
   void emit(const char* type, int team, std::string detail);
   std::string who(int team, int i) const;
@@ -254,14 +274,14 @@ class Match {
   const PlayerSpec& spec(int t, int i) const { return live_[t][static_cast<std::size_t>(field_[t][i].roster)]; }
   void feel(int team, double change) { mood_[team] = clamp(mood_[team] + change, -1.0, 1.0); }
   void updateLive();
-  PlayerStats& stat(int t, int i) { return stats_[t][static_cast<std::size_t>(field_[t][i].roster)]; }
+  PlayerStats& stat(int t, int i) { if (period_ == 4) return idle_ = {}; return stats_[t][static_cast<std::size_t>(field_[t][i].roster)]; }
   // Única lista do que é estado: hash, bytes e inspeção percorrem esta mesma função.
   template <class Self, class V> static void visitState(Self& self, V&& v);
   template <class V> void visitSetup(V&& v) const;
 
   // Referencial da equipe: ataca para +x. Vale para pontos e velocidades, nos dois sentidos.
   Vec3 inField(Vec3 p) const { return {clamp(p.x, -halfL(), halfL()), clamp(p.y, -halfW(), halfW()), 0}; }
-  double dir(int team) const { return (team == 0) == (tick_ < totalTicks() / 2) ? 1.0 : -1.0; }
+  double dir(int team) const { return period_ == 4 ? (team == kicker_ ? 1.0 : -1.0) : (team == 0) == (period_ % 2 == 0) ? 1.0 : -1.0; }  // nos pênaltis, todos no mesmo gol
   Vec3 own(int team, Vec3 p) const { const double d = dir(team); return {p.x * d, p.y * d, p.z}; }
   double halfL() const { return cfg_.pitchLength / 2; }
   double halfW() const { return cfg_.pitchWidth / 2; }
@@ -325,6 +345,10 @@ class Match {
   void judge(int t, int i, Id victim, Look seen, Look truth);
   Ruling rule(int t, int i, Id victim, const Look& look) const;
   void punish(int t, int i, Id victim, const Ruling& r, Vec3 at, bool wrong);
+  bool advantage(int t, Id victim, const Ruling& r, Vec3 at);
+  void book(int t, int i);
+  void sendOff(int t, int i, const char* reason);
+  void showOwed();
   void openReview(ReviewKind kind, Id who, double seconds);
   void closeReview();
   bool offsideTouch(int t, int i);  // true quando o jogo parou
@@ -351,6 +375,14 @@ class Match {
   Ball ball_{};
   Rng rng_;
   std::int64_t tick_{0};
+  int period_{0};
+  std::int64_t periodEnd_{0};  // fim do período, com os acréscimos já anunciados
+  std::int64_t lost_{0};       // tempo perdido ainda não acrescentado
+  bool announced_{false};
+  int kicker_{0};              // disputa de pênaltis: equipe que cobra
+  std::array<int, 2> regular_{0, 0};  // placar dos 90 minutos
+  std::array<int, 2> shootoutGoals_{0, 0}, shootoutKicks_{0, 0};
+  PlayerStats idle_{};         // a disputa de pênaltis não conta nas estatísticas
 
   std::int64_t acceptFrom_{0};  // menor receivedTick que ainda pode ser aplicado na hora certa
   std::uint64_t setupHash_{0};

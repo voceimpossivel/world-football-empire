@@ -66,7 +66,7 @@ int main(int argc, char** argv) {
           m.step();
           for (; seen < m.events().size(); ++seen)
             if (const Event& e = m.events()[seen]; e.type == "shot") {
-              const double attack = (e.team == 0) == (e.tick < m.totalTicks() / 2) ? 1 : -1;
+              const double attack = (e.team == 0) == (m.period() % 2 == 0) ? 1 : -1;
               a[e.team ? "visitante: perigo" : "mandante: perigo"] += danger({cfg.pitchLength / 2 - attack * m.ball().pos.x, m.ball().pos.y, 0});
             }
         }

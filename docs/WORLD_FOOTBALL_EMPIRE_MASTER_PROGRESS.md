@@ -53,7 +53,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
 | 11 a 14 Unreal, estádios, jogadores 3D, locomoção | partida em 3D no navegador, ao vivo e na repetição (`web/src/match3d`) | revisão da pessoa, medida em aparelhos reais, som, árbitros em campo, estádios diferentes; Unreal |
-| 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles, acréscimos, vantagem; 3D |
+| 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles; 3D |
 | 21 e 22 IA individual e coletiva | decisão por valor estimado; formação, linha, largura e intensidade | corrigir a fraqueza do jogo direto; reação do treinador de IA ao placar |
 | 23 Editor tático | escalação, formação e ordens na interface, antes e durante o jogo | funções por jogador e jogadas ensaiadas |
 | 24 Adaptação adversária | nada | tudo |
@@ -144,7 +144,9 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
 - [ ] Peso para os atributos que ainda decidem pouco (ver MATCH_ENGINE)
 - [ ] Vantagem de mandante visível
-- [ ] Acréscimos, lei da vantagem, lesão como lance, reação do treinador de IA ao placar, posições por atleta
+- [x] Acréscimos, lei da vantagem, prorrogação e disputa de pênaltis cobrada pelos atletas
+- [ ] Prorrogação e pênaltis ligados pelo regulamento de cada competição (o motor e o banco já aceitam)
+- [ ] Lesão como lance, reação do treinador de IA ao placar, posições por atleta
 - [x] Depurador 2D interno (`wfe_view`)
 - [ ] Lote de milhares de partidas
 

@@ -16,7 +16,7 @@ Os 11 atributos têm os mesmos nomes de `players.attribute_history`, mais a altu
 
 ## O que não existe
 
-Acréscimos, vantagem, barreira escolhida pelo treinador, prorrogação, pênaltis de desempate, lesão, pé preferido, campo de visão, personalidade, clima além do gramado, treinador de IA que troca ou muda a tática, e árbitro com perfil próprio. O pênalti marcado no último instante não estende o tempo. Só três formações (4-4-2, 4-3-3, 3-5-2), e o titular ocupa a posição da ordem na lista.
+Barreira escolhida pelo treinador, lesão como lance, pé preferido, campo de visão, personalidade, clima além do gramado, treinador de IA que troca ou muda a tática, e árbitro com perfil próprio. Só três formações (4-4-2, 4-3-3, 3-5-2), e o titular ocupa a posição da ordem na lista.
 
 ## Determinismo
 
@@ -37,9 +37,9 @@ Acréscimos, vantagem, barreira escolhida pelo treinador, prorrogação, pênalt
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.5.0 |
-| `kRulesVersion` | a mesma entrada passa a dar outra partida | 3 |
-| `kStateFormat` | o hash passa a cobrir outra coisa | 4 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.6.0 |
+| `kRulesVersion` | a mesma entrada passa a dar outra partida | 4 |
+| `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
 ### Investigar uma divergência
 
@@ -86,15 +86,15 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 | Vitória do mandante, empate, visitante | 37%, 22%, 41% | sem torcida; com casa cheia, 46%, 21% e 33% | |
 | Finalizações | 23,0 | cerca de 25 | sem fonte conferida |
 | No alvo | 32% | cerca de um terço | sem fonte conferida |
-| Passes | 803 | 849 a 941 | [2] |
+| Passes | 843 | 849 a 941 | [2] |
 | Acerto de passe | 74% | 78% a 85% | sem fonte conferida |
 | Faltas | 24,2 | 25,9 na La Liga | [1] |
 | Amarelos | 3,2 | 3,2 a 5,1 | [1] [3] |
 | Vermelhos | 0,29 | menos | sem fonte conferida |
 | Escanteios | 6,8 | cerca de 10 | sem fonte conferida |
 | Impedimentos | 1,1 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 49,2 min | cerca de 55 min | [1] |
-| Distância por jogador de linha | 8,9 km | 9,6 a 10,3 km | [4] |
+| Bola em jogo | 51,4 min | cerca de 55 min | [1] |
+| Distância por jogador de linha | 9,3 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
@@ -168,7 +168,27 @@ O jogo para na fase 3 e nada é dado antes da decisão, então placar e cartão 
 
 **Medido** em 160 partidas iguais, com VAR: 0,80 revisão por jogo e 0,10 decisão mudada. Sem VAR: 0,13 impedimento e 0,03 pênalti errados por jogo.
 
-**Simplificações:** o pênalti não marcado é revisto na hora, sem esperar a bola parar; o jogador errado (identidade trocada) e o escanteio mal dado não são revistos; não há ida ao monitor; todo árbitro erra igual; e, sem acréscimos, a revisão consome o tempo de jogo.
+**Simplificações:** o pênalti não marcado é revisto na hora, sem esperar a bola parar; o jogador errado (identidade trocada) e o escanteio mal dado não são revistos; não há ida ao monitor; e todo árbitro erra igual.
+
+## Tempo de jogo, vantagem e mata-mata
+
+**Acréscimos.** O motor soma o tempo perdido com gols (40 s), trocas (15 s), cartões (10 s, e mais 20 s na expulsão), pênaltis (20 s) e revisões (a duração delas). Um minuto antes do fim de cada tempo sai `stoppage_time seconds=`, em minutos inteiros e até um quarto do tempo. O tempo não acaba com chute no ar, pênalti por cobrar ou revisão aberta. Com o elenco sem trocas, são cerca de 2 minutos no primeiro tempo e 1,6 no segundo.
+
+**Vantagem.** Se quem sofreu a falta chega antes à bola no campo de ataque, o jogo segue (`advantage`). Se o rival fica com ela em até 3 s, o árbitro volta à falta. O amarelo devido sai na parada seguinte. Pênalti e vermelho param sempre.
+
+**Prorrogação e pênaltis.** `extra_time`, `shootout` e `aggregate_home`/`aggregate_away` (gols da ida) vêm da partida. Com empate no total, jogam-se dois tempos de um terço do normal, com uma troca a mais, e depois a disputa. Cada cobrança é um pênalti jogado: atributos do cobrador e do goleiro, sem sorteio de resultado. Cobram primeiro os de melhor finalização e calma, e quem tem mais atletas em campo deixa os excedentes de fora.
+
+| Lance | Quando |
+|---|---|
+| `half_time`, `extra_time`, `extra_half_time` | começa o tempo seguinte |
+| `shootout_started`, `shootout_goal`, `shootout_miss` | disputa, com `player=` e a equipe que cobra |
+| `full_time` | fim; `penalties=4-3`, mandante e visitante, se houve disputa |
+
+`home_score` soma a prorrogação; `home_regular_score` é o dos 90 minutos; `home_penalties` fica sempre à parte, fora do placar e das estatísticas. A duração é `final_tick`, nunca `half_seconds * 2`; ao vivo ela cresce e não diminui. Os minutos de cada atleta incluem os acréscimos.
+
+**Medido** em 200 partidas de mata-mata entre times iguais: 18% vão à prorrogação e 10% aos pênaltis, com 65% de cobranças convertidas.
+
+**Simplificações:** a escolha do gol e de quem começa é um sorteio de moeda; o goleiro não é advertido por sair da linha; não há gol fora; e o rebote de um pênalti cobrado no último instante ainda vale por até 2 s.
 
 ## Por que o jogador fez isso?
 
@@ -209,4 +229,16 @@ Saldo de pontos por jogo entre elencos iguais, 240 partidas por linha (`wfe_lab 
 | 3-5-2 contra 4-4-2 | +0,05 |
 | 4-3-3 contra 3-5-2 | +0,50 |
 
-Nenhuma vence as outras duas. Antes, o 4-3-3 rendia +0,33 sobre o 4-4-2 em uma triagem de 1.500 partidas, e os estilos dos treinadores da IA foram ajustados para aquele motor (`backend/bench/coach-lab.ts`): falta repetir o ajuste.
+Nenhuma vence as outras duas.
+
+**Estilos dos treinadores da IA**, refeitos para as regras 4 em 2.000 partidas com estilos sorteados (`backend/bench/coach-lab.ts`), em pontos por jogo descontados mando e força:
+
+| Estilo | Antes do ajuste | Depois | IC95 |
+|---|---|---|---|
+| Equilibrado | +0,02 | +0,07 | 0,00 a 0,14 |
+| Posse | -0,08 | -0,01 | -0,08 a 0,05 |
+| Pressão | -0,04 | -0,02 | -0,09 a 0,05 |
+| Contra-ataque | +0,14 | 0,00 | -0,07 a 0,06 |
+| Pelos lados | -0,05 | -0,03 | -0,09 a 0,03 |
+
+O que desequilibrava eram a linha e a intensidade, não a formação: linha baixa e estreita rendia demais, parte da fraqueza do jogo direto. O 4-4-2 segue um pouco acima dos outros.

@@ -33,7 +33,7 @@ async function access(tx: Tx, matchId: string, userId: string) {
 export function getReplay(db: Db, matchId: string, userId: string): Promise<Replay> {
   return inTx(db, async (tx) => {
     const v = await access(tx, matchId, userId), { m, mine } = v;
-    const total = m.half_seconds * 2 * 50;
+    const total = Number(m.final_tick);
     // Aceite e recusa de ordem fazem parte da prancheta de cada lado.
     const events = (await tx.query<{ tick: number; type: string; side: 0 | 1 | null; detail: string }>(
       'SELECT tick::int, type, side, detail FROM matches.match_event WHERE match_id = $1 ORDER BY ordinal', [matchId])).rows
@@ -66,7 +66,7 @@ export class ReplayPlayer {
   /** Quadros de 25 por segundo, já conferidos: saem do mesmo registro que deu o resultado oficial. */
   async frames(matchId: string, userId: string, fromTick: number, toTick: number): Promise<Frames> {
     const { m } = await inTx(this.db, (tx) => access(tx, matchId, userId));
-    const total = m.half_seconds * 2 * 50;
+    const total = Number(m.final_tick);
     if (fromTick > toTick || toTick > total || toTick - fromTick > MAX_WINDOW) throw new AppError('invalid_request', ['fromTick', 'toTick']);
     const from = Math.floor(fromTick / ALIGN) * ALIGN, to = Math.min(total, Math.ceil(toTick / ALIGN) * ALIGN);
     return this.#at(m, from, async (s) => {
@@ -86,7 +86,7 @@ export class ReplayPlayer {
     if (!m) throw new AppError('match_not_found');
     if (!m.final_hash) throw new AppError('match_not_completed');
     if ((m.state_format ?? 0) < 3) throw new AppError('replay_unavailable'); // antes disso ninguém decidia nada
-    const total = m.half_seconds * 2 * 50;
+    const total = Number(m.final_tick);
     toTick ??= total;
     if (!(fromTick >= 0 && fromTick <= toTick && toTick <= total)) throw new AppError('invalid_request', ['fromTick', 'toTick']);
     const names: [string[], string[]] = [[], []];

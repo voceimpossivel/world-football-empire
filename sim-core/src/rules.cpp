@@ -22,6 +22,11 @@ void Match::endPass(int t, int i) {
 
 void Match::checkBounds() {
   const Vec3 p = ball_.pos;
+  if (period_ == 4) {
+    if (std::fabs(p.x) > halfL() + kBallRadius) kickDone(p.x > 0 && std::fabs(p.y) < kGoalHalf && p.z < kGoalHeight);
+    else if (std::fabs(p.y) > halfW() + kBallRadius) kickDone(false);
+    return;
+  }
   if (std::fabs(p.x) > halfL() + kBallRadius) {
     const int defending = own(0, p).x < 0 ? 0 : 1;
     const double side = p.x > 0 ? 1.0 : -1.0;
@@ -61,6 +66,7 @@ void Match::award(int team, bool ownGoal, Id s) {
 
 void Match::score(int team, bool ownGoal, Id s, std::int64_t when) {
   ++score_[team];
+  loseTime(40);
   feel(team, 0.35);
   feel(1 - team, -0.30);
   if (watch_ && !watch_->empty()) resolveDecision(watch_->back().team == team ? "goal" : "conceded", -1);
@@ -193,33 +199,66 @@ void Match::judge(int t, int i, Id victim, Look seen, Look truth) {
   if (real.foul) play_.doubt = {DoubtKind::Foul, true, false, t, i, v.roster, tick_, truth.at, 0, 0};
 }
 
+// Vantagem: quem sofreu a falta segue com a bola em campo de ataque. Pênalti, vermelho e segundo amarelo param o jogo.
+bool Match::advantage(int t, Id victim, const Ruling& r, Vec3 at) {
+  if (play_.phase != Phase::Play || r.penalty || r.card == 2) return false;
+  const Vec3 b = own(victim.team, ball_.pos);
+  if (b.x < 0) return false;
+  double mate = 1e9, rival = 1e9;
+  for (int j = 0; j < kOnPitch; ++j) {
+    if (canAct(victim.team, j)) mate = std::min(mate, timeTo(victim.team, j, ball_.pos));
+    if (canAct(t, j)) rival = std::min(rival, timeTo(t, j, ball_.pos));
+  }
+  if (mate + 0.35 > rival) return false;
+  emit("advantage", victim.team, "");
+  play_.advantageTeam = victim.team;
+  play_.advantageUntil = tick_ + 3 * kTickHz;
+  play_.advantageSpot = at;
+  return true;
+}
+
+void Match::book(int t, int i) {
+  Runner& f = field_[t][i];
+  f.owed = false;
+  loseTime(10);
+  emit("yellow_card", t, "player=" + std::to_string(f.roster));
+  if (++f.yellows == 2) sendOff(t, i, "second_yellow");
+}
+
+void Match::sendOff(int t, int i, const char* reason) {
+  Runner& f = field_[t][i];
+  f.active = f.owed = false;
+  f.vel = {};
+  feel(t, -0.25);
+  loseTime(20);
+  emit("red_card", t, "player=" + std::to_string(f.roster) + " reason=" + reason);
+  // Goleiro expulso: um jogador de linha, o mais adiantado, vai para o gol.
+  for (int j = kOnPitch - 1; i == 0 && j > 0; --j)
+    if (field_[t][j].active) {
+      std::swap(field_[t][0], field_[t][j]);
+      emit("outfield_goalkeeper", t, "player=" + std::to_string(field_[t][0].roster));
+      break;
+    }
+}
+
+void Match::showOwed() {
+  for (int t = 0; t < 2; ++t)
+    for (int i = 0; i < kOnPitch; ++i)
+      if (field_[t][i].owed) book(t, i);
+}
+
 void Match::punish(int t, int i, Id victim, const Ruling& r, Vec3 at, bool wrong) {
   Runner& f = field_[t][i];
   ++stat(t, i).fouls;
   emit("foul", t, who(t, i) + " victim=" + std::to_string(field_[victim.team][victim.i].roster) + (wrong ? " wrong=1" : ""));
-  if (r.card == 2) {
-    f.active = false;
-    feel(t, -0.25);
-    emit("red_card", t, "player=" + std::to_string(f.roster) + (r.reason == 0 ? " reason=serious_foul" : " reason=denied_goal"));
-  } else if (r.card == 1) {
-    emit("yellow_card", t, "player=" + std::to_string(f.roster));
-    if (++f.yellows == 2) {
-      f.active = false;
-      feel(t, -0.25);
-      emit("red_card", t, "player=" + std::to_string(f.roster) + " reason=second_yellow");
-    }
+  if (advantage(t, victim, r, at)) {
+    f.owed = f.owed || r.card == 1;
+    return;
   }
-  if (!f.active) {
-    f.vel = {};
-    // Goleiro expulso: um jogador de linha, o mais adiantado, vai para o gol.
-    for (int j = kOnPitch - 1; i == 0 && j > 0; --j)
-      if (field_[t][j].active) {
-        std::swap(field_[t][0], field_[t][j]);
-        emit("outfield_goalkeeper", t, "player=" + std::to_string(field_[t][0].roster));
-        break;
-      }
-  }
+  if (r.card == 2) sendOff(t, i, r.reason == 0 ? "serious_foul" : "denied_goal");
+  else if (r.card == 1) book(t, i);
   if (r.penalty) {
+    loseTime(20);
     emit("penalty", victim.team, wrong ? "wrong=1" : "");
     beginRestart(Restart::Penalty, victim.team, own(victim.team, {halfL() - kPenaltySpot, 0, 0}), 50);
   } else {
@@ -241,13 +280,13 @@ void Match::openReview(ReviewKind kind, Id s, double seconds) {
   ball_.vel = ball_.spin = {};
   const bool other = kind == ReviewKind::Goal ? w.ownGoal : kind == ReviewKind::Penalty;
   emit("var_check", other ? 1 - s.team : s.team, std::string("reason=") + kReviewNames[static_cast<int>(kind)] + " of=" + std::to_string(tick_) + " player=" + std::to_string(field_[s.team][s.i].roster));
-  if (tick_ + 1 == totalTicks() / 2 || tick_ + 1 == totalTicks()) closeReview();
 }
 
 void Match::closeReview() {
   const Review w = play_.review;
   const Doubt d = play_.doubt;
   play_.review = {};
+  lost_ += tick_ - w.tick;
   const bool other = w.kind == ReviewKind::Goal ? w.ownGoal : w.kind == ReviewKind::Penalty;
   const int team = other ? 1 - w.team : w.team;
   emit("var_decision", team, std::string("reason=") + kReviewNames[static_cast<int>(w.kind)] + " of=" + std::to_string(w.tick) + " player=" + std::to_string(field_[w.team][w.player].roster) + (w.changed ? " result=overturned" : " result=confirmed"));
@@ -294,6 +333,7 @@ int Match::pickTaker(Restart r, int team, Vec3 spot) const {
 
 void Match::beginRestart(Restart r, int team, Vec3 spot, double seconds) {
   endPass(-1, -1);
+  showOwed();
   spot = inField(spot);
   if (watch_ && !watch_->empty()) resolveDecision(watch_->back().team == team ? "restart_for" : "restart_against", -1);
   makeSubstitutions();
@@ -302,6 +342,7 @@ void Match::beginRestart(Restart r, int team, Vec3 spot, double seconds) {
   play_.phase = Phase::Restart;
   play_.doubt = {};
   play_.review = {};
+  play_.advantageTeam = -1;
   play_.restart = r;
   play_.team = team;
   play_.spot = spot;
@@ -316,9 +357,9 @@ void Match::beginRestart(Restart r, int team, Vec3 spot, double seconds) {
 }
 
 void Match::updateRestart() {
+  if (play_.phase == Phase::Over) return;
   if (play_.phase == Phase::Review) {
-    // O tempo não acaba com um lance por decidir.
-    if (tick_ >= play_.readyTick || tick_ + 1 == totalTicks() / 2 || tick_ + 1 == totalTicks()) closeReview();
+    if (tick_ >= play_.readyTick) closeReview();
     return;
   }
   const int t = play_.team;

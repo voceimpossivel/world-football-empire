@@ -20,4 +20,4 @@ const cards = !process.env.WFE_FAKE_CARDS ? [] : [0, 1].flatMap((team) => {
 });
 for (const e of [{ tick: 0, type: 'match_started', team: -1, seq: 0, detail: '' }, ...[...goals, ...cards].sort((a, b) => a.tick - b.tick), { tick: ticks, type: 'full_time', team: -1, seq: 0, detail: '' }]) console.log(JSON.stringify(e));
 const hash = h.toString('hex').slice(0, 16);
-console.log(JSON.stringify({ result: true, engineVersion: '0.0.0', engineBuild: 'fake-linux', rulesVersion: 3, stateFormat: 4, ticks, hash, trackPeriod: 500, track: hash, score }));
+console.log(JSON.stringify({ result: true, engineVersion: '0.0.0', engineBuild: 'fake-linux', rulesVersion: 4, stateFormat: 5, ticks, hash, trackPeriod: 500, track: hash, score }));

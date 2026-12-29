@@ -214,7 +214,8 @@ test('importado no meio de um dia da temporada, com outros ids, o mundo conta a 
   await Promise.all([runTo(a, ua, '2028-02-03'), runTo(b, ub, '2028-02-03')]);
   const told = await story(a, ua);
   assert.deepEqual(await story(b, ub), told);
-  assert.match(told['jogos']!, /^64:/);
+  // Empate na copa pede outro jogo: descontados esses, o total é sempre o mesmo.
+  assert.equal(Number(told['jogos']!.split(':')[0]) - (await a.query('SELECT 1 FROM calendar.fixture WHERE attempt = 2')).rows.length, 63);
   for (const db of [a, b]) {
     assert.deepEqual((await checkIntegrity(db, 4)).flatMap((c) => c.problems), []);
     assert.deepEqual(await balanceDrift(db), []);

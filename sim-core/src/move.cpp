@@ -81,8 +81,19 @@ Match::Reach Match::reachBall(int t, int i) const {
 }
 
 void Match::decideMovement() {
+  if (period_ == 4 && play_.phase != Phase::Over) {  // só o cobrador e o goleiro; os outros esperam no meio
+    const Vec3 spot = play_.spot;
+    for (int t = 0; t < 2; ++t)
+      for (int i = 0; i < kOnPitch; ++i) {
+        if (!field_[t][i].active) continue;
+        if (t == kicker_ && i == play_.taker) order(t, i, play_.phase == Phase::Restart ? spot - Vec3{0.4, 0, 0} : field_[t][i].pos, 0.5);
+        else if (i == 0) order(t, i, t == kicker_ ? Vec3{halfL() - kBoxDepth, kBoxHalf + 3, 0} : Vec3{halfL() - 0.2, 0, 0}, 0.6);
+        else order(t, i, {-3.0 + 0.5 * i, t == 0 ? -5.0 : 5.0, 0}, 0.3);
+      }
+    return;
+  }
   if (play_.phase == Phase::Restart) return restartShape();
-  if (play_.phase == Phase::Review) {  // todos esperam a decisão onde estão
+  if (play_.phase == Phase::Review || play_.phase == Phase::Over) {  // todos esperam a decisão onde estão
     for (int t = 0; t < 2; ++t)
       for (int i = 0; i < kOnPitch; ++i)
         if (field_[t][i].active) order(t, i, inField(field_[t][i].pos), 0.2);

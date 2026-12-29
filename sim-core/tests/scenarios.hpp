@@ -73,6 +73,13 @@ inline std::vector<Scenario> scenarios() {
     s.cfg.var = true;
     out.push_back(s);
   }
+  {  // mata-mata empatado: prorrogação e pênaltis
+    Scenario s{"knockout", {}, {squad(18, 0.6), squad(19, 0.6)}, {{30000, 1, 1, C::Substitute, 9, 14}}};
+    s.cfg.seed = 2;
+    s.cfg.halfSeconds = 900;
+    s.cfg.extraTime = s.cfg.shootout = true;
+    out.push_back(s);
+  }
   {  // sintético, duas trocas no apito inicial
     Scenario s{"synthetic_short", {}, {plain(8, 4, 0.6), plain(8, 4, 0.6)}, {{0, 0, 1, C::Substitute, 9, 12}, {0, 1, 1, C::Substitute, 9, 12}}};
     s.cfg.seed = 0;

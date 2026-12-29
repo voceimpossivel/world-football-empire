@@ -233,7 +233,7 @@ int main(int argc, char** argv) {
     Match m(u13, sheets());
     CHECK(std::abs(m.player(0, 0).pos.x) < 40);
     m.run();
-    CHECK(m.tick() == 3000);
+    CHECK(m.tick() >= 3000 && m.tick() <= 3000 + 2 * 7 * kTickHz + 300 && m.tick() == m.totalTicks());
   }
   // Configuração inválida é recusada.
   {

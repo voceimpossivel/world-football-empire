@@ -15,6 +15,8 @@ export interface NewMatch {
   crowd?: number;
   /** Árbitro de vídeo, conforme o regulamento da competição. Sem isto, não há. */
   var?: boolean;
+  /** Mata-mata: prorrogação e pênaltis se empatar. `aggregate`: gols do jogo de ida, na ordem mandante e visitante deste jogo. */
+  extraTime?: boolean; shootout?: boolean; aggregate?: [number, number];
   /** Mandante e visitante: os onze titulares na ordem do motor, depois os reservas. */
   lineups: [LineupPlayer[], LineupPlayer[]];
   /** Ordens deixadas por quem administra a equipe ou pelo treinador da IA. Sem tick, entram no primeiro instante. */
@@ -28,10 +30,11 @@ export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<st
   if (!matches.length) return new Map();
   const rules = await rulesVersion();
   const { rows } = await tx.query<{ id: string; fixture_id: string }>(
-    `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface, crowd, var)
-     SELECT x.f, $1, x.s, x.h, x.m, x.l, x.w, 'dry_grass', x.c, x.v FROM unnest($2::bigint[], $3::bigint[], $4::int[], $5::int[], $6::float8[], $7::float8[], $8::float8[], $9::boolean[]) WITH ORDINALITY x (f, s, h, m, l, w, c, v, n) ORDER BY n
+    `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface, crowd, var, extra_time, shootout, aggregate_home, aggregate_away)
+     SELECT x.f, $1, x.s, x.h, x.m, x.l, x.w, 'dry_grass', x.c, x.v, x.e, x.p, x.gh, x.ga FROM unnest($2::bigint[], $3::bigint[], $4::int[], $5::int[], $6::float8[], $7::float8[], $8::float8[], $9::boolean[], $10::boolean[], $11::boolean[], $12::smallint[], $13::smallint[]) WITH ORDINALITY x (f, s, h, m, l, w, c, v, e, p, gh, ga, n) ORDER BY n
      RETURNING id, fixture_id`,
-    [rules, matches.map((m) => m.fixtureId), matches.map((m) => m.seed), matches.map((m) => m.halfSeconds), matches.map((m) => m.maxSubstitutions), matches.map((m) => m.pitchLength), matches.map((m) => m.pitchWidth), matches.map((m) => m.crowd ?? 0), matches.map((m) => m.var ?? false)]);
+    [rules, matches.map((m) => m.fixtureId), matches.map((m) => m.seed), matches.map((m) => m.halfSeconds), matches.map((m) => m.maxSubstitutions), matches.map((m) => m.pitchLength), matches.map((m) => m.pitchWidth), matches.map((m) => m.crowd ?? 0), matches.map((m) => m.var ?? false),
+      matches.map((m) => m.extraTime ?? false), matches.map((m) => m.shootout ?? false), matches.map((m) => m.aggregate?.[0] ?? 0), matches.map((m) => m.aggregate?.[1] ?? 0)]);
   const id = new Map(rows.map((r) => [r.fixture_id, r.id]));
   const line = matches.flatMap((m) => m.lineups.flatMap((l, side) => l.map((p, i) => ({
     match_id: id.get(m.fixtureId)!, side, roster_index: i, player_id: p.playerId, max_speed: p.maxSpeed, accel: p.accel, stamina: p.stamina, morale: p.morale ?? null, condition: p.condition ?? null,

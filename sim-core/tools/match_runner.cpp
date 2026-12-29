@@ -1,7 +1,8 @@
 // Processo de partida. Lê o protocolo de texto v1 no stdin e escreve JSON por linha.
-//   MATCH seed length width halfSeconds maxSubs surface [crowd [var]]
+//   MATCH seed length width halfSeconds maxSubs surface [crowd [var [extraTime shootout aggregateHome aggregateAway]]]
 //                                             crowd: 1 casa cheia do mandante, 0 campo neutro (padrão), -1 torcida toda do visitante
 //                                             var: 1 com árbitro de vídeo, 0 sem (padrão)
+//                                             mata-mata: prorrogação e pênaltis (0 ou 1) se empatar, somados os gols do jogo de ida
 //   PLAYER team maxSpeed accel stamina [strength passing dribbling finishing tackling positioning goalkeeping composure height [morale condition]]
 //                                             na ordem do elenco; cada trecho entre colchetes vem inteiro ou não vem
 //                                             morale: -1 a 1 (padrão 0); condition: fôlego com que entra, 0 a 1 (padrão 1)
@@ -70,7 +71,9 @@ static void printEvent(const Event& e) {
 }
 // "score":[mandante,visitante],"possession":[ticks,ticks],"players":[[{...} por elenco],[...]]
 static void printOutcome(const Match& m) {
-  std::cout << ",\"score\":[" << m.score(0) << "," << m.score(1) << "],\"possession\":[" << m.possessionTicks(0) << "," << m.possessionTicks(1) << "],\"players\":[";
+  std::cout << ",\"score\":[" << m.score(0) << "," << m.score(1) << "],\"regularScore\":[" << m.regularScore(0) << "," << m.regularScore(1) << "]";
+  if (m.period() == 4) std::cout << ",\"penalties\":[" << m.shootoutGoals(0) << "," << m.shootoutGoals(1) << "]";
+  std::cout << ",\"possession\":[" << m.possessionTicks(0) << "," << m.possessionTicks(1) << "],\"players\":[";
   for (int t = 0; t < 2; ++t) {
     std::cout << (t ? ",[" : "[");
     const char* comma = "";
@@ -141,13 +144,13 @@ static int live(Match m) {
       in >> to;
       if (in && !(in >> std::ws).eof()) in >> filmed;
       else if (in.eof() && to >= 0) in.clear();
-      if (!in || to < m.tick() || to > m.totalTicks() || to % kDecisionPeriod) throw std::invalid_argument("bad advance");
+      if (!in || to < m.tick() || to % kDecisionPeriod) throw std::invalid_argument("bad advance");
       std::string frames;
-      while (m.tick() < to) {
+      while (m.tick() < to && !m.finished()) {
         m.step();
         if (filmed && m.tick() % kSnapshotPeriod == 0) frames += (frames.empty() ? "\"" : ",\"") + hexBytes(m.snapshot()) + "\"";
       }
-      std::cout << "{\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\",\"finished\":" << (m.finished() ? "true" : "false")
+      std::cout << "{\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\",\"finished\":" << (m.finished() ? "true" : "false") << ",\"totalTicks\":" << m.totalTicks()
                 << ",\"snapshot\":\"" << hexBytes(m.snapshot()) << "\",\"events\":[";
       for (bool first = true; sent < m.events().size(); ++sent, first = false) {
         if (!first) std::cout << ",";
@@ -159,9 +162,9 @@ static int live(Match m) {
     } else if (op == "PLAY") {
       std::int64_t to = -1;
       in >> to;
-      if (!in || to < m.tick() || to > m.totalTicks() || to % kDecisionPeriod || m.tick() % kSnapshotPeriod) throw std::invalid_argument("bad play");
+      if (!in || to < m.tick() || to % kDecisionPeriod || m.tick() % kSnapshotPeriod) throw std::invalid_argument("bad play");
       std::cout << "{\"from\":" << m.tick() << ",\"every\":" << kSnapshotPeriod << ",\"frames\":[\"" << hexBytes(m.snapshot()) << "\"";
-      while (m.tick() < to) {
+      while (m.tick() < to && !m.finished()) {
         m.step();
         if (m.tick() % kSnapshotPeriod == 0) std::cout << ",\"" << hexBytes(m.snapshot()) << "\"";
       }
@@ -169,10 +172,10 @@ static int live(Match m) {
     } else if (op == "DECIDE") {
       std::int64_t to = -1;
       in >> to;
-      if (!in || to < m.tick() || to > m.totalTicks() || to % kDecisionPeriod) throw std::invalid_argument("bad decide");
+      if (!in || to < m.tick() || to % kDecisionPeriod) throw std::invalid_argument("bad decide");
       std::vector<Decision> log;
       m.watch(&log);
-      while (m.tick() < to) m.step();
+      while (m.tick() < to && !m.finished()) m.step();
       m.watch(nullptr);
       std::cout << "{\"decisions\":[";
       for (std::size_t i = 0; i < log.size(); ++i) { if (i) std::cout << ","; printDecision(log[i]); }
@@ -209,6 +212,7 @@ int main() try {
       const auto more = [&] { return in && !in.eof() && !(in >> std::ws).eof(); };
       if (more()) in >> cfg.crowd;
       if (more()) in >> cfg.var;
+      if (more()) in >> cfg.extraTime >> cfg.shootout >> cfg.aggregate[0] >> cfg.aggregate[1];
       if (in.eof()) in.clear();
       haveMatch = true;
     } else if (op == "PLAYER") {

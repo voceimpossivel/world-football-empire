@@ -14,7 +14,7 @@ export interface CommandInput {
 export interface MatchRow {
   id: string; fixture_id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
   pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string; edition_id: string | null;
-  state_format: number | null; engine_version: string | null; crowd: number; var: boolean;
+  state_format: number | null; engine_version: string | null; crowd: number; var: boolean; extra_time: boolean; shootout: boolean; aggregate_home: number; aggregate_away: number; final_tick: string | null;
 }
 
 export async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
@@ -40,7 +40,7 @@ export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId:
 export const MAX_ORDERS = 600;
 const LAST = 5; // o último ponto seguro que ainda aplica ordens é o anterior ao apito
 
-export function submitCommand(db: Db, c: CommandInput, receivedTick: number, owner?: string): Promise<{ seq: number; replayed: boolean }> {
+export function submitCommand(db: Db, c: CommandInput, receivedTick: number, owner?: string, total?: number): Promise<{ seq: number; replayed: boolean }> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, c.matchId); // serializa a sequência por partida
     if (owner && !(await tx.query('SELECT 1 FROM matches.live WHERE match_id = $1 AND owner = $2', [c.matchId, owner])).rowCount) throw new AppError('match_server_unavailable');
@@ -52,7 +52,7 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number, own
     if (old?.undone) throw new AppError('order_undone');
     if (old) return { seq: old.seq, replayed: true };
     if (m.status !== 'live') throw new AppError('match_not_live');
-    if (receivedTick >= m.half_seconds * 2 * 50 - LAST) throw new AppError('match_over');
+    if (receivedTick >= (total ?? m.half_seconds * 2 * 50) - LAST) throw new AppError('match_over');
     if ((await tx.query<{ n: number }>('SELECT count(*)::int n FROM matches.command WHERE match_id = $1 AND side = $2', [c.matchId, c.side])).rows[0]!.n >= MAX_ORDERS) throw new AppError('order_limit');
     const ins = await tx.query<{ seq: number }>(
       `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b)
@@ -73,7 +73,8 @@ export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
        AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);
   return {
     rules: m.engine_rules_version, seed: m.seed, pitchLength: m.pitch_length_m, pitchWidth: m.pitch_width_m, halfSeconds: m.half_seconds,
-    maxSubs: m.max_substitutions, surface: m.surface, ...(m.engine_rules_version >= 3 ? { crowd: m.crowd } : {}), ...(m.engine_rules_version >= 3 && m.var ? { var: true } : {}), rosters, commands: cmd.rows,
+    maxSubs: m.max_substitutions, surface: m.surface, ...(m.engine_rules_version >= 3 ? { crowd: m.crowd } : {}), ...(m.engine_rules_version >= 3 && m.var ? { var: true } : {}),
+    ...(m.engine_rules_version >= 4 && (m.extra_time || m.shootout) ? { extraTime: m.extra_time, shootout: m.shootout, aggregate: [m.aggregate_home, m.aggregate_away] as [number, number] } : {}), rosters, commands: cmd.rows,
   };
 }
 
@@ -85,12 +86,13 @@ export async function saveResult(tx: Tx, m: MatchRow, r: EngineResult): Promise<
     SELECT $1, n - 1, tick, type, side, seq, detail FROM unnest($2::bigint[], $3::text[], $4::smallint[], $5::int[], $6::text[]) WITH ORDINALITY x(tick, type, side, seq, detail, n)`,
   [m.id, r.events.map((e) => e.tick), r.events.map((e) => e.type), team, r.events.map((e, i) => (team[i] === null ? null : e.seq)), r.events.map((e) => e.detail)]);
   await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now(),
-    state_format = $4, engine_version = $5, engine_build = $6, home_score = $7, away_score = $8 WHERE id = $1`,
-    [m.id, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild, r.score?.[0] ?? null, r.score?.[1] ?? null]);
+    state_format = $4, engine_version = $5, engine_build = $6, home_score = $7, away_score = $8, home_regular_score = $9, away_regular_score = $10, home_penalties = $11, away_penalties = $12 WHERE id = $1`,
+    [m.id, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild, r.score?.[0] ?? null, r.score?.[1] ?? null,
+      r.regularScore?.[0] ?? null, r.regularScore?.[1] ?? null, r.penalties?.[0] ?? null, r.penalties?.[1] ?? null]);
   await tx.query('INSERT INTO matches.state_track (match_id, period, hashes) VALUES ($1,$2,$3)', [m.id, r.trackPeriod, Buffer.from(r.track, 'hex')]);
   await publish(tx, {
     type: 'matches.match_completed', version: 1, source: 'matches', universeId: m.universe_id,
-    data: { matchId: m.id, fixtureId: m.fixture_id, hash: r.hash, score: r.score ?? null }, dedupeKey: `match-completed:${m.id}`,
+    data: { matchId: m.id, fixtureId: m.fixture_id, hash: r.hash, score: r.score ?? null, ...(r.regularScore ? { regularScore: r.regularScore } : {}), ...(r.penalties ? { penalties: r.penalties } : {}) }, dedupeKey: `match-completed:${m.id}`,
   });
 }
 

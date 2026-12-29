@@ -23,10 +23,10 @@ test('o plano: cada instrução é a soma dos motivos, e o rival só pesa pelo q
   assert.deepEqual(codes({ reputation: 44, home: false }), ['underdog']);
   assert.deepEqual([codes({}, { points: 6, games: 2 }), codes({}, { points: 7, games: 3 }), codes({}, { points: 1, games: 3 })], [[], ['rival_in_form'], ['rival_out_of_form']]);
   assert.deepEqual([codes({ condition: 74 }), codes({ condition: 92 })], [['tired'], ['fresh']]);
-  assert.deepEqual([44, 50, 56].map((reputation) => planMatch('counter', { ...own, home: reputation > 44, reputation }, rival).formation), ['4-3-3', '4-4-2', '3-5-2'], 'azarão, parelho, favorito');
+  assert.deepEqual([44, 50, 56].map((reputation) => planMatch('counter', { ...own, home: reputation > 44, reputation }, rival).formation), ['4-4-2', '3-5-2', '4-3-3'], 'azarão, parelho, favorito');
   // A formação preferida vale até o elenco render bem mais em outra.
-  assert.equal(planMatch('wide', own, rival).formation, '3-5-2');
-  assert.equal(planMatch('wide', { ...own, fit: { ...fit, '3-5-2': 5850 } }, rival).formation, '4-4-2');
+  assert.equal(planMatch('counter', own, rival).formation, '3-5-2');
+  assert.equal(planMatch('counter', { ...own, fit: { ...fit, '3-5-2': 5850 } }, rival).formation, '4-4-2');
   assert.equal(new Set(STYLES.map((s) => JSON.stringify(planMatch(s, own, rival)))).size, STYLES.length);
   for (const s of STYLES) for (const reputation of [1, 45, 100]) for (const condition of [10, 80, 100]) for (const points of [0, 7, 15]) {
     const p = planMatch(s, { ...own, reputation, condition }, { ...rival, points, games: 5 });
@@ -112,7 +112,7 @@ test('ao vivo, com queda e volta no tempo: a troca marcada antes do apito aconte
   await first.stop();
   assert.equal((await rollback(db, { matchId: s.match, toTick: 1000, reason: 'agreement', note: 'combinado', actorUserId: s.users[0]! })).voided, 0);
   const again = await LiveMatch.open(db, s.match);
-  await again.advanceTo(again.totalTicks);
+  await again.advanceTo(1e9);
   await again.finish(); // só aceita se o registro refizer o que foi mostrado
   await again.stop();
   assert.deepEqual((await rows(db, `SELECT command_seq seq, type, tick::int FROM matches.match_event WHERE side = 1 AND type LIKE 'command\\_%' ORDER BY ordinal`)), [{ seq: 1, type: 'command_applied', tick: 5 }, { seq: 2, type: 'command_applied', tick: 3005 }]);
