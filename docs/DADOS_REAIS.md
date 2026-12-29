@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão tem 174 clubes reais do Brasil em 2027: as Séries A, B, C e D (20, 20, 24 e 96) e 14 sem divisão nacional, classificados para a Copa do Brasil. **Só as Séries A e B têm atletas reais.** Nas outras, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados, sem equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 198 clubes reais do Brasil em 2027: as Séries A, B, C e D (20, 20, 24 e 96) e 38 sem divisão nacional, que disputam a Copa do Brasil ou um dos dez estaduais. **Só as Séries A e B têm atletas reais.** Nas outras, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados, sem equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os 40 clubes das Séries A e B do Brasil de 2027 usam os elencos profissionais de fim de 2026: 1.204 atletas. O arquivo é `backend/src/app/universe/real-2027.json`; quem monta o mundo é `real.ts`, ao lado. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 

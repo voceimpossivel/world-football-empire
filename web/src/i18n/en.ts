@@ -453,6 +453,7 @@ export const en: Messages = {
   'stage.liga': 'League phase',
   'stage.grupos': 'Group stage',
   'stage.quadrangular': 'Second group stage',
+  'stage.permanencia': 'Relegation stage',
   'stage.fase1': 'First stage',
   'stage.fase2': 'Second stage',
   'stage.fase3': 'Third stage',

@@ -134,13 +134,13 @@ async function debuts(tx: Tx, u: UniverseClock, games: readonly Game[]): Promise
   });
 }
 
-/** Divisão que não é a principal; copa e torneio internacional nunca são. */
-const lesser = (c: { format: string; tier: number | null }): boolean => (c.tier === null ? c.format === 'league' : c.tier !== 1);
+/** Divisão que não é a principal, ou estadual; copa nacional e torneio internacional nunca são. */
+const lesser = (c: { format: string; tier: number | null; region: string | null }): boolean => (c.tier === null ? c.format === 'league' || c.region !== null : c.tier !== 1);
 
 /** Edições encerradas com os jogos de hoje: campeões e, no profissional, acesso e queda. A base segue a divisão do profissional; lá, ninguém sobe nem cai. */
 async function titles(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
-  const { rows } = await tx.query<{ id: string; category: string; first: boolean; season: string; competition: string; format: 'league' | 'cup' | 'staged'; tier: number | null; clubId: string; club: string; points: number | null; table: boolean }>(
-    `SELECT e.id, e.category, e.category IN ${FIRST} "first", e.season, c.name competition, c.format, c.tier, c.format = 'league' OR c.format = 'staged' AND g.body->'champion'->>'take' IS NULL "table", k.id "clubId", k.name club, s.points
+  const { rows } = await tx.query<{ id: string; category: string; first: boolean; season: string; competition: string; format: 'league' | 'cup' | 'staged'; tier: number | null; region: string | null; clubId: string; club: string; points: number | null; table: boolean }>(
+    `SELECT e.id, e.category, e.category IN ${FIRST} "first", e.season, c.name competition, c.format, c.tier, c.region, c.format = 'league' OR c.format = 'staged' AND g.body->'champion'->>'take' IS NULL "table", k.id "clubId", k.name club, s.points
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = e.champion_team_id JOIN clubs.club k ON k.id = t.club_id
      LEFT JOIN competitions.final_standing s ON s.edition_id = e.id AND s.team_id = t.id LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
      WHERE e.state = 'finished' AND e.id IN (SELECT f.edition_id FROM calendar.fixture f JOIN competitions.result r ON (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)
@@ -175,8 +175,8 @@ async function transfers(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
 
 /** Retrospecto da virada: os campeões do profissional na temporada que acaba hoje. */
 async function champions(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
-  const { rows } = await tx.query<{ id: string; category: string; season: string; competition: string; tier: number | null; format: string; clubId: string; club: string }>(
-    `SELECT e.id, e.category, e.season, c.name competition, c.tier, c.format, k.id "clubId", k.name club FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+  const { rows } = await tx.query<{ id: string; category: string; season: string; competition: string; tier: number | null; region: string | null; format: string; clubId: string; club: string }>(
+    `SELECT e.id, e.category, e.season, c.name competition, c.tier, c.region, c.format, k.id "clubId", k.name club FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      JOIN clubs.team t ON t.id = e.champion_team_id JOIN clubs.club k ON k.id = t.club_id
      WHERE e.universe_id = $1 AND e.season = $2 AND e.state = 'finished' AND e.category IN ${FIRST} ORDER BY e.id`, [u.id, u.day.slice(0, 4)]);
   return rows.map(({ club, competition, season, ...e }) => ({ code: 'season_champion', importance: lesser(e) ? 1 : 2, category: e.category, clubId: e.clubId, editionId: e.id, params: { club, competition, season } }));
@@ -188,7 +188,7 @@ async function champions(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
  * inteira fica sem artilheiro, em vez de ganhar um duvidoso.
  */
 export async function scorers(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
-  const { rows } = await tx.query<{ edition: string; category: string; season: string; competition: string; tier: number | null; format: string; playerId: string; player: string; clubId: string; club: string; goals: number; tied: number }>(
+  const { rows } = await tx.query<{ edition: string; category: string; season: string; competition: string; tier: number | null; region: string | null; format: string; playerId: string; player: string; clubId: string; club: string; goals: number; tied: number }>(
     `WITH game AS MATERIALIZED (SELECT f.edition_id, f.world_day, m.id, m.home_score, m.away_score, ARRAY[f.home_team_id, f.away_team_id] teams FROM competitions.edition e JOIN calendar.fixture f ON f.edition_id = e.id JOIN matches.match m ON m.fixture_id = f.id
        WHERE e.universe_id = $1 AND e.season = $2 AND e.state = 'finished' AND e.category IN ${FIRST} AND m.status = 'completed'),
      goal AS MATERIALIZED (SELECT g.edition_id, g.id, v.side, v.detail ~ '(^| )own=1( |$)' own, l.player_id FROM game g JOIN matches.match_event v ON v.match_id = g.id AND v.type = 'goal'
