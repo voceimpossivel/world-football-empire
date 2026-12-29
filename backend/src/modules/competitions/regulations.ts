@@ -72,6 +72,12 @@ export const SERIE_C: Published = {
   simplified: [...CBF_GAPS, 'a divisão dos dois quadrangulares é sorteada por potes', NO_CARDS, PENALTIES],
 };
 
+/** Com seis vindos da Série D e só dois rebaixados em 2027, a Série C passa a 28 clubes. */
+export const SERIE_C_28: Published = {
+  ...SERIE_C, version: 2028, pools: { clubes: 28 }, awards: { promoted: [at('quadrangular', 1, 2)], relegated: [at('liga', 23, 28)] },
+  simplified: [...SERIE_C.simplified, 'o regulamento de 2028 ainda não foi publicado: o formato de 2027 é mantido com 28 clubes, e caem seis, tantos quantos sobem da Série D'],
+};
+
 const CONMEBOL: TableRule = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['head_to_head', 'goal_difference', 'goals_for'] };
 // Desde 2027 a contagem zera antes da semifinal; o terceiro amarelo nas quartas ainda tira da semifinal.
 const CONMEBOL_CARDS: Conduct = { yellows: 3, clearBefore: ['semifinal'], bench: 12 };
@@ -148,4 +154,4 @@ export const WORLD_CUP: Published = {
   conduct: { yellows: 2, clearBefore: ['fase32', 'semifinal'], bench: 15 },
   champion: winners('final'), sources: ['https://www.mlssoccer.com/news/2026-fifa-world-cup-tiebreakers-how-can-teams-advance', 'https://www.mlssoccer.com/news/2026-fifa-world-cup-yellow-card-and-suspension-rules'], simplified: WORLD48_GAPS,
 };
-export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, WORLD_CUP];
+export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, WORLD_CUP];

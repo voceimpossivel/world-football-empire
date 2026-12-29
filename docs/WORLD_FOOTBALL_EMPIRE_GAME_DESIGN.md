@@ -12,11 +12,12 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem os 40 clubes das Séries A e B do Brasil de 2027 e 1.214 profissionais com nome verdadeiro; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 174 clubes do Brasil de 2027, nas Séries A a D, e 1.204 profissionais com nome verdadeiro; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada tem jogo extra com mando invertido; novo empate, sorteio.
-- **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. O servidor já joga torneios em fases, inclusive entre países, mas nenhum está ligado ao mundo do jogo ainda.
+- **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. O servidor já joga torneios em fases, inclusive entre países, e as Séries A, B, C e D já são disputadas assim no mundo real. A última divisão se completa com clubes sem divisão, por reputação; no Brasil de verdade, as vagas da Série D vêm dos estaduais.
+- **Copa do Brasil e Supercopa** substituem a copa nacional no mundo real. Em 2027, os 128 clubes e o caminho de cada um são os reais. Nos anos seguintes, a Série A entra na 5ª fase e os outros 108 lugares vão para quem está melhor nas divisões, porque os estaduais ainda não existem. A Supercopa reúne o campeão da Série A e o da Copa do Brasil; se for o mesmo, joga o vice da Série A. A 1ª fase da Copa do Brasil fica em 13 de janeiro, uma semana depois da real, porque o mundo começa no dia 10. As Séries A, B e C deixam livres as datas da Copa a partir da 5ª fase, como no calendário da CBF. O prêmio de cada fase divide a mesma verba entre quem chegou a ela.
 - **Campeonatos reais.** Nove regulamentos estão escritos em `backend/src/modules/competitions/regulations.ts`, cada um com as fontes e a lista do que ainda difere do real (`simplified`):
 
   | Campeonato | Clubes | Formato no jogo |
@@ -25,6 +26,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
   | Série B 2027 | 20 | pontos corridos; 2 sobem direto e 2 pelo playoff de 3º a 6º, sem pênaltis |
   | Série C 2027 | 24 | turno único, dois quadrangulares, final; 4 sobem e 2 caem |
   | Série D 2027 | 96 | 16 grupos regionais e mata-mata; 6 sobem (fases finais pelo regulamento de 2026) |
+  | Série C 2028 | 28 | **suposição**: o formato de 2027 com 28 clubes, 4 sobem e 6 caem, porque o regulamento ainda não saiu |
   | Copa do Brasil 2027 | 128 | nove fases; jogo único até a 4ª e na final |
   | Supercopa 2027 | 2 | jogo único |
   | Libertadores 2027 | 47 | três fases prévias, 8 grupos, mata-mata |
@@ -68,7 +70,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 2. Toda decisão tem custo ou renúncia visível.
 3. Incerteza é mostrada como incerteza: potencial é faixa, volta de lesão é previsão, nível de atleta alheio é aproximado.
 4. A partida é explicável: o jogador consegue descobrir por que sofreu o gol.
-5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, fotos, uniformes e marcas oficiais não entram. Nada licenciado é presumido.
+5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
 6. Sem vantagem paga.
 
 ## Perguntas que a fatia precisa responder
