@@ -16,7 +16,7 @@
     {"id": "phi-aguilasumak", "name": "Aguilas–UMak", "short": "AGU", "region": "00", "city": "Makati", "founded": 2017, "stadium": "University of Makati Stadium", "capacity": 3295, "colours": ["#660000", "#082567"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q30115814"},
     {"id": "phi-maharlika", "name": "Maharlika", "short": "MAH", "region": "00", "city": "Taguig", "founded": 2020, "stadium": "McKinley Hill Stadium", "capacity": 2000, "colours": ["#000000", "#FF00FF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q104452048"},
     {"id": "phi-stallion-laguna", "name": "Stallion Laguna", "short": "STA", "region": "40", "city": "Biñan", "founded": 2002, "stadium": "Biñan Football Stadium", "capacity": 2580, "colours": ["#FF0066", "#000000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q1442716"},
-    {"id": "phi-azkals-development-club", "name": "Azkals Development Club", "short": "ADC", "region": "40", "city": "Carmona", "founded": 2020, "stadium": "PFF National Training Center", "capacity": 1000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q85738884"},
+    {"id": "phi-azkals-development-club", "name": "Azkals Development Club", "short": "ADC", "region": "40", "city": "Carmona", "founded": 2020, "stadium": "PFF National Training Center", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q85738884"},
     {"id": "phi-dynamic-herb-cebu", "name": "Dynamic Herb Cebu", "short": "DHC", "region": "07", "city": "Talisay", "founded": 2021, "stadium": "Dynamic Herb Sports Complex", "capacity": 550, "colours": ["#E30A17", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q108195979"}
   ]
 }
