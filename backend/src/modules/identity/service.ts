@@ -107,3 +107,9 @@ export async function exportAccount(db: Db, userId: string) {
     activity: log.rows.map((a) => ({ action: a.action, target: a.target, at: a.at.toISOString() })),
   };
 }
+
+/** Um usuário por vez assume clubes, e apagar a conta espera. Conta apagada não passa daqui. */
+export async function lockUser(tx: Tx, userId: string): Promise<void> {
+  const { rowCount } = await tx.query('SELECT 1 FROM identity.app_user WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE', [userId]);
+  if (!rowCount) throw new AppError('unauthenticated');
+}

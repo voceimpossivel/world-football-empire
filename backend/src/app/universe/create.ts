@@ -1,8 +1,8 @@
 // Uso: WFE_DATABASE_URL=... node src/app/universe/create.ts --name X --seed N [--countries N] [--confederations N] [--divisions N] [--clubs N] [--kind official|custom|competitive]
 import { parseArgs } from 'node:util';
 import { connect, migrate } from '../../platform/db.ts';
-import { defaultUniverse, generateUniverse } from './generate.ts';
-import { saveUniverse } from './save.ts';
+import { foundUniverse } from '../world/found.ts';
+import { defaultUniverse } from './generate.ts';
 
 const kinds = ['official', 'custom', 'competitive'] as const;
 let db: ReturnType<typeof connect> | undefined;
@@ -18,11 +18,10 @@ try {
     ...defaultUniverse, countries, confederations: Number(v.confederations ?? Math.min(defaultUniverse.confederations, countries)),
     divisions: Number(v.divisions ?? defaultUniverse.divisions), clubsPerDivision: Number(v.clubs ?? defaultUniverse.clubsPerDivision),
   };
-  const t0 = performance.now(), plan = generateUniverse(config, v.seed), t1 = performance.now();
   db = connect(url);
   await migrate(db);
-  const t2 = performance.now(), saved = await saveUniverse(db, plan, { name: v.name, kind });
-  console.log(`universo ${saved.universeId} "${v.name}" criado com a semente ${plan.seed}: gerado em ${Math.round(t1 - t0)} ms, gravado em ${Math.round(performance.now() - t2)} ms`);
+  const t0 = performance.now(), saved = await foundUniverse(db, config, v.seed, { name: v.name, kind });
+  console.log(`universo ${saved.universeId} "${v.name}" criado com a semente ${v.seed}, com calendário, em ${Math.round(performance.now() - t0)} ms`);
   console.table(saved.totals);
 } catch (e) {
   console.error((e as Error).message);

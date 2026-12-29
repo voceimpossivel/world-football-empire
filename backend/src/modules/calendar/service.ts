@@ -86,11 +86,10 @@ export async function onMatchCompleted(tx: Tx, e: StoredEvent): Promise<void> {
   });
 }
 
-/** Cria e marca a temporada seguinte de um país e categoria, numa única transação. Repetir não tem efeito. */
-export function startNextSeason(db: Db, n: NextSeason & Window): Promise<{ editionId: string; created: boolean }[]> {
-  return inTx(db, async (tx) => {
-    const editions = await createNextSeason(tx, n);
-    for (const e of editions) await scheduleEdition(tx, e.editionId, n);
-    return editions;
-  });
+/** Cria e marca a temporada seguinte de um país e categoria, na transação do chamador. Repetir não tem efeito. */
+export async function openNextSeason(tx: Tx, n: NextSeason & Window): Promise<{ editionId: string; created: boolean }[]> {
+  const editions = await createNextSeason(tx, n);
+  for (const e of editions) await scheduleEdition(tx, e.editionId, n);
+  return editions;
 }
+export const startNextSeason = (db: Db, n: NextSeason & Window): Promise<{ editionId: string; created: boolean }[]> => inTx(db, (tx) => openNextSeason(tx, n));

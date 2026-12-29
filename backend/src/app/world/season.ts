@@ -1,0 +1,262 @@
+import type { Tx } from '../../platform/db.ts';
+import { AppError } from '../../platform/errors.ts';
+import { publish } from '../../platform/events.ts';
+import { ATTRIBUTES, type AttributeValues } from '../../modules/players/contract.ts';
+import { createGrowthProfiles } from '../../modules/academy/contract.ts';
+import { openNextSeason } from '../../modules/calendar/contract.ts';
+import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
+import { plain, type NamePool } from '../universe/names.ts';
+import { insert, reserve } from '../universe/save.ts';
+import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
+
+/** País e categoria sem edição nova, porque a anterior não terminou. */
+export interface HeldCompetition { countryId: string; category: string; waitingSeason: string; openEditions: number }
+export interface SeasonSummary {
+  season: number; nextSeason: number;
+  /** Atletas em atividade na temporada nova, com e sem clube. */
+  players: number; freeAgents: number; retired: number; newPlayers: number;
+  decisions: Record<Kind, number>; decidedForHumans: number;
+  editions: number; held: HeldCompetition[];
+}
+
+/** Janela dos jogos da temporada nova. */
+const WINDOW = { from: '02-01', to: '11-30', minRestDays: 3 };
+
+/**
+ * Vira a temporada: aposentadorias, contratos, subida de categoria, nova geração e competições do ano seguinte.
+ * Chamar em 31/12, com o relógio ainda nesse dia, dentro da transação que o fecha. Tudo passa a valer em 1º de janeiro.
+ * Repetir a mesma temporada não muda nada e devolve o mesmo resumo.
+ */
+export async function turnSeason(tx: Tx, universeId: string, day: string): Promise<SeasonSummary & { replayed: boolean }> {
+  if (!/^\d{4}-12-31$/.test(day)) throw new AppError('invalid_request', ['day']);
+  const season = Number(day.slice(0, 4)), next = `${season + 1}-01-01`;
+  const universe = (await tx.query<{ seed: string | null; today: string }>('SELECT seed, current_day::text today FROM world.universe WHERE id = $1 FOR UPDATE', [universeId])).rows[0];
+  if (!universe) throw new AppError('invalid_request', ['universeId']);
+  const done = (await tx.query<{ summary: SeasonSummary }>('SELECT summary FROM world.season_turn WHERE universe_id = $1 AND season = $2', [universeId, season])).rows[0];
+  if (done) return { ...done.summary, replayed: true };
+  if (universe.today !== day) throw new Error(`universe ${universeId} is on ${universe.today}: season ${season} is not ending today`);
+  if (universe.seed === null) throw new Error(`universe ${universeId} has no seed: its season cannot turn`);
+
+  const { clubs, athletes, memberships, names, usedNames } = await load(tx, universeId, day, next);
+  const plan = planSeason({ seed: universe.seed, nextYear: season + 1, clubs, athletes, names, usedNames });
+  await store(tx, universeId, season, next, plan, memberships);
+  await verify(tx, universeId, next);
+  const { editions, held } = await openCompetitions(tx, universeId, universe.seed, day, season + 1);
+
+  const decisions: Record<Kind, number> = { renewed: 0, not_renewed: 0, released: 0, promoted: 0, signed: 0, recruited: plan.newborns.length, retired: 0 };
+  let decidedForHumans = plan.newborns.filter((n) => n.club.control === 'human').length;
+  for (const o of plan.outcomes) for (const d of o.decisions) { decisions[d.kind]++; if (d.club.control === 'human' && d.kind !== 'retired') decidedForHumans++; }
+  const retired = plan.outcomes.filter((o) => o.retired).length;
+  const summary: SeasonSummary = {
+    season, nextSeason: season + 1, players: plan.outcomes.length - retired + plan.newborns.length,
+    freeAgents: plan.outcomes.filter((o) => !o.retired && !o.club).length, retired, newPlayers: plan.newborns.length, decisions, decidedForHumans, editions, held,
+  };
+  await tx.query('INSERT INTO world.season_turn (universe_id, season, turned_on, summary) VALUES ($1,$2,$3,$4)', [universeId, season, day, summary]);
+  // players.player_created e contracts.contract_signed não são publicados: ninguém os escuta, e seriam milhares por virada.
+  await publish(tx, {
+    type: 'world.season_ended', version: 1, source: 'world', universeId, dedupeKey: `season-ended:${universeId}:${season}`,
+    data: { universeId, endedOn: day, nextStartsOn: next, ...summary },
+  });
+  return { ...summary, replayed: false };
+}
+
+type Membership = { teamId: string; from: string | null; ongoing: boolean };
+
+/** Fotografia do universo no último dia da temporada. */
+async function load(tx: Tx, universeId: string, day: string, next: string) {
+  const u = [universeId], nextYear = Number(next.slice(0, 4));
+  // A folha de referência é a do primeiro fechamento do universo: sem finanças ligadas, ela evita que os salários subam ou murchem ano a ano.
+  const reference = (await tx.query<{ d: string }>('SELECT coalesce(min(turned_on), $2::date)::text d FROM world.season_turn WHERE universe_id = $1', [universeId, day])).rows[0]!.d;
+  const payroll = (await tx.query<{ club_id: string; category: Category; cents: string }>(
+    `SELECT t.club_id, t.category, sum(c.wage_cents_month)::text cents FROM contracts.contract c
+     JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> $2::date JOIN clubs.team t ON t.id = s.team_id AND t.club_id = c.club_id
+     WHERE c.universe_id = $1 AND c.period @> $2::date AND t.category = ANY($3) GROUP BY 1, 2`, [universeId, reference, CATEGORIES])).rows;
+  const budgets = new Map(payroll.map((p) => [`${p.club_id}/${p.category}`, Number(p.cents)]));
+
+  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const teamOf = new Map(teams.map((t) => [t.id, t]));
+  const clubRows = (await tx.query<{ id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null }>(
+    `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation FROM clubs.club c JOIN world.country k ON k.id = c.country_id
+     WHERE c.universe_id = $1 ORDER BY c.id`, u)).rows;
+  const clubs = clubRows.map((c): Club => ({
+    ...c, categories: new Set(teams.filter((t) => t.club_id === c.id).map((t) => t.category)),
+    budget: { men_first: budgets.get(`${c.id}/men_first`) ?? 0, men_u20: budgets.get(`${c.id}/men_u20`) ?? 0, men_u17: budgets.get(`${c.id}/men_u17`) ?? 0 },
+  })).filter((c) => c.categories.size > 0);
+  const clubOf = new Map(clubs.map((c) => [c.id, c]));
+
+  // Vínculos de hoje e de amanhã. Quem está em equipe fora das três categorias não é assunto desta virada.
+  const squads = (await tx.query<{ player_id: string; team_id: string; from: string | null; today: boolean; ongoing: boolean }>(
+    `SELECT player_id, team_id, lower(period)::text "from", period @> $2::date today, period @> $3::date ongoing FROM academy.squad_member
+     WHERE universe_id = $1 AND (period @> $2::date OR period @> $3::date) ORDER BY player_id, lower(period) DESC NULLS LAST, team_id`, [universeId, day, next])).rows;
+  const memberships = new Map<string, Membership[]>(), elsewhere = new Set<string>();
+  for (const s of squads) {
+    if (!teamOf.has(s.team_id)) elsewhere.add(s.player_id);
+    memberships.set(s.player_id, [...(memberships.get(s.player_id) ?? []), { teamId: s.team_id, from: s.from, ongoing: s.ongoing }]);
+  }
+  const contracts = (await tx.query<{ player_id: string; club_id: string; today: boolean; next: boolean; until: string; wage: string }>(
+    `SELECT player_id, club_id, period @> $2::date today, period @> $3::date next, upper(period)::text "until", wage_cents_month::text wage
+     FROM contracts.contract WHERE universe_id = $1 AND upper(period) > $2::date ORDER BY player_id, period`, [universeId, day, next])).rows;
+  const deals = new Map<string, typeof contracts>();
+  for (const c of contracts) deals.set(c.player_id, [...(deals.get(c.player_id) ?? []), c]);
+
+  const { rows } = await tx.query<{ id: string; name: string; birth: string; position: Position; country: string; confederation: string | null } & Record<string, unknown>>(
+    `SELECT p.id, p.full_name name, p.birth_date::text birth, p.position, p.country_id country, k.confederation_id confederation,
+       ${ATTRIBUTES.map((a) => `h.${a} h_${a}, o.${a} o_${a}`).join(', ')}
+     FROM players.player p JOIN world.country k ON k.id = p.country_id
+     LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= $2::date ORDER BY x.effective_on DESC LIMIT 1) h ON true
+     LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= ($2::date - interval '1 year')::date ORDER BY x.effective_on DESC LIMIT 1) o ON true
+     WHERE p.universe_id = $1 AND p.gender = 'men' AND (p.retired_on IS NULL OR p.retired_on > $3::date) ORDER BY p.id`, [universeId, day, next]);
+  const estimates = new Map((await tx.query<{ player_id: string; club_id: string; mid: number }>(
+    `SELECT DISTINCT ON (e.player_id, e.club_id) e.player_id, e.club_id, ((e.low + e.high) / 2.0)::float8 mid FROM academy.potential_estimate e JOIN players.player p ON p.id = e.player_id
+     WHERE p.universe_id = $1 AND e.estimated_on BETWEEN $2::date - 400 AND $2::date ORDER BY e.player_id, e.club_id, e.estimated_on DESC`, [universeId, day])).rows
+    .map((e) => [`${e.player_id}/${e.club_id}`, e.mid]));
+
+  const pick = (r: Record<string, unknown>, prefix: string): AttributeValues => Object.fromEntries(ATTRIBUTES.map((a) => [a, r[prefix + a]])) as AttributeValues;
+  const athletes: Athlete[] = [];
+  for (const r of rows) {
+    if (elsewhere.has(r.id)) continue;
+    const mine = deals.get(r.id) ?? [], ahead = mine.find((c) => c.next), now = mine.find((c) => c.today);
+    // Contrato assinado que só começa depois de 1º de janeiro: já tem destino e não entra no mercado.
+    if (!ahead && mine.some((c) => !c.today)) continue;
+    const places = (memberships.get(r.id) ?? []).map((m) => teamOf.get(m.teamId)!);
+    // Contrato antigo com um clube e vínculo de elenco com outro: vale o contrato.
+    const clubId = ahead?.club_id ?? now?.club_id ?? places[0]?.club_id, club = clubId === undefined ? undefined : clubOf.get(clubId);
+    if (clubId !== undefined && !club) continue;
+    const age = nextYear - Number(r.birth.slice(0, 4)), level = r['h_pace'] === null ? 0 : levelOf(pick(r, 'h_'), r.position);
+    const at = places.filter((t) => t.club_id === clubId).map((t) => t.category).sort((a, b) => CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b))[0];
+    const category = club ? at ?? CATEGORIES.findLast((c) => club.categories.has(c) && age <= MAX_AGE[c]) ?? [...club.categories][0]! : null;
+    athletes.push({
+      id: r.id, key: `${r.name}|${r.birth}`, age, position: r.position, country: r.country, confederation: r.confederation, level,
+      drop: r['o_pace'] === null || r['h_pace'] === null ? 0 : levelOf(pick(r, 'o_'), r.position) - level,
+      potential: clubId === undefined ? null : estimates.get(`${r.id}/${clubId}`) ?? null,
+      club: club ?? null, category, until: ahead?.until ?? null, wage: Number((ahead ?? now)?.wage ?? 0), idle: !now && !places.length,
+    });
+  }
+
+  // Os nomes da nova geração saem dos nomes que o próprio país já usa, dos mais comuns aos mais raros: a cultura se mantém sem depender do gerador.
+  const people = (await tx.query<{ name: string; country: string }>('SELECT full_name name, country_id country FROM players.player WHERE universe_id = $1', u)).rows;
+  const usedNames = new Set(people.map((p) => plain(p.name))), names = new Map<string, NamePool>(), all = tally(people.map((p) => p.name));
+  for (const country of new Set(clubs.map((c) => c.country))) {
+    const local = tally(people.filter((p) => p.country === country).map((p) => p.name));
+    names.set(country, local.given.length >= 20 && local.family.length >= 20 ? local : all);
+  }
+  return { clubs, athletes, memberships, names, usedNames };
+}
+
+function tally(full: readonly string[]): NamePool {
+  const given = new Map<string, number>(), family = new Map<string, number>();
+  for (const f of full) for (const [i, part] of f.split(' ').entries()) { const m = i ? family : given; m.set(part, (m.get(part) ?? 0) + 1); }
+  const order = (m: Map<string, number>): string[] => [...m].sort((a, b) => b[1] - a[1] || compareText(a[0], b[0])).map(([n]) => n);
+  return { given: order(given), family: order(family) };
+}
+
+async function store(tx: Tx, universeId: string, season: number, next: string, plan: SeasonPlan, memberships: Map<string, Membership[]>): Promise<void> {
+  const teams = new Map((await tx.query<{ id: string; key: string }>(`SELECT id, club_id || '/' || category "key" FROM clubs.team WHERE universe_id = $1`, [universeId])).rows.map((t) => [t.key, t.id]));
+  const { outcomes, newborns } = plan, day = `${season}-12-31`, nextYear = season + 1;
+  await tx.query('UPDATE players.player SET retired_on = $2 WHERE id = ANY($1::bigint[])', [outcomes.filter((o) => o.retired).map((o) => o.athlete.id), next]);
+  // O adolescente cresce até a altura adulta; o gerador já desconta o que falta em cada idade.
+  await tx.query(
+    `UPDATE players.player SET height_cm = least(206, height_cm + CASE $2::int - extract(year FROM birth_date) WHEN 15 THEN 3 WHEN 16 THEN 3 WHEN 17 THEN 2 ELSE 1 END)
+     WHERE universe_id = $1 AND birth_date BETWEEN make_date($2::int - 18, 1, 1) AND make_date($2::int - 15, 12, 31) AND (retired_on IS NULL OR retired_on > $3::date)`, [universeId, nextYear, next]);
+
+  // O contrato encerrado antes do prazo fica no histórico até 31/12, e o prazo original fica na decisão.
+  const cut = outcomes.filter((o) => o.athlete.until !== null && (o.club !== o.athlete.club || o.deal)).map((o) => o.athlete.id);
+  // Contrato ou vínculo que só valeria a partir de amanhã nunca existiu.
+  await tx.query('DELETE FROM contracts.contract WHERE universe_id = $1 AND player_id = ANY($2::bigint[]) AND lower(period) >= $3::date', [universeId, cut, next]);
+  await tx.query('UPDATE contracts.contract SET period = daterange(lower(period), $3::date) WHERE universe_id = $1 AND player_id = ANY($2::bigint[]) AND period @> $3::date', [universeId, cut, next]);
+
+  const leaves = { player: [] as string[], team: [] as string[] }, joins: { player_id: string; team_id: string }[] = [];
+  for (const { athlete, club, category } of outcomes) {
+    const team = club ? teams.get(`${club.id}/${category}`)! : null, ongoing = (memberships.get(athlete.id) ?? []).filter((m) => m.ongoing);
+    for (const m of ongoing) if (m.teamId !== team) { leaves.player.push(athlete.id); leaves.team.push(m.teamId); }
+    if (team !== null && !ongoing.some((m) => m.teamId === team)) joins.push({ player_id: athlete.id, team_id: team });
+  }
+  const left = [leaves.player, leaves.team, next];
+  await tx.query('DELETE FROM academy.squad_member s USING unnest($1::bigint[], $2::bigint[]) x (p, t) WHERE s.player_id = x.p AND s.team_id = x.t AND lower(s.period) >= $3::date', left);
+  await tx.query('UPDATE academy.squad_member s SET period = daterange(lower(s.period), $3::date) FROM unnest($1::bigint[], $2::bigint[]) x (p, t) WHERE s.player_id = x.p AND s.team_id = x.t AND s.period @> $3::date', left);
+
+  const ids = await reserve(tx, 'players.player', newborns.length);
+  await insert(tx, 'players.player', newborns.map(({ club, draft: d }, i) => ({
+    id: ids[i], universe_id: universeId, country_id: club.country, full_name: d.fullName, birth_date: d.birthDate, gender: 'men', preferred_foot: d.foot,
+    height_cm: d.heightCm, content_origin: 'procedural', position: d.position, secondary_positions: d.secondary,
+  })));
+  await insert(tx, 'players.attribute_history', newborns.map(({ draft }, i) => ({ player_id: ids[i], effective_on: next, ...draft.attributes })));
+  await insert(tx, 'academy.potential_estimate', newborns.map(({ club, draft }, i) => ({ player_id: ids[i], club_id: club.id, estimated_on: next, ...draft.estimate })));
+  await createGrowthProfiles(tx, universeId, next, newborns.map((n, i) => ({ playerId: ids[i]!, seed: n.growthSeed, goalkeeper: n.draft.position === 'GK' })));
+  await insert(tx, 'academy.squad_member', [...joins, ...newborns.map((n, i) => ({ player_id: ids[i]!, team_id: teams.get(`${n.club.id}/men_u17`)! }))].map((m) => ({ universe_id: universeId, ...m, period: `[${next},)` })));
+
+  const signed = [
+    ...outcomes.flatMap((o) => (o.deal ? [{ club_id: o.club!.id, player_id: o.athlete.id, deal: o.deal }] : [])),
+    ...newborns.map((n, i) => ({ club_id: n.club.id, player_id: ids[i]!, deal: n.deal })),
+  ];
+  const contractIds = await reserve(tx, 'contracts.contract', signed.length);
+  await insert(tx, 'contracts.contract', signed.map(({ deal, ...s }, i) => ({ id: contractIds[i], universe_id: universeId, ...s, period: `[${next},${deal.until})`, wage_cents_month: deal.wage })));
+
+  const row = (d: Decision, player_id: string) => ({
+    universe_id: universeId, season, club_id: d.club.id, player_id, decided_on: day, control: d.club.control, kind: d.kind, reason: d.reason,
+    from_category: d.from, to_category: d.to, contract_until: d.deal?.until ?? null, wage_cents_month: d.deal?.wage ?? null, cut_contract_until: d.cut,
+  });
+  await insert(tx, 'contracts.season_decision', [
+    ...outcomes.flatMap((o) => o.decisions.map((d) => row(d, o.athlete.id))),
+    ...newborns.map((n, i) => row({ club: n.club, kind: 'recruited', reason: 'new_generation', from: null, to: 'men_u17', deal: n.deal, cut: null }, ids[i]!)),
+  ]);
+}
+
+/** Confere no banco, e não no plano, que toda equipe consegue jogar no ano novo. Qualquer falha desfaz a virada inteira. */
+async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
+  const { rows } = await tx.query<{ name: string; category: Category; size: number; keepers: number; oldest: number | null; loose: number; shared: number }>(
+    `WITH m AS (SELECT s.player_id, s.team_id, count(*) OVER (PARTITION BY s.player_id) teams FROM academy.squad_member s WHERE s.universe_id = $1 AND s.period @> $2::date)
+     SELECT c.name, t.category, count(m.player_id)::int size, count(*) FILTER (WHERE p.position = 'GK')::int keepers,
+       max(extract(year FROM $2::date) - extract(year FROM p.birth_date))::int oldest, count(*) FILTER (WHERE m.teams > 1)::int shared,
+       count(m.player_id) FILTER (WHERE k.player_id IS NULL OR p.retired_on <= $2::date)::int loose
+     FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id LEFT JOIN m ON m.team_id = t.id LEFT JOIN players.player p ON p.id = m.player_id
+     LEFT JOIN contracts.contract k ON k.player_id = m.player_id AND k.club_id = t.club_id AND k.universe_id = $1 AND k.period @> $2::date
+     WHERE t.universe_id = $1 AND t.category = ANY($3) GROUP BY t.id, c.name ORDER BY c.name, t.category`, [universeId, next, CATEGORIES]);
+  const problems = rows.flatMap((r) => {
+    const { min, max, keepers } = SQUAD[r.category], found: string[] = [];
+    if (r.size < min || r.size > max) found.push(`${r.size} atletas (de ${min} a ${max})`);
+    if (r.keepers < keepers) found.push(`${r.keepers} goleiros (mínimo ${keepers})`);
+    if ((r.oldest ?? 0) > MAX_AGE[r.category]) found.push(`atleta de ${r.oldest} anos (máximo ${MAX_AGE[r.category]})`);
+    if (r.loose) found.push(`${r.loose} no elenco sem contrato ou aposentados`);
+    if (r.shared) found.push(`${r.shared} em mais de uma equipe`);
+    return found.length ? [`${r.name}, ${r.category}: ${found.join('; ')}`] : [];
+  });
+  if (problems.length) throw new Error(`a virada do universo ${universeId} deixaria equipes sem condição de jogar em ${next}:\n${problems.slice(0, 20).join('\n')}`);
+}
+
+/**
+ * Cria a edição seguinte de cada país e categoria com todas as edições encerradas; as outras ficam registradas em season_hold.
+ * A base acompanha a divisão do profissional: a liga sub-20 e a sub-17 de cada divisão são dos clubes que estarão nela no ano novo.
+ * Quem cai leva a base junto e quem sobe a traz. Se o profissional está parado, a base repete os participantes.
+ */
+async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
+  const nextSeason = String(nextYear), held: HeldCompetition[] = [];
+  const { rows } = await tx.query<{ country: string; code: string; category: string; season: string; open: number }>(
+    `WITH e AS (SELECT c.country_id, c.category, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
+       FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id WHERE c.universe_id = $1 AND c.country_id IS NOT NULL AND x.season ~ '^[0-9]{4}$')
+     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished')::int "open" FROM e JOIN world.country k ON k.id = e.country_id
+     WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
+  let editions = 0;
+  // men_first vem primeiro: a base depende de quem ficou em cada divisão.
+  for (const g of rows.sort((a, b) => Number(b.category === 'men_first') - Number(a.category === 'men_first'))) {
+    if (g.open > 0) { held.push({ countryId: g.country, category: g.category, waitingSeason: g.season, openEditions: g.open }); continue; }
+    const follow = new Map<number, string[]>();
+    if (g.category === 'men_u20' || g.category === 'men_u17')
+      for (const t of (await tx.query<{ tier: number; team: string }>(
+        `SELECT c.tier, y.id team FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.entry n ON n.edition_id = x.id
+         JOIN clubs.team t ON t.id = n.team_id JOIN clubs.team y ON y.club_id = t.club_id AND y.category = $4
+         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'league' AND c.tier IS NOT NULL AND x.season = $3 ORDER BY c.tier, n.seed`,
+        [universeId, g.country, nextSeason, g.category])).rows) follow.set(t.tier, [...(follow.get(t.tier) ?? []), t.team]);
+    const made = await openNextSeason(tx, {
+      universeId, countryId: g.country, category: g.category, season: g.season, nextSeason, follow,
+      drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:${g.category}:${nextSeason}`)),
+      from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}`, minRestDays: WINDOW.minRestDays,
+    });
+    editions += made.filter((e) => e.created).length;
+  }
+  await insert(tx, 'competitions.season_hold', held.map((h) => ({
+    universe_id: universeId, country_id: h.countryId, category: h.category, season: nextSeason, waiting_season: h.waitingSeason, reason: 'unfinished_editions',
+    open_editions: h.openEditions, held_on: day,
+  })));
+  return { editions, held };
+}

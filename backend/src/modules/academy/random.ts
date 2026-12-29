@@ -21,3 +21,10 @@ export function derive(seed: number, a: number, b: number): number {
   const h = mix(mix(start(seed), a), b);
   return finish(mix(h, 3)) * 2 ** 21 + (finish(mix(h, 4)) >>> 11);
 }
+
+/** Texto estável como chave de sorteio. Ids não servem: uma transação desfeita consome números da sequência e a repetição daria outro mundo. */
+export function textKey(s: string): number {
+  let h = 0x9e3779b9;
+  for (let i = 0; i < s.length; i++) h = mix(h, s.charCodeAt(i));
+  return finish(h);
+}

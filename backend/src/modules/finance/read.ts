@@ -9,8 +9,7 @@ export interface Statement {
 /** Débito positivo, crédito negativo: a soma de todas as contas é zero. */
 export async function balances(db: Db | Tx, clubId: string): Promise<AccountBalance[]> {
   const { rows } = await db.query<AccountBalance>(
-    `SELECT a.code, a.kind, coalesce(sum(e.amount_cents), 0)::text "balanceCents" FROM finance.account a
-     LEFT JOIN finance.entry e ON e.account_id = a.id WHERE a.club_id = $1 GROUP BY a.id ORDER BY a.code`, [clubId]);
+    `SELECT code, kind, balance_cents::text "balanceCents" FROM finance.account WHERE club_id = $1 ORDER BY code`, [clubId]);
   return rows;
 }
 
@@ -22,4 +21,46 @@ export async function transactions(db: Db | Tx, clubId: string, before: string |
         FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE e.transaction_id = t.id) entries
      FROM finance.transaction t WHERE t.club_id = $1 AND ($2::bigint IS NULL OR t.id < $2) ORDER BY t.id DESC LIMIT $3`, [clubId, before ?? null, limit]);
   return rows.map(({ at, ...r }) => ({ ...r, postedAt: at.toISOString() }));
+}
+
+export interface Position {
+  cashCents: bigint;
+  /** Dívidas em valor positivo: empréstimos e contas em atraso. */
+  loansCents: bigint; payablesCents: bigint;
+  /** Receita nos doze meses até o dia, inclusive. */
+  revenueCents: bigint;
+  /** Primeiro dia do razão do clube; nulo sem lançamentos. */
+  firstDay: string | null;
+  /** Início do aperto em curso, se houver. */
+  distressSince: string | null;
+}
+
+/** Situação de vários clubes de uma vez. Clube sem contas aparece zerado. */
+export async function positions(tx: Tx, clubIds: string[], day: string): Promise<Map<string, Position>> {
+  const { rows } = await tx.query<{ club: string; cash: string; loans: string; payables: string; revenue: string; first: string | null; since: string | null }>(
+    `SELECT c club, b.cash::text, b.loans::text, b.payables::text, r.revenue::text,
+       (SELECT min(world_day)::text FROM finance.transaction WHERE club_id = c) "first",
+       (SELECT since::text FROM finance.distress WHERE club_id = c AND until IS NULL) since
+     FROM unnest($1::bigint[]) c
+     CROSS JOIN LATERAL (SELECT coalesce(sum(balance_cents) FILTER (WHERE code = 'cash'), 0) cash, -coalesce(sum(balance_cents) FILTER (WHERE code = 'loans'), 0) loans,
+       -coalesce(sum(balance_cents) FILTER (WHERE code = 'payables'), 0) payables FROM finance.account WHERE club_id = c) b
+     CROSS JOIN LATERAL (SELECT -coalesce(sum(e.amount_cents), 0) revenue FROM finance.transaction t JOIN finance.entry e ON e.transaction_id = t.id
+       JOIN finance.account a ON a.id = e.account_id AND a.kind = 'revenue'
+       WHERE t.club_id = c AND t.world_day > ($2::date - interval '1 year')::date AND t.world_day <= $2::date) r`, [clubIds, day]);
+  return new Map(rows.map((r) => [r.club, {
+    cashCents: BigInt(r.cash), loansCents: BigInt(r.loans), payablesCents: BigInt(r.payables), revenueCents: BigInt(r.revenue), firstDay: r.first, distressSince: r.since,
+  }]));
+}
+
+/** Quais destas chaves já foram lançadas em algum destes clubes. */
+export async function postedKeys(tx: Tx, clubIds: string[], keys: string[]): Promise<Set<string>> {
+  const { rows } = await tx.query<{ k: string }>('SELECT DISTINCT idempotency_key k FROM finance.transaction WHERE club_id = ANY($1) AND idempotency_key = ANY($2)', [clubIds, keys]);
+  return new Set(rows.map((r) => r.k));
+}
+
+/** Conferência: contas cujo saldo guardado difere da soma das partidas. O esperado é uma lista vazia. */
+export async function balanceDrift(db: Db | Tx): Promise<{ accountId: string; stored: string; entries: string }[]> {
+  return (await db.query<{ accountId: string; stored: string; entries: string }>(
+    `SELECT a.id "accountId", a.balance_cents::text stored, coalesce(sum(e.amount_cents), 0)::text entries FROM finance.account a
+     LEFT JOIN finance.entry e ON e.account_id = a.id GROUP BY a.id HAVING a.balance_cents <> coalesce(sum(e.amount_cents), 0) ORDER BY a.id`)).rows;
 }

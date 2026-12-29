@@ -37,7 +37,7 @@ async function edition(tx: Tx, id: string, lock = false): Promise<EditionRow> {
   return rows[0];
 }
 
-const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
+export const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
   (await tx.query<{ teamId: string; seed: number }>('SELECT team_id "teamId", seed FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [editionId])).rows;
 
 /** Mesmo nome e versão com o mesmo conteúdo devolve o regulamento existente; com outro conteúdo, é recusado. */
@@ -70,7 +70,9 @@ export async function createEdition(tx: Tx, n: NewEdition): Promise<{ editionId:
   if ((c.format === 'league') !== (n.tableRuleId !== undefined)) throw new AppError('invalid_request', ['tableRuleId']);
   await lockCalendar(tx, c.universe_id);
   const old = (await tx.query<EditionRow>('SELECT * FROM competitions.edition WHERE competition_id = $1 AND season = $2', [n.competitionId, n.season])).rows[0];
-  if (old) {
+  // Edição só anunciada, sem inscritos nem semente: recebe agora as inscrições.
+  const blank = old && old.draw_seed === null && old.rule_set_id === n.ruleSetId && !(await entries(tx, old.id)).length ? old.id : null;
+  if (old && !blank) {
     const teams = (await entries(tx, old.id)).map((e) => e.teamId);
     const same = old.rule_set_id === n.ruleSetId && (old.table_rule_id ?? undefined) === n.tableRuleId && old.draw_seed === String(n.drawSeed)
       && teams.join() === n.teamIds.join();
@@ -88,7 +90,7 @@ export async function createEdition(tx: Tx, n: NewEdition): Promise<{ editionId:
     // Uma vizinha encerrada já decidiu suas vagas sem contar com esta divisão.
     if (above?.state === 'finished' || below?.state === 'finished') throw new AppError('invalid_request', ['season']);
   }
-  const { rows } = await tx.query<{ id: string }>(
+  const { rows } = blank ? await tx.query<{ id: string }>('UPDATE competitions.edition SET table_rule_id = $2, draw_seed = $3 WHERE id = $1 RETURNING id', [blank, n.tableRuleId ?? null, String(n.drawSeed)]) : await tx.query<{ id: string }>(
     `INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id, table_rule_id, draw_seed) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
     [c.universe_id, n.competitionId, c.category, n.season, n.ruleSetId, n.tableRuleId ?? null, String(n.drawSeed)]);
   const editionId = rows[0]!.id;
@@ -214,7 +216,14 @@ export async function closeEdition(tx: Tx, editionId: string): Promise<{ closed:
   return { closed: true, championTeamId: table[0]!.teamId };
 }
 
-export interface NextSeason { universeId: string; countryId: string; category: string; season: string; nextSeason: string; drawSeed: bigint }
+export interface NextSeason {
+  universeId: string; countryId: string; category: string; season: string; nextSeason: string; drawSeed: bigint;
+  /**
+   * Equipes de cada divisão, quando a categoria acompanha a divisão de outra (a base acompanha o profissional).
+   * Substitui acesso e queda. Divisão ausente, ou com outro número de equipes, segue a própria classificação.
+   */
+  follow?: ReadonlyMap<number, readonly string[]>;
+}
 
 /**
  * Edições da temporada seguinte de um país e categoria: ligas com acesso e queda aplicados, copas com os mesmos
@@ -245,7 +254,12 @@ export async function createNextSeason(tx: Tx, n: NextSeason): Promise<{ edition
     let teamIds: string[];
     if (e.format === 'league') {
       const stay = tables.get(e.id)!.filter((s) => s.outcome === null).map((s) => s.team_id);
-      teamIds = e.tier === null ? stay : [...moved(e.tier - 1, 'relegated'), ...stay, ...moved(e.tier + 1, 'promoted')];
+      const members = e.tier === null ? undefined : n.follow?.get(e.tier);
+      if (members?.length === e.entrants) {
+        // Quem fica mantém a ordem da classificação; quem chega entra no fim da fila de cabeças de chave.
+        const old = tables.get(e.id)!.map((s) => s.team_id);
+        teamIds = [...old.filter((t) => members.includes(t)), ...members.filter((t) => !old.includes(t))];
+      } else teamIds = e.tier === null ? stay : [...moved(e.tier - 1, 'relegated'), ...stay, ...moved(e.tier + 1, 'promoted')];
     } else {
       // sort é estável: sem divisão nacional, vale a ordem da edição anterior, no fim da fila.
       const rankOf = (id: string): number => strength.get(id) ?? strength.size;
