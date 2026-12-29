@@ -4,6 +4,7 @@ import { createEdition, createTableRule } from '../../modules/competitions/contr
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles } from '../../modules/academy/contract.ts';
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
+import { openCup } from './cup.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
 /** Ligas de fevereiro a novembro: sobra folga para as férias e para a virada da temporada. */
@@ -23,6 +24,11 @@ export async function foundUniverse(db: Db, config: UniverseConfig, seed: number
       const e = (await tx.query<{ season: string; rule: string }>('SELECT season, rule_set_id rule FROM competitions.edition WHERE id = $1', [l.editionId])).rows[0]!;
       await createEdition(tx, { competitionId: l.competitionId, season: e.season, ruleSetId: e.rule, tableRuleId, drawSeed: BigInt(seedOf(plan.seed, 'draw', e.season, plan.countries[u.countryIds.indexOf(l.countryId)]!.code, l.category, l.tier)), teamIds: l.teamIds });
       await scheduleEdition(tx, l.editionId, seasonWindow(e.season));
+    }
+    // Depois de todas as ligas: a copa ocupa as folgas que elas deixam.
+    for (const [i, countryId] of u.countryIds.entries()) {
+      const teamIds = u.leagues.filter((l) => l.countryId === countryId && l.category === 'men_first').sort((a, b) => a.tier - b.tier).flatMap((l) => l.teamIds);
+      await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, teamIds, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[i]!.code, 'men_first', 'cup')) });
     }
     return u;
   });

@@ -1,12 +1,12 @@
-// Laboratório econômico. Uso: node src/app/world/economy-lab.ts [--seed N] [--seasons N] [--worlds N] [--payroll adaptive|fixed|world] [--set regra=valor ...]
+// Laboratório econômico. Uso: node src/app/world/economy-lab.ts [--seed N] [--seasons N] [--worlds N] [--payroll adaptive|fixed|world] [--no-cup] [--set regra=valor ...]
 // world: a folha da virada de verdade, reputação que muda e acordos de dívida; é o modo mais próximo do mundo. fixed é o mundo antes deles.
 // Em memória, com as mesmas regras do relógio do mundo (economy.ts). NÃO simula partidas: os placares são sorteados pela diferença de reputação.
 import { parseArgs } from 'node:util';
 import { defaultUniverse, generateUniverse, PROFILES, type Profile, type UniverseConfig } from '../universe/generate.ts';
-import { doubleRoundRobin } from '../../modules/competitions/contract.ts';
+import { cupRounds, doubleRoundRobin } from '../../modules/competitions/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, dealState, form, leagueContext, newDeal, operatingCost, payrollTarget, prize, projectedRevenue, RECOVERY, referenceRevenue, revenueBase, RULES, scheduled,
+  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, dealState, form, leagueContext, newDeal, operatingCost, payrollTarget, prize, projectedRevenue, RECOVERY, referenceRevenue, revenueBase, RULES, scheduled,
   sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Deal as DebtDeal, type Draft,
 } from './economy.ts';
 import { shape, turnReputations, type Baseline } from './reputation.ts';
@@ -53,7 +53,7 @@ function drawnScore(r: Rng, home: Club, away: Club): [number, number] {
   return [goals(.21 + edge), goals(.21 - edge)];
 }
 
-export function runLab(config: UniverseConfig, seed: number | string, seasons: number, payroll: Payroll): LabReport {
+export function runLab(config: UniverseConfig, seed: number | string, seasons: number, payroll: Payroll, cup = true): LabReport {
   const plan = generateUniverse(config, seed), root = new Rng(`wfe-economy-lab/${plan.seed}`), first = Number(plan.season);
   const opening = (i: number, account: string): bigint => plan.clubs[i]!.opening.find((e) => e.account === account)?.cents ?? 0n;
   let ledgerSum = 0n;
@@ -109,6 +109,12 @@ export function runLab(config: UniverseConfig, seed: number | string, seasons: n
     }
     const table = (l: Row): Club[] => [...l.teams].sort((a, b) => l.points.get(b)! - l.points.get(a)! || l.diff.get(b)! - l.diff.get(a)! || b.reputation - a.reputation || a.index - b.index);
 
+    // Copa de cada país: os primeiros folgam na primeira fase, os outros confrontos são sorteados; empate leva a jogo extra e, depois, a sorteio.
+    const cups = !cup ? [] : plan.countries.map((_, i) => {
+      const all = clubs.filter((c) => plan.clubs[c.index]!.country === i).sort((a, b) => a.tier - b.tier || b.reputation - a.reputation || a.index - b.index), rounds = cupRounds(all.length);
+      return { alive: all, rounds, pot: leagueContext(all).pot, r: root.fork(`cup/${year}/${i}`) };
+    }), trophies = new Set<Club>();
+
     for (let month = 1; month <= 12; month++) {
       const income = new Map(clubs.map((c) => [c, 0n]));
       const post = (c: Club, entries: Draft['entries']): void => {
@@ -121,6 +127,23 @@ export function runLab(config: UniverseConfig, seed: number | string, seasons: n
           else if (['tickets', 'broadcasting', 'sponsorship', 'prizes'].includes(e.account)) income.set(c, income.get(c)! - e.cents);
         }
       };
+      const cupMoney = new Map<Club, bigint>();
+      for (const k of cups) for (let round = 1; round <= k.rounds; round++) if (2 + Math.floor((round - 1) * 10 / k.rounds) === month) {
+        const byes = 2 ** (k.rounds - round + 1) - k.alive.length, playing = k.r.shuffle(k.alive.slice(byes)), next = k.alive.slice(0, byes);
+        const play = (home: Club, away: Club): number => {
+          const spectators = attendance({ home, awayReputation: away.reputation, homeForm: null, awayForm: null, friendly: false, luck: k.r.unit() }), gate = BigInt(spectators) * BigInt(ticketPrice(home)) * 100n;
+          post(home, [{ account: 'cash', cents: gate }, { account: 'tickets', cents: -gate }]);
+          const [h, a] = drawnScore(k.r, home, away);
+          return h - a;
+        };
+        for (let i = 0; i < playing.length; i += 2) {
+          const [a, b] = [playing[i]!, playing[i + 1]!], d = play(a, b) || -play(b, a) || (k.r.chance(.5) ? 1 : -1);
+          next.push(d > 0 ? a : b);
+        }
+        k.alive = next;
+        for (const c of next) cupMoney.set(c, cents(cupPrize(k.pot, k.rounds, round + 1)));
+        if (round === k.rounds) trophies.add(next[0]!);
+      }
       for (const [k, l] of leagues.entries()) {
         const r = root.fork(`games/${year}/${month}/${k}`), ctx = leagueContext(l.teams);
         // Rodadas divididas por igual entre fevereiro e novembro.
@@ -150,7 +173,7 @@ export function runLab(config: UniverseConfig, seed: number | string, seasons: n
           const drafts = closeBooks(withPlan(c), {
             label: `${year}-${month}`, tv: cents(tvShare(ctx, played ? i + 1 : seat) / 12), sponsorship: cents(sponsorship(c) / 12), wages,
             stadium: cents(stadiumUpkeep(c) / 12), academy: cents(academyCost(c) / 12), operations: cents(operatingCost(c) / 12), creditLimit: open ? 0n : creditLimit(base), installment: open ? c.books.settlement! - scheduled(open, now - open.start) : 0n,
-            prizes: done ? [{ key: 'prize', cents: cents(prize(ctx, i + 1)) }] : [],
+            prizes: [...(done ? [{ key: 'prize', cents: cents(prize(ctx, i + 1)) }] : []), ...(cupMoney.has(c) ? [{ key: 'cup', cents: cupMoney.get(c)! }] : [])],
           });
           for (const d of drafts) post(c, d.entries);
           const earned = income.get(c)!;
@@ -193,7 +216,7 @@ export function runLab(config: UniverseConfig, seed: number | string, seasons: n
     const changes = payroll !== 'world' ? [] : turnReputations(leagues.flatMap((l, k) => table(l).map((c, i) => {
       const slots = Math.min(3, Math.floor(l.teams.length / 4)), d = k % config.divisions;
       return {
-        key: plan.clubs[c.index]!.name, country: String(plan.clubs[c.index]!.country), before: c.exact, cups: 0, ...(penalties.get(c) ?? { recoveries: 0, broken: 0 }),
+        key: plan.clubs[c.index]!.name, country: String(plan.clubs[c.index]!.country), before: c.exact, cups: Number(trophies.has(c)), ...(penalties.get(c) ?? { recoveries: 0, broken: 0 }),
         season: { league: String(k), tier: c.tier, clubs: l.teams.length, position: i + 1, outcome: d > 0 && i < slots ? 'promoted' : d < config.divisions - 1 && i >= l.teams.length - slots ? 'relegated' : null },
       };
     })), baselines);
@@ -224,7 +247,7 @@ export function runLab(config: UniverseConfig, seed: number | string, seasons: n
 if (import.meta.main) {
   try {
     const s = { type: 'string' } as const;
-    const { values: v } = parseArgs({ options: { seed: { ...s, default: '2027' }, seasons: { ...s, default: '10' }, worlds: { ...s, default: '1' }, payroll: { ...s, default: 'adaptive' }, set: { ...s, multiple: true, default: [] } } });
+    const { values: v } = parseArgs({ options: { seed: { ...s, default: '2027' }, seasons: { ...s, default: '10' }, worlds: { ...s, default: '1' }, payroll: { ...s, default: 'adaptive' }, 'no-cup': { type: 'boolean', default: false }, set: { ...s, multiple: true, default: [] } } });
     const [seasons, worlds] = [Number(v.seasons), Number(v.worlds)];
     if (!Number.isInteger(seasons) || seasons < 1 || seasons > 100 || !Number.isInteger(worlds) || worlds < 1 || worlds > 50) throw new Error('--seasons vai de 1 a 100 e --worlds de 1 a 50');
     if (v.payroll !== 'adaptive' && v.payroll !== 'fixed' && v.payroll !== 'world') throw new Error('--payroll é adaptive, fixed ou world');
@@ -239,7 +262,7 @@ if (import.meta.main) {
       + (v.payroll === 'world' ? 'como na virada do mundo, com reputação e acordos de dívida.' : v.payroll === 'fixed' ? 'pelo mesmo salário.' : 'com salário ajustado (de -50% a +25%) para o clube se aproximar do teto sugerido de folha.'));
     const mi = (n: number): number => Math.round(n / 1e5) / 10, pc = (n: number): string => `${(n * 100).toFixed(1)}%`;
     for (let w = 0; w < worlds; w++) {
-      const seed = String(BigInt(v.seed) + BigInt(w)), r = runLab(defaultUniverse, seed, seasons, v.payroll);
+      const seed = String(BigInt(v.seed) + BigInt(w)), r = runLab(defaultUniverse, seed, seasons, v.payroll, !v['no-cup']);
       console.log(`\nSemente ${seed}, ${r.clubs} clubes, ${seasons} temporadas. Dinheiro em milhões de reais fictícios.`);
       if (worlds === 1) {
         console.table(r.seasons.map((x) => ({

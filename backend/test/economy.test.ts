@@ -7,7 +7,7 @@ import { runConsumers } from '../src/app/consumers.ts';
 import { defaultUniverse, generateUniverse, smallUniverse } from '../src/app/universe/generate.ts';
 import { saveUniverse } from '../src/app/universe/save.ts';
 import { closeMonth, financialHealth, matchdayRevenue } from '../src/app/world/finance.ts';
-import { attendance, closeBooks, prize, tvShare, type ClubEconomy, type Month } from '../src/app/world/economy.ts';
+import { attendance, closeBooks, prize, RULES, tvShare, type ClubEconomy, type Month } from '../src/app/world/economy.ts';
 import { runLab } from '../src/app/world/economy-lab.ts';
 import { createTableRule } from '../src/modules/competitions/contract.ts';
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
@@ -232,7 +232,7 @@ test('regras puras: público, cotas e fechamento respeitam os limites', () => {
   assert.ok(attendance({ home: club({ reputation: 1 }), awayReputation: 1, homeForm: 0, awayForm: 0, friendly: false, luck: 0 }) >= 1000);
   for (const n of [2, 14, 20]) for (const share of [tvShare, prize]) {
     const league = { clubs: n, pot: 1e9 }, list = Array.from({ length: n }, (_, i) => share(league, i + 1));
-    assert.ok(Math.abs(list.reduce((a, b) => a + b) - (share === tvShare ? 3e8 : 5e7)) < 1, 'reparte o bolo inteiro');
+    assert.ok(Math.abs(list.reduce((a, b) => a + b) - (share === tvShare ? 3e8 : 4e7)) < 1, 'reparte o bolo inteiro');
     for (let i = 1; i < n; i++) assert.ok(list[i]! < list[i - 1]!);
   }
   // Qualquer situação: cada lançamento soma zero, o caixa nunca fica negativo e a dívida nunca fica a favor do clube.
@@ -265,6 +265,15 @@ test('laboratório: dez temporadas com maioria viável, sem riqueza explosiva, e
   // Mesmo no pior caso, com salários que nunca se ajustam, a maioria não quebra.
   const fixed = runLab(defaultUniverse, 2027, 10, 'fixed');
   assert.ok(fixed.insolvent < fixed.clubs * .25 && fixed.ledgerSum === 0n, `insolventes ${fixed.insolvent}`);
+});
+
+test('a copa não mexe no equilíbrio: dez temporadas de três mundos, contra as regras de antes dela', () => {
+  const measure = (cup: boolean) => [2027, 2028, 2029].map((seed) => runLab(defaultUniverse, seed, 10, 'world', cup)).flatMap((r) => { assert.equal(r.ledgerSum, 0n); return r.seasons; })
+    .reduce((n, x) => ({ interest: n.interest + x.interest, revenue: n.revenue + x.revenue, cash: n.cash + x.cashMedian, distressed: n.distressed + x.distressed }), { interest: 0, revenue: 0, cash: 0, distressed: 0 });
+  const now = measure(true), { prizes, operations } = RULES;
+  Object.assign(RULES, { prizes: .05, operations: .1 });
+  const before = (() => { try { return measure(false); } finally { Object.assign(RULES, { prizes, operations }); } })();
+  for (const [k, limit] of [['interest', .1], ['revenue', .03], ['cash', .1], ['distressed', .15]] as const) assert.ok(Math.abs(now[k] / before[k] - 1) < limit, `${k}: ${before[k]} -> ${now[k]}`);
 });
 
 test('migração 0012 calcula o saldo do que já estava lançado', async (t) => {

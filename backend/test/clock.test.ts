@@ -27,13 +27,25 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
   assert.ok(falls > 200, `${falls} quedas`);
   const s = await story(a, ua.universeId);
   assert.deepEqual(await story(b, ub.universeId), s);
-  assert.match(s['jogos']!, /^112:/);
+  assert.match(s['jogos']!, /^131:/);
   assert.ok(await count(a, 'SELECT 1 FROM transfers.transfer') > 0, 'houve transferência com quedas no meio da janela');
 
   // O ano aconteceu de verdade.
   assert.equal(await count(a, `SELECT 1 FROM matches.match WHERE status <> 'completed' OR home_score IS NULL`), 0);
-  assert.equal(await count(a, `SELECT 1 FROM competitions.edition WHERE season = '2027' AND state = 'finished' AND champion_team_id IS NOT NULL`), 8);
-  assert.equal(await count(a, `SELECT 1 FROM competitions.edition WHERE season = '2028'`), 8);
+  assert.equal(await count(a, `SELECT 1 FROM competitions.edition WHERE season = '2027' AND state = 'finished' AND champion_team_id IS NOT NULL`), 10);
+  assert.equal(await count(a, `SELECT 1 FROM competitions.edition WHERE season = '2028'`), 10);
+  // A copa de cada país acabou em campo, e pagou uma vez cada fase alcançada: quatro na 2, dois na 3 e o campeão.
+  const cup = `competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup' AND e.season = '2027'`;
+  assert.equal(await count(a, `SELECT 1 FROM competitions.tie t JOIN ${cup} ON e.id = t.edition_id WHERE t.winner_team_id IS NOT NULL`), 14);
+  assert.equal(await count(a, `SELECT 1 FROM finance.transaction x JOIN ${cup} ON x.idempotency_key LIKE 'prize:2027:' || c.name || ':%'`), 14);
+  assert.equal(await count(a, `SELECT 1 FROM finance.transaction x JOIN ${cup} ON x.idempotency_key = 'prize:2027:' || c.name || ':champion' JOIN clubs.team t ON t.id = e.champion_team_id AND t.club_id = x.club_id`), 2);
+  assert.equal(await count(a, `SELECT 1 FROM press.news n JOIN ${cup} ON e.id = n.edition_id JOIN clubs.team t ON t.id = e.champion_team_id AND t.club_id = n.club_id WHERE n.code = 'title_cup'`), 2);
+  assert.equal(await count(a, `SELECT 1 FROM clubs.reputation_change r JOIN ${cup} ON true JOIN clubs.team t ON t.id = e.champion_team_id AND t.club_id = r.club_id WHERE r.season = 2027 AND r.titles >= 60`), 2);
+  // Zebras: a mesma conta, feita daqui, a partir dos confrontos.
+  const tier = (team: string) => `(SELECT k.tier FROM competitions.entry n JOIN competitions.edition d ON d.id = n.edition_id JOIN competitions.competition k ON k.id = d.competition_id WHERE n.team_id = ${team} AND n.league_season = '2027')`;
+  const upsets = await count(a, `SELECT 1 FROM competitions.tie t JOIN ${cup} ON e.id = t.edition_id WHERE t.round < 3 AND ${tier('t.winner_team_id')} = 2 AND 1 IN (${tier('t.home_team_id')}, ${tier('t.away_team_id')})`);
+  assert.ok(upsets > 0);
+  assert.equal(await count(a, `SELECT 1 FROM press.news WHERE code = 'cup_upset' AND world_day < '2028-01-01'`), upsets);
   assert.equal(await count(a, `SELECT 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE f.world_day >= '2028-01-01'`) , 16, 'a temporada nova começou');
   assert.equal(await count(a, `SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id
     JOIN competitions.entry o ON o.team_id = n.team_id JOIN competitions.edition x ON x.id = o.edition_id AND x.season = '2027' JOIN competitions.competition d ON d.id = x.competition_id

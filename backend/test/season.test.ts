@@ -132,7 +132,7 @@ test('competições: base acompanha a divisão do profissional, e a edição que
   await play(db, all.filter((g) => g !== late));
   await walkTo(db, w.universeId, '2027-12-31');
   const s = await turn(db, w.universeId, '2027-12-31');
-  assert.equal(s.editions, 7);
+  assert.equal(s.editions, 9, 'sete ligas e a primeira copa de cada país');
   assert.deepEqual(s.held, [{ countryId: stuck.countryId, category: 'men_u17', waitingSeason: '2027', openEditions: 1 }]);
   const clubs = async (season: string, country: string, category: string, tier: number) => (await db.query<{ c: string }>(
     `SELECT t.club_id c FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = n.team_id

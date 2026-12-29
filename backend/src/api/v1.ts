@@ -131,7 +131,8 @@ export const FixturesQuery = z.strictObject({
 export const Fixtures = z.strictObject({
   fixtures: z.array(z.strictObject({
     id, day, teamId: id, category: z.string(), venue: side, opponent: z.strictObject({ clubId: id, name: z.string(), shortName: z.string() }),
-    competition: z.strictObject({ id, name: z.string(), season: z.string() }).nullable(),
+    // round: rodada da liga ou fase da copa. replay: jogo extra de um confronto de copa empatado.
+    competition: z.strictObject({ id, name: z.string(), season: z.string(), editionId: id, format: z.enum(['league', 'cup']), round: z.int().positive(), replay: z.boolean() }).nullable(),
     match: z.strictObject({ id, status: matchStatus, score }).nullable(),
   })),
   nextCursor: z.string().nullable(),
@@ -205,16 +206,20 @@ const table = { position: z.int().positive().nullable(), played: count, points: 
 export const ClubCompetitions = z.strictObject({
   competitions: z.array(z.strictObject({
     teamId: id, category: z.string(), edition, matchesWithoutScore: count, league: z.strictObject(table).nullable(),
-    cup: z.strictObject({ round: z.int().positive(), status: z.enum(['alive', 'eliminated', 'champion']) }).nullable(),
+    // rounds: total de fases, a final inclusive; round é a última que a equipe alcançou.
+    cup: z.strictObject({ round: z.int().positive(), rounds: z.int().positive().nullable(), status: z.enum(['alive', 'eliminated', 'champion']) }).nullable(),
   })),
 });
 const teamLabel = z.strictObject({ teamId: id, clubId: id, name: z.string(), shortName: z.string() });
 export const Standings = z.strictObject({
   edition, matchesWithoutScore: count,
   table: z.array(z.strictObject({ ...table, team: teamLabel, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count, byLot: z.boolean() })).nullable(),
+  rounds: z.int().positive().nullable(), // total de fases da copa; a chave só traz as já sorteadas
   bracket: z.array(z.strictObject({
     round: z.int().positive(), slot: z.int().positive(), home: teamLabel, away: teamLabel.nullable(), winnerTeamId: id.nullable(),
     decidedBy: z.enum(['bye', 'match', 'replay', 'lot']).nullable(),
+    // Vazio: folga. Dois: houve empate e jogo extra, com o mando invertido. score segue homeTeamId do próprio jogo.
+    games: z.array(z.strictObject({ fixtureId: id, day, homeTeamId: id, match: z.strictObject({ id, status: matchStatus, score }).nullable() })),
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });

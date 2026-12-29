@@ -45,6 +45,9 @@ export async function story(db: Db, universeId: string): Promise<Record<string, 
     acordos: `SELECT c.name, to_jsonb(r) - '{id,club_id,transaction_id}'::text[] FROM finance.recovery r JOIN clubs.club c ON c.id = r.club_id WHERE c.universe_id = $1`,
     reputacao: `SELECT c.name, c.reputation, to_jsonb(r) - '{universe_id,club_id}'::text[] FROM clubs.club c LEFT JOIN clubs.reputation_change r ON r.club_id = c.id WHERE c.universe_id = $1`,
     publico: `SELECT f.world_day, c.name, x.capacity, x.spectators FROM matches.attendance x JOIN matches.match m ON m.id = x.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club c ON c.id = t.club_id WHERE f.universe_id = $1`,
+    copas: `SELECT c.name, e.season, t.round, t.slot, h.name, a.name, w.name, t.decided_by FROM competitions.tie t JOIN competitions.edition e ON e.id = t.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+      JOIN clubs.team x ON x.id = t.home_team_id JOIN clubs.club h ON h.id = x.club_id LEFT JOIN clubs.team y ON y.id = t.away_team_id LEFT JOIN clubs.club a ON a.id = y.club_id
+      LEFT JOIN clubs.team z ON z.id = t.winner_team_id LEFT JOIN clubs.club w ON w.id = z.club_id WHERE e.universe_id = $1`,
     inscritos: `SELECT c.name, e.season, e.state, e.draw_seed, n.seed, b.name FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = n.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,
     titulos: `SELECT c.name, e.season, s.position, s.points, s.outcome, b.name FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
       JOIN clubs.team t ON t.id = s.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,

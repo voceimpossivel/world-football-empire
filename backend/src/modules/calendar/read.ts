@@ -4,7 +4,7 @@ export interface ClubFixture {
   id: string; day: string; teamId: string; category: string; venue: 'home' | 'away';
   opponent: { clubId: string; name: string; shortName: string };
   /** Nulo: amistoso. */
-  competition: { id: string; name: string; season: string } | null;
+  competition: { id: string; name: string; season: string; editionId: string; format: 'league' | 'cup'; round: number; /** Jogo extra de copa, depois de um empate. */ replay: boolean } | null;
 }
 /** Limites inclusivos. after é a posição do último jogo já entregue. */
 export interface FixturePage { from?: string | undefined; to?: string | undefined; /** Só os jogos desta equipe, vistos por ela. */ teamId?: string | undefined; after?: { day: string; id: string } | undefined; limit: number }
@@ -22,7 +22,7 @@ export async function clubFixtures(db: Db | Tx, clubId: string, p: FixturePage):
        WHERE t.club_id = $1 AND ($7::bigint IS NULL OR t.id = $7) ORDER BY x.world_day, x.id LIMIT $6)
      SELECT f.id, f.world_day::text "day", own.id "teamId", own.category, CASE WHEN own.id = h.id THEN 'home' ELSE 'away' END venue,
        json_build_object('clubId', o.id::text, 'name', o.name, 'shortName', o.short_name) opponent,
-       CASE WHEN c.id IS NOT NULL THEN json_build_object('id', c.id::text, 'name', c.name, 'season', e.season) END competition
+       CASE WHEN c.id IS NOT NULL THEN json_build_object('id', c.id::text, 'name', c.name, 'season', e.season, 'editionId', e.id::text, 'format', c.format, 'round', f.round, 'replay', f.attempt = 2) END competition
      FROM page JOIN calendar.fixture f ON f.id = page.id
      JOIN clubs.team h ON h.id = f.home_team_id JOIN clubs.team a ON a.id = f.away_team_id
      JOIN clubs.team own ON own.id = CASE WHEN h.club_id = $1 AND ($7::bigint IS NULL OR h.id = $7) THEN h.id ELSE a.id END
@@ -31,4 +31,13 @@ export async function clubFixtures(db: Db | Tx, clubId: string, p: FixturePage):
      ORDER BY f.world_day, f.id`,
     [clubId, p.from ?? '-infinity', p.to ?? 'infinity', p.after?.day ?? '-infinity', p.after?.id ?? '0', p.limit, p.teamId ?? null]);
   return rows;
+}
+
+export interface CupGame { round: number; slot: number; attempt: 1 | 2; fixtureId: string; day: string; homeTeamId: string }
+/** Total de fases e os jogos já marcados de uma copa, com o extra de cada confronto empatado. As fases seguintes ainda não têm jogos. */
+export async function cupCalendar(tx: Tx, editionId: string): Promise<{ rounds: number | null; games: CupGame[] }> {
+  const rounds = (await tx.query<{ n: number }>('SELECT rounds n FROM calendar.edition_window WHERE edition_id = $1', [editionId])).rows[0]?.n ?? null;
+  const { rows } = await tx.query<CupGame>(
+    `SELECT round, slot, attempt, id "fixtureId", world_day::text "day", home_team_id "homeTeamId" FROM calendar.fixture WHERE edition_id = $1 ORDER BY round, slot, attempt`, [editionId]);
+  return { rounds, games: rows };
 }

@@ -7,6 +7,7 @@ import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
+import { openCup } from './cup.ts';
 import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
 
@@ -238,16 +239,17 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
 }
 
 /**
- * Cria a edição seguinte de cada país e categoria com todas as edições encerradas; as outras ficam registradas em season_hold.
+ * Cria a edição seguinte de cada país e categoria com todas as ligas encerradas; as outras ficam registradas em season_hold.
+ * Copa que não acabou não segura ninguém. País sem copa, de um universo anterior a ela, ganha a sua aqui.
  * A base acompanha a divisão do profissional: a liga sub-20 e a sub-17 de cada divisão são dos clubes que estarão nela no ano novo.
  * Quem cai leva a base junto e quem sobe a traz. Se o profissional está parado, a base repete os participantes.
  */
 async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
   const nextSeason = String(nextYear), held: HeldCompetition[] = [];
   const { rows } = await tx.query<{ country: string; code: string; category: string; season: string; open: number }>(
-    `WITH e AS (SELECT c.country_id, c.category, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
+    `WITH e AS (SELECT c.country_id, c.category, c.format, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
        FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id WHERE c.universe_id = $1 AND c.country_id IS NOT NULL AND x.season ~ '^[0-9]{4}$')
-     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished')::int "open" FROM e JOIN world.country k ON k.id = e.country_id
+     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND e.format = 'league')::int "open" FROM e JOIN world.country k ON k.id = e.country_id
      WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
   let editions = 0;
   // men_first vem primeiro: a base depende de quem ficou em cada divisão.
@@ -266,6 +268,11 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
       from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}`, minRestDays: WINDOW.minRestDays,
     });
     editions += made.filter((e) => e.created).length;
+    if (g.category !== 'men_first') continue;
+    // A mesma ordem de cabeças de chave que createNextSeason dá às copas: a classificação final do ano que acaba.
+    const teamIds = (await tx.query<{ t: string }>(`SELECT s.team_id t FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+      WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier, s.position`, [universeId, g.country, g.season])).rows.map((r) => r.t);
+    if (await openCup(tx, { universeId, countryId: g.country, season: nextSeason, teamIds, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:cup:${nextSeason}`)) })) editions++;
   }
   await insert(tx, 'competitions.season_hold', held.map((h) => ({
     universe_id: universeId, country_id: h.countryId, category: h.category, season: nextSeason, waiting_season: h.waitingSeason, reason: 'unfinished_editions',

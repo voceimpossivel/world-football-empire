@@ -21,7 +21,7 @@ const FIRST = `('men_first', 'women_first')`;
 export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
   const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u)];
   if (games.played) list.push(...await titles(tx, u));
-  if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first));
+  if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first));
   if (u.day.endsWith('-12-31')) list.push(...await champions(tx, u), ...await scorers(tx, u), ...await retirements(tx, u));
   // Por conteúdo, não por id: a mesma ordem em qualquer banco. A mais importante por último, para abrir o feed do dia.
   const keyed = list.map((n) => ({ n, key: JSON.stringify([n.code, Object.values(n.params)]) }));
@@ -53,6 +53,20 @@ function bigWin(g: Game): NewNews[] {
       params: { club: own.club, other: rival.club, goalsFor: own.goals, goalsAgainst: rival.goals, competition: g.competition },
     }];
   });
+}
+
+/** Clube da divisão principal eliminado da copa hoje por um de divisão inferior, no jogo ou no sorteio. Na final, a notícia é o título. */
+async function upsets(tx: Tx, u: UniverseClock, games: readonly Game[]): Promise<NewNews[]> {
+  const { rows } = await tx.query<{ match: string; winner: string }>(
+    `SELECT m.id "match", t.winner_team_id winner FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN competitions.tie t ON (t.edition_id, t.round, t.slot) = (f.edition_id, f.round, f.slot)
+     JOIN competitions.edition e ON e.id = t.edition_id AND e.state <> 'finished'
+     JOIN competitions.entry w ON w.team_id = t.winner_team_id AND w.league_season = e.season JOIN competitions.edition we ON we.id = w.edition_id JOIN competitions.competition wc ON wc.id = we.competition_id
+     JOIN competitions.entry l ON l.team_id = CASE t.winner_team_id WHEN t.home_team_id THEN t.away_team_id ELSE t.home_team_id END AND l.league_season = e.season
+     JOIN competitions.edition le ON le.id = l.edition_id JOIN competitions.competition lc ON lc.id = le.competition_id
+     WHERE f.universe_id = $1 AND f.world_day = $2 AND f.edition_id = ANY($3) AND lc.tier = 1 AND wc.tier > 1 ORDER BY f.id`, [u.id, u.day, [...new Set(games.map((g) => g.editionId))]]);
+  const at = new Map(games.map((g) => [g.matchId, g]));
+  return rows.flatMap((r) => both(at.get(r.match)!).filter(([own]) => own.teamId === r.winner).map(([own, rival]): NewNews =>
+    ({ code: 'cup_upset', importance: 2, ...about(at.get(r.match)!, own, rival), params: { club: own.club, other: rival.club, competition: at.get(r.match)!.competition } })));
 }
 
 /**
