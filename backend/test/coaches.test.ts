@@ -39,6 +39,16 @@ test('o plano: cada instrução é a soma dos motivos, e o rival só pesa pelo q
   assert.deepEqual(planSwaps('balanced', all, 1).length, 1);
 });
 
+test('reações: atrás no placar o time avança, na frente recua, e nenhum valor sai da escala', () => {
+  const at = (plan: { line: number; width: number; intensity: number }) => planReactions(plan), normal = at({ line: 50, width: 50, intensity: 54 });
+  const of = (when: string, minute: number) => normal.find((r) => r.when === when && r.minute === minute)!;
+  assert.ok(of('losing', 60).line! > 50 && of('losing', 75).line! > of('losing', 60).line!);
+  assert.ok(of('winning', 75).line! < 50 && of('fewer_players', 61).line! < 50);
+  assert.deepEqual([of('drawing', 75).line, of('drawing', 75).intensity], [50, 54], 'empatou: volta ao plano');
+  for (const extreme of [{ line: 0, width: 0, intensity: 0 }, { line: 100, width: 100, intensity: 100 }])
+    for (const r of at(extreme)) for (const v of [r.line, r.intensity]) assert.ok(v === undefined || (Number.isInteger(v) && v >= 0 && v <= 100));
+});
+
 test('todo clube nasce com treinador; universo antigo ganha os mesmos ao abrir o dia', async (t) => {
   const [a, b] = [await freshDb(t), await freshDb(t)], ua = (await foundUniverse(a, COUNTRY, 7)).universeId;
   await foundUniverse(b, COUNTRY, 8); // desloca os ids

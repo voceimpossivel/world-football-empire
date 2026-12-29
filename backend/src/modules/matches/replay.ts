@@ -34,13 +34,13 @@ export function getReplay(db: Db, matchId: string, userId: string): Promise<Repl
   return inTx(db, async (tx) => {
     const v = await access(tx, matchId, userId), { m, mine } = v;
     const total = Number(m.final_tick);
-    // Aceite e recusa de ordem fazem parte da prancheta de cada lado.
+    // Aceite e recusa de ordem fazem parte da prancheta de cada lado. Ordem que dependia do placar e não se aplicou não aconteceu.
     const events = (await tx.query<{ tick: number; type: string; side: 0 | 1 | null; detail: string }>(
       'SELECT tick::int, type, side, detail FROM matches.match_event WHERE match_id = $1 ORDER BY ordinal', [matchId])).rows
-      .filter((e) => !e.type.startsWith('command_') || (e.side !== null && mine[e.side]));
+      .filter((e) => e.type !== 'command_skipped' && (!e.type.startsWith('command_') || (e.side !== null && mine[e.side])));
     const orders = (await tx.query<{ tick: number; side: 0 | 1; type: number; a: number; b: number; undone: boolean }>(
       `SELECT received_tick::int tick, side, type, a, b, EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) undone
-       FROM matches.command c WHERE match_id = $1 ORDER BY received_tick, side, seq`, [matchId])).rows.filter((o) => mine[o.side]);
+       FROM matches.command c WHERE match_id = $1 AND NOT EXISTS (SELECT 1 FROM matches.match_event e WHERE (e.match_id, e.side, e.command_seq) = (c.match_id, c.side, c.seq) AND e.type = 'command_skipped') ORDER BY received_tick, side, seq`, [matchId])).rows.filter((o) => mine[o.side]);
     return {
       matchId, tickRate: 50, totalTicks: total, hash: m.final_hash!, engineVersion: m.engine_version ?? '',
       pitch: { length: m.pitch_length_m, width: m.pitch_width_m, surface: m.surface },

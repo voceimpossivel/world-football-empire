@@ -32,7 +32,7 @@ export function onPitch(events: State['events'], side: 'home' | 'away', roster: 
     if (e.side !== side) continue;
     const d = parseDetail(e.detail), out = d('out'), into = d('in'), sent = d('player');
     if (e.type === 'substitution' && out !== null && into !== null) { playing.delete(out); waiting.delete(into); playing.add(into); }
-    if (e.type === 'red_card' && sent !== null) playing.delete(sent);
+    if ((e.type === 'red_card' || e.type === 'withdrawn') && sent !== null) playing.delete(sent);
   }
   return { playing: [...playing], waiting: [...waiting] };
 }

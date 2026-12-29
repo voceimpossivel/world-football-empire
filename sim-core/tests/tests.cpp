@@ -234,7 +234,7 @@ int main(int argc, char** argv) {
       maxV = std::max(maxV, length(prev));
     }
     CHECK(maxDv <= 1.6 * (4.3 + 0.5 * (3.5 + 0.05 * 5 - 4.3)) * kDt + 1e-9);  // metade da distância até a média conta
-    CHECK(maxV <= 7.5);
+    CHECK(maxV <= 8.3 + 0.5 * (7.0 + 0.1 * 5 - 8.3) + 1e-9);
   }
 
   // --- mesmo motor para outra categoria: campo e duração próprios

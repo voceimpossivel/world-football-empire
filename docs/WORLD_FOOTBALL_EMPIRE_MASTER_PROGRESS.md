@@ -144,6 +144,9 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
 - [ ] Peso para os atributos que ainda decidem pouco (ver MATCH_ENGINE)
 - [ ] Vantagem de mandante visível
+- [x] Lesões em campo ligadas ao departamento médico, e treinador da IA que reage ao placar e às expulsões
+- [x] Placares da Série A com elencos reais perto do futebol (2,5 gols por jogo, 1,3% de goleadas por cinco ou mais)
+- [ ] Cada atributo, sozinho, voltar a fazer diferença visível
 - [x] Acréscimos, lei da vantagem, prorrogação e disputa de pênaltis cobrada pelos atletas
 - [ ] Prorrogação e pênaltis ligados pelo regulamento de cada competição (o motor e o banco já aceitam)
 - [ ] Lesão como lance, reação do treinador de IA ao placar, posições por atleta

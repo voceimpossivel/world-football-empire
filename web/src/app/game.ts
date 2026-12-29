@@ -75,7 +75,7 @@ export function varSide(detail: string, side: 'home' | 'away'): 'home' | 'away' 
   return reason === 'red_card' ? side : reason === 'penalty' ? (side === 'home' ? 'away' : 'home') : null;
 }
 /** Lances que contam a história do jogo. O resto fica em "todos os lances". */
-export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected', 'var_decision', 'stoppage_time', 'extra_time', 'extra_half_time', 'shootout_started', 'shootout_goal', 'shootout_miss']);
+export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'injury', 'withdrawn', 'half_time', 'full_time', 'command_applied', 'command_rejected', 'var_decision', 'stoppage_time', 'extra_time', 'extra_half_time', 'shootout_started', 'shootout_goal', 'shootout_miss']);
 /** Números da partida contados pelos lances da súmula. */
 export const COUNTED = ['shot', 'save', 'corner', 'foul', 'offside', 'yellow_card', 'red_card'] as const;
 export function countEvents(events: readonly { type: string; side: 'home' | 'away' | null }[]): { type: (typeof COUNTED)[number]; home: number; away: number }[] {
