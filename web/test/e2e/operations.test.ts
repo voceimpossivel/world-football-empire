@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { completeMatch, kickOff, submitCommand } from '../../../backend/src/modules/matches/contract.ts';
+import { audit, stack, visible } from './stack.ts';
+
+test('operação: só operador entra; alerta, investigação e registro vêm do banco', async (t) => {
+  assert.ok(process.env['WFE_MATCH_RUNNER'], 'compile o motor: scripts/check.sh interface');
+  const s = await stack(t), match = s.s.match;
+  const page = await s.signedIn('coach0');
+  await page.goto(`${s.origin}/operations`);
+  await visible(page, 'Você não tem permissão para ver ou fazer isto.');
+
+  await s.db.query(`INSERT INTO permissions.operator (user_id, note) VALUES ($1, 'teste')`, [s.s.users[0]]);
+  const order = (side: 0 | 1, type: number, a: number, b: number, tick: number) => submitCommand(s.db, { matchId: match, userId: s.s.users[side]!, side, clientKey: randomUUID(), type, a, b }, tick);
+  await order(0, 1, 70, 0, 100);
+  await order(1, 4, 0, 99, 3100); // reserva que não existe
+  await kickOff(s.db, match);
+  for (let i = 0; i < 3; i++) await s.db.query(`INSERT INTO matches.failure (match_id, server, phase, tick, message) VALUES ($1, 'servidor-a', 'play', 50, 'motor parou')`, [match]);
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  const alert = page.getByRole('row', { name: /Partida falhando/ });
+  await alert.getByText('Crítico').waitFor();
+  await alert.getByText('3 (limite 3)').waitFor();
+  const looks = await audit(page, 'operação');
+
+  // Quem treina um dos lados não vê a prancheta do rival com a bola rolando.
+  await alert.getByRole('link', { name: `Partida ${match}` }).click();
+  await visible(page, 'Você não tem permissão para ver ou fazer isto.');
+  await s.db.query('DELETE FROM matches.live');
+  await completeMatch(s.db, match);
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await page.getByRole('row', { name: /Mandante Altura da defesa \(70\)/ }).getByText('Ordem cumprida').waitFor();
+  await page.getByRole('row', { name: /^2’ Visitante Substituição \(0 → 99\)/ }).getByText('quem entraria não está disponível').waitFor();
+  looks.push(...await audit(page, 'investigação'));
+
+  await page.goto(`${s.origin}/operations/audit`);
+  await page.getByRole('row', { name: /Investigou uma partida/ }).getByText(`match:${match}`).waitFor();
+  await page.getByRole('row', { name: /Concedeu o papel de operador/ }).getByText('sistema').waitFor();
+  await page.setViewportSize({ width: 320, height: 700 });
+  looks.push(...await audit(page, 'registro a 320 px'));
+  assert.deepEqual(looks, []);
+  assert.deepEqual([s.problems, s.logged], [[], []]);
+});

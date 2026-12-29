@@ -98,7 +98,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [x] Fase A: hash do estado inteiro, trilha, primeira divergência, travas numéricas, versões
 - [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência, transmissão ao vivo com reconexão
 - [x] Fase E: soma das migrações, versão por universo, exportação e importação conferidas
-- [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador e rotas do painel; falta a tela
+- [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador, rotas e tela de operação (`/operations`)
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
 - [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
 - [ ] Fase F: pronto o medidor de equilíbrio; faltam temporadas simuladas e a auditoria de decisões da IA
@@ -107,6 +107,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 - 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.
+- 29/12/2026: tela de operação na interface: alertas, servidor, investigação de partida e registro de ações.
 - 29/12/2026: transmissão da partida ao vivo e medida com espectadores.
 - 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
 - 29/12/2026: fase F, medidor de equilíbrio.

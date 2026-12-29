@@ -80,6 +80,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, finanças), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
 - **Atualização:** releitura a cada 60 s, porque o dia do mundo muda sozinho, e a cada 20 s para a presença. A escalação não relê sozinha: quem edita só descobre outra versão ao salvar, pelo `version_conflict`, e escolhe carregar a atual.
 - **Partida ao vivo:** `web/src/app/live.ts` lê a transmissão com `fetch` e reconecta do último `id`, esperando até 5 s entre tentativas. O placar vem dos gols transmitidos. Quem tem `match.command` dá ordens e avisa que está presente a cada 10 s. As posições dos quadros **não são desenhadas**: ver o campo é função do cliente 3D. Mostrar um campo visto de cima é possível e depende de decisão do dono do projeto.
+- **Operação:** `/operations` mostra alertas, servidor, falhas e filas, e relê a cada 30 s. A investigação de uma partida e o registro de ações só releem a pedido, porque cada leitura vai para a auditoria. Só operador recebe dados; os outros veem a recusa do servidor. Ainda se chega só pelo endereço (ver pedidos).
 - **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
 
 Pedidos ao backend, sem os quais a tela funciona com limites:
@@ -90,6 +91,7 @@ Pedidos ao backend, sem os quais a tela funciona com limites:
 | código em `transactions[].description` da rota de finanças | a descrição vem em português e não muda de idioma |
 | filtro por equipe em `GET /v1/clubs/{clubId}/fixtures` | a interface filtra o mês já lido |
 | ordens em vigor de cada lado, só para o próprio lado, em `state` da transmissão | os controles começam no meio da escala, e não no valor atual |
+| indicação de operador em `GET /v1/me` | o menu não mostra a operação; chega-se pelo endereço `/operations` |
 | rotas para dar e tirar cargos | nenhuma tela de equipe administrativa |
 
 ## Quatro relógios

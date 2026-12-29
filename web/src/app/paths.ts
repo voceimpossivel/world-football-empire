@@ -2,7 +2,7 @@ export const SECTIONS = ['overview', 'squad', 'lineup', 'training', 'fixtures', 
 export type Section = (typeof SECTIONS)[number];
 /** Telas que mostram uma equipe por vez. */
 export type TeamSection = 'squad' | 'lineup' | 'training';
-export type Page = { page: 'home' } | { page: 'universes' } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' }
+export type Page = { page: 'home' } | { page: 'universes' } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' } | { page: 'operations' } | { page: 'operationsAudit' } | { page: 'operationsMatch'; matchId: string }
   | { page: 'club'; clubId: string; section: Section; teamId: string | null }
   | { page: 'player'; playerId: string } | { page: 'edition'; editionId: string } | { page: 'match'; matchId: string };
 
@@ -11,11 +11,13 @@ export const href = {
   club: (id: string, section: Section = 'overview') => (section === 'overview' ? `/club/${id}` : `/club/${id}/${section}`),
   team: (clubId: string, section: TeamSection, teamId: string) => `/club/${clubId}/${section}/${teamId}`,
   player: (id: string) => `/player/${id}`, edition: (id: string) => `/edition/${id}`, match: (id: string) => `/match/${id}`,
+  operations: () => '/operations', operationsAudit: () => '/operations/audit', operationsMatch: (id: string) => `/operations/match/${id}`,
 };
 
 const ID = '([1-9]\\d{0,17})';
 const CLUB = new RegExp(`^/club/${ID}(?:/(fixtures|competitions|finance)|/(squad|lineup|training)(?:/${ID})?)?$`);
 const THING = new RegExp(`^/(player|edition|match)/${ID}$`);
+const OPERATIONS_MATCH = new RegExp(`^/operations/match/${ID}$`);
 
 export function matchPath(path: string): Page {
   const p = path.length > 1 ? path.replace(/\/+$/, '') : path;
@@ -23,6 +25,10 @@ export function matchPath(path: string): Page {
   if (p === '/universes') return { page: 'universes' };
   if (p === '/account') return { page: 'account' };
   if (p === '/preferences') return { page: 'preferences' };
+  if (p === '/operations') return { page: 'operations' };
+  if (p === '/operations/audit') return { page: 'operationsAudit' };
+  const watched = OPERATIONS_MATCH.exec(p);
+  if (watched) return { page: 'operationsMatch', matchId: watched[1]! };
   const club = CLUB.exec(p);
   if (club) return { page: 'club', clubId: club[1]!, section: (club[2] ?? club[3] ?? 'overview') as Section, teamId: club[4] ?? null };
   const [, kind, id] = THING.exec(p) ?? [];

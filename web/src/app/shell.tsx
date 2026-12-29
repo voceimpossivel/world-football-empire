@@ -5,6 +5,7 @@ import { ClubPage, canOpen } from '../pages/club.tsx';
 import { EditionPage } from '../pages/competitions.tsx';
 import { HomePage } from '../pages/home.tsx';
 import { MatchPage } from '../pages/match.tsx';
+import { OperationsAuditPage, OperationsMatchPage, OperationsPage } from '../pages/operations.tsx';
 import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
 import { UniversesPage } from '../pages/universes.tsx';
@@ -181,6 +182,9 @@ function Frame() {
         {route.page === 'match' && <MatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'account' && <AccountPage />}
         {route.page === 'preferences' && <PreferencesPage />}
+        {route.page === 'operations' && <OperationsPage />}
+        {route.page === 'operationsAudit' && <OperationsAuditPage />}
+        {route.page === 'operationsMatch' && <OperationsMatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'notFound' && <><PageTitle>{t('notFound.title')}</PageTitle><p><Link to="/">{t('notFound.back')}</Link></p></>}
       </main>
       {overlay === 'palette' && <Palette onClose={() => setOverlay(null)} />}

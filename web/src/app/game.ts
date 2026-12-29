@@ -108,3 +108,9 @@ export function meanCondition(players: readonly Pick<SquadPlayer, 'condition'>[]
 export function lineupState(l: Pick<LineupData, 'version' | 'starters' | 'bench'>): 'none' | 'saved' | number {
   return !l.version ? 'none' : [...l.starters, ...l.bench].filter((p) => p.problem).length || 'saved';
 }
+
+/** Duração curta, na maior unidade inteira: 45 s, 12 min, 3 h, 5 d. */
+export function duration(seconds: number, locale: string): string {
+  const [unit, size] = ([['day', 86_400], ['hour', 3600], ['minute', 60]] as const).find(([, n]) => seconds >= n) ?? ['second', 1] as const;
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: unit === 'second' ? 1 : 0, roundingMode: 'trunc' } as Intl.NumberFormatOptions).format(seconds / size);
+}

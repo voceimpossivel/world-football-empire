@@ -223,6 +223,9 @@ tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 .orders form { display: grid; gap: .75rem; align-content: start; justify-items: start; }
 .orders form > .field { width: 100%; }
 
+code { font-size: .875rem; overflow-wrap: anywhere; }
+code.long { display: block; min-width: 14rem; }
+
 /* Texto logo depois de número alinhado à direita precisa de respiro. */
 .num + :is(td, th):not(.num) { padding-left: 1.75rem; }
 

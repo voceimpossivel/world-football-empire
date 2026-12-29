@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { addDays, cashHistory, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { addDays, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -186,4 +186,8 @@ test('quem está em campo segue trocas e expulsões do próprio lado', () => {
   const roster = Array.from({ length: 14 }, (_, i) => i), e = (type: string, side: 'home' | 'away', detail: string) => ({ tick: 1, type, side, detail });
   const now = onPitch([e('substitution', 'home', 'out=4 in=12'), e('red_card', 'home', 'player=2 reason=second_yellow'), e('substitution', 'away', 'out=5 in=11'), e('yellow_card', 'home', 'player=3')], 'home', roster);
   assert.deepEqual(now, { playing: [0, 1, 3, 5, 6, 7, 8, 9, 10, 12], waiting: [11, 13] });
+});
+
+test('duração na maior unidade inteira', () => {
+  assert.deepEqual([0.25, 59, 60, 7199, 86_400 * 2.9].map((s) => duration(s, 'pt-BR').replace(/\s/g, ' ')), ['0,2 s', '59 s', '1 min', '1 h', '2 dias']);
 });

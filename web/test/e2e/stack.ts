@@ -97,7 +97,7 @@ export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeo
   const logged: unknown[] = [];
   const noMatch = async (): Promise<never> => { throw new AppError('match_server_unavailable'); };
   const api = createApi({
-    db, live: live?.(db) ?? { submit: noMatch, attend: noMatch, watch: noMatch, mayWatch: noMatch }, logError: (_, e) => logged.push(e), loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000),
+    db, live: live?.(db) ?? { submit: noMatch, attend: noMatch, watch: noMatch, mayWatch: noMatch, running: { size: 0 }, watchers: () => 0, lagSeconds: () => 0 }, logError: (_, e) => logged.push(e), loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000),
     verifyLogin: oidcVerifier({ issuer: 'test', audience: 'authenticated', jwksUrl: `${origin}/login/auth/v1/.well-known/jwks.json` }),
   });
   await new Promise<void>((ok) => api.listen(0, '127.0.0.1', ok));
