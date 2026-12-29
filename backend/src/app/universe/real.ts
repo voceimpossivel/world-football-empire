@@ -1,4 +1,5 @@
 import data from './real-2027.json' with { type: 'json' };
+import coaches from './real-coaches.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
 import {
   CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad,
@@ -28,6 +29,8 @@ interface RealClub {
 export const REAL = data as { countries: { code: string; name: string; confederation: string }[]; clubs: RealClub[] };
 /** Fundação, história curta (texto próprio) e ídolos de cada clube, na mesma ordem. */
 export const STORIES = stories as { club: string; foundedOn: string | null; source: string; history: string; idols: IdolPlan[] }[];
+/** Quem treinava cada clube no fim de dezembro de 2026. Clube que estava sem treinador não aparece e ganha um inventado. */
+export const COACHES = coaches as { club: string; name: string; source: string }[];
 const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
 /** O menor elenco profissional que o jogo aceita. Página incompleta é completada com atletas inventados, marcados como tais. */
 const MINIMUM = { players: 20, keepers: 2 };
@@ -118,6 +121,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       index, country: home, profile, reputation: c.reputation, tier: c.tier, foundedYear: c.founded,
       revenue: (2_000_000 + c.reputation ** 3 * 330) * (c.tier === 1 ? 1 : .75) * q.range(.95, 1.05),
     };
+    const coach = COACHES.find((x) => x.club === c.name)?.name;
     const story = STORIES.find((s) => s.club === c.name)!;
     let payroll = 0n;
     for (const category of CATEGORIES) {
@@ -129,6 +133,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: c.colours[0]!, secondaryColor: c.colours[1]!,
       stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll), origin: 'public', region: c.region,
       ...(story.foundedOn ? { foundedOn: story.foundedOn } : {}), history: { text: story.history, source: story.source }, idols: story.idols,
+      ...(coach ? { coach } : {}),
     });
   }
   // Divisões nacionais abaixo da segunda e, sem divisão, quem só disputa a Copa do Brasil.

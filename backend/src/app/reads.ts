@@ -2,6 +2,9 @@ import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
 import { clubCards, clubDetail, clubHeads, clubProfile, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
+import { candidates } from './world/lineup.ts';
+import { registrationIssues } from './world/registration.ts';
+import { moraleOn } from './world/morale.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
@@ -62,10 +65,11 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   const ids = await squadOn(tx, teamId, team.currentDay);
   const deals = new Map((await contractsOn(tx, team.clubId, ids, team.currentDay)).map((c) => [c.playerId, c]));
-  const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, team.currentDay), cards = await cardsOn(tx, ids);
+  const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, team.currentDay), cards = await cardsOn(tx, ids), registration = await registrationIssues(tx, teamId, team.currentDay);
+  const fit = await candidates(tx, [teamId], team.currentDay), morale = await moraleOn(tx, fit, team.currentDay), available = new Set(fit.get(teamId)!.map((c) => c.playerId));
   const players = (await playersOn(tx, ids, team.currentDay)).map((p) => {
     const d = deals.get(p.id);
-    return { ...p, condition: condition.get(p.id) ?? null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
+    return { ...p, condition: condition.get(p.id) ?? null, morale: available.has(p.id) ? morale(teamId, p.id) : null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], unregistered: registration.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
   });
   return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
 });
