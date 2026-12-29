@@ -5,6 +5,8 @@ import { recordResult, regulations, type GameResult } from '../src/modules/compe
 import { openNextContinental } from '../src/app/world/continental.ts';
 import { openNextCups, openNextDivisions, windowOf } from '../src/app/world/divisions.ts';
 import { closeMonth } from '../src/app/world/finance.ts';
+import { editionStandings } from '../src/app/reads.ts';
+import { Standings } from '../src/api/v1.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 
@@ -91,6 +93,13 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   await inTx(db, (tx) => closeMonth(tx, u.universeId, '2028-01-31'));
   assert.deepEqual(prizes.map((x) => [x.cup, x.titles, x.champion]), [['Copa Libertadores', 1, true], ['Copa Sul-Americana', 1, true]]);
   assert.deepEqual(await paid(), prizes);
+  // A tabela anual e as zonas chegam a quem lê a liga.
+  const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('torcedor') RETURNING id`)).rows[0]!.id;
+  const read = async (country: string) => Standings.parse(await editionStandings(db, user, (await db.query<{ id: string }>(
+    `SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE k.code = $1 AND c.tier = 1 AND c.category = 'men_first' AND e.season = '2027'`, [country])).rows[0]!.id));
+  const [brasileirao, argentina] = [await read('BRA'), await read('ARG')];
+  assert.deepEqual([brasileirao.annual, brasileirao.zones, brasileirao.stages![0]!.zones.map((z) => z.key)], [null, null, [null, 'libertadores_grupos', 'libertadores_previa', 'sudamericana', 'relegated']]);
+  assert.deepEqual([argentina.annual!.table.length, argentina.annual!.table[0]!.position, argentina.stages![0]!.zones.map((z) => z.key)], [30, 1, ['apertura_oitavas']]);
   // Nenhuma equipe joga duas vezes em menos de três dias.
   assert.equal(await one('SELECT count(*)::int n FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) gap FROM calendar.team_day) g WHERE gap < 3'), 0);
   // Estaduais: todos acabam; quem cai sai se há clube do estado de fora, e o número de clubes não muda.

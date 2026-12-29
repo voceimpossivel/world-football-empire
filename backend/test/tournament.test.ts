@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hash64 } from '../src/modules/competitions/draw.ts';
 import { rank } from '../src/modules/competitions/standings.ts';
-import { progress, shootout, stageSizes, titlePath, type Entrant, type GroupStage, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { progress, shootout, stageSizes, titlePath, zonesOf, type Entrant, type GroupStage, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
 import { CARIOCA, MINEIRO, STATES } from '../src/modules/competitions/states.ts';
-import { COPA_DO_BRASIL, LIBERTADORES, REGULATIONS, SERIE_B, SERIE_D, SUDAMERICANA, WORLD_CUP } from '../src/modules/competitions/regulations.ts';
+import { COPA_DO_BRASIL, LIBERTADORES, REGULATIONS, SERIE_A, SERIE_B, SERIE_D, SUDAMERICANA, WORLD_CUP } from '../src/modules/competitions/regulations.ts';
 
 const UF = ['RR', 'AP', 'AM', 'AC', 'RO', 'PA', 'TO', 'MA', 'PI', 'CE', 'RN', 'PB', 'PE', 'AL', 'SE', 'BA', 'MT', 'MS', 'GO', 'DF', 'MG', 'ES', 'RJ', 'SP', 'PR', 'SC', 'RS'];
 const SIX = ['BOL', 'ECU', 'PAR', 'PER', 'URU', 'VEN'], EIGHT = [...SIX, 'CHI', 'COL'];
@@ -168,4 +168,19 @@ test('a fase paralela não segura o mata-mata, e o torneio só acaba com as duas
   // Grupos em 6 rodadas e quadrangular em outras 6: as quartas abrem na 13ª, e o quadrangular não está no caminho do título.
   assert.deepEqual(titlePath(CARIOCA), [1, 13, 14, 15]);
   assert.throws(() => stageSizes({ ...CARIOCA, champion: { stage: 'permanencia', from: 1, to: 1 }, stages: CARIOCA.stages.map((s) => (s.key === 'final' ? { ...s, from: [{ stage: 'permanencia', from: 1, to: 2 }] } : s)) }), /fase paralela/);
+});
+
+test('zonas da tabela: vêm do regulamento, cobrem só colocações que existem e dizem quando dependem de outro torneio', () => {
+  for (const r of REGULATIONS) {
+    const sizes = stageSizes(r), z = zonesOf(r);
+    for (const [k, list] of Object.entries(z.stages)) {
+      const s = r.stages.find((x) => x.key === k)!;
+      assert.equal(s.kind, 'groups', `${r.name}: ${k}`);
+      for (const x of list) assert.ok(x.from >= 1 && x.to >= x.from && x.to <= sizes.get(k)!, `${r.name}: ${k}`);
+    }
+    assert.equal(z.annual.length > 0 && !r.annual, false, r.name);
+  }
+  assert.deepEqual(zonesOf(SERIE_A).stages['liga']!.map((x) => [x.from, x.to, x.leads, x.key, x.certain]), [
+    [1, 1, 'champion', null, true], [1, 4, 'award', 'libertadores_grupos', true], [5, 5, 'award', 'libertadores_previa', true], [6, 11, 'award', 'sudamericana', false], [17, 20, 'award', 'relegated', true]]);
+  assert.deepEqual(zonesOf(SERIE_B).stages['liga']!.map((x) => [x.from, x.to, x.leads, x.key]), [[1, 1, 'champion', null], [1, 2, 'award', 'promoted'], [3, 6, 'stage', 'playoff'], [17, 20, 'award', 'relegated']]);
 });
