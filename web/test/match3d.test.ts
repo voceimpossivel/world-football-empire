@@ -5,10 +5,12 @@ import { ApiError } from '../src/api/client.ts';
 import { Actions } from '../src/match3d/actions.ts';
 import { readPlayer } from '../src/match3d/asset.ts';
 import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
-import { Clock, emptyMoment, Track } from '../src/match3d/frames.ts';
+import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { openingOf, seatsOf } from '../src/match3d/stadium.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
+import { darkAt } from '../src/match3d/daylight.ts';
+import { GoalShow } from '../src/match3d/goalshow.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
@@ -76,6 +78,34 @@ test('relógio ao vivo fica logo atrás da transmissão e salta quando ela volta
   assert.equal(c.tick, 950);
   c.tick = 100; c.play(10, 1, 130);
   assert.equal(c.tick, 130, 'a repetição para no que já chegou');
+});
+
+test('gol na tela: segura, revê em câmera lenta e segue adiante, uma vez só', () => {
+  for (const replay of [true, false]) {
+    const show = new GoalShow(), log: string[] = [];
+    show.goals = [500, 900];
+    let tick = 480, seconds = 0;
+    // O mesmo passo da cena: ou a comemoração anda, ou o relógio.
+    for (; tick < 1000 && seconds < 60; seconds += 1 / 60) {
+      const before = tick, held = show.hold !== null, was = show.hold?.again ?? null, out = held ? show.step(1 / 60, replay ? () => true : null) : null;
+      if (out && out !== 'cut') { tick = out.tick; log.push(`segue ${tick}`); } else if (!held) tick += TICKS / 60;
+      const stop = show.meet(before, tick);
+      if (stop !== null) { tick = stop; log.push(`para ${stop}`); }
+      if (was === null && show.hold?.again) log.push(`revê ${show.hold.again}`);
+    }
+    const goal = (g: number) => [`para ${g - 2}`, ...(replay ? [`revê ${g - 160}`] : []), `segue ${g}`];
+    assert.deepEqual(log, [...goal(500), ...goal(900)]);
+    assert.ok(seconds < 40, `presa por ${seconds} s`);
+  }
+  const show = new GoalShow(); show.goals = [500];
+  assert.equal(show.meet(0, 2000), null, 'salto na barra não é passar pelo gol');
+  assert.equal(show.meet(499, 501), 498);
+  show.clear(); assert.equal(show.meet(499, 501), 498, 'quem volta na barra vê o gol outra vez');
+});
+
+test('luz: noite das 18h às 6h, na hora do jogo', () => {
+  const at = (h: number) => { const d = new Date(2026, 5, 1, h); return d.toISOString(); };
+  assert.deepEqual([null, at(16), at(18), at(21), at(3), at(9)].map(darkAt), [false, false, true, true, true, false]);
 });
 
 test('transmissão: guarda os quadros e recomeça quando o servidor manda', () => {

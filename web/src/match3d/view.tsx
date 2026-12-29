@@ -9,6 +9,7 @@ import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
 import type { PlayEvent } from './actions.ts';
 import { callAt, clipAt, highlights, Reel, type LiveFeed, type PitchSize } from './feed.ts';
+import { darkAt } from './daylight.ts';
 import { TICKS, type Track } from './frames.ts';
 import { CAMERAS, Viewer, type CameraMode, type Status } from './viewer.ts';
 
@@ -17,8 +18,6 @@ type Replay = Routes['getReplay']['response'];
 const START: Status = { tick: 0, score: null, waiting: true, still: false, again: false };
 
 const LIGHTS = ['auto', 'day', 'night'] as const;
-/** O sol segue a hora em que a partida começou, no fuso de quem assiste, que é a hora escrita na tela. */
-export const darkAt = (kickoffAt: string | null): boolean => { if (!kickoffAt) return false; const h = new Date(kickoffAt).getHours(); return h >= 18 || h < 6; };
 
 /** Cria a cena uma vez, com o canvas que está na tela, e a desfaz ao sair. */
 function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v: Viewer) => void }): { canvas: RefObject<HTMLCanvasElement | null>; label: RefObject<HTMLSpanElement | null>; viewer: Viewer | null; failed: boolean; status: Status } {

@@ -37,6 +37,9 @@ test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) 
   await moving(page);
   assert.match(await page.locator('.pitch3d .board').innerText(), /0–0|\d+–\d+/);
   const found = await audit(page, 'campo ao vivo');
+  // À noite o campo continua claro e a partida segue.
+  await page.getByLabel('Luz').selectOption('night');
+  await moving(page);
   await page.getByLabel('Câmera').selectOption('tactical');
   await page.setViewportSize({ width: 320, height: 700 });
   found.push(...await audit(page, 'campo ao vivo, 320 px'));

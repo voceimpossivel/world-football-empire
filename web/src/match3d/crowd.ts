@@ -83,7 +83,7 @@ void main() {
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
   vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.82);
   k *= mix(vec3(0.62, 0.65, 0.70), vec3(1.75, 1.58, 1.32), openSky(vGround) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
-  k *= mix(vec3(1.0), vec3(0.66, 0.70, 0.80), uNight);
+  k *= mix(vec3(1.0), vec3(0.40, 0.44, 0.54), uNight);
   gl_FragColor = vec4(mix(k, mix(vec3(0.55, 0.62, 0.70), vec3(0.02, 0.03, 0.05), uNight), smoothstep(90.0, 420.0, vDepth) * 0.5), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
