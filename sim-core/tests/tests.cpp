@@ -6,6 +6,7 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <set>
 #if defined(__SSE2__) || defined(_M_X64)
 #include <xmmintrin.h>
 #endif
@@ -13,7 +14,7 @@
 #include "check.hpp"
 #include "scenarios.hpp"
 
-void footballTests(bool withStatistics);
+void footballTests(bool withStatistics, bool wholeMatches = true);
 
 using namespace wfe;
 
@@ -46,9 +47,10 @@ static double carry(AirModel air, Vec3 v, Vec3 spin, Vec3* end = nullptr) {
 
 // Uma linha por ponto: cenário, tick, hash. O último ponto é o hash final.
 struct Point { std::string name; std::int64_t tick; std::uint64_t hash; };
-static std::vector<Point> referencePoints() {
+static std::vector<Point> referencePoints(bool brief = false) {
   std::vector<Point> out;
   for (const Scenario& s : scenarios()) {
+    if (brief && s.cfg.halfSeconds > 1350) continue;
     Match m(s.cfg, s.sheets);
     for (const Command& c : s.commands) CHECK(m.submit(c));
     m.run();
@@ -60,21 +62,25 @@ static std::vector<Point> referencePoints() {
 }
 
 // Valores de referência, idênticos em todo compilador e plataforma.
-static void checkReference() {
+static void checkReference(bool brief = false) {
   std::ifstream in(WFE_REFERENCE_FILE);
-  const auto got = referencePoints();
+  const auto got = referencePoints(brief);
+  std::set<std::string> played;
+  for (const Point& p : got) played.insert(p.name);
   std::string name;
   std::string hex;
   std::int64_t tick = 0;
   std::size_t i = 0;
   std::string reported;
-  for (; in >> name >> tick >> hex; ++i) {
+  while (in >> name >> tick >> hex) {
+    if (brief && !played.count(name)) continue;
     const bool same = i < got.size() && got[i].name == name && got[i].tick == tick && got[i].hash == std::stoull(hex, nullptr, 16);
     CHECK(same);
     if (!same && reported != name) std::cerr << "primeira divergencia em " << name << ": ate o tick " << tick << "\n";
     if (!same) reported = name;
+    ++i;
   }
-  CHECK(i == got.size() && i > 90);
+  CHECK(i == got.size() && i > (brief ? 50 : 90));
 }
 
 template <class F> static bool throws(F f) {
@@ -86,6 +92,13 @@ int main(int argc, char** argv) {
   if (argc > 1 && std::strcmp(argv[1], "--print-reference") == 0) {
     for (const Point& p : referencePoints()) std::cout << p.name << " " << p.tick << " " << std::hex << p.hash << std::dec << "\n";
     return failures;
+  }
+  // Só as partidas de referência curtas e os lances montados, para sanitizers em máquina onde eles são lentos demais.
+  if (argc > 1 && std::strcmp(argv[1], "--brief") == 0) {
+    checkReference(true);
+    footballTests(false, false);
+    std::cout << checks - failures << "/" << checks << " checks passed\n";
+    return failures ? 1 : 0;
   }
   // Para compilações lentas ou instrumentadas: referência, lances e partidas inteiras, sem as repetições.
   if (argc > 1 && std::strcmp(argv[1], "--quick") == 0) {
