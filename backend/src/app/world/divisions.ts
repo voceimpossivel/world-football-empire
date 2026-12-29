@@ -41,6 +41,13 @@ const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
   'Campeonato Cearense': () => ({ liga: [...SIX, F14, F17, F21], semifinal: [F28], final: [M3, M7] }),
   'Campeonato Goiano': () => ({ grupos: [...SIX, F14, F17], permanencia: [F21], quartas: [F21], semifinal: [F28, M3], final: [M7, M14] }),
   'Campeonato Pernambucano': () => ({ liga: [...SIX, F14, F17, F21], quartas: [F28, M3], semifinal: [M7, M10], final: [M14, '2027-03-17'] }),
+  'Campeonato Paraense': () => ({ grupos: [...SIX.slice(0, 5), F14], quartas: [F21], semifinal: [F28], final: [M7, M14] }),
+  'Campeonato Maranhense': () => ({ liga: [...SIX.slice(0, 5), '2027-02-10', F14], semifinal: [F21, F28], final: [M7, '2027-03-13'] }),
+  'Campeonato Sul-Mato-Grossense': () => ({ liga: [...SIX.slice(1), F14, F17, F21, '2027-02-24'], quartas: [F28, M3], semifinal: [M7, M10], final: [M14, '2027-03-21'] }),
+  'Campeonato Potiguar': () => ({ liga: ['2027-01-10', '2027-01-13', ...SIX.slice(1, 5), F14], quartas: [F17, F21], semifinal: [F28, M7], final: [M14, '2027-03-21'] }),
+  'Campeonato Paraibano': () => ({ liga: [...SIX.slice(1, 4), '2027-01-27', ...SIX.slice(4), '2027-02-10', F14, F21], semifinal: [F28, M7], final: [M14] }),
+  'Campeonato Capixaba': () => ({ liga: ['2027-01-13', ...SIX.slice(1), '2027-02-10', F14, F21], quartas: [F28, M7], semifinal: [M10, M14], final: ['2027-03-21', '2027-03-27'] }),
+  'Campeonato Alagoano': () => ({ liga: ['2027-01-10', '2027-01-13', ...SIX.slice(1)], semifinal: [F14, F21], final: [F28, M7] }),
 };
 
 /**

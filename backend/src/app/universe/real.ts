@@ -45,6 +45,8 @@ const w = (s: string): string[] => s.trim().split(/\s+/);
 const STATES: readonly { region: string; regulation: regulations.Published; list?: string }[] = regulations.STATES.map((regulation) => ({ regulation, ...({
   'Campeonato Paulista': { region: 'SP' }, 'Campeonato Carioca': { region: 'RJ' }, 'Campeonato Mineiro, Módulo I': { region: 'MG' }, 'Campeonato Gaúcho, Série A': { region: 'RS' }, 'Campeonato Paranaense': { region: 'PR' },
   'Campeonato Catarinense, Série A': { region: 'SC' }, 'Campeonato Baiano': { region: 'BA' }, 'Campeonato Goiano': { region: 'GO' }, 'Campeonato Cearense': { region: 'CE' },
+  'Campeonato Paraense': { region: 'PA' }, 'Campeonato Maranhense': { region: 'MA' }, 'Campeonato Sul-Mato-Grossense': { region: 'MS' }, 'Campeonato Potiguar': { region: 'RN' }, 'Campeonato Paraibano': { region: 'PB' },
+  'Campeonato Capixaba': { region: 'ES' }, 'Campeonato Alagoano': { region: 'AL' },
   'Campeonato Pernambucano': { region: 'PE', list: 'Campeonato Pernambucano, fase principal' },
 } as Record<string, { region: string; list?: string }>)[regulation.name]! }));
 const stateClubs = (s: (typeof STATES)[number]) => entrants(HOME, s.list ?? s.regulation.name, SEASON);
