@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Matrix4, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readPlayer, type PlayerAsset } from './asset.ts';
@@ -38,6 +38,9 @@ function load(): Promise<[PlayerAsset, Texture, Texture]> {
   ]).then(([a, t, c]) => [a, t, c] as [PlayerAsset, Texture, Texture]).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
+
+/** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
+const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
 
 export class Viewer {
   readonly track: Track;
@@ -126,7 +129,22 @@ export class Viewer {
 
   static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
     const [asset, atlas, cloth] = await load();
-    return !o.wanted() ? null : new Viewer(canvas, label, o, asset, atlas, cloth);
+    if (!o.wanted()) return null;
+    const v = new Viewer(canvas, label, o, asset, atlas, cloth);
+    // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
+    canvas.style.opacity = '0';
+    for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } }
+    canvas.style.opacity = ''; v.#cut = true;
+    v.#request = requestAnimationFrame(v.#frame);
+    return v;
+  }
+  *#prepare(): Generator<void> {
+    yield; yield* this.#crowd.portraits; yield* this.#bench.portraits;
+    // Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas.
+    const parts = this.#scene.children.flatMap((o) => (o.children.length && !(o instanceof Mesh) ? o.children : [o])).filter((o) => o.visible && !(o instanceof Light)), shown = parts.map((o) => o.visible);
+    for (const o of parts) o.visible = false;
+    for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
+    parts.forEach((o, i) => { o.visible = shown[i]!; });
   }
   private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, asset: PlayerAsset, atlas: Texture, cloth: Texture) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
@@ -170,7 +188,6 @@ export class Viewer {
     if (weak) this.#level = LEVELS.length - 1;
     this.night = false;
     this.#fit();
-    this.#request = requestAnimationFrame(this.#frame);
   }
   /** Dia ou noite. Pode mudar com a partida na tela. */
   set night(yes: boolean) {

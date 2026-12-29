@@ -6,6 +6,8 @@ import { audit, stack, visible } from './stack.ts';
 
 /** O campo está desenhado e em movimento: a imagem tem gramado e muda com o tempo. */
 async function moving(page: Page): Promise<void> {
+  // O aviso de carga só some de verdade depois que a tela do campo existe.
+  await page.locator('.pitch3d canvas').waitFor({ timeout: 30_000 });
   await page.locator('.pitch3d .wait').waitFor({ state: 'detached', timeout: 30_000 });
   // Sem placa de vídeo e com outros testes ao lado, um quadro pode levar segundos: o prazo comum não basta.
   const shot = () => page.locator('.pitch3d canvas').screenshot({ type: 'png', timeout: 30_000 }).then((b) => b.toString('base64'));
