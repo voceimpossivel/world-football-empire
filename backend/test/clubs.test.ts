@@ -48,6 +48,21 @@ test('participantes existem, não se repetem na mesma edição e batem com a div
   }
 });
 
+test('erros já vistos no catálogo não voltam: liga no lugar de clube, estádio "vários", clube em duas divisões', () => {
+  for (const { country, clubs, competitions } of CATALOGS) {
+    for (const c of clubs) assert.ok(!/\d{4}[–-]\d\d|\bLeague \d$/.test(c.name), `${c.name}: nome de campeonato`);
+    for (const c of clubs.filter(isListed)) assert.ok(!/^(various|vários|unknown)$/i.test(c.stadium ?? ''), `${c.name}: ${c.stadium}`);
+    if (country === 'NZL' || country === 'MDA') continue; // regulamento: o clube passa de uma divisão à outra dentro da mesma temporada
+    const at = new Map<string, number>();
+    for (const c of competitions) if (c.tier !== undefined && c.tier !== null)
+      for (const id of Object.values(c.entries).flat()) {
+        const key = `${id} ${c.season}`;
+        assert.equal(at.get(key) ?? c.tier, c.tier, `${key}: em duas divisões, talvez o time B`);
+        at.set(key, c.tier);
+      }
+  }
+});
+
 test('Brasil de 2027: tamanhos das quatro divisões, da Copa do Brasil e da Supercopa', () => {
   const size = (competition: string, pool?: string): number => entrants('BRA', competition, 2027, pool).length;
   assert.deepEqual(['Série A', 'Série B', 'Série C', 'Série D'].map((c) => size(c)), [20, 20, 24, 96]);
