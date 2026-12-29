@@ -1265,6 +1265,18 @@
                     }
                   ]
                 },
+                "morale": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "injury": {
                   "anyOf": [
                     {
@@ -1517,6 +1529,7 @@
                 "position",
                 "secondaryPositions",
                 "condition",
+                "morale",
                 "injury",
                 "cards",
                 "attributes",

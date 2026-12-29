@@ -49,11 +49,11 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 05 Universo geográfico | gerador por semente: confederações, países, ligas e divisões; acesso e descenso; copa nacional | torneios entre países; federações como instituição |
 | 06 Clubes | identidade, reputação que muda com os resultados, perfil, estádio, três equipes, finanças, cargos e histórico | departamentos, estrutura do clube e outras categorias |
 | 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
-| 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com nove regulamentos reais, jogados no servidor em teste; suspensão por cartões em todas as competições | ligar os campeonatos reais ao mundo, com clubes, datas e prazos de inscrição; seleções; os demais campeonatos; suspensão por cartão |
+| 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com nove regulamentos reais, jogados no servidor em teste; suspensão por cartões em todas as competições | ligar ao mundo os estaduais e os torneios da Conmebol; prazos de inscrição; seleções; os demais campeonatos; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
 | 11 a 14 Unreal, estádios, jogadores 3D, locomoção | partida em 3D no navegador, ao vivo e na repetição (`web/src/match3d`) | revisão da pessoa, medida em aparelhos reais, som, árbitros em campo, estádios diferentes; Unreal |
-| 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles, acréscimos, vantagem, VAR; 3D |
+| 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles, acréscimos, vantagem; 3D |
 | 21 e 22 IA individual e coletiva | decisão por valor estimado; formação, linha, largura e intensidade | corrigir a fraqueza do jogo direto; reação do treinador de IA ao placar |
 | 23 Editor tático | escalação, formação e ordens na interface, antes e durante o jogo | funções por jogador e jogadas ensaiadas |
 | 24 Adaptação adversária | nada | tudo |
@@ -136,8 +136,12 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Partida de 90 minutos com placar, súmula e estatísticas por atleta
 - [x] Elenco melhor vence mais; tática muda posição e cansaço
 - [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
-- [ ] Vantagem do mandante, que o motor não tem
-- [ ] Saída de bola que renda contra o jogo direto (57% contra 20%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
+- [x] Vantagem do mandante pela torcida: 46% de vitórias com casa cheia
+- [x] Fôlego de entrada, ânimo durante o jogo e dia de cada atleta
+- [x] Árbitro e bandeirinhas que erram, e VAR para gol, pênalti e vermelho, com a linha do impedimento na súmula
+- [ ] VAR ligado pelo regulamento de cada competição (o motor já o aceita) e exibido na interface
+- [x] Moral de cada atleta calculada pelo mundo
+- [ ] Saída de bola que renda contra o jogo direto (60% contra 22%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
 - [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
 - [ ] Peso para os atributos que ainda decidem pouco (ver MATCH_ENGINE)
@@ -169,8 +173,11 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: Copa do Brasil e Supercopa reais no mundo, no lugar da copa nacional inventada.
+- 29/12/2026: Séries A, B, C e D do Brasil no mundo real, com 174 clubes, calendário de 2027 e acesso e queda (migração 0051).
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
+- 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.
 - 29/12/2026: mercado, cargos e lesões na interface (etapa 10).
 - 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.

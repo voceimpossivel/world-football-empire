@@ -1,6 +1,8 @@
 # Clubes e atletas reais
 
-O universo padrão usa os 40 clubes das Séries A e B do Brasil de 2027 e os elencos profissionais de fim de 2026: 1.204 atletas. O arquivo é `backend/src/app/universe/real-2027.json`; quem monta o mundo é `real.ts`, ao lado. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
+O universo padrão tem 174 clubes reais do Brasil em 2027: as Séries A, B, C e D (20, 20, 24 e 96) e 14 sem divisão nacional, classificados para a Copa do Brasil. **Só as Séries A e B têm atletas reais.** Nas outras, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados, sem equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+
+Os 40 clubes das Séries A e B do Brasil de 2027 usam os elencos profissionais de fim de 2026: 1.204 atletas. O arquivo é `backend/src/app/universe/real-2027.json`; quem monta o mundo é `real.ts`, ao lado. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
 Escudos: só os que o Wikimedia Commons lista em domínio público, por escolha da pessoa em 29/12/2026. São 12 dos 40 até agora, em `web/public/crests/`, com a página de origem em `web/src/app/crests.json`; os outros clubes usam o desenho genérico. Domínio público é a avaliação de quem publicou no Commons e só trata de direito autoral: **todos continuam sendo marca registrada**. Não há foto nem uniforme oficial, e nenhum clube, atleta ou liga autorizou ou patrocina o projeto. Nomes de pessoas e de clubes têm direitos próprios. **Antes de publicar ou vender o jogo, isto precisa de licença ou de parecer jurídico.**
 
