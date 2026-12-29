@@ -1,0 +1,30 @@
+{
+  "country": "ETH",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568183"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["eth-bahir-dar-kenema-fc", "eth-sidama-coffee-sc", "eth-defence-force-sc", "eth-ethiopian-coffee-sc", "eth-ethiopian-insurance-fc", "eth-saint-george-sc", "eth-awassa-city-fc", "eth-gamo-chencha-fc", "eth-welayta-dicha-fc", "eth-fasil-kenema-sc", "eth-welwalo-adigrat-ufc", "eth-ethio-electric-sc", "eth-hadiya-hossana-fc", "eth-halaba-ketema-fc", "eth-negele-arsi-fc", "eth-sheger-ketema-fc", "eth-adama-city-fc", "eth-commercial-bank-esa"]}}
+  ],
+  "clubs": [
+    {"id": "eth-bahir-dar-kenema-fc", "name": "Bahir Dar Kenema FC", "short": "BDK", "region": "AM", "city": "Bahir Dar", "founded": 1973, "stadium": "Stade du bahir dar", "capacity": 60000, "colours": ["#87CEFA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q55604712"},
+    {"id": "eth-sidama-coffee-sc", "name": "Sidama Coffee SC", "short": "SCS", "region": "SI", "city": "Awassa", "founded": null, "stadium": "Hawassa Kenema Stadium", "capacity": 60000, "colours": null, "tier": 1, "ranking": null, "reputation": 40, "wikidata": null},
+    {"id": "eth-defence-force-sc", "name": "Defence Force SC", "short": "DFS", "region": "AA", "city": "Adis Abeba", "founded": 1938, "stadium": "Stade d'Addis-Abeba", "capacity": 35000, "colours": ["#007733", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q3085879"},
+    {"id": "eth-ethiopian-coffee-sc", "name": "Ethiopian Coffee SC", "short": "ECS", "region": "AA", "city": "Adis Abeba", "founded": 1976, "stadium": "Stade d'Addis-Abeba", "capacity": 35000, "colours": ["#900000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q532247"},
+    {"id": "eth-ethiopian-insurance-fc", "name": "Ethiopian Insurance FC", "short": "EIF", "region": "AA", "city": "Adis Abeba", "founded": null, "stadium": "Stade d'Addis-Abeba", "capacity": 35000, "colours": ["#87CEFA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q2984811"},
+    {"id": "eth-saint-george-sc", "name": "Saint George SC", "short": "SGS", "region": "AA", "city": "Adis Abeba", "founded": 1935, "stadium": "Stade d'Addis-Abeba", "capacity": 35000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1468567"},
+    {"id": "eth-awassa-city-fc", "name": "Awassa City FC", "short": "ACF", "region": "SI", "city": "Awassa", "founded": 1977, "stadium": "Stade Awasa Kenema", "capacity": 25000, "colours": ["#000FFF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2630840"},
+    {"id": "eth-gamo-chencha-fc", "name": "Gamo Chencha FC", "short": "GCF", "region": "SN", "city": "Arba Minch", "founded": null, "stadium": "Abaya Campus Stadium", "capacity": 30000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},
+    {"id": "eth-welayta-dicha-fc", "name": "Welayta Dicha FC", "short": "WDF", "region": "SN", "city": "Sodo", "founded": 2009, "stadium": "Sodo Stadium", "capacity": 30000, "colours": ["#ADFF2F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16963584"},
+    {"id": "eth-fasil-kenema-sc", "name": "Fasil Kenema SC", "short": "FKS", "region": "AM", "city": "Gondar", "founded": 1968, "stadium": "Stade Fasiledes", "capacity": 20000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q28223071"},
+    {"id": "eth-welwalo-adigrat-ufc", "name": "Welwalo Adigrat UFC", "short": "WAU", "region": "TI", "city": "Adigrat", "founded": 1948, "stadium": "Wolwalo Stadium", "capacity": 10000, "colours": ["#FFD300", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q39059701"},
+    {"id": "eth-ethio-electric-sc", "name": "Ethio Electric SC", "short": "EES", "region": "AA", "city": "Adis Abeba", "founded": null, "stadium": "Mebrat Hail Stadium", "capacity": 8000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "eth-hadiya-hossana-fc", "name": "Hadiya Hossana FC", "short": "HHF", "region": "SN", "city": "Hosaena", "founded": null, "stadium": "Abiy Hersamo Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
+    {"id": "eth-halaba-ketema-fc", "name": "Halaba Ketema FC", "short": "HKF", "region": null, "city": "Halaba", "founded": null, "stadium": "Halaba International Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
+    {"id": "eth-negele-arsi-fc", "name": "Negele Arsi FC", "short": "NAF", "region": "OR", "city": "Negele Arsi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
+    {"id": "eth-sheger-ketema-fc", "name": "Sheger Ketema FC", "short": "SKF", "region": "AA", "city": "Addis Ketema", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
+    {"id": "eth-adama-city-fc", "name": "Adama City FC", "short": "ADA", "region": "OR", "city": "Nazret", "founded": 1991, "stadium": "Stade Abebe-Bikila", "capacity": 4000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2111218"},
+    {"id": "eth-commercial-bank-esa", "name": "Commercial Bank ESA", "short": "CBE", "region": "AA", "city": "Adis Abeba", "founded": 1982, "stadium": "Stade Bankoch", "capacity": 4000, "colours": ["#7232B3", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q45685"}
+  ]
+}

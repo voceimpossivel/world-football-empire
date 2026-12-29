@@ -4,7 +4,7 @@ import { useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
-import { FORMATIONS, SLOTS, draftOf, fillByPosition, lineupProblems, meanCondition, place, type Draft, type Formation, type LineupData, type SquadPlayer } from '../app/game.ts';
+import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, type Draft, type Formation, type LineupData, type SquadPlayer } from '../app/game.ts';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
@@ -102,8 +102,9 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
   const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
     <PlayerSelect key={`${group}${i}`} at={slot ? spots[i] : undefined} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
   );
+  const slots = slotsOf(draft.orders.formation);
   // Duas vagas iguais precisam de nomes diferentes: "Zagueiro 1" e "Zagueiro 2".
-  const slotLabel = (slot: string, i: number) => { const same = SLOTS.flatMap((s, k) => (s === slot ? [k] : [])); return i18n.code('position', slot) + (same.length > 1 ? ` ${same.indexOf(i) + 1}` : ''); };
+  const slotLabel = (slot: string, i: number) => { const same = slots.flatMap((s, k) => (s === slot ? [k] : [])); return i18n.code('position', slot) + (same.length > 1 ? ` ${same.indexOf(i) + 1}` : ''); };
 
   return (
     <div className="stack">
@@ -114,10 +115,10 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
       <Panel title={t('lineup.starters')} aside={saved.updatedAt && <p className="hint">{t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) })}</p>}>
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
-            onChange={(f) => change({ ...draft, orders: { ...draft.orders, formation: f || null } })} />
+            onChange={(f) => change(reshape(draft, squad, f || null))} />
           {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
-        <div className="field-map"><PitchLines />{SLOTS.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
+        <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
         <p className="hint">{t('lineup.formationHint')}</p>
         {saved.canEdit && <div className="actions"><Button busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
       </Panel>
