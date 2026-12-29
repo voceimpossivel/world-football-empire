@@ -202,6 +202,17 @@ def shaped():
     joined = once('joined', lambda: np.isin(far['quad'], np.unique(body['quad'])).any(1)); skirt = keep(dict(copy.copy(far), pos=far['pos'] - normals(dict(far, quad=np.concatenate([far['quad'], body['quad']]))) * .003), joined)
     fine = once('fine', lambda: whole_head(fix(base)))
     face = dict(pos=fix(base), w=W, quad=fine[0], quv=fine[1], uv=BASE['texco'].astype(float))
+    # A beira do pescoço da cabeça inteira encosta na beira do corpo, ponto a ponto: sem isso sobra fresta entre as duas.
+    def rims():
+        rim = lambda q: (lambda e, c: e[c == 1])(*np.unique(np.sort(np.vstack([q[:, [k, (k + 1) % 4]] for k in range(4)]), 1), axis=0, return_counts=True))
+        be, fv = rim(body['quad']), np.unique(rim(face['quad'])); top = HEAD[AT['neck'], 1]
+        be = be[(be[:, 0] != be[:, 1]) & (body['pos'][be][:, :, 1] > top - .02).all(1)]; fv = fv[face['pos'][fv, 1] < top + .12]
+        a, b, f = body['pos'][be[:, 0]], body['pos'][be[:, 1]], face['pos'][fv][:, None]
+        t = np.clip(((f - a) * (b - a)).sum(2) / np.maximum(((b - a) ** 2).sum(1), 1e-12), 0, 1); d = np.linalg.norm(a + (b - a) * t[:, :, None] - f, axis=2); k = d.argmin(1); r = np.arange(len(fv)); ok = d[r, k] < .012
+        print('costura', len(fv), int(ok.sum()), 'maior passo', round(float(d[r, k][ok].max()), 4) if ok.any() else None)
+        return fv[ok], be[k[ok]], t[r, k][ok][:, None]
+    fv, be, t = once('rims', rims); face['w'] = face['w'].copy()
+    for key in ('pos', 'w'): face[key][fv] = body[key][be[:, 0]] * (1 - t) + body[key][be[:, 1]] * t
     return dict(body=body, eyes=eyes, shirt=shirt, shorts=shorts, boots=boots, far=far, skirt=skirt, face=face), HEAD, SOCK, HEM
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -230,7 +241,7 @@ def curve(x, *pts):
 def around(p): return np.degrees(np.arctan2(np.abs(p[..., 0]), p[..., 2] - .062))  # 0 na testa, 180 na nuca
 def hair_field(p):
     """Metros acima da linha do cabelo; negativo na pele."""
-    line = curve(around(p), (0, 1.750), (20, 1.754), (36, 1.757), (50, 1.744), (60, 1.722), (66, 1.690), (74, 1.668), (87, 1.668), (93, 1.690), (100, 1.703), (109, 1.701), (117, 1.670), (128, 1.636), (145, 1.618), (180, 1.614))
+    line = curve(around(p), (0, 1.750), (20, 1.754), (36, 1.757), (50, 1.744), (60, 1.722), (66, 1.690), (74, 1.668), (87, 1.668), (93, 1.683), (100, 1.692), (109, 1.688), (117, 1.660), (128, 1.636), (145, 1.618), (180, 1.614))
     return p[..., 1] - line
 def beard_field(p):
     """Metros para dentro da barba cheia; negativo na pele, nos lábios e no pescoço."""

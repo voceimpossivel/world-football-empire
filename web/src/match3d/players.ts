@@ -91,7 +91,7 @@ if (part == 6 || part == 4) {
     float ax = abs(vRest.x), clip_ = length(vec2((ax - 0.0303) / 0.0165, (vRest.y - 1.687) / 0.0075));
     float photo = (texture2D(uLines, vAtlas).r - 0.502) * 2.0, fine = photo * (0.12 + 0.55 * uAge * uAge), pore = noise(vRest * 1500.0) - 0.5;
     // Perto da emenda do pescoço, as duas peles vão para o mesmo tom liso.
-    float neck = (1.0 - smoothstep(1.605, 1.65, vRest.y)) * (1.0 - smoothstep(0.095, 0.125, vRest.z));
+    float neck = (1.0 - smoothstep(1.628, 1.672, vRest.y)) * (1.0 - smoothstep(0.095, 0.125, vRest.z));
     // Sangue mais perto da pele nas bochechas, no nariz e nas orelhas; olheira; manchas largas, diferentes em cada um.
     float cheek = exp(-pow(length(vec2((ax - 0.043) / 0.024, (vRest.y - 1.655) / 0.02)), 2.0)) * smoothstep(0.08, 0.12, vRest.z), nose = exp(-pow(length(vec2(vRest.x / 0.016, (vRest.y - 1.65) / 0.014)), 2.0)) * smoothstep(0.155, 0.17, vRest.z), ear = smoothstep(0.074, 0.084, ax) * smoothstep(1.63, 1.65, vRest.y), under = exp(-pow(length(vec2((ax - 0.029) / 0.017, (vRest.y - 1.674) / 0.007)), 2.0)) * smoothstep(0.1, 0.13, vRest.z);
     float patches = noise(vRest * 70.0 + uSeed * 37.0) * 0.6 + noise(vRest * 210.0 + uSeed * 11.0) * 0.4 - 0.5, red = (cheek * 0.8 + nose + ear * 0.8) * (0.6 + 0.8 * fract(uSeed * 7.0));
