@@ -12,7 +12,7 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 291 testes, todos passam |
+| Backend com PostgreSQL 16 | 293 testes: 292 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
 
 ### Motor de mentira
 
