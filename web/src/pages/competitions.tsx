@@ -1,30 +1,78 @@
+import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
+import { roundKey } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
+import { Empty, Loaded, Notice, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 
 type Standings = Routes['getStandings']['response'];
+
+type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
+/** "Semifinal" quando se sabe quantas fases há; "Fase 2" quando não. */
+function useRound(): (round: number, rounds: number | null) => string {
+  const { i18n: { t } } = useUi();
+  return (round, rounds) => { const k = roundKey(round, rounds); return k ? t(`competitions.${k}`) : t('competitions.round', { n: round }); };
+}
+
+function Campaign({ c }: { c: Entry }) {
+  const { i18n: { t } } = useUi();
+  const round = useRound();
+  if (c.league) return c.league.position === null ? t('competitions.noResults') : t('competitions.position', { n: c.league.position });
+  if (c.cup) return c.cup.status === 'champion' ? t('competitions.cup.champion') : `${round(c.cup.round, c.cup.rounds)}, ${t(`competitions.cup.${c.cup.status}`)}`;
+  return t('app.none');
+}
+
+/** Temporadas encerradas deste clube: títulos, acessos, quedas e reputação. */
+function Past({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getClubHistory', { params: { clubId } }, WORLD_REFRESH);
+  return (
+    <Panel title={t('history.title')}><Loaded query={query}>{({ totals, seasons }) => (!seasons.length ? <p className="hint">{t('history.empty')}</p> : (
+      <>
+        <dl className="facts">{(['titles', 'youthTitles', 'promotions', 'relegations'] as const).map((k) => <div key={k}><dt>{t(`history.${k}`)}</dt><dd>{totals[k]}</dd></div>)}</dl>
+        <TableWrap><table>
+          <thead><tr><th scope="col">{t('history.season')}</th><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.points')}</th></tr></thead>
+          <tbody>{seasons.flatMap((s) => s.competitions.map((c) => (
+            <tr key={c.editionId}>
+              <th scope="row">{s.season}</th><td><Link to={href.edition(c.editionId)}>{c.name}</Link></td><td>{i18n.code('category', c.category)}</td>
+              <td>{c.champion ? <strong>{t('competitions.cup.champion')}</strong> : c.position !== null ? t('history.position', { n: c.position, of: c.teams }) : c.lastRound !== null ? t('history.out', { n: c.lastRound }) : '–'}{c.outcome && `, ${t(`history.${c.outcome}`)}`}</td>
+              <td className="num">{c.points ?? '–'}</td>
+            </tr>
+          )))}</tbody>
+        </table></TableWrap>
+        <ul className="entries">{seasons.flatMap((s) => (s.reputation ? [<li key={s.season}><span>{t('history.reputation', { season: s.season })}</span><span className="num">{s.reputation.before} → {s.reputation.after}</span></li>] : []))}</ul>
+      </>
+    ))}</Loaded></Panel>
+  );
+}
 
 export function CompetitionsSection({ clubId }: { clubId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const query = useQuery('getClubCompetitions', { params: { clubId } }, WORLD_REFRESH);
+  const [season, setSeason] = useState('');
+  const query = useQuery('getClubCompetitions', { params: { clubId }, query: season ? { season } : {} }, WORLD_REFRESH);
+  const seasons = useQuery('getClubCompetitions', { params: { clubId }, query: {} }).data?.seasons ?? [];
   return (
-    <Loaded query={query}>{({ competitions }) => (!competitions.length ? <Empty title={t('competitions.empty')}><p>{t('competitions.emptyHint')}</p></Empty> : (
-      <TableWrap><table>
-        <thead><tr><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.state')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.played')}</th><th scope="col" className="num">{t('table.points')}</th></tr></thead>
-        <tbody>{competitions.map((c) => (
-          <tr key={`${c.teamId}-${c.edition.id}`}>
-            <th scope="row"><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link> <span className="hint">{c.edition.season}</span></th>
-            <td>{i18n.code('category', c.category)}</td><td>{t(`competitions.state.${c.edition.state}`)}</td>
-            <td>{c.league ? (c.league.position === null ? t('competitions.noResults') : t('competitions.position', { n: c.league.position })) : c.cup ? `${t('competitions.round', { n: c.cup.round })}, ${t(`competitions.cup.${c.cup.status}`)}` : t('app.none')}</td>
-            <td className="num">{c.league?.played ?? '–'}</td><td className="num">{c.league?.points ?? '–'}</td>
-          </tr>
-        ))}</tbody>
-      </table></TableWrap>
-    ))}</Loaded>
+    <>
+      {seasons.length > 1 && <div className="filters"><Select label={t('history.season')} value={season || seasons[0]!} options={seasons.map((s) => [s, s] as const)} onChange={(s) => setSeason(s === seasons[0] ? '' : s)} /></div>}
+      <Loaded query={query}>{({ competitions }) => (!competitions.length ? <Empty title={t('competitions.empty')}><p>{t('competitions.emptyHint')}</p></Empty> : (
+        <TableWrap><table>
+          <thead><tr><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.state')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.played')}</th><th scope="col" className="num">{t('table.points')}</th><th scope="col">{t('competitions.champion')}</th></tr></thead>
+          <tbody>{competitions.map((c) => (
+            <tr key={`${c.teamId}-${c.edition.id}`}>
+              <th scope="row"><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link> <span className="hint">{c.edition.season}</span></th>
+              <td>{i18n.code('category', c.category)}</td><td>{t(`competitions.state.${c.edition.state}`)}</td>
+              <td><Campaign c={c} /></td>
+              <td className="num">{c.league?.played ?? '–'}</td><td className="num">{c.league?.points ?? '–'}</td><td>{c.champion ? <Link to={href.club(c.champion.clubId)}>{c.champion.name}</Link> : '–'}</td>
+            </tr>
+          ))}</tbody>
+        </table></TableWrap>
+      ))}</Loaded>
+      <Past clubId={clubId} />
+    </>
   );
 }
 
@@ -45,15 +93,29 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
   );
 }
 
-function Bracket({ ties }: { ties: NonNullable<Standings['bracket']> }) {
+type Tie = NonNullable<Standings['bracket']>[number];
+function TieGames({ x }: { x: Tie }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const name = (teamId: string) => (x.away?.teamId === teamId ? x.away : x.home).name;
+  return x.games.map((g) => (
+    <span key={g.fixtureId} className="hint">{i18n.day(g.day)}{g.match?.score
+      ? <>: <Link to={href.match(g.match.id)}>{`${name(g.homeTeamId)} ${g.match.score.home}–${g.match.score.away} ${name(g.homeTeamId === x.home.teamId ? x.away!.teamId : x.home.teamId)}`}</Link></>
+      : g.match ? <>: <Link to={href.match(g.match.id)}>{t(`match.status.${g.match.status}`)}</Link></> : `: ${t('match.notPlayed')}`}</span>
+  ));
+}
+
+function Bracket({ ties, total }: { ties: Tie[]; total: number | null }) {
   const { i18n: { t } } = useUi();
-  const rounds = [...new Set(ties.map((x) => x.round))].sort((a, b) => a - b);
+  const round = useRound();
+  const rounds = [...new Set(ties.map((x) => x.round))].sort((a, b) => b - a);
   return <div className="stack">{rounds.map((n) => (
-    <Panel key={n} title={t('competitions.round', { n })}>
+    <Panel key={n} title={round(n, total)}>
       <ul className="ties">{ties.filter((x) => x.round === n).map((x) => (
         <li key={x.slot}>
-          {[x.home, x.away].map((s, i) => s && <span key={s.teamId} className={s.teamId === x.winnerTeamId ? 'strong' : undefined}>{i > 0 && ` ${t('match.versus')} `}<Link to={href.club(s.clubId)}>{s.name}</Link></span>)}
-          <span className="hint">{x.decidedBy === null ? t('competitions.undecided') : x.decidedBy === 'bye' ? t('competitions.by.bye') : t(`competitions.by.${x.decidedBy}`, { winner: (x.winnerTeamId === x.away?.teamId ? x.away : x.home)!.name })}</span>
+          <span>{[x.home, x.away].map((s, i) => s && <span key={s.teamId} className={s.teamId === x.winnerTeamId ? 'strong' : undefined}>{i > 0 && ` ${t('match.versus')} `}<Link to={href.club(s.clubId)}>{s.name}</Link></span>)}</span>
+          <TieGames x={x} />
+          <span className="hint">{x.decidedBy === null ? t('competitions.undecided') : x.decidedBy === 'bye' ? t('competitions.by.bye') : t(`competitions.${n === total ? 'won' : 'by'}.${x.decidedBy}`, { winner: (x.winnerTeamId === x.away?.teamId ? x.away : x.home)!.name })}</span>
         </li>
       ))}</ul>
     </Panel>
@@ -82,7 +144,7 @@ export function EditionPage({ editionId }: { editionId: string }) {
         {d.table?.every((r) => r.position === null) && <p className="hint">{t('competitions.alphabetical')}</p>}
         {d.table && <LeagueTable rows={d.table} mine={mine} />}
         {d.table?.some((r) => r.byLot) && <p className="hint">* {t('table.byLot')}</p>}
-        {d.bracket && (d.bracket.length ? <Bracket ties={d.bracket} /> : <Empty title={t('competitions.noBracket')}><p>{t('competitions.noBracketHint')}</p></Empty>)}
+        {d.bracket && (d.bracket.length ? <Bracket ties={d.bracket} total={d.rounds} /> : <Empty title={t('competitions.noBracket')}><p>{t('competitions.noBracketHint')}</p></Empty>)}
       </>
     )}</Loaded>
   );

@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Empty, Loaded, More, PageTitle, Select, TableWrap } from '../ui/kit.tsx';
+import { WorldClock } from './pace.tsx';
 
 type Universe = Routes['getUniverses']['response']['universes'][number];
 
@@ -34,7 +36,7 @@ function Clubs({ universe }: { universe: Universe }) {
 export function UniversesPage() {
   const { i18n } = useUi();
   const { t } = i18n;
-  const list = useQuery('getUniverses', {});
+  const list = useQuery('getUniverses', {}, WORLD_REFRESH);
   const [picked, pick] = useState<string | null>(null);
   return (
     <>
@@ -46,6 +48,7 @@ export function UniversesPage() {
           <>
             {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, u.name] as const)} onChange={pick} /></div>}
             <p>{t('universes.today', { name: universe.name, day: i18n.day(universe.currentDay) })}</p>
+            {universe.pace && <WorldClock pace={universe.pace} today={universe.currentDay} />}
             <Clubs key={universe.id} universe={universe} />
           </>
         );

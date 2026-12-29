@@ -7,11 +7,13 @@ import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section, type TeamSection } from '../app/paths.ts';
 import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
 import { CompetitionsSection } from './competitions.tsx';
+import { ContractsSection } from './contracts.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureTable, FixturesSection } from './fixtures.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
 import { NewsSection } from './news.tsx';
+import { WorldClock } from './pace.tsx';
 import { SquadSection } from './squad.tsx';
 import { Teams } from './teams.tsx';
 import { TrainingSection } from './training.tsx';
@@ -19,7 +21,7 @@ import { PendingOffers, TransfersSection } from './transfers.tsx';
 
 type Club = Routes['getClub']['response'];
 /** O que cada tela pede. Sem a permissão, ela nem aparece no menu; o servidor recusa de qualquer forma. */
-const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', finance: 'finance.view', transfers: 'transfers.view' };
+const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
 export const canOpen = (mine: MyClub | undefined, s: Section): boolean => { const need = NEEDS[s]; return !need || (mine?.permissions.includes(need) ?? false); };
 
 const SPAN = 90, SHOWN = 5;
@@ -78,6 +80,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
       {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}
+      {club.pace && <WorldClock pace={club.pace} today={club.currentDay} />}
       <Matches club={club} />
       {mine && <MembersPanel clubId={club.id} club={club.name} />}
       {mine?.roles.includes('owner') && <Release club={club} />}
@@ -113,12 +116,13 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
               {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
+              {section === 'contracts' && <ContractsSection clubId={clubId} teams={club.teams} canMove={mine?.permissions.includes('squad.move') ?? false} />}
               {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
-              {(section === 'squad' || section === 'lineup' || section === 'training') && (!team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
+              {(section === 'squad' || section === 'lineup' || section === 'training') && (teamId && !club.teams.some((x) => x.id === teamId) ? <Empty title={t('notFound.title')}><p><Link to={href.club(clubId, section)}>{t('club.backToTeams')}</Link></p></Empty> : !team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
                 <>
                   <TeamTabs club={club} section={section} teamId={team} />
                   {section === 'squad' && <SquadSection key={team} teamId={team} />}
-                  {section === 'lineup' && <LineupSection key={team} teamId={team} />}
+                  {section === 'lineup' && <LineupSection key={team} teamId={team} deadline={club.pace?.lineups ?? null} />}
                   {section === 'training' && <TrainingSection key={team} teamId={team} />}
                 </>
               ))}

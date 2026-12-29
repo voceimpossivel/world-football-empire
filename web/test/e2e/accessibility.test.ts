@@ -11,7 +11,7 @@ test('acessibilidade: todas as telas, temas, contraste, idiomas, celular e texto
   const player = await s.one(`SELECT m.player_id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u17' ORDER BY 1 LIMIT 1`, [club]);
   const match = await s.one(`SELECT m.id v FROM matches.match m WHERE status = 'completed' AND home_score > 0 ORDER BY 1 LIMIT 1`);
   const edition = await s.one(`SELECT edition_id v FROM competitions.entry e JOIN clubs.team t ON t.id = e.team_id WHERE t.club_id = $1 ORDER BY 1 LIMIT 1`, [club]);
-  const paths = ['/', '/universes', `/club/${s.u.clubIds[1]}`, ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/finance', '/news'].map((x) => `/club/${club}${x}`), `/player/${player}`, `/match/${match}`, `/edition/${edition}`, '/account', '/preferences', '/operations', '/operations/audit', `/operations/match/${match}`, '/nada'];
+  const paths = ['/', '/universes', `/club/${s.u.clubIds[1]}`, ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/contracts', '/finance', '/news'].map((x) => `/club/${club}${x}`), `/player/${player}`, `/match/${match}`, `/edition/${edition}`, '/account', '/preferences', '/operations', '/operations/audit', `/operations/match/${match}`, '/nada'];
   const found: string[] = [];
   const visit = async (page: Page, where: string) => {
     for (const path of paths) {

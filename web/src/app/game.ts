@@ -42,6 +42,11 @@ export function countEvents(events: readonly { type: string; side: 'home' | 'awa
   return rows.some((r) => r.home + r.away > 0) ? rows : [];
 }
 
+/** Partida marcada que ainda não começou: o servidor já a criou, com as escalações fechadas, mas a bola não rolou. */
+export const upcoming = (m: { status: string; kickoffAt: string | null }, now: number): string | null => (m.status === 'live' && m.kickoffAt && Date.parse(m.kickoffAt) > now ? m.kickoffAt : null);
+/** Quantas fases faltam para a final: 0 é a final, 1 a semifinal. */
+export const roundKey = (round: number, rounds: number | null): 'final' | 'semi' | 'quarter' | null => (rounds === null ? null : (['final', 'semi', 'quarter'] as const)[rounds - round] ?? null);
+
 export const addDays = (day: string, n: number): string => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 /** Primeiro dia do mês, `n` meses adiante. */
 export const monthStart = (day: string, n = 0): string => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 10);

@@ -30,6 +30,7 @@ export function createI18n(locale: Locale) {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 });
+  const hour = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
   const percent = new Intl.NumberFormat(locale, { style: 'percent' });
   const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
   const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
@@ -50,6 +51,14 @@ export function createI18n(locale: Locale) {
     dateTime: (iso: string | number) => dateTime.format(new Date(iso)),
     date: (iso: string | number) => date.format(new Date(iso)),
     time: (iso: string | number) => time.format(new Date(iso)),
+    /** Hora marcada no relógio de quem lê; em outro dia, com a data. */
+    at: (iso: string, now = Date.now()) => (new Date(iso).toDateString() === new Date(now).toDateString() ? hour : dateTime).format(new Date(iso)),
+    /** Quanto falta, arredondado para cima: "em 1 minuto" até o último segundo. */
+    left(iso: string, now = Date.now()): string {
+      const s = Math.max(0, (new Date(iso).getTime() - now) / 1000);
+      for (const [unit, size] of STEPS.slice(0, 2)) if (s >= size) return relative.format(Math.floor(s / size), unit);
+      return relative.format(Math.max(1, Math.ceil(s / 60)), 'minute');
+    },
     ago(iso: string, now = Date.now()): string {
       const s = Math.min(0, Math.round((new Date(iso).getTime() - now) / 1000));
       for (const [unit, size] of STEPS) if (-s >= size) return relative.format(Math.trunc(s / size), unit);

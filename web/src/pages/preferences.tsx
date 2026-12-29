@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAction } from '../app/data.ts';
 import { useUi } from '../app/context.tsx';
 import { useMe } from '../app/me.tsx';
@@ -10,10 +10,20 @@ export function PreferencesPage() {
   const { i18n: { t, locale }, setLocale, prefs, setPrefs } = useUi();
   const { reload } = useMe();
   const { error, run } = useAction();
-  const change = (l: Locale) => {
-    const before = locale;
+  // Uma troca durante o envio da anterior vai logo depois dela: vale a última escolha.
+  const wanted = useRef(locale), sending = useRef(false);
+  const change = async (l: Locale) => {
+    wanted.current = l;
     setLocale(l);
-    void run((call) => call('updateMe', { body: { locale: l } })).then((ok) => { if (ok) void reload(); else setLocale(before); });
+    if (sending.current) return;
+    sending.current = true;
+    for (let saved = locale; saved !== wanted.current;) {
+      const next = wanted.current;
+      if (await run((call) => call('updateMe', { body: { locale: next } }))) saved = next;
+      else { wanted.current = saved; setLocale(saved); }
+    }
+    sending.current = false;
+    void reload();
   };
   const [refused, refuse] = useState(false);
   // O navegador só pergunta depois de um gesto da pessoa, e a resposta vale para o site inteiro.
@@ -27,7 +37,7 @@ export function PreferencesPage() {
       <PageTitle>{t('prefs.title')}</PageTitle>
       <Panel title={t('prefs.language')}>
         <Failure error={error} />
-        <Select label={t('prefs.language')} hideLabel hint={t('prefs.languageHint')} value={locale} options={localeCodes.map((l) => [l, LOCALES[l].name])} onChange={change} />
+        <Select label={t('prefs.language')} hideLabel hint={t('prefs.languageHint')} value={locale} options={localeCodes.map((l) => [l, LOCALES[l].name])} onChange={(l) => void change(l)} />
       </Panel>
       <Panel title={t('prefs.display')} aside={<p className="hint">{t('prefs.displayHint')}</p>}>
         <div className="stack">

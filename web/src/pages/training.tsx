@@ -14,19 +14,20 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
   const { i18n, say } = useUi();
   const { t } = i18n;
   const next: Plan = data.next;
-  const [focus, setFocus] = useState(next.focus);
-  const [intensity, setIntensity] = useState(next.intensity);
+  // O que a pessoa não tocou segue o servidor: outro membro do clube pode mudar o plano enquanto a tela está aberta.
+  const [touched, touch] = useState<Partial<Pick<Plan, 'focus' | 'intensity'>>>({});
+  const { focus, intensity } = { ...next, ...touched };
   const { busy, error, run } = useAction();
   const dirty = focus !== next.focus || intensity !== next.intensity;
   const save = async () => {
-    if (await run(async (call) => { await call('putTraining', { params: { teamId }, body: { weekStart: next.weekStart, focus, intensity } }); await reload(); })) say(t('training.saved'));
+    if (await run(async (call) => { await call('putTraining', { params: { teamId }, body: { weekStart: next.weekStart, focus, intensity } }); await reload(); touch({}); })) say(t('training.saved'));
   };
   return (
     <Panel title={t('training.next', { day: i18n.day(next.weekStart) })} aside={<p className="hint">{t(`training.source.${next.source}`)}</p>}>
       {!data.canEdit && <Notice kind="info"><p>{t('training.readOnly')}</p></Notice>}
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Select label={t('training.focus')} hint={t(`training.focusHint.${focus}`)} value={focus} disabled={!data.canEdit} options={FOCUS.map((f) => [f, t(`training.focus.${f}`)] as const)} onChange={setFocus} />
-        <Range label={t('training.intensity')} hint={t('training.intensityHint')} value={intensity} disabled={!data.canEdit} onChange={setIntensity} />
+        <Select label={t('training.focus')} hint={t(`training.focusHint.${focus}`)} value={focus} disabled={!data.canEdit} options={FOCUS.map((f) => [f, t(`training.focus.${f}`)] as const)} onChange={(f) => touch({ ...touched, focus: f })} />
+        <Range label={t('training.intensity')} hint={t('training.intensityHint')} value={intensity} disabled={!data.canEdit} onChange={(n) => touch({ ...touched, intensity: n })} />
         <Failure error={error} />
         {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty}>{t('app.save')}</Button></div>}
       </form>

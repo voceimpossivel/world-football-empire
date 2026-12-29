@@ -77,7 +77,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Login:** a interface obtém um token do provedor, troca por uma sessão nossa e encerra a do provedor. Só `web/src/api/login.ts` conhece o Supabase.
 - **Dependências:** React, a fonte Archivo (OFL, servida por nós) e, no desenvolvimento, Vite, TypeScript, Playwright e axe-core. Sem biblioteca de rotas, estado, tradução ou componentes: o uso atual cabe em poucas dezenas de linhas de cada.
 
-- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, transferências, finanças, notícias), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
+- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, transferências, contratos, finanças, notícias), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
 - **Atualização:** releitura a cada 60 s, porque o dia do mundo muda sozinho, e a cada 20 s para a presença. A escalação não relê sozinha: quem edita só descobre outra versão ao salvar, pelo `version_conflict`, e escolhe carregar a atual.
 - **Partida ao vivo:** `web/src/app/live.ts` lê a transmissão com `fetch` e reconecta do último `id`, esperando até 5 s entre tentativas. O placar vem dos gols transmitidos. Quem tem `match.command` dá ordens e avisa que está presente a cada 10 s. As posições dos quadros **não são desenhadas**: ver o campo é função do cliente 3D. Mostrar um campo visto de cima é possível e depende de decisão do dono do projeto.
 - **Aviso de partida em andamento:** aparece em qualquer tela para quem tem `match.command`, por releitura dos jogos a cada 10 s, porque 30 s sem sinal de vida entregam o time à inteligência artificial. O título da aba também muda. Com a aba escondida, quem ligar nas preferências recebe um aviso do navegador, uma vez por partida; o navegador pode atrasar a leitura em até um minuto. Com o jogo fechado não há aviso: isso pede um serviço de envio.
@@ -89,12 +89,11 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 
-Os pedidos feitos ao backend até 29/12/2026 (países, código do lançamento, filtro de jogos por equipe e cargos) foram atendidos e estão em uso. Abertos:
+- **Relógio do mundo:** quando o universo tem ritmo, a visão do clube e a lista de universos mostram a duração do dia e o próximo fechamento, e a escalação mostra o prazo. A partida marcada aparece com a hora, sem placar, e a tela passa sozinha ao jogo. Dia, hora e velocidade vêm do servidor; o navegador só faz a conta do que falta.
+- **Contratos:** salário, prazo e o que o atleta pede vêm do servidor, que também decide a recusa. Dispensar mostra a multa antes de confirmar.
+- **Sair:** o aparelho esquece a sessão na hora e o servidor a encerra em seguida; se ele não confirmar, a pessoa é avisada. Rascunho de escalação fica preso à conta que o fez.
 
-| Pedido | Hoje |
-|---|---|
-| partida de clube humano ao vivo no relógio do mundo | `advanceDay` completa tudo na hora; a tela ao vivo só recebe partida aberta por teste |
-| edições anteriores e títulos em `GET /v1/clubs/{clubId}/competitions` | só vem a temporada atual; a edição encerrada mostra o campeão, mas só abre por endereço |
+Os pedidos feitos ao backend até 29/12/2026 foram atendidos e estão em uso.
 
 ## Quatro relógios
 

@@ -16,7 +16,7 @@ import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
-const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', finance: 'finance', news: 'news' };
+const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', news: 'news' };
 /** Telas de um clube que a pessoa pode abrir. */
 function useSections(): (c: MyClub) => Destination[] {
   const { i18n: { t } } = useUi();

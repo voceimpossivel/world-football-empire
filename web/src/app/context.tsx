@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from 'react';
-import { createClient, watchMatch, type Call, type LiveMessage } from '../api/client.ts';
+import { ApiError, createClient, watchMatch, type Call, type LiveMessage } from '../api/client.ts';
 import { createI18n, pickLocale, type I18n, type Locale } from '../i18n/index.ts';
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from './prefs.ts';
 import { deviceName, readToken, writeToken } from './token.ts';
@@ -59,14 +59,14 @@ export function UiProvider({ children }: { children: ReactNode }) {
 }
 
 // ----- sessão -----
-export type Notice = 'sessionEnded' | 'accountDeleted' | null;
+export type Notice = 'sessionEnded' | 'accountDeleted' | 'stillOpen' | null;
 type Watch = (o: { matchId: string; since: string | null; signal: AbortSignal; onMessage: (m: LiveMessage, id: string | null) => void }) => Promise<void>;
 interface SessionState { call: Call; watch: Watch; token: string | null; notice: Notice; signIn: (loginToken: string, remember: boolean) => Promise<void>; signOut: () => Promise<void>; forget: (n: Notice) => void }
 const SessionContext = createContext<SessionState | null>(null);
 export function useSession(): SessionState { const c = use(SessionContext); if (!c) throw new Error('fora do SessionProvider'); return c; }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { i18n: { locale } } = useUi();
+  const { i18n: { locale, t }, say } = useUi();
   const [token, setToken] = useState(readToken);
   const [notice, setNotice] = useState<Notice>(null);
   const current = useRef(token);
@@ -86,14 +86,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     call, watch, token, notice, forget,
     async signIn(loginToken, remember) {
       const s = await call('createSession', { body: { loginToken, device: deviceName(navigator.userAgent) } });
+      // O idioma escolhido vai antes de abrir a tela, que segue o da conta.
+      if (s.created) await createClient({ token: () => s.token, onUnauthenticated: () => {} })('updateMe', { body: { locale } }).catch(() => {});
       put(s.token, remember, null);
-      if (s.created) await call('updateMe', { body: { locale } }).catch(() => {});
     },
     async signOut() {
-      // Sem rede a sessão continua no servidor; ainda assim este aparelho esquece o token.
-      await call('listSessions', {}).then((l) => call('deleteSession', { params: { sessionId: l.currentId } })).catch(() => {});
+      // Este aparelho esquece na hora; o servidor encerra em seguida, e a pessoa fica sabendo se ele não conseguir.
+      const leaving = current.current;
       forget(null);
+      const old = createClient({ token: () => leaving, onUnauthenticated: () => {} });
+      try { await old('deleteSession', { params: { sessionId: (await old('listSessions', {})).currentId } }); }
+      catch (e) {
+        if (e instanceof ApiError && e.code === 'unauthenticated') return;
+        if (current.current === null) setNotice('stillOpen'); else say(t('login.stillOpen'));
+      }
     },
-  }), [call, watch, token, notice, forget, put, locale]);
+  }), [call, watch, token, notice, forget, put, locale, say, t]);
   return <SessionContext value={value}>{children}</SessionContext>;
 }

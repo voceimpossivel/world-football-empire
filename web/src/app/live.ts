@@ -3,12 +3,16 @@ import { ApiError } from '../api/client.ts';
 import { START, advance, type Live } from './broadcast.ts';
 import { useSession } from './context.tsx';
 
-/** Erros que passam sozinhos: vale tentar de novo. Os outros encerram. */
-const PASSING = new Set(['offline', 'match_server_unavailable', 'rate_limited', 'internal', 'conflict']);
+/** Erros que passam sozinhos: vale tentar de novo. Os outros encerram. Uma resposta que não é nossa vem do caminho até o servidor, não dele. */
+const PASSING = new Set(['offline', 'bad_response', 'match_server_unavailable', 'rate_limited', 'internal', 'conflict']);
 const wait = (ms: number, signal: AbortSignal) => new Promise<void>((ok) => { const t = setTimeout(ok, ms); signal.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
 
+/** Chamados a cada mensagem da transmissão. */
+export type Beats = Set<() => void>;
+
 /** Acompanha a partida enquanto a tela estiver aberta. Reconecta de onde parou, menos se outra tela da mesma pessoa tomou o lugar: aí só com `resume`. */
-export function useLive(matchId: string, onEnd: () => void): { live: Live; resume: () => void } {
+export function useLive(matchId: string, onEnd: () => void): { live: Live; resume: () => void; beats: Beats } {
+  const [beats] = useState<Beats>(() => new Set());
   const { watch } = useSession();
   const [live, set] = useState(START);
   const [turn, setTurn] = useState(0);
@@ -22,7 +26,7 @@ export function useLive(matchId: string, onEnd: () => void): { live: Live; resum
       while (!signal.aborted && !over) {
         let pause = 1000;
         try {
-          await watch({ matchId, since, signal, onMessage: (m, id) => { if (signal.aborted) return; if (id) since = id; if (m.event === 'end') { over = true; replaced = m.data.status === 'replaced'; } failures = 0; set((l) => advance(l, m)); } });
+          await watch({ matchId, since, signal, onMessage: (m, id) => { if (signal.aborted) return; if (id) since = id; if (m.event === 'end') { over = true; replaced = m.data.status === 'replaced'; } failures = 0; for (const beat of beats) beat(); set((l) => advance(l, m)); } });
           if (!over) set((l) => ({ ...l, phase: 'lost' }));
         } catch (e) {
           if (signal.aborted) return;
@@ -37,6 +41,6 @@ export function useLive(matchId: string, onEnd: () => void): { live: Live; resum
       if (!signal.aborted && !replaced) ended.current();
     })();
     return () => stop.abort();
-  }, [matchId, watch, turn]);
-  return { live, resume: useCallback(() => setTurn((n) => n + 1), []) };
+  }, [matchId, watch, turn, beats]);
+  return { live, beats, resume: useCallback(() => setTurn((n) => n + 1), []) };
 }

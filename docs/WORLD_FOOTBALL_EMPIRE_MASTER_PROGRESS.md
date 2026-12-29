@@ -84,8 +84,9 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Notícias do clube e do mundo; situação financeira, aviso de atraso e plano de recuperação
 - [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
 - [x] `scripts/play.sh`: abre banco, servidor, um mundo pequeno e a interface com um comando
-- [ ] Partida do mundo ao vivo: `advanceDay` completa todas na hora, inclusive as de clubes humanos; a tela ao vivo só recebe partidas abertas por teste
-- [ ] Renovação e rescisão de contrato (faltam rotas)
+- [x] Partida do calendário ao vivo, com hora marcada, quando o universo tem ritmo; sem ritmo, o dia passa de uma vez
+- [x] Renovação, dispensa, mudança de equipe, atletas sem clube e prévia da próxima temporada
+- [x] Copas em chave, campeões, edições anteriores e títulos do clube
 - [x] Comparação de dois atletas do elenco lado a lado
 - [ ] Comparação com atletas de outros clubes, painéis configuráveis e visões por cargo
 - [ ] Controle de jogo, paletas para daltonismo, controles remapeáveis e legendas (seção 34)
@@ -126,6 +127,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: contratos, copas, histórico e partidas do mundo ao vivo na interface; corrigidos os 15 defeitos da revisão independente.
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.

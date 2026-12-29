@@ -15,6 +15,8 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
   const [resetToken] = useState(arrival?.kind === 'reset' ? arrival.token : '');
   const [info, setInfo] = useState(arrival?.kind === 'confirmed' ? t('login.confirmed') : '');
   const [warn, setWarn] = useState(arrival?.kind === 'expired' ? t('login.linkExpired') : session.notice ? t(`login.${session.notice}`) : '');
+  // O aviso pode chegar depois da tela: sair responde na hora e confirma com o servidor em seguida.
+  useEffect(() => { if (session.notice) setWarn(t(`login.${session.notice}`)); }, [session.notice, t]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -44,6 +46,8 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
       } else {
         await provider.setPassword(resetToken, password);
         void provider.discard(resetToken);
+        // Com sessão aberta, a tela do clube esconderia a confirmação, e a senha nova nunca seria usada.
+        if (session.token) await session.signOut();
         go('signIn'); setInfo(t('login.passwordChanged'));
       }
     });

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { usePages } from '../app/data.ts';
-import { addDays, monthStart } from '../app/game.ts';
+import { useNow, usePages } from '../app/data.ts';
+import { addDays, monthStart, upcoming } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Button, Empty, Loaded, More, Select, TableWrap } from '../ui/kit.tsx';
@@ -11,9 +11,11 @@ export type Fixture = Routes['getClubFixtures']['response']['fixtures'][number];
 
 /** Placar de verdade ou a razão de não haver um. Nunca 0 a 0 no lugar de "não se sabe". */
 export function Score({ match }: { match: Fixture['match'] }) {
-  const { i18n: { t } } = useUi();
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const now = useNow(), at = match && upcoming(match, now);
   if (!match) return <span className="hint">{t('match.notPlayed')}</span>;
-  return <Link to={href.match(match.id)} className="score">{match.status !== 'completed' ? t(`match.status.${match.status}`) : match.score ? `${match.score.home}–${match.score.away}` : t('match.noScore')}</Link>;
+  return <Link to={href.match(match.id)} className="score">{at ? t('match.at', { at: i18n.at(at, now) }) : match.status !== 'completed' ? t(`match.status.${match.status}`) : match.score ? `${match.score.home}–${match.score.away}` : t('match.noScore')}</Link>;
 }
 
 /** O placar é sempre mandante primeiro; isto diz o que ele significou para a equipe desta lista. */
@@ -29,7 +31,7 @@ export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
         <tr key={f.id}>
           <td className="day">{i18n.weekday(f.day)}</td>
           <th scope="row"><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></th>
-          <td className="day"><Score match={f.match} />{f.match?.score && <span className="hint"> {t(`fixtures.${outcome(f.match.score, f.venue)}`)}</span>}</td><td>{i18n.code('category', f.category)}</td><td>{f.competition?.name ?? t('fixtures.friendly')}</td>
+          <td className="day"><Score match={f.match} />{f.match?.score && <span className="hint"> {t(`fixtures.${outcome(f.match.score, f.venue)}`)}</span>}</td><td>{i18n.code('category', f.category)}</td><td>{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.format === 'cup' && <span className="hint"> {t('competitions.round', { n: f.competition.round })}{f.competition.replay && `, ${t('fixtures.replay')}`}</span>}</td>
         </tr>
       ))}</tbody>
     </table></TableWrap>

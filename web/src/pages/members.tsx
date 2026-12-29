@@ -125,7 +125,7 @@ export function MyInvites() {
     });
     if (ok) say(t(yes ? 'invites.accepted' : 'invites.declined', { club }));
   };
-  if (!query.data?.invites.length) return <Failure error={error} />;
+  if (!query.data?.invites.length) return <Failure error={error ?? (query.data ? null : query.error)} />;
   return (
     <Panel title={t('invites.title')}>
       <p className="hint">{t('invites.hint')}</p>

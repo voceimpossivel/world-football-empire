@@ -2,23 +2,34 @@
 # Abre o jogo nesta máquina, com banco próprio que continua de uma vez para a outra.
 #   scripts/play.sh          entra com a conta de verdade (Supabase)
 #   scripts/play.sh local    login de teste, sem internet: qualquer e-mail, sem conferência
-#   scripts/play.sh dia [N]  com o jogo aberto em outra janela, passa N dias do mundo
+#   scripts/play.sh dia [N]  com o jogo aberto em outra janela, passa N dias do mundo de uma vez, sem partida ao vivo
+#   scripts/play.sh ritmo N  com o jogo aberto, o mundo anda sozinho, um dia a cada N minutos, e o jogo do seu clube passa ao vivo
+#   scripts/play.sh ritmo parar
 # As contas dos dois modos são diferentes: cada uma comanda o clube que assumiu.
 # Os dados ficam em ~/.world-football-empire (WFE_PLAY_DIR muda). WFE_PLAY_PORT muda a porta da tela, que é 3000.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-supabase}
-case "$mode" in supabase|local|dia) ;; *) echo "uso: scripts/play.sh [local | dia N]" >&2; exit 2 ;; esac
+case "$mode" in supabase|local|dia|ritmo) ;; *) echo "uso: scripts/play.sh [local | dia N | ritmo MINUTOS | ritmo parar]" >&2; exit 2 ;; esac
 dir=${WFE_PLAY_DIR:-$HOME/.world-football-empire}; web=${WFE_PLAY_PORT:-3000}
 export WFE_MATCH_RUNNER="${WFE_MATCH_RUNNER:-$PWD/build-play/wfe_match_runner}"
 free() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'; }
 
-if [ "$mode" = dia ]; then
-  days=${2:-1}
-  [[ "$days" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "quantos dias? de 1 a 999" >&2; exit 2; }
+if [ "$mode" = dia ] || [ "$mode" = ritmo ]; then
+  n=${2:-}
+  if [ "$mode" = dia ]; then
+    n=${n:-1}; [[ "$n" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "quantos dias? de 1 a 999" >&2; exit 2; }
+  else
+    # Uma partida leva 11 minutos e 15 segundos, a 8 vezes o relógio, e começa a um terço do dia.
+    [ "$n" = parar ] || { [[ "$n" =~ ^[1-9][0-9]{0,3}$ ]] && [ "$n" -ge 17 ] && [ "$n" -le 1440 ]; } || { echo "quantos minutos dura um dia do mundo? de 17 a 1440, ou parar" >&2; exit 2; }
+  fi
   [ -s "$dir/url" ] || { echo "abra o jogo primeiro, em outra janela: scripts/play.sh" >&2; exit 1; }
   export WFE_DATABASE_URL; WFE_DATABASE_URL=$(cat "$dir/url")
-  cd backend; exec node src/app/world/run.ts --universe "$(cat "$dir/universe")" --days "$days"
+  universe=$(cat "$dir/universe"); cd backend
+  if [ "$mode" = dia ]; then node src/app/world/run.ts --universe "$universe" --days "$n" || { echo "se o mundo está andando sozinho, pare antes: scripts/play.sh ritmo parar" >&2; exit 1; }; exit 0; fi
+  if [ "$n" = parar ]; then exec node src/app/world/pace.ts --universe "$universe" --pause; fi
+  node src/app/world/pace.ts --universe "$universe" --day-minutes "$n" >/dev/null
+  exec node src/app/world/pace.ts --universe "$universe" --resume
 fi
 
 for c in node npm cmake curl; do command -v "$c" >/dev/null || { echo "falta instalar: $c" >&2; exit 1; }; done
@@ -76,5 +87,5 @@ fi
 for _ in $(seq 100); do curl -s -o /dev/null "http://127.0.0.1:$api/" && curl -s -o /dev/null "http://localhost:$web/" && break; sleep 0.2; done
 echo
 echo "Abra http://localhost:$web no navegador. Ctrl+C fecha; o mundo fica guardado."
-echo "O mundo só anda quando você manda: em outra janela, scripts/play.sh dia 7"
+echo "Em outra janela: scripts/play.sh dia 7 passa uma semana; scripts/play.sh ritmo 20 faz o mundo andar sozinho, com o jogo do seu clube ao vivo."
 wait -n || { echo "algo parou; veja $dir/server.log" >&2; exit 1; }

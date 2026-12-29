@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client.ts';
 import { useUi } from '../app/context.tsx';
-import { useAction, useQuery } from '../app/data.ts';
+import { useAction, useNow, useQuery } from '../app/data.ts';
+import { useMe } from '../app/me.tsx';
 import { SLOTS, draftOf, fillByPosition, lineupProblems, place, type Draft, type LineupData, type SquadPlayer } from '../app/game.ts';
 import { Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
-/** Rascunhos não salvos por equipe: trocar de tela não perde o trabalho. */
+/** Vem do clube, que relê sozinho: a escalação não relê enquanto a pessoa edita. */
+type Deadline = LineupData['deadline'];
+
+/** Rascunhos não salvos por conta e equipe: trocar de tela não perde o trabalho, e quem entra depois não vê o de outra pessoa. */
 const drafts = new Map<string, Draft>();
 const FORMATIONS = ['4-4-2', '4-3-3', '3-5-2'] as const;
 const ORDERS = ['line', 'width', 'intensity'] as const;
@@ -32,26 +36,30 @@ function PlayerSelect({ label, slot, value, squad, disabled, problem, onPick }: 
   );
 }
 
-function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
+function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
-  const [draft, set] = useState<Draft>(() => drafts.get(teamId) ?? draftOf(saved));
+  const kept = `${useMe().profile.id} ${teamId}`;
+  const [draft, set] = useState<Draft>(() => drafts.get(kept) ?? draftOf(saved));
   // Uma escalação mais nova chegou: sem mudanças pendentes, a tela passa para ela; com mudanças, vira conflito.
   const [seen, setSeen] = useState(saved.version);
-  if (seen !== saved.version) { setSeen(saved.version); if (!drafts.has(teamId)) set(draftOf(saved)); }
+  if (seen !== saved.version) { setSeen(saved.version); if (!drafts.has(kept)) set(draftOf(saved)); }
   const [problems, setProblems] = useState<Map<string, string>>(new Map());
   const { busy, error, run, clear } = useAction();
+  // Enquanto salva, nada muda na tela: a resposta substitui o rascunho inteiro.
+  const locked = !saved.canEdit || busy;
   const dirty = JSON.stringify({ ...draft, version: 0 }) !== JSON.stringify({ ...draftOf(saved), version: 0 });
   useEffect(() => {
-    if (dirty) drafts.set(teamId, draft); else drafts.delete(teamId);
+    if (dirty) drafts.set(kept, draft); else drafts.delete(kept);
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     addEventListener('beforeunload', warn);
     return () => removeEventListener('beforeunload', warn);
-  }, [teamId, draft, dirty]);
+  }, [kept, draft, dirty]);
 
   const change = (next: Draft) => { set(next); setProblems(new Map()); clear(); };
-  const reset = (to: LineupData) => { change(draftOf(to)); drafts.delete(teamId); };
+  const reset = (to: LineupData) => { change(draftOf(to)); drafts.delete(kept); };
+  const now = useNow();
   const missing = draft.starters.filter((p) => p === null).length;
   const conflict = draft.version < saved.version || (error instanceof ApiError && error.code === 'version_conflict');
   // Sem nada mudado, valem os avisos do que está salvo; mudou, valem os da última tentativa de salvar.
@@ -74,7 +82,7 @@ function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: Lineu
   };
 
   const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
-    <PlayerSelect key={`${group}${i}`} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} disabled={!saved.canEdit} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
+    <PlayerSelect key={`${group}${i}`} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
   );
   // Duas vagas iguais precisam de nomes diferentes: "Zagueiro 1" e "Zagueiro 2".
   const slotLabel = (slot: string, i: number) => { const same = SLOTS.flatMap((s, k) => (s === slot ? [k] : [])); return i18n.code('position', slot) + (same.length > 1 ? ` ${same.indexOf(i) + 1}` : ''); };
@@ -83,18 +91,19 @@ function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: Lineu
     <div className="stack">
       {!saved.version && <Notice kind="info"><p>{t('lineup.none')}</p></Notice>}
       {!saved.canEdit && <Notice kind="info"><p>{t('lineup.readOnly')}</p></Notice>}
+      {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <Panel title={t('lineup.starters')} aside={saved.updatedAt && <p className="hint">{t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) })}</p>}>
         <div className="field-map">{SLOTS.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
-        {saved.canEdit && <div className="actions"><Button onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
+        {saved.canEdit && <div className="actions"><Button busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
       </Panel>
       <Panel title={t('lineup.bench')}><div className="bench">{draft.bench.map((_, i) => select('bench', i, t('lineup.reserve', { n: i + 1 }), null))}</div></Panel>
       <Panel title={t('lineup.orders')}>
         <p className="hint">{t('lineup.ordersHint')}</p>
-        <Select label={t('lineup.formation')} hint={t('lineup.formationHint')} disabled={!saved.canEdit} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...FORMATIONS.map((f) => [f, f] as const)]}
+        <Select label={t('lineup.formation')} hint={t('lineup.formationHint')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...FORMATIONS.map((f) => [f, f] as const)]}
           onChange={(f) => change({ ...draft, orders: { ...draft.orders, formation: f || null } })} />
         {ORDERS.map((o) => { const v = draft.orders[o], put = (n: number | null) => change({ ...draft, orders: { ...draft.orders, [o]: n } }); return (
-          <fieldset key={o} className="order" disabled={!saved.canEdit}>
+          <fieldset key={o} className="order" disabled={locked}>
             <legend className="sr">{t(`lineup.${o}`)}</legend>
             <Check label={t('lineup.set', { order: t(`lineup.${o}`) })} hint={t(`lineup.${o}Hint`)} checked={v !== null} onChange={(on) => put(on ? 50 : null)} />
             {v !== null && <Range label={t(`lineup.${o}`)} value={v} onChange={put} />}
@@ -107,7 +116,7 @@ function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: Lineu
           {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })}</p>}
           <div className="actions">
             <Button kind="primary" busy={busy} disabled={!dirty || missing > 0 || conflict} aria-describedby={missing ? 'lineup-missing' : undefined} onClick={() => void save()}>{t('lineup.save')}</Button>
-            {dirty && <Button onClick={() => reset(saved)}>{t('lineup.discard')}</Button>}
+            {dirty && <Button busy={busy} onClick={() => reset(saved)}>{t('lineup.discard')}</Button>}
           </div>
         </div>
       )}
@@ -115,8 +124,8 @@ function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: Lineu
   );
 }
 
-export function LineupSection({ teamId }: { teamId: string }) {
+export function LineupSection({ teamId, deadline }: { teamId: string; deadline: Deadline }) {
   // Sem releitura automática: a tela não muda debaixo de quem edita. Um conflito aparece ao salvar.
   const lineup = useQuery('getLineup', { params: { teamId } }), squad = useQuery('getSquad', { params: { teamId } });
-  return <Loaded query={lineup}>{(saved) => <Loaded query={squad}>{({ players }) => <Editor teamId={teamId} saved={saved} squad={players} reload={lineup.reload} />}</Loaded>}</Loaded>;
+  return <Loaded query={lineup}>{(saved) => <Loaded query={squad}>{({ players }) => <Editor teamId={teamId} deadline={deadline} saved={saved} squad={players} reload={lineup.reload} />}</Loaded>}</Loaded>;
 }

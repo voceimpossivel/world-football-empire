@@ -14,7 +14,7 @@
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 253 testes, todos passam |
 | Interface, unidade | 19 de 19 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 21 de 21 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 30 de 30 testes |
 
 ### Motor de mentira
 
@@ -65,7 +65,11 @@
 - Situação financeira do clube com meses fechados pelas regras de verdade: contas em dia, atraso com data do acordo e acordo que impede comprar. Notícias do clube e do mundo nos três idiomas.
 - A verificação de acessibilidade passa também por notícias e operação, e falha se uma tabela partir palavras ao meio ou se só rolar com o mouse.
 - Dia de jogo com o motor C++: a escalação, a formação e as ordens salvas na tela são as que entraram em campo; placar, lances e tabela conferidos.
-- `scripts/play.sh local`, do banco vazio a um dia que passa, com fechamento e reabertura. O modo com o Supabase só foi aberto até a tela de entrada, e o passo a passo do Windows não foi executado em um Windows.
+- Contratos e atletas sem clube na interface: recusa com motivo, renovação, multa, mudança de equipe e contratação, conferidos no banco.
+- Mundo com ritmo: prazo da escalação, hora marcada, partida do calendário ao vivo pelo motor C++ e resultado oficial, sem recarregar a tela. Os tempos do jogo são encurtados no teste.
+- Uma temporada inteira com copa: fase alcançada, chave, campeão, edição anterior e títulos do clube.
+- Defeitos da revisão independente: resposta de um intermediário no meio da transmissão, rede muda ao sair, duas contas no mesmo navegador, mudança durante o salvamento, plano alterado por outra pessoa e texto ampliado no celular.
+- `scripts/play.sh local`, do banco vazio a um dia que passa, com o ritmo ligado e parado, fechamento e reabertura. O modo com o Supabase só foi aberto até a tela de entrada, e o passo a passo do Windows não foi executado em um Windows.
 - Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 

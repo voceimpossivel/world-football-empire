@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
-import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason } from '../app/game.ts';
+import { useNow, useQuery } from '../app/data.ts';
+import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason, upcoming } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
@@ -86,21 +86,28 @@ function Result({ match: m, score, children }: { match: Match; score: Match['sco
   );
 }
 
+/** Antes do apito: horário e escalações já fechadas. Nenhum placar. */
+function Scheduled({ match, at, now }: { match: Match; at: string; now: number }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return <><Result match={match} score={null} /><p className="starts">{t('match.starts', { at: i18n.at(at, now), left: i18n.left(at, now) })}</p></>;
+}
+
 /** Tudo aqui vem da transmissão do servidor, a mesma partida que será oficializada. */
 function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const { live, resume } = useLive(match.id, reload);
+  const { live, resume, beats } = useLive(match.id, reload);
   const { clubs } = useMe();
   const mine = (['home', 'away'] as const).filter((s) => clubs.some((c) => c.id === match[s].clubId && c.permissions.includes('match.command')));
   const started = live.control !== null;
   const pilots = started ? (['home', 'away'] as const).filter((s) => live.control![s] === 'autopilot') : [];
   return (
     <>
-      <Result match={match} score={started ? scoreOf(live.events) : null}>{started && <p className="clock">{t('live.minute', { n: live.minute })}</p>}</Result>
+      <Result match={match} score={started ? scoreOf(live.events) : null}>{started && <p className="clock">{t('live.minute', { n: live.minute })}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
-      {started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.map((s) => <Orders key={s} match={match} side={s} live={live} />)}
+      {started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.map((s) => <Orders key={s} match={match} side={s} live={live} beats={beats} />)}
       {started && <Report match={match} events={live.events} live />}
     </>
   );
@@ -110,18 +117,18 @@ function Phase({ live, resume }: { live: Live; resume: () => void }) {
   const { t } = i18n;
   if (live.phase === 'live') return null;
   const why = live.error && live.error.code !== 'match_server_unavailable' && live.phase !== 'ended' ? ` ${i18n.code('error', live.error.code)}` : '';
-  return <Notice kind={live.phase === 'lost' ? 'error' : 'info'}><p>{t(`live.${live.phase}`)}{why}</p>{live.phase === 'replaced' && <Button onClick={resume}>{t('live.resume')}</Button>}</Notice>;
+  return <Notice kind={live.phase === 'lost' ? 'error' : 'info'}><p>{t(`live.${live.phase}`)}{why}</p>{(live.phase === 'replaced' || (live.phase === 'ended' && live.error)) && <Button onClick={resume}>{t('live.resume')}</Button>}</Notice>;
 }
 
 export function MatchPage({ matchId }: { matchId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const query = useQuery('getMatch', { params: { matchId } }, WORLD_REFRESH);
+  const query = useQuery('getMatch', { params: { matchId } }, WORLD_REFRESH), now = useNow(1000);
   return (
     <Loaded query={query}>{(m) => (
       <>
         <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
-        {m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
+        {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
           <>
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}

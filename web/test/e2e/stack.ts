@@ -23,8 +23,8 @@ const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js
 export const PASSWORD = 'senha-de-teste';
 
 /** Universo gerado de verdade, andado dia a dia pelo relógio do mundo. O placar vem do motor falso do backend, só nos testes. */
-export async function world(t: TestContext, until: string, config = smallUniverse) {
-  const s = await stack(t);
+export async function world(t: TestContext, until: string, config = smallUniverse, live?: Parameters<typeof stack>[1]) {
+  const s = await stack(t, live);
   const real = process.env['WFE_MATCH_RUNNER'];
   process.env['WFE_MATCH_RUNNER'] = new URL('../../../backend/test/fake-engine.mjs', import.meta.url).pathname;
   t.after(() => { if (real === undefined) delete process.env['WFE_MATCH_RUNNER']; else process.env['WFE_MATCH_RUNNER'] = real; });

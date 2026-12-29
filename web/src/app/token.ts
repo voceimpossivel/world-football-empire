@@ -2,9 +2,11 @@
 const KEY = 'wfe.session';
 export const readToken = (): string | null => sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY);
 export function writeToken(token: string | null, remember = false): void {
-  sessionStorage.removeItem(KEY);
-  localStorage.removeItem(KEY);
-  if (token) (remember ? localStorage : sessionStorage).setItem(KEY, token);
+  // Esquecer vale só para a sessão em uso: a guardada por outra aba, talvez de outra conta, fica.
+  const from = sessionStorage.getItem(KEY) === null ? localStorage : sessionStorage;
+  if (!token) from.removeItem(KEY);
+  else if (remember) { sessionStorage.removeItem(KEY); localStorage.setItem(KEY, token); }
+  else sessionStorage.setItem(KEY, token);
 }
 
 /** Nome mostrado na lista de aparelhos, só com navegador e sistema. */

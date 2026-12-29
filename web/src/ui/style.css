@@ -91,6 +91,7 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .panel > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; }
 .stack { display: grid; gap: 1.25rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.actions.tight { gap: .125rem; flex-wrap: nowrap; }
 .btn { min-height: 2.5rem; padding: .4375rem 1rem; border: max(1px, var(--border)) solid var(--control); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 620; }
 .btn:hover { background: var(--raised); border-color: var(--ink); }
 .btn.primary { background: var(--pitch); border-color: var(--pitch); color: var(--on-pitch); }
@@ -126,6 +127,7 @@ main.plain { padding: 2rem; max-width: 40rem; }
 table { border-collapse: collapse; width: 100%; font-stretch: 92%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: .625rem .75rem .625rem 0; border-bottom: var(--border) solid var(--line); vertical-align: middle; }
 thead th { color: var(--soft); font-size: .875rem; font-weight: 560; white-space: nowrap; }
+td .btn { overflow-wrap: normal; }
 tbody th { font-weight: 620; min-width: 7.5rem; overflow-wrap: break-word; }
 /* Em tela estreita a tabela rola de lado; sem largura mínima, cada texto viraria uma coluna de uma palavra por linha. */
 @media (max-width: 48rem) { table:not(.squad) > tbody td:not([class]) { min-width: 9rem; } }
@@ -207,6 +209,7 @@ tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 .ties { display: grid; gap: .75rem; }
 .ties .hint { display: block; }
 .result { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem 1.5rem; background: var(--side); color: var(--side-ink); border-radius: var(--radius); padding: 1.5rem; font-size: 1.125rem; font-weight: 680; }
+.result .hint { color: inherit; }
 .result a { color: inherit; overflow-wrap: anywhere; }
 .result :focus-visible { outline-color: var(--focus-side); }
 .result > p:first-child { text-align: right; }
@@ -297,7 +300,7 @@ code.long { display: block; min-width: 14rem; }
 
 @media (max-width: 50rem) {
   .shell { display: block; }
-  .side-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; }
+  .side-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; }
   .menu-btn { display: flex; }
   .side-body { display: none; min-height: 0; position: static; padding: .5rem 1rem 1.25rem; }
   .side.open .side-body { display: flex; }
@@ -312,6 +315,8 @@ code.long { display: block; min-width: 14rem; }
   .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .login-side { padding: 1.25rem; min-height: 7rem; }
 }
+/* Texto ampliado: uma palavra maior que a tela se divide em vez de empurrar a página. */
+@media (max-width: 30rem) { main { overflow-wrap: anywhere; } table { overflow-wrap: break-word; } h1, h2, h3 { hyphens: auto; } }
 @media (max-width: 30rem) { .row-form { grid-template-columns: 1fr; } .row-form .btn { margin: 0; justify-self: start; } }
 :root[data-motion='reduced'] * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -319,4 +324,5 @@ code.long { display: block; min-width: 14rem; }
 
 h3 { margin: 0; }
 
+.starts { text-align: center; font-size: 1.125rem; }
 .links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }

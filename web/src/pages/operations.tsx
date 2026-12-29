@@ -50,6 +50,8 @@ function Now({ o }: { o: Overview }) {
       <Grid title={t('ops.alerts')} head={[t('ops.rule'), t('ops.severity'), t('ops.subject'), t('ops.value'), t('ops.detail')]} num={[3]} empty={t('ops.noAlerts')}
         rows={o.alerts.map((a) => [i18n.code('ops.rule', a.rule), i18n.code('ops.severity', a.severity), subject(a.subject), t('ops.valueOf', { n: a.value, max: a.threshold }), a.detail])} />
       <Panel title={t('ops.serverTitle')}><p className="hint">{t('ops.serverHint')}</p><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
+      <Grid title={t('ops.worlds')} head={[t('ops.world'), t('ops.day'), t('ops.status'), t('ops.late'), t('ops.failures'), t('ops.message')]} num={[3, 4]} empty={t('ops.noWorlds')}
+        rows={o.worlds.map((w) => [w.name, i18n.day(w.day), t(w.paused ? 'ops.paused' : 'ops.running'), w.lateSeconds > 0 ? long(w.lateSeconds) : '–', w.failures, w.lastError ?? '–'])} />
       <Grid title={t('ops.live')} head={[t('ops.matchHead'), t('ops.server'), t('ops.minute'), t('ops.recoveries'), t('ops.overdue'), t('ops.started')]} num={[2, 3, 4]} empty={none}
         rows={o.live.map((m) => [match(m.matchId), m.hasOwner ? m.server ?? '–' : <strong key="o">{t('ops.noOwner')}</strong>, matchMinute(m.tick), Math.max(0, m.recoveries), m.overdueSeconds > 0 ? long(m.overdueSeconds) : '–', i18n.dateTime(m.startedAt)])} />
       <Grid title={t('ops.failures')} note={t('ops.period', { n: o.days })} head={[t('ops.matchHead'), t('ops.count'), t('ops.lastHour'), t('ops.when'), t('ops.phase'), t('ops.message')]} num={[1, 2]} empty={none}

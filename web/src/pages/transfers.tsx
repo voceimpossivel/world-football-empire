@@ -6,6 +6,7 @@ import { useAction, usePages, useQuery } from '../app/data.ts';
 import { POSITIONS, centsOf } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { FreeAgents } from './free-agents.tsx';
 import { Bar, Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, TableWrap, useErrorText } from '../ui/kit.tsx';
 
 type Negotiation = Routes['getTransfers']['response']['negotiations'][number];
@@ -15,16 +16,16 @@ type Answer = Routes['answerTransfer']['body'];
 /** O que a tela da proposta precisa saber do atleta. */
 export interface Target { id: string; name: string; club: string; guide?: string }
 
-const SEASONS = ['1', '2', '3', '4', '5'] as const;
+export const SEASONS = ['1', '2', '3', '4', '5'] as const;
 const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
 const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
 
-function MoneyField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
+export function MoneyField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
   const { i18n } = useUi();
   const cents = centsOf(value);
   return <Field label={label} inputMode="numeric" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} hint={[hint, cents ? i18n.t('transfers.reads', { value: i18n.money(cents) }) : i18n.t('transfers.whole')].filter(Boolean).join(' ')} error={value && !cents ? i18n.t('transfers.badValue') : undefined} />;
 }
-const whole = (cents: string) => cents.slice(0, -2);
+export const whole = (cents: string) => cents.slice(0, -2);
 
 /** Primeira proposta por um atleta de outro clube. */
 export function Propose({ clubId, target, onClose, onDone }: { clubId: string; target: Target; onClose: () => void; onDone: () => void }) {
@@ -132,11 +133,12 @@ function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; u
   const [maxAge, setMaxAge] = useState('');
   const [minLevel, setMinLevel] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
-  const countries = useQuery('getUniverses', {}).data?.universes.find((u) => u.id === universeId)?.countries ?? [];
+  const worlds = useQuery('getUniverses', {}), countries = worlds.data?.universes.find((u) => u.id === universeId)?.countries ?? [];
   const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '25', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
+      {!worlds.data && <Failure error={worlds.error} retry={worlds.reload} />}
       <div className="filters">
         <Select label={t('squad.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
         <Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} />
@@ -184,6 +186,7 @@ export function TransfersSection({ clubId, universeId }: { clubId: string; unive
           {waiting.length > 0 && <Panel title={t('transfers.waiting')}>{list(waiting)}</Panel>}
           <Panel title={t('transfers.openTitle')}>{others.length ? list(others) : <p className="hint">{t('transfers.noOpen')}</p>}<More list={open} /></Panel>
           {market.window && <Targets clubId={clubId} universeId={universeId} canPropose={canAct} reload={reload} />}
+          <FreeAgents clubId={clubId} universeId={universeId} />
           <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
         </div>
       );
@@ -195,7 +198,9 @@ export function TransfersSection({ clubId, universeId }: { clubId: string; unive
 export function PendingOffers({ clubId, club }: { clubId: string; club: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const waiting = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH).data?.negotiations.filter(mine) ?? [];
+  const query = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH);
+  const waiting = query.data?.negotiations.filter(mine) ?? [];
+  if (!query.data) return <Failure error={query.error} retry={query.reload} />;
   if (!waiting.length) return null;
   const first = waiting.map((n) => n.expiresOn).sort()[0]!;
   return <Notice kind="info"><p>{t(waiting.length === 1 ? 'transfers.pendingOne' : 'transfers.pending', { club, n: waiting.length, day: i18n.day(first) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>;
@@ -209,9 +214,9 @@ export function ProposeFor({ target, universeId, clubId }: { target: Target; uni
 
 function ProposeFrom({ clubId, target }: { clubId: string; target: Target }) {
   const { i18n: { t } } = useUi();
-  const market = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '1' } }, WORLD_REFRESH).data;
+  const query = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '1' } }, WORLD_REFRESH), market = query.data;
   const [asking, ask] = useState(false);
-  if (!market) return null;
+  if (!market) return <Failure error={query.error} retry={query.reload} />;
   if (!market.window?.open) return <Window market={market} />;
   return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <Propose clubId={clubId} target={target} onClose={() => ask(false)} onDone={() => ask(false)} />}</>;
 }

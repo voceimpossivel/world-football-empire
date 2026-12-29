@@ -12,27 +12,37 @@ export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, ever
   const { call } = useSession();
   const key = JSON.stringify([name, args]);
   const [state, set] = useState<{ key: string; data?: Routes[K]['response']; error: ApiError | null; at: number }>({ key, error: null, at: 0 });
-  const abort = useRef<AbortController | null>(null);
+  const abort = useRef<AbortController | null>(null), pending = useRef(false);
   const load = useCallback(async () => {
     abort.current?.abort();
     const ctl = (abort.current = new AbortController());
+    pending.current = true;
     const [n, p] = JSON.parse(key) as [K, Reading<K>];
     try {
       const data = await (call as (n: K, a: unknown) => Promise<Routes[K]['response']>)(n, { ...p, signal: ctl.signal });
       if (!ctl.signal.aborted) set({ key, data, error: null, at: Date.now() });
     } catch (e) {
       if (!ctl.signal.aborted) set((s) => ({ ...(s.key === key ? s : { key, at: 0 }), error: asApiError(e) }));
-    }
+    } finally { if (abort.current === ctl) pending.current = false; }
   }, [call, key]);
   useEffect(() => {
     void load();
-    const visible = () => { if (!document.hidden) void load(); };
-    const timer = every ? setInterval(() => { if (hidden) void load(); else visible(); }, every) : undefined;
+    // Uma leitura lenta termina antes da próxima: cancelar a cada volta deixaria a tela sem resposta nenhuma.
+    const again = () => { if (!pending.current) void load(); };
+    const visible = () => { if (!document.hidden) again(); };
+    const timer = every ? setInterval(() => { if (hidden) again(); else visible(); }, every) : undefined;
     if (every) document.addEventListener('visibilitychange', visible);
     return () => { abort.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [load, every, hidden]);
   const mine = state.key === key;
   return { data: mine ? state.data : undefined, error: mine ? state.error : null, loading: !mine || (state.data === undefined && !state.error), at: state.at, reload: load };
+}
+
+/** A hora de agora, para telas com horário marcado mudarem sozinhas. */
+export function useNow(every = 5000): number {
+  const [now, set] = useState(Date.now);
+  useEffect(() => { const timer = setInterval(() => set(Date.now()), every); return () => clearInterval(timer); }, [every]);
+  return now;
 }
 
 /** Executa uma alteração, uma de cada vez. Devolve true se deu certo. */

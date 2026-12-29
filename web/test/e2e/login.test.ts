@@ -20,7 +20,10 @@ test('entrar: senha errada, senha certa, sessão descartada no provedor e token 
   await visible(page, 'Seus clubes');
   await page.getByRole('button', { name: 'Sair' }).click();
   await page.getByRole('heading', { level: 1, name: 'Entrar' }).waitFor();
-  assert.equal((await s.db.query('SELECT 1 FROM identity.session WHERE revoked_at IS NULL')).rowCount, 0, 'sair encerra no servidor');
+  // A tela sai na hora; o servidor encerra em seguida.
+  const open = async () => (await s.db.query('SELECT 1 FROM identity.session WHERE revoked_at IS NULL')).rowCount;
+  for (let i = 0; i < 50 && await open(); i++) await new Promise((ok) => setTimeout(ok, 100));
+  assert.equal(await open(), 0, 'sair encerra no servidor');
   assert.deepEqual([s.problems, s.logged], [[], []]);
 });
 

@@ -48,10 +48,23 @@ test('abrir o jogo na própria máquina: do banco vazio a um dia que passa, e fe
   assert.equal(day.status, 0, day.stderr);
   assert.deepEqual(await today(), [['Meu mundo', '2027-01-12']]);
 
+  // O mundo andando sozinho: o servidor aberto assume o relógio, e passar dias à mão espera ele parar.
+  const pace = (...a: string[]) => spawnSync(SCRIPT, a, { env, encoding: 'utf8' });
+  assert.equal(pace('ritmo', '5').status, 2, 'uma partida não cabe em um dia de 5 minutos');
+  const on = pace('ritmo', '20');
+  assert.equal(on.status, 0, on.stderr);
+  const refused = pace('dia');
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /scripts\/play\.sh ritmo parar/);
+  assert.equal(pace('ritmo', 'parar').status, 0);
+  const again = pace('dia');
+  assert.equal(again.status, 0, again.stderr);
+  assert.deepEqual(await today(), [['Meu mundo', '2027-01-13']]);
+
   assert.equal(await stop(), 0);
   await assert.rejects(fetch(origin), 'a tela fechou junto');
   assert.equal(spawnSync(SCRIPT, ['dia'], { env }).status, 1, 'fechado, o mundo não anda');
   stop = await open();
-  assert.deepEqual(await today(), [['Meu mundo', '2027-01-12']], 'o mundo e a sessão continuam de onde pararam');
+  assert.deepEqual(await today(), [['Meu mundo', '2027-01-13']], 'o mundo e a sessão continuam de onde pararam');
   assert.equal(await stop(), 0);
 });
