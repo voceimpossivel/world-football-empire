@@ -1,0 +1,20 @@
+{
+  "country": "BLZ",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=226919699"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2023, "tier": 1, "entries": {"clubes": ["blz-progresso-fc", "blz-wagiya-sc", "blz-altitude-fc", "blz-belmopan-bandits", "blz-benque-viejo-united", "blz-port-layola-fc", "blz-verdes-fc", "blz-san-pedro-pirates-fc"]}}
+  ],
+  "clubs": [
+    {"id": "blz-progresso-fc", "name": "Progresso FC", "short": "PRO", "region": "OW", "city": "Orange Walk", "founded": null, "stadium": "Orange Walk People's Stadium", "capacity": 4500, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "blz-wagiya-sc", "name": "Wagiya SC", "short": "WAG", "region": "SC", "city": "Dangriga", "founded": null, "stadium": "Stade Carl-Ramos", "capacity": 3500, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "blz-altitude-fc", "name": "Altitude FC", "short": "ALT", "region": "SC", "city": "Mango Creek", "founded": null, "stadium": "Stade Michael-Ashcroft", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "blz-belmopan-bandits", "name": "Belmopan Bandits", "short": "BEL", "region": "CY", "city": "Belmopan", "founded": 1986, "stadium": "Stade Isidoro-Beaton", "capacity": 2500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q4884448"},
+    {"id": "blz-benque-viejo-united", "name": "Benque Viejo United", "short": "BVU", "region": "CY", "city": "Benque Viejo", "founded": null, "stadium": "Stade Marshalleck", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "blz-port-layola-fc", "name": "Port Layola FC", "short": "PLF", "region": "BZ", "city": "Cidade de Belize", "founded": null, "stadium": "Stade MCC Grounds", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "blz-verdes-fc", "name": "Verdes FC", "short": "VER", "region": "CY", "city": "San Ignacio/Santa Elena", "founded": 1976, "stadium": "Stade Norman-Broaster", "capacity": 2000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3126809"},
+    {"id": "blz-san-pedro-pirates-fc", "name": "San Pedro Pirates FC", "short": "SAN", "region": "BZ", "city": "San Pedro", "founded": null, "stadium": "Stade Ambergris", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null}
+  ]
+}

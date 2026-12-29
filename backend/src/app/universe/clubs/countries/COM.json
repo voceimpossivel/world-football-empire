@@ -1,0 +1,42 @@
+{
+  "country": "COM",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568147"
+  ],
+  "competitions": [
+    {"competition": "Championnat D1", "season": 2027, "tier": 1, "entries": {"clubes": ["com-us-zilimadjou", "com-amical-club", "com-angelus-club", "com-as-singani", "com-atomic-ngome", "com-beresse-club", "com-chirazienne-fc", "com-etoile-des-comores", "com-etoile-du-centre", "com-fc-chouani", "com-fc-djomakawe-ongojou", "com-fc-hantsindzi", "com-fc-male", "com-fekandza-club", "com-fomboni-fc", "com-hamoumbou-club", "com-koukoule-fc", "com-mbatse-club", "com-mrango-club", "com-ngazi-sport", "com-nouvel-espoir", "com-ouragan-club", "com-us-coca-bole", "com-volcan-club", "com-djabal-fc", "com-elan-club", "com-fc-belle-lumiere", "com-gombessa-sport", "com-komorozine-de-domoni", "com-steal-nouvel"]}}
+  ],
+  "clubs": [
+    {"id": "com-us-zilimadjou", "name": "US Zilimadjou", "short": "USZ", "region": "G", "city": "Moroni", "founded": 1983, "stadium": "Stade Baumer", "capacity": 14000, "colours": ["#0A7A36", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q3550563"},
+    {"id": "com-amical-club", "name": "Amical Club", "short": "AMI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q142599865"},
+    {"id": "com-angelus-club", "name": "Angelus Club", "short": "ANG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-as-singani", "name": "AS Singani", "short": "ASS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-atomic-ngome", "name": "Atomic Ngomé", "short": "ATO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-beresse-club", "name": "Beressé Club", "short": "BER", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-chirazienne-fc", "name": "Chirazienne FC", "short": "CHI", "region": null, "city": "Domoni", "founded": 1950, "stadium": "Stade de Domoni Oumoini", "capacity": null, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q2396167"},
+    {"id": "com-etoile-des-comores", "name": "Étoile des Comores", "short": "EDC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-etoile-du-centre", "name": "Étoile du Centre", "short": "ETO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-fc-chouani", "name": "FC Chouani", "short": "FCC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-fc-djomakawe-ongojou", "name": "FC Djomakawé Ongojou", "short": "FDO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-fc-hantsindzi", "name": "FC Hantsindzi", "short": "FCH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-fc-male", "name": "FC Malé", "short": "FCM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-fekandza-club", "name": "Fekandza Club", "short": "FEK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-fomboni-fc", "name": "Fomboni FC", "short": "FOM", "region": "M", "city": "Fomboni", "founded": 1985, "stadium": "El Hadj Ahmed Matoir Stadium", "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3075133"},
+    {"id": "com-hamoumbou-club", "name": "Hamoumbou Club", "short": "HAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-koukoule-fc", "name": "Koukoule FC", "short": "KOU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-mbatse-club", "name": "Mbatsé Club", "short": "MBA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-mrango-club", "name": "Mrango Club", "short": "MRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-ngazi-sport", "name": "Ngazi Sport", "short": "NGA", "region": null, "city": "Mirontsy", "founded": 1979, "stadium": "Stade de Hombo", "capacity": null, "colours": ["#FFF000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q48812816"},
+    {"id": "com-nouvel-espoir", "name": "Nouvel Espoir", "short": "NOU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-ouragan-club", "name": "Ouragan Club", "short": "OUR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-us-coca-bole", "name": "US Coca Bolé", "short": "UCB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "com-volcan-club", "name": "Volcan Club", "short": "VOL", "region": "G", "city": "Moroni", "founded": 1971, "stadium": "Stade de Moroni", "capacity": 4500, "colours": ["#008000", "#006600"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3562706"},
+    {"id": "com-djabal-fc", "name": "Djabal FC", "short": "DJA", "region": null, "city": "Iconi", "founded": 1979, "stadium": "Stade Zikoumbini", "capacity": 1500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q5285183"},
+    {"id": "com-elan-club", "name": "Élan Club", "short": "ELA", "region": "G", "city": "Mitsoudjé", "founded": 1962, "stadium": "Stade Mohamed Farahane", "capacity": 1000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q772392"},
+    {"id": "com-fc-belle-lumiere", "name": "FC Belle Lumière", "short": "FBL", "region": null, "city": "Djoiezi", "founded": 2001, "stadium": "Stade de Djoiezi", "capacity": 1500, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q25429425"},
+    {"id": "com-gombessa-sport", "name": "Gombessa Sport", "short": "GOM", "region": "A", "city": "Mutsamudu", "founded": 1962, "stadium": "Stade de Hombo", "capacity": 1200, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q3110348"},
+    {"id": "com-komorozine-de-domoni", "name": "Komorozine de Domoni", "short": "KDD", "region": null, "city": "Domoni", "founded": 1974, "stadium": "Stade Oumoini de Domoni", "capacity": 1400, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q3198572"},
+    {"id": "com-steal-nouvel", "name": "Steal Nouvel", "short": "STE", "region": null, "city": "Sima", "founded": 1967, "stadium": "Stade de Hombo", "capacity": 1200, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q3497744"}
+  ]
+}

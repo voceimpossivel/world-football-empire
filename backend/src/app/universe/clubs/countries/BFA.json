@@ -1,0 +1,28 @@
+{
+  "country": "BFA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568108"
+  ],
+  "competitions": [
+    {"competition": "Première Division", "season": 2027, "tier": 1, "entries": {"clubes": ["bfa-as-faso-yennenga", "bfa-commune-fc", "bfa-salimata-et-tassere-fc", "bfa-asf-bobo-dioulasso", "bfa-majestic-sc", "bfa-rahimo-fc", "bfa-vitesse-fc", "bfa-rc-kadiogo", "bfa-us-forces-armees", "bfa-as-douanes", "bfa-as-maya-bobo", "bfa-as-sonabel", "bfa-focusport-fc", "bfa-rfc-bobo-dioulasso", "bfa-sf-cascades", "bfa-us-comoe"]}}
+  ],
+  "clubs": [
+    {"id": "bfa-as-faso-yennenga", "name": "AS Faso-Yennenga", "short": "AFY", "region": "03", "city": "Uagadugu", "founded": 1947, "stadium": "Stade du 4-Août", "capacity": 40000, "colours": ["#1E6B57", "#FFFF30"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q286863"},
+    {"id": "bfa-commune-fc", "name": "Commune FC", "short": "COM", "region": "03", "city": "Uagadugu", "founded": 1977, "stadium": "Stade du 4-Août", "capacity": 40000, "colours": ["#FFFF30", "#0000DD"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q969575"},
+    {"id": "bfa-salimata-et-tassere-fc", "name": "Salimata et Tasséré FC", "short": "SET", "region": "03", "city": "Uagadugu", "founded": 2015, "stadium": "Stade du 4-Août", "capacity": 40000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q60741867"},
+    {"id": "bfa-asf-bobo-dioulasso", "name": "ASF Bobo-Dioulasso", "short": "ASF", "region": "09", "city": "Bobo Dioulasso", "founded": 1948, "stadium": "International Omnisports", "capacity": 25000, "colours": ["#FFFF30", "#000000"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q297655"},
+    {"id": "bfa-majestic-sc", "name": "Majestic SC", "short": "MAJ", "region": "07", "city": "Saponé", "founded": null, "stadium": "Stade Municipal", "capacity": 25000, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q16844375"},
+    {"id": "bfa-rahimo-fc", "name": "Rahimo FC", "short": "RAH", "region": "09", "city": "Bobo Dioulasso", "founded": 2012, "stadium": "Stade Wobi", "capacity": 10000, "colours": ["#7A1022", "#FFD100"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q60745264"},
+    {"id": "bfa-vitesse-fc", "name": "Vitesse FC", "short": "VIT", "region": "09", "city": "Bobo Dioulasso", "founded": 2015, "stadium": "Stade Wobi", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q124575114"},
+    {"id": "bfa-rc-kadiogo", "name": "RC Kadiogo", "short": "RCK", "region": "03", "city": "Uagadugu", "founded": 1967, "stadium": "Stade du Kadiogo", "capacity": 8000, "colours": ["#FF8000", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1365443"},
+    {"id": "bfa-us-forces-armees", "name": "US Forces armées", "short": "UFA", "region": "03", "city": "Uagadugu", "founded": 1962, "stadium": "Stade de l'USFA", "capacity": 9000, "colours": ["#0000FF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1811140"},
+    {"id": "bfa-as-douanes", "name": "AS Douanes", "short": "ASD", "region": "03", "city": "Uagadugu", "founded": null, "stadium": null, "capacity": null, "colours": ["#1450A0", "#FFD100"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q104857722"},
+    {"id": "bfa-as-maya-bobo", "name": "AS Maya Bobo", "short": "AMB", "region": "09", "city": "Bobo Dioulasso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "bfa-as-sonabel", "name": "AS SONABEL", "short": "ASS", "region": "03", "city": "Uagadugu", "founded": 1990, "stadium": "Stade de la SONABEL", "capacity": 5000, "colours": ["#AA00FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q297132"},
+    {"id": "bfa-focusport-fc", "name": "FocuSport FC", "short": "FOC", "region": "03", "city": "Uagadugu", "founded": 2023, "stadium": "Stade municipal", "capacity": null, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q139498767"},
+    {"id": "bfa-rfc-bobo-dioulasso", "name": "RFC Bobo-Dioulasso", "short": "RFC", "region": "09", "city": "Bobo Dioulasso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "bfa-sf-cascades", "name": "SF Cascades", "short": "SFC", "region": "02", "city": "Niangoloko", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "bfa-us-comoe", "name": "US Comoé", "short": "USC", "region": "02", "city": "Banfora", "founded": 1985, "stadium": "Stade de Banfora", "capacity": 6000, "colours": ["#FFFF30", "#0000FF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q657651"}
+  ]
+}

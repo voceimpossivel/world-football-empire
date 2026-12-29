@@ -39,6 +39,8 @@ export interface GroupStage {
   like?: string;
   /** Corre ao lado da fase seguinte, que não espera por esta e não pode depender dela. */
   beside?: true;
+  /** Sem mandante de verdade: ninguém tem a torcida a favor. */
+  neutral?: true;
 }
 export interface KnockoutStage {
   key: string; kind: 'knockout'; from: readonly Source[]; legs: 1 | 2; tie: readonly TieBreak[]; beside?: true;
@@ -54,6 +56,8 @@ export interface KnockoutStage {
   once?: true;
   /** Mando do jogo único, ou do jogo de volta. draw: sorteado. pool: de quem entrou por este caminho; entre os outros, sorteado. */
   host: 'merit' | 'draw' | { pool: string };
+  /** Campo neutro: o mando só decide quem aparece primeiro. */
+  neutral?: true;
 }
 export type Stage = GroupStage | KnockoutStage;
 /** O que vale para os atletas em cada jogo do campeonato. */
@@ -66,6 +70,8 @@ export interface Conduct {
   bench: number;
   /** Estrangeiros relacionados por partida; sem o campo, não há limite. */
   foreigners?: number;
+  /** Primeira fase com árbitro de vídeo; vale dela em diante. Sem o campo, não há. */
+  varFrom?: string;
 }
 export interface Regulation {
   name: string; version: number;
@@ -79,6 +85,19 @@ export interface Regulation {
   awards?: Readonly<Record<string, readonly Source[]>>;
   /** Sem o campo, vale DEFAULT_CONDUCT. */
   conduct?: Conduct;
+  /** Sem o campo, qualquer atleta do clube joga a qualquer momento. */
+  registration?: Registration;
+}
+export interface Registration {
+  /** Depois da véspera desta rodada da fase (1, sem o campo), ninguém novo entra. Sem o campo, não há prazo. */
+  until?: { stage: string; round?: number };
+  /** Por quantos clubes o atleta pode jogar a mesma edição. Sem o campo, não há limite. */
+  maxClubs?: number;
+}
+/** Prazo e limite de uma edição. Liga sem regulamento fecha perto de três quartos do turno e aceita dois clubes por atleta; copa, só um, sem prazo. */
+export function registrationOf(r: Regulation | null, format: string, rounds: number | null): { stage: string | null; round: number | null; maxClubs: number | null } {
+  if (r) return { stage: r.registration?.until?.stage ?? null, round: r.registration?.until ? r.registration.until.round ?? 1 : null, maxClubs: r.registration?.maxClubs ?? null };
+  return format === 'cup' ? { stage: null, round: null, maxClubs: 1 } : { stage: null, round: rounds === null ? null : Math.ceil(rounds * .78), maxClubs: 2 };
 }
 /** Regra das ligas e copas sem regulamento próprio. */
 export const DEFAULT_CONDUCT: Conduct = { yellows: 3, bench: 7 };
@@ -88,6 +107,14 @@ export function periodOf(r: Regulation | null, stage: string | null): number {
   const last = r?.stages.findIndex((s) => s.key === stage) ?? -1;
   return r?.stages.filter((s, i) => i <= last && r.conduct?.clearBefore?.includes(s.key)).length ?? 0;
 }
+/** Sem regulamento próprio, só o futebol adulto da primeira divisão e das copas tem árbitro de vídeo. Amistoso não tem. */
+export function hasVar(r: Regulation | null, stage: string | null, c: { category: string; format: string; tier: number | null } | null): boolean {
+  if (!c) return false;
+  if (!r) return c.category.endsWith('_first') && (c.format === 'cup' || (c.tier ?? 1) === 1);
+  const at = (k: string | null | undefined): number => r.stages.findIndex((s) => s.key === k), from = at(r.conduct?.varFrom);
+  return from >= 0 && at(stage) >= from;
+}
+export const isNeutral = (r: Regulation | null, stage: string | null): boolean => r?.stages.find((s) => s.key === stage)?.neutral === true;
 /** seed: força dentro do torneio, 1 é a maior. */
 export interface Entrant { teamId: string; pool: string; seed: number; country: string; region?: string | null }
 /** round conta ao longo do torneio inteiro; leg é 2 só no jogo de volta. */
@@ -137,7 +164,9 @@ export function stageSizes(reg: Regulation): Map<string, number> {
   const count = (x: Source): number => sourceSize(reg, size, x);
   const c = reg.conduct;
   if (c && (![c.yellows, c.bench].every((n) => Number.isInteger(n) && n > 0) || !Number.isInteger(c.foreigners ?? 0) || (c.foreigners ?? 0) < 0)) fail('conduta inválida');
-  for (const k of c?.clearBefore ?? []) if (!reg.stages.some((s) => s.key === k)) fail(`fase ${k} não existe`);
+  for (const k of [...(c?.clearBefore ?? []), ...(c?.varFrom === undefined ? [] : [c.varFrom])]) if (!reg.stages.some((s) => s.key === k)) fail(`fase ${k} não existe`);
+  const g = reg.registration, last = g?.until && reg.stages.find((s) => s.key === g.until!.stage);
+  if (g && (!Number.isInteger(g.maxClubs ?? 1) || (g.maxClubs ?? 1) < 1 || (g.until && (!last || !Number.isInteger(g.until.round ?? 1) || (g.until.round ?? 1) < 1)))) fail('inscrição inválida');
   const used = new Set<string>();
   for (const s of reg.stages) {
     if (size.has(s.key)) fail(`fase ${s.key} repetida`);
@@ -153,6 +182,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     for (const x of s.from) if ('stage' in x && reg.stages.find((y) => y.key === x.stage)?.beside) fail(`${s.key} depende de uma fase paralela`);
     if (s.kind === 'knockout' && s.pairing === 'inside' && !(s.from.length === 1 && 'stage' in s.from[0]! && 'from' in s.from[0] && (s.from[0].to - s.from[0].from) % 2 === 1)) fail(`${s.key} não vem de grupos inteiros`);
     if (s.kind === 'knockout' && !['merit', 'penalties'].includes(s.tie.at(-1) ?? '')) fail(`${s.key} pode terminar empatada`);
+    if (g?.until?.stage === s.key && (g.until.round ?? 1) > datesOf(s, n)) fail('o prazo de inscrição passa do fim da fase');
     size.set(s.key, n);
   }
   for (const p of Object.keys(reg.pools)) if (!used.has(p)) fail(`caminho ${p} não leva a nenhuma fase`);
