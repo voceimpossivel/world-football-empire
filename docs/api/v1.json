@@ -149,6 +149,14 @@
       "status": 409,
       "retry": false
     },
+    "price_out_of_range": {
+      "status": 409,
+      "retry": false
+    },
+    "payroll_limit": {
+      "status": 409,
+      "retry": false
+    },
     "squad_limit": {
       "status": 409,
       "retry": false
@@ -4753,6 +4761,7 @@
                         "squad_full",
                         "no_need",
                         "no_cash",
+                        "payroll_limit",
                         "no_interest",
                         "wage",
                         "club_level",
@@ -4827,6 +4836,7 @@
                               "squad_full",
                               "no_need",
                               "no_cash",
+                              "payroll_limit",
                               "no_interest",
                               "wage",
                               "club_level",
@@ -5115,6 +5125,7 @@
                   "squad_full",
                   "no_need",
                   "no_cash",
+                  "payroll_limit",
                   "no_interest",
                   "wage",
                   "club_level",
@@ -5189,6 +5200,7 @@
                         "squad_full",
                         "no_need",
                         "no_cash",
+                        "payroll_limit",
                         "no_interest",
                         "wage",
                         "club_level",
@@ -5487,6 +5499,7 @@
                   "squad_full",
                   "no_need",
                   "no_cash",
+                  "payroll_limit",
                   "no_interest",
                   "wage",
                   "club_level",
@@ -5561,6 +5574,7 @@
                         "squad_full",
                         "no_need",
                         "no_cash",
+                        "payroll_limit",
                         "no_interest",
                         "wage",
                         "club_level",

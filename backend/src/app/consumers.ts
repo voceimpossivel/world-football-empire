@@ -6,7 +6,7 @@ import { retireUser } from './claims.ts';
 
 /**
  * Processa o que estiver pendente. Seguro para repetir e para rodar em paralelo.
- * Um consumidor com defeito para na sua fila, em ordem, e o alerta events_stuck avisa; os outros seguem.
+ * Um consumidor com defeito para na fila daquele universo, em ordem, e o alerta events_stuck avisa; os outros seguem.
  */
 export async function runConsumers(db: Db): Promise<number> {
   const deleted = ['identity.user_deleted'];

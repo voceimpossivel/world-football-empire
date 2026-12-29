@@ -14,7 +14,7 @@ export interface Negotiation extends Terms {
   awaiting: 'buyer' | 'seller' | null; version: number; closedOn: string | null; closeReason: string | null;
 }
 /** Por que acabou. Cada motivo é um código estável, traduzido por quem mostra. */
-export const TERMS_REASONS = ['fee_too_low', 'fee_too_high', 'key_player', 'squad_minimum', 'squad_full', 'no_need', 'no_cash', 'no_interest',
+export const TERMS_REASONS = ['fee_too_low', 'fee_too_high', 'key_player', 'squad_minimum', 'squad_full', 'no_need', 'no_cash', 'payroll_limit', 'no_interest',
   'wage', 'club_level', 'deadline', 'window_closed', 'player_gone', 'human_decision'] as const;
 export type Reason = (typeof TERMS_REASONS)[number];
 export type Move =
