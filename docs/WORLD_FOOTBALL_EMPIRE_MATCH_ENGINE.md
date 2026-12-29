@@ -9,7 +9,7 @@ Uma partida inteira de 11 contra 11, a 50 Hz, sem gráficos. O placar só muda q
 | Bola e jogador | alcance por altura e velocidade da bola, domínio com erro, desvio no corpo, traves, desarme em que o pé encontra a bola, o rival ou nada | `contact.cpp` |
 | Quem tem a bola | lista passes (no pé, no espaço, pelo alto), finalizações, conduções em oito direções e chutão; estima cada um e executa o melhor, com erro | `decide.cpp` |
 | Quem está sem ela | antecipa a bola, apoia, marca, pressiona e cobre; o goleiro fecha o ângulo, lê o chute com erro e se lança | `move.cpp` |
-| Árbitro | saída de bola, lateral, tiro de meta, escanteio, impedimento, falta, pênalti, amarelo, vermelho, recuo ao goleiro e toque duplo de quem reinicia | `rules.cpp` |
+| Árbitro | saída de bola, lateral, tiro de meta, escanteio, impedimento, falta, pênalti, amarelo, vermelho, recuo ao goleiro, toque duplo de quem reinicia, erros de percepção e VAR | `rules.cpp` |
 | Partida | comandos, trocas só com a bola parada, intervalo, súmula, estatísticas, checkpoint | `match.cpp` |
 
 Os 11 atributos têm os mesmos nomes de `players.attribute_history`, mais a altura.
@@ -37,9 +37,9 @@ Acréscimos, vantagem, barreira escolhida pelo treinador, prorrogação, pênalt
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.4.0 |
-| `kRulesVersion` | a mesma entrada passa a dar outra partida | 2 |
-| `kStateFormat` | o hash passa a cobrir outra coisa | 3 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.5.0 |
+| `kRulesVersion` | a mesma entrada passa a dar outra partida | 3 |
+| `kStateFormat` | o hash passa a cobrir outra coisa | 4 |
 
 ### Investigar uma divergência
 
@@ -69,7 +69,7 @@ A decisão compara opções em uma só moeda, gols. O valor de cada ponto do cam
 
 **Estimativa contra realidade.** Em 60 partidas (`wfe_audit 60`), a finalização dá certo em 11% das vezes, contra 10% estimados, e a condução em 89%, contra 84%. Desde a sexta calibração o jogador subestima o passe: rasteiro, estima 71% e acerta 79%; alto, 41% e 53%. Falta reajustar essa estimativa. O gol tocado pelo goleiro no caminho conta como finalização certa.
 
-**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 57% dos jogos e perderia 20% (240 partidas). Na quarta calibração vencia 87%; na quinta, 68%.
+**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 60% dos jogos e perderia 22% (240 partidas). Na quarta calibração vencia 87%; na quinta, 68%.
 
 - **Quinta calibração:** o chutão só sai no próprio campo e em apuro, a perda da bola pesa mais, finalizar pressionado erra mais e um segundo homem cobre perto da área.
 - **Sexta calibração:** o lançamento era quase tão seguro quanto o passe curto. Agora tem o dobro do erro do passe rasteiro e é mais difícil de dominar. O rival alcança a bola rasteira a 0,50 m do corpo, e não a 0,85 m, então a troca de passes rende mais.
@@ -82,19 +82,19 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,95 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 45%, 18%, 36%; em outras 320 partidas, 38% e 40% | há vantagem do mandante, que o motor não tem | |
-| Finalizações | 22,9 | cerca de 25 | sem fonte conferida |
-| No alvo | 30% | cerca de um terço | sem fonte conferida |
-| Passes | 806 | 849 a 941 | [2] |
+| Gols | 2,98 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 37%, 22%, 41% | sem torcida; com casa cheia, 46%, 21% e 33% | |
+| Finalizações | 23,0 | cerca de 25 | sem fonte conferida |
+| No alvo | 32% | cerca de um terço | sem fonte conferida |
+| Passes | 803 | 849 a 941 | [2] |
 | Acerto de passe | 74% | 78% a 85% | sem fonte conferida |
-| Faltas | 24,1 | 25,9 na La Liga | [1] |
-| Amarelos | 3,4 | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,26 | menos | sem fonte conferida |
-| Escanteios | 6,6 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 1,0 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 49,3 min | cerca de 55 min | [1] |
-| Distância por jogador de linha | 9,0 km | 9,6 a 10,3 km | [4] |
+| Faltas | 24,2 | 25,9 na La Liga | [1] |
+| Amarelos | 3,2 | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,29 | menos | sem fonte conferida |
+| Escanteios | 6,8 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 1,1 | 3 a 4 | sem fonte conferida |
+| Bola em jogo | 49,2 min | cerca de 55 min | [1] |
+| Distância por jogador de linha | 8,9 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
@@ -102,7 +102,7 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 ## Os atributos decidem?
 
-Sim, em conjunto. Com 0,2 a mais em todos, o mandante faz 3,72 gols contra 0,78, vence 90% e perde 7% (200 partidas). Um a um, todos ficam acima da referência, mas o drible está perto do acaso. Médias de 320 partidas por linha, mesmas sementes (`wfe_lab 320 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,1, e o da diferença para a referência, 0,14:
+Sim, em conjunto. Com 0,2 a mais em todos, o mandante faz 3,91 gols contra 0,76, vence 87% e perde 6% (200 partidas). A tabela um a um foi medida antes da correção das posições e do começo de cada tempo: todos ficavam acima da referência, mas o drible perto do acaso. Médias de 320 partidas por linha, mesmas sementes (`wfe_lab 320 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,1, e o da diferença para a referência, 0,14:
 
 | Só este atributo, +0,2 | Saldo de gols | Saldo de perigo criado | Vitórias e derrotas |
 |---|---|---|---|
@@ -118,6 +118,59 @@ Sim, em conjunto. Com 0,2 a mais em todos, o mandante faz 3,72 gols contra 0,78,
 | Nenhum (referência) | -0,08 | -0,01 | 38% e 40% |
 
 A vantagem somada é grande: 0,2 em tudo é a distância entre um time de ponta e um fraco, e quase não há zebra.
+
+## Moral, cansaço, torcida e o dia
+
+Nada disso mexe no placar. Muda o quanto cada um rende: precisão do passe, do chute e do desarme, leitura do jogo e calma. A partir daí o jogo segue pelas mesmas regras.
+
+| Condição | De onde vem | O que muda |
+|---|---|---|
+| Moral do atleta, de -1 a 1 | mundo (`src/app/world/morale.ts`, congelada em `matches.lineup.morale`; nulo vale 0) | calma, leitura e fôlego, e um pouco da execução |
+| Ânimo da equipe | o próprio jogo: gol feito anima, gol sofrido e expulsão abatem; passa em cerca de 10 minutos | soma à moral de todos |
+| Fôlego de entrada, de 0 a 1 | mundo (`matches.lineup.condition`), pelo cansaço acumulado | o atleta começa com esse fôlego: corre menos, domina e passa pior |
+| Torcida, de -1 a 1 | `matches.match.crowd`: 1 é casa cheia, 0 é campo neutro | ajuda um lado e pesa no outro |
+| O dia | semente da partida: parte da equipe toda, parte de cada um. É sorteado antes do jogo e sai na súmula (`day`) | tudo, para cima ou para baixo |
+| Goleada | placar | quem vence por dois ou mais administra |
+
+**Medido** (`wfe_lab 240 5000 1 crowd` e afins). A casa cheia dá 46% de vitórias ao mandante e 33% ao visitante. A média histórica da Premier League é 45,8%, e 37,9% na temporada sem público ([The Analyst](https://theanalyst.com/articles/premier-league-home-wins-covid-levels)). Moral máxima contra normal: 49% e 27%, em 160 partidas. Entrar com 0,6 de fôlego contra 1,0: 23% e 56%.
+
+**Moral no mundo.** Sai dos últimos seis jogos em 45 dias, comparados com o esperado pela reputação e pelo mando, com mais peso para mata-mata e quase nenhum para amistoso, e dos minutos de cada um frente ao lugar no elenco. O favorito que só cumpre o papel ganha pouco, de propósito: se a moral seguisse os pontos, os fortes ficariam cada vez mais fortes. Medido com o motor real em quatro universos de um país, 150 dias (`bench/morale-lab.ts`, 75 jogos adultos): média zero, desvio de 0,16 entre equipes, extremos de -0,72 e 0,72, e correlação de -0,16 com a reputação. A amostra é pequena para dizer quanto isso muda a frequência de zebras.
+
+**Zebra.** Em 160 partidas por linha, um time 0,2 pior em todos os atributos, distância entre a ponta e o fundo de uma liga:
+
+| Situação | Fraco vence | Empate | Forte vence |
+|---|---|---|---|
+| Campo neutro, todos normais | 7% | 14% | 79% |
+| Em casa, confiante, contra rival abatido e com 0,7 de fôlego | 22% | 18% | 60% |
+| Igual à anterior, mas 0,3 pior | 4% | 9% | 87% |
+
+Não achamos fonte para a frequência real de zebras por diferença de nível; os tamanhos dos efeitos são escolha de projeto. **Falta:** o público real do jogo, contado só depois dele; toda casa vale casa cheia.
+
+## Árbitro que erra e VAR
+
+O motor sabe a verdade de cada lance; o árbitro e o bandeirinha só veem com erro. O impedimento engana quando é por menos de 1 m (desvio de 0,28 m), o contato por 4 cm, o lugar da falta por 0,35 m e a força da entrada por 0,10. Sem VAR, o erro vale, e a súmula conta a verdade com `wrong=`.
+
+`matches.match.var` (padrão: sem VAR) liga a revisão, e o regulamento de cada competição deve decidir. Ela segue os quatro casos do protocolo, inclusive o segundo amarelo indevido, [novo em 2026/27](https://thevarverdict.com/var-changes-2026-27-explained/):
+
+| Caso | O que é conferido |
+|---|---|
+| Gol | impedimento, ou falta não marcada de quem atacava, no mesmo ataque |
+| Pênalti | marcado ou não: houve contato, e foi dentro da área? |
+| Vermelho | direto que faltou ou sobrou; segundo amarelo que não existiu |
+
+Impedimento e lugar são exatos no vídeo. Contato e força só mudam em erro claro (2 cm e 0,07). Em lance por pouco perto do gol, o bandeirinha espera o ataque terminar.
+
+O jogo para na fase 3 e nada é dado antes da decisão, então placar e cartão nunca são desfeitos:
+
+| Lance | Detalhe |
+|---|---|
+| `var_check` | `reason=goal\|penalty\|red_card of=<tick> player=`. Equipe: a que marcou, a que ataca no pênalti, a do acusado no vermelho |
+| `var_decision` | o mesmo, mais `result=confirmed\|overturned`; depois vem o que passou a valer |
+| `offside` | `player= x= y= pass=<tick do passe> line=`: `x` do atleta e da linha no instante do passe, em centímetros, e `wrong=1` se não houve |
+
+**Medido** em 160 partidas iguais, com VAR: 0,80 revisão por jogo e 0,10 decisão mudada. Sem VAR: 0,13 impedimento e 0,03 pênalti errados por jogo.
+
+**Simplificações:** o pênalti não marcado é revisto na hora, sem esperar a bola parar; o jogador errado (identidade trocada) e o escanteio mal dado não são revistos; não há ida ao monitor; todo árbitro erra igual; e, sem acréscimos, a revisão consome o tempo de jogo.
 
 ## Por que o jogador fez isso?
 
@@ -146,6 +199,16 @@ Arrasto derivado de Cd 0,25, raio 0,11 m e massa 0,43 kg. Restituição, atrito 
 `competitions.rule_set` define duração, trocas e dimensões do campo. Testado com sub-17 e com campo reduzido.
 Diferenças de maturação virão dos atributos dos atletas, não de um multiplicador por categoria.
 
-## Formação que rende mais
+## Formações
 
-Uma triagem de 1.500 partidas com fatores sorteados mediu o 4-3-3 com +0,33 ± 0,08 ponto por jogo sobre o 4-4-2. Linha, largura e intensidade não mostraram efeito detectável nas faixas testadas. A vantagem é do motor e continua aberta: quem usar sempre o 4-3-3 a leva. Os treinadores da IA foram ajustados para não a explorarem; em 1.100 partidas (`backend/bench/coach-lab.ts`), nenhum dos cinco estilos se separou da média, com margem de cerca de 0,1 ponto por jogo. O script da triagem não foi guardado.
+O titular ocupa a vaga da sua ordem no elenco: goleiro, lateral-direito, dois zagueiros, lateral-esquerdo, ponta-direita, dois meias, ponta-esquerda, dois atacantes. Em toda formação cada um fica do seu lado, e um teste confere. No 4-3-3, o primeiro atacante joga de meia. No 3-5-2, o lateral-esquerdo fecha a zaga e o ponta-direita vai por dentro. Até 29/12/2026 o 4-3-3 e o 3-5-2 trocavam lados e funções.
+
+Saldo de pontos por jogo entre elencos iguais, 240 partidas por linha (`wfe_lab 240 80000 0 - 1 0`), erro de cerca de 0,17:
+
+| Confronto | Saldo |
+|---|---|
+| 4-3-3 contra 4-4-2 | -0,32 |
+| 3-5-2 contra 4-4-2 | +0,05 |
+| 4-3-3 contra 3-5-2 | +0,50 |
+
+Nenhuma vence as outras duas. Antes, o 4-3-3 rendia +0,33 sobre o 4-4-2 em uma triagem de 1.500 partidas, e os estilos dos treinadores da IA foram ajustados para aquele motor (`backend/bench/coach-lab.ts`): falta repetir o ajuste.

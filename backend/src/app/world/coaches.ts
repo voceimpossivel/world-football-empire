@@ -4,7 +4,7 @@ import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planSwaps, STYLES
 import { geography } from '../universe/generate.ts';
 import { namePool, personName, plain, type NamePool } from '../universe/names.ts';
 import type { Rng } from '../universe/rng.ts';
-import { FORMATION_SLOTS, pickLineup, rating, toEngine, type Candidate } from './lineup.ts';
+import { FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts';
 
 /**
  * Dá treinador a todo clube que ainda não tem. Vale para a fundação e para universo antigo ou importado: o sorteio só depende da semente
@@ -56,7 +56,7 @@ export function coachSide(coach: Coach, squad: Candidate[], benchSize: number, o
   const plan = planMatch(coach.style, { ...own, fit, condition }, rival), xi = picks[plan.formation], slots = FORMATION_SLOTS[plan.formation];
   const options: Swap[] = [];
   for (let i = 1; i < slots.length; i++) for (let b = slots.length; b < xi.length; b++) if (xi[b]!.position !== 'GK')
-    options.push({ out: i, in: b, stamina: Math.round(100 * toEngine(xi[i]!).stamina), outRating: cents(rating(xi[i]!, slots[i]!)), inRating: cents(rating(xi[b]!, slots[i]!)) });
+    options.push({ out: i, in: b, stamina: Math.round(xi[i]!.skills.stamina * (.6 + .4 * xi[i]!.condition)), outRating: cents(rating(xi[i]!, slots[i]!)), inRating: cents(rating(xi[b]!, slots[i]!)) });
   const swaps = planSwaps(coach.style, options, rules.maxSubstitutions), ticks = rules.halfSeconds * 2 * 50;
   return {
     xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...swaps] },
