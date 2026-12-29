@@ -13,13 +13,13 @@ export interface SavedUniverse {
 }
 
 /** Números reservados na sequência da própria tabela, em ordem: o vínculo entre linhas não depende da ordem de RETURNING. */
-async function reserve(tx: Tx, table: string, n: number): Promise<string[]> {
+export async function reserve(tx: Tx, table: string, n: number): Promise<string[]> {
   const { rows } = await tx.query<{ id: string }>(`SELECT nextval(pg_get_serial_sequence($1, 'id')) id FROM generate_series(1, $2::int) ORDER BY 1`, [table, n]);
   return rows.map((r) => r.id);
 }
 
 /** Nomes de tabela e coluna vêm só deste arquivo; os valores viajam como parâmetro JSON. */
-async function insert(tx: Tx, table: string, rows: Record<string, unknown>[]): Promise<void> {
+export async function insert(tx: Tx, table: string, rows: Record<string, unknown>[]): Promise<void> {
   if (!rows[0]) return;
   const columns = Object.keys(rows[0]).join(', ');
   for (let i = 0; i < rows.length; i += 2000)
