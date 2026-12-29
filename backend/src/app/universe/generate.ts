@@ -47,13 +47,6 @@ export interface UniversePlan {
   clubs: ClubPlan[]; players: PlayerPlan[]; leagues: LeaguePlan[]; ruleSets: RuleSetPlan[];
 }
 
-/** Plano de contas de todo clube. O lançamento de abertura usa só as quatro primeiras. */
-export const ACCOUNTS = [
-  ['cash', 'asset'], ['stadium', 'asset'], ['loans', 'liability'], ['equity', 'equity'],
-  ['tickets', 'revenue'], ['broadcasting', 'revenue'], ['sponsorship', 'revenue'], ['prizes', 'revenue'],
-  ['wages', 'expense'], ['maintenance', 'expense'], ['interest', 'expense'],
-] as const;
-
 const RULES: RuleSetPlan[] = [
   { category: 'men_first', name: 'Liga profissional', version: 1, halfSeconds: 2700, maxSubstitutions: 5, length: 105, width: 68 },
   { category: 'men_u20', name: 'Liga sub-20', version: 1, halfSeconds: 2700, maxSubstitutions: 7, length: 102, width: 66 },
