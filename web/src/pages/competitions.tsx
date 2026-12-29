@@ -97,12 +97,14 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
 type Tie = NonNullable<Standings['bracket']>[number];
 function TieGames({ x }: { x: Tie }) {
   const { i18n } = useUi();
+  const { t } = i18n;
+  // A súmula é só para quem tem cargo em um dos dois clubes; para os outros, o placar basta.
+  const mine = new Set(useMe().clubs.map((c) => c.id)), own = mine.has(x.home.clubId) || (x.away !== null && mine.has(x.away.clubId));
   const name = (teamId: string) => (x.away?.teamId === teamId ? x.away : x.home).name;
-  return x.games.map((g) => (
-    <span key={g.fixtureId} className="hint">{i18n.day(g.day)}{g.match?.score
-      ? <>: <Link to={href.match(g.match.id)}>{`${name(g.homeTeamId)} ${g.match.score.home}–${g.match.score.away} ${name(g.homeTeamId === x.home.teamId ? x.away!.teamId : x.home.teamId)}`}</Link></>
-      : <>: <Score match={g.match} /></>}</span>
-  ));
+  return x.games.map((g) => {
+    const score = g.match?.score, line = score && `${name(g.homeTeamId)} ${score.home}–${score.away} ${name(g.homeTeamId === x.home.teamId ? x.away!.teamId : x.home.teamId)}`;
+    return <span key={g.fixtureId} className="hint">{i18n.day(g.day)}: {!line ? (own ? <Score match={g.match} /> : t(g.match ? `match.status.${g.match.status}` : 'match.notPlayed')) : own ? <Link to={href.match(g.match!.id)}>{line}</Link> : line}</span>;
+  });
 }
 
 function Bracket({ ties, total }: { ties: Tie[]; total: number | null }) {

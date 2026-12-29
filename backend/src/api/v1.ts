@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
+import { STYLES } from '../modules/staff/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
@@ -119,6 +120,8 @@ export const MyClubs = z.strictObject({ clubs: z.array(z.strictObject({ ...clubH
 export const Club = z.strictObject({
   ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
   teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
+  // Treinador fictício. Decide enquanto o clube é da IA. Nulo só em universo antigo que ainda não abriu um dia.
+  coach: z.strictObject({ name: z.string(), style: z.enum(STYLES) }).nullable(),
 });
 export const Squad = z.strictObject({
   ...teamRef, currentDay: day,
@@ -412,7 +415,7 @@ export const Operations = z.strictObject({
 /** Investigação de uma partida, com a prancheta dos dois lados. result: applied, o motivo da recusa, ou nulo antes do fim. */
 export const Investigation = z.strictObject({
   match: z.strictObject({ matchId: id, status: text, competitive: z.boolean(), engineVersion: text.nullable(), rules: z.int(), hash: text.nullable(), completedAt: when.nullable() }),
-  orders: z.array(z.strictObject({ side, seq: n, userId: id, tick, type: text, a: z.int(), b: z.int(), at: when, undone: z.boolean(), result: text.nullable() })),
+  orders: z.array(z.strictObject({ side, seq: n, userId: id.nullable(), tick, type: text, a: z.int(), b: z.int(), at: when, undone: z.boolean(), result: text.nullable() })),
   failures: z.array(z.strictObject({ server: text, phase: text, tick: tick.nullable(), message: text, at: when })),
   rollbacks: z.array(z.strictObject({ fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, at: when })),
   control: z.array(z.strictObject({ side, tick, control: text, at: when })),

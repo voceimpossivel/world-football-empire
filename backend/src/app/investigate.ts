@@ -18,7 +18,7 @@ export async function overview(db: Db, userId: string): Promise<Summary & { aler
 export interface Investigation {
   match: { matchId: string; status: string; competitive: boolean; engineVersion: string | null; rules: number; hash: string | null; completedAt: Date | null };
   /** result: o que o motor fez da ordem; nulo enquanto a partida não termina. */
-  orders: { side: 'home' | 'away'; seq: number; userId: string; tick: number; type: number; a: number; b: number; at: Date; undone: boolean; result: string | null }[];
+  orders: { side: 'home' | 'away'; seq: number; /** Nulo: treinador da IA. */ userId: string | null; tick: number; type: number; a: number; b: number; at: Date; undone: boolean; result: string | null }[];
   failures: { server: string; phase: string; tick: number | null; message: string; at: Date }[];
   rollbacks: { fromTick: number; toTick: number; reason: string; note: string; actorUserId: string; at: Date }[];
   control: { side: 'home' | 'away'; tick: number; control: string; at: Date }[];

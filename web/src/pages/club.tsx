@@ -74,9 +74,10 @@ function Release({ club }: { club: Club }) {
 }
 
 function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined; reload: () => Promise<void> }) {
-  const { i18n: { t } } = useUi();
+  const { i18n: { t, code } } = useUi();
   return (
     <>
+      {club.coach && <p>{t('club.coach', { name: club.coach.name, style: code('style', club.coach.style) })}</p>}
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
       {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}

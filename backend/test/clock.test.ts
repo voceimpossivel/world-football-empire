@@ -27,7 +27,7 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
   assert.ok(falls > 200, `${falls} quedas`);
   const s = await story(a, ua.universeId);
   assert.deepEqual(await story(b, ub.universeId), s);
-  assert.match(s['jogos']!, /^131:/);
+  assert.match(s['jogos']!, /^127:/);
   assert.ok(await count(a, 'SELECT 1 FROM transfers.transfer') > 0, 'houve transferência com quedas no meio da janela');
 
   // O ano aconteceu de verdade.
@@ -106,7 +106,7 @@ test('a escalação da pessoa vale; o que falta é completado', async (t) => {
   const line = (await db.query<{ p: string }>(`SELECT l.player_id p FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.home_team_id = $1 AND l.side = 0 ORDER BY roster_index`, [team])).rows.map((r) => r.p);
   assert.deepEqual(line.slice(0, 11).filter((_, i) => i !== 5), mine.filter((_, i) => i !== 5));
   assert.ok(line[5] !== mine[5] && !mine.includes(line[5]!));
-  assert.deepEqual((await db.query('SELECT type, a, received_tick::int t FROM matches.command')).rows, [{ type: 1, a: 70, t: 0 }]);
+  assert.deepEqual((await db.query('SELECT type, a, received_tick::int t FROM matches.command WHERE user_id IS NOT NULL')).rows, [{ type: 1, a: 70, t: 0 }]);
 });
 
 test('escolha dos onze: posições certas, cansaço pesa, elenco curto', () => {

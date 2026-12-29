@@ -9,6 +9,7 @@ import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
 import { bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow } from '../modules/competitions/contract.ts';
+import { coachesOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
@@ -42,8 +43,8 @@ export const myClubs = (db: Db, userId: string) => snapshot(db, async (tx) => {
 export async function club(db: Db, userId: string, clubId: string) {
   return snapshot(db, async (tx) => {
     await requireClub(tx, userId, clubId);
-    const c = (await clubDetail(tx, clubId))!;
-    return { ...c, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
+    const c = (await clubDetail(tx, clubId))!, coach = (await coachesOf(tx, [clubId])).get(clubId);
+    return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
   });
 }
 

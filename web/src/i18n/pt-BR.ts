@@ -1087,6 +1087,13 @@ export const ptBR = {
   'error.wage_limit': 'O salário passa do maior que se paga neste mundo.',
   'error.why.retryOn': 'Tente de novo a partir de {day}.',
   'error.why.pairs': 'O limite é {n}.',
+  'club.coach': 'Treinador: {name}. Estilo: {style}.',
+  'style.balanced': 'equilibrado',
+  'style.possession': 'posse de bola',
+  'style.pressing': 'marcação alta',
+  'style.counter': 'contra-ataque',
+  'style.wide': 'jogo pelos lados',
+  'ops.aiCoach': 'Treinador da inteligência artificial',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

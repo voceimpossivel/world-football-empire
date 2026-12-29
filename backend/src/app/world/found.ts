@@ -4,6 +4,7 @@ import { createEdition, createTableRule } from '../../modules/competitions/contr
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
+import { appointCoaches } from './coaches.ts';
 import { openCup } from './cup.ts';
 import { measureMarkets } from './finance.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
@@ -17,6 +18,7 @@ export async function foundUniverse(db: Db, config: UniverseConfig, seed: number
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);
+    await appointCoaches(tx, u.universeId, plan.seed);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     for (const l of u.leagues) {
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));

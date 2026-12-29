@@ -18,7 +18,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 - **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. Não há torneio entre países.
 - **Reputação muda uma vez por ano** com resultados e dívidas; não há pontos para todos: subir é passar alguém. Ver ECONOMY.
 - **Notícias** contam só o que aconteceu, em três idiomas. Elas ainda não mudam nada no jogo.
-- **Clubes de IA** escalam, renovam, promovem, compram e vendem conforme um perfil de clube. Não há treinador nem dirigente de IA como pessoa.
+- **Clubes de IA** escalam, renovam, promovem, compram e vendem conforme um perfil de clube. Cada clube tem um treinador fictício com estilo (equilibrado, posse, pressão, contra-ataque ou jogo pelos lados), que escolhe formação, instruções e até três trocas antes do jogo, só com o que um rival poderia saber. Ele ainda não reage ao placar, não é demitido e não muda de clube. Não há dirigente de IA como pessoa.
 - **Um clube por pessoa em cada universo.** Pode-se assumir um clube livre do universo oficial ou entrar em outro por convite aceito.
 
 ## Quem decide o quê no clube

@@ -31,6 +31,8 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await page.goto(`${s.origin}/club/${clubId}/finance`);
   await visible(page, 'Você não tem cargo neste clube.');
   await page.goBack();
+  const [coach] = (await s.db.query<{ name: string }>('SELECT name FROM staff.coach WHERE club_id = $1', [clubId])).rows;
+  await visible(page, new RegExp(`Treinador: ${coach!.name}\\. Estilo: `));
   await page.getByRole('button', { name: 'Assumir este clube' }).click();
   await page.getByRole('button', { name: 'Assumir clube', exact: true }).click();
   await toast(page).getByText(`${club} agora é seu.`).waitFor();

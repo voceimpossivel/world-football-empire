@@ -97,7 +97,7 @@ export function findSignals(years: readonly Year[], t: Record<keyof typeof THRES
 }
 
 /** O que o pedido quer saber e ainda não existe para medir. Sai no relatório para ninguém ler silêncio como equilíbrio. */
-const NOT_MEASURED = ['domínio de títulos: depende do placar oficial', 'direitos de transmissão, patrocínio e premiação: não há economia', 'dívidas: não há empréstimos'];
+const NOT_MEASURED = ['domínio de títulos: existe no histórico, mas este relatório ainda não calcula', 'receitas por origem (transmissão, patrocínio, premiação): existem no razão, mas este relatório ainda não separa', 'dívidas e juros: existem no razão, mas este relatório ainda não separa'];
 
 export function report(db: Db, universeId: string, from: number, to: number): Promise<Report> {
   return inTx(db, async (tx) => {

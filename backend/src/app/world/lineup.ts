@@ -11,6 +11,12 @@ export interface Candidate {
 
 /** Os onze titulares, na ordem que o motor espera do 4-4-2. */
 export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
+/** Quem ocupa cada índice do elenco em cada formação do motor (kFormations em move.cpp), com os papéis que sabemos avaliar. */
+export const FORMATION_SLOTS = {
+  '4-4-2': SLOTS,
+  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'CM', 'CM', 'CM', 'RW', 'ST', 'LW'],
+  '3-5-2': ['GK', 'CB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
+} as const;
 const LINE: Record<string, number> = { GK: 0, RB: 1, CB: 1, LB: 1, DM: 2, CM: 2, AM: 2, RW: 2, LW: 2, ST: 3 };
 // O que pesa em cada posição. Soma 10.
 const WEIGHTS: Record<string, Partial<Record<Skill, number>>> = {
@@ -36,17 +42,17 @@ export function rating(c: Candidate, slot: string): number {
 }
 
 /**
- * Titulares na ordem de SLOTS e depois os reservas. Não sorteia nada. Nulo se não há onze atletas.
+ * Titulares na ordem de `slots` e depois os reservas. Não sorteia nada. Nulo se não há onze atletas.
  * Escolhe o melhor par (posição, atleta) por vez e depois troca dois a dois enquanto a soma melhorar.
  * O que a pessoa escolheu (chosen) é respeitado; só as vagas nulas são completadas.
  */
-export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { playerIds: readonly (string | null)[]; bench: readonly string[] }): Candidate[] | null {
-  if (squad.length < SLOTS.length) return null;
+export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { playerIds: readonly (string | null)[]; bench: readonly string[] }, slots: readonly string[] = SLOTS): Candidate[] | null {
+  if (squad.length < slots.length) return null;
   const pool = [...squad].sort((a, b) => (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
-  const score = SLOTS.map((s) => pool.map((c) => rating(c, s)));
+  const score = slots.map((s) => pool.map((c) => rating(c, s)));
   const at = new Array<number>(pool.length).fill(-1); // atleta -> vaga
-  const who = new Array<number>(SLOTS.length).fill(-1);
-  const fixed = SLOTS.map((_, s) => {
+  const who = new Array<number>(slots.length).fill(-1);
+  const fixed = slots.map((_, s) => {
     const p = pool.findIndex((c) => c.playerId === chosen?.playerIds[s]);
     if (p < 0) return false;
     who[s] = p; at[p] = s;
@@ -56,13 +62,13 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
     let best = -1, bs = 0, bp = 0;
     // O gol primeiro: ninguém improvisa ali por engano.
     const goal = who[0] === -1;
-    for (let s = goal ? 0 : 1; s < (goal ? 1 : SLOTS.length); s++) if (who[s] === -1)
+    for (let s = goal ? 0 : 1; s < (goal ? 1 : slots.length); s++) if (who[s] === -1)
       for (let p = 0; p < pool.length; p++) if (at[p] === -1 && score[s]![p]! > best) { best = score[s]![p]!; bs = s; bp = p; }
     who[bs] = bp; at[bp] = bs;
   }
   for (let better = true; better;) {
     better = false;
-    for (let s = 0; s < SLOTS.length; s++) if (!fixed[s]) for (let p = 0; p < pool.length; p++) {
+    for (let s = 0; s < slots.length; s++) if (!fixed[s]) for (let p = 0; p < pool.length; p++) {
       const o = who[s]!, t = at[p]!;
       if (p === o || (t >= 0 && fixed[t])) continue;
       const gain = score[s]![p]! - score[s]![o]! + (t >= 0 ? score[t]![o]! - score[t]![p]! : 0);
@@ -71,7 +77,7 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
       better = true;
     }
   }
-  const top = (c: Candidate) => Math.max(...SLOTS.slice(1).map((s) => rating(c, s)));
+  const top = (c: Candidate) => Math.max(...slots.slice(1).map((s) => rating(c, s)));
   const rest = pool.filter((_, p) => at[p] === -1);
   const wanted = (chosen?.bench ?? []).flatMap((id) => rest.filter((c) => c.playerId === id));
   const others = rest.filter((c) => !wanted.includes(c));

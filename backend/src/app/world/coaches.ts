@@ -1,0 +1,62 @@
+import type { Tx } from '../../platform/db.ts';
+import { openingOrders, type NewMatch } from '../../modules/matches/contract.ts';
+import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planSwaps, STYLES, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
+import { geography } from '../universe/generate.ts';
+import { namePool } from '../universe/names.ts';
+import { FORMATION_SLOTS, pickLineup, rating, toEngine, type Candidate } from './lineup.ts';
+
+/**
+ * Dá treinador a todo clube que ainda não tem. Vale para a fundação e para universo antigo ou importado: o sorteio só depende da semente
+ * do universo, do nome do clube e da ordem do país; a reputação parte da que o clube tem agora.
+ */
+export async function appointCoaches(tx: Tx, universeId: string, seed: string): Promise<void> {
+  const clubs = await clubsWithoutCoach(tx, universeId);
+  if (!clubs.length) return;
+  const countries = (await tx.query<{ id: string }>('SELECT id FROM world.country WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((c) => c.id);
+  const { root, cultures } = geography(seed);
+  await hireCoaches(tx, universeId, clubs.map((c) => {
+    const r = root.fork(`coach/${c.name}`), n = namePool(r, cultures[countries.indexOf(c.countryId) % cultures.length]!, 1, 1);
+    return { clubId: c.id, name: `${n.given[0]} ${n.family[0]}`, style: r.pick(STYLES), reputation: Math.min(100, Math.max(1, Math.round(c.reputation + 6 * r.gauss()))) };
+  }));
+}
+
+export interface Bench { clubId: string; ai: boolean; coach: Coach | undefined; public: Rival }
+/** O treinador de cada equipe e o que qualquer um sabe dela: a reputação do clube e os pontos dos cinco últimos jogos com placar. */
+export async function benches(tx: Tx, teamIds: readonly string[], day: string): Promise<Map<string, Bench>> {
+  const { rows } = await tx.query<{ team: string; club: string; ai: boolean; reputation: number; points: number; games: number }>(
+    `SELECT t.id team, c.id club, c.control = 'ai' ai, c.reputation, coalesce(sum(g.points), 0)::int points, count(g.points)::int games
+     FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id LEFT JOIN LATERAL (
+       SELECT CASE sign(CASE f.home_team_id WHEN t.id THEN m.home_score - m.away_score ELSE m.away_score - m.home_score END) WHEN 1 THEN 3 WHEN 0 THEN 1 ELSE 0 END points
+       FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' AND m.home_score IS NOT NULL
+       WHERE d.team_id = t.id AND d.world_day < $2::date ORDER BY d.world_day DESC LIMIT 5) g ON true
+     WHERE t.id = ANY($1::bigint[]) GROUP BY t.id, c.id ORDER BY t.id`, [teamIds, day]);
+  const coaches = await coachesOf(tx, rows.map((r) => r.club));
+  return new Map(rows.map((r) => [r.team, { clubId: r.club, ai: r.ai, coach: coaches.get(r.club), public: { reputation: r.reputation, points: r.points, games: r.games } }]));
+}
+
+export interface CoachedSide { xi: Candidate[]; plan: MatchPlan; coachId: string; commands: NonNullable<NewMatch['orders'][0]>['commands'] }
+const cents = (n: number): number => Math.round(n * 100);
+
+/** Escalação, instruções e trocas do treinador da IA, do elenco que ele tem hoje. Nulo se não há onze atletas. */
+export function coachSide(coach: Coach, squad: Candidate[], benchSize: number, own: { reputation: number; home: boolean }, rival: Rival, rules: { halfSeconds: number; maxSubstitutions: number }): CoachedSide | null {
+  const picks = {} as Record<Formation, Candidate[]>, fit = {} as Record<Formation, number>;
+  for (const [f, slots] of Object.entries(FORMATION_SLOTS) as [Formation, readonly string[]][]) {
+    const xi = pickLineup(squad, benchSize, undefined, slots);
+    if (!xi) return null;
+    picks[f] = xi;
+    fit[f] = cents(slots.reduce((n, s, i) => n + rating(xi[i]!, s), 0) / slots.length);
+  }
+  const usual = picks['4-4-2'].slice(0, 11), condition = Math.round(100 * usual.reduce((n, c) => n + c.condition, 0) / usual.length);
+  const plan = planMatch(coach.style, { ...own, fit, condition }, rival), xi = picks[plan.formation], slots = FORMATION_SLOTS[plan.formation];
+  const options: Swap[] = [];
+  for (let i = 1; i < slots.length; i++) for (let b = slots.length; b < xi.length; b++) if (xi[b]!.position !== 'GK')
+    options.push({ out: i, in: b, stamina: Math.round(100 * toEngine(xi[i]!).stamina), outRating: cents(rating(xi[i]!, slots[i]!)), inRating: cents(rating(xi[b]!, slots[i]!)) });
+  const swaps = planSwaps(coach.style, options, rules.maxSubstitutions), ticks = rules.halfSeconds * 2 * 50;
+  return {
+    xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...swaps] },
+    commands: [
+      ...openingOrders(plan),
+      ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: Math.floor(ticks * Number(s['minute']) / 90 / 5) * 5 })),
+    ],
+  };
+}

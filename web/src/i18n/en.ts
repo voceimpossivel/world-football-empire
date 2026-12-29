@@ -1088,4 +1088,11 @@ export const en: Messages = {
   'error.wage_limit': 'The wage is above the highest paid in this world.',
   'error.why.retryOn': 'Try again from {day}.',
   'error.why.pairs': 'The limit is {n}.',
+  'club.coach': 'Coach: {name}. Style: {style}.',
+  'style.balanced': 'balanced',
+  'style.possession': 'possession',
+  'style.pressing': 'pressing',
+  'style.counter': 'counter-attack',
+  'style.wide': 'wide play',
+  'ops.aiCoach': 'AI coach',
 };

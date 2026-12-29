@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { payrollCeiling } from '../../../backend/src/app/world/market.ts';
+import { payroll } from '../../../backend/src/modules/contracts/contract.ts';
+import { inTx } from '../../../backend/src/platform/db.ts';
 import { createI18n } from '../../src/i18n/index.ts';
 import { audit, toast, visible, world } from './stack.ts';
 
@@ -74,7 +77,14 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
 });
 
 test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser do clube amanhã', async (t) => {
-  const s = await world(t, '2028-01-08', CONFIG), club = s.u.clubIds[0]!;
+  const s = await world(t, '2028-01-08', CONFIG);
+  // Com a folha no teto, nenhum salário passa: joga com o clube de maior folga.
+  const room = await inTx(s.db, async (tx) => {
+    const wages = await payroll(tx, s.u.clubIds, '2028-02-01', '2028-02-29'), out: [string, bigint][] = [];
+    for (const id of s.u.clubIds) out.push([id, await payrollCeiling(tx, id) - (wages.get(id) ?? 0n)]);
+    return out;
+  });
+  const club = room.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
   const page = await s.signedIn('coach0');
@@ -82,7 +92,8 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
   const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Atletas sem clube' }) });
   await panel.waitFor();
   let name: string | null = null;
-  for (const position of ['Goleiro', 'Zagueiro', 'Meia central', 'Centroavante', 'Lateral direito', 'Lateral esquerdo']) {
+  const dialog = page.getByRole('dialog'), asks = dialog.getByRole('button', { name: 'Usar o que ele pede' });
+  for (const position of ['Goleiro', 'Zagueiro', 'Volante', 'Meio-campista', 'Atacante', 'Lateral-direito', 'Lateral-esquerdo']) {
     const option = panel.getByLabel('Posição do atleta livre').locator('option', { hasText: position });
     if (!(await option.count())) continue;
     await panel.getByLabel('Posição do atleta livre').selectOption((await option.first().getAttribute('value'))!);
@@ -91,14 +102,15 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
     if (!(await buttons.count())) continue;
     name = (await buttons.first().getAttribute('aria-label'))!.replace('Contratar ', '');
     await buttons.first().click();
-    break;
+    // Nem todo atleta livre cabe no elenco ou aceita o clube, conforme o ano que passou: tenta o da próxima posição.
+    await dialog.getByLabel('Salário por mês').fill('1');
+    await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
+    await dialog.locator('.notice').first().waitFor();
+    if (await asks.count()) break;
+    name = null;
+    await dialog.getByRole('button', { name: 'Fechar' }).click();
   }
-  assert.ok(name, 'há alguém livre depois da virada');
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Salário por mês').fill('1');
-  await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
-  await dialog.getByText(/Ele recusou: /).waitFor();
-  const asks = dialog.getByRole('button', { name: 'Usar o que ele pede' });
+  assert.ok(name, 'há alguém livre disposto a assinar depois da virada');
   await asks.click();
   await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
   await toast(page).getByText(`${name} assinou até`).waitFor();

@@ -75,12 +75,12 @@ A partida nunca pausa, volta no tempo nem muda de resultado porque alguém saiu.
 
 É competitiva a partida que pertence a uma edição de campeonato. Qualquer ordem ou sinal devolve o comando na hora, e cada troca fica em `matches.control_change`.
 Partida do calendário com hora marcada segue a regra competitiva mesmo se for amistoso: a história do mundo não depende de quem apareceu.
-**Limite atual:** ainda não existe treinador de IA. "Automático" quer dizer que a equipe segue as últimas ordens.
+**Limite atual:** o treinador de IA só dirige clube sem dono, com ordens gravadas antes do apito. Em clube de pessoa, "automático" quer dizer que a equipe segue as últimas ordens.
 Os prazos são escolhas iniciais, sem teste com pessoas.
 
 ### Rollback
 
-É decisão de operação, nunca do treinador, e não tem rota pública. Volta ao checkpoint anterior ao tick pedido, exige motivo e autor, anula as ordens dadas depois dele (que continuam no registro) e entra na auditoria. "Acordo entre as partes" só vale em amistoso. Uma queda não usa rollback: a retomada não perde nada.
+É decisão de operação, nunca do treinador, e não tem rota pública. Volta ao checkpoint anterior ao tick pedido, exige motivo e autor, anula as ordens das pessoas dadas depois dele (que continuam no registro; as do treinador da IA valem, porque foram declaradas antes do apito) e entra na auditoria. "Acordo entre as partes" só vale em amistoso. Uma queda não usa rollback: a retomada não perde nada.
 
 ## Partidas ao vivo no calendário
 

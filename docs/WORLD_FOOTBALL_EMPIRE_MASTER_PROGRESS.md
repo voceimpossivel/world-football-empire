@@ -54,7 +54,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
 | 11 a 14 Unreal, estádios, jogadores 3D, locomoção | nada | tudo; antes, conferir a máquina Windows |
 | 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles, acréscimos, vantagem, VAR; 3D |
-| 21 e 22 IA individual e coletiva | decisão por valor estimado; formação, linha, largura e intensidade | corrigir a fraqueza do jogo direto; treinador de IA |
+| 21 e 22 IA individual e coletiva | decisão por valor estimado; formação, linha, largura e intensidade | corrigir a fraqueza do jogo direto; reação do treinador de IA ao placar |
 | 23 Editor tático | escalação, formação e ordens na interface, antes e durante o jogo | funções por jogador e jogadas ensaiadas |
 | 24 Adaptação adversária | nada | tudo |
 | 25 Atributos e personalidade | efeito de cada atributo medido | peso para os que decidem pouco; personalidade |
@@ -72,7 +72,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 39 Finanças | razão, receitas, despesas, fechamento mensal, extrato e acordo de dívida, que corrigiu o atraso sem fim | orçamento, planejamento e impostos; medir com o motor real |
 | 40 Infraestrutura e comercial | bilheteria, patrocínio e manutenção por regra | obras, departamentos e contratos comerciais |
 | 41 IA dos clubes | escalação, renovações, promoções e mercado por perfil; folha que acompanha porte e dívidas | treino, estrutura e planos de longo prazo; efeito medido por anos com o motor real |
-| 42 IA de treinadores e dirigentes | nada | tudo |
+| 42 IA de treinadores e dirigentes | um treinador por clube, com estilo, que escolhe formação, instruções e trocas antes de cada jogo e guarda os motivos | reação ao placar, demissão, mercado de treinadores, peso da reputação e dirigentes |
 | 43 Mercado global | compra e venda definitivas, janelas, contrapropostas, sigilo, faixa de preço, teto de folha, livres | empréstimo, cláusulas, agentes e parcelas |
 | 44 Agentes e empréstimos | nada | tudo, com cláusulas e parcelas |
 | 45 Economia | receitas, salários e juros com regras e laboratório | inflação e cenário que muda; longo prazo com o motor real |
@@ -132,12 +132,12 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Elenco melhor vence mais; tática muda posição e cansaço
 - [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
 - [ ] Vantagem do mandante, que o motor não tem
-- [ ] Saída de bola que renda contra o jogo direto, impedimentos na frequência real, passes mais certos, mais cabeceio
+- [ ] Saída de bola que renda contra o jogo direto (57% contra 20%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
-- [x] Efeito medido de cada atributo isolado
+- [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
 - [ ] Peso para os atributos que ainda decidem pouco (ver MATCH_ENGINE)
 - [ ] Vantagem de mandante visível
-- [ ] Acréscimos, lei da vantagem, lesão como lance, treinador de IA, posições por atleta
+- [ ] Acréscimos, lei da vantagem, lesão como lance, reação do treinador de IA ao placar, posições por atleta
 - [x] Depurador 2D interno (`wfe_view`)
 - [ ] Lote de milhares de partidas
 
