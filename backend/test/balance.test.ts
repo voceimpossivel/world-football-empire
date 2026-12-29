@@ -76,3 +76,17 @@ test('comparação entre versões mostra só o que mudou e os alarmes novos', as
   assert.deepEqual(c.changes.map((x) => x.indicator).sort(), ['level.max', 'level.mean', 'level.p95', 'youthGrowth']);
   assert.deepEqual(c.changes.find((x) => x.indicator === 'level.mean'), { indicator: 'level.mean', before: 50, after: 60 });
 });
+
+test('clube sem caixa conta como zero, folha sem receita alarma e ano futuro é recusado', async (t) => {
+  const db = await freshDb(t), w = await world(db);
+  await w.pay(0, '2027-06-01', 100, 'r');
+  await w.pay(0, '2027-06-02', -1, 'w');
+  let r = await report(db, w.u, 2027, 2027);
+  assert.ok(Math.abs(r.years[0]!.cash!.gini - 0.9) < 1e-9);
+  assert.ok(r.signals.some((s) => s.rule === 'wealth_inequality'));
+  await w.pay(0, '2028-06-01', -5, 'w28');
+  r = await report(db, w.u, 2028, 2028);
+  assert.equal(r.years[0]!.flow!.revenueCents, 0);
+  assert.ok(r.signals.some((s) => s.rule === 'wages_over_revenue'));
+  await assert.rejects(report(db, w.u, 2030, 2031), /só anos completos/);
+});

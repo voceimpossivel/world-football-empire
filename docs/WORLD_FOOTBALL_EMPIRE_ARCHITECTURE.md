@@ -107,6 +107,17 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 - Servidor morto com 37 partidas: todas assumidas pelos outros em 5,5 s, sendo 5 s o prazo de espera.
 - **Não medido:** espectadores e rede real (não existe transmissão por WebSocket), IA, colisões, 5.000 e 10.000 partidas, disco e máquina de produção.
 
+**Com o motor de futebol 0.4.0** (passe, gol, regras e IA dos jogadores; commit `9a56ab4`, ainda em calibração), na mesma máquina e no mesmo cenário:
+
+| Partidas | Atraso do quadro (p50 / p99) | Ordem gravada (p50 / p99) | Núcleos: motor / Node / banco | Memória |
+|---|---|---|---|---|
+| 1 | 81,6 / 187,3 ms | 7,6 / 7,6 ms | 0,001 / 0,011 / 0,002 | 110 MB |
+| 100 | 86,6 / 168 ms | 5,3 / 8,6 ms | 0,091 / 0,2 / 0,112 | 298 MB |
+| 500 | 105,5 / 189,2 ms | 4,8 / 9,7 ms | 0,391 / 0,392 / 0,455 | 502 MB |
+| 1500 | 102,7 / 190,3 ms | 11,1 / 39,4 ms | 1,046 / 0,743 / 1,282 | 834 MB |
+
+Uma partida de 90 minutos custa 1,2 s de um núcleo (p99 por tick de 28 µs, para um orçamento de 20.000 µs). Em 1.500 partidas a máquina usou 3 dos 4 núcleos sem atrasar; o limite não foi procurado. Continua valendo: sem espectadores, sem rede real, repetir na máquina de produção.
+
 ## Decisões registradas
 
 | Data | Decisão | Motivo | Alternativa recusada |

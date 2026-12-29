@@ -59,11 +59,11 @@ async function measure(tx: Tx, universeId: string, year: number): Promise<Year> 
        FROM finance.account a JOIN finance.entry e ON e.account_id = a.id JOIN finance.transaction t ON t.id = e.transaction_id WHERE a.club_id = b.id AND t.world_day <= $2::date) m
      WHERE b.universe_id = $1 ORDER BY b.id`, [universeId, day])).rows;
   const sum = (v: number[]) => v.reduce((a, b) => a + b, 0), of = (k: 'cash' | 'revenue' | 'expense') => clubs.map((c) => c[k]).filter((x) => x !== null);
-  const top = clubs.map((c) => c.top).sort((a, b) => b - a), best = sum(top), wages = clubs.map((c) => c.wage).sort((a, b) => a - b), cash = of('cash');
+  const top = clubs.map((c) => c.top).sort((a, b) => b - a), best = sum(top), wages = clubs.map((c) => c.wage).sort((a, b) => a - b), cash = of('cash').length ? clubs.map((c) => c.cash ?? 0) : [];
   return {
     year, players: p.n, meanAge: p.age, under21: p.young, over32: p.old, level: p.mean === null ? null : { mean: p.mean, p95: p.p95, max: p.max }, youthGrowth: g.d,
     clubs: clubs.length, talentShare: best ? sum(top.slice(0, Math.ceil(clubs.length / 10))) / best : null,
-    wages: sum(wages) ? { totalCents: sum(wages), medianCents: wages[Math.floor(wages.length / 2)]!, gini: gini(wages) } : null,
+    wages: sum(wages) ? { totalCents: sum(wages), medianCents: (wages[Math.floor((wages.length - 1) / 2)]! + wages[Math.floor(wages.length / 2)]!) / 2, gini: gini(wages) } : null,
     cash: cash.length ? { totalCents: sum(cash), negativeClubs: cash.filter((c) => c < 0).length, gini: gini(cash) } : null,
     flow: of('revenue').length || of('expense').length ? { revenueCents: sum(of('revenue')), expenseCents: sum(of('expense')), revenueGini: gini(clubs.map((c) => c.revenue ?? 0)) } : null,
   };
@@ -81,7 +81,8 @@ export function findSignals(years: readonly Year[], t: Record<keyof typeof THRES
     if (y.clubs >= 10) add('talent_concentration', y.talentShare, t.talentShare, 'os melhores atletas estão em poucos clubes'); // com menos clubes, 10% é um só
     if (y.players) { add('no_renewal', y.under21, t.under21Min, 'poucos atletas até 21 anos', true); add('aging', y.over32, t.over32Max, 'atletas de 32 anos ou mais demais'); }
     if (prev?.level && y.level) add('level_drift', Math.abs(y.level.mean - prev.level.mean), t.levelDriftPerYear, `nível médio foi de ${prev.level.mean.toFixed(1)} para ${y.level.mean.toFixed(1)}`);
-    if (y.flow?.revenueCents && y.wages) add('wages_over_revenue', y.wages.totalCents * 12 / y.flow.revenueCents, t.wageOverRevenue, 'folha anual maior que a receita do ano');
+    // Sem receita nenhuma, a folha inteira é excesso: conta como se a receita fosse de um centavo.
+    if (y.flow && y.wages) add('wages_over_revenue', y.wages.totalCents * 12 / Math.max(1, y.flow.revenueCents), t.wageOverRevenue, 'folha anual maior que a receita do ano');
   }
   return out;
 }
@@ -92,8 +93,9 @@ const NOT_MEASURED = ['domínio de títulos: depende do placar oficial', 'liquid
 export function report(db: Db, universeId: string, from: number, to: number): Promise<Report> {
   return inTx(db, async (tx) => {
     await tx.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
-    const u = (await tx.query<{ name: string; version: number }>('SELECT name, version FROM world.universe JOIN world.universe_version ON universe_id = id WHERE id = $1', [universeId])).rows[0];
+    const u = (await tx.query<{ name: string; version: number; today: string }>('SELECT name, version, current_day::text today FROM world.universe JOIN world.universe_version ON universe_id = id WHERE id = $1', [universeId])).rows[0];
     if (!u) throw new Error(`universo ${universeId} não existe`);
+    if (`${to}-12-31` > u.today) throw new Error(`o universo está em ${u.today}; só anos completos podem ser medidos`);
     const years: Year[] = [];
     for (let y = from; y <= to; y++) years.push(await measure(tx, universeId, y));
     const empty = ([['atributos', 'level'], ['contratos', 'wages'], ['caixa', 'cash'], ['receitas e despesas', 'flow']] as const).filter(([, k]) => years.every((y) => y[k] === null)).map(([n]) => `${n}: nenhum dado neste universo`);

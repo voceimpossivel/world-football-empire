@@ -73,6 +73,9 @@ export function createApi(deps: Deps): Server {
   const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
 
+  /** Só decide qual limite cobrar; quem autentica é sempre o banco. */
+  const known = new Map<string, string>();
+
   const handlers: Handlers = {
     createSession: ({ body }) => identity.login(db, deps.verifyLogin, body.loginToken, body.device),
     listSessions: async ({ auth }) => ({ currentId: auth.sessionId, sessions: await identity.listSessions(db, auth.userId) }),
@@ -92,7 +95,8 @@ export function createApi(deps: Deps): Server {
 
   const clientIp = (req: IncomingMessage): string => addressKey(
     (deps.trustProxy ? req.headers['x-forwarded-for']?.toString().split(',').at(-1)?.trim() : undefined) ?? req.socket.remoteAddress ?? '?');
-  const limit = (l: RateLimiter, key: string, wait = l.take(key)): void => {
+  const limit = (l: RateLimiter, key: string): void => {
+    const wait = l.take(key);
     if (wait) throw Object.assign(new AppError('rate_limited'), { retryAfter: wait });
   };
 
@@ -106,11 +110,18 @@ export function createApi(deps: Deps): Server {
       if (r.auth) {
         const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
         const ip = clientIp(req);
-        limit(strangerLimit, ip, strangerLimit.peek(ip));
+        // Todo limite é cobrado antes da consulta. Sessão vista há pouco usa o limite do usuário, e um estranho no mesmo endereço não a bloqueia.
+        const user = token && known.get(token);
+        if (user) limit(userLimit, user); else limit(strangerLimit, ip);
         const s = token ? await identity.authenticate(db, token) : null;
-        if (!s) { limit(strangerLimit, ip); throw new AppError('unauthenticated'); }
+        if (!s) { if (token) known.delete(token); throw new AppError('unauthenticated'); }
         auth = s;
-        limit(userLimit, s.userId);
+        if (!user) {
+          strangerLimit.refund(ip);
+          known.set(token!, s.userId);
+          if (known.size > 20_000) known.delete(known.keys().next().value!);
+          limit(userLimit, s.userId);
+        }
       } else limit(loginLimit, clientIp(req));
       const params = parse(r.params, { ...m.groups });
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;

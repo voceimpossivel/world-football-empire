@@ -1,7 +1,7 @@
 import type { Db } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { counter, internalErrors, SERVER_NAME } from '../../platform/metrics.ts';
-import type { CommandInput } from './service.ts';
+import { submitCommand, type CommandInput } from './service.ts';
 import { LiveMatch, LostMatch, TICK_MS, type Attendance, type LiveOptions } from './live.ts';
 
 const resumptions = counter('wfe_match_resumptions_total', 'Partidas retomadas por este processo.');
@@ -12,6 +12,8 @@ const lost = counter('wfe_matches_lost_total', 'Partidas que passaram a outro do
 export interface SupervisorOptions extends LiveOptions {
   /** Partidas por processo. Provisório: o número certo sai do laboratório de carga. */
   capacity?: number;
+  /** Tempo sem falha para esquecer as anteriores. */
+  healthyMs?: number;
   /** 1 é tempo real. Outros valores servem para testes. */
   speed?: number;
   log?: (message: string, e?: unknown) => void;
@@ -46,9 +48,10 @@ export class LiveMatches {
       const room = (this.#o.capacity ?? 50) - this.running.size;
       if (room <= 0) return;
       const { rows } = await this.db.query<{ match_id: string }>(
-        'SELECT match_id FROM matches.live WHERE owner IS NULL OR lease_until < clock_timestamp() ORDER BY started_at LIMIT $1', [room]);
+        'SELECT match_id FROM matches.live WHERE (owner IS NULL OR lease_until < clock_timestamp()) AND match_id <> ALL ($2::bigint[]) ORDER BY started_at LIMIT $1',
+        [room, [...this.running.keys(), ...[...this.#failures].filter(([, f]) => f.retryAt > performance.now()).map(([id]) => id)]]); // quem espera nova tentativa não ocupa a vaga de outra
       for (const { match_id: id } of rows) {
-        if (this.#stopped || this.running.has(id) || (this.#failures.get(id)?.retryAt ?? 0) > performance.now()) continue;
+        if (this.#stopped || this.running.has(id)) continue;
         try {
           const live = await LiveMatch.open(this.db, id, this.#o);
           if (this.#stopped) { await live.stop(); return; }
@@ -75,6 +78,7 @@ export class LiveMatches {
         if (live.failed) throw live.failed;
         // Se o processo atrasar, alcança o relógio em vez de esticar a partida.
         await live.advanceTo(from + Math.floor((performance.now() - t0) / step));
+        if (performance.now() - t0 > (this.#o.healthyMs ?? 30_000)) this.#failures.delete(live.matchId); // andou bem: a próxima falha recomeça a contagem
         if (performance.now() >= nextCheck) { nextCheck = performance.now() + 1000; if (await live.checkAttendance()) { this.#failures.delete(live.matchId); return; } }
       }
       await live.finish();
@@ -107,7 +111,14 @@ export class LiveMatches {
     if (!live) throw new AppError('match_server_unavailable');
     return live;
   }
-  submit = async (c: CommandInput): Promise<{ seq: number; replayed: boolean }> => this.#get(c.matchId).submit(c);
+  submit = async (c: CommandInput): Promise<{ seq: number; replayed: boolean }> => {
+    const live = this.running.get(c.matchId);
+    if (live) return live.submit(c);
+    // Partida encerrada não volta: o registro responde se a ordem reenviada chegou a valer. As demais são de outro processo.
+    const m = await this.db.query<{ status: string }>('SELECT status FROM matches.match WHERE id = $1', [c.matchId]).catch(() => { throw new AppError('match_server_unavailable'); });
+    if (m.rows[0]?.status === 'live') throw new AppError('match_server_unavailable');
+    return submitCommand(this.db, c, 0);
+  };
   attend = async (matchId: string, userId: string, side: 0 | 1): Promise<Attendance> => this.#get(matchId).attend(userId, side);
 
   /** Solta todas as partidas para que outro processo as assuma sem esperar o prazo. */

@@ -5,7 +5,7 @@ import type { Tx } from '../platform/db.ts';
  * estrangeiras. Só o que as chaves não dizem está escrito aqui; o que ninguém classificou interrompe a exportação.
  */
 const SKIP: Record<string, string> = {
-  'identity.app_user': 'dado pessoal', 'identity.external_identity': 'dado pessoal', 'identity.session': 'dado pessoal',
+  'identity.app_user': 'dado pessoal', 'identity.external_identity': 'dado pessoal', 'identity.session': 'dado pessoal', 'identity.used_login_token': 'da instalação de origem',
   'permissions.club_role': 'liga pessoas a clubes; no destino, os cargos são dados de novo',
   'permissions.role_permission': 'vem das migrações', 'clubs.team_category': 'vem das migrações',
   'multiplayer.presence': 'descartável e pessoal',

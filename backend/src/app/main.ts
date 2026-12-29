@@ -1,5 +1,5 @@
-import { connect, migrate } from '../platform/db.ts';
-import { oidcVerifier } from '../modules/identity/contract.ts';
+import { connect, LIVE_LIMITS, migrate, SERVER_LIMITS } from '../platform/db.ts';
+import { oidcVerifier, purgeSessions } from '../modules/identity/contract.ts';
 import { createApi } from '../api/server.ts';
 import { LiveMatches, purgeReplays } from '../modules/matches/contract.ts';
 import { runConsumers } from './consumers.ts';
@@ -15,10 +15,13 @@ const need = (k: string): string => {
   return v;
 };
 
-const db = connect(need('WFE_DATABASE_URL'));
+const db = connect(need('WFE_DATABASE_URL'), SERVER_LIMITS);
 const defect = (where: string) => (e: unknown): void => { internalErrors.inc({ where }); console.error(where, e); };
 db.on('error', (e) => { internalErrors.inc({ where: 'database' }); console.error('banco', e.message); });
-const live = new LiveMatches(db, { log: (m, e) => console.error(m, e ?? '') });
+// Conexões à parte: pedidos da API nunca deixam a simulação esperando.
+const liveDb = connect(need('WFE_DATABASE_URL'), LIVE_LIMITS);
+liveDb.on('error', (e) => { internalErrors.inc({ where: 'database' }); console.error('banco', e.message); });
+const live = new LiveMatches(liveDb, { log: (m, e) => console.error(m, e ?? '') });
 const api = createApi({
   db,
   verifyLogin: oidcVerifier({ issuer: need('WFE_OIDC_ISSUER'), audience: need('WFE_OIDC_AUDIENCE'), jwksUrl: need('WFE_OIDC_JWKS_URL') }),
@@ -27,7 +30,7 @@ const api = createApi({
 });
 // Sobe antes das migrações: /readyz só responde 200 quando elas terminam.
 const metricsPort = process.env['WFE_METRICS_PORT'];
-const metrics = metricsPort ? metricsServer(() => within(2000, notReady(db))) : undefined;
+const metrics = metricsPort ? metricsServer(() => within(2000, notReady(db).then((r) => r ?? (api.listening ? null : 'iniciando')))) : undefined;
 if (metrics) {
   processMetrics();
   gauge('wfe_live_matches', 'Partidas simuladas por este processo.', () => live.running.size);
@@ -40,9 +43,11 @@ if (metrics) {
     within(2000, query ??= pendingEvents(db, CONSUMERS).then((r) => r.map((p) => [{ consumer: p.consumer }, p.pending] as [Record<string, string>, number])).finally(() => { query = undefined; })));
   metrics.listen(Number(metricsPort), process.env['WFE_METRICS_HOST'] ?? '127.0.0.1');
 }
-await migrate(db);
+const setup = connect(need('WFE_DATABASE_URL')); // sem limite de tempo
+await migrate(setup);
 // Universo com problema fica como estava, e os outros seguem.
-for (const r of await upgradeAll(db)) if ('error' in r) defect('universe_upgrade')(`universo ${r.universeId}: ${r.error}`);
+for (const r of await upgradeAll(setup)) if ('error' in r) defect('universe_upgrade')(`universo ${r.universeId}: ${r.error}`);
+await setup.end();
 live.start();
 
 let running: Promise<unknown> = Promise.resolve();
@@ -50,7 +55,7 @@ const timer = setInterval(() => { running = running.then(() => runConsumers(db))
 const alerts = new AlertLog((l) => console.log(l));
 let checking: Promise<unknown> = Promise.resolve();
 const alertTimer = setInterval(() => { checking = checking.then(async () => alerts.update(evaluate(await summary(db)))).catch(defect('alerts')); }, 60_000);
-const purge = () => void purgeReplays(db).catch(defect('replay_purge'));
+const purge = () => { void purgeReplays(db).catch(defect('replay_purge')); void purgeSessions(db).catch(defect('session_purge')); };
 purge();
 const purgeTimer = setInterval(purge, 86_400_000);
 const port = Number(process.env['PORT'] ?? 8080);
@@ -63,6 +68,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   metrics?.close();
   metrics?.closeAllConnections();
   const released = live.stop();
-  api.close(() => void Promise.all([running, checking, released]).then(() => db.end()));
+  api.close(() => void Promise.all([running, checking, released]).then(() => Promise.all([db.end(), liveDb.end()])));
   api.closeIdleConnections();
+  setTimeout(() => api.closeAllConnections(), 5000).unref(); // conexão muda ou pedido pela metade não segura a parada
 });
