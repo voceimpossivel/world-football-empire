@@ -13,8 +13,8 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 307 testes: 306 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
-| Interface, unidade | 22 de 22 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 31 de 31 testes |
+| Interface, unidade | 33 de 33 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 33 de 33 testes |
 
 ### Motor de mentira
 
