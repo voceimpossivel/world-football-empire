@@ -6,6 +6,10 @@ O porte também vale para atletas fora desta lista, quando a Wikidata traz o pes
 
 | Clube | Atleta | Foto | Autor | Licença |
 |---|---|---|---|---|
+| Athletic | Luan Polli | [2022](<https://commons.wikimedia.org/wiki/File:Luan_Polli.png>) | Record TV Goiás | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Flamengo | Alex Sandro | [2026](<https://commons.wikimedia.org/wiki/File:Alex_Sandro_Brazil_V_Morocco_13_June_2026-68.jpg>) | Bryan Berlin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Flamengo | Anthony Valencia | [2026](<https://commons.wikimedia.org/wiki/File:Anthony_Valencia_Cote_D%27Ivoire_v_Ecuador_14_June_2026-46.jpg>) | Bryan Berlin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Flamengo | Ayrton Lucas | [2021](<https://commons.wikimedia.org/wiki/File:Ayrton_Lucas_(SPA-KHI21).jpg>) | Анна Нэсси | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | Santos | Arthur | [2021](<https://commons.wikimedia.org/wiki/File:FC_Zenit_Saint_Petersburg_vs._Juventus,_20_October_2021_52_(Arthur_Melo).jpg>) | Kirill Venediktov | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | Santos | Benjamín Rollheiser | [2024](<https://commons.wikimedia.org/wiki/File:Benjamin_Rollheiser.png>) | SL Benfica | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 | Santos | Christian Oliva | [2021](<https://commons.wikimedia.org/wiki/File:Christian_Oliva_2021.png>) | Valencia CF | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |

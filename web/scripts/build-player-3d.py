@@ -72,13 +72,13 @@ def relax():
     for s in 'LR':
         wrist = at(f'wrist.{s}'); along = at(f'finger3-1.{s}') - wrist; across = at(f'finger2-1.{s}') - at(f'finger5-1.{s}'); palm = np.cross(across, along); palm /= np.linalg.norm(palm); palm *= np.sign(palm @ (at(f'finger1-3.{s}', 'tail') - wrist))
         share = lambda names: np.bincount(np.array([v for n in names for v, _ in source.get(n, [])], int), np.array([w for n in names for _, w in source.get(n, [])]), len(base))
-        for f, turn in ((2, (12, 18, 10)), (3, (17, 22, 12)), (4, (21, 25, 14)), (5, (24, 27, 15)), (1, (2, 8, 8))):
+        for f, turn in ((2, (9, 12, 7)), (3, (12, 15, 8)), (4, (15, 17, 9)), (5, (17, 18, 10)), (1, (2, 8, 8))):
             for k in (3, 2, 1):
                 here = at(f'finger{f}-{k}.{s}'); way = at(f'finger{f}-{k}.{s}', 'tail') - here; axis = np.cross(way, palm); axis /= np.linalg.norm(axis); w = np.clip(share([f'finger{f}-{j}.{s}' for j in range(k, 4)]), 0, 1)[:, None]
                 base[:] += w * (R.from_rotvec(axis * np.radians(turn[k - 1])).apply(base - here) + here - base)
         w = np.clip(share([f'finger{f}-{k}.{s}' for f in range(1, 6) for k in (1, 2, 3)] + [f'metacarpal{k}.{s}' for k in range(1, 5)]), 0, 1)[:, None]; base[:] += w * (base - wrist) * -.02
 # Proporção medida em atletas: braço mais comprido, canela um pouco menor, punho e panturrilha mais fortes.
-for m, k in (('lowerleg-scale-vert-decr', .35), ('upperleg-scale-vert-decr', .1), ('lowerarm-scale-horiz-incr', .3), ('lowerarm-scale-depth-incr', .3)):
+for m, k in (('lowerleg-scale-vert-decr', .35), ('upperleg-scale-vert-decr', .1), ('upperleg-muscle-incr', .3), ('upperleg-scale-depth-incr', .15), ('lowerarm-scale-horiz-incr', .3), ('lowerarm-scale-depth-incr', .3)):
     for s_ in 'lr': base[:] += k * target(f'armslegs/{s_}-{m}')
 for m, k in (('scale-horiz-decr', .12),): base[:] += k * target(f'torso/torso-{m}')
 relax()
@@ -89,7 +89,7 @@ def stretch(upper, lower):
         a, e, h = (joint(f'{m}{n}_head') for n in ('Arm', 'ForeArm', 'Hand')); mine = w_[:, [AT[f'{n}{s}'] for n in ('arm', 'forearm', 'hand')]].sum(1)[:, None]
         t, u = (np.clip(((base - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1)[:, None] for p, q in ((a, e), (e, h)))
         base[:] += mine * (t * (e - a) * (upper - 1) + u * (h - e) * (lower - 1))
-stretch(1.10, .885)
+stretch(1.08, .885)
 
 def fitted(folder, name, ext='mhclo'):
     """Peça de roupa ajustada ao corpo, do jeito do MakeHuman: cada ponto segue três do corpo mais um afastamento."""
@@ -186,9 +186,9 @@ def shaped():
     p = shirt['pos']; hip, top_ = HEAD[AT['hips']], 1.30; sleeve = np.clip((shirt['w'][:, [AT[a + b] for a in ('arm', 'forearm') for b in 'LR']].sum(1) - .25) / .5, 0, 1); trunk_ = 1 - sleeve
     end = once('hem', lambda: p[np.unique(shirt['quad'])][:, 1].min()); down = np.clip((top_ - p[:, 1]) / (top_ - end), 0, 1) * trunk_
     chest_ = once('chest', lambda: (np.abs(p[(np.abs(p[:, 1] - 1.30) < .03) & (trunk_ > .9), 0]).max()))
-    mid = np.stack([0 * p[:, 0], p[:, 1], hip[2] + .012 + 0 * p[:, 0]], 1); away = p - mid; far_ = np.linalg.norm(away[:, [0, 2]] / [1, .66], axis=1)
-    want = np.maximum(far_ + .024 * down, chest_ * (.97 - .02 * down)); p += away * [1, 0, 1] * ((want / np.maximum(far_, 1e-6) - 1) * np.clip(down * 2.2, 0, 1))[:, None]
-    p[:, 1] -= .085 * down ** 1.2
+    mid = np.stack([0 * p[:, 0], p[:, 1], hip[2] + .012 + 0 * p[:, 0]], 1); away = p - mid; far_ = np.linalg.norm(away[:, [0, 2]] / [1, .60], axis=1)
+    want = np.maximum(far_ + .015 * down, chest_ * (.93 - .06 * np.sin(np.pi * np.clip(down * 1.1, 0, 1)))); p += away * [1, 0, 1] * ((want / np.maximum(far_, 1e-6) - 1) * np.clip(down * 2.2, 0, 1))[:, None]
+    p[:, 1] -= .060 * down ** 1.2
     for s in 'LR':
         a, b = HEAD[AT[f'arm{s}']], HEAD[AT[f'forearm{s}']]; way = (b - a) / np.linalg.norm(b - a); mine = sleeve * (np.sign(p[:, 0]) == np.sign(a[0])); t = np.clip((p - a) @ way, 0, None); p += way * (t * .30 * mine)[:, None]
     shirt['pos'] = p
@@ -238,6 +238,7 @@ def shaped():
     def slim(p, more=0.):  # o pé dentro da chuteira encolhe junto, um pouco mais, para não furar
         low = np.clip((ankle + .01 - p[:, 1]) / .05, 0, 1) * (np.abs(p[:, 0]) < .4); mid = np.where(p[:, 0] > 0, *inner); toe = np.clip((p[:, 2] - half) / (tip - half), 0, 1)
         return np.stack([mid + (p[:, 0] - mid) * (1 - low * (.12 + .06 * toe + more)), p[:, 1] * (1 - low * (.06 + .16 * toe + more)), p[:, 2]], 1)
+    print('chuteira', round(float(b_[:, 2].max() - b_[:, 2].min()), 3), 'largura', round(float(np.ptp(b_[b_[:, 0] > 0][:, 0])), 3))
     boots['pos'] = slim(b_); body['pos'] = slim(body['pos'], .14)
     # O calçado traz um pedaço de meia, solto do resto: vai na cor do meião.
     bq = boots['quad']; pair = np.vstack([bq[:, [0, 1]], bq[:, [1, 2]], bq[:, [2, 3]]]); _, piece = connected_components(coo_matrix((np.ones(len(pair)), pair.T), shape=(len(boots['pos']),) * 2))
@@ -289,7 +290,7 @@ def curve(x, *pts):
 def around(p): return np.degrees(np.arctan2(np.abs(p[..., 0]), p[..., 2] - .062))  # 0 na testa, 180 na nuca
 def hair_field(p):
     """Metros acima da linha do cabelo; negativo na pele."""
-    line = curve(around(p), (0, 1.750), (20, 1.754), (36, 1.757), (50, 1.744), (60, 1.722), (66, 1.690), (74, 1.668), (87, 1.668), (93, 1.683), (100, 1.692), (109, 1.688), (117, 1.660), (128, 1.636), (145, 1.618), (180, 1.614))
+    line = curve(around(p), (0, 1.742), (20, 1.745), (36, 1.747), (50, 1.735), (60, 1.716), (66, 1.690), (74, 1.668), (87, 1.668), (93, 1.683), (100, 1.692), (109, 1.688), (117, 1.660), (128, 1.636), (145, 1.618), (180, 1.614))
     return p[..., 1] - line
 def beard_field(p):
     """Metros para dentro da barba cheia; negativo na pele, nos lábios e no pescoço."""

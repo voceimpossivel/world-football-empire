@@ -44,7 +44,8 @@ export class Sculptor {
   carve(look: Look, position: Float32Array, normal: Int8Array, /** Recebe a pele antes do cabelo: é onde cada fio nasce. */ root?: Float32Array): void {
     const { tufts, parts } = this.#asset;
     position.set(this.#asset.position);
-    for (const [name, force] of Object.entries(look.shape)) {
+    // O modelo nasce de olho arregalado: em repouso, a pálpebra cobre a borda de cima da íris. A sobrancelha média também nasce caída, com ar de tristeza.
+    for (const [name, force] of Object.entries({ ...look.shape, eyeOpen: (look.shape['eyeOpen'] ?? 0) - 0.45, browAngle: (look.shape['browAngle'] ?? 0) - 0.32 })) {
       const m = this.#measures[name];
       if (!m || !force) continue;
       const whole = (force * m.most) / 127, tilt = (hash(Math.floor(look.seed * 1e6), name.length, name.charCodeAt(0) + name.charCodeAt(name.length - 1)) - 0.5) * 0.5;
@@ -55,7 +56,7 @@ export class Sculptor {
     this.#shade(position, normal, Object.keys(parts));
     this.#join(normal);
     root?.set(position);
-    this.#grow(tufts.hair, position, normal, (x, y, z, up, grown) => hairAt(look, x, y, z, up, grown));
+    this.#grow(tufts.hair, position, normal, (x, y, z, up, grown) => hairAt(look, x, y, z, up, grown), look);
     this.#fall(tufts.hair, position, look);
     this.#grow(tufts.beard, position, normal, (x, y, z, _up, grown) => beardAt(look, x, y, z, grown));
     this.#shade(position, normal, ['hair', 'beard']);
@@ -82,11 +83,18 @@ export class Sculptor {
       position[i * 3]! += x / 1e4; position[i * 3 + 1]! += y / 1e4;
     });
   }
-  #grow([from, to]: [number, number], position: Float32Array, normal: Int8Array, length: (x: number, y: number, z: number, up: number, grown: number) => number): void {
-    const rest = this.#asset.position, first = this.#asset.tufts.hair[0], count = this.#asset.tufts.hair[1] - first;
+  #grow([from, to]: [number, number], position: Float32Array, normal: Int8Array, length: (x: number, y: number, z: number, up: number, grown: number) => number, look?: Look): void {
+    const rest = this.#asset.position, first = this.#asset.tufts.hair[0], count = this.#asset.tufts.hair[1] - first, comb = look ? smooth(0.6, 0.25, look.cut.curl) : 0;
     for (let i = from; i < to; i++) {
       const p = i * 3, x = rest[p]!, y = rest[p + 1]!, z = rest[p + 2]!, grown = this.#asset.grow[from === first ? i - first : count + i - from]! / 255 - 0.5, l = length(x, y, z, normal[p + 1]! / 127, grown);
       for (let k = 0; k < 3; k++) position[p + k]! += (normal[p + k]! / 127) * l;
+      if (look && comb) {
+        // Penteado: a ponta deita para trás no alto e para baixo dos lados, em vez de ficar em pé.
+        const top = smooth(0.2, 0.75, normal[p + 1]! / 127), k = l * comb;
+        // Topete sobe na frente; franja cai para a testa.
+        const brow = smooth(0.06, 0.13, z), up = (look.cut.lift ?? 0) * brow, fall = (look.cut.fringe ?? 0) * smooth(0.0, 0.1, z);
+        position[p + 2]! += k * (-(0.55 * top + 0.35 * (1 - top)) * (1 - fall * 2.6) + up * 0.35); position[p + 1]! += k * (-(0.30 * top + 0.55 * (1 - top)) + up * 0.95 - fall * 0.25); continue;
+      }
       if (from === first) { position[p + 1]! += l * 0.18; position[p + 2]! += l * 0.12 * smooth(0.1, 0.16, z); }
     }
   }
@@ -126,8 +134,8 @@ export class Sculptor {
 
 /** Comprimento do cabelo em um ponto da cabeça em repouso. grown: distância da linha, em oitavos de metro. */
 function hairAt({ cut }: Look, x: number, y: number, z: number, /** Quanto a pele ali olha para cima. */ up: number, grown: number): number {
-  const inside = grown / 8, front = smooth(0.09, 0.14, z), back = smooth(0.05, -0.02, z), high = smooth(0.25, 0.8, up);
-  const low = cut.side + (cut.back - cut.side) * back, length = low + (cut.top - low) * high, line = cut.recede * front;
+  const inside = grown / 8, back = smooth(0.05, -0.02, z), high = smooth(0.25, 0.8, up);
+  const low = cut.side + (cut.back - cut.side) * back, length = low + (cut.top - low) * high, line = cut.recede * smooth(0.09, 0.14, z + 0.03 * smooth(0.03, 0.05, Math.abs(x))) * (0.35 + 0.65 * smooth(0.012, 0.04, Math.abs(x)));
   // Cacho não cresce com o comprimento: no cabelo cheio são só ondas na superfície.
   const size = Math.min(1, 0.02 / (length + 0.001)), lumps = size * (cut.curl * (0.3 * noise(x * 95, y * 95, z * 95) + 0.2 * noise(x * 190 + 9, y * 190, z * 190)) + (1 - cut.curl) * 0.16 * noise(x * 150, y * 26, z * 34));
   // Abaixo da linha a camada entra na pele e some.
