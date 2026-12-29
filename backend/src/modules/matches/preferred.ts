@@ -32,7 +32,7 @@ export async function savePreferred(tx: Tx, l: { teamId: string; universeId: str
   const o = l.orders, values = [l.teamId, l.universeId, o.formation && FORMATIONS.indexOf(o.formation), o.line, o.width, o.intensity, l.userId];
   const { rowCount } = l.version === 0
     ? await tx.query(`INSERT INTO matches.preferred_lineup (team_id, universe_id, version, formation, line, width, intensity, updated_by)
-        VALUES ($1,$2,1,$3,$4,$5,$6,$7) ON CONFLICT (team_id) DO NOTHING`, values)
+        VALUES ($1,$2,1,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`, values)
     : await tx.query(`UPDATE matches.preferred_lineup SET version = version + 1, formation = $3, line = $4, width = $5, intensity = $6, updated_by = $7, updated_at = now()
         WHERE team_id = $1 AND universe_id = $2 AND version = $8`, [...values, l.version]);
   if (!rowCount) return false;
