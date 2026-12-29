@@ -12,7 +12,7 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 303 testes: 302 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Backend com PostgreSQL 16 | 307 testes: 306 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
 | Interface, unidade | 22 de 22 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 30 de 30 testes |
 
@@ -53,6 +53,7 @@
 - **Copa:** todo país possível cabe no ano; 96 clubes com todos os confrontos no sorteio; copa inacabada não segura a virada; soma dos prêmios.
 - **Imprensa:** um ano de notícias conferido contra os fatos: nenhuma falsa, nenhuma faltando, nada secreto; os três idiomas usam os mesmos parâmetros.
 - **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.
+- **Gerações:** vinte viradas de temporada mantêm craques e diferença entre clubes; a calibração antiga não passa.
 - **Evolução:** a semana repetida não muda nada; gerações com promessas que falham e estrelas tardias; perfil oculto não sai do módulo.
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
 - **Cartões e suspensões:** meia temporada com cartões de sobra, conferida jogo a jogo por uma conta feita só com a súmula; série de amarelos que zera na fase do regulamento, dois amarelos que viram vermelho, terceiro amarelo com vermelho no mesmo jogo, e o banco que recusa escalar suspenso. Os cartões do teste vêm do motor de mentira.
@@ -83,6 +84,7 @@
 - Defeitos da revisão independente: resposta de um intermediário no meio da transmissão, rede muda ao sair, duas contas no mesmo navegador, mudança durante o salvamento, plano alterado por outra pessoa e texto ampliado no celular.
 - `scripts/play.sh local`, do banco vazio a um dia que passa, com o ritmo ligado e parado, fechamento e reabertura. O modo com o Supabase só foi aberto até a tela de entrada, e o passo a passo do Windows não foi executado em um Windows.
 - Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
+- Partida em 3D: leitura e interpolação dos quadros, relógio ao vivo, pedidos da repetição, uniformes que não se confundem e o arquivo do jogador (unidade); ao vivo e repetição com o motor de verdade em navegador, pela imagem que aparece, e o aviso em aparelho sem WebGL. A nuvem não tem placa de vídeo: **fluidez em PC e celular reais não foi medida**.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto

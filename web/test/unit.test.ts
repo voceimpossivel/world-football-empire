@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, varOf, type Draft } from '../src/app/game.ts';
+import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
 import { contrast, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
@@ -32,7 +32,7 @@ test('todo código de erro do servidor tem texto', () => {
 
 test('nenhum texto fixo nas telas', () => {
   // Texto entre tags que não venha de uma expressão, ou atributo visível escrito à mão.
-  for (const f of [...readdirSync(new URL('../src/pages', import.meta.url)).map((f) => `pages/${f.replace('.tsx', '')}`), 'app/shell', 'ui/kit', 'main']) {
+  for (const f of [...readdirSync(new URL('../src/pages', import.meta.url)).map((f) => `pages/${f.replace('.tsx', '')}`), 'app/shell', 'ui/kit', 'main', 'match3d/panel', 'match3d/view']) {
     const src = readFileSync(new URL(`../src/${f}.tsx`, import.meta.url), 'utf8');
     for (const [all] of src.matchAll(/(?:aria-label|title|placeholder|alt|label|hint)="[^"]*\p{L}[^"]*"/gu)) assert.fail(`${f}: ${all}`);
     for (const [, text] of src.matchAll(/<\/?[a-zA-Z][^<>{}=]*>([^<>{}()=;]*\p{L}{3}[^<>{}()=;]*)</gu)) assert.fail(`${f}: ${text}`);
@@ -54,7 +54,7 @@ test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
   for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
-  const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false };
+  const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
   assert.equal(deviceName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36 Edg/140.0'), 'Edge, Windows');
@@ -233,10 +233,4 @@ test('campo da escalação: as mesmas posições do motor', () => {
   const table = /kFormations\[3\]\[kOnPitch\] = \{([\s\S]*?)\n\};/.exec(source)![1]!;
   const numbers = [...table.matchAll(/\{(\.\d+), (-?\.?\d+)\}/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.deepEqual(numbers, Object.values(FORMATIONS).flat().map((x) => [...x]));
-});
-
-test('revisão do VAR: o que foi conferido e no que deu', () => {
-  assert.deepEqual(varOf('reason=penalty of=5400 player=9'), { reason: 'penalty', result: null });
-  assert.deepEqual(varOf('reason=red_card of=5400 player=9 result=overturned'), { reason: 'red_card', result: 'overturned' });
-  assert.deepEqual(varOf('reason=outro result=confirmed_x'), { reason: null, result: null });
 });

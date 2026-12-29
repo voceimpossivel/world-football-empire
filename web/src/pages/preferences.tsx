@@ -45,6 +45,7 @@ export function PreferencesPage() {
           <Select label={t('prefs.scale')} value={String(prefs.scale)} options={SCALES.map((s) => [String(s), `${s}%`])} onChange={(s) => setPrefs({ scale: Number(s) })} />
           <Check label={t('prefs.contrast')} hint={t('prefs.contrastHint')} checked={prefs.contrast} onChange={(contrast) => setPrefs({ contrast })} />
           <Check label={t('prefs.motion')} checked={prefs.motion} onChange={(motion) => setPrefs({ motion })} />
+          <Check label={t('prefs.pitch')} hint={t('prefs.pitchHint')} checked={prefs.pitch} onChange={(pitch) => setPrefs({ pitch })} />
           <Check label={t('prefs.keys')} hint={t('prefs.keysHint')} checked={prefs.keys} onChange={(keys) => setPrefs({ keys })} />
         </div>
       </Panel>

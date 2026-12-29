@@ -7,7 +7,7 @@ import { closeEdition, conductOf, hasVar, isNeutral, type Conduct, type Regulati
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
 import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
-import { recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
+import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { appointCoaches, benches, coachSide } from './coaches.ts';
@@ -82,7 +82,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
     const { absent } = await processInjuries(tx, u);
     await processDay(tx, u.id, u.day, absent);
-    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day) });
+    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: await youthEnvironment(tx, u) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
@@ -99,6 +99,14 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 
 /** Quem joga em casa tem a casa cheia a favor. O público real do jogo só é contado depois dele e não chega ao motor. */
 const HOME_CROWD = 1;
+
+/** Equipes de base de quem teve um coordenador durante a semana inteira. As outras ficam no neutro. */
+async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, number>> {
+  const clubs = [...await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day)];
+  if (!clubs.length) return new Map();
+  const { rows } = await tx.query<{ id: string }>('SELECT t.id FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
+  return new Map(rows.map((r) => [r.id, POST_EFFECT.youth_coordinator]));
+}
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null }>(

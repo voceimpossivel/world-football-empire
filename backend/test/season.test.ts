@@ -23,6 +23,21 @@ const story = async (db: Db, universe: string) => (await db.query<{ row: string 
      (SELECT string_agg(h.effective_on || ':' || h.pace || ',' || h.composure, ';' ORDER BY h.effective_on) FROM players.attribute_history h WHERE h.player_id = p.id), g.seed) "row"
    FROM players.player p JOIN world.country k ON k.id = p.country_id LEFT JOIN academy.growth_profile g ON g.player_id = p.id WHERE p.universe_id = $1 ORDER BY p.full_name COLLATE "C", p.birth_date`, [universe])).rows.map((r) => r.row);
 
+test('vinte viradas: as novas gerações repõem os craques, e os clubes continuam diferentes entre si', async (t) => {
+  const db = await freshDb(t), w = await world(db, smallUniverse, 2);
+  const sd = (l: number[]): number => Math.sqrt(mean(l.map((x) => (x - mean(l)) ** 2)));
+  const look = async (day: string) => {
+    const pro = (await census(db, w.universeId, day)).filter((p) => p.category === 'men_first'), clubs = [...new Set(pro.map((p) => p.club))];
+    return { best: mean(pro.map((p) => p.level).sort((a, b) => b - a).slice(0, 5)), spread: sd(pro.map((p) => p.level)), clubs: sd(clubs.map((c) => mean(pro.filter((p) => p.club === c).map((p) => p.level)))) };
+  };
+  const from = await look(smallUniverse.startDay);
+  for (let year = 2027; year < 2047; year++) await liveYear(db, w.universeId, year);
+  const to = await look('2047-01-01');
+  t.diagnostic(JSON.stringify({ from, to }));
+  // Com a calibração antiga: cinco melhores 7 pontos abaixo do começo, desvio de 5,3 e 3,5 entre clubes.
+  assert.ok(from.best - to.best < 5 && to.spread > 6 && to.clubs > 4.2);
+});
+
 test('dez viradas sem jogos: população, elencos, idades, contratos e nível continuam saudáveis', async (t) => {
   const db = await freshDb(t), w = await world(db, smallUniverse, 1), human = w.clubIds[2]!;
   await db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [human]);

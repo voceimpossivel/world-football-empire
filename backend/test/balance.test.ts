@@ -90,3 +90,26 @@ test('clube sem caixa conta como zero, folha sem receita alarma e ano futuro é 
   assert.ok(r.signals.some((s) => s.rule === 'wages_over_revenue'));
   await assert.rejects(report(db, w.u, 2030, 2031), /só anos completos/);
 });
+
+test('domínio de títulos: só com dez edições encerradas, só primeira divisão do profissional, e alarma quando um clube leva quase tudo', async (t) => {
+  const db = await freshDb(t), w = await world(db);
+  // Só o histórico de campeões importa aqui: os gatilhos que exigem jogos e inscrições ficam de fora.
+  const win = (tier: number, category: string, years: number[], club: (y: number) => number) => inTx(db, async (tx) => {
+    await tx.query('SET LOCAL session_replication_role = replica');
+    const comp = (await tx.query(`INSERT INTO competitions.competition (universe_id, country_id, name, category, format, tier) SELECT $1, id, $4, $2, 'league', $3 FROM world.country WHERE universe_id = $1 RETURNING id`, [w.u, category, tier, `${category} ${tier}`])).rows[0].id;
+    for (const y of years) {
+      const k = w.clubs[club(y)]!;
+      const team = (await tx.query(`INSERT INTO clubs.team (universe_id, club_id, category) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id`, [w.u, k, category])).rows[0]?.id
+        ?? (await tx.query('SELECT id FROM clubs.team WHERE club_id = $1 AND category = $2', [k, category])).rows[0].id;
+      await tx.query(`INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id, state, draw_seed, entrants, champion_team_id) VALUES ($1,$2,$3,$4,1,'finished',1,2,$5)`, [w.u, comp, category, String(y), team]);
+    }
+  });
+  const years = Array.from({ length: 11 }, (_, i) => 2020 + i);
+  // O clube 0 vence todas até 2026; de 2027 a 2030, um clube novo por ano. Segunda divisão e base não contam.
+  await win(1, 'men_first', years, (y) => (y <= 2026 ? 0 : y - 2026));
+  await win(2, 'men_first', years, () => 9);
+  await win(1, 'men_u20', years, () => 9);
+  const r = await report(db, w.u, 2028, 2030);
+  assert.deepEqual(r.years.map((y) => y.titles), [null, { competitions: 1, topShare: 0.7, champions: 4 }, { competitions: 1, topShare: 0.6, champions: 5 }]);
+  assert.deepEqual(r.signals.filter((s) => s.rule === 'title_dominance').map((s) => [s.year, s.value]), [[2029, 0.7]]);
+});
