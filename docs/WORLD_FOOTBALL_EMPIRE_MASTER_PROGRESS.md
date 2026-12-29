@@ -59,6 +59,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Português, inglês e espanhol, com o idioma gravado na conta
 - [x] Conta ligada à API: apelido, aparelhos, exportação e exclusão
 - [x] Clube: cargos e presença de quem administra
+- [x] Resumo das equipes na visão geral: atletas, condição média, contratos acabando e situação da escalação
 - [x] Escolher, assumir e deixar um clube do universo oficial
 - [x] Elenco com busca, filtro e ordenação; ficha do atleta com atributos e potencial em faixa
 - [x] Escalação, reservas e ordens iniciais, com conflito de versão e motivo da recusa em cada vaga

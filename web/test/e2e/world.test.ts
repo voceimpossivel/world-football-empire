@@ -37,6 +37,13 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   assert.equal(await s.one('SELECT control v FROM clubs.club WHERE id = $1', [clubId]), 'human');
   await page.getByRole('row', { name: /você/ }).getByText('Disponível').waitFor();
 
+  // Resumo das equipes conferido no banco.
+  const ending = await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id AND t.club_id = $1 AND t.category = 'men_first' LEFT JOIN contracts.contract c ON c.player_id = m.player_id AND c.club_id = $1 AND c.period @> '2027-03-02'::date
+    WHERE m.period @> '2027-03-02'::date AND (c.id IS NULL OR upper(c.period) - 1 <= '2027-03-02'::date + 180)`, [clubId]);
+  const first = page.getByRole('row', { name: /^Principal masculino/ });
+  await first.getByText('A comissão técnica escolhe').waitFor();
+  assert.deepEqual([await first.locator('td').nth(0).textContent(), await first.locator('td').nth(2).textContent()], ['18', ending]);
+
   // Outro clube do mesmo universo é recusado com o motivo.
   const other = await s.one('SELECT id v FROM clubs.club WHERE universe_id = $1 AND id <> $2 ORDER BY id LIMIT 1', [s.u.universeId, clubId]);
   await page.goto(`${s.origin}/club/${other}`);

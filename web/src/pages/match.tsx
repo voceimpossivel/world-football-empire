@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { KEY_EVENTS, countEvents, matchMinute, parseDetail } from '../app/game.ts';
+import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Check, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
@@ -12,7 +12,8 @@ type Match = Routes['getMatch']['response'];
 const other = (s: 'home' | 'away') => (s === 'home' ? 'away' : 'home');
 /** Quem participou, em texto. Lance ou detalhe desconhecido fica só com o nome da equipe. */
 function useWho(match: Match): (e: Match['events'][number]) => string {
-  const { i18n: { t } } = useUi();
+  const { i18n } = useUi();
+  const { t } = i18n;
   const name = (side: 'home' | 'away', i: number) => match[side].lineup.find((p) => p.rosterIndex === i)?.name ?? String(i);
   return ({ type, side, detail }) => {
     if (!side) return '';
@@ -25,6 +26,8 @@ function useWho(match: Match): (e: Match['events'][number]) => string {
     if (d('assist') !== null) parts.push(t('match.assist', { name: name(side, d('assist')!) }));
     if (d('shooter') !== null) parts.push(t('match.shotBy', { name: name(other(side), d('shooter')!) }));
     if (d('victim') !== null) parts.push(t('match.on', { name: name(other(side), d('victim')!) }));
+    const reason = type === 'red_card' ? redReason(detail) : null;
+    if (reason) parts.push(i18n.code('red', reason));
     return parts.join(', ');
   };
 }

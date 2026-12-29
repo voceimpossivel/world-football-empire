@@ -216,6 +216,9 @@ tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 
 /* Campo visto de cima, com o goleiro no alto: a ordem de leitura e do teclado é a mesma da tela. */
 .field-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem .75rem; padding: 1.25rem; border-radius: var(--radius); background: var(--side); color: var(--side-ink); position: relative; overflow: hidden; }
+/* Texto logo depois de número alinhado à direita precisa de respiro. */
+.num + :is(td, th):not(.num) { padding-left: 1.75rem; }
+
 /* Barras com a mesma largura nas duas colunas; senão, a comparação engana. */
 .compare { min-width: 36rem; table-layout: fixed; }
 .compare th:is(:first-child, :last-child) { width: 20%; }

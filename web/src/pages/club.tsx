@@ -11,6 +11,7 @@ import { FinanceSection } from './finance.tsx';
 import { FixtureTable, FixturesSection } from './fixtures.tsx';
 import { LineupSection } from './lineup.tsx';
 import { SquadSection } from './squad.tsx';
+import { Teams } from './teams.tsx';
 import { TrainingSection } from './training.tsx';
 
 type Club = Routes['getClub']['response'];
@@ -94,6 +95,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
   return (
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
+      {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}
       <Matches club={club} />
       {mine && <Staff clubId={club.id} />}
       {mine?.roles.includes('owner') && <Release club={club} />}

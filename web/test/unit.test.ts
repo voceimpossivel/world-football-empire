@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { ApiError, createClient } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { addDays, cashHistory, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { addDays, cashHistory, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -149,4 +149,15 @@ test('caixa no tempo e marcas do gráfico', () => {
     const k = niceTicks(a, b);
     assert.ok(k[0]! <= a && k.at(-1)! >= b && k.length >= 3 && k.length <= 7, `${a} a ${b}: ${k}`);
   }
+});
+
+test('resumo das equipes e motivo do vermelho', () => {
+  assert.equal(meanCondition([{ condition: 0.5 }, { condition: null }, { condition: 1 }]), 0.75);
+  assert.equal(meanCondition([{ condition: null }]), null);
+  const slot = (problem: 'no_contract' | null) => ({ position: 'CB' as const, playerId: '1', name: 'A', problem });
+  assert.equal(lineupState({ version: 0, starters: [], bench: [] }), 'none');
+  assert.equal(lineupState({ version: 2, starters: [slot(null)], bench: [slot(null)] }), 'saved');
+  assert.equal(lineupState({ version: 2, starters: [slot('no_contract')], bench: [slot('no_contract')] }), 2);
+  assert.equal(redReason('player=3 reason=second_yellow'), 'second_yellow');
+  assert.equal(redReason('player=3'), null);
 });

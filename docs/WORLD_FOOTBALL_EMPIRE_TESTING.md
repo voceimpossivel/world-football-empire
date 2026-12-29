@@ -13,7 +13,7 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 89 de 89 testes |
-| Interface, unidade | 14 de 14 testes |
+| Interface, unidade | 15 de 15 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 12 de 12 testes |
 
 ## O que é coberto

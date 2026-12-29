@@ -512,6 +512,19 @@ export const ptBR = {
   'compare.choose': 'Escolha',
   'compare.difference': 'Diferença',
   'compare.hint': 'Escolha dois atletas para ver os atributos lado a lado.',
+  'teams.team': 'Equipe',
+  'teams.players': 'Atletas',
+  'teams.condition': 'Condição média',
+  'teams.ending': 'Contratos acabando',
+  'teams.endingHint': 'Contratos acabando: terminam em até {n} dias ou já não existem.',
+  'teams.lineup': 'Escalação',
+  'teams.lineup.none': 'A comissão técnica escolhe',
+  'teams.lineup.saved': 'Salva',
+  'teams.lineup.problems': 'Vagas com problema: {n}',
+  'teams.failed': 'Não carregou',
+  'red.serious_foul': 'falta grave',
+  'red.denied_goal': 'impediu chance clara de gol',
+  'red.second_yellow': 'segundo amarelo',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

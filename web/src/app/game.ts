@@ -30,6 +30,7 @@ export function parseDetail(detail: string): (key: string) => number | null {
   const f = new Map(detail.split(' ').map((p) => p.split('=') as [string, string]));
   return (key) => (/^\d{1,3}$/.test(f.get(key) ?? '') ? Number(f.get(key)) : null);
 }
+export const redReason = (detail: string): string | null => / reason=([a-z_]+)$/.exec(detail)?.[1] ?? null;
 /** Lances que contam a história do jogo. O resto fica em "todos os lances". */
 export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected']);
 /** Números da partida contados pelos lances da súmula. */
@@ -94,4 +95,16 @@ export function niceTicks(min: number, max: number, least = 0): number[] {
   const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= raw)!;
   const from = Math.floor(min / step), to = Math.max(from + 2, Math.ceil(max / step));
   return Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step);
+}
+
+export const ENDING_DAYS = 180;
+/** Quem não tem contrato, ou tem um que acaba no prazo. */
+export const endingContracts = (players: readonly SquadPlayer[], today: string): SquadPlayer[] => players.filter((p) => !p.contract || p.contract.endsOn <= addDays(today, ENDING_DAYS));
+export function meanCondition(players: readonly Pick<SquadPlayer, 'condition'>[]): number | null {
+  const known = players.flatMap((p) => (p.condition === null ? [] : [p.condition]));
+  return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
+}
+/** Número de vagas com problema, ou se há escalação salva. */
+export function lineupState(l: Pick<LineupData, 'version' | 'starters' | 'bench'>): 'none' | 'saved' | number {
+  return !l.version ? 'none' : [...l.starters, ...l.bench].filter((p) => p.problem).length || 'saved';
 }
