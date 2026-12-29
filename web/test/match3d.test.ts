@@ -13,7 +13,7 @@ import { benchSeats, openingOf, seatsOf } from '../src/match3d/stadium.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
 import { darkAt } from '../src/match3d/daylight.ts';
-import { GoalShow } from '../src/match3d/goalshow.ts';
+import { CHEER, CLOSE, FACE, GoalShow } from '../src/match3d/goalshow.ts';
 import { cuesBetween, tension } from '../src/match3d/sound.ts';
 import { lineOf, Officials } from '../src/match3d/officials.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
@@ -147,6 +147,15 @@ test('banco: oito pessoas de cada time atrás da linha lateral, e quem senta dob
   for (const s of ['L', 'R']) { assert.ok(x(`thigh${s}`) < -0.6); assert.ok(x(`shin${s}`) > 0.6); }
   assert.ok(m.hips[1]! < -0.3);
   for (let i = 0; i < m.quat.length; i += 4) assert.ok(Math.abs(Math.hypot(...m.quat.slice(i, i + 4)) - 1) < 1e-3);
+});
+
+test('gol: a transmissão corta para o autor e depois fecha no rosto dele, antes de seguir', () => {
+  const show = new GoalShow(); show.goals = [500]; show.meet(498, 500);
+  const cuts: number[] = [];
+  let out: ReturnType<typeof show.step> = null, at = 0;
+  while (at < 10 && (out === null || out === 'cut')) { out = show.step(1 / 60, null); at += 1 / 60; if (out === 'cut') cuts.push(at); }
+  assert.deepEqual(cuts.map((c) => c.toFixed(1)), [CLOSE.toFixed(1), FACE.toFixed(1)]);
+  assert.ok(at - FACE > 1 && at < CHEER + 0.1, `acabou em ${at} s`);
 });
 
 test('luz: noite das 18h às 6h, na hora do jogo', () => {

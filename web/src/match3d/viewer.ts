@@ -1,10 +1,10 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Matrix4, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
-import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
+import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
@@ -41,6 +41,9 @@ function load(): Promise<Model> {
     .then(([body, faces, atlas, cloth, face, fields, lines, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, portraits })).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
+
+/** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
+const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
 
 export class Viewer {
   readonly track: Track;
@@ -128,7 +131,22 @@ export class Viewer {
 
   static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
     const model = await load();
-    return !o.wanted() ? null : new Viewer(canvas, label, o, model);
+    if (!o.wanted()) return null;
+    const v = new Viewer(canvas, label, o, model);
+    // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
+    canvas.style.opacity = '0';
+    for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } }
+    canvas.style.opacity = ''; v.#cut = true;
+    v.#request = requestAnimationFrame(v.#frame);
+    return v;
+  }
+  *#prepare(): Generator<void> {
+    yield; yield* this.#crowd.portraits; yield* this.#bench.portraits;
+    // Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas.
+    const parts = this.#scene.children.flatMap((o) => (o.children.length && !(o instanceof Mesh) ? o.children : [o])).filter((o) => o.visible && !(o instanceof Light)), shown = parts.map((o) => o.visible);
+    for (const o of parts) o.visible = false;
+    for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
+    parts.forEach((o, i) => { o.visible = shown[i]!; });
   }
   private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, { asset, measures, maps, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
@@ -172,7 +190,6 @@ export class Viewer {
     if (weak) this.#level = LEVELS.length - 1;
     this.night = false;
     this.#fit();
-    this.#request = requestAnimationFrame(this.#frame);
   }
   /** Dia ou noite. Pode mudar com a partida na tela. */
   set night(yes: boolean) {
@@ -378,7 +395,10 @@ export class Viewer {
     if (this.#hold?.again) { const s = b.x > 0 ? 1 : -1; eye.set(s * (L + 8.5), 4.4, z * 0.3 + 3.5); look.set(s * Math.min(Math.abs(b.x) - 1, L - 5), 0.9, -b.y * 0.8); wide = 24; }
     // O autor do gol de frente, com a torcida atrás.
     const star = this.camera === 'tv' && this.#hold && this.#hold.for > CLOSE ? this.#now.players[this.#scorer()] : undefined;
-    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2; }
+    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2;
+      // Do peito para cima, na altura dos olhos de quem comemora.
+      if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 2.6, top.y + 0.02, top.z + Math.cos(h - 0.2) * 2.6); look.set(top.x, top.y - 0.08, top.z); wide = 1.6; }
+    }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
     if (marks) {
