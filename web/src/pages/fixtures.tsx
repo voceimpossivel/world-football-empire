@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useNow, usePages } from '../app/data.ts';
+import { useNow, usePages, useQuery } from '../app/data.ts';
+import type { ClubLook } from '../app/identity.ts';
 import { addDays, monthStart, upcoming } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { ClubName, Crest } from '../ui/club.tsx';
 import { Button, Empty, Loaded, More, Select, TableWrap } from '../ui/kit.tsx';
 
 export type Fixture = Routes['getClubFixtures']['response']['fixtures'][number];
@@ -30,12 +32,32 @@ export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
       <tbody>{fixtures.map((f) => (
         <tr key={f.id}>
           <td className="day">{i18n.weekday(f.day)}</td>
-          <th scope="row"><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></th>
-          <td className="day"><Score match={f.match} />{f.match?.score && <span className="hint"> {t(`fixtures.${outcome(f.match.score, f.venue)}`)}</span>}</td><td>{i18n.code('category', f.category)}</td><td>{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.format === 'cup' && <span className="hint"> {t('competitions.round', { n: f.competition.round })}{f.competition.replay && `, ${t('fixtures.replay')}`}</span>}</td>
+          <th scope="row"><Link to={href.club(f.opponent.clubId)}><ClubName club={f.opponent} /></Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></th>
+          <td className="day"><Score match={f.match} />{f.match?.score && <> <span className="outcome" data-is={outcome(f.match.score, f.venue)}>{t(`fixtures.${outcome(f.match.score, f.venue)}`)}</span></>}</td><td>{i18n.code('category', f.category)}</td><td>{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.format === 'cup' && <span className="hint"> {t('competitions.round', { n: f.competition.round })}{f.competition.replay && `, ${t('fixtures.replay')}`}</span>}</td>
         </tr>
       ))}</tbody>
     </table></TableWrap>
   );
+}
+
+/** O próximo compromisso em destaque, na ordem mandante e visitante. */
+export function NextUp({ club, f }: { club: ClubLook; f: Fixture }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const us = <p key="us"><Crest club={club} size="xl" /><strong>{club.name}</strong></p>, them = <p key="them"><Crest club={f.opponent} size="xl" /><strong><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link></strong></p>;
+  return (
+    <section className="next-up" aria-label={`${t('club.nextOne')}: ${club.name}`}>
+      {f.venue === 'home' ? us : them}
+      <div className="middle"><h2>{t('club.nextOne')}</h2><p className="versus" aria-hidden="true">{t('match.versus')}</p><p>{i18n.weekday(f.day)}</p><p>{f.competition?.name ?? t('fixtures.friendly')}</p><p>{i18n.code('category', f.category)}</p>{f.match && <Score match={f.match} />}</div>
+      {f.venue === 'home' ? them : us}
+    </section>
+  );
+}
+
+/** Na tela inicial, um por clube. */
+export function NextOf({ club }: { club: ClubLook & { id: string; currentDay: string } }) {
+  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '1' } }, WORLD_REFRESH).data?.fixtures[0];
+  return f ? <NextUp club={club} f={f} /> : null;
 }
 
 export function FixturesSection({ clubId, today, teams }: { clubId: string; today: string; teams: { id: string; category: string }[] }) {

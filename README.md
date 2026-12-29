@@ -27,7 +27,7 @@ gh auth login && gh repo clone voceimpossivel/world-football-empire && cd world-
 ./scripts/play.sh local    # login de teste, sem internet
 ```
 
-Abra `http://localhost:3000`, crie a conta e assuma um clube. O mundo só anda quando você manda, em outra janela: `./scripts/play.sh dia 7` passa uma semana de uma vez; `./scripts/play.sh ritmo 20` faz cada dia durar 20 minutos, com o jogo do seu clube ao vivo, até `./scripts/play.sh ritmo parar`. `Ctrl+C` fecha e guarda tudo em `~/.world-football-empire`; apagar essa pasta recomeça do zero. O modo `local` não protege nada e serve só para a própria máquina.
+Abra `http://localhost:3000`, crie a conta e assuma um clube. O mundo só anda quando você manda, em outra janela: `./scripts/play.sh dia 7` passa uma semana de uma vez; `./scripts/play.sh ritmo 20` faz cada dia durar 20 minutos, com o jogo do seu clube ao vivo, até `./scripts/play.sh ritmo parar`. `Ctrl+C` fecha e guarda tudo em `~/.world-football-empire`; apagar essa pasta recomeça do zero. Um mundo guardado antes dos clubes reais continua com os inventados até você recomeçar. O modo `local` não protege nada e serve só para a própria máquina.
 
 ## Ver o mundo andar sem a interface
 
@@ -35,8 +35,10 @@ Em `backend/`, com o núcleo compilado e um banco vazio:
 
 ```
 export WFE_DATABASE_URL=postgresql://... WFE_MATCH_RUNNER=<caminho de wfe_match_runner>
-node src/app/universe/create.ts --name Teste --seed 7 --countries 1 --confederations 1 --clubs 10 --divisions 1
+node src/app/universe/create.ts --name Teste --seed 7
 node src/app/world/run.ts --universe <id> --days 30
 ```
+
+O universo nasce com os clubes e atletas das Séries A e B do Brasil de 2027 ([fontes e limites](docs/DADOS_REAIS.md)); `--fictional` cria um mundo inventado.
 
 Para o servidor (`npm start`) andar sozinho com o universo, defina o ritmo: `node src/app/world/pace.ts --universe <id> --day-minutes 60`. Ver [implantação](docs/WORLD_FOOTBALL_EMPIRE_DEPLOYMENT.md).

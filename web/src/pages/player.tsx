@@ -6,6 +6,7 @@ import { ATTRIBUTES, type Attribute } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Timeline } from '../ui/timeline.tsx';
+import { ClubName, Position, Shirt } from '../ui/club.tsx';
 import { Bar, Loaded, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { ProposeFor } from './transfers.tsx';
 
@@ -41,7 +42,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       ];
       return (
         <>
-          <PageTitle sub={<p className="lede">{i18n.code('position', p.position)}{p.club && <>, <Link to={href.club(p.club.id)}>{p.club.name}</Link></>}{p.team && ` (${i18n.code('category', p.team.category)})`}{p.retired && `, ${t('player.retired')}`}</p>}>{p.name}</PageTitle>
+          <PageTitle club={p.club ?? { name: '' }} art={<Shirt club={p.club ?? { name: '' }} keeper={p.position === 'GK'} />} sub={<p className="lede who"><Position code={p.position} full />{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>}>{p.name}</PageTitle>
           {p.club && <ProposeFor target={{ id: p.id, name: p.name, club: p.club.name }} universeId={p.universeId} clubId={p.club.id} />}
           <Panel title={t('player.facts')}><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
           <Panel title={t('player.attributes')} aside={now && <p className="hint">{t('player.measured', { day: i18n.day(now.effectiveOn) })}</p>}>

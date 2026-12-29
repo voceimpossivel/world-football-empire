@@ -7,14 +7,14 @@ import { scheduleEdition } from '../../modules/calendar/contract.ts';
  * teamIds vem do mais forte para o mais fraco: divisão e, dentro dela, a ordem da liga. Os primeiros folgam na primeira fase quando
  * o número de clubes não é potência de dois. Devolve se criou.
  */
-export async function openCup(tx: Tx, c: { universeId: string; countryId: string; season: string; teamIds: string[]; drawSeed: bigint }): Promise<boolean> {
+export async function openCup(tx: Tx, c: { universeId: string; countryId: string; season: string; teamIds: string[]; drawSeed: bigint; /** Nome na criação; sem isto, "Copa de" e o país. */ name?: string }): Promise<boolean> {
   if (c.teamIds.length < 2) return false;
   const cups = (await tx.query<{ id: string; now: boolean }>(
     `SELECT c.id, EXISTS (SELECT 1 FROM competitions.edition e WHERE e.competition_id = c.id AND e.season = $3) now
      FROM competitions.competition c WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'cup' ORDER BY c.id`, [c.universeId, c.countryId, c.season])).rows;
   if (cups.some((x) => x.now)) return false;
   const competitionId = cups[0]?.id ?? (await tx.query<{ id: string }>(
-    `INSERT INTO competitions.competition (universe_id, country_id, name, category, format) SELECT $1, id, 'Copa de ' || name, 'men_first', 'cup' FROM world.country WHERE id = $2 RETURNING id`, [c.universeId, c.countryId])).rows[0]!.id;
+    `INSERT INTO competitions.competition (universe_id, country_id, name, category, format) SELECT $1, id, coalesce($3, 'Copa de ' || name), 'men_first', 'cup' FROM world.country WHERE id = $2 RETURNING id`, [c.universeId, c.countryId, c.name ?? null])).rows[0]!.id;
   // As regras de campo são as da liga principal.
   const ruleSetId = (await tx.query<{ r: string }>(
     `SELECT e.rule_set_id r FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
