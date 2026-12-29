@@ -12,7 +12,7 @@ import { attributeHistory, playerCard, playersOn } from '../modules/players/cont
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
-import { stagedProgress, bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow } from '../modules/competitions/contract.ts';
+import { stagedProgress, bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
 import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
@@ -177,14 +177,18 @@ export const editionStandings = (db: Db, userId: string, editionId: string) => s
   const rows: TableRow[] = league ? await tableOf(tx, e) : [], ties = league ? [] : await bracket(tx, editionId);
   const cup = league ? null : await cupCalendar(tx, editionId), staged = e.competition.format === 'staged' ? await stagedProgress(tx, editionId) : null;
   const played = new Map((await matchesOfFixtures(tx, (cup?.games ?? []).map((g) => g.fixtureId))).map(({ fixtureId, ...m }) => [fixtureId, m]));
-  const names = await teamLabels(tx, [...rows.map((r) => r.teamId), ...(staged?.stages ?? []).flatMap((x) => x.groups.flat().map((r) => r.teamId)), ...ties.flatMap((x) => (x.awayTeamId === null ? [x.homeTeamId] : [x.homeTeamId, x.awayTeamId]))]);
+  const names = await teamLabels(tx, [...rows.map((r) => r.teamId), ...(staged?.annual ?? []).map((r) => r.teamId), ...(staged?.stages ?? []).flatMap((x) => x.groups.flat().map((r) => r.teamId)), ...ties.flatMap((x) => (x.awayTeamId === null ? [x.homeTeamId] : [x.homeTeamId, x.awayTeamId]))]);
   const team = (id: string) => names.get(id)!;
   const table = rows.map(({ teamId, ...r }) => ({ ...r, team: team(teamId) }));
+  const zones = staged && zonesOf(staged.regulation);
+  // Antes do primeiro jogo ninguém tem posição.
+  const placed = (g: Standing[]) => g.map(({ teamId, ...r }) => ({ ...r, position: g.some((y) => y.played > 0) ? r.position : null, team: team(teamId) }));
   // Sem classificação, ordem alfabética: nenhuma ordem insinua vantagem.
   if (table[0]?.position === null) table.sort((a, b) => (a.team.name < b.team.name ? -1 : 1));
   return {
-    edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null,
-    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map((g) => g.map(({ teamId, ...r }) => ({ ...r, position: g.some((y) => y.played > 0) ? r.position : null, team: team(teamId) }))) })),
+    edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null, zones: league ? await tableZones(tx, editionId) : null,
+    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map(placed), zones: zones!.stages[x.key] ?? [] })),
+    annual: staged?.annual ? { table: placed(staged.annual), zones: zones!.annual } : null,
     waitingFor: staged?.waiting ?? null,
     rounds: cup?.rounds ?? null,
     bracket: league ? null : ties.map((x) => ({ round: x.round, slot: x.slot, home: team(x.homeTeamId), away: x.awayTeamId === null ? null : team(x.awayTeamId), winnerTeamId: x.winnerTeamId, decidedBy: x.decidedBy,

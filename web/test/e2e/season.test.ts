@@ -49,7 +49,7 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
     // Temporada passada escolhida no clube, e o histórico igual ao do banco.
     await page.goto(`${s.origin}/club/${club}/competitions`);
     await page.getByLabel('Temporada', { exact: true }).selectOption('2027');
-    await page.locator('main table').first().getByRole('link', { name: old.champion }).first().waitFor();
+    await page.locator('.comps').getByRole('link', { name: old.champion }).first().waitFor();
     const titles = await s.one(`SELECT count(*)::text v FROM competitions.edition e JOIN clubs.team t ON t.id = e.champion_team_id WHERE t.club_id = $1 AND t.category = 'men_first'`, [club]);
     assert.equal(await page.locator('.facts div', { hasText: 'Títulos' }).first().locator('dd').textContent(), titles);
     await page.goto(`${s.origin}/player/${retired}`);

@@ -2,6 +2,7 @@ import type { Db, Tx } from '../../platform/db.ts';
 import { entries } from './edition.ts';
 import { standings } from './service.ts';
 import type { Standing } from './standings.ts';
+import type { Zone } from './tournament.ts';
 
 export interface EditionHead {
   id: string; season: string; state: 'scheduled' | 'running' | 'finished'; championTeamId: string | null;
@@ -68,4 +69,14 @@ export async function tableOf(tx: Tx, e: EditionHead): Promise<TableRow[]> {
   const table = e.ranked ? await standings(tx, e.id) : (await entries(tx, e.id)).map(({ teamId }) =>
     ({ position: 0, teamId, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0, byLot: false }));
   return table.some((r) => r.played > 0) ? table : table.map((r) => ({ ...r, position: null, byLot: false }));
+}
+
+/** Acesso e queda da liga sem regulamento próprio, pelas vagas da regra dela. */
+export async function tableZones(tx: Tx, editionId: string): Promise<Zone[]> {
+  const { rows } = await tx.query<{ up: number; down: number; n: number; tier: number | null }>(
+    `SELECT r.promotion_slots up, r.relegation_slots down, c.tier, (SELECT count(*)::int FROM competitions.entry x WHERE x.edition_id = e.id) n
+     FROM competitions.edition e JOIN competitions.table_rule r ON r.id = e.table_rule_id JOIN competitions.competition c ON c.id = e.competition_id WHERE e.id = $1`, [editionId]);
+  const r = rows[0], zone = (from: number, to: number, leads: Zone['leads'], key: string | null): Zone => ({ from, to, leads, key, best: null, worst: null, certain: true });
+  if (!r) return [];
+  return [zone(1, 1, 'champion', null), ...(r.up ? [zone(1, r.up, 'award', 'promoted')] : []), ...(r.down ? [zone(r.n - r.down + 1, r.n, 'award', 'relegated')] : [])];
 }
