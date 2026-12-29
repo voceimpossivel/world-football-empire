@@ -1,0 +1,79 @@
+/** Gramado: folhas, faixas de corte, manchas e desgaste. Tudo desenhado aqui, sem foto. */
+import { Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
+import { underRoof, type Opening } from './light.ts';
+import { canvasOf, dice, type Pitch } from './paint.ts';
+
+/** Folhas de grama vistas de cima, repetindo sem emenda. Vermelho: altura; verde: variação de cor. */
+function blades(): CanvasTexture {
+  const N = 1024, roll = dice(7), t = canvasOf(N, N, (c) => {
+    c.fillStyle = 'rgb(70,128,0)'; c.fillRect(0, 0, N, N); c.lineCap = 'round';
+    for (let i = 0; i < 26_000; i++) {
+      const x = roll() * N, y = roll() * N, a = roll() * 6.283, l = 9 + roll() * 17, h = Math.round(40 + 200 * ((i / 26_000) * 0.6 + roll() * 0.4)), dx = Math.cos(a) * l, dy = Math.sin(a) * l;
+      c.strokeStyle = `rgb(${h},${Math.round(60 + roll() * 150)},0)`; c.lineWidth = 1.4 + roll() * 1.8;
+      for (const ox of x < 30 ? [0, N] : x > N - 30 ? [0, -N] : [0]) for (const oy of y < 30 ? [0, N] : y > N - 30 ? [0, -N] : [0]) { c.beginPath(); c.moveTo(x + ox, y + oy); c.lineTo(x + ox + dx, y + oy + dy); c.stroke(); }
+    }
+  });
+  t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = NoColorSpace; t.anisotropy = 8;
+  return t;
+}
+/** Manchas largas e suaves, para a repetição da textura não aparecer. */
+function patches(): CanvasTexture {
+  const N = 256, roll = dice(31), grid = (n: number) => Array.from({ length: n * n }, roll), layers = [4, 9, 19, 41].map((n) => ({ n, g: grid(n) }));
+  const t = canvasOf(N, N, (c) => {
+    const img = c.createImageData(N, N), soft = (v: number) => v * v * (3 - 2 * v);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let v = 0, k = 0.5;
+      for (const { n, g } of layers) { const u = (x / N) * n, w = (y / N) * n, i = Math.floor(u), j = Math.floor(w), a = soft(u - i), b = soft(w - j), at = (p: number, q: number) => g[(q % n) * n + (p % n)]!; v += k * ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b); k /= 2; }
+      const s = Math.round((v / 0.9375) * 255); img.data.set([s, s, s, 255], (y * N + x) * 4);
+    }
+    c.putImageData(img, 0, 0);
+  });
+  t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = NoColorSpace;
+  return t;
+}
+
+export function grass(pitch: Pitch, roof: Opening): Mesh {
+  const leaf = blades(), patch = patches(), L = (pitch.length / 2).toFixed(2), W = (pitch.width / 2).toFixed(2);
+  const m = new MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.75 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms['uLeaf'] = { value: leaf }; s.uniforms['uPatch'] = { value: patch };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = position.xy;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vField; uniform sampler2D uLeaf, uPatch;').replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+      vec2 f = vField, e = vec2(${L}, ${W}) - abs(f);
+      float inside = smoothstep(-0.6, -0.4, min(e.x, e.y));
+      vec4 leaf = texture2D(uLeaf, f * 0.31), turned = texture2D(uLeaf, mat2(0.8, 0.6, -0.6, 0.8) * f * 0.137);
+      float big = texture2D(uPatch, f * 0.021).r, mid = texture2D(uPatch, f * 0.093 + 0.4).r, fine = texture2D(uPatch, f * 0.61).r;
+      // Folha deitada para longe de quem olha brilha; para perto, escurece. É isso que faz as faixas do corte.
+      vec2 eye = normalize(cameraPosition.xz - vec2(f.x, -f.y));
+      vec2 b = f / vec2(${(pitch.length / 20).toFixed(3)}, ${(pitch.width / 12).toFixed(3)}), w = fwidth(b) + 0.035;
+      vec2 cut = smoothstep(0.5 - w, 0.5 + w, abs(fract(b * 0.5 + 0.25) - 0.5) * 2.0) * 2.0 - 1.0;
+      float lie = (cut.x * (0.72 + 0.28 * abs(eye.y)) + cut.y * 0.2) * inside;
+      vec3 g = mix(vec3(0.034, 0.088, 0.012), vec3(0.068, 0.142, 0.021), clamp(0.5 + 0.40 * lie, 0.0, 1.0));
+      g = mix(g, g * vec3(1.32, 1.08, 0.75), smoothstep(0.45, 0.8, big) * 0.55 + (turned.g - 0.5) * 0.5);
+      g *= 0.74 + 0.30 * mid + 0.22 * fine;
+      g *= 0.38 + 1.25 * mix(turned.r, leaf.r, 0.7);
+      // Desgaste onde mais se pisa: diante dos gols, marcas de pênalti, meio e o caminho dos assistentes.
+      vec2 q = vec2(abs(f.x), f.y);
+      float worn = 0.85 * exp(-dot((q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6), (q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6)))
+        + 0.55 * exp(-dot((q - vec2(${L} - 11.0, 0.0)) / vec2(1.1, 1.1), (q - vec2(${L} - 11.0, 0.0)) / vec2(1.1, 1.1))) + 0.35 * exp(-dot(f / 3.0, f / 3.0)) + 0.35 * exp(-pow((abs(f.y) - ${W} - 0.9) / 0.5, 2.0)) * step(f.x * f.y, 0.0);
+      worn = smoothstep(0.35, 0.95, worn * (0.45 + 0.95 * fine + 0.35 * leaf.g));
+      g = mix(g, vec3(0.150, 0.118, 0.058) * (0.7 + 0.6 * leaf.r), worn * 0.62);
+      diffuseColor.rgb = g;`);
+  };
+  m.customProgramCacheKey = () => 'turf';
+  const mesh = new Mesh(new PlaneGeometry(pitch.length + 18, pitch.width + 16), underRoof(m, roof));
+  mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
+  mesh.userData['more'] = [leaf, patch];
+  return mesh;
+}
+/** Cal sobre a grama: some um pouco entre as folhas. */
+export function chalk(roof: Opening, leaf: CanvasTexture): MeshStandardMaterial {
+  const m = new MeshStandardMaterial({ color: '#e9ece4', roughness: 1, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms['uLeaf'] = { value: leaf };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = position.xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vField; uniform sampler2D uLeaf;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat h = texture2D(uLeaf, vField * 0.31).r; diffuseColor.rgb *= 0.72 + 0.4 * h; diffuseColor.a *= 0.62 + 0.38 * smoothstep(0.25, 0.6, h);');
+  };
+  m.customProgramCacheKey = () => 'chalk';
+  return underRoof(m, roof);
+}

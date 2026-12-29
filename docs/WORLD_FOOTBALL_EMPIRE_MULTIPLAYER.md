@@ -118,4 +118,4 @@ O replay refaz a partida no motor; não há vídeo nem quadros guardados.
 
 Medido com o núcleo atual, 90 minutos: 0,35 s na primeira visita, 12 a 17 ms por trecho de 30 s depois, 167 kB de quadros-chave por partida e 214 kB por trecho em base64. Vai mudar com o motor completo.
 
-Falta: câmeras (cliente 3D). O motor não produz lesão, então não há trecho de lesão.
+As câmeras ficam na partida em 3D do navegador. O motor não produz lesão, então não há trecho de lesão.

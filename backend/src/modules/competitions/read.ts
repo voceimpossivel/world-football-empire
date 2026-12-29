@@ -1,10 +1,11 @@
 import type { Db, Tx } from '../../platform/db.ts';
-import { entries, standings } from './service.ts';
+import { entries } from './edition.ts';
+import { standings } from './service.ts';
 import type { Standing } from './standings.ts';
 
 export interface EditionHead {
   id: string; season: string; state: 'scheduled' | 'running' | 'finished'; championTeamId: string | null;
-  competition: { id: string; name: string; format: 'league' | 'cup'; category: string; tier: number | null };
+  competition: { id: string; name: string; format: 'league' | 'cup' | 'staged'; category: string; tier: number | null };
   /** Tem regulamento e semente: dá para classificar. */
   ranked: boolean; universeId: string;
 }
@@ -22,7 +23,7 @@ export async function currentEntries(db: Db | Tx, clubId: string, season: string
     `SELECT t.id "teamId", t.category, e.id "editionId" FROM clubs.team t
      CROSS JOIN LATERAL (SELECT d.season FROM competitions.entry n JOIN competitions.edition d ON d.id = n.edition_id WHERE n.team_id = t.id AND ($2::text IS NULL OR d.season = $2) ORDER BY d.id DESC LIMIT 1) last
      JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.season = last.season
-     JOIN competitions.competition c ON c.id = e.competition_id WHERE t.club_id = $1 ORDER BY t.id, c.format DESC, e.id`, [clubId, season]);
+     JOIN competitions.competition c ON c.id = e.competition_id WHERE t.club_id = $1 ORDER BY t.id, (c.format = 'league') DESC, e.id`, [clubId, season]);
   return rows;
 }
 
@@ -33,10 +34,10 @@ export async function seasonsOf(db: Db | Tx, clubId: string): Promise<string[]> 
 }
 
 export interface PastEdition {
-  season: string; editionId: string; category: string; competitionId: string; name: string; format: 'league' | 'cup'; tier: number | null; champion: boolean;
+  season: string; editionId: string; category: string; competitionId: string; name: string; format: 'league' | 'cup' | 'staged'; tier: number | null; champion: boolean;
   /** Só liga: a classificação gravada no encerramento. */
   position: number | null; teams: number; points: number | null; outcome: 'promoted' | 'relegated' | null;
-  /** Só copa: última fase jogada. */
+  /** Copa e torneio com fases: rodada do último confronto de mata-mata. */
   lastRound: number | null;
 }
 /** Edições encerradas de todas as equipes do clube, da temporada mais nova à mais antiga. */
@@ -44,10 +45,10 @@ export async function pastEditions(db: Db | Tx, clubId: string): Promise<PastEdi
   return (await db.query<PastEdition>(
     `SELECT e.season, e.id "editionId", e.category, c.id "competitionId", c.name, c.format, c.tier, e.champion_team_id = t.id champion, s.position,
        (SELECT count(*)::int FROM competitions.entry x WHERE x.edition_id = e.id) teams, s.points, s.outcome,
-       CASE c.format WHEN 'cup' THEN (SELECT max(x.round) FROM competitions.tie x WHERE x.edition_id = e.id AND t.id IN (x.home_team_id, x.away_team_id)) END "lastRound"
+       CASE WHEN c.format <> 'league' THEN (SELECT max(x.round) FROM competitions.tie x WHERE x.edition_id = e.id AND t.id IN (x.home_team_id, x.away_team_id)) END "lastRound"
      FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.state = 'finished' JOIN competitions.competition c ON c.id = e.competition_id
      LEFT JOIN competitions.final_standing s ON s.edition_id = e.id AND s.team_id = t.id
-     WHERE t.club_id = $1 ORDER BY e.season DESC, t.id, c.format DESC, e.id`, [clubId])).rows;
+     WHERE t.club_id = $1 ORDER BY e.season DESC, t.id, (c.format = 'league') DESC, e.id`, [clubId])).rows;
 }
 
 export interface Division { competitionId: string; name: string; tier: number }
