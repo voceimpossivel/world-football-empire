@@ -1,0 +1,132 @@
+import data from './real-2027.json' with { type: 'json' };
+import {
+  CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, RULES, sign, squad,
+  type Category, type ClubMind, type ClubPlan, type Draft, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
+} from './generate.ts';
+import { plain, type NamePool } from './names.ts';
+import { Rng } from './rng.ts';
+
+/**
+ * O mundo com clubes e atletas reais: Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
+ * Real é só o que está no arquivo. Atributos, salários, contratos, pé, caixa e, onde o arquivo não traz, posição exata, idade e altura são
+ * sorteados pela semente: não são informação sobre a pessoa. As equipes de base são inventadas de propósito: o jogo não usa nomes de menores.
+ */
+interface RealPlayer {
+  name: string; /** Posição do jogo, ou só o setor: DF, MF, FW; '?' quando nem isso se sabe. */ pos: string;
+  /** Sem país: Brasil. */ country?: string;
+  birth?: string; height?: number; /** Ano aproximado, sem fonte conferida. */ yearGuess?: number;
+  /** 1 ou 2: acima do nível do clube. Opinião de quem montou o arquivo. */ star?: number;
+}
+interface RealClub {
+  name: string; short: string; tier: number; city: string; founded: number; stadium: string; capacity: number; reputation: number; profile: string;
+  colours: string[]; squadAsOf: string | null; players: RealPlayer[];
+}
+export const REAL = data as { countries: { code: string; name: string; confederation: string }[]; clubs: RealClub[] };
+const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
+/** O menor elenco profissional que o jogo aceita. Página incompleta é completada com atletas inventados, marcados como tais. */
+const MINIMUM = { players: 20, keepers: 2 };
+
+const w = (s: string): string[] => s.trim().split(/\s+/);
+/** Nomes comuns no Brasil, para a base, os treinadores e quem falta. O mundo real não usa as culturas inventadas. */
+export const BRAZILIAN: NamePool = {
+  given: w(`João Gabriel Lucas Pedro Matheus Guilherme Gustavo Rafael Felipe Bruno Vinícius Caio Thiago Leonardo Eduardo Daniel Henrique Igor Diego Rodrigo André Victor Arthur Murilo
+    Samuel Davi Enzo Kauã Ryan Marcelo Fernando Ricardo Fábio Renan Luan Alan Wesley Jonathan Luiz Paulo Carlos Antônio José Francisco Marcos Leandro Anderson Adriano Alexandre Maurício Everton
+    Nathan Breno Yuri Otávio Heitor Miguel Bernardo Nicolas Cauã Ruan Kaique Juan Erick Willian Douglas Danilo Júlio César Augusto Hugo Raul Vitor Emerson Robson Jefferson Alisson Denilson
+    Wallace Patrick Tiago Fabrício Rogério Sérgio Roberto Ramon Saulo Tales Ítalo Iago Ian Joaquim Lorenzo Benício Isaac Natan Elias Moisés Calebe Josué Jean Michel Cristiano Edson Wellington
+    Weslley Geovane Marlon Jadson Jackson Kevin Allan Alex Márcio Flávio Cláudio Gilberto Valdir Nélson Ademir Reginaldo Everaldo Edmilson`),
+  family: w(`Silva Santos Oliveira Souza Lima Pereira Ferreira Costa Rodrigues Almeida Nascimento Alves Carvalho Araújo Ribeiro Gomes Martins Rocha Barbosa Dias Moreira Nunes Mendes Cardoso
+    Teixeira Correia Cavalcanti Vieira Monteiro Moura Freitas Batista Barros Campos Pinto Ramos Machado Lopes Fernandes Andrade Castro Borges Miranda Reis Azevedo Melo Cunha Farias Fonseca
+    Siqueira Tavares Macedo Rezende Guimarães Duarte Pires Xavier Nogueira Bezerra Coelho Brito Sales Queiroz Peixoto Sampaio Aguiar Amaral Antunes Assis Bastos Bispo Bittencourt Braga Bueno
+    Caldas Camargo Chagas Conceição Cordeiro Coutinho Cruz Damasceno Delgado Domingues Dorneles Esteves Evangelista Fagundes Falcão Figueiredo Fontes Fraga Franco Furtado Galvão Garcia Godoi
+    Gonçalves Goulart Guedes Jardim Leal Leite Lacerda Magalhães Maia Marques Matos Medeiros Meireles Menezes Morais Mota Muniz Neves Novaes Pacheco Paiva Passos Peçanha Pessoa Pimentel
+    Pinheiro Porto Prado Prates Quintana Rangel Rosa Sá Salgado Santana Seixas Serra Soares Teles Toledo Torres Trindade Valente Vargas Vasconcelos Veloso Viana Vidal Zanetti`),
+};
+
+const SECTOR: Record<string, readonly Position[]> = {
+  DF: ['RB', 'CB', 'CB', 'LB'], MF: ['DM', 'CM', 'AM'], FW: ['RW', 'LW', 'ST'], '?': ['GK', 'RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST'],
+};
+/** Dá a cada atleta de setor conhecido a posição em que o elenco está mais desfalcado. Não sorteia: vale para qualquer semente. */
+export function placeSquad(players: readonly RealPlayer[]): Position[] {
+  const have = new Map<Position, number>(), add = (p: Position) => { have.set(p, (have.get(p) ?? 0) + 1); return p; };
+  for (const p of players) if (!SECTOR[p.pos]) add(p.pos as Position);
+  const out = new Map<RealPlayer, Position>();
+  // Quem só pode jogar num setor escolhe antes de quem pode jogar em qualquer um.
+  for (const p of [...players.filter((x) => x.pos !== '?'), ...players.filter((x) => x.pos === '?')]) {
+    const sector = SECTOR[p.pos];
+    if (!sector) { out.set(p, p.pos as Position); continue; }
+    const load = (x: Position): number => (have.get(x) ?? 0) / sector.filter((s) => s === x).length;
+    out.set(p, add([...new Set(sector)].reduce((a, b) => (load(b) < load(a) ? b : a))));
+  }
+  return players.map((p) => out.get(p)!);
+}
+
+function professionals(r: Rng, club: RealClub, mind: ClubMind, country: (code: string) => number, used: Set<string>): (Draft & { origin?: 'public' })[] {
+  const base = clubLevel(club.reputation, mind.profile), positions = placeSquad(club.players), seen = new Map<Position, number>(), scratch = new Set<string>();
+  const levelAt = (p: Position, age: number): number => {
+    const depth = seen.get(p) ?? 0;
+    seen.set(p, depth + 1);
+    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? (33 - age) * .8 : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 4;
+  };
+  const real = club.players.map((p, i) => {
+    const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : r.weighted(FIRST_AGES);
+    const level = Math.min(94, levelAt(position, age) + (p.star ?? 0) * 5);
+    // O nome sorteado é descartado: vale o verdadeiro.
+    const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0 }, SEASON, BRAZILIAN, scratch);
+    return { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, heightCm: p.height ?? d.heightCm, origin: 'public' as const };
+  });
+  const missing: Position[] = Array.from({ length: Math.max(0, MINIMUM.keepers - positions.filter((p) => p === 'GK').length) }, () => 'GK');
+  while (real.length + missing.length < MINIMUM.players)
+    missing.push(SECTOR['?']!.filter((p) => p !== 'GK').reduce((a, b) => {
+      const n = (x: Position): number => [...positions, ...missing].filter((p) => p === x).length;
+      return n(b) < n(a) ? b : a;
+    }));
+  return [...real, ...missing.map((position) => {
+    const age = r.int(18, 23);
+    return draftPlayer(r, { country: country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age) - 2, academy: 0 }, SEASON, BRAZILIAN, used);
+  })];
+}
+
+/** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
+export function realUniverse(seed: number | bigint | string): UniversePlan {
+  if (typeof seed === 'number' && !Number.isSafeInteger(seed) || !/^\d{1,19}$/.test(String(seed))) throw new RangeError('a semente deve ser um inteiro não negativo');
+  const canonical = BigInt(seed).toString(), root = new Rng(`wfe-real-2027/${canonical}`);
+  const confederations = [...new Set(REAL.countries.map((c) => c.confederation))];
+  const countries = REAL.countries.map((c) => ({ confederation: confederations.indexOf(c.confederation), code: c.code, name: c.name }));
+  const country = (code: string): number => {
+    const i = countries.findIndex((c) => c.code === code);
+    if (i < 0) throw new Error(`país desconhecido: ${code}`);
+    return i;
+  };
+  const home = country(HOME), perDivision = REAL.clubs.filter((c) => c.tier === 1).length;
+  const config: UniverseConfig = {
+    countries: countries.length, confederations: confederations.length, divisions: 2, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20 }, startDay: START,
+  };
+  // A base é formada só em casa: uma origem basta.
+  const origins = [{ pool: BRAZILIAN, confederation: countries[home]!.confederation }];
+  const used = new Set(REAL.clubs.flatMap((c) => c.players.map((p) => plain(p.name))));
+  const clubs: ClubPlan[] = [], players: PlayerPlan[] = [];
+  for (const [index, c] of REAL.clubs.entries()) {
+    const q = root.fork(`club/${c.name}`), profile = c.profile as Profile;
+    const mind: ClubMind = {
+      index, country: home, profile, reputation: c.reputation, tier: c.tier, foundedYear: c.founded,
+      revenue: (2_000_000 + c.reputation ** 3 * 330) * (c.tier === 1 ? 1 : .75) * q.range(.95, 1.05),
+    };
+    let payroll = 0n;
+    for (const category of CATEGORIES) {
+      const s = q.fork(category);
+      const drafts = category === 'men_first' ? professionals(s, c, mind, country, used) : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
+      for (const p of sign(s, drafts, mind, category, SEASON)) { players.push(p); payroll += p.contract.wageCents; }
+    }
+    clubs.push({
+      country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: c.colours[0]!, secondaryColor: c.colours[1]!,
+      stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll), origin: 'public',
+    });
+  }
+  const at = (tier: number): number[] => clubs.map((_, i) => i).filter((i) => REAL.clubs[i]!.tier === tier).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
+  const league = (name: string, category: Category, tier: number, of: number): LeaguePlan => ({ country: home, name, category, tier, clubs: at(of), slots: 4 });
+  return {
+    generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
+    leagues: [league('Série A do Brasil', 'men_first', 1, 1), league('Série B do Brasil', 'men_first', 2, 2), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1)],
+    cupName: 'Copa Nacional do Brasil', names: BRAZILIAN,
+  };
+}
