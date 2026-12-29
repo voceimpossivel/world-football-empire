@@ -1,0 +1,99 @@
+import type { Db, Tx } from '../../platform/db.ts';
+
+const SKILLS = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'] as const;
+type Skill = (typeof SKILLS)[number];
+export interface Candidate {
+  playerId: string; position: string; secondary: string[]; heightCm: number;
+  /** De 0 (exausto) a 1. */
+  condition: number;
+  skills: Record<Skill, number>;
+}
+
+/** Os onze titulares, na ordem que o motor espera do 4-4-2. */
+export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
+const LINE: Record<string, number> = { GK: 0, RB: 1, CB: 1, LB: 1, DM: 2, CM: 2, AM: 2, RW: 2, LW: 2, ST: 3 };
+// O que pesa em cada posição. Soma 10.
+const WEIGHTS: Record<string, Partial<Record<Skill, number>>> = {
+  GK: { goalkeeping: 7, positioning: 1, composure: 2 },
+  RB: { pace: 2, stamina: 2, tackling: 3, positioning: 2, passing: 1 }, LB: { pace: 2, stamina: 2, tackling: 3, positioning: 2, passing: 1 },
+  CB: { tackling: 4, positioning: 3, strength: 2, composure: 1 },
+  CM: { passing: 4, stamina: 2, positioning: 1, tackling: 1, dribbling: 1, composure: 1 },
+  RW: { pace: 2, acceleration: 2, dribbling: 3, passing: 2, finishing: 1 }, LW: { pace: 2, acceleration: 2, dribbling: 3, passing: 2, finishing: 1 },
+  ST: { finishing: 5, positioning: 2, pace: 1, strength: 1, composure: 1 },
+};
+
+const familiarity = (c: Candidate, slot: string): number => {
+  if (c.position === slot) return 1;
+  if ((c.position === 'GK') !== (slot === 'GK')) return .3;
+  if (c.secondary.includes(slot)) return .95;
+  return [.88, .75, .65, .6][Math.abs(LINE[c.position]! - LINE[slot]!)]!;
+};
+/** Quanto o atleta rende naquela posição hoje: atributos, costume e cansaço. */
+export function rating(c: Candidate, slot: string): number {
+  let sum = 0;
+  for (const [k, w] of Object.entries(WEIGHTS[slot]!) as [Skill, number][]) sum += c.skills[k] * w;
+  return sum / 10 * familiarity(c, slot) * (.5 + .5 * c.condition);
+}
+
+/**
+ * Titulares na ordem de SLOTS e depois os reservas. Não sorteia nada. Nulo se não há onze atletas.
+ * Escolhe o melhor par (posição, atleta) por vez e depois troca dois a dois enquanto a soma melhorar.
+ */
+export function pickLineup(squad: Candidate[], benchSize: number): Candidate[] | null {
+  if (squad.length < SLOTS.length) return null;
+  const pool = [...squad].sort((a, b) => (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
+  const score = SLOTS.map((s) => pool.map((c) => rating(c, s)));
+  const at = new Array<number>(pool.length).fill(-1); // atleta -> vaga
+  const who = new Array<number>(SLOTS.length).fill(-1);
+  for (let n = 0; n < SLOTS.length; n++) {
+    let best = -1, bs = 0, bp = 0;
+    // O gol primeiro: ninguém improvisa ali por engano.
+    for (let s = n ? 1 : 0; s < (n ? SLOTS.length : 1); s++) if (who[s] === -1)
+      for (let p = 0; p < pool.length; p++) if (at[p] === -1 && score[s]![p]! > best) { best = score[s]![p]!; bs = s; bp = p; }
+    who[bs] = bp; at[bp] = bs;
+  }
+  for (let better = true; better;) {
+    better = false;
+    for (let s = 0; s < SLOTS.length; s++) for (let p = 0; p < pool.length; p++) {
+      const o = who[s]!, t = at[p]!;
+      if (p === o) continue;
+      const gain = score[s]![p]! - score[s]![o]! + (t >= 0 ? score[t]![o]! - score[t]![p]! : 0);
+      if (gain <= 1e-9) continue;
+      who[s] = p; at[p] = s; at[o] = t; if (t >= 0) who[t] = o;
+      better = true;
+    }
+  }
+  const top = (c: Candidate) => Math.max(...SLOTS.slice(1).map((s) => rating(c, s)));
+  const rest = pool.filter((_, p) => at[p] === -1);
+  const keepers = rest.filter((c) => c.position === 'GK').sort((a, b) => rating(b, 'GK') - rating(a, 'GK'));
+  const field = rest.filter((c) => c.position !== 'GK').sort((a, b) => top(b) - top(a));
+  return [...who.map((p) => pool[p]!), ...[...keepers.slice(0, 1), ...field].slice(0, benchSize)];
+}
+
+/** Quem pode jogar no dia, por equipe: no elenco, com contrato no clube e dentro da idade da categoria. */
+export async function candidates(db: Db | Tx, teamIds: string[], day: string): Promise<Map<string, Candidate[]>> {
+  const { rows } = await db.query<Candidate & { teamId: string }>(
+    `SELECT s.team_id "teamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm",
+       coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
+     FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id JOIN clubs.team_category k ON k.code = t.category
+     JOIN players.player p ON p.id = s.player_id
+     JOIN contracts.contract x ON x.player_id = p.id AND x.club_id = t.club_id AND x.period @> $2::date
+     LEFT JOIN academy.condition c ON c.player_id = p.id
+     JOIN LATERAL (SELECT json_build_object(${SKILLS.map((s) => `'${s}', a.${s}`).join(', ')}) skills
+       FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true
+     WHERE s.team_id = ANY($1) AND s.period @> $2::date
+       AND (k.max_age IS NULL OR extract(year FROM $2::date) - extract(year FROM p.birth_date) <= k.max_age)
+     ORDER BY s.team_id, p.id`, [teamIds, day]);
+  const out = new Map<string, Candidate[]>(teamIds.map((t) => [t, []]));
+  for (const { teamId, ...c } of rows) out.get(teamId)!.push(c);
+  return out;
+}
+
+/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. */
+export const toEngine = (c: Candidate) => ({
+  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100 * (.6 + .4 * c.condition),
+  skills: {
+    strength: c.skills.strength / 100, passing: c.skills.passing / 100, dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
+    tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100, goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100, height: c.heightCm / 100,
+  },
+});
