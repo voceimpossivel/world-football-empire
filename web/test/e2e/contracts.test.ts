@@ -97,9 +97,8 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Salário por mês').fill('1');
   await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
-  await dialog.getByText(/Ele recusou: |não sustenta|cheia/).waitFor();
+  await dialog.getByText(/Ele recusou: /).waitFor();
   const asks = dialog.getByRole('button', { name: 'Usar o que ele pede' });
-  if (!(await asks.count())) return void t.diagnostic(`${name} não assinaria nada: ${await dialog.innerText()}`);
   await asks.click();
   await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
   await toast(page).getByText(`${name} assinou até`).waitFor();

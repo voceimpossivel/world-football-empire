@@ -105,6 +105,9 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
   return (
     <Loaded query={query}>{(club) => {
       const team = teamId ?? club.teams[0]?.id;
+      const page: TeamSection | null = section === 'squad' || section === 'lineup' || section === 'training' ? section : null;
+      // Endereço montado à mão com a equipe de outro clube.
+      const stray = teamId !== null && !club.teams.some((x) => x.id === teamId);
       const where = `${club.country.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`;
       return (
         <>
@@ -118,9 +121,10 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
               {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
               {section === 'contracts' && <ContractsSection clubId={clubId} teams={club.teams} canMove={mine?.permissions.includes('squad.move') ?? false} />}
               {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
-              {(section === 'squad' || section === 'lineup' || section === 'training') && (teamId && !club.teams.some((x) => x.id === teamId) ? <Empty title={t('notFound.title')}><p><Link to={href.club(clubId, section)}>{t('club.backToTeams')}</Link></p></Empty> : !team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
+              {page && stray && <Empty title={t('notFound.title')}><p><Link to={href.club(clubId, section)}>{t('club.backToTeams')}</Link></p></Empty>}
+              {page && !stray && (!team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
                 <>
-                  <TeamTabs club={club} section={section} teamId={team} />
+                  <TeamTabs club={club} section={page} teamId={team} />
                   {section === 'squad' && <SquadSection key={team} teamId={team} />}
                   {section === 'lineup' && <LineupSection key={team} teamId={team} deadline={club.pace?.lineups ?? null} />}
                   {section === 'training' && <TrainingSection key={team} teamId={team} />}
