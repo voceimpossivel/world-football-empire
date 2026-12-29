@@ -6,27 +6,12 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
+import { SignJWT } from 'jose';
 import { oidcVerifier } from '../src/modules/identity/contract.ts';
 import { RateLimiter } from '../src/platform/rate-limit.ts';
 import { runConsumers } from '../src/app/consumers.ts';
-import { start } from './api-support.ts';
+import { provider, start } from './api-support.ts';
 import { freshDb } from './support.ts';
-
-/** Provedor OpenID de verdade em miniatura: chaves reais, assinatura real, JWKS por HTTP. */
-async function provider(t: TestContext) {
-  const good = await generateKeyPair('ES256'), evil = await generateKeyPair('ES256');
-  const jwk = { ...(await exportJWK(good.publicKey)), kid: 'k1', alg: 'ES256' };
-  const http = createServer((_, res) => res.setHeader('content-type', 'application/json').end(JSON.stringify({ keys: [jwk] })));
-  await new Promise<void>((ok) => http.listen(0, '127.0.0.1', ok));
-  t.after(() => { http.closeAllConnections(); http.close(); });
-  const jwksUrl = `http://127.0.0.1:${(http.address() as AddressInfo).port}/jwks`;
-  const now = () => Math.floor(Date.now() / 1000);
-  const sign = (claims: JWTPayload = {}, forged = false) =>
-    new SignJWT({ iss: 'https://login.test', aud: 'wfe', sub: 'ana', iat: now(), exp: now() + 300, jti: randomUUID(), ...claims })
-      .setProtectedHeader({ alg: 'ES256', kid: 'k1' }).sign(forged ? evil.privateKey : good.privateKey);
-  return { jwksUrl, sign, now, verifier: oidcVerifier({ issuer: 'https://login.test', audience: 'wfe', jwksUrl }) };
-}
 
 test('login: assinatura, emissor, público, validade e uso único', async (t) => {
   const p = await provider(t);

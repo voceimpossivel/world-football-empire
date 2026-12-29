@@ -142,7 +142,7 @@ void Match::tryTackles(int t) {
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.22 : 0.0) - (d.yellows ? 0.30 : 0.0);
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.34 : 0.0) - (d.yellows ? 0.30 : 0.0);
     if (exposed < 0.48) continue;
     tackle(t, i);
     return;
@@ -200,18 +200,19 @@ void Match::defendShape(int t, int presser) {
     spot[static_cast<std::size_t>(i)] = anchor(t, i, false);
     taken[static_cast<std::size_t>(i)] = !field_[t][i].active || i == presser;
   }
-  // Cobertura: o mais próximo do ponto entre a bola e o gol, atrás de quem pressiona.
-  if (presser >= 0 && ball.x < halfL() * 0.4) {
-    const Vec3 toGoal = unitXY(Vec3{-halfL() - ball.x, -ball.y, 0}, {-1, 0, 0});
-    const Vec3 cover = flat(ball) + toGoal * 5.5;
+  // Cobertura: o mais próximo do ponto entre a bola e o gol, atrás de quem pressiona; perto da área, dois.
+  const Vec3 toGoal = unitXY(Vec3{-halfL() - ball.x, -ball.y, 0}, {-1, 0, 0});
+  const auto cover = [&](double behind, double within) {
+    const Vec3 point = flat(ball) + toGoal * behind;
     int who = -1;
-    double near = 14;
     for (int i = 1; i < kOnPitch; ++i) {
-      const double d = lengthXY(own(t, field_[t][i].pos) - cover);
-      if (!taken[static_cast<std::size_t>(i)] && d < near) near = d, who = i;
+      const double d = lengthXY(own(t, field_[t][i].pos) - point);
+      if (!taken[static_cast<std::size_t>(i)] && d < within) within = d, who = i;
     }
-    if (who > 0) taken[static_cast<std::size_t>(who)] = true, spot[static_cast<std::size_t>(who)] = cover;
-  }
+    if (who > 0) taken[static_cast<std::size_t>(who)] = true, spot[static_cast<std::size_t>(who)] = point;
+  };
+  if (presser >= 0 && ball.x < halfL() * 0.4) cover(5.5, 14);
+  if (presser >= 0 && ball.x < -halfL() * 0.4) cover(2.8, 9);
   // Marcação: do rival mais perigoso ao menos, cada um pega o defensor livre mais próximo.
   std::array<int, kOnPitch> rivals{};
   int n = 0;
@@ -244,7 +245,7 @@ void Match::defendShape(int t, int presser) {
     if (i == presser || !field_[t][i].active) continue;
     const Vec3 abs = own(t, spot[static_cast<std::size_t>(i)]);
     const double dist = lengthXY(abs - field_[t][i].pos);
-    const double alarm = ball.x < -halfL() * 0.3 ? 0.12 : 0.0;
+    const double alarm = ball.x < -halfL() * 0.2 ? 0.45 : 0.0;
     order(t, i, abs, (0.15 + alarm + 0.038 * dist) * (0.8 + 0.004 * tactics_[t].intensity));
   }
 }
