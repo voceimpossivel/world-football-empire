@@ -14,8 +14,8 @@ export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST'
 /** Quem ocupa cada índice do elenco em cada formação do motor (kFormations em move.cpp), com os papéis que sabemos avaliar. */
 export const FORMATION_SLOTS = {
   '4-4-2': SLOTS,
-  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'CM', 'CM', 'CM', 'RW', 'ST', 'LW'],
-  '3-5-2': ['GK', 'CB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
+  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'CM', 'ST'],
+  '3-5-2': ['GK', 'RB', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
 } as const;
 const LINE: Record<string, number> = { GK: 0, RB: 1, CB: 1, LB: 1, DM: 2, CM: 2, AM: 2, RW: 2, LW: 2, ST: 3 };
 // O que pesa em cada posição. Soma 10.

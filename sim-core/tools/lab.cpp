@@ -1,5 +1,6 @@
 // Laboratório: joga muitas partidas e mostra médias por jogo, para comparar com o futebol real.
-//   wfe_lab [partidas] [semente inicial] [vantagem do mandante] [atributo]
+//   wfe_lab [partidas] [semente inicial] [vantagem do mandante] [atributo ou -] [formação do mandante] [do visitante]
+// Formação: 0 é 4-4-2, 1 é 4-3-3, 2 é 3-5-2.
 // A vantagem soma ao atributo pedido, ou a todos, e mostra se ele muda o jogo.
 #include <algorithm>
 #include <cmath>
@@ -39,7 +40,8 @@ int main(int argc, char** argv) {
   const int n = argc > 1 ? std::atoi(argv[1]) : 100;
   const std::uint64_t first = argc > 2 ? std::strtoull(argv[2], nullptr, 10) : 1;
   const double edge = argc > 3 ? std::atof(argv[3]) : 0.0;
-  const std::string skill = argc > 4 ? argv[4] : "";
+  const std::string skill = argc > 4 && std::string(argv[4]) != "-" ? argv[4] : "";
+  const int shape[2] = {argc > 5 ? std::atoi(argv[5]) : 0, argc > 6 ? std::atoi(argv[6]) : 0};
   if (!skill.empty() && skill != "maxSpeed" && !kSkills.count(skill)) return std::cerr << "atributo desconhecido\n", 2;
   const unsigned workers = std::max(1u, std::thread::hardware_concurrency());
   std::vector<std::map<std::string, double>> parts(workers);
@@ -51,6 +53,8 @@ int main(int argc, char** argv) {
         MatchConfig cfg;
         cfg.seed = first + static_cast<std::uint64_t>(k);
         Match m(cfg, {better(squad(cfg.seed * 2, 0.6), edge, skill), squad(cfg.seed * 2 + 1, 0.6)});
+        for (int t = 0; t < 2; ++t)
+          if (shape[t]) m.submit({0, t, 1, CommandType::SetFormation, shape[t], 0});
         std::size_t seen = 0;
         while (!m.finished()) {
           m.step();

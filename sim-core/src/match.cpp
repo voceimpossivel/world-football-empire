@@ -225,7 +225,7 @@ void Match::startHalf(int kickOffTeam) {
       r.busyUntil = r.downUntil = tick_;
       r.offside = false;
       if (tick_ > 0) r.energy = std::min(1.0, r.energy + 0.05);
-      Vec3 p = own(t, anchor(t, i, false));
+      Vec3 p = anchor(t, i, false);
       p.x = std::min(p.x, -1.0);
       r.pos = r.target = own(t, p);
       r.pos.z = r.target.z = 0;

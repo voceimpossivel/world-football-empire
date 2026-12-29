@@ -157,6 +157,22 @@ int main(int argc, char** argv) {
     CHECK(applied == 3);
   }
 
+  // --- cada titular joga do seu lado, em qualquer formação e nos dois tempos
+  for (int f = 0; f < 3; ++f) {
+    Match m(shortCfg(), sheets());
+    CHECK(m.submit({0, 0, 1, CommandType::SetFormation, f, 0}));
+    CHECK(m.submit({0, 1, 1, CommandType::SetFormation, f, 0}));
+    const auto half = [&] { for (const auto& e : m.events()) if (e.type == "half_time") return true; return false; };
+    while (!half()) m.step();
+    for (int t = 0; t < 2; ++t) {
+      const double side = t == 0 ? 1 : -1;                              // no segundo tempo a equipe 0 ataca para -x
+      for (int i : {1, 5}) CHECK(side * m.player(t, i).pos.y > 3);       // lateral e ponta direitos
+      for (int i : {4, 8}) CHECK(side * m.player(t, i).pos.y < -3);      // lateral e ponta esquerdos
+      CHECK(side * m.player(t, 0).pos.x > 40);                          // o goleiro começa no gol
+      CHECK(side * m.player(t, 8).pos.x < side * m.player(t, 4).pos.x);  // o ponta fica à frente do lateral
+    }
+  }
+
   // --- comandos inválidos
   {
     Match m(shortCfg(), sheets());
@@ -178,21 +194,32 @@ int main(int argc, char** argv) {
     CHECK(ok == 6 && no == 7);
   }
 
+  // --- intensidade cansa: média da equipe, porque um atleta só depende dos lances que lhe couberam
+  {
+    double left[2] = {0, 0};
+    for (int hard = 0; hard < 2; ++hard) {
+      MatchConfig c = shortCfg();
+      c.halfSeconds = 900;
+      Match m(c, sheets());
+      CHECK(m.submit({0, 0, 1, CommandType::SetIntensity, hard * 100, 0}));
+      m.run();
+      for (int i = 1; i < kOnPitch; ++i) left[hard] += m.player(0, i).energy / (kOnPitch - 1);
+    }
+    CHECK(left[0] - left[1] > 0.01);
+  }
+
   // --- efeito físico e limites
   {
-    Match calm(shortCfg(), sheets()), hard(shortCfg(), sheets());
-    CHECK(calm.submit({0, 0, 1, CommandType::SetIntensity, 0, 0}));
+    Match hard(shortCfg(), sheets());
     CHECK(hard.submit({0, 0, 1, CommandType::SetIntensity, 100, 0}));
     double maxDv = 0, maxV = 0;
     Vec3 prev = hard.player(0, 5).vel;
     while (!hard.finished()) {
-      calm.step();
       hard.step();
       maxDv = std::max(maxDv, length(hard.player(0, 5).vel) - length(prev));  // arrancada ou volta; no desarme ele pode parar de vez
       prev = hard.player(0, 5).vel;
       maxV = std::max(maxV, length(prev));
     }
-    CHECK(hard.player(0, 5).energy < calm.player(0, 5).energy);
     CHECK(maxDv <= 1.6 * (3.5 + 0.05 * 5) * kDt + 1e-9);
     CHECK(maxV <= 7.5);
   }

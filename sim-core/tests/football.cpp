@@ -377,7 +377,7 @@ static void watchedDecisions() {
   seen.run();
   CHECK(plain.hash() == seen.hash() && plain.track() == seen.track() && plain.hash() == resumed.hash());
   bool best = true, sum = true, ended = true, order = true;
-  std::uint32_t shots = 0, passes = 0, goals = 0;
+  std::uint32_t shots = 0, passes = 0, goals = 0, passesIn = 0;
   std::int64_t last = 0;
   for (const Decision& d : log) {
     order = order && d.tick >= last;
@@ -386,6 +386,7 @@ static void watchedDecisions() {
     shots += std::string(d.done) == "shot";
     passes += std::string(d.done) == "pass" || std::string(d.done) == "loft";
     goals += std::string(d.done) == "shot" && std::string(d.outcome) == "goal";
+    passesIn += std::string(d.done) != "shot" && std::string(d.outcome) == "goal";  // passe que entrou: a súmula conta como finalização
     if (d.chosen < 0) continue;
     const Alternative& c = d.options[static_cast<std::size_t>(d.chosen)];
     for (const Alternative& a : d.options) {
@@ -401,7 +402,7 @@ static void watchedDecisions() {
   CHECK(order);
   std::uint32_t officialShots = 0, officialPasses = 0;
   for (int t = 0; t < 2; ++t) for (const PlayerStats& s : seen.stats(t)) officialShots += s.shots, officialPasses += s.passes;
-  CHECK(shots == officialShots && passes == officialPasses && shots > 0);
+  CHECK(shots + passesIn == officialShots && passes == officialPasses && shots > 0);
   CHECK(goals <= static_cast<std::uint32_t>(seen.score(0) + seen.score(1)));
 }
 

@@ -69,7 +69,7 @@ A decisão compara opções em uma só moeda, gols. O valor de cada ponto do cam
 
 **Estimativa contra realidade.** Em 60 partidas (`wfe_audit 60`), a finalização dá certo em 11% das vezes, contra 10% estimados, e a condução em 89%, contra 84%. Desde a sexta calibração o jogador subestima o passe: rasteiro, estima 71% e acerta 79%; alto, 41% e 53%. Falta reajustar essa estimativa. O gol tocado pelo goleiro no caminho conta como finalização certa.
 
-**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 57% dos jogos e perderia 20% (240 partidas). Na quarta calibração vencia 87%; na quinta, 68%.
+**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 60% dos jogos e perderia 22% (240 partidas). Na quarta calibração vencia 87%; na quinta, 68%.
 
 - **Quinta calibração:** o chutão só sai no próprio campo e em apuro, a perda da bola pesa mais, finalizar pressionado erra mais e um segundo homem cobre perto da área.
 - **Sexta calibração:** o lançamento era quase tão seguro quanto o passe curto. Agora tem o dobro do erro do passe rasteiro e é mais difícil de dominar. O rival alcança a bola rasteira a 0,50 m do corpo, e não a 0,85 m, então a troca de passes rende mais.
@@ -82,19 +82,19 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,95 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 45%, 18%, 36%; em outras 320 partidas, 38% e 40% | há vantagem do mandante, que o motor não tem | |
-| Finalizações | 22,9 | cerca de 25 | sem fonte conferida |
-| No alvo | 30% | cerca de um terço | sem fonte conferida |
-| Passes | 806 | 849 a 941 | [2] |
+| Gols | 2,98 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 37%, 22%, 41% | há vantagem do mandante, que o motor não tem | |
+| Finalizações | 23,0 | cerca de 25 | sem fonte conferida |
+| No alvo | 32% | cerca de um terço | sem fonte conferida |
+| Passes | 803 | 849 a 941 | [2] |
 | Acerto de passe | 74% | 78% a 85% | sem fonte conferida |
-| Faltas | 24,1 | 25,9 na La Liga | [1] |
-| Amarelos | 3,4 | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,26 | menos | sem fonte conferida |
-| Escanteios | 6,6 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 1,0 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 49,3 min | cerca de 55 min | [1] |
-| Distância por jogador de linha | 9,0 km | 9,6 a 10,3 km | [4] |
+| Faltas | 24,2 | 25,9 na La Liga | [1] |
+| Amarelos | 3,2 | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,29 | menos | sem fonte conferida |
+| Escanteios | 6,8 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 1,1 | 3 a 4 | sem fonte conferida |
+| Bola em jogo | 49,2 min | cerca de 55 min | [1] |
+| Distância por jogador de linha | 8,9 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
@@ -102,7 +102,7 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 
 ## Os atributos decidem?
 
-Sim, em conjunto. Com 0,2 a mais em todos, o mandante faz 3,72 gols contra 0,78, vence 90% e perde 7% (200 partidas). Um a um, todos ficam acima da referência, mas o drible está perto do acaso. Médias de 320 partidas por linha, mesmas sementes (`wfe_lab 320 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,1, e o da diferença para a referência, 0,14:
+Sim, em conjunto. Com 0,2 a mais em todos, o mandante faz 3,91 gols contra 0,76, vence 87% e perde 6% (200 partidas). A tabela um a um foi medida antes da correção das posições e do começo de cada tempo: todos ficavam acima da referência, mas o drible perto do acaso. Médias de 320 partidas por linha, mesmas sementes (`wfe_lab 320 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,1, e o da diferença para a referência, 0,14:
 
 | Só este atributo, +0,2 | Saldo de gols | Saldo de perigo criado | Vitórias e derrotas |
 |---|---|---|---|
@@ -146,6 +146,16 @@ Arrasto derivado de Cd 0,25, raio 0,11 m e massa 0,43 kg. Restituição, atrito 
 `competitions.rule_set` define duração, trocas e dimensões do campo. Testado com sub-17 e com campo reduzido.
 Diferenças de maturação virão dos atributos dos atletas, não de um multiplicador por categoria.
 
-## Formação que rende mais
+## Formações
 
-Uma triagem de 1.500 partidas com fatores sorteados mediu o 4-3-3 com +0,33 ± 0,08 ponto por jogo sobre o 4-4-2. Linha, largura e intensidade não mostraram efeito detectável nas faixas testadas. A vantagem é do motor e continua aberta: quem usar sempre o 4-3-3 a leva. Os treinadores da IA foram ajustados para não a explorarem; em 1.100 partidas (`backend/bench/coach-lab.ts`), nenhum dos cinco estilos se separou da média, com margem de cerca de 0,1 ponto por jogo. O script da triagem não foi guardado.
+O titular ocupa a vaga da sua ordem no elenco: goleiro, lateral-direito, dois zagueiros, lateral-esquerdo, ponta-direita, dois meias, ponta-esquerda, dois atacantes. Em toda formação cada um fica do seu lado, e um teste confere. No 4-3-3, o primeiro atacante joga de meia. No 3-5-2, o lateral-esquerdo fecha a zaga e o ponta-direita vai por dentro. Até 29/12/2026 o 4-3-3 e o 3-5-2 trocavam lados e funções.
+
+Saldo de pontos por jogo entre elencos iguais, 240 partidas por linha (`wfe_lab 240 80000 0 - 1 0`), erro de cerca de 0,17:
+
+| Confronto | Saldo |
+|---|---|
+| 4-3-3 contra 4-4-2 | -0,32 |
+| 3-5-2 contra 4-4-2 | +0,05 |
+| 4-3-3 contra 3-5-2 | +0,50 |
+
+Nenhuma vence as outras duas. Antes, o 4-3-3 rendia +0,33 sobre o 4-4-2 em uma triagem de 1.500 partidas, e os estilos dos treinadores da IA foram ajustados para aquele motor (`backend/bench/coach-lab.ts`): falta repetir o ajuste.
