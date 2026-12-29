@@ -12,7 +12,8 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 298 testes: 297 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Backend com PostgreSQL 16 | 303 testes: 302 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Interface, unidade | 19 de 19 testes |
 | Interface, unidade | 22 de 22 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 30 de 30 testes |
 
