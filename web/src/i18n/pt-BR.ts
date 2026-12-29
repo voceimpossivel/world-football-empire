@@ -972,6 +972,8 @@ export const ptBR = {
   'prefs.notify': 'Avisar quando a partida do meu time começar',
   'prefs.notifyHint': 'Mostra um aviso do navegador enquanto esta aba estiver aberta, mesmo escondida. Pode demorar até um minuto.',
   'prefs.notifyRefused': 'O navegador não permitiu avisos deste site. Libere nas configurações dele e tente de novo.',
+  'prefs.crests': 'Escudos dos clubes',
+  'prefs.crestsNotice': 'Estes escudos constam como domínio público no Wikimedia Commons e são marcas registradas de cada clube. Nenhum clube autorizou, apoia ou patrocina este jogo. Os demais clubes aparecem com um desenho genérico. Cada nome leva à página de origem.',
   'transfers.pendingOne': '{club}: uma proposta esperando a sua resposta até {day}.',
   'competitions.champion': 'Campeão',
   'section.news': 'Notícias',
