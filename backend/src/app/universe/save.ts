@@ -1,6 +1,6 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
-import { postTransaction } from '../../modules/finance/contract.ts';
-import { ACCOUNTS, ATTRIBUTES, CATEGORIES, type Category, type UniversePlan } from './generate.ts';
+import { openAccounts, postMany } from '../../modules/finance/contract.ts';
+import { ATTRIBUTES, CATEGORIES, type Category, type UniversePlan } from './generate.ts';
 
 export interface SavedLeague {
   competitionId: string; editionId: string; countryId: string; name: string; category: Category; tier: number;
@@ -64,10 +64,8 @@ export function saveUniverse(db: Db, plan: UniversePlan, as: { name?: string; ki
     const estimates = plan.players.flatMap((p, i) => (p.estimate ? [{ player_id: playerIds[i], club_id: clubIds[p.club], estimated_on: day, ...p.estimate }] : []));
     await insert(tx, 'academy.potential_estimate', estimates);
 
-    const accountIds = await reserve(tx, 'finance.account', clubIds.length * ACCOUNTS.length);
-    await insert(tx, 'finance.account', clubIds.flatMap((club_id, i) => ACCOUNTS.map(([code, kind], k) => ({ id: accountIds[i * ACCOUNTS.length + k], club_id, code, kind }))));
-    for (const [i, c] of plan.clubs.entries())
-      await postTransaction(tx, { clubId: clubIds[i]!, worldDay: day, description: 'Saldo de abertura', idempotencyKey: 'opening-balance', entries: c.opening });
+    await openAccounts(tx, clubIds);
+    await postMany(tx, plan.clubs.map((c, i) => ({ clubId: clubIds[i]!, worldDay: day, description: 'Saldo de abertura', idempotencyKey: 'opening-balance', entries: c.opening })));
 
     // Catálogo comum a todos os universos e imutável: reaproveita, mas nunca aceita um homônimo com valores diferentes.
     const rules = new Map<Category, string>();

@@ -1,0 +1,190 @@
+import type { Tx } from '../../platform/db.ts';
+import { AppError } from '../../platform/errors.ts';
+import { standings } from '../../modules/competitions/contract.ts';
+import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
+import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, type Posting } from '../../modules/finance/contract.ts';
+import { recordAttendance, type Attendance } from '../../modules/matches/contract.ts';
+import type { Profile } from '../universe/generate.ts';
+import {
+  academyCost, attendance, cents, closeBooks, creditLimit, draw, form, leagueContext, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES,
+  sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type ClubEconomy, type LeagueContext,
+} from './economy.ts';
+
+interface Club extends ClubEconomy { id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
+interface League { context: LeagueContext; /** Do cabeça de chave 1 em diante. */ clubs: Club[] }
+
+/** Clubes do universo com a divisão da temporada (ano civil do dia) e as ligas profissionais. */
+async function economy(tx: Tx, universeId: string, day: string, save: boolean): Promise<{ clubs: Map<string, Club>; leagues: Map<string, League> }> {
+  const { rows } = await tx.query<Club>(
+    `SELECT c.id, c.name, c.country_id "countryId", c.reputation, c.profile, c.stadium_capacity capacity, t.id "teamId", l.edition_id "editionId", l.tier, coalesce(l.seed, 0) seat
+     FROM clubs.club c LEFT JOIN clubs.team t ON t.club_id = c.id AND t.category = 'men_first'
+     LEFT JOIN LATERAL (SELECT e.edition_id, k.tier, e.seed FROM competitions.entry e JOIN competitions.edition d ON d.id = e.edition_id JOIN competitions.competition k ON k.id = d.competition_id
+       WHERE e.team_id = t.id AND e.league_season = $2) l ON true
+     WHERE c.universe_id = $1 ORDER BY c.id`, [universeId, day.slice(0, 4)]);
+  const all = rows.map((c) => ({ ...c, market: 1 }));
+  // O gerador sorteia a riqueza de cada país, mas o banco só a mostra na folha dos clubes: é dela que sai o tamanho do mercado.
+  const sizes = await markets(tx, universeId, [...new Set(all.map((c) => c.countryId))].sort(), async (missing) => {
+    const wages = await monthlyWages(tx, all.map((c) => c.id), day);
+    return new Map(missing.map((country) => {
+      const own = all.filter((c) => c.countryId === country && wages.has(c.id));
+      const paid = own.reduce((n, c) => n + Number(wages.get(c.id)) * 12 / 100, 0), usual = own.reduce((n, c) => n + referenceRevenue(c), 0) * RULES.openingPayroll;
+      return [country, usual ? Math.min(3, Math.max(.3, paid / usual)) : 1];
+    }));
+  }, save);
+  for (const c of all) c.market = sizes.get(c.countryId)!;
+  const groups = new Map<string, Club[]>();
+  for (const c of all) if (c.editionId) groups.set(c.editionId, [...(groups.get(c.editionId) ?? []), c]);
+  return {
+    clubs: new Map(all.map((c) => [c.id, c])),
+    leagues: new Map([...groups].map(([id, clubs]) => [id, { context: leagueContext(clubs), clubs: clubs.sort((a, b) => a.seat - b.seat) }])),
+  };
+}
+
+/** Receita anual projetada, em centavos, supondo que o clube termine na posição em que largou como cabeça de chave. */
+function projected(c: Club, leagues: Map<string, League>): bigint {
+  const l = c.editionId ? leagues.get(c.editionId)! : null;
+  return cents(projectedRevenue(c, l?.context ?? null, l ? l.clubs.indexOf(c) + 1 : 1));
+}
+
+interface Fixture {
+  matchId: string; home: string; away: string; friendly: boolean;
+  hPoints: number; hPlayed: number; hRecent: number; hLast: number; aPoints: number; aPlayed: number; aRecent: number; aLast: number;
+}
+
+/**
+ * Público e bilheteria das partidas profissionais concluídas no dia, para o mandante. A base não cobra ingresso.
+ * Amistoso rende metade do público a metade do preço. Mandante sem estádio conhecido não tem público registrado. Repetir não tem efeito.
+ */
+export async function matchdayRevenue(tx: Tx, universeId: string, day: string): Promise<{ matches: number; spectators: number }> {
+  const none = { matches: 0, spectators: 0 };
+  // Forma: resultados de rodadas anteriores da mesma edição. Pela rodada, o resultado de hoje nunca entra, já consumido ou não.
+  const side = (team: string, p: string): string => `CROSS JOIN LATERAL (
+    SELECT coalesce(sum(pts), 0)::int "${p}Points", count(*)::int "${p}Played", coalesce(sum(pts) FILTER (WHERE n <= 5), 0)::int "${p}Recent", (count(*) FILTER (WHERE n <= 5))::int "${p}Last" FROM (
+      SELECT CASE WHEN r.home_score = r.away_score THEN 1 WHEN (r.home_score > r.away_score) = (r.home_team_id = ${team}) THEN 3 ELSE 0 END pts, row_number() OVER (ORDER BY r.round DESC, r.attempt DESC) n
+      FROM competitions.result r WHERE r.edition_id = f.edition_id AND r.round < f.round AND ${team} IN (r.home_team_id, r.away_team_id)) x) ${p}`;
+  const { rows: games } = await tx.query<Fixture>(
+    `SELECT m.id "matchId", th.club_id home, ta.club_id away, f.edition_id IS NULL friendly, h.*, a.* FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed'
+     JOIN clubs.team th ON th.id = f.home_team_id AND th.category = 'men_first' JOIN clubs.team ta ON ta.id = f.away_team_id
+     ${side('f.home_team_id', 'h')} ${side('f.away_team_id', 'a')}
+     WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.attendance x WHERE x.match_id = m.id) ORDER BY m.id`, [universeId, day]);
+  if (!games.length) return none;
+  const seed = await seedOf(tx, universeId), { clubs } = await economy(tx, universeId, day, true);
+  const crowds: Attendance[] = [], postings: Posting[] = [];
+  for (const g of games) {
+    const home = clubs.get(g.home)!, away = clubs.get(g.away)!;
+    if (!home.capacity) continue;
+    const spectators = attendance({
+      home, awayReputation: away.reputation, friendly: g.friendly,
+      homeForm: form({ points: g.hPoints, played: g.hPlayed }, { points: g.hRecent, played: g.hLast }),
+      awayForm: form({ points: g.aPoints, played: g.aPlayed }, { points: g.aRecent, played: g.aLast }),
+      // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
+      luck: draw(`${seed}:publico:${day}:${home.name}`),
+    });
+    crowds.push({ matchId: g.matchId, capacity: home.capacity, spectators });
+    const gate = BigInt(spectators) * BigInt(ticketPrice(home, g.friendly)) * 100n;
+    if (gate > 0n) postings.push({
+      clubId: home.id, worldDay: day, description: `Bilheteria: ${spectators} pagantes contra ${away.name}`, idempotencyKey: `gate:${g.matchId}`,
+      entries: [{ account: 'cash', cents: gate }, { account: 'tickets', cents: -gate }],
+    });
+  }
+  await openAccounts(tx, [...new Set(postings.map((p) => p.clubId))]);
+  await recordAttendance(tx, crowds);
+  await postMany(tx, postings);
+  return { matches: crowds.length, spectators: crowds.reduce((n, c) => n + c.spectators, 0) };
+}
+
+async function seedOf(tx: Tx, universeId: string): Promise<string> {
+  const u = (await tx.query<{ seed: string | null }>('SELECT seed FROM world.universe WHERE id = $1', [universeId])).rows[0];
+  if (!u) throw new AppError('invalid_request', ['universeId']);
+  if (u.seed === null) throw new Error(`universe ${universeId} has no seed`);
+  return u.seed;
+}
+
+/**
+ * Fecha o mês de todos os clubes do universo: TV, patrocínio e prêmios de liga encerrada; folha, estádio, funcionamento, base e juros;
+ * empréstimo, atraso e amortização conforme o caixa. lastDay precisa ser o último dia do mês. Mês já fechado: closed false, nada muda.
+ */
+export async function closeMonth(tx: Tx, universeId: string, lastDay: string): Promise<{ closed: boolean; postings: number }> {
+  const date = new Date(`${lastDay}T00:00:00Z`);
+  if (date.toJSON()?.slice(0, 10) !== lastDay || new Date(date.getTime() + 86_400_000).getUTCDate() !== 1) throw new RangeError(`${lastDay} não é o último dia de um mês`);
+  const label = lastDay.slice(0, 7), firstDay = `${label}-01`;
+  if (!(await claimMonth(tx, universeId, firstDay))) return { closed: false, postings: 0 };
+  const { clubs, leagues } = await economy(tx, universeId, lastDay, true), ids = [...clubs.keys()];
+  await openAccounts(tx, ids);
+  await lockAccounts(tx, ids);
+
+  const place = new Map<string, number>(), byTeam = new Map([...clubs.values()].map((c) => [c.teamId, c]));
+  for (const [editionId, l] of leagues) {
+    const table = (await playing(tx, editionId)) ? (await standings(tx, editionId)).map((s) => byTeam.get(s.teamId)!) : l.clubs;
+    for (const [i, c] of table.entries()) place.set(c.id, i + 1);
+  }
+  const prizes = await leaguePrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam);
+  const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay);
+  const postings = ids.flatMap((id): Posting[] => {
+    const c = clubs.get(id)!, b = books.get(id)!, league = c.editionId ? leagues.get(c.editionId)! : null;
+    return closeBooks({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents }, {
+      label, wages: wages.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
+      tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, sponsorship: cents(sponsorship(c) / 12),
+      stadium: cents(stadiumUpkeep(c) / 12), operations: cents(operatingCost(c) / 12), academy: cents(academyCost(c) / 12),
+      creditLimit: creditLimit(revenueBase(b.revenueCents, fullYear(b.firstDay, lastDay), projected(c, leagues))),
+    }).map((d) => ({ clubId: id, worldDay: lastDay, description: d.description, idempotencyKey: d.key, entries: d.entries }));
+  });
+  await postMany(tx, postings);
+  return { closed: true, postings: postings.length };
+}
+
+const playing = async (tx: Tx, editionId: string): Promise<boolean> =>
+  (await tx.query(`SELECT 1 FROM competitions.edition WHERE id = $1 AND state <> 'scheduled' AND table_rule_id IS NOT NULL`, [editionId])).rowCount === 1;
+/** Um ano inteiro de lançamentos até o dia. */
+const fullYear = (first: string | null, day: string): boolean => first !== null && Date.parse(day) - Date.parse(first) >= 364 * 86_400_000;
+
+/** Prêmios de ligas profissionais encerradas e ainda não pagos. A temporada anterior entra para o caso de uma liga que terminou atrasada. */
+async function leaguePrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, { key: string; cents: bigint }[]>> {
+  const { rows } = await tx.query<{ e: string; team: string; tier: number }>(
+    `SELECT e.id e, s.team_id team, c.tier FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.final_standing s ON s.edition_id = e.id
+     WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.state = 'finished' AND e.category = 'men_first' AND c.tier IS NOT NULL ORDER BY e.id, s.position`, [universeId, [String(year - 1), String(year)]]);
+  const key = (editionId: string): string => `prize:${editionId}`, editions = [...new Set(rows.map((r) => r.e))];
+  const paid = await postedKeys(tx, [...clubs.keys()], editions.map(key));
+  const out = new Map<string, { key: string; cents: bigint }[]>();
+  for (const e of editions.filter((x) => !paid.has(key(x)))) {
+    const table = rows.filter((r) => r.e === e).map((r) => ({ ...byTeam.get(r.team)!, tier: r.tier })), context = leagueContext(table);
+    for (const [i, c] of table.entries()) out.set(c.id, [...(out.get(c.id) ?? []), { key: key(e), cents: cents(prize(context, i + 1)) }]);
+  }
+  return out;
+}
+
+export interface FinancialHealth {
+  cashCents: bigint;
+  /** Dívidas em valor positivo. debtCents soma as duas. */
+  loansCents: bigint; payablesCents: bigint; debtCents: bigint;
+  /** Salários mensais cheios dos contratos vigentes hoje. */
+  payrollCents: bigint;
+  /** Receita realizada nos últimos doze meses; menor que um ano normal enquanto o clube não tem um ano de razão. */
+  revenue12mCents: bigint;
+  /** Receita de um ano típico na divisão atual. Estimativa das regras, não promessa. */
+  projectedRevenueCents: bigint;
+  /** Folha mensal que o clube sustenta com as demais despesas e a dívida. */
+  suggestedPayrollCents: bigint;
+  /** Dia em que começou o aperto atual (contas em atraso), ou nulo. */
+  distressSince: string | null;
+}
+
+/** Situação financeira no dia atual do universo de cada clube. Só lê. Clube inexistente não aparece no resultado. */
+export async function financialHealth(tx: Tx, clubIds: string[]): Promise<Map<string, FinancialHealth>> {
+  const { rows } = await tx.query<{ u: string; day: string; ids: string[] }>(
+    `SELECT u.id u, u.current_day::text "day", array_agg(c.id::text ORDER BY c.id) ids FROM clubs.club c JOIN world.universe u ON u.id = c.universe_id WHERE c.id = ANY($1) GROUP BY u.id ORDER BY u.id`, [clubIds]);
+  const out = new Map<string, FinancialHealth>();
+  for (const { u, day, ids } of rows) {
+    const { clubs, leagues } = await economy(tx, u, day, false);
+    const wages = await monthlyWages(tx, ids, day), books = await positions(tx, ids, day);
+    for (const id of ids) {
+      const c = clubs.get(id)!, b = books.get(id)!, year = projected(c, leagues);
+      out.set(id, {
+        cashCents: b.cashCents, loansCents: b.loansCents, payablesCents: b.payablesCents, debtCents: b.loansCents + b.payablesCents, payrollCents: wages.get(id) ?? 0n,
+        revenue12mCents: b.revenueCents, projectedRevenueCents: year, distressSince: b.distressSince,
+        suggestedPayrollCents: suggestedPayroll(c, revenueBase(b.revenueCents, fullYear(b.firstDay, day), year), { cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents }),
+      });
+    }
+  }
+  return out;
+}

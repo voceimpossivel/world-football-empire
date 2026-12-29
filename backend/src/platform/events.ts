@@ -12,12 +12,15 @@ export interface NewEvent {
 export interface StoredEvent { position: string; id: string; type: string; version: number; data: Record<string, unknown> }
 
 /** Publica na transação do chamador: o evento existe se, e somente se, a mudança existir. */
-export async function publish(tx: Tx, e: NewEvent): Promise<void> {
+export const publish = (tx: Tx, e: NewEvent): Promise<void> => publishMany(tx, [e]);
+
+/** Vários de uma vez, na ordem da lista. */
+export async function publishMany(tx: Tx, events: readonly NewEvent[]): Promise<void> {
+  if (!events.length) return;
   await tx.query(
     `INSERT INTO platform.event (type, version, source, universe_id, data, dedupe_key)
-     VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (dedupe_key) DO NOTHING`,
-    [e.type, e.version, e.source, e.universeId ?? null, e.data, e.dedupeKey ?? null],
-  );
+     SELECT e->>'type', (e->>'version')::int, e->>'source', (e->>'universeId')::bigint, e->'data', e->>'dedupeKey'
+     FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY x(e, n) ORDER BY n ON CONFLICT (dedupe_key) DO NOTHING`, [JSON.stringify(events)]);
 }
 
 /**
