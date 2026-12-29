@@ -5,8 +5,10 @@ import type { Db } from '../src/platform/db.ts';
 
 const real = process.env['WFE_MATCH_RUNNER'];
 /** Até o fim do teste, as partidas são do motor de mentira: placar derivado da semente, em milissegundos. */
-export function fakeEngine(t: TestContext): void {
-  t.after(() => { process.env['WFE_MATCH_RUNNER'] = real; });
+/** cards: cartões de sobra, concentrados em poucos atletas, para haver suspensão em poucas rodadas. */
+export function fakeEngine(t: TestContext, o: { cards?: boolean } = {}): void {
+  t.after(() => { process.env['WFE_MATCH_RUNNER'] = real; delete process.env['WFE_FAKE_CARDS']; });
+  if (o.cards) process.env['WFE_FAKE_CARDS'] = '1';
   process.env['WFE_MATCH_RUNNER'] = new URL('./fake-engine.mjs', import.meta.url).pathname;
 }
 

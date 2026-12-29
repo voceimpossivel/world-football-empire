@@ -31,6 +31,17 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
   | Sul-Americana 2027 | 56 | fase nacional, 8 grupos, playoff com os terceiros da Libertadores |
   | Copa do Mundo 2026 | 48 | 12 grupos, 8 melhores terceiros |
 
+- **Regras de cada campeonato para os atletas:** o terceiro amarelo tira do jogo seguinte do mesmo campeonato, e o vermelho também. Dois amarelos no mesmo jogo valem como vermelho e não entram na série. O que muda por regulamento:
+
+  | Campeonato | Amarelos | A contagem recomeça | Banco | Estrangeiros por jogo |
+  |---|---|---|---|---|
+  | Série A | 3 | não | 12 | 8 |
+  | Séries B, C e D, Supercopa | 3 | não | 12 (não confirmado) | sem limite (não confirmado) |
+  | Copa do Brasil | 3 | depois da 4ª e da 7ª fase | 12 (não confirmado) | sem limite (não confirmado) |
+  | Libertadores e Sul-Americana | 3 | antes da semifinal | 12 (não confirmado) | sem limite |
+  | Copa do Mundo | 2 | depois dos grupos e das quartas | 15 (não confirmado) | não se aplica |
+
+  Ligas e copas do mundo atual, sem regulamento próprio, usam 3 amarelos e banco de 7. Suspensão que sobra no fim do campeonato não passa para a edição seguinte. O limite de estrangeiros cede se faltar gente para formar onze ou goleiro.
 - **Pênaltis** nesses torneios são sorteados com chance igual, sem usar os atletas, até o motor jogar a disputa. Não há prorrogação.
 - **Faltam:** datas reais, inscrição de atletas, estaduais, regionais, Recopa, Intercontinental, Mundial de Clubes (formato de 2029 ainda não oficial), seleções, Europa e demais países.
 - **Reputação muda uma vez por ano** com resultados e dívidas; não há pontos para todos: subir é passar alguém. Ver ECONOMY.

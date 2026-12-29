@@ -37,6 +37,17 @@ export interface KnockoutStage {
   host: 'merit' | 'draw' | { pool: string };
 }
 export type Stage = GroupStage | KnockoutStage;
+/** O que vale para os atletas em cada jogo do campeonato. */
+export interface Conduct {
+  /** Amarelos em jogos diferentes que tiram do jogo seguinte. */
+  yellows: number;
+  /** Fases antes das quais a contagem de amarelos recomeça. Suspensão já aplicada continua valendo. */
+  clearBefore?: readonly string[];
+  /** Reservas relacionados por partida. */
+  bench: number;
+  /** Estrangeiros relacionados por partida; sem o campo, não há limite. */
+  foreigners?: number;
+}
 export interface Regulation {
   name: string; version: number;
   /** Quantos entram por cada caminho, do caminho mais forte ao mais fraco. */
@@ -45,6 +56,16 @@ export interface Regulation {
   champion: Source;
   /** Vagas, acessos e quedas que o torneio decide. */
   awards?: Readonly<Record<string, readonly Source[]>>;
+  /** Sem o campo, vale DEFAULT_CONDUCT. */
+  conduct?: Conduct;
+}
+/** Regra das ligas e copas sem regulamento próprio. */
+export const DEFAULT_CONDUCT: Conduct = { yellows: 3, bench: 7 };
+export const conductOf = (r: Regulation | null): Conduct => r?.conduct ?? DEFAULT_CONDUCT;
+/** Trecho da contagem de amarelos em que a fase está, a partir de 0. */
+export function periodOf(r: Regulation | null, stage: string | null): number {
+  const last = r?.stages.findIndex((s) => s.key === stage) ?? -1;
+  return r?.stages.filter((s, i) => i <= last && r.conduct?.clearBefore?.includes(s.key)).length ?? 0;
 }
 /** seed: força dentro do torneio, 1 é a maior. */
 export interface Entrant { teamId: string; pool: string; seed: number; country: string; region?: string | null }
@@ -83,6 +104,9 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     const all = (s.to - s.from + 1) * from.groups;
     return s.best === undefined ? all : s.best <= all ? s.best : fail(`melhores demais em ${s.stage}`);
   };
+  const c = reg.conduct;
+  if (c && (![c.yellows, c.bench].every((n) => Number.isInteger(n) && n > 0) || !Number.isInteger(c.foreigners ?? 0) || (c.foreigners ?? 0) < 0)) fail('conduta inválida');
+  for (const k of c?.clearBefore ?? []) if (!reg.stages.some((s) => s.key === k)) fail(`fase ${k} não existe`);
   const used = new Set<string>();
   for (const s of reg.stages) {
     if (size.has(s.key)) fail(`fase ${s.key} repetida`);

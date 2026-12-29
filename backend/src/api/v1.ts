@@ -151,6 +151,8 @@ export const Squad = z.strictObject({
     condition: z.number().min(0).max(1).nullable(),
     // Nula: disponível. Com lesão, está fora do dia: não joga nem treina.
     injury: z.strictObject(injury).nullable(),
+    // Campeonatos em andamento em que tem amarelo na série atual ou suspensão por cumprir. A suspensão vale só no campeonato dela, um jogo por item.
+    cards: z.array(z.strictObject({ competition: z.strictObject({ id, name: z.string() }), yellows: z.int(), limit: z.int(), suspended: z.array(z.enum(['yellows', 'red'])) })),
     attributes: attributes.nullable(),
     // endsOn: último dia de vigência. Salário nulo: falta a permissão contracts.view.
     contract: z.strictObject({ endsOn: day, wageCentsMonth: cents.nullable() }).nullable(),

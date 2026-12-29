@@ -4,6 +4,8 @@ const SKILLS = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribb
 type Skill = (typeof SKILLS)[number];
 export interface Candidate {
   playerId: string; position: string; secondary: string[]; heightCm: number;
+  /** De país diferente do clube. */
+  foreign: boolean;
   /** De 0 (exausto) a 1. */
   condition: number;
   skills: Record<Skill, number>;
@@ -39,6 +41,22 @@ export function rating(c: Candidate, slot: string): number {
   let sum = 0;
   for (const [k, w] of Object.entries(WEIGHTS[slot]!) as [Skill, number][]) sum += c.skills[k] * w;
   return sum / 10 * familiarity(c, slot) * (.5 + .5 * c.condition);
+}
+
+/**
+ * Tira os estrangeiros além do limite do campeonato. Ficam primeiro os que a pessoa escolheu, na ordem dela, e depois os melhores.
+ * Nunca deixa a equipe com menos de onze nem sem goleiro: ter partida vale mais do que o limite.
+ */
+export function limitForeigners<T extends Candidate>(squad: T[], max: number, chosen?: { playerIds: readonly (string | null)[]; bench: readonly string[] }): T[] {
+  const wanted = [...(chosen?.playerIds ?? []), ...(chosen?.bench ?? [])], place = (c: T): number => { const i = wanted.indexOf(c.playerId); return i < 0 ? wanted.length : i; };
+  const best = (c: T): number => Math.max(...Object.keys(WEIGHTS).map((s) => rating(c, s)));
+  const extra = squad.filter((c) => c.foreign).sort((a, b) => place(a) - place(b) || best(b) - best(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1)).slice(max);
+  let out = squad;
+  for (const c of extra.reverse()) {
+    const rest = out.filter((x) => x !== c);
+    if (rest.length >= SLOTS.length && (c.position !== 'GK' || rest.some((x) => x.position === 'GK'))) out = rest;
+  }
+  return out;
 }
 
 /**
@@ -92,9 +110,9 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
  */
 export async function candidates(db: Db | Tx, teamIds: string[], day: string, from: 'team' | 'club' = 'team'): Promise<Map<string, (Candidate & { homeTeamId: string })[]>> {
   const { rows } = await db.query<Candidate & { teamId: string; homeTeamId: string }>(
-    `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm",
+    `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", p.country_id <> b.country_id "foreign",
        coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
-     FROM clubs.team g JOIN clubs.team_category k ON k.code = g.category JOIN clubs.team t ON ${from === 'team' ? 't.id = g.id' : 't.club_id = g.club_id AND t.id <> g.id'}
+     FROM clubs.team g JOIN clubs.club b ON b.id = g.club_id JOIN clubs.team_category k ON k.code = g.category JOIN clubs.team t ON ${from === 'team' ? 't.id = g.id' : 't.club_id = g.club_id AND t.id <> g.id'}
      JOIN academy.squad_member s ON s.team_id = t.id JOIN players.player p ON p.id = s.player_id${from === 'team' ? '' : ' AND p.gender = k.gender'}
      JOIN contracts.contract x ON x.player_id = p.id AND x.club_id = t.club_id AND x.period @> $2::date
      LEFT JOIN academy.condition c ON c.player_id = p.id
