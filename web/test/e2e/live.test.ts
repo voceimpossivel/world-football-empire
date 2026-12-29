@@ -66,7 +66,9 @@ test('ao vivo: placar e lances da transmissão, queda, retomada e súmula oficia
   await page.getByText(/Encerrado/).waitFor({ timeout: 60_000 });
   const m = (await s.db.query<{ h: number; a: number; events: number }>(`SELECT home_score h, away_score a, (SELECT count(*)::int FROM matches.match_event e WHERE e.match_id = m.id) events FROM matches.match m`)).rows[0]!;
   assert.equal(await page.locator('.big [aria-hidden]').textContent(), `${m.h}–${m.a}`);
-  await page.getByLabel(/Mostrar todos/).check();
+  // A opção só existe se há lance secundário escondido, e o tick em que cada ordem chega muda os lances de uma rodada para outra.
+  const all = page.getByLabel(/Mostrar todos/);
+  if (await all.count()) await all.check();
   assert.equal(await page.locator('.events li').count(), m.events);
   assert.deepEqual(s.problems, []);
   assert.deepEqual(s.logged, []);
