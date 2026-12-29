@@ -133,12 +133,13 @@ export class Motion {
   /** Leva um osso, com força `w`, a uma rotação. */
   #set(name: string, t: Q, w: number): void { const q = this.quat, o = this.#at(name) * 4, s = q[o]! * t[0] + q[o + 1]! * t[1] + q[o + 2]! * t[2] + q[o + 3]! * t[3] < 0 ? -1 : 1; for (let k = 0; k < 4; k++) q[o + k] = q[o + k]! * (1 - w) + t[k]! * s * w; }
   /** Aponta braço e antebraço, vistos do peito: x para fora, y para cima, z para a frente. */
-  #arm(side: 'L' | 'R', upper: V3, fore: V3, w: number): void {
+  #arm(side: 'L' | 'R', upper: V3, fore: V3, w: number, /** Giro do antebraço, para a palma olhar para dentro com o braço erguido. */ turn = 0): void {
     const out = side === 'L' ? 1 : -1, bones = this.#a.bones, along = (a: string, b: string): V3 => { const [p, r] = [bones[this.#at(a + side)]!.at, bones[this.#at(b + side)]!.at]; return unit([r[0] - p[0], r[1] - p[1], r[2] - p[2]]); };
     const face = (v: V3): V3 => unit([v[0] * out, v[1], v[2]]), goal = face(upper);
     // O ombro sobe junto com o braço, como no corpo de verdade: sem isso a axila afundava.
     const up = clamp(Math.asin(goal[1]) + 0.5, 0, 1.6) * 0.36 * out, clav: Q = [0, 0, Math.sin(up / 2), Math.cos(up / 2)], arm = between(along('arm', 'forearm'), rotate([0, 0, -clav[2], clav[3]], goal)), whole = times(clav, arm), low = between(along('forearm', 'hand'), rotate([-whole[0], -whole[1], -whole[2], whole[3]], face(fore)));
-    this.#set(`clavicle${side}`, clav, w); this.#set(`arm${side}`, arm, w); this.#set(`forearm${side}`, low, w); this.#set(`hand${side}`, [0, 0, 0, 1], w);
+    this.#set(`clavicle${side}`, clav, w); this.#set(`arm${side}`, arm, w); const axis = along('forearm', 'hand'), twist = (a: number): Q => { const h = (-a * out) / 2; return [axis[0] * Math.sin(h), axis[1] * Math.sin(h), axis[2] * Math.sin(h), Math.cos(h)]; };
+    this.#set(`forearm${side}`, times(low, twist(turn * 0.55)), w); this.#set(`hand${side}`, twist(turn * 0.45), w);
   }
   /** Em pé, à vontade: pernas firmes, peso em uma delas, braços soltos, respirando. No trecho gravado os joelhos ficavam dobrados e as mãos abertas para os lados. */
   #relax(w: number, legs = w): void {
@@ -154,10 +155,10 @@ export class Motion {
   /** Comemoração em pé: cada um a seu modo, pulando ou socando o ar. */
   #joy(at: number, w: number, star: boolean): void {
     const t = at * (7.5 + this.#own * 2.5) + this.#own * 6, hop = Math.abs(Math.sin(t / 2)), pump = 0.5 + 0.5 * Math.sin(t), kind = star ? 0 : 1 + Math.floor(this.#own * 2.99);
-    if (kind === 0) for (const s of ['L', 'R'] as const) this.#arm(s, [0.62, -0.5 + 0.2 * pump, 0.3], [0.1, 0.75 + 0.3 * pump, 0.55], w);
-    else if (kind === 1) for (const s of ['L', 'R'] as const) this.#arm(s, [0.75, 0.45 + 0.3 * pump, 0.3], [0.05, 1, 0.15 + 0.2 * pump], w);
-    else if (kind === 2) { this.#arm(this.#own > 0.5 ? 'L' : 'R', [0.35, 0.5 + 0.5 * pump, 0.45], [0, 1, 0.3], w); this.#arm(this.#own > 0.5 ? 'R' : 'L', [0.35, -0.9, -0.1], [-0.1, 0.1, 1], w); }
-    else for (const s of ['L', 'R'] as const) this.#arm(s, [0.45, -0.35, 0.75], [-0.35 - 0.35 * pump, 0.65, 0.75], w);
+    if (kind === 0) for (const s of ['L', 'R'] as const) this.#arm(s, [0.62, -0.5 + 0.2 * pump, 0.3], [0.1, 0.75 + 0.3 * pump, 0.55], w, 1.5);
+    else if (kind === 1) for (const s of ['L', 'R'] as const) this.#arm(s, [0.75, 0.45 + 0.3 * pump, 0.3], [0.05, 1, 0.15 + 0.2 * pump], w, 1.5);
+    else if (kind === 2) { this.#arm(this.#own > 0.5 ? 'L' : 'R', [0.35, 0.5 + 0.5 * pump, 0.45], [0, 1, 0.3], w, 1.5); this.#arm(this.#own > 0.5 ? 'R' : 'L', [0.35, -0.9, -0.1], [-0.1, 0.1, 1], w); }
+    else for (const s of ['L', 'R'] as const) this.#arm(s, [0.45, -0.35, 0.75], [-0.35 - 0.35 * pump, 0.65, 0.75], w, 1.2);
     if (kind === 1 || kind === 2) this.lift = Math.max(this.lift, hop * 0.22 * w);
   }
   /** Sentado no banco: coxas para a frente, canelas para baixo e mãos nas pernas. */
