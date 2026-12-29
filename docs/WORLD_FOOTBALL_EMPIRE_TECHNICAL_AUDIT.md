@@ -23,7 +23,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **B. Reconexão e ausência** | era parcial | **resolvido** no servidor: transmissão ao vivo que retoma do último lance, política e sinal de vida; "automático" só mantém as últimas ordens | médio | treinador de IA; cliente que use a transmissão |
 | **C. Replay reconstruído** | era parcial | **resolvido**: qualquer trecho, com permissões, conferido contra o resultado oficial | médio | tela de replay |
 | **C. Lances e câmeras** | parcial: cada evento já traz o trecho do lance | motor ainda sem gol, cartão ou lesão nesta versão; sem cliente 3D | médio | etapas 11 a 25 |
-| **D. Laboratório de carga** | parcial: automatizado, com 1 a 4.000 partidas do núcleo sem IA e até 1.500 do motor de futebol | até 5.000 transmissões locais; sem rede real | médio | nova medida na máquina de produção |
+| **D. Laboratório de carga** | parcial: automatizado, com 1 a 4.000 partidas do núcleo sem IA; com futebol e mundo, 2.000 ao mesmo tempo nesta máquina | até 5.000 transmissões locais; sem rede real | médio | nova medida na máquina de produção |
 | **D. Gravação da partida** | medida: 100 partidas encerradas juntas em 2 s | o motor completo gera muito mais eventos, inseridos um a um | médio | gravar em lote se a nova medida pedir |
 | **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; volume de 100 temporadas medido com linhas inventadas, falta com temporadas reais |
