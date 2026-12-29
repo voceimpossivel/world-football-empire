@@ -1,0 +1,22 @@
+{
+  "country": "CUW",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242077171"
+  ],
+  "competitions": [
+    {"competition": "Promé Divishon", "season": 2022, "tier": 1, "entries": {"clubes": ["cuw-crksv-jong-colombia", "cuw-crksv-jong-holland", "cuw-csd-barber", "cuw-inter-willemstad", "cuw-rksv-centro-dominguito", "cuw-rksv-scherpenheuvel", "cuw-rkvfc-sithoc", "cuw-subt", "cuw-sv-victory-boys", "cuw-undeba"]}}
+  ],
+  "clubs": [
+    {"id": "cuw-crksv-jong-colombia", "name": "CRKSV Jong Colombia", "short": "CJC", "region": "CW", "city": "Boca Samí", "founded": 1951, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#FFDD00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q1024288"},
+    {"id": "cuw-crksv-jong-holland", "name": "CRKSV Jong Holland", "short": "CJH", "region": "CW", "city": "Willemstad", "founded": 1919, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#FE1927", "#1952DD"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q2132112"},
+    {"id": "cuw-csd-barber", "name": "CSD Barber", "short": "CSD", "region": "CW", "city": "Barber", "founded": 1951, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#FE1927", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q1940547"},
+    {"id": "cuw-inter-willemstad", "name": "Inter Willemstad", "short": "INT", "region": "CW", "city": "Willemstad", "founded": null, "stadium": "Bramendiweg Sportpark", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "cuw-rksv-centro-dominguito", "name": "RKSV Centro Dominguito", "short": "RCD", "region": "CW", "city": "Willemstad", "founded": 1952, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#EE0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q2410594"},
+    {"id": "cuw-rksv-scherpenheuvel", "name": "RKSV Scherpenheuvel", "short": "RKS", "region": "CW", "city": "Willemstad", "founded": 1960, "stadium": "Stade -Antoine-Maduro", "capacity": null, "colours": ["#008000", "#EE0000"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q20022091"},
+    {"id": "cuw-rkvfc-sithoc", "name": "RKVFC Sithoc", "short": "RKV", "region": "CW", "city": "Willemstad", "founded": 1942, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q957047"},
+    {"id": "cuw-subt", "name": "SUBT", "short": "SUB", "region": "CW", "city": "Willemstad", "founded": 1925, "stadium": "Stade -Antoine-Maduro", "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q4351952"},
+    {"id": "cuw-sv-victory-boys", "name": "SV Victory Boys", "short": "SVB", "region": "CW", "city": "Willemstad", "founded": 1952, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q339974"},
+    {"id": "cuw-undeba", "name": "UNDEBA", "short": "UND", "region": null, "city": "Banda Abou", "founded": 1974, "stadium": "Soto Arena", "capacity": null, "colours": ["#FF6600", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q2792345"}
+  ]
+}

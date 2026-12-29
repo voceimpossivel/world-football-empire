@@ -1,0 +1,26 @@
+{
+  "country": "SSD",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568383"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["ssd-atlabara-fc", "ssd-holy-family-fc", "ssd-jamus-fc", "ssd-kator-fc", "ssd-koryom-fc", "ssd-malakia-sscc", "ssd-munuki-sc", "ssd-wajuma-fc", "ssd-al-ghazal-fc", "ssd-al-hilal-wau", "ssd-al-merreikh-fc", "ssd-olympic-renk", "ssd-super-star-fc", "ssd-salaam-aweil-fc"]}}
+  ],
+  "clubs": [
+    {"id": "ssd-atlabara-fc", "name": "Atlabara FC", "short": "ATL", "region": "EC", "city": "Juba", "founded": 1967, "stadium": "Stade de Djouba", "capacity": 7000, "colours": ["#FFE551", "#0051A7"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q15613396"},
+    {"id": "ssd-holy-family-fc", "name": "Holy Family FC", "short": "HFF", "region": "EC", "city": "Juba", "founded": null, "stadium": "Stade de Djouba", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ssd-jamus-fc", "name": "Jamus FC", "short": "JAM", "region": "EC", "city": "Juba", "founded": 2009, "stadium": "Stade de Djouba", "capacity": 7000, "colours": ["#C51E3A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q130202961"},
+    {"id": "ssd-kator-fc", "name": "Kator FC", "short": "KAT", "region": "EC", "city": "Juba", "founded": null, "stadium": "Stade de Djouba", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ssd-koryom-fc", "name": "Koryom FC", "short": "KOR", "region": "EC", "city": "Juba", "founded": null, "stadium": "Stade de Djouba", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ssd-malakia-sscc", "name": "Malakia SSCC", "short": "MAL", "region": "EC", "city": "Juba", "founded": null, "stadium": "Stade de Djouba", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ssd-munuki-sc", "name": "Munuki SC", "short": "MUN", "region": "EC", "city": "Juba", "founded": null, "stadium": "Stade de Djouba", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ssd-wajuma-fc", "name": "Wajuma FC", "short": "WAJ", "region": "EC", "city": "Juba", "founded": null, "stadium": "Stade de Djouba", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ssd-al-ghazal-fc", "name": "Al-Ghazal FC", "short": "AGF", "region": "BW", "city": "Wau", "founded": null, "stadium": "Stade de Wau", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "ssd-al-hilal-wau", "name": "Al Hilal Wau", "short": "AHW", "region": "BW", "city": "Wau", "founded": null, "stadium": "Stade de Wau", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "ssd-al-merreikh-fc", "name": "Al Merreikh FC", "short": "AMF", "region": "UY", "city": "Bentiu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "ssd-olympic-renk", "name": "Olympic Renk", "short": "OLY", "region": "NU", "city": "Renk", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "ssd-super-star-fc", "name": "Super Star FC", "short": "SSF", "region": "JG", "city": "Bor", "founded": null, "stadium": "Stade de Bor", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "ssd-salaam-aweil-fc", "name": "Salaam Aweil FC", "short": "SAF", "region": "BN", "city": "Aweil", "founded": null, "stadium": "Stade d'Aweil", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null}
+  ]
+}

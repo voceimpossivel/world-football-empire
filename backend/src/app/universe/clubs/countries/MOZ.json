@@ -1,0 +1,26 @@
+{
+  "country": "MOZ",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242390892"
+  ],
+  "competitions": [
+    {"competition": "Moçambola", "season": 2026, "tier": 1, "entries": {"clubes": ["moz-cf-maputo", "moz-cd-maxaquene", "moz-cd-costa-do-sol", "moz-cf-beira", "moz-ad-pemba", "moz-ad-vilanculo", "moz-associacao-black-bulls", "moz-baia-de-pemba-fc", "moz-cd-chingale", "moz-cf-lichinga", "moz-cf-nacala", "moz-cf-nampula", "moz-cud-songo", "moz-ld-sofala"]}}
+  ],
+  "clubs": [
+    {"id": "moz-cf-maputo", "name": "CF Maputo", "short": "CFM", "region": "MPM", "city": "Maputo", "founded": 1924, "stadium": "Machava", "capacity": 60000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q1408057"},
+    {"id": "moz-cd-maxaquene", "name": "CD Maxaquene", "short": "CDM", "region": "MPM", "city": "Maputo", "founded": 1920, "stadium": "Maxaquene", "capacity": 15000, "colours": ["#FF0000", "#0000FF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q1023202"},
+    {"id": "moz-cd-costa-do-sol", "name": "CD Costa do Sol", "short": "CCD", "region": "MPM", "city": "Maputo", "founded": 1955, "stadium": "Costa do Sol", "capacity": 10000, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q957104"},
+    {"id": "moz-cf-beira", "name": "CF Beira", "short": "CFB", "region": "S", "city": "Beira", "founded": 1924, "stadium": "Estadio do Ferroviario", "capacity": 7000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q2980345"},
+    {"id": "moz-ad-pemba", "name": "AD Pemba", "short": "ADP", "region": "P", "city": "Pemba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "moz-ad-vilanculo", "name": "AD Vilanculo", "short": "ADV", "region": "I", "city": "Vilanculos", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "moz-associacao-black-bulls", "name": "Associação Black Bulls", "short": "ABB", "region": "MPM", "city": "Maputo", "founded": 2017, "stadium": "Estádio de Matola", "capacity": 5000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q106325807"},
+    {"id": "moz-baia-de-pemba-fc", "name": "Baía de Pemba FC", "short": "BDP", "region": "P", "city": "Pemba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "moz-cd-chingale", "name": "CD Chingale", "short": "CDC", "region": "T", "city": "Tete", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "moz-cf-lichinga", "name": "CF Lichinga", "short": "CFL", "region": "A", "city": "Lichinga", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "moz-cf-nacala", "name": "CF Nacala", "short": "CFN", "region": "N", "city": "Nacala Porto", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "moz-cf-nampula", "name": "CF Nampula", "short": "CNA", "region": "N", "city": "Nampula", "founded": 1924, "stadium": "Estadio do Nampula", "capacity": 4000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2980344"},
+    {"id": "moz-cud-songo", "name": "CUD Songo", "short": "CUD", "region": "T", "city": "Songo", "founded": 1982, "stadium": "Estadio da HCB", "capacity": 2000, "colours": ["#000000", "#CCDDFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16839936"},
+    {"id": "moz-ld-sofala", "name": "LD Sofala", "short": "LDS", "region": "S", "city": "Beira", "founded": null, "stadium": "Estadio Municipal", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null}
+  ]
+}

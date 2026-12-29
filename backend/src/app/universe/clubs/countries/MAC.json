@@ -1,0 +1,22 @@
+{
+  "country": "MAC",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242139736"
+  ],
+  "competitions": [
+    {"competition": "Liga de Elite", "season": 2026, "tier": 1, "entries": {"clubes": ["mac-csl-benfica-macau", "mac-chao-pak-kei-ft", "mac-cheng-fung", "mac-fc-jia-hua", "mac-gd-artilheiros", "mac-hang-sai-sc", "mac-macau-chiba-fc", "mac-shao-jiang-sa", "mac-sunco-gorilla-universe", "mac-universidade-de-macau"]}}
+  ],
+  "clubs": [
+    {"id": "mac-csl-benfica-macau", "name": "CSL Benfica Macau", "short": "CSL", "region": "MO", "city": "Macau", "founded": 1951, "stadium": "Macau Olympic Complex Stadium", "capacity": 16272, "colours": ["#E01422", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q7387222"},
+    {"id": "mac-chao-pak-kei-ft", "name": "Chao Pak Kei FT", "short": "CPK", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-cheng-fung", "name": "Cheng Fung", "short": "CHE", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-fc-jia-hua", "name": "FC Jia Hua", "short": "FJH", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-gd-artilheiros", "name": "GD Artilheiros", "short": "GDA", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-hang-sai-sc", "name": "Hang Sai SC", "short": "HSS", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-macau-chiba-fc", "name": "Macau Chiba FC", "short": "MCF", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-shao-jiang-sa", "name": "Shao Jiang SA", "short": "SJS", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-sunco-gorilla-universe", "name": "Sunco Gorilla Universe", "short": "SGU", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-universidade-de-macau", "name": "Universidade de Macau", "short": "UDM", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null}
+  ]
+}
