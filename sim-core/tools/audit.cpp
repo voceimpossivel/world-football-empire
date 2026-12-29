@@ -2,6 +2,7 @@
 // Uso: wfe_audit [partidas]. Determinístico; usa o motor inteiro, sem mudar nada nele.
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <iomanip>
@@ -20,6 +21,7 @@ struct Audit {
   std::map<std::string, std::array<Tally, 5>> bands;     // por faixa de chance estimada
   long decisions{0}, blurred{0}, hopeless{0}, rushed{0}; // ver relatório
   double regret{0};                                      // valor perdido por erro de avaliação
+  std::array<std::array<Tally, 2>, 10> field{};          // valor da bola por décimo do campo, no eixo e nos lados
 };
 
 // 1 se funcionou, 0 se não, -1 se não dá para dizer.
@@ -48,6 +50,20 @@ static void read(const std::vector<Decision>& log, Audit& a) {
     if (d.restart < 0 && kind != "clear") add(a.bands[kind][static_cast<std::size_t>(std::min(4.0, c.ok * (kind == "shot" ? 10 : 5)))]);
   }
 }
+// Quanto vale ter a bola em cada lugar: chance de gol das finalizações próprias menos as do rival nos 20 s seguintes.
+static void valueField(const std::vector<Decision>& log, const MatchConfig& cfg, Audit& a) {
+  const std::int64_t half = static_cast<std::int64_t>(cfg.halfSeconds) * kTickHz;
+  for (std::size_t i = 0; i < log.size(); ++i) {
+    const Decision& d = log[i];
+    if (d.restart >= 0) continue;
+    const double way = (d.team == 0) == (d.tick < half) ? 1 : -1, x = way * d.ball.x / (cfg.pitchLength / 2);
+    Tally& t = a.field[static_cast<std::size_t>(clamp((x + 1) * 5, 0, 9))][std::fabs(d.ball.y) > 12];
+    ++t.n;
+    for (std::size_t k = i; k < log.size() && log[k].tick < d.tick + 20 * kTickHz && (log[k].tick < half) == (d.tick < half); ++k)
+      if (const Decision& s = log[k]; s.chosen >= 0 && std::strcmp(s.options[static_cast<std::size_t>(s.chosen)].kind, "shot") == 0)
+        t.value += (s.team == d.team ? 1 : -1) * s.options[static_cast<std::size_t>(s.chosen)].ok;
+  }
+}
 static void merge(Tally& a, const Tally& b) { a.n += b.n, a.open += b.open, a.believed += b.believed, a.happened += b.happened, a.value += b.value; }
 
 int main(int argc, char** argv) {
@@ -65,6 +81,7 @@ int main(int argc, char** argv) {
         m.watch(&log);
         m.run();
         read(log, part[static_cast<std::size_t>(w)]);
+        valueField(log, c, part[static_cast<std::size_t>(w)]);
       }
     });
   for (auto& t : pool) t.join();
@@ -72,6 +89,7 @@ int main(int argc, char** argv) {
   for (const Audit& p : part) {
     for (const auto& [k, t] : p.kinds) merge(a.kinds[k], t);
     for (const auto& [k, b] : p.bands) for (std::size_t i = 0; i < b.size(); ++i) merge(a.bands[k][i], b[i]);
+    for (std::size_t x = 0; x < 10; ++x) for (std::size_t y = 0; y < 2; ++y) merge(a.field[x][y], p.field[x][y]);
     a.decisions += p.decisions, a.blurred += p.blurred, a.hopeless += p.hopeless, a.rushed += p.rushed, a.regret += p.regret;
   }
   const double n = static_cast<double>(a.decisions);
@@ -92,4 +110,10 @@ int main(int argc, char** argv) {
       const int step = k == "shot" ? 10 : 20;
       line(k + " " + std::to_string(static_cast<int>(i) * step) + (k == "shot" && i == 4 ? "%+" : "-" + std::to_string((static_cast<int>(i) + 1) * step) + "%"), b[i]);
     }
+  std::cout << "\nvalor de ter a bola, em gols nos 20 s seguintes (do próprio gol ao do rival)\n    campo      eixo     lados\n";
+  for (std::size_t x = 0; x < 10; ++x) {
+    std::cout << std::setw(4) << x * 10 << "-" << std::setw(3) << (x + 1) * 10 << "%";
+    for (const Tally& t : a.field[x]) std::cout << std::setprecision(4) << std::setw(10) << std::showpos << (t.n ? t.value / static_cast<double>(t.n) : 0.0) << std::noshowpos;
+    std::cout << "\n";
+  }
 }

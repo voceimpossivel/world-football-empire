@@ -90,7 +90,7 @@ void Match::resolveContacts(Vec3 from) {
         else if (z < 1.3) reach = 0.6;
         else if (z < p.height + 0.25 + 0.35 * p.strength) reach = 0.55;           // cabeça, com salto
         // Bola rápida dá menos tempo de esticar a perna; quem lê o jogo se antecipa.
-        if (i != 0) reach /= 1.0 + std::max(0.0, pace - 7.0) * 0.06 * (1.35 - p.positioning);
+        if (i != 0) reach /= 1.0 + std::max(0.0, pace - 7.0) * 0.015 * (1.35 - p.positioning);
         // Bola dominada pelo rival só sai no desarme.
         if (controlled && t != play_.lastTeam) reach = 0;
         // Bola rápida que já se afasta não é alcançada por trás.
@@ -184,8 +184,10 @@ void Match::touch(int t, int i, double miss) {
   const double pace = lengthXY(ball_.vel - r.vel), z = ball_.pos.z;
   if (!own && pace > 17) {  // só dá para pôr o corpo na frente
     r.busyUntil = tick_ + 10;
-    const Vec3 n = unitXY(flat(ball_.pos - r.pos), unitXY(ball_.vel * -1.0, {1, 0, 0}));
-    return deflect(t, i, dotXY(ball_.vel, n) < 0 ? n : unitXY(ball_.vel * -1.0, n));
+    // De corpo inteiro a bola volta; na ponta do pé ela só muda de rumo e segue, muitas vezes para escanteio.
+    const Vec3 u = unitXY(ball_.vel, {dir(1 - t), 0, 0}), side{-u.y, u.x, 0};
+    const double full = clamp(1.05 - 1.5 * miss, 0.15, 1.0), out = dotXY(ball_.pos - r.pos, side) >= 0 ? 1.0 : -1.0;
+    return deflect(t, i, u * -full + side * (out * std::sqrt(1.0 - full * full)));
   }
   if (rival && play_.passTeam == 1 - t) ++stat(t, i).interceptions;
   noteTouch(t, i, true, z < 1.1);
@@ -239,7 +241,7 @@ void Match::keeperTouch(int t, int i, double miss) {
     emit("save", t, where + " shooter=" + std::to_string(field_[shooter.team][shooter.i].roster));
   };
   // Segura quando chega bem e a bola não vem forte demais para suas mãos.
-  const double grip = 11.0 + 13.0 * p.goalkeeping - 8.0 * miss + 1.5 * rng_.gauss();
+  const double grip = 7.0 + 13.0 * p.goalkeeping - 8.0 * miss + 1.5 * rng_.gauss();
   if (pace < grip) {
     saved();
     return keeperCatches(t, i);
@@ -251,7 +253,7 @@ void Match::keeperTouch(int t, int i, double miss) {
   // Se dá para tirar da reta do gol antes da linha, desvia para fora: escanteio é melhor que rebote.
   const double room = b.x + halfL(), need = kGoalHalf + 0.7 - side * b.y;
   const double past = need > 0.1 ? std::fabs(out.y) * room / need : 1e9;
-  if (firm > 0.35 && past > 4.0) out.x = -std::min(past, 0.45 * std::fabs(v.x));
+  if (firm > 0.35 && past > 2.5) out.x = -std::min(past, 0.45 * std::fabs(v.x));
   ball_.vel = own(t, out);
   ball_.spin = {};
   r.busyUntil = tick_ + 20;
@@ -296,7 +298,7 @@ void Match::tackle(int t, int i) {
   d.busyUntil = tick_ + 40;
   d.downUntil = tick_ + 28;
   d.vel = d.vel * 0.3;
-  if (toMan < 0.80) foul(t, i, c, closing * 0.10 + toBall * 0.5 + 0.12 * rng_.gauss());
+  if (toMan < 0.86) foul(t, i, c, closing * 0.10 + toBall * 0.5 + 0.12 * rng_.gauss());
 }
 
 void Match::keeperCatches(int t, int i) {

@@ -58,7 +58,8 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Partida de 90 minutos com placar, súmula e estatísticas por atleta
 - [x] Elenco melhor vence mais; tática muda posição e cansaço
 - [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
-- [ ] Escanteios e impedimentos na frequência real; passes mais certos, mais cabeceio
+- [ ] Defesa da bola longa, impedimentos na frequência real, passes mais certos, mais cabeceio
+- [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
 - [ ] Efeito medido de cada atributo isolado
 - [ ] Acréscimos, vantagem, lesão, treinador de IA, posições por atleta
 - [ ] Lote de milhares de partidas e depurador 2D
