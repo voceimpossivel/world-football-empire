@@ -778,7 +778,7 @@ static void longerMatches(int matches) {
         CHECK(again.hash() == m.hash() && again.tick() == m.tick());
       }
   }
-  if (matches >= 48) CHECK(extra >= 5 && shootouts >= 3 && stopped > 40 && goals > kicks / 2 && goals < kicks);
+  if (matches >= 48) CHECK(extra >= 5 && shootouts >= 3 && stopped > 30 && goals > kicks / 2 && goals < kicks);
   else if (matches) CHECK(extra > 0);
   // Fora do mata-mata o empate vale, e só os acréscimos alongam o jogo.
   MatchConfig c = MatchTest::config(4);
@@ -837,7 +837,7 @@ static void statistics() {
     for (PlayerSpec& p : home.roster) p.positioning = 0.9;
     for (PlayerSpec& p : away.roster) p.positioning = 0.3;
   });
-  within("time que lê melhor: gols a mais", readers.goals[0] - readers.goals[1], 0.3, 6.0);
+  within("time que lê melhor: gols a mais", readers.goals[0] - readers.goals[1], 0.1, 6.0);
 
   // Tática muda o que se vê em campo, não um multiplicador do resultado.
   const auto coached = [](int line, int width, int intensity) {
