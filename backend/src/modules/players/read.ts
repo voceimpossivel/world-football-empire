@@ -6,6 +6,7 @@ export interface Attributes {
 }
 export interface PlayerOn {
   id: string; name: string; birthDate: string; age: number; preferredFoot: string; heightCm: number;
+  position: string; secondaryPositions: string[];
   /** Última linha do histórico até o dia; nulo se ainda não há nenhuma. */
   attributes: Attributes | null;
 }
@@ -18,7 +19,7 @@ const ROW = `json_build_object('effectiveOn', a.effective_on, 'pace', a.pace, 'a
 export async function playersOn(db: Db | Tx, ids: string[], day: string): Promise<PlayerOn[]> {
   const { rows } = await db.query<PlayerOn>(
     `SELECT p.id, p.full_name name, p.birth_date::text "birthDate", extract(year FROM age($2::date, p.birth_date))::int age,
-       p.preferred_foot "preferredFoot", p.height_cm "heightCm", h.attributes
+       p.preferred_foot "preferredFoot", p.height_cm "heightCm", p.position, p.secondary_positions "secondaryPositions", h.attributes
      FROM players.player p LEFT JOIN LATERAL (
        SELECT ${ROW} attributes
        FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true

@@ -10,6 +10,12 @@ const ABSOLUTE = '180 days';
 const PREFIX = 'wfe_s_';
 const sha = (s: string): Buffer => createHash('sha256').update(s).digest();
 
+/**
+ * Uso único pelo conteúdo assinado, sem a assinatura: a mesma assinatura tem várias grafias em base64url, e a
+ * de curva elíptica tem um par igualmente válido. Pelo texto inteiro, um token capturado valeria de novo.
+ */
+const once = (token: string): string => { const p = token.split('.'); return p.length === 3 ? `${p[0]}.${p[1]}` : token; };
+
 export interface Session { userId: string; sessionId: string }
 
 export async function login(db: Db, verify: LoginVerifier, loginToken: string, device: string): Promise<{ token: string; userId: string; created: boolean }> {
@@ -21,6 +27,8 @@ export async function login(db: Db, verify: LoginVerifier, loginToken: string, d
     const found = await tx.query<{ user_id: string }>('SELECT user_id FROM identity.external_identity WHERE issuer = $1 AND subject = $2', [who.issuer, who.subject]);
     let userId = found.rows[0]?.user_id;
     const created = !userId;
+    // Trava a conta: apagá-la ao mesmo tempo não pode deixar uma sessão viva para trás.
+    if (userId && !(await tx.query('SELECT 1 FROM identity.app_user WHERE id = $1 AND deleted_at IS NULL FOR SHARE', [userId])).rowCount) throw new AppError('conflict');
     if (!userId) {
       const u = await tx.query<{ id: string }>('INSERT INTO identity.app_user (handle) VALUES ($1) RETURNING id', [`treinador-${randomBytes(5).toString('hex')}`]);
       userId = u.rows[0]!.id;
@@ -30,7 +38,7 @@ export async function login(db: Db, verify: LoginVerifier, loginToken: string, d
     const s = await tx.query<{ id: string }>(
       `INSERT INTO identity.session (user_id, token_hash, login_token_hash, device, expires_at)
        VALUES ($1,$2,$3,$4, now() + $5::interval) ON CONFLICT (login_token_hash) DO NOTHING RETURNING id`,
-      [userId, sha(token), sha(loginToken), device, ABSOLUTE]);
+      [userId, sha(token), sha(once(loginToken)), device, ABSOLUTE]);
     if (!s.rows[0]) throw new AppError('login_token_used');
     await audit(tx, userId, 'identity.login', `session:${s.rows[0].id}`);
     return { token, userId, created };

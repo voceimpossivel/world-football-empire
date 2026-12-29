@@ -9,7 +9,7 @@ import { compare, fingerprint, type Fingerprint } from '../platform/fingerprint.
 
 interface Manifest { format: 1; createdAt: string; serverVersion: string; dumpSha256: string; migrations: string[]; tables: Fingerprint }
 
-const sha256 = async (file: string): Promise<string> => {
+export const sha256 = async (file: string): Promise<string> => {
   const h = createHash('sha256');
   await pipeline(createReadStream(file), h);
   return h.digest('hex');

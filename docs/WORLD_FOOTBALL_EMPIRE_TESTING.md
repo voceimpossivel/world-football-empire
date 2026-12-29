@@ -6,13 +6,13 @@
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 748 de 748 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 2.159 de 2.159 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
-| Núcleo no Windows x64, MSVC (GitHub Actions) | 748 de 748, mesma referência |
+| Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 43 de 43 testes |
+| Backend com PostgreSQL 16 | 89 de 89 testes |
 
 ## O que é coberto
 
@@ -27,7 +27,16 @@
 - Contas: tokens forjados, vencidos, de outro emissor ou repetidos; primeiro acesso simultâneo; revogação; expiração; reinício do processo real; exclusão conferida em todas as tabelas.
 - Toda rota não pública recusa quem não entrou.
 - **Queda real:** o teste mata com `SIGKILL` ora o PostgreSQL, ora o servidor, cinco vezes, durante lançamentos e conclusão de partidas. Tudo que foi confirmado continua lá, o que ficou em dúvida é repetido sem duplicar, e cada partida está inteira ou intocada.
+- **Partida ao vivo:** o servidor é morto com `SIGKILL` três vezes durante o jogo, com ordens chegando. Cada quadro mostrado é conferido depois contra a partida refeita do zero, e toda ordem confirmada está no registro.
+- **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
+- **Replay:** qualquer trecho pelo quadro-chave é igual, byte a byte, ao da partida refeita do começo; cache estragado, registro adulterado, motor antigo, vagas e quem pode ver o quê.
+- **Equilíbrio:** mundo pequeno com números conhecidos; o equilibrado não dispara alarme e cada desequilíbrio dispara o seu.
+- Dois processos disputando a mesma partida, rollback, ausência com relógio controlado e supervisor em tempo acelerado.
 - **Cópia e restauração:** com gravações em andamento, cópia corrompida, destino ocupado, divergência e falha no meio.
+- **Universo:** exportar, importar em outro banco e no mesmo, e conferir linha a linha; pasta adulterada, outro esquema e versão desconhecida são recusados sem deixar nada. Passo automático, passo com aprovação e falha no meio.
+- **Migrações:** arquivo alterado ou sumido depois de aplicado e banco mais novo que o código são recusados.
+- **Integridade:** cada adulteração feita com os gatilhos desligados é achada pela sua verificação, e só por ela.
+- **Operação e segurança:** métricas, prontidão, alertas no limiar, token reescrito, cargo perdido, inundação de pedidos e cliente lento.
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 

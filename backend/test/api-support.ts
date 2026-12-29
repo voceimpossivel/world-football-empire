@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createApi, type Deps } from '../src/api/server.ts';
 import { RateLimiter } from '../src/platform/rate-limit.ts';
+import { AppError } from '../src/platform/errors.ts';
+import { submitCommand } from '../src/modules/matches/contract.ts';
 import { freshDb, seed } from './support.ts';
 
 export interface Reply { status: number; type: string | null; headers: Headers; body: Record<string, any> }
@@ -14,7 +16,8 @@ export async function start(t: TestContext, over: Partial<Deps> = {}) {
   const logged: unknown[] = [];
   for (const [i, u] of s.users.entries()) await db.query('INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ($1,$2,$3)', ['test', `coach${i}`, u]);
   const api = createApi({
-    db, currentTick: async () => 200, logError: (_, e) => logged.push(e),
+    db, logError: (_, e) => logged.push(e),
+    live: { submit: (c) => submitCommand(db, c, 200), attend: async () => { throw new AppError('match_server_unavailable'); } },
     verifyLogin: async (token) => ({ issuer: 'test', subject: token.split('.')[0]! }),
     loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000), ...over,
   });

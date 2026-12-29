@@ -86,6 +86,27 @@ Cobrir o estado inteiro no hash custou cerca de 28% sobre o núcleo anterior, me
 O núcleo ainda não tem IA nem colisões entre jogadores, então esse custo **vai subir** e não serve como número de capacidade.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
 
+### Laboratório de carga: linha de base com o núcleo 0.3.0
+
+`./scripts/load-lab.sh` sobe PostgreSQL próprio com gravação real em disco, 3 servidores de partida e partidas em tempo real. Aqui, uma ordem e um sinal de presença por partida a cada 5 s, medidos por 11 s em uma máquina virtual de 4 núcleos (Xeon 2,1 GHz) que também rodava o banco e o próprio laboratório. Dados completos em `docs/load/`.
+
+| Partidas | Atraso do quadro (p50 / p99) | Ordem gravada (p50 / p99) | Núcleos: motor / Node / banco | Memória | Gravações por s |
+|---|---|---|---|---|---|
+| 1 | 82,5 / 186,1 ms | 5,2 / 5,2 ms | 0,001 / 0,009 / 0,001 | 112 MB | 2 |
+| 10 | 80,4 / 102,9 ms | 4,5 / 6,7 ms | 0,006 / 0,051 / 0,011 | 214 MB | 16 |
+| 100 | 88,1 / 151,8 ms | 4,4 / 7,7 ms | 0,056 / 0,173 / 0,092 | 271 MB | 125 |
+| 500 | 99,4 / 181,3 ms | 3,2 / 7,6 ms | 0,21 / 0,299 / 0,361 | 485 MB | 574 |
+| 1000 | 101,6 / 188,4 ms | 4,1 / 9,2 ms | 0,401 / 0,479 / 0,689 | 627 MB | 1182 |
+| 2000 | 101,8 / 188 ms | 7,4 / 23,3 ms | 0,754 / 0,79 / 1,264 | 904 MB | 2383 |
+| 4000 (abriram 2857) | 126,8 / 661,4 ms | 538,5 / 891,5 ms | 0,845 / 0,971 / 1,733 | 1356 MB | 3447 |
+
+- **Isto não é capacidade do jogo.** O núcleo medido não tem IA, passe nem colisão. Repetir com o motor completo antes de dimensionar qualquer coisa.
+- O atraso normal, perto de 100 ms, é o ritmo com que o servidor simula em blocos, não falta de processador.
+- O primeiro gargalo hoje é o **banco**, não o motor: cada partida renova o horizonte a cada 2 s. Em 4.000 a máquina saturou, nem todas abriram e a ordem passou de 0,5 s. Se o motor completo não mudar isso, renovar várias partidas em uma só gravação é a primeira otimização a medir.
+- Rodada de 100 partidas terminando juntas: todas com resultado oficial em 2 s entre a primeira e a última.
+- Servidor morto com 37 partidas: todas assumidas pelos outros em 5,5 s, sendo 5 s o prazo de espera.
+- **Não medido:** espectadores e rede real (não existe transmissão por WebSocket), IA, colisões, 5.000 e 10.000 partidas, disco e máquina de produção.
+
 ## Decisões registradas
 
 | Data | Decisão | Motivo | Alternativa recusada |
@@ -94,6 +115,13 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 | 29/12/2026 | Guardar trilha de hashes, não estados | 4,3 kB por partida bastam para achar a janela; o resto se recalcula | gravar todos os snapshots |
 | 29/12/2026 | Parar a partida se a CPU estiver em modo numérico errado | divergência silenciosa é pior que erro visível | só documentar as opções de compilação |
 | 29/12/2026 | FNV-1a de 64 bits | detecta divergência e é barato; quem altera o banco é tratado por permissões e auditoria | SHA-256 a cada 100 ms, sem ganho para divergência |
+| 29/12/2026 | Ordem gravada antes de simular, com 100 ms de antecedência | queda nunca perde ordem confirmada; a simulação só espera se o banco demorar mais que isso | gravar em segundo plano |
+| 29/12/2026 | Horizonte gravado antes de publicar | quem retoma não reescreve o que já foi visto | retomar do checkpoint e aceitar um pequeno salto |
+| 29/12/2026 | Refazer a partida inteira antes de oficializar | o registro prova sozinho o resultado; custa simular duas vezes, a rever quando o motor ficar completo | confiar no processo ao vivo |
+| 29/12/2026 | Conferir a soma das migrações aplicadas | editar uma migração antiga deixaria bancos diferentes com a mesma versão | confiar na revisão |
+| 29/12/2026 | Exportação descobre as tabelas pelo catálogo do PostgreSQL e recusa o que não sabe classificar | tabela nova esquecida viraria perda silenciosa | lista escrita à mão |
+| 29/12/2026 | Mudança de regra em universo existente só com aprovação | atualização do jogo não pode alterar um mundo sem aviso | aplicar tudo ao iniciar |
+| 29/12/2026 | Métricas em texto do Prometheus, sem biblioteca | formato simples e aceito por qualquer coletor | dependência nova |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 

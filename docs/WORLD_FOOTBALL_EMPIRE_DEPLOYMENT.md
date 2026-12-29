@@ -13,7 +13,9 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 
 ## Configuração do backend
 
-`npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`.
+`npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`, `WFE_METRICS_PORT` (liga `/metrics`, `/healthz` e `/readyz`), `WFE_METRICS_HOST` (padrão `127.0.0.1`; não exponha), `WFE_SERVER_NAME` e `WFE_ENGINE_ARCHIVE`.
+
+**Ao mudar `kRulesVersion` ou `kStateFormat`:** antes de publicar, copie o executável anterior para `WFE_ENGINE_ARCHIVE` como `wfe_match_runner-r<regras>-s<estado>` e espere as partidas em andamento terminarem. Sem ele, os replays antigos ficam indisponíveis, mas nenhum resultado se perde.
 
 ## Cópias de segurança
 
@@ -24,8 +26,19 @@ Os comandos existem e são testados, mas **nenhuma cópia automática está agen
 - ensaiar a restauração periodicamente;
 - **LGPD:** restaurar uma cópia antiga traz de volta contas apagadas depois dela. As exclusões precisam ser reaplicadas antes de reabrir o jogo; esse passo ainda não está automatizado.
 
+## Atualizar universos antigos
+
+1. Fazer cópia de segurança.
+2. Iniciar a versão nova: ela confere e aplica as migrações do banco, ou se recusa a subir.
+3. `node src/app/universe-version.ts upgrade` aplica os passos automáticos e lista os que esperam aprovação.
+4. `node src/app/universe-version.ts approve <universo> <versão> <usuário> <justificativa>` aplica um passo assistido.
+
+O comando de aprovação confere se o usuário existe, não se ele pode aprovar: ainda não há cargo de administrador de universo. Quem tem acesso ao banco responde por isso. O passo 3 ainda não roda sozinho na inicialização; hoje não há nenhum passo a aplicar.
+
 ## Regras
 
+- **Nunca editar nem apagar uma migração publicada:** crie outra. Vale também para comentários; o backend não inicia. Passo de universo publicado também não muda.
+- Voltar a uma versão anterior do código depois de migrar é recusado se ela não conhecer as migrações. Um processo antigo que já estava no ar continua.
 - Migrações só avançam e são compatíveis com a versão anterior do código durante a troca.
 - Partida em andamento termina na versão do motor em que começou. Versão do motor, das regras e do formato de estado ficam gravadas. A conferência com motor de outra versão responde `wrong_engine`, sem julgar a partida.
 - **Consequência:** é preciso guardar o executável de cada versão do motor enquanto quisermos reproduzir partidas antigas.

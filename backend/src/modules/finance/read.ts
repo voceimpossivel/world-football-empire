@@ -52,9 +52,11 @@ export async function positions(tx: Tx, clubIds: string[], day: string): Promise
   }]));
 }
 
-/** Quais destas chaves já foram lançadas em algum destes clubes. */
+/** Quais destas chaves já foram lançadas em algum destes clubes, inclusive antes de uma importação do universo. */
 export async function postedKeys(tx: Tx, clubIds: string[], keys: string[]): Promise<Set<string>> {
-  const { rows } = await tx.query<{ k: string }>('SELECT DISTINCT idempotency_key k FROM finance.transaction WHERE club_id = ANY($1) AND idempotency_key = ANY($2)', [clubIds, keys]);
+  const { rows } = await tx.query<{ k: string }>(
+    `SELECT DISTINCT k FROM finance.transaction t, regexp_replace(t.idempotency_key, '^imported:[^:]*:', '') k
+     WHERE club_id = ANY($1) AND k = ANY($2)`, [clubIds, keys]);
   return new Set(rows.map((r) => r.k));
 }
 

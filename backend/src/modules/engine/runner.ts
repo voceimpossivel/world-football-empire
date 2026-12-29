@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface EngineInput {
   seed: string; pitchLength: number; pitchWidth: number; halfSeconds: number; maxSubs: number; surface: string;
@@ -24,6 +26,17 @@ export interface StateDump { fields: [string, 0 | 1, string][] }
 export interface EngineOutput extends EngineResult { setup?: StateDump; dumps: StateDump[] }
 export interface RunOptions { runner?: string; dump?: [from: number, to: number] }
 
+export const installedRunner = (): string | undefined => process.env['WFE_MATCH_RUNNER'];
+
+/**
+ * Executável que reproduz partidas desta versão. WFE_ENGINE_ARCHIVE guarda um por versão já publicada, com o nome
+ * wfe_match_runner-r<regras>-s<estado>; sem ele, vale o atual, e quem chama confere a versão que ele declara.
+ */
+export function runnerFor(rules: number, stateFormat: number | null): string | undefined {
+  const dir = process.env['WFE_ENGINE_ARCHIVE'], old = dir && join(dir, `wfe_match_runner-r${rules}-s${stateFormat}`);
+  return old && existsSync(old) ? old : installedRunner();
+}
+
 export const protocol = (i: EngineInput): string => [
   `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface} 1`,
   ...i.rosters.flatMap((r, t) => r.map((p) => ['PLAYER', t, p.maxSpeed, p.accel, p.stamina, ...(p.skills ?? [])].join(' '))),
@@ -33,7 +46,7 @@ export const protocol = (i: EngineInput): string => [
 
 /** Executa a partida no processo C++. O backend nunca calcula resultado esportivo. Aceita a entrada já em texto. */
 export async function simulate(input: EngineInput | string, o: RunOptions = {}): Promise<EngineOutput> {
-  const runner = o.runner ?? process.env['WFE_MATCH_RUNNER'];
+  const runner = o.runner ?? installedRunner();
   if (!runner) throw new Error('WFE_MATCH_RUNNER is not set');
   let text = typeof input === 'string' ? input : protocol(input);
   if (o.dump) text = text.replace(/^RUN\r?$/m, `DUMP ${o.dump[0]} ${o.dump[1]}\nRUN`);
@@ -65,7 +78,7 @@ export const runMatch = (i: EngineInput): Promise<EngineResult> => simulate(i);
 const versions = new Map<string, Promise<number>>();
 /** Versão das regras do motor instalado, perguntada a ele uma vez por processo com uma partida de um segundo. */
 export function rulesVersion(): Promise<number> {
-  const runner = process.env['WFE_MATCH_RUNNER'] ?? '';
+  const runner = installedRunner() ?? '';
   const player: EnginePlayer = { maxSpeed: 8, accel: 4, stamina: .6 }, team = Array.from({ length: 11 }, () => player);
   const asked = versions.get(runner)
     ?? simulate({ seed: '1', pitchLength: 105, pitchWidth: 68, halfSeconds: 1, maxSubs: 0, surface: 'dry_grass', rosters: [team, team], commands: [] }).then((r) => r.rulesVersion);

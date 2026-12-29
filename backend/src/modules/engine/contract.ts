@@ -1,2 +1,4 @@
-export { rulesVersion, runMatch, simulate, type EngineInput, type EnginePlayer, type EngineResult } from './runner.ts';
+export { rulesVersion, runMatch, runnerFor, simulate, type EngineInput, type EnginePlayer, type EngineResult } from './runner.ts';
 export { findDivergence, firstTrackDifference, type Divergence } from './divergence.ts';
+export { decodeFrame, type Frame } from './frame.ts';
+export { BadCheckpoint, EngineSession, type Advance, type EngineCommand } from './session.ts';

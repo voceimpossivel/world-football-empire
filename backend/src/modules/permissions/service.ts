@@ -34,7 +34,13 @@ export async function permissionsOf(db: Db | Tx, userId: string, clubId: string)
   return rows.map((r) => r.permission);
 }
 
+/** O gatilho do banco audita cada cargo mudado; isto diz a ele quem pediu e por quê. */
+export async function actingAs(tx: Tx, userId: string, reason: string): Promise<void> {
+  await tx.query(`SELECT set_config('wfe.actor_user_id', $1, true), set_config('wfe.reason', $2, true)`, [userId, reason]);
+}
+
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
+  await actingAs(tx, userId, 'account_deleted');
   await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1', [userId]);
 }
 
