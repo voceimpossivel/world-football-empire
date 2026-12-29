@@ -9,14 +9,14 @@ import { FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts
  * Dá treinador a todo clube que ainda não tem. Vale para a fundação e para universo antigo ou importado: o sorteio só depende da semente
  * do universo, do nome do clube e da ordem do país; a reputação parte da que o clube tem agora.
  */
-export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool): Promise<void> {
+export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool, abroad?: { names: NamePool; countries: readonly number[] }): Promise<void> {
   const clubs = await clubsWithoutCoach(tx, universeId);
   if (!clubs.length) return;
   const countries = (await tx.query<{ id: string }>('SELECT id FROM world.country WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((c) => c.id);
   const { root, cultures } = geography(seed), used = new Set<string>();
   await hireCoaches(tx, universeId, clubs.map((c) => {
     const r = root.fork(`coach/${c.name}`), n = pool ? null : namePool(r, cultures[countries.indexOf(c.countryId) % cultures.length]!, 1, 1);
-    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, pool!, used), style: r.pick(STYLES), reputation: Math.min(100, Math.max(1, Math.round(c.reputation + 6 * r.gauss()))) };
+    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, abroad?.countries.includes(countries.indexOf(c.countryId)) ? abroad.names : pool!, used), style: r.pick(STYLES), reputation: Math.min(100, Math.max(1, Math.round(c.reputation + 6 * r.gauss()))) };
   }));
 }
 

@@ -6,6 +6,7 @@ import { createGrowthProfiles, openClock } from '../../modules/academy/contract.
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
 import { appointCoaches } from './coaches.ts';
+import { openContinental } from './continental.ts';
 import { openCupSeason, openStagedSeason } from './divisions.ts';
 import { openCup } from './cup.ts';
 import { measureMarkets } from './finance.ts';
@@ -20,7 +21,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);
-    await appointCoaches(tx, u.universeId, plan.seed, plan.names);
+    await appointCoaches(tx, u.universeId, plan.seed, plan.names, plan.abroad);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     for (const [i, l] of u.leagues.entries()) {
       const { regulation } = plan.leagues[i]!;
@@ -49,8 +50,15 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
         });
         continue;
       }
+      // No mundo real, país sem copa própria escrita fica sem copa: não se inventa uma.
+      if (plan.cups) continue;
       const teamIds = u.leagues.filter((l) => l.countryId === countryId && l.category === 'men_first').sort((a, b) => a.tier - b.tier).flatMap((l) => l.teamIds);
       await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, teamIds, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[i]!.code, 'men_first', 'cup')) });
+    }
+    if (plan.continental) {
+      const wanted = [...new Set(plan.continental.flatMap((c) => Object.values(c.pools).flat()))].map((c) => u.clubIds[c]!);
+      const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
+      await openContinental(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: Object.fromEntries(plan.continental.map((c) => [c.name, Object.fromEntries(Object.entries(c.pools).map(([k, l]) => [k, l.map((x) => teamOf.get(u.clubIds[x]!)!)]))])) });
     }
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
