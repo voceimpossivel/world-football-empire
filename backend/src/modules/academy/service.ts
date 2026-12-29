@@ -10,8 +10,8 @@ import { derive, textKey } from './random.ts';
 export interface NewAthlete { playerId: string; seed: number; goalkeeper: boolean }
 export interface TrainingPlan { teamId: string; weekStart: string; focus: Focus; intensity: number }
 export interface PlayedMinutes { playerId: string; minutes: number }
-/** Multiplicadores de 0,5 a 1,5; ausente é neutro. */
-export interface WeekModifiers { environmentByTeam?: ReadonlyMap<string, number>; motivationByPlayer?: ReadonlyMap<string, number> }
+/** Multiplicadores de 0,5 a 1,5; ausente é neutro. daysOutByPlayer: dias da semana, de 0 a 7, em que o atleta não pôde treinar. */
+export interface WeekModifiers { environmentByTeam?: ReadonlyMap<string, number>; motivationByPlayer?: ReadonlyMap<string, number>; daysOutByPlayer?: ReadonlyMap<string, number> }
 /** withoutAttributes: atletas com perfil mas sem nenhuma linha de atributos, que não evoluíram. */
 export interface WeekResult { replayed: boolean; athletes: number; changed: number; withoutAttributes: number }
 
@@ -112,11 +112,41 @@ const TEAM_ON = (player: string, day: string): string =>
 const PLANS = (universe: string, weekStart: string): string =>
   `SELECT DISTINCT ON (team_id) team_id, focus, intensity FROM academy.training_plan WHERE universe_id = ${universe} AND week_start <= ${weekStart} ORDER BY team_id, week_start DESC`;
 
+/** O que o dia pediu do atleta. Quem jogou não treinou: a intensidade só vale com minutos zerados. */
+export interface DayLoad {
+  playerId: string;
+  /** Nome e nascimento: chave estável para sorteios. */
+  key: string;
+  ageDays: number; minutes: number; matchId: string | null; intensity: number;
+  /** Antes da carga do dia, de 0 a 10000. */
+  fatigue: number;
+}
+/**
+ * Carga do dia dos atletas em atividade que `wanted` escolher, pela chave e pelos minutos; intensidade zero para quem não tem equipe.
+ * O filtro vem antes porque o resto custa uma busca por atleta. Chamar antes de processDay, que troca o cansaço pelo do fim do dia.
+ */
+export async function loadsOn(tx: Tx, universeId: string, day: string, wanted: (key: string, minutes: number) => boolean): Promise<DayLoad[]> {
+  const played = new Map((await tx.query<{ id: string; minutes: number; matchId: string }>(
+    `SELECT player_id id, sum(minutes)::int minutes, max(match_id) "matchId" FROM academy.match_minutes WHERE universe_id = $1 AND counts_on = $2::date AND minutes > 0 GROUP BY 1`, [universeId, day])).rows.map((r) => [r.id, r]));
+  const people = (await tx.query<{ id: string; key: string }>(
+    `SELECT id, full_name || '|' || birth_date "key" FROM players.player WHERE universe_id = $1 AND (retired_on IS NULL OR retired_on > $2::date) ORDER BY id`, [universeId, day])).rows
+    .filter((p) => wanted(p.key, played.get(p.id)?.minutes ?? 0));
+  const { rows } = await tx.query<Omit<DayLoad, 'minutes' | 'matchId'>>(
+    `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)})
+     SELECT c.player_id "playerId", pl.full_name || '|' || pl.birth_date "key", $2::date - pl.birth_date "ageDays", c.fatigue,
+       CASE WHEN t.team_id IS NULL THEN 0 ELSE coalesce(p.intensity, $3::int) END intensity
+     FROM academy.condition c JOIN academy.growth_profile g USING (player_id) JOIN players.player pl ON pl.id = c.player_id
+     LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true LEFT JOIN plan p ON p.team_id = t.team_id
+     WHERE c.player_id = ANY($4::bigint[]) AND g.starts_on <= $2::date ORDER BY c.player_id`, [universeId, day, DEFAULT_PLAN.intensity, people.map((p) => p.id)]);
+  return rows.map((r) => ({ ...r, minutes: played.get(r.playerId)?.minutes ?? 0, matchId: played.get(r.playerId)?.matchId ?? null }));
+}
+
 /**
  * Recupera e cansa todos os atletas do universo em um dia. Repetir um dia já feito não muda nada; pular um dia é erro.
+ * injured: quem passou o dia parado por lesão; não treina e perde ritmo.
  * Depois de processDay(D), a condição é a do fim do dia D: a escalação de D+1 a usa.
  */
-export async function processDay(tx: Tx, universeId: string, day: string): Promise<{ replayed: boolean }> {
+export async function processDay(tx: Tx, universeId: string, day: string, injured: readonly string[] = []): Promise<{ replayed: boolean }> {
   dayNumber(day);
   const { last_day } = await lockClock(tx, universeId);
   if (last_day !== null && day <= last_day) return { replayed: true };
@@ -125,14 +155,14 @@ export async function processDay(tx: Tx, universeId: string, day: string): Promi
     `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)}),
      played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on = $2::date GROUP BY 1),
      n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * $4::int + 99) / 100
-         + CASE WHEN coalesce(m.minutes, 0) > 0 THEN m.minutes * $5::int / 90
+         + CASE WHEN c.player_id = ANY($9::bigint[]) THEN $8::int WHEN coalesce(m.minutes, 0) > 0 THEN m.minutes * $5::int / 90
                 WHEN t.team_id IS NULL THEN 0 ELSE coalesce(p.intensity, $7::int) * $6::int / 100 END) fatigue
        FROM academy.condition c JOIN academy.growth_profile g USING (player_id) JOIN players.player pl ON pl.id = c.player_id
        LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true
        LEFT JOIN plan p ON p.team_id = t.team_id LEFT JOIN played m ON m.player_id = c.player_id
        WHERE c.universe_id = $1 AND g.starts_on <= $2::date AND (pl.retired_on IS NULL OR pl.retired_on > $2::date))
      UPDATE academy.condition c SET fatigue = n.fatigue FROM n WHERE n.player_id = c.player_id AND n.fatigue <> c.fatigue`,
-    [universeId, day, FATIGUE.max, FATIGUE.recovery, FATIGUE.match, FATIGUE.training, DEFAULT_PLAN.intensity]);
+    [universeId, day, FATIGUE.max, FATIGUE.recovery, FATIGUE.match, FATIGUE.training, DEFAULT_PLAN.intensity, FATIGUE.injured, injured]);
   await tx.query('UPDATE academy.clock SET last_day = $2 WHERE universe_id = $1', [universeId, day]);
   return { replayed: false };
 }
@@ -178,9 +208,12 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
     const changes: AttributeChange[] = [], ids: string[] = [], carries: AttributeValues[] = [];
     for (const r of rows) {
       if (r['v_pace'] === null) { result.withoutAttributes++; continue; }
+      const missed = modifiers.daysOutByPlayer?.get(r.player_id) ?? 0;
+      if (!Number.isInteger(missed) || missed < 0 || missed > 7) throw new AppError('invalid_request', ['modifiers']);
       const out = advanceWeek(r as unknown as Athlete, {
         ageDays: r.age_days, week, minutes: r.minutes,
-        focus: r.focus ?? DEFAULT_PLAN.focus, intensity: r.team_id === null ? 0 : r.intensity ?? DEFAULT_PLAN.intensity,
+        focus: r.focus ?? DEFAULT_PLAN.focus, // Semana toda parado e sem jogo: o modelo já tira um pouco do físico, e é por aí que a lesão longa cobra.
+        intensity: r.team_id === null ? 0 : ((r.intensity ?? DEFAULT_PLAN.intensity) * (7 - missed)) / 7,
         environment: modifier(modifiers.environmentByTeam, r.team_id), motivation: modifier(modifiers.motivationByPlayer, r.player_id),
       }, pick(r, 'v_'), pick(r, 'r_'));
       ids.push(r.player_id); carries.push(out.carry);

@@ -16,6 +16,7 @@
     "transfers":      { "spec": 10, "schema": "transfers",    "dependsOn": ["world", "clubs", "players", "contracts", "finance"], "publishes": ["transfers.transfer_completed"], "listensTo": [] },
     "economy":        { "spec": 13, "schema": "economy",      "dependsOn": ["world", "finance"], "publishes": ["economy.rate_changed"], "listensTo": ["world.season_ended"] },
     "academy":        { "spec": 14, "schema": "academy",      "dependsOn": ["world", "clubs", "players"], "publishes": ["academy.player_developed"], "listensTo": ["matches.match_completed", "world.day_advanced"] },
+    "medical":        { "spec": 0,  "schema": "medical",      "dependsOn": ["world", "players", "academy", "matches"], "publishes": ["medical.player_injured", "medical.player_returned"], "listensTo": [] },
     "staff":          { "spec": 16, "schema": "staff",        "dependsOn": ["world", "clubs"], "publishes": ["staff.coach_dismissed"], "listensTo": [] },
     "scouting":       { "spec": 15, "schema": "scouting",     "dependsOn": ["world", "clubs", "players", "staff"], "publishes": ["scouting.report_filed"], "listensTo": [] },
     "infrastructure": { "spec": 17, "schema": "infrastructure", "dependsOn": ["world", "clubs", "finance"], "publishes": ["infrastructure.work_completed"], "listensTo": ["world.day_advanced"] },

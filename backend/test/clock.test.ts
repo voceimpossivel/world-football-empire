@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
+import { injuryReport } from '../src/app/world/injury-lab.ts';
 import { SLOTS, candidates, pickLineup, rating, type Candidate } from '../src/app/world/lineup.ts';
 import { savePreferred, verifyReplay } from '../src/modules/matches/contract.ts';
 import { balanceDrift } from '../src/modules/finance/contract.ts';
@@ -38,6 +39,16 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
     WHERE e.season = '2028' AND n.category = 'men_first' AND c.tier <> d.tier`), 4, 'um sobe e um desce em cada país');
   assert.equal(await count(a, `SELECT sum(amount_cents) FROM finance.entry GROUP BY transaction_id HAVING sum(amount_cents) <> 0`), 0);
   assert.deepEqual(await inTx(a, (tx) => balanceDrift(tx)), []);
+
+  // O ano também teve lesões, em quantidade plausível, e ninguém jogou lesionado.
+  const med = await injuryReport(a, ua.universeId);
+  assert.ok(med.perThousandHours.match > 15 && med.perThousandHours.match < 45 && med.perThousandHours.training > 2 && med.perThousandHours.training < 6, JSON.stringify(med));
+  assert.ok(med.perPlayerYear > .8 && med.perPlayerYear < 2.5 && med.outPerTeam.percent > 3 && med.outPerTeam.percent < 14, JSON.stringify(med));
+  assert.ok(med.severity['mild']! > med.severity['severe']! && med.severity['moderate']! > med.severity['severe']!, JSON.stringify(med));
+  assert.equal(await count(a, `SELECT 1 FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
+    JOIN medical.injury i ON i.player_id = l.player_id AND i.injured_on < f.world_day AND coalesce(i.returned_on, 'infinity') > f.world_day`), 0);
+  assert.equal(await count(a, `SELECT 1 FROM medical.injury i JOIN academy.match_minutes m ON m.player_id = i.player_id AND m.world_day = i.injured_on WHERE i.origin = 'match' AND m.match_id = i.match_id`), await count(a, `SELECT 1 FROM medical.injury WHERE origin = 'match'`));
+  assert.equal(await count(a, `SELECT 1 FROM medical.injury WHERE returned_on IS NULL AND heals_on <= '2028-02-02'`), 0, 'ninguém fica fora além da hora');
   for (const m of (await a.query<{ id: string }>('SELECT id FROM matches.match ORDER BY id LIMIT 5')).rows) assert.equal((await verifyReplay(a, m.id)).ok, true);
 });
 

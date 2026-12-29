@@ -3,6 +3,7 @@ import { AppError } from '../platform/errors.ts';
 import { administered, permissionsOf } from '../modules/permissions/contract.ts';
 import { clubCards, clubDetail, clubHeads, teamHead, teamLabels } from '../modules/clubs/contract.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
+import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, type FixturePage } from '../modules/calendar/contract.ts';
@@ -41,10 +42,10 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   const ids = await squadOn(tx, teamId, team.currentDay);
   const deals = new Map((await contractsOn(tx, team.clubId, ids, team.currentDay)).map((c) => [c.playerId, c]));
-  const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids);
+  const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, team.currentDay);
   const players = (await playersOn(tx, ids, team.currentDay)).map((p) => {
     const d = deals.get(p.id);
-    return { ...p, condition: condition.get(p.id) ?? null, contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
+    return { ...p, condition: condition.get(p.id) ?? null, injury: injuries.get(p.id) ?? null, contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
   });
   return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
 });
@@ -124,7 +125,7 @@ export const editionStandings = (db: Db, editionId: string) => snapshot(db, asyn
   };
 });
 
-/** Perfil público, mais o que o clube de quem pergunta sabe: atributos só do próprio atleta, estimativas só as próprias. */
+/** Perfil público, mais o que o clube de quem pergunta sabe: atributos e lesões só do próprio atleta, estimativas só as próprias. */
 export const player = (db: Db, userId: string, playerId: string) => snapshot(db, async (tx) => {
   const card = await playerCard(tx, playerId);
   if (!card) throw new AppError('player_not_found');
@@ -132,11 +133,13 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const clubId = (await employersOn(tx, [playerId], currentDay)).get(playerId) ?? current?.clubId;
   const c = clubId ? (await clubHeads(tx, [clubId]))[0]! : null;
   const viewer = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')).map((a) => a.clubId);
+  const ours = clubId !== undefined && viewer.includes(clubId);
   return {
     ...card, club: c && { id: c.id, name: c.name, shortName: c.shortName },
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,
     season: { year: Number(currentDay.slice(0, 4)), ...(await playedBetween(tx, playerId, `${currentDay.slice(0, 4)}-01-01`, currentDay)) },
-    attributeHistory: clubId && viewer.includes(clubId) ? await attributeHistory(tx, playerId, currentDay, 200) : null,
+    attributeHistory: ours ? await attributeHistory(tx, playerId, currentDay, 200) : null,
+    injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
     potentialEstimates: await estimatesBy(tx, playerId, viewer, currentDay, 24),
   };
 });

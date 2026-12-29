@@ -148,6 +148,9 @@ test('condição: o banco faz a mesma conta do modelo; jogo cansa mais que trein
   }
   // Todos os casos de arredondamento, no SQL e no modelo.
   for (let f = 0; f <= 10_000; f += 37) for (const [m, i] of [[0, 0], [0, 33], [1, 0], [150, 100]] as const) { const n = nextFatigue(f, m, i); assert.ok(Number.isInteger(n) && n >= 0 && n <= 10_000); }
+  // Parado por lesão: a mesma conta nos dois lados, e só para quem está na lista.
+  await inTx(db, (tx) => academy.processDay(tx, w.universe, '2027-01-11', [player]));
+  assert.deepEqual([...await inTx(db, (tx) => academy.conditionsOf(tx, [player, mate]))], [[player, conditionOf(nextFatigue(a, 0, 87, true))], [mate, conditionOf(nextFatigue(b, 0, 87))]]);
 });
 
 test('minutos: idempotentes, sem conflito calado, e aviso atrasado conta no próximo dia', async (t) => {
@@ -241,5 +244,5 @@ test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|GrowthTraits|drawTraits|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'recordMinutes', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'updateEstimates']);
+  assert.deepEqual(Object.keys(academy).sort(), ['conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'loadsOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'recordMinutes', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'updateEstimates']);
 });

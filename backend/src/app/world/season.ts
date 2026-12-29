@@ -143,7 +143,8 @@ async function load(tx: Tx, universeId: string, day: string, next: string) {
   return { clubs, athletes, memberships, names, usedNames };
 }
 
-function tally(full: readonly string[]): NamePool {
+/** Nomes e sobrenomes, dos mais comuns aos mais raros. */
+export function tally(full: readonly string[]): NamePool {
   const given = new Map<string, number>(), family = new Map<string, number>();
   for (const f of full) for (const [i, part] of f.split(' ').entries()) { const m = i ? family : given; m.set(part, (m.get(part) ?? 0) + 1); }
   const order = (m: Map<string, number>): string[] => [...m].sort((a, b) => b[1] - a[1] || compareText(a[0], b[0])).map(([n]) => n);
