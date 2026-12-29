@@ -7,6 +7,7 @@ import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
+import { openNextContinental } from './continental.ts';
 import { openNextCups, openNextDivisions } from './divisions.ts';
 import { openCup } from './cup.ts';
 import { payrollFactors } from './health.ts';
@@ -278,12 +279,14 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
     if (g.category !== 'men_first') continue;
     const cups = await openNextCups(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed });
     editions += cups;
-    if (cups) continue;
+    // País de regulamentos reais não ganha a copa inventada.
+    if (cups || staged !== null) continue;
     // A mesma ordem de cabeças de chave que createNextSeason dá às copas: a classificação final do ano que acaba.
     const teamIds = (await tx.query<{ t: string }>(`SELECT s.team_id t FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier, s.position`, [universeId, g.country, g.season])).rows.map((r) => r.t);
     if (await openCup(tx, { universeId, countryId: g.country, season: nextSeason, teamIds, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:cup:${nextSeason}`)) })) editions++;
   }
+  editions += await openNextContinental(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
   await insert(tx, 'competitions.season_hold', held.map((h) => ({
     universe_id: universeId, country_id: h.countryId, category: h.category, season: nextSeason, waiting_season: h.waitingSeason, reason: 'unfinished_editions',
     open_editions: h.openEditions, held_on: day,

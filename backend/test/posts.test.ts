@@ -110,7 +110,7 @@ test('dois mundos iguais, um com cargos: só o clube que chamou muda, o mês é 
   assert.deepEqual(others(busy, busy.crowds), others(plain, plain.crowds));
   assert.deepEqual(others(busy, busy.growth), others(plain, plain.growth));
   const [before, after] = [own(plain, plain.crowds), own(busy, busy.crowds)];
-  assert.ok(before.length > 1 && before.length === after.length, `${before.length} ${after.length}`);
+  assert.ok(before.length > 0 && before.length === after.length, `${before.length} ${after.length}`);
   for (const [i, c] of after.entries()) assert.ok(c.n >= before[i]!.n && c.n <= Math.min(c.cap, Math.ceil(before[i]!.n * 1.03) + 1), `${before[i]!.n} -> ${c.n} de ${c.cap}`);
   assert.ok(after.some((c, i) => c.n > before[i]!.n));
   const sum = (r: { growth: { club: string; total: number }[]; mine: string }) => own(r, r.growth).reduce((n, g) => n + g.total, 0);

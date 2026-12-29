@@ -28,12 +28,16 @@ export function createI18n(locale: Locale) {
   // O dia do mundo não tem hora nem fuso: é o mesmo para todos.
   const day = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const dayParts = [{ weekday: 'short' }, { day: 'numeric' }, { month: 'short' }] as const;
+  const parts = dayParts.map((p) => new Intl.DateTimeFormat(locale, { ...p, timeZone: 'UTC' }));
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 });
   const hour = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
+  const plain = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { style: 'percent' });
   const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
   const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
+  const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   return {
     locale,
@@ -42,9 +46,13 @@ export function createI18n(locale: Locale) {
     code: (group: string, value: string): string => (messages as Record<string, string>)[`${group}.${value}`] ?? value,
     day: (d: string) => day.format(new Date(d)),
     weekday: (d: string) => weekday.format(new Date(d)),
+    /** Dia da semana, dia e mês, soltos, para a folhinha de cada jogo. */
+    dayParts: (d: string) => parts.map((p) => p.format(new Date(d))) as [string, string, string],
     month: (d: string) => month.format(new Date(d)),
     /** Centavos em texto. O jogo não usa moeda real, por isso não há símbolo. */
     money: (cents: string) => money.format(decimal(cents) as Intl.StringNumericLiteral),
+    names: (all: readonly string[]) => list.format(all),
+    number: (n: number) => plain.format(n),
     percent: (n: number) => percent.format(n),
     compact: (n: number) => compact.format(n),
     signed: (n: number) => signed.format(n),

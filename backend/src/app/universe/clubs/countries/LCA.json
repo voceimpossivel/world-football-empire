@@ -1,0 +1,32 @@
+{
+  "country": "LCA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tabless/stlucia2025.html"
+  ],
+  "competitions": [
+    {"competition": "Semi-Professional League, primeira divisão", "season": 2025, "tier": 1, "entries": {"clubes": ["lca-la-clery", "lca-vieux-fort-south", "lca-gros-islet", "lca-canaries", "lca-central-castries", "lca-mabuya-valley", "lca-dennery", "lca-soufriere", "lca-choiseul", "lca-south-castries"]}},
+    {"competition": "Semi-Professional League, segunda divisão", "season": 2025, "tier": 2, "entries": {"clubes": ["lca-anse-la-raye", "lca-vieux-fort-north", "lca-laborie", "lca-roseau-valley", "lca-marchand", "lca-desruisseaux", "lca-mon-repos", "lca-micoud", "lca-babonneau"]}}
+  ],
+  "clubs": [
+    {"id": "lca-la-clery", "name": "La Clery", "short": "LAC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "lca-vieux-fort-south", "name": "Vieux Fort South", "short": "VFS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "lca-gros-islet", "name": "Gros Islet", "short": "GRO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "lca-canaries", "name": "Canaries", "short": "CAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "lca-central-castries", "name": "Central Castries", "short": "CEN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "lca-mabuya-valley", "name": "Mabuya Valley", "short": "MAB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "lca-dennery", "name": "Dennery", "short": "DEN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "lca-soufriere", "name": "Soufrière", "short": "SOU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "lca-choiseul", "name": "Choiseul", "short": "CHO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "lca-south-castries", "name": "South Castries", "short": "SOC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "lca-anse-la-raye", "name": "Anse-la-Raye", "short": "ALR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "lca-vieux-fort-north", "name": "Vieux Fort North", "short": "VFN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "lca-laborie", "name": "Laborie", "short": "LAB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": "Q6467337"},
+    {"id": "lca-roseau-valley", "name": "Roseau Valley", "short": "ROS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "lca-marchand", "name": "Marchand", "short": "MAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "lca-desruisseaux", "name": "Desruisseaux", "short": "DES", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "lca-mon-repos", "name": "Mon Repos", "short": "MON", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "lca-micoud", "name": "Micoud", "short": "MIC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "lca-babonneau", "name": "Babonneau", "short": "BAB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null}
+  ]
+}

@@ -9,7 +9,7 @@ import { checkIntegrity } from '../src/app/integrity.ts';
 import { conditionsOf, processDay, processWeek } from '../src/modules/academy/contract.ts';
 import { DAYS, daysOut, processInjuries } from '../src/modules/medical/contract.ts';
 import { baseRisk, diagnose, maxRisk, pastFactor, RELAPSE } from '../src/modules/medical/risk.ts';
-import { savePreferred } from '../src/modules/matches/contract.ts';
+import { minutesPlayed, savePreferred } from '../src/modules/matches/contract.ts';
 import { inTx, type Db, type Tx } from '../src/platform/db.ts';
 import { seedOf } from '../src/platform/seed.ts';
 import { start } from './api-support.ts';
@@ -61,7 +61,7 @@ test('banco: uma lesão aberta por vez, volta só na hora, histórico intocável
   await refuse('DELETE FROM medical.injury', /history/);
   await refuse('TRUNCATE medical.injury', /append-only/);
   const fixture = (await col(db, `INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,'2027-01-20') RETURNING id`, [s.universe, s.teams[0], s.teams[1]]))[0];
-  const match = (await col(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,3,1,60,5,105,68,'dry_grass') RETURNING id`, [fixture]))[0];
+  const match = (await col(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,4,1,60,5,105,68,'dry_grass') RETURNING id`, [fixture]))[0];
   const field = (p: string) => db.query('INSERT INTO matches.lineup VALUES ($1,0,$2,$3,7,4,0.5)', [match, Number(p) % 100, p]);
   await assert.rejects(field(a), /is injured/);
   await field(b);
@@ -178,6 +178,25 @@ test('caso extremo: o clube inteiro lesionado ainda joga nas três categorias, i
   await runTo(a.db, a.id, '2027-03-02');
   assert.equal(await today(a.db, a.id), '2027-03-02');
   assert.deepEqual((await checkIntegrity(a.db, 2)).flatMap((c) => c.problems), []);
+});
+
+test('quem se machuca em campo sai da partida direto para o departamento médico; expulso conta só o que jogou', async (t) => {
+  fakeEngine(t, { cards: true });
+  const db = await freshDb(t), u = await foundUniverse(db, TINY, 8);
+  await runTo(db, u.universeId, '2027-05-01');
+  const { rows } = await db.query<{ match: string; type: string; player: string; day: string; id: string | null; again: boolean }>(
+    `SELECT e.match_id "match", e.type, l.player_id player, f.world_day::text "day", i.id,
+       EXISTS (SELECT 1 FROM medical.injury o WHERE o.player_id = l.player_id AND o.injured_on < f.world_day AND o.heals_on > f.world_day) again
+     FROM matches.match_event e JOIN matches.match m ON m.id = e.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
+     JOIN matches.lineup l ON l.match_id = e.match_id AND l.side = e.side AND l.roster_index = substring(e.detail FROM 'player=([0-9]+)')::int
+     LEFT JOIN medical.injury i ON i.player_id = l.player_id AND i.injured_on = f.world_day AND i.origin = 'match' AND i.match_id = e.match_id
+     WHERE e.type IN ('injury', 'red_card')`);
+  const hurtIn = rows.filter((r) => r.type === 'injury'), red = rows.find((r) => r.type === 'red_card')!;
+  assert.ok(hurtIn.length >= 5, `${hurtIn.length}`);
+  for (const r of hurtIn) assert.ok(r.id && !r.again, `${r.player} em ${r.day}`);
+  const minutes = await inTx(db, (tx) => minutesPlayed(tx, [red.match]));
+  assert.equal(minutes.get(red.match)!.find((x) => x.playerId === red.player)!.minutes, 1);
+  assert.deepEqual((await checkIntegrity(db)).flatMap((c) => c.problems), []);
 });
 
 test('API: elenco mostra lesão e previsão, histórico só para o clube, escalação recusa', async (t) => {

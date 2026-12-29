@@ -15,6 +15,7 @@ const ICONS = {
   training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
   operations: 'M3 12.500h4l3-8 4 15 3-7h4',
   contracts: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h3',
+  history: 'M5 5.500A2.500 2.500 0 0 1 7.500 3H19v18H7.500A2.500 2.500 0 0 1 5 18.500zM5 18.500A2.500 2.500 0 0 1 7.500 16H19M9 7.500h6',
   news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4',
   transfers: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   finance: 'M4 20V10M9.300 20V4M14.700 20v-8M20 20V7', world: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
@@ -43,6 +44,12 @@ export function TableWrap({ children }: { children: ReactNode }) {
     return () => { watch.disconnect(); el.removeEventListener('scroll', measure); };
   }, []);
   return <div ref={box} className="table-wrap" data-more={scroll.more || undefined} {...(scroll.overflows && { role: 'group', tabIndex: 0, 'aria-label': i18n.t('table.scrolls') })}>{children}</div>;
+}
+
+/** Cabeçalhos de número de uma classificação: por extenso, ou em sigla quando a tela é estreita. */
+export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference')[] }) {
+  const { i18n: { t } } = useUi();
+  return of.map((c) => <th key={c} scope="col" className="num"><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
 }
 
 /** Bandeira quadriculada do assistente: a marca do produto. */
@@ -114,6 +121,9 @@ export function useErrorText(): (e: unknown) => string {
     }
     if (e instanceof ApiError) {
       const field = (k: string) => e.fields.find((f) => f.startsWith(`${k}:`))?.slice(k.length + 1), again = field('retry_on'), most = field('maximum');
+      const wage = field('wage');
+      if (wage) why.push(t('error.why.wage', { value: money(wage) }));
+      if (e.code === 'idol_unavailable') why.push(...e.fields.map((f) => code('error.why', f)));
       if (again) why.push(t('error.why.retryOn', { day: day(again) }));
       if (e.code === 'wage_limit' && most) why.push(t('error.why.upTo', { max: money(most) }));
       if (e.code === 'pair_limit' && most) why.push(t('error.why.pairs', { n: Number(most) }));

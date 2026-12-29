@@ -14,7 +14,7 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
   const retired = await s.one('SELECT id v FROM players.player WHERE retired_on IS NOT NULL ORDER BY id LIMIT 1');
   const rival = await s.one(`SELECT m.player_id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id WHERE c.universe_id = $1 AND c.id <> $2 AND m.period @> '2028-02-03'::date ORDER BY 1 LIMIT 1`, [s.u.universeId, club]);
   const page = await s.signedIn('coach0'), looks: string[] = [];
-  const paths = ['/', ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/contracts', '/finance', '/news'].map((x) => `/club/${club}${x}`), `/player/${retired}`, `/player/${rival}`, `/edition/${old.id}`, `/edition/${cup.id}`];
+  const paths = ['/', ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/contracts', '/finance', '/news', '/history'].map((x) => `/club/${club}${x}`), `/player/${retired}`, `/player/${rival}`, `/edition/${old.id}`, `/edition/${cup.id}`];
   for (const locale of ['pt-BR', 'en', 'es']) {
     if (locale !== 'pt-BR') { await page.goto(`${s.origin}/preferences`); await page.locator('main select').first().selectOption(locale); await page.waitForFunction((l) => document.documentElement.lang === l, locale); }
     for (const path of paths) {
@@ -49,7 +49,7 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
     // Temporada passada escolhida no clube, e o histórico igual ao do banco.
     await page.goto(`${s.origin}/club/${club}/competitions`);
     await page.getByLabel('Temporada', { exact: true }).selectOption('2027');
-    await page.locator('main table').first().getByRole('link', { name: old.champion }).first().waitFor();
+    await page.locator('.comps').getByRole('link', { name: old.champion }).first().waitFor();
     const titles = await s.one(`SELECT count(*)::text v FROM competitions.edition e JOIN clubs.team t ON t.id = e.champion_team_id WHERE t.club_id = $1 AND t.category = 'men_first'`, [club]);
     assert.equal(await page.locator('.facts div', { hasText: 'Títulos' }).first().locator('dd').textContent(), titles);
     await page.goto(`${s.origin}/player/${retired}`);

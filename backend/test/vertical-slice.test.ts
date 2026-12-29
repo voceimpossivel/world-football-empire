@@ -180,7 +180,7 @@ test('fatia vertical: três pessoas, dois clubes, do login ao dia seguinte à ro
     return { id: g.id as string, replay: r, sheet: await get(ana, `/matches/${g.id}`), side: (await gameOf(ana, mine, my.get(category)!))['venue'] as 'home' | 'away' };
   };
   const [u20, u17] = await Promise.all([replay('men_u20'), replay('men_u17')]);
-  assert.deepEqual([u20.replay.totalTicks, u17.replay.totalTicks], [270_000, 240_000], 'a base joga o regulamento inteiro: 90 e 80 minutos');
+  assert.ok(u20.replay.totalTicks > 270_000 && u17.replay.totalTicks > 240_000 && u17.replay.totalTicks < 270_000 + 24_000, 'a base joga o regulamento inteiro, 90 e 80 minutos, mais os acréscimos');
   const usable = (await get(bia, `/teams/${my.get('men_u20')}/lineup`)).starters as Json[];
   for (const [i, p] of youth.starters.entries()) if (!usable[i]!['problem']) assert.equal(u20.sheet[u20.side].lineup[i].playerId, p.playerId, 'jogou quem a treinadora escolheu');
   lap('base jogada e assistida');
@@ -228,7 +228,7 @@ test('fatia vertical: três pessoas, dois clubes, do login ao dia seguinte à ro
   const played = u20.sheet[u20.side].lineup.slice(0, 11).map((p: Json) => p.playerId) as string[], rested = [...tired.keys()].filter((p) => !played.includes(p));
   const change = (ids: string[]) => median(ids.filter((p) => tired.has(p) && before.has(p)).map((p) => tired.get(p)! - before.get(p)!));
   assert.ok(change(played) < change(rested) - 0.1, `${change(played)} e ${change(rested)}`);
-  assert.deepEqual((await get(ana, `/players/${played[0]}`)).season, { year: 2027, matches: 1, minutes: 90 });
+  assert.deepEqual((await get(ana, `/players/${played[0]}`)).season, { year: 2027, matches: 1, minutes: Math.round(u20.replay.totalTicks / 3000) }, '90 minutos e os acréscimos');
   assert.equal((await get(ana, `/players/${boy['id']}`)).season.matches, 1);
 
   // ----- matar o servidor: tudo continua lá -----

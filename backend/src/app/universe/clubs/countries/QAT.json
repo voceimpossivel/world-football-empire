@@ -2,10 +2,12 @@
   "country": "QAT",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391311070"
+    "https://en.wikipedia.org/w/index.php?oldid=1391311070",
+    "https://www.rsssf.org/tablesq/qat2026.html"
   ],
   "competitions": [
-    {"competition": "Stars League", "season": 2027, "tier": 1, "entries": {"clubes": ["qat-al-rayyan", "qat-al-gharafa", "qat-al-ahli", "qat-al-arabi", "qat-al-duhail", "qat-al-sadd", "qat-al-sailiya", "qat-al-shahaniya", "qat-al-wakrah", "qat-lusail", "qat-qatar-sc", "qat-al-shamal"]}}
+    {"competition": "Stars League", "season": 2027, "tier": 1, "entries": {"clubes": ["qat-al-rayyan", "qat-al-gharafa", "qat-al-ahli", "qat-al-arabi", "qat-al-duhail", "qat-al-sadd", "qat-al-sailiya", "qat-al-shahaniya", "qat-al-wakrah", "qat-lusail", "qat-qatar-sc", "qat-al-shamal"]}},
+    {"competition": "Second Division", "season": 2026, "tier": 2, "entries": {"clubes": ["qat-lusail", "qat-al-kharaitiyat", "qat-al-markhiya", "qat-muaither", "qat-al-mesaimeer", "qat-al-khor", "qat-al-waab", "qat-al-bidda"]}}
   ],
   "clubs": [
     {"id": "qat-al-rayyan", "name": "Al-Rayyan", "short": "ALR", "region": "RA", "city": "Al Rayyan", "founded": 1967, "stadium": "Ahmad bin Ali Stadium", "capacity": 47343, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 57, "wikidata": "Q311268"},
@@ -19,6 +21,13 @@
     {"id": "qat-al-wakrah", "name": "Al-Wakrah", "short": "ALW", "region": "WA", "city": "Al Wakrah", "founded": 1959, "stadium": "Saoud bin Abdulrahman Stadium", "capacity": 12000, "colours": ["#77BBFF", "#000000"], "tier": 1, "ranking": null, "reputation": 54, "wikidata": "Q284281"},
     {"id": "qat-lusail", "name": "Lusail", "short": "LUS", "region": "DA", "city": "Doha", "founded": 2014, "stadium": "Suheim bin Hamad Stadium", "capacity": 13000, "colours": ["#802A2A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 54, "wikidata": "Q68171390"},
     {"id": "qat-qatar-sc", "name": "Qatar SC", "short": "QAT", "region": "DA", "city": "Doha", "founded": null, "stadium": "Suheim bin Hamad Stadium", "capacity": 12000, "colours": null, "tier": 1, "ranking": null, "reputation": 54, "wikidata": null},
-    {"id": "qat-al-shamal", "name": "Al-Shamal", "short": "ALH", "region": "MS", "city": "Al Shamal", "founded": 1980, "stadium": "Al-Shamal SC Stadium", "capacity": 5000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q812760"}
+    {"id": "qat-al-shamal", "name": "Al-Shamal", "short": "ALH", "region": "MS", "city": "Al Shamal", "founded": 1980, "stadium": "Al-Shamal SC Stadium", "capacity": 5000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q812760"},
+    {"id": "qat-al-kharaitiyat", "name": "Al-Kharaitiyat", "short": "ALK", "region": null, "city": null, "founded": 1996, "stadium": "Al-Khawr Stadium", "capacity": 12000, "colours": ["#0033FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q429789"},
+    {"id": "qat-al-markhiya", "name": "Al-Markhiya", "short": "ALM", "region": null, "city": "Doha", "founded": 1995, "stadium": "Al-Markhiya Stadium", "capacity": 40000, "colours": ["#98233F", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q4702847"},
+    {"id": "qat-muaither", "name": "Muaither", "short": "MUA", "region": null, "city": "Doha", "founded": 1996, "stadium": "Khalifa International Stadium", "capacity": 50500, "colours": ["#4824A8", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q3808890"},
+    {"id": "qat-al-mesaimeer", "name": "Al-Mesaimeer", "short": "AME", "region": null, "city": "Doha", "founded": 1996, "stadium": "Al-Sailiya Stadium", "capacity": 3000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q4702894"},
+    {"id": "qat-al-khor", "name": "Al-Khor", "short": "AKH", "region": null, "city": "Al Khor", "founded": 1961, "stadium": "Al-Khawr Stadium", "capacity": 12000, "colours": ["#0042FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q283981"},
+    {"id": "qat-al-waab", "name": "Al-Waab", "short": "AWA", "region": null, "city": "Al Waab", "founded": 2014, "stadium": "Doha Sport Stadium", "capacity": 3000, "colours": ["#00BFFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q68171393"},
+    {"id": "qat-al-bidda", "name": "Al-Bidda", "short": "ALB", "region": null, "city": "Doha", "founded": 2015, "stadium": "Suheim Bin Hamad Stadium", "capacity": 12000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q60318566"}
   ]
 }

@@ -2,10 +2,12 @@
   "country": "BAN",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393398789"
+    "https://en.wikipedia.org/w/index.php?oldid=1393398789",
+    "https://en.wikipedia.org/w/index.php?oldid=1391305336"
   ],
   "competitions": [
-    {"competition": "Football League", "season": 2027, "tier": 1, "entries": {"clubes": ["ban-dhaka-abahani", "ban-mohammedan-sc", "ban-chattogram-city", "ban-dhaka-wanderers", "ban-fakirerpool-ymc", "ban-rahmatganj-mfs", "ban-arambagh-ks", "ban-bangladesh-police", "ban-bashundhara-kings", "ban-brothers-union", "ban-city-club", "ban-fortis", "ban-pwd-sports-club"]}}
+    {"competition": "Football League", "season": 2027, "tier": 1, "entries": {"clubes": ["ban-dhaka-abahani", "ban-mohammedan-sc", "ban-chattogram-city", "ban-dhaka-wanderers", "ban-fakirerpool-ymc", "ban-rahmatganj-mfs", "ban-arambagh-ks", "ban-bangladesh-police", "ban-bashundhara-kings", "ban-brothers-union", "ban-city-club", "ban-fortis", "ban-pwd-sports-club"]}},
+    {"competition": "Championship League", "season": 2026, "tier": 2, "entries": {"clubes": ["ban-brtc-sc", "ban-city-club", "ban-chattogram-city", "ban-chattogram-abahani", "ban-dhaka-rangers", "ban-dhaka-wanderers", "ban-khelaghar-sks", "ban-little-friends", "ban-suktara-js", "ban-wari-club"]}}
   ],
   "clubs": [
     {"id": "ban-dhaka-abahani", "name": "Dhaka Abahani", "short": "DHA", "region": "C", "city": "Dhaka", "founded": 1972, "stadium": "Shaheed Dhirendranath Datta Stadium, Cumilla", "capacity": 18000, "colours": ["#4BC2EC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q304792"},
@@ -20,6 +22,13 @@
     {"id": "ban-brothers-union", "name": "Brothers Union", "short": "BRO", "region": "C", "city": "Dhaka", "founded": 1949, "stadium": "Gopalganj Old Stadium, Gopalganj", "capacity": 5000, "colours": ["#FF4F00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q990835"},
     {"id": "ban-city-club", "name": "City Club", "short": "CIT", "region": "C", "city": "Dhaka", "founded": 1972, "stadium": "Shaheed Barkat Stadium, Gazipur", "capacity": 5000, "colours": ["#FFFF00", "#5BBA7E"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q122955570"},
     {"id": "ban-fortis", "name": "Fortis", "short": "FOR", "region": "C", "city": "Dhaka", "founded": 2020, "stadium": "Bashundhara Kings Arena, Dhaka", "capacity": 6000, "colours": ["#03449E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q105580777"},
-    {"id": "ban-pwd-sports-club", "name": "PWD Sports Club", "short": "PWD", "region": "C", "city": "Dhaka", "founded": 1954, "stadium": "Shaheed Miraj–Tapan Stadium, Manikganj", "capacity": 5000, "colours": ["#800040", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q124683140"}
+    {"id": "ban-pwd-sports-club", "name": "PWD Sports Club", "short": "PWD", "region": "C", "city": "Dhaka", "founded": 1954, "stadium": "Shaheed Miraj–Tapan Stadium, Manikganj", "capacity": 5000, "colours": ["#800040", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q124683140"},
+    {"id": "ban-brtc-sc", "name": "BRTC SC", "short": "BRT", "region": null, "city": "Dhaka", "founded": 1966, "stadium": null, "capacity": null, "colours": ["#CF1B1B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q133305919"},
+    {"id": "ban-chattogram-abahani", "name": "Chattogram Abahani", "short": "CAB", "region": null, "city": "Chattogram", "founded": 1980, "stadium": "M. A. Aziz Stadium", "capacity": 30000, "colours": ["#079BF1", "#3EADEE"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q4663282"},
+    {"id": "ban-dhaka-rangers", "name": "Dhaka Rangers", "short": "DHR", "region": null, "city": "Uttara", "founded": 2022, "stadium": "BSSS Mostafa Kamal Stadium", "capacity": 25000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q132296639"},
+    {"id": "ban-khelaghar-sks", "name": "Khelaghar SKS", "short": "KHE", "region": null, "city": "Dhaka", "founded": 1969, "stadium": null, "capacity": null, "colours": ["#FA6634", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q138009810"},
+    {"id": "ban-little-friends", "name": "Little Friends", "short": "LIT", "region": null, "city": null, "founded": 1974, "stadium": "BSSS Mostafa Kamal Stadium", "capacity": 25000, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q115462836"},
+    {"id": "ban-suktara-js", "name": "Suktara JS", "short": "SUK", "region": null, "city": "Narayanganj", "founded": 1974, "stadium": "Narayanganj Osmani Stadium", "capacity": 4000, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q6965552"},
+    {"id": "ban-wari-club", "name": "Wari Club", "short": "WAR", "region": null, "city": null, "founded": 1898, "stadium": null, "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q96414284"}
   ]
 }

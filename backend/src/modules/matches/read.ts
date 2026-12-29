@@ -40,7 +40,7 @@ export async function matchView(db: Db | Tx, matchId: string, viewerId: string):
   const events = await db.query<MatchView['events'][number]>(
     `SELECT tick::int, type, CASE side WHEN 0 THEN 'home' WHEN 1 THEN 'away' END side, nullif(command_seq, 0) "commandSeq", detail
      FROM matches.match_event WHERE match_id = $1
-       AND (side = ANY($2::smallint[]) OR (type NOT LIKE 'command\\_%' AND coalesce(command_seq, 0) = 0)) ORDER BY ordinal`, [matchId, own]);
+       AND type <> 'command_skipped' AND (side = ANY($2::smallint[]) OR (type NOT LIKE 'command\\_%' AND coalesce(command_seq, 0) = 0)) ORDER BY ordinal`, [matchId, own]);
   const { at, kick, universe: _, ...rest } = m;
   const lineup = (s: 0 | 1) => line.rows.filter((l) => l.side === s).map(({ side: _, ...l }) => l);
   return { ...rest, completedAt: at?.toISOString() ?? null, kickoffAt: kick?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0) }, away: { ...m.away, lineup: lineup(1) }, events: events.rows };

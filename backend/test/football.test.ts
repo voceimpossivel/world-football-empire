@@ -18,7 +18,8 @@ const input = (n: number, home: number, away: number): EngineInput => ({
 test('90 minutos: placar, súmula e estatísticas dizem a mesma coisa', async () => {
   const played = await Promise.all([1, 2, 3, 4].map((n) => runMatch(input(n, 0.7, 0.6))));
   for (const r of played) {
-    assert.equal(r.ticks, 270_000);
+    const added = r.events.filter((e) => e.type === 'stoppage_time').reduce((n, e) => n + 50 * Number(/seconds=(\d+)/.exec(e.detail)![1]), 0);
+    assert.ok(added > 0 && r.ticks >= 270_000 + added && r.ticks < 270_000 + added + 12_000, `${r.ticks} ticks, ${added} anunciados`);
     for (const t of [0, 1] as const) {
       const goals = r.events.filter((e) => e.type === 'goal' && e.team === t);
       assert.equal(goals.length, r.score![t]);
@@ -36,7 +37,9 @@ test('atributos chegam ao motor, e o placar do quadro é o da partida', async ()
   assert.notEqual(even.hash, better.hash);
   const s = await EngineSession.open(input(9, 0.6, 0.6));
   try {
-    const end = await s.advance(270_000);
+    let end = await s.advance(270_000);
+    while (!end.finished) end = await s.advance(s.totalTicks);
+    assert.equal(end.tick, even.ticks);
     const f = decodeFrame(Buffer.from(end.snapshot, 'hex'));
     assert.equal(end.hash, even.hash);
     assert.deepEqual(f.score, even.score);
@@ -83,4 +86,35 @@ test('a súmula do jogo é gravada no banco', async (t) => {
   const { rows } = await db.query<{ type: string }>('SELECT DISTINCT type FROM matches.match_event');
   const types = rows.map((r) => r.type);
   for (const k of ['match_started', 'throw_in', 'shot', 'half_time', 'full_time']) assert.ok(types.includes(k), k);
+});
+
+test('mata-mata: prorrogação e pênaltis saem do motor, e o banco separa os três placares', async (t) => {
+  const db = await freshDb(t), s = await seed(db, 'men_first', { half: 300, l: 105, w: 68 });
+  const set = (sql: string) => inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(sql); });
+  await set('UPDATE matches.match SET extra_time = true, shootout = true, aggregate_home = 1, aggregate_away = 1');
+  // A primeira semente que chega aos pênaltis.
+  const base = await inTx(db, async (tx) => engineInput(tx, await lockMatch(tx, s.match)));
+  assert.deepEqual([base.extraTime, base.shootout, base.aggregate], [true, true, [1, 1]]);
+  const tried = await Promise.all(Array.from({ length: 24 }, (_, i) => runMatch({ ...base, seed: String(i + 1) }))), i = tried.findIndex((r) => r.penalties);
+  assert.ok(i >= 0, 'alguma partida foi aos pênaltis');
+  assert.ok(tried.every((r) => !r.penalties || r.penalties[0] !== r.penalties[1]));
+  await set(`UPDATE matches.match SET seed = ${i + 1}`);
+  await completeMatch(db, s.match);
+  const r = tried[i]!, m = (await db.query('SELECT * FROM matches.match')).rows[0];
+  assert.equal(m.final_hash, r.hash);
+  assert.deepEqual([m.home_score, m.away_score, m.home_regular_score, m.away_regular_score, m.home_penalties, m.away_penalties], [...r.score!, ...r.regularScore!, ...r.penalties!]);
+  assert.equal(m.home_score, m.away_score, 'a disputa não entra no placar');
+  assert.equal(r.events.filter((e) => e.type === 'goal').length, r.score![0] + r.score![1]);
+  assert.equal(r.events.at(-1)!.detail, `penalties=${r.penalties!.join('-')}`);
+  assert.deepEqual((await db.query(`SELECT data -> 'penalties' p FROM platform.event WHERE type = 'matches.match_completed'`)).rows[0].p, r.penalties);
+  // Ao vivo e refeita do começo dão o mesmo hash: o relógio que cresce não muda a partida.
+  const live = await EngineSession.open({ ...base, seed: String(i + 1) });
+  try {
+    const known = live.totalTicks;
+    let end = await live.advance(known);
+    while (!end.finished) end = await live.advance(live.totalTicks);
+    assert.ok(live.totalTicks > known);
+    assert.deepEqual([end.hash, end.tick], [r.hash, r.ticks]);
+  } finally { await live.close(); }
+  await assert.rejects(db.query('UPDATE matches.match SET shootout = false'), /closed|immutable/);
 });

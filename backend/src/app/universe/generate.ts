@@ -60,6 +60,10 @@ export interface UniversePlan {
   cups?: { country: number; name: string; /** Estado, num estadual. */ region?: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
   /** De onde saem os nomes dos treinadores; sem isto, da cultura de cada país. */
   names?: NamePool;
+  /** Países em que os treinadores saem de outra lista de nomes. */
+  abroad?: { names: NamePool; countries: number[] };
+  /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
+  continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
 }
 
 export const RULES: RuleSetPlan[] = [

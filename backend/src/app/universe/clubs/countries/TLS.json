@@ -2,10 +2,12 @@
   "country": "TLS",
   "readOn": "2026-12-29",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=238996737"
+    "https://fr.wikipedia.org/w/index.php?oldid=238996737",
+    "https://www.rsssf.org/tableso/oosttim2026.html"
   ],
   "competitions": [
-    {"competition": "Primeira Divisão", "season": 2026, "tier": 1, "entries": {"clubes": ["tls-assalam-fc", "tls-coracao-fc", "tls-dili-itfc", "tls-emmanuel-fc", "tls-fc-aitana", "tls-fc-porto-taibesse", "tls-karketu-dili-fc", "tls-marca-fc", "tls-santa-cruz-fc", "tls-sl-benfica"]}}
+    {"competition": "Primeira Divisão", "season": 2026, "tier": 1, "entries": {"clubes": ["tls-assalam-fc", "tls-coracao-fc", "tls-dili-itfc", "tls-emmanuel-fc", "tls-fc-aitana", "tls-fc-porto-taibesse", "tls-karketu-dili-fc", "tls-marca-fc", "tls-santa-cruz-fc", "tls-sl-benfica"]}},
+    {"competition": "Segunda Divisaun", "season": 2026, "tier": 2, "entries": {"clubes": ["tls-ad-santo-antonio-fc", "tls-fc-fitun-estudante-lorosa-e", "tls-fc-nagardjo", "tls-as-ponta-leste", "tls-fc-vila-atauro", "tls-hibers-dili-fc", "tls-fc-lica-lica-lemorai", "tls-ac-mamura", "tls-weasel-fc", "tls-cf-academica"]}}
   ],
   "clubs": [
     {"id": "tls-assalam-fc", "name": "Assalam FC", "short": "ASS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
@@ -17,6 +19,16 @@
     {"id": "tls-karketu-dili-fc", "name": "Karketu Dili FC", "short": "KDF", "region": null, "city": "Dili", "founded": 2015, "stadium": "Estadiu Munisipal Díli", "capacity": 5000, "colours": ["#008800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q25429081"},
     {"id": "tls-marca-fc", "name": "Marca FC", "short": "MAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
     {"id": "tls-santa-cruz-fc", "name": "Santa Cruz FC", "short": "SCF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
-    {"id": "tls-sl-benfica", "name": "SL Benfica", "short": "SLB", "region": "AL", "city": "Alieu", "founded": null, "stadium": "Stade national du Timor oriental", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q7390753"}
+    {"id": "tls-sl-benfica", "name": "SL Benfica", "short": "SLB", "region": "AL", "city": "Alieu", "founded": null, "stadium": "Stade national du Timor oriental", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q7390753"},
+    {"id": "tls-ad-santo-antonio-fc", "name": "AD Santo António FC", "short": "ASA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "tls-fc-fitun-estudante-lorosa-e", "name": "FC Fitun Estudante Lorosa'e", "short": "FFE", "region": null, "city": "Timor-Leste", "founded": 2001, "stadium": null, "capacity": null, "colours": ["#F5F5F5", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q56293426"},
+    {"id": "tls-fc-nagardjo", "name": "FC Nagardjo", "short": "FCN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "tls-as-ponta-leste", "name": "AS Ponta Leste", "short": "APL", "region": null, "city": "Timor-Leste", "founded": 1991, "stadium": "National Stadium", "capacity": 13000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q25429085"},
+    {"id": "tls-fc-vila-atauro", "name": "FC Vila Ataúro", "short": "FVA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "tls-hibers-dili-fc", "name": "Hibers Dili FC", "short": "HDF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "tls-fc-lica-lica-lemorai", "name": "FC Lica-Lica Lemorai", "short": "FLL", "region": null, "city": "Viqueque", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "tls-ac-mamura", "name": "AC Mamura", "short": "ACM", "region": null, "city": null, "founded": null, "stadium": "National Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q106616203"},
+    {"id": "tls-weasel-fc", "name": "Weasel FC", "short": "WEA", "region": null, "city": "Lakuten", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "tls-cf-academica", "name": "CF Académica", "short": "CFA", "region": null, "city": "Dili", "founded": 1967, "stadium": "National Stadium", "capacity": 13000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q25429102"}
   ]
 }

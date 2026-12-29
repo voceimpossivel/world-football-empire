@@ -42,7 +42,7 @@ export function investigate(db: Db, userId: string, matchId: string): Promise<In
       match,
       orders: await all('orders', `SELECT CASE c.side WHEN 0 THEN 'home' ELSE 'away' END side, c.seq, c.user_id "userId", c.received_tick::int tick, c.type, c.a, c.b, c.received_at at,
           EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) undone,
-          (SELECT CASE e.type WHEN 'command_applied' THEN 'applied' ELSE e.detail END FROM matches.match_event e WHERE e.match_id = c.match_id AND e.side = c.side AND e.command_seq = c.seq AND e.type LIKE 'command\\_%' LIMIT 1) result
+          (SELECT CASE e.type WHEN 'command_applied' THEN 'applied' WHEN 'command_skipped' THEN 'skipped' ELSE e.detail END FROM matches.match_event e WHERE e.match_id = c.match_id AND e.side = c.side AND e.command_seq = c.seq AND e.type LIKE 'command\\_%' LIMIT 1) result
           FROM matches.command c WHERE c.match_id = $1 ORDER BY c.received_tick, c.side, c.seq`),
       failures: await all('failures', 'SELECT server, phase, tick::int, message, at FROM matches.failure WHERE match_id = $1 ORDER BY id DESC'),
       rollbacks: await all('rollbacks', 'SELECT from_tick::int "fromTick", to_tick::int "toTick", reason, note, actor_user_id "actorUserId", at FROM matches.rollback WHERE match_id = $1 ORDER BY id'),

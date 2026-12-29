@@ -2,10 +2,12 @@
   "country": "CAM",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393816092"
+    "https://en.wikipedia.org/w/index.php?oldid=1393816092",
+    "https://en.wikipedia.org/w/index.php?oldid=1393758349"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["cam-boeung-ket", "cam-moi-kompong-dewa", "cam-preah-khan-reach-svay-rieng", "cam-royal-cambodian-armed-forces", "cam-visakha", "cam-phnom-penh-crown", "cam-angkor-tiger", "cam-isi-dangkor-senchey", "cam-life-sihanoukville", "cam-nagaworld", "cam-kirivong-sok-sen-chey"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["cam-boeung-ket", "cam-moi-kompong-dewa", "cam-preah-khan-reach-svay-rieng", "cam-royal-cambodian-armed-forces", "cam-visakha", "cam-phnom-penh-crown", "cam-angkor-tiger", "cam-isi-dangkor-senchey", "cam-life-sihanoukville", "cam-nagaworld", "cam-kirivong-sok-sen-chey"]}},
+    {"competition": "Cambodian League 2", "season": 2027, "tier": 2, "entries": {"clubes": ["cam-chheu-tom-pursat", "cam-kandal-united", "cam-lion-king", "cam-phnom-penh-city", "cam-siem-reap-united"]}}
   ],
   "clubs": [
     {"id": "cam-boeung-ket", "name": "Boeung Ket", "short": "BOE", "region": "12", "city": "Phnom Penh", "founded": 2008, "stadium": "National (Olympic) Stadium", "capacity": 35000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q4937261"},
@@ -18,6 +20,11 @@
     {"id": "cam-isi-dangkor-senchey", "name": "ISI Dangkor Senchey", "short": "ISI", "region": "12", "city": "Phnom Penh", "founded": 2016, "stadium": "Smart Stadium", "capacity": 2980, "colours": ["#3C69E7", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q109973819"},
     {"id": "cam-life-sihanoukville", "name": "Life Sihanoukville", "short": "LIF", "region": "18", "city": "Sihanoukville", "founded": 2023, "stadium": "Life Stadium", "capacity": 2200, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q125503762"},
     {"id": "cam-nagaworld", "name": "Nagaworld", "short": "NAG", "region": "5", "city": "Kampong Speu Province", "founded": 2001, "stadium": "Kampong Speu Stadium", "capacity": 2350, "colours": ["#4B0082", "#000000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q2343076"},
-    {"id": "cam-kirivong-sok-sen-chey", "name": "Kirivong Sok Sen Chey", "short": "KSS", "region": "21", "city": "Takéo Province", "founded": 2007, "stadium": "Kirivong Sok Sen Chey Stadium", "capacity": 250, "colours": ["#01987E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q2107955"}
+    {"id": "cam-kirivong-sok-sen-chey", "name": "Kirivong Sok Sen Chey", "short": "KSS", "region": "21", "city": "Takéo Province", "founded": 2007, "stadium": "Kirivong Sok Sen Chey Stadium", "capacity": 250, "colours": ["#01987E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q2107955"},
+    {"id": "cam-chheu-tom-pursat", "name": "Chheu Tom Pursat", "short": "CTP", "region": null, "city": "Pursat", "founded": null, "stadium": "Chheu Tom Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "cam-kandal-united", "name": "Kandal United", "short": "KAN", "region": null, "city": "Kandal", "founded": null, "stadium": "Smart Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "cam-lion-king", "name": "Lion King", "short": "LIO", "region": null, "city": "Siem Reap", "founded": null, "stadium": "Lion King Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "cam-phnom-penh-city", "name": "Phnom Penh City", "short": "PHN", "region": null, "city": "Phnom Penh", "founded": 2025, "stadium": "EDC Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q143189535"},
+    {"id": "cam-siem-reap-united", "name": "Siem Reap United", "short": "SRU", "region": null, "city": "Siem Reap", "founded": 2019, "stadium": "SRU Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q142458576"}
   ]
 }
