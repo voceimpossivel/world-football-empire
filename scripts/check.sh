@@ -30,5 +30,7 @@ cd backend
 # Ferramentas do PostgreSQL da mesma versão do servidor ou mais novas.
 export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
 [ -d node_modules ] || npm ci
-echo "== tipos"; npm run -s typecheck
-echo "== backend"; npm test -s
+npm run -s typecheck & types=$!
+echo "== backend"; npm test -s && rc=0 || rc=$?
+echo "== tipos"; wait "$types"
+exit "$rc"

@@ -7,7 +7,7 @@ import { runConsumers } from '../src/app/consumers.ts';
 import { completeMatch } from '../src/modules/matches/contract.ts';
 import { bracket, closeEdition, createEdition, createTableRule, standings, type Tiebreaker } from '../src/modules/competitions/contract.ts';
 import { scheduleEdition, startNextSeason } from '../src/modules/calendar/contract.ts';
-import { freshDb } from './support.ts';
+import { freshDb, walkTo } from './support.ts';
 
 const id = async (db: Db, sql: string, args: unknown[] = []): Promise<string> => (await db.query<{ id: string }>(sql, args)).rows[0]!.id;
 const bad = (field: string) => (e: { code?: string; fields?: string[] }) => e.code === 'invalid_request' && e.fields!.includes(field);
@@ -202,7 +202,7 @@ test('copa de 7: folga, empate gera desempate com mando invertido, segundo empat
 test('copa atrasada: fase nova nunca cai no passado e passa do fim da janela se preciso', async (t) => {
   const db = await freshDb(t), w = await world(db, 4);
   const e = await edition(db, w, 'cup', w.teams, 3n, { from: '2027-02-01', to: '2027-02-06' });
-  await db.query(`UPDATE world.universe SET current_day = '2027-04-10'`);
+  await walkTo(db, w.universe, '2027-04-10');
   await report(db, (await fixtures(db, e)).map((f) => ({ id: f.id, score: [1, 0] })));
   await runConsumers(db);
   assert.equal((await fixtures(db, e)).at(-1)!.day, '2027-04-11');
@@ -242,7 +242,7 @@ test('temporada completa de duas divisões e copa, com placares do motor de test
     const day = (await db.query<{ d: string | null }>(`SELECT min(world_day)::text d FROM calendar.fixture f WHERE NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id)`)).rows[0]!.d;
     if (!day) break;
     assert.ok(day >= (await db.query('SELECT current_day::text d FROM world.universe')).rows[0].d, 'jogo marcado no passado');
-    await db.query('UPDATE world.universe SET current_day = $1', [day]);
+    await walkTo(db, w.universe, day);
     const m = await db.query<{ id: string }>(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
       SELECT id, 1, id * 7919, 60, 5, 105, 68, 'dry_grass' FROM calendar.fixture WHERE world_day = $1 RETURNING id`, [day]);
     await Promise.all(m.rows.map((r) => completeMatch(db, r.id)));

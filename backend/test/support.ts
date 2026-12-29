@@ -50,3 +50,9 @@ export async function seed(db: Db, category = 'men_first', rules = { half: 60, l
     await db.query('INSERT INTO matches.lineup VALUES ($1,$2,$3,$4,$5,$6,$7)', [match, s, k, p, 7.1 + k * 0.13, 3.7 + k * 0.07, 0.6]);
   return { universe: u, country: br, clubs, users, squads, teams, fixture, match };
 }
+
+/** O relógio do mundo só anda um dia por vez: caminha até o dia pedido, sem processar nada. */
+export async function walkTo(db: Db, universeId: string, day: string): Promise<void> {
+  await db.query(`DO $$ BEGIN WHILE (SELECT current_day FROM world.universe WHERE id = ${BigInt(universeId)}) < '${day}'::date LOOP
+    UPDATE world.universe SET current_day = current_day + 1 WHERE id = ${BigInt(universeId)}; END LOOP; END $$`);
+}
