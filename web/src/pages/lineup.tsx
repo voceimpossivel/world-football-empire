@@ -17,15 +17,16 @@ function PlayerSelect({ label, slot, value, squad, disabled, problem, onPick }: 
   const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);
-  const text = (p: SquadPlayer) => `${p.name} (${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`})`;
+  const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}`;
   return (
     <div className="slot">
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value ?? ''} disabled={disabled} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-p` : undefined} onChange={(e) => onPick(e.target.value || null)}>
         <option value="">{t('lineup.nobody')}</option>
         {value !== null && !now && <option value={value}>{t('lineup.outside')}</option>}
-        {groups.map((g, i) => { const list = squad.filter((p) => fit(p) === i); return list.length > 0 && <optgroup key={g} label={g}>{list.map((p) => <option key={p.id} value={p.id}>{text(p)}</option>)}</optgroup>; })}
+        {groups.map((g, i) => { const list = squad.filter((p) => fit(p) === i); return list.length > 0 && <optgroup key={g} label={g}>{list.map((p) => <option key={p.id} value={p.id}>{`${p.name} (${note(p)})`}</option>)}</optgroup>; })}
       </select>
+      {now && <p className="slot-note">{note(now)}</p>}
       {problem && <p className="field-error" id={`${id}-p`}>{i18n.code('lineup.problem', problem)}</p>}
     </div>
   );

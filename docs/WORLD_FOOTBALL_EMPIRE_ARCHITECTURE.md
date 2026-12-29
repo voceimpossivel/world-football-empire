@@ -77,16 +77,18 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Login:** a interface obtém um token do provedor, troca por uma sessão nossa e encerra a do provedor. Só `web/src/api/login.ts` conhece o Supabase.
 - **Dependências:** React, a fonte Archivo (OFL, servida por nós) e, no desenvolvimento, Vite, TypeScript, Playwright e axe-core. Sem biblioteca de rotas, estado, tradução ou componentes: o uso atual cabe em poucas dezenas de linhas de cada.
 
-Pedidos ao backend, para telas que hoje mostram "Ainda sem dados":
+- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, finanças), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
+- **Atualização:** releitura a cada 60 s, porque o dia do mundo muda sozinho, e a cada 20 s para a presença. A escalação não relê sozinha: quem edita só descobre outra versão ao salvar, pelo `version_conflict`, e escolhe carregar a atual.
+- **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
 
-| Rota sugerida | Para quê |
+Pedidos ao backend, sem os quais a tela funciona com limites:
+
+| Pedido | Hoje |
 |---|---|
-| `GET /v1/me/clubs` | nome, sigla, papéis e permissões; hoje os papéis saem de `/v1/me/export`, sem o nome do clube |
-| `GET /v1/clubs/{clubId}` | equipes por categoria, país e dia do universo |
-| `GET /v1/teams/{teamId}/squad` | elenco, atributos vigentes e contratos |
-| `GET /v1/clubs/{clubId}/fixtures` | jogos, estado e placar |
-| `GET /v1/clubs/{clubId}/finance` | saldos e lançamentos |
-| apelido em `GET /v1/clubs/{clubId}/presence` | hoje vem só o número do usuário |
+| lista de países em `GET /v1/universes` | o filtro só conhece os países dos clubes já lidos |
+| código em `transactions[].description` da rota de finanças | a descrição vem em português e não muda de idioma |
+| filtro por equipe em `GET /v1/clubs/{clubId}/fixtures` | a interface filtra o mês já lido |
+| rotas para dar e tirar cargos | nenhuma tela de equipe administrativa |
 
 ## Quatro relógios
 

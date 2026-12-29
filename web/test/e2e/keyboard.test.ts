@@ -25,6 +25,13 @@ test('só com o teclado', async (t) => {
   await page.keyboard.press('g'); await page.keyboard.press('c');
   await visible(page, 'Aparelhos conectados');
   assert.equal(await heading(), 'Conta');
+  // Tela que espera o servidor: o foco vai para o título quando ele chega.
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('farol: jogos');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.tagName === 'H1' && document.activeElement.textContent === 'Jogos');
+  await page.keyboard.press('g'); await page.keyboard.press('c');
+  await visible(page, 'Aparelhos conectados');
   // Digitar em um campo nunca dispara atalho.
   await page.getByLabel('Apelido').press('End');
   await page.keyboard.type('gi?');

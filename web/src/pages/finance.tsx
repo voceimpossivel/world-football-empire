@@ -18,7 +18,7 @@ function Accounts({ kind, list }: { kind: (typeof KINDS)[number]; list: Account[
     <Panel title={t(`finance.kind.${kind}`)} aside={<p className="strong num">{i18n.money(sum(rows.map((r) => r.cents)))}</p>}>
       <div className="table-wrap"><table>
         <thead className="sr"><tr><th scope="col">{t('finance.account')}</th><th scope="col">{t('finance.amount')}</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.code}><th scope="row">{i18n.code('account.code', r.code)}{BigInt(r.cents) > 0n && <Bar value={Number((BigInt(r.cents) * 1000n) / top) / 10} />}</th><td className="num">{i18n.money(r.cents)}</td></tr>)}</tbody>
+        <tbody>{rows.map((r) => <tr key={r.code}><th scope="row">{i18n.code('account.code', r.code)}{rows.length > 1 && BigInt(r.cents) > 0n && <Bar value={Number((BigInt(r.cents) * 1000n) / top) / 10} />}</th><td className="num">{i18n.money(r.cents)}</td></tr>)}</tbody>
       </table></div>
     </Panel>
   );

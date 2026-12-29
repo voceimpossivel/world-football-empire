@@ -10,8 +10,8 @@ test('entrar: senha errada, senha certa, sessão descartada no provedor e token 
   await s.enter(page, 'coach0');
   await page.getByRole('heading', { level: 1, name: 'Seus clubes' }).waitFor();
   const main = page.locator('main');
-  await main.getByRole('link', { name: new RegExp(`Clube ${s.s.clubs[0]} ?Treinador`) }).waitFor();
-  assert.equal(await main.getByRole('link').count(), 1, 'só o clube do usuário');
+  await main.getByRole('link', { name: /Atlético Farol ?Treinador/ }).waitFor();
+  assert.equal(await main.locator('.clubs a').count(), 1, 'só o clube do usuário');
   const { rows } = await s.db.query<{ device: string }>('SELECT device FROM identity.session');
   assert.match(rows[0]!.device, /^Chrome, /);
   assert.equal(s.login.discarded.length, 1);
@@ -35,11 +35,11 @@ test('criar conta em espanhol: idioma vai para a conta e o vazio é explícito',
   assert.equal((await s.db.query('SELECT 1 FROM identity.app_user')).rowCount, 2, 'conta do jogo só nasce no primeiro acesso');
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await visible(page, 'Todavía no tienes un cargo en ningún club');
+  await visible(page, 'Todavía no diriges ningún club');
   const { rows } = await s.db.query<{ locale: string }>(`SELECT locale FROM identity.app_user WHERE handle LIKE 'treinador-%'`);
   assert.deepEqual(rows, [{ locale: 'es' }]);
   await page.reload();
-  await visible(page, 'Todavía no tienes un cargo en ningún club');
+  await visible(page, 'Todavía no diriges ningún club');
   assert.equal(await page.locator('html').getAttribute('lang'), 'es');
   assert.deepEqual(s.problems, []);
 });

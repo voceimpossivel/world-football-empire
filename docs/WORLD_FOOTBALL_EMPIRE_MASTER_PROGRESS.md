@@ -59,8 +59,14 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Português, inglês e espanhol, com o idioma gravado na conta
 - [x] Conta ligada à API: apelido, aparelhos, exportação e exclusão
 - [x] Clube: cargos e presença de quem administra
-- [ ] Painéis de elenco, jogos, base e finanças (dependem de rotas listadas na ARCHITECTURE)
-- [ ] Gráficos, filtros, painéis configuráveis e visões por cargo
+- [x] Escolher, assumir e deixar um clube do universo oficial
+- [x] Elenco com busca, filtro e ordenação; ficha do atleta com atributos e potencial em faixa
+- [x] Escalação, reservas e ordens iniciais, com conflito de versão e motivo da recusa em cada vaga
+- [x] Plano de treino da próxima semana e condição física
+- [x] Jogos por mês, súmula com lances e números, competições e classificação; partida sem placar aparece como sem placar
+- [x] Finanças pelo razão do clube
+- [ ] Dar e tirar cargos, transferências e contratos (faltam rotas)
+- [ ] Gráficos de evolução, painéis configuráveis e visões por cargo
 - [ ] Controle de jogo, paletas para daltonismo, controles remapeáveis e legendas (seção 34)
 - [ ] Teste com leitor de tela por uma pessoa e revisão dos textos em inglês e espanhol por nativos
 
@@ -82,6 +88,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.
 - 29/12/2026: fase D, linha de base do laboratório de carga.
 - 29/12/2026: fase C (replay com navegação e permissões, sem câmeras).

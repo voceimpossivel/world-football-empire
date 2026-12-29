@@ -25,12 +25,20 @@ export const natural = (kind: string, cents: string): string => (kind === 'asset
 
 /** Minuto de jogo como na súmula: o primeiro é 1, e o fim do primeiro tempo ainda é dele. O motor não tem acréscimos. */
 export const matchMinute = (tick: number): number => Math.max(1, Math.ceil(tick / TICKS_PER_SECOND / 60));
-/** detail de gol: "player=9 x=... y=... assist=7 own=1", com índices da escalação. Outro formato não é interpretado. */
-export function parseGoal(detail: string): { player: number; assist: number | null; own: boolean } | null {
+/** Detalhe de lance do motor: "player=9 x=... y=... assist=7". Índices são os da escalação. Campo ausente ou fora do formato é nulo. */
+export function parseDetail(detail: string): (key: string) => number | null {
   const f = new Map(detail.split(' ').map((p) => p.split('=') as [string, string]));
-  const int = (k: string) => (/^\d+$/.test(f.get(k) ?? '') ? Number(f.get(k)) : null);
-  const player = int('player');
-  return player === null ? null : { player, assist: int('assist'), own: f.get('own') === '1' };
+  return (key) => (/^\d{1,3}$/.test(f.get(key) ?? '') ? Number(f.get(key)) : null);
+}
+/** Lances que contam a história do jogo. O resto fica em "todos os lances". */
+export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected']);
+/** Números da partida contados pelos lances da súmula. */
+export const COUNTED = ['shot', 'save', 'corner', 'foul', 'offside', 'yellow_card', 'red_card'] as const;
+export function countEvents(events: readonly { type: string; side: 'home' | 'away' | null }[]): { type: (typeof COUNTED)[number]; home: number; away: number }[] {
+  const n = (type: string, side: string) => events.filter((e) => e.type === type && e.side === side).length;
+  const rows = COUNTED.map((type) => ({ type, home: n(type, 'home'), away: n(type, 'away') }));
+  // Motor que não registra lances: melhor não mostrar números do que mostrar zeros.
+  return rows.some((r) => r.home + r.away > 0) ? rows : [];
 }
 
 export const addDays = (day: string, n: number): string => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);

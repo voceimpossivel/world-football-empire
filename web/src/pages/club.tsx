@@ -40,7 +40,7 @@ function Staff({ clubId }: { clubId: string }) {
   );
 }
 
-const SPAN = 30, SHOWN = 5;
+const SPAN = 90, SHOWN = 5;
 function Matches({ club }: { club: Club }) {
   const { i18n: { t } } = useUi();
   const today = club.currentDay, params = { clubId: club.id };

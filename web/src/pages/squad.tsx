@@ -43,7 +43,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
       if (!players.length) return <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty>;
       const list = sorted(players.filter((p) => plain(p.name).includes(plain(search.trim())) && (!position || p.position === position || p.secondaryPositions.includes(position))), sort, i18n.locale);
       // Números começam do maior: é o que se procura ao clicar.
-      const head = (by: string, text: string, title?: string) => <SortHead key={by} by={by} sort={sort.by === by ? sort : { by: sort.by, down: !['name', 'position', 'ends'].includes(by) }} onSort={setSort} {...(title ? { title } : {})}>{text}</SortHead>;
+      const head = (by: string, text: string, title?: string) => <SortHead key={by} by={by} num={!['name', 'position', 'ends'].includes(by)} sort={sort.by === by ? sort : { by: sort.by, down: !['name', 'position', 'ends'].includes(by) }} onSort={setSort} {...(title ? { title } : {})}>{text}</SortHead>;
       return (
         <>
           <div className="filters">

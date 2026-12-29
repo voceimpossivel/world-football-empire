@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ApiError } from '../api/client.ts';
 import { LoginError } from '../api/login.ts';
-import { useUi } from '../app/context.tsx';
+import { usePath, useUi } from '../app/context.tsx';
 import type { Query } from '../app/data.ts';
 
 const ICONS = {
@@ -11,7 +11,7 @@ const ICONS = {
   squad: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.800c1.900.8 3.100 2.500 3.500 5.200', lineup: 'M4 4h16v16H4zM4 12h16M12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 4v3h6V4M9 20v-3h6v3',
   training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
   finance: 'M4 20V10M9.300 20V4M14.700 20v-8M20 20V7', world: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
-  alert: 'M12 3.500 2.500 20h19zM12 10v4.500M12 17v.5', check: 'M4.500 12.500 10 18 20 7',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.500M12 7.500v.5', alert: 'M12 3.500 2.500 20h19zM12 10v4.500M12 17v.5',
 };
 export type IconName = keyof typeof ICONS;
 export const Icon = ({ name }: { name: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
@@ -67,7 +67,7 @@ export function Panel({ title, children, aside }: { title: string; children: Rea
 }
 
 export function Notice({ kind, children }: { kind: 'error' | 'info'; children: ReactNode }) {
-  return <div className={`notice ${kind}`} role={kind === 'error' ? 'alert' : 'status'}><Icon name={kind === 'error' ? 'alert' : 'check'} /><div>{children}</div></div>;
+  return <div className={`notice ${kind}`} role={kind === 'error' ? 'alert' : 'status'}><Icon name={kind === 'error' ? 'alert' : 'info'} /><div>{children}</div></div>;
 }
 
 export function useErrorText(): (e: unknown) => string {
@@ -119,16 +119,25 @@ export function Dialog({ title, onClose, children, className = '' }: { title: st
   );
 }
 
+let focusedPath = location.pathname;
+/** Trocar de tela leva o foco ao título, como um carregamento de página faria, mesmo quando o título só chega depois dos dados. */
 export function PageTitle({ children, sub }: { children: string; sub?: ReactNode }) {
   const { i18n: { t } } = useUi();
+  const path = usePath();
+  const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => { document.title = `${children} · ${t('app.name')}`; }, [children, t]);
-  return <div className="page-title"><h1 tabIndex={-1}>{children}</h1>{sub}</div>;
+  useLayoutEffect(() => {
+    if (focusedPath === path) return;
+    focusedPath = path;
+    ref.current!.focus({ preventScroll: true });
+  }, [path]);
+  return <div className="page-title"><h1 ref={ref} tabIndex={-1}>{children}</h1>{sub}</div>;
 }
 
 /** Cabeçalho de coluna que ordena. */
-export function SortHead<K extends string>({ by, sort, onSort, children, title }: { by: K; sort: { by: K; down: boolean }; onSort: (s: { by: K; down: boolean }) => void; children: ReactNode; title?: string }) {
+export function SortHead<K extends string>({ by, sort, onSort, children, title, num }: { by: K; sort: { by: K; down: boolean }; onSort: (s: { by: K; down: boolean }) => void; children: ReactNode; title?: string; num?: boolean }) {
   const on = sort.by === by;
-  return <th scope="col" aria-sort={on ? (sort.down ? 'descending' : 'ascending') : undefined}><button type="button" className="sort" title={title} onClick={() => onSort({ by, down: on ? !sort.down : sort.down })}>{children}{title && <span className="sr">, {title}</span>}<span aria-hidden="true">{on ? (sort.down ? '↓' : '↑') : ''}</span></button></th>;
+  return <th scope="col" className={num ? 'num' : undefined} aria-sort={on ? (sort.down ? 'descending' : 'ascending') : undefined}><button type="button" className="sort" title={title} onClick={() => onSort({ by, down: on ? !sort.down : sort.down })}>{children}{title && <span className="sr">, {title}</span>}<span aria-hidden="true">{on ? (sort.down ? '↓' : '↑') : ''}</span></button></th>;
 }
 
 /** Barra de 0 a 100 ao lado do número, que sempre aparece: a barra só ajuda a comparar. */

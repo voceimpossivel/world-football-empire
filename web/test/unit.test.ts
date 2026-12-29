@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { ApiError, createClient } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { addDays, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, parseGoal, place, sum, type Draft } from '../src/app/game.ts';
+import { addDays, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -117,9 +117,11 @@ test('dias do mundo não dependem do fuso de quem vê', () => {
 
 test('súmula: minuto e detalhe do gol', () => {
   assert.deepEqual([0, 1, 3000, 3001, 45 * 3000, 45 * 3000 + 1, 90 * 3000].map(matchMinute), [1, 1, 1, 2, 45, 46, 90]);
-  assert.deepEqual(parseGoal('player=9 x=1.5 y=2 assist=7'), { player: 9, assist: 7, own: false });
-  assert.deepEqual(parseGoal('player=2 x=1 y=2 own=1'), { player: 2, assist: null, own: true });
-  for (const other of ['', '7', 'player=x', 'autor 9']) assert.equal(parseGoal(other), null, other);
+  const goal = parseDetail('player=9 x=-1234 y=2 assist=7');
+  assert.deepEqual([goal('player'), goal('assist'), goal('own'), goal('x')], [9, 7, null, null]);
+  for (const other of ['', '7', 'player=x', 'autor 9']) assert.equal(parseDetail(other)('player'), null, other);
+  assert.deepEqual(countEvents([{ type: 'goal', side: 'home' }, { type: 'match_started', side: null }]), [], 'sem lances não há números');
+  assert.deepEqual(countEvents([{ type: 'shot', side: 'home' }, { type: 'shot', side: 'home' }, { type: 'corner', side: 'away' }]).filter((r) => r.home + r.away), [{ type: 'shot', home: 2, away: 0 }, { type: 'corner', home: 0, away: 1 }]);
 });
 
 test('escalação: trocar, completar e localizar problemas', () => {

@@ -135,14 +135,12 @@ function Frame() {
     if (localeCodes.includes(profile.locale as Locale)) setLocale(profile.locale as Locale);
   }, [profile.locale, setLocale]);
 
-  // Trocar de tela leva o foco ao título, como um carregamento de página faria.
   const last = useRef(path);
   useEffect(() => {
     if (last.current === path) return;
     last.current = path;
     setMenu(false);
     scrollTo(0, 0);
-    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
   }, [path]);
 
   return (

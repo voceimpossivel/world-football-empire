@@ -13,8 +13,8 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 89 de 89 testes |
-| Interface, unidade | 9 de 9 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 10 de 10 testes |
+| Interface, unidade | 13 de 13 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 12 de 12 testes |
 
 ## O que é coberto
 
@@ -41,6 +41,7 @@
 - **Operação e segurança:** métricas, prontidão, alertas no limiar, token reescrito, cargo perdido, inundação de pedidos e cliente lento.
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
 - Interface, em navegador real: entrada, conta, aparelhos, presença, queda do servidor e uso só com teclado, conferindo o que ficou no banco. O provedor de login é local, com assinatura verdadeira.
+- Interface com um universo gerado que anda dia a dia: assumir e deixar clube, elenco, escalação, treino, jogos, súmula, classificação e caixa, comparados com o banco. O placar nesses testes vem do motor falso do backend.
 - Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 

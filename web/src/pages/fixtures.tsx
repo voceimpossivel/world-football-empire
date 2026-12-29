@@ -16,6 +16,9 @@ export function Score({ match }: { match: Fixture['match'] }) {
   return <Link to={href.match(match.id)} className="score">{match.status !== 'completed' ? t(`match.status.${match.status}`) : match.score ? `${match.score.home}–${match.score.away}` : t('match.noScore')}</Link>;
 }
 
+/** O placar é sempre mandante primeiro; isto diz o que ele significou para a equipe desta lista. */
+const outcome = (s: { home: number; away: number }, venue: 'home' | 'away') => (s.home === s.away ? 'draw' : (s.home > s.away) === (venue === 'home') ? 'win' : 'loss');
+
 export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -26,7 +29,7 @@ export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
         <tr key={f.id}>
           <td className="day">{i18n.weekday(f.day)}</td>
           <th scope="row"><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></th>
-          <td><Score match={f.match} /></td><td>{i18n.code('category', f.category)}</td><td>{f.competition?.name ?? t('fixtures.friendly')}</td>
+          <td className="day"><Score match={f.match} />{f.match?.score && <span className="hint"> {t(`fixtures.${outcome(f.match.score, f.venue)}`)}</span>}</td><td>{i18n.code('category', f.category)}</td><td>{f.competition?.name ?? t('fixtures.friendly')}</td>
         </tr>
       ))}</tbody>
     </table></div>
