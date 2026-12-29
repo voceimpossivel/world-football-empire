@@ -124,14 +124,15 @@ test('arbitragem: acompanha a jogada sem correr demais, assistentes na linha da 
   assert.equal(lineOf(m, 1), 29); assert.equal(lineOf(m, -1), 29);
   m.tick = 50; m.ball.x = 40; o.step(m, [], 0.02, L, W);
   assert.deepEqual([o.men[1].x, o.men[2].x], [40, -29], 'a bola além da defesa puxa o assistente');
+  const does = (i: 0 | 1 | 2) => o.men[i].action?.kind;
   let fastest = 0;
   for (let i = 0; i < 600; i++) { m.ball.x = 40 * Math.cos(i / 90); m.ball.y = 25 * Math.sin(i / 60); const was = { ...o.men[0] }; o.step(m, [], 0.04, L, W); fastest = Math.max(fastest, Math.hypot(o.men[0].x - was.x, o.men[0].y - was.y) / 0.04); }
   assert.ok(fastest > 2 && fastest < 7.3, `${fastest} m/s`);
   assert.ok(Math.abs(o.men[1].y) > W && Math.abs(o.men[2].y) > W, 'assistentes fora do campo');
   m.ball.x = 20; m.tick = 130;
-  o.step(m, [...ev('foul'), ...ev('yellow_card')], 0.04, L, W); assert.equal(o.men[0].holds, 'yellow'); assert.equal(o.men[0].action?.kind, 'raise'); assert.ok(!o.men[1].action);
-  o.step(m, ev('offside'), 0.04, L, W); assert.equal(o.men[0].holds, null); assert.equal(o.men[1].action?.kind, 'raise'); assert.ok(!o.men[2].action);
-  m.tick = 400; o.step(m, ev('offside'), 0.04, L, W); assert.equal(o.men[1].action, null);
+  o.step(m, [...ev('foul'), ...ev('yellow_card')], 0.04, L, W); assert.equal(o.men[0].holds, 'yellow'); assert.equal(does(0), 'raise'); assert.equal(does(1), undefined);
+  o.step(m, ev('offside'), 0.04, L, W); assert.ok(!o.men[0].holds); assert.equal(does(1), 'raise'); assert.equal(does(2), undefined);
+  m.tick = 400; o.step(m, ev('offside'), 0.04, L, W); assert.equal(does(1), undefined);
 });
 
 test('banco: oito pessoas de cada time atrás da linha lateral, e quem senta dobra os joelhos', () => {
