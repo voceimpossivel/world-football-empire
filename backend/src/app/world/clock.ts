@@ -4,12 +4,14 @@ import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, nextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
 import { closeEdition } from '../../modules/competitions/contract.ts';
+import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
 import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { closeMonth, matchdayRevenue } from './finance.ts';
 import { turnSeason } from './season.ts';
 import { candidates, pickLineup, toEngine } from './lineup.ts';
+import { reinforce } from './shortage.ts';
 
 /** Amistoso não tem regulamento próprio. */
 const FRIENDLY = { half: 2700, subs: 5, length: 105, width: 68 };
@@ -51,8 +53,10 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
   return inTx(db, async (tx) => {
     if ((await lockUniverse(tx, universeId)).day !== u.day) throw new AppError('conflict');
     const games = await closeMatches(tx, u);
-    await processDay(tx, u.id, u.day);
-    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6));
+    // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
+    const { absent } = await processInjuries(tx, u);
+    await processDay(tx, u.id, u.day, absent);
+    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
@@ -74,19 +78,24 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>();
-  const line = (team: string) => {
-    // Quem está inscrito em duas equipes joga uma vez por dia.
-    const xi = pickLineup(squads.get(team)!.filter((c) => !busy.has(c.playerId)), BENCH, chosen.get(team));
+  const waiting = new Set(teams);
+  const line = async (team: string) => {
+    waiting.delete(team);
+    // Quem está inscrito em duas equipes joga uma vez por dia. Com lesionados demais, o clube completa a equipe.
+    const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId));
+    const xi = pickLineup(await reinforce(tx, u, team, free(team), busy, (t) => (waiting.has(t) ? free(t) : null)), BENCH, chosen.get(team));
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
     return xi.map(toEngine);
   };
   const orders = (team: string) => { const c = chosen.get(team); return c ? { userId: c.userId, commands: c.orders } : null; };
-  await createMatches(tx, rows.map((f): NewMatch => {
+  const matches: NewMatch[] = [];
+  for (const f of rows) {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
-    return { fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), halfSeconds: r.half, maxSubstitutions: r.subs, pitchLength: r.length, pitchWidth: r.width, lineups: [line(f.home), line(f.away)], orders: [orders(f.home), orders(f.away)] };
-  }));
+    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), halfSeconds: r.half, maxSubstitutions: r.subs, pitchLength: r.length, pitchWidth: r.width, lineups: [await line(f.home), await line(f.away)], orders: [orders(f.home), orders(f.away)] });
+  }
+  await createMatches(tx, matches);
 }
 
 /** Confere que o dia acabou mesmo e leva os minutos jogados à academia. */

@@ -970,6 +970,75 @@
                     }
                   ]
                 },
+                "injury": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "muscle_strain",
+                            "bruise",
+                            "ankle_sprain",
+                            "tendon_overload",
+                            "back_pain",
+                            "knee_ligament",
+                            "fracture",
+                            "head_knock"
+                          ]
+                        },
+                        "severity": {
+                          "type": "string",
+                          "enum": [
+                            "mild",
+                            "moderate",
+                            "severe",
+                            "long_term"
+                          ]
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "match",
+                            "training"
+                          ]
+                        },
+                        "recurrence": {
+                          "type": "boolean"
+                        },
+                        "injuredOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "expectedFrom": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "expectedTo": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "severity",
+                        "origin",
+                        "recurrence",
+                        "injuredOn",
+                        "expectedFrom",
+                        "expectedTo"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "attributes": {
                   "anyOf": [
                     {
@@ -1101,6 +1170,7 @@
                 "position",
                 "secondaryPositions",
                 "condition",
+                "injury",
                 "attributes",
                 "contract"
               ],
@@ -1558,6 +1628,7 @@
                         "no_contract",
                         "wrong_gender",
                         "over_age",
+                        "injured",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -1599,6 +1670,7 @@
                         "no_contract",
                         "wrong_gender",
                         "over_age",
+                        "injured",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -1903,6 +1975,7 @@
                         "no_contract",
                         "wrong_gender",
                         "over_age",
+                        "injured",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -1944,6 +2017,7 @@
                         "no_contract",
                         "wrong_gender",
                         "over_age",
+                        "injured",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -3284,6 +3358,103 @@
               }
             ]
           },
+          "injuries": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "muscle_strain",
+                        "bruise",
+                        "ankle_sprain",
+                        "tendon_overload",
+                        "back_pain",
+                        "knee_ligament",
+                        "fracture",
+                        "head_knock"
+                      ]
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": [
+                        "mild",
+                        "moderate",
+                        "severe",
+                        "long_term"
+                      ]
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "match",
+                        "training"
+                      ]
+                    },
+                    "recurrence": {
+                      "type": "boolean"
+                    },
+                    "injuredOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "expectedFrom": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "expectedTo": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "matchId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "returnedOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "severity",
+                    "origin",
+                    "recurrence",
+                    "injuredOn",
+                    "expectedFrom",
+                    "expectedTo",
+                    "matchId",
+                    "returnedOn"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "potentialEstimates": {
             "type": "array",
             "items": {
@@ -3342,6 +3513,7 @@
           "team",
           "season",
           "attributeHistory",
+          "injuries",
           "potentialEstimates"
         ],
         "additionalProperties": false

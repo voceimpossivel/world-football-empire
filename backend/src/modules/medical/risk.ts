@@ -1,0 +1,76 @@
+/**
+ * Modelo de lesões. Puro. O motor de partidas não simula lesão: quem se machuca é sorteado aqui, depois do jogo ou do treino, pela carga real do dia.
+ * SUPOSIÇÕES: as taxas e os prazos abaixo são ordens de grandeza plausíveis para futebol profissional, escolhidas por nós e calibradas em
+ * src/app/world/injury-lab.ts. Não saem de um estudo específico nem de dados reais.
+ */
+export type Origin = 'match' | 'training';
+export type Severity = 'mild' | 'moderate' | 'severe' | 'long_term';
+export type InjuryType = 'muscle_strain' | 'bruise' | 'ankle_sprain' | 'tendon_overload' | 'back_pain' | 'knee_ligament' | 'fracture' | 'head_knock';
+
+/** Lesões por 1000 horas de um atleta adulto, com o cansaço de costume e sem histórico. */
+const RATE: Record<Origin, number> = { match: 24, training: 3.2 };
+/** Horas de campo em um dia de treino, na média da semana. A intensidade entra como risco, não como tempo. */
+export const TRAINING_HOURS = 1;
+/** Dias fora de cada gravidade, do menor ao maior. */
+export const DAYS: Record<Severity, readonly [number, number]> = { mild: [2, 7], moderate: [8, 28], severe: [29, 90], long_term: [91, 260] };
+const SEVERITIES = Object.keys(DAYS) as Severity[];
+/** Peso no jogo, peso no treino, e pesos de cada gravidade. returns: pode voltar no mesmo lugar logo depois da volta. */
+const CATALOG: Record<InjuryType, { match: number; training: number; severity: readonly [number, number, number, number]; returns: boolean }> = {
+  muscle_strain: { match: 32, training: 40, severity: [34, 52, 14, 0], returns: true },
+  bruise: { match: 24, training: 12, severity: [85, 15, 0, 0], returns: false },
+  ankle_sprain: { match: 17, training: 15, severity: [45, 42, 13, 0], returns: true },
+  tendon_overload: { match: 7, training: 16, severity: [40, 42, 18, 0], returns: true },
+  back_pain: { match: 4, training: 10, severity: [70, 28, 2, 0], returns: true },
+  knee_ligament: { match: 7, training: 4, severity: [10, 35, 33, 22], returns: true },
+  fracture: { match: 5, training: 2, severity: [0, 15, 65, 20], returns: false },
+  head_knock: { match: 4, training: 1, severity: [55, 45, 0, 0], returns: false },
+};
+const TYPES = Object.keys(CATALOG) as InjuryType[];
+/** Dias depois da volta em que o risco ainda é maior, e quanto ele é maior no primeiro deles. */
+export const RELAPSE = { days: 56, extra: 1.2, sameType: .5 } as const;
+/** Cada lesão que terminou no último ano pesa um pouco, até o teto. */
+const HISTORY = { each: .08, max: .4 } as const;
+export const MAX_PAST_FACTOR = (1 + RELAPSE.extra) * (1 + HISTORY.max);
+
+/** O dia de um atleta. fatigue de 0 a 10000, como estava antes da carga de hoje. */
+export interface Exposure { minutes: number; intensity: number; fatigue: number; ageDays: number }
+/** lastReturn: dias desde a última volta, e de que lesão; nulo se nunca se machucou. */
+export interface Past { recent: number; lastReturn: { days: number; type: InjuryType } | null }
+
+/** Chance de se machucar hoje, sem contar o passado. Quem jogou não treinou. */
+export function baseRisk(e: Exposure): number {
+  const age = e.ageDays / 365.25, tired = .8 + 1.7 * (e.fatigue / 10_000);
+  const old = age < 18 ? .8 : age < 21 ? .9 : 1 + Math.min(.5, Math.max(0, age - 29) * .05);
+  const hours = e.minutes > 0 ? (RATE.match * e.minutes) / 60 : e.intensity > 0 ? RATE.training * TRAINING_HOURS * (.3 + (.7 * e.intensity) / 50) : 0;
+  return (hours / 1000) * tired * old;
+}
+/** Teto de baseRisk para quem jogou estes minutos, seja qual for o resto. */
+export const maxRisk = (minutes: number): number => baseRisk({ minutes, intensity: 100, fatigue: 10_000, ageDays: 60 * 365 });
+const relapsing = (p: Past): boolean => p.lastReturn !== null && p.lastReturn.days < RELAPSE.days;
+export const pastFactor = (p: Past): number =>
+  (1 + Math.min(HISTORY.max, HISTORY.each * p.recent)) * (relapsing(p) ? 1 + RELAPSE.extra * (1 - p.lastReturn!.days / RELAPSE.days) : 1);
+
+export interface Diagnosis {
+  type: InjuryType; severity: Severity; recurrence: boolean;
+  /** Dias inteiros fora, a partir do seguinte à lesão. Só o mundo sabe. */
+  daysOut: number;
+  /** O que o departamento médico prevê, também em dias fora. */
+  expected: readonly [number, number];
+}
+function weighted<T>(list: readonly (readonly [T, number])[], u: number): T {
+  let left = u * list.reduce((n, [, w]) => n + w, 0);
+  for (const [v, w] of list) if ((left -= w) < 0) return v;
+  return list.findLast(([, w]) => w > 0)![0];
+}
+/** draw(k): uniforme em [0, 1) e sempre o mesmo para o mesmo k. */
+export function diagnose(origin: Origin, past: Past, draw: (k: string) => number): Diagnosis {
+  const again = relapsing(past) && CATALOG[past.lastReturn!.type].returns && draw('relapse') < RELAPSE.sameType;
+  const type = again ? past.lastReturn!.type : weighted(TYPES.map((t) => [t, CATALOG[t][origin]] as const), draw('type'));
+  const severity = weighted(SEVERITIES.map((s, i) => [s, CATALOG[type].severity[i]!] as const), draw('severity'));
+  // O quadrado puxa para o começo da faixa: as mais longas são as mais raras.
+  const [lo, hi] = DAYS[severity], v = draw('days'), daysOut = lo + Math.floor((hi - lo + 1) * v * v);
+  // A avaliação erra com desvio de 23% e tem uma margem em volta: medido em um ano do universo padrão, 14% das voltas caem fora da previsão.
+  const seen = daysOut * (1 + .46 * (draw('a') + draw('b') + draw('c') - 1.5));
+  const from = Math.max(1, Math.floor(seen * .8));
+  return { type, severity, recurrence: type === past.lastReturn?.type && relapsing(past), daysOut, expected: [from, Math.max(from, Math.ceil(seen * 1.25))] };
+}

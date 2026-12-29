@@ -73,7 +73,7 @@ const RETIREMENT = [.04, .08, .14, .24, .36, .5, .65, .8, .9];
  * Nível médio de um jovem de 14 a 17 anos que chega a um clube. Medido com o modelo de evolução ao longo de 24 temporadas: com 16 pontos
  * abaixo do profissional aos 17, o nível médio do profissional fica a até 3 pontos do inicial, jogando 0 ou 90 minutos por semana. Clube forte atrai jovens melhores na mesma proporção.
  */
-const rookieLevel = (aim: number, age: number): number => aim - 16 - (17 - age) * 3;
+export const rookieLevel = (aim: number, age: number): number => aim - 16 - (17 - age) * 3;
 
 const digest = (seed: string, topic: string, key: string): Buffer => createHash('sha256').update(`${seed}:${topic}:${key}`).digest();
 export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(digest(seed, topic, key).toString('hex'));

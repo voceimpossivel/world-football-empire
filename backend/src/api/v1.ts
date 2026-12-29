@@ -69,6 +69,13 @@ const attributes = z.strictObject({
   finishing: rating, tackling: rating, positioning: rating, goalkeeping: rating, composure: rating,
 });
 
+const injury = {
+  type: z.enum(['muscle_strain', 'bruise', 'ankle_sprain', 'tendon_overload', 'back_pain', 'knee_ligament', 'fracture', 'head_knock']),
+  severity: z.enum(['mild', 'moderate', 'severe', 'long_term']), origin: z.enum(['match', 'training']), recurrence: z.boolean(), injuredOn: day,
+  // Previsão do primeiro dia disponível, feita no dia da lesão. A volta de verdade pode vir antes ou depois.
+  expectedFrom: day, expectedTo: day,
+};
+
 export const MyClubs = z.strictObject({ clubs: z.array(z.strictObject({ ...clubHead, roles: z.array(z.string()), permissions: z.array(z.string()) })) });
 export const Club = z.strictObject({
   ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
@@ -81,6 +88,8 @@ export const Squad = z.strictObject({
     position: z.string(), secondaryPositions: z.array(z.string()),
     // Descansado é 1; nula se o atleta ainda não é acompanhado pela academia.
     condition: z.number().min(0).max(1).nullable(),
+    // Nula: disponível. Com lesão, está fora do dia: não joga nem treina.
+    injury: z.strictObject(injury).nullable(),
     attributes: attributes.nullable(),
     // endsOn: último dia de vigência. Salário nulo: falta a permissão contracts.view.
     contract: z.strictObject({ endsOn: day, wageCentsMonth: cents.nullable() }).nullable(),
@@ -170,6 +179,8 @@ export const Player = z.strictObject({
   season: z.strictObject({ year: z.int(), matches: count, minutes: count }),
   // Nulo: o atleta não é de um clube em que você vê o elenco. Do mais novo ao mais antigo, até 200.
   attributeHistory: z.array(attributes).nullable(),
+  // Mesmo sigilo: nulo não diz se o atleta está lesionado. Da mais nova à mais antiga, até 100; returnedOn nulo: ainda está fora.
+  injuries: z.array(z.strictObject({ ...injury, matchId: id.nullable(), returnedOn: day.nullable() })).nullable(),
   // Só as avaliações dos seus clubes, da mais nova à mais antiga, até 24.
   potentialEstimates: z.array(z.strictObject({ clubId: id, estimatedOn: day, low: rating, high: rating, confidence: z.number().min(0).max(1) })),
 });
