@@ -267,14 +267,14 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 
 ## Limites conhecidos
 
-- Campo sem informação fica nulo. No Brasil: 57 clubes sem estádio, 126 sem capacidade, 52 sem fundação, 83 sem cores e 12 sem cidade, quase todos de divisões estaduais de acesso.
+- Campo sem informação fica nulo. No Brasil: 57 clubes sem estádio, 126 sem capacidade, 52 sem fundação, 84 sem cores e 12 sem cidade, quase todos de divisões estaduais de acesso.
 - Clube fora das quatro séries nacionais tem `tier` nulo, e a reputação vem só da divisão estadual.
 - No Tocantins, a ficha achada para o Tocantins era a do clube de Imperatriz; os campos dele ficaram nulos.
 - Três cidades foram corrigidas à mão: Niteroiense, Barra Mansa e Grapiúna.
 - A Wikipédia e a Wikidata divergem no ano de fundação de 9 clubes, em geral por refundação; vale a Wikipédia.
 - A capacidade do Canarinho, do São Raimundo-RR, foi corrigida: a tabela da Série D repetia a do Castelão do Maranhão.
 - Mandos da Série D de 2027 ainda não foram publicados; os estádios podem mudar.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 988 clubes sem estádio, 1.601 sem capacidade, 1.327 sem fundação, 1.632 sem cores, 747 sem cidade e 1.700 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 988 clubes sem estádio, 1.601 sem capacidade, 1.327 sem fundação, 1.633 sem cores, 747 sem cidade e 1.700 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
 - 262 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
 - Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: **a da Série B do Equador é a de 2025** (`season` 2025), a mais nova achada. A segunda divisão ainda falta em cerca de 80 países, como Bolívia, Guatemala, Quênia e Costa do Marfim.
