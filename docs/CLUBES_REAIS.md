@@ -4,7 +4,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 
 | País | Clubes | Campeonatos com participantes |
 |---|---|---|
-| Brasil | 174 (134 daqui e 40 das Séries A e B, descritos em `real-2027.json`) | Séries A (20), B (20), C (24) e D (96), Copa do Brasil (128) e Supercopa Rei (2) de 2027 |
+| Brasil | 381 (341 daqui e 40 das Séries A e B, descritos em `real-2027.json`) | Séries A (20), B (20), C (24) e D (96), Copa do Brasil (128) e Supercopa Rei (2) de 2027; 32 listas estaduais, abaixo |
 | Argentina | 101 | Primera División (30) e Primera Nacional (36) de 2027; Torneo Federal A (37) de 2026 |
 | Bolívia | 16 | División Profesional (16) de 2027 |
 | Chile | 44 | Liga de Primera (16) de 2027; Liga de Ascenso (16) e Segunda División (14) de 2026 |
@@ -15,9 +15,23 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Uruguai | 27 | Liga AUF (16) de 2027; Segunda División (14) de 2026 |
 | Venezuela | 29 | Liga FUTVE (14) de 2027; Liga FUTVE 2 (17) de 2026 |
 
-São 541 clubes em 10 países. Torneios entre países: **Libertadores de 2027** (28 nos grupos, 13 na fase 2 e 6 na fase 1) e **Sul-Americana de 2027** (12 nos grupos e 32 na fase 1). As vagas que saem dos próprios torneios não estão aqui.
+São 748 clubes em 10 países. Torneios entre países: **Libertadores de 2027** (28 nos grupos, 13 na fase 2 e 6 na fase 1) e **Sul-Americana de 2027** (12 nos grupos e 32 na fase 1). As vagas que saem dos próprios torneios não estão aqui.
 
 Uma divisão marcada 2026 é a lista mais recente encontrada, não a de 2027: um clube que subiu ou caiu pode aparecer nas duas. `tier` segue a lista mais nova.
+
+### Estaduais do Brasil
+
+São 32 listas de 20 estados; cada uma traz `region` (estado) e `level` (divisão dentro dele). Vale a lista mais nova: 14 são de 2027, 17 de 2026 e a do Piauí é de 2025.
+
+| Divisões com lista | Estados |
+|---|---|
+| Quatro | RJ |
+| Três | MG, SC |
+| Duas | AM, BA, PR, RS, SP |
+| Só a primeira | AC, AL, CE, ES, GO, PA, PB, PE, PI, RO, RR, SE |
+| Nenhuma, por falta de lista atual na fonte | AP, DF, MA, MS, MT, RN, TO |
+
+Os estados sem lista só têm aqui os clubes das competições nacionais. Faltam também as Séries A3 e A4 de São Paulo. Em Pernambuco as duas divisões foram unificadas em 2026–27 (31 clubes).
 
 Não há escudo, uniforme, foto nem elenco. Nenhum clube autorizou ou patrocina o projeto. **Antes de publicar ou vender o jogo, os nomes precisam de licença ou de parecer jurídico.**
 
@@ -39,12 +53,14 @@ O texto da Wikipédia é CC BY-SA 4.0; daqui saem só os fatos. Nada vem do Tran
 
 ## Limites conhecidos
 
-- Campo sem informação fica nulo. No Brasil: 2 clubes sem estádio e 11 sem capacidade.
+- Campo sem informação fica nulo. No Brasil: 7 clubes sem estádio, 58 sem capacidade, 13 sem fundação e 15 sem cores.
+- Clube fora das quatro séries nacionais tem `tier` nulo, e a reputação vem só da divisão estadual.
+- Três cidades foram corrigidas à mão: Niteroiense, Barra Mansa e Grapiúna.
 - A Wikipédia e a Wikidata divergem no ano de fundação de 9 clubes, em geral por refundação; vale a Wikipédia.
 - A capacidade do Canarinho, do São Raimundo-RR, foi corrigida: a tabela da Série D repetia a do Castelão do Maranhão.
 - Mandos da Série D de 2027 ainda não foram publicados; os estádios podem mudar.
 - Fora do Brasil, ficam nulos: estádio de 20 clubes, capacidade de 59, fundação de 40 e cores de 52. São quase todos de divisões menores, sem página própria.
-- 11 equipes reservas do Peru e da Venezuela disputam ligas de acesso e trazem `reserve`.
+- 12 equipes reservas do Peru, da Venezuela e do Brasil disputam ligas de acesso e trazem `reserve`.
 - Faltam as divisões sem lista publicada nas fontes: segundas da Bolívia e do Equador, terceiras do Paraguai e do Uruguai e as regionais.
 - A Sul-Americana está na ordem das vagas de cada país, sem ranking.
 - No Brasil, clubes sem posição no ranking ficam no fim das listas, em ordem alfabética.

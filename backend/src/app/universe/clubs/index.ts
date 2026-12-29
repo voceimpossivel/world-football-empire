@@ -20,7 +20,11 @@ export interface ListedClub extends CatalogClub {
 }
 export type Club = DetailedClub | ListedClub;
 /** Participantes por caminho de entrada, com as chaves de regulations.ts, do mais forte ao mais fraco. Num país, a divisão usa a chave "clubes". */
-export interface Entrants { competition: string; season: number; tier?: number; entries: Record<string, string[]> }
+export interface Entrants {
+  competition: string; season: number; /** Divisão nacional. */ tier?: number;
+  /** Campeonato estadual: o estado e a divisão dentro dele. */ region?: string; level?: number;
+  entries: Record<string, string[]>;
+}
 export interface Catalog { country: string; readOn: string; sources: string[]; competitions: Entrants[]; clubs: Club[] }
 /** Torneios entre países: só participantes, com os clubes nos arquivos de cada um. */
 export interface Continental { confederation: string; readOn: string; sources: string[]; competitions: Entrants[] }
