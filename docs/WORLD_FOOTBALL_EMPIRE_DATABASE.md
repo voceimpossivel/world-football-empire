@@ -21,7 +21,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | finance | account, transaction, entry | partidas dobradas, idempotentes e imutáveis; saldo mantido pelo banco; caixa nunca negativo |
 | finance | closing, market, distress | um fechamento por mês; tamanho fixo do mercado do país; períodos de aperto |
 | finance | recovery | acordo de dívida, no máximo um aberto por clube, sempre igual ao razão; clube em acordo não compra |
-| competitions | rule_set, table_rule, competition, edition, entry, tie, result, final_standing, season_hold | regulamento versionado e imutável; inscrição, chave, resultado contado uma vez e classificação final |
+| competitions | rule_set, table_rule, regulation, competition, edition, entry, tie, result, final_standing, award, feed, season_hold | regulamento versionado e imutável; inscrição, chave, resultado contado uma vez e classificação final |
 | calendar | fixture, team_day, edition_window | no máximo um jogo por equipe por dia |
 | matches | live, checkpoint, live_event (provisórias); rollback, command_void, control_change, failure | continuidade da partida ao vivo |
 | matches | kickoff | hora, velocidade e prazo da partida ao vivo do calendário; imutável |
@@ -30,7 +30,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | matches | preferred_lineup, preferred_player | escalação que a pessoa deixou pronta, com versão |
 | academy | squad_member, potential_estimate, training_plan, training_session | potencial é faixa com confiança; plano semanal de cada equipe |
 | academy | clock, growth_profile, progress, condition, match_minutes | dia e semana não se repetem nem se pulam; perfil de crescimento oculto |
-| staff | coach, match_plan | um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
+| staff | coach, match_plan, idol, post_term | ídolos reais do clube e os cargos que ocupam no jogo: um por cargo e um cargo por pessoa em cada universo, falecido nunca, sempre até o fim de um mês; um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
 | medical | injury | uma lesão aberta por atleta; ninguém lesionado na escalação; data real de volta oculta |
 | press | news | modelo e parâmetros, nunca o texto; o banco confere o fato de origem; o mesmo fato não vira notícia duas vezes |
 | transfers | season_window, negotiation, move, transfer | janelas, propostas e lances imutáveis; proteção de menores; transferência nunca pela metade |
@@ -65,7 +65,11 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0001 a 0005 | base: modelo, contas, determinismo, integridade, continuidade da partida |
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
-| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046) |
+| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), torneios em fases (0048; a 0047 é dos clubes reais) |
+
+Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
+
+Cartões (`discipline`): `booking` resume os cartões de cada atleta por partida de campeonato, com o trecho da contagem de amarelos; `suspension` tem uma linha por jogo fora, cumprida no jogo seguinte do clube do atleta na mesma edição. Um gatilho em `matches.lineup` recusa suspenso. Só contam jogos encerrados depois da migração 0050.
 
 A copa não tem tabela própria: usa as de `competitions`. Universo anterior a ela ganha a sua na virada seguinte.
 

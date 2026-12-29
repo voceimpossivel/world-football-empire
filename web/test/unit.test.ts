@@ -32,7 +32,7 @@ test('todo código de erro do servidor tem texto', () => {
 
 test('nenhum texto fixo nas telas', () => {
   // Texto entre tags que não venha de uma expressão, ou atributo visível escrito à mão.
-  for (const f of [...readdirSync(new URL('../src/pages', import.meta.url)).map((f) => `pages/${f.replace('.tsx', '')}`), 'app/shell', 'ui/kit', 'main']) {
+  for (const f of [...readdirSync(new URL('../src/pages', import.meta.url)).map((f) => `pages/${f.replace('.tsx', '')}`), 'app/shell', 'ui/kit', 'main', 'match3d/panel', 'match3d/view']) {
     const src = readFileSync(new URL(`../src/${f}.tsx`, import.meta.url), 'utf8');
     for (const [all] of src.matchAll(/(?:aria-label|title|placeholder|alt|label|hint)="[^"]*\p{L}[^"]*"/gu)) assert.fail(`${f}: ${all}`);
     for (const [, text] of src.matchAll(/<\/?[a-zA-Z][^<>{}=]*>([^<>{}()=;]*\p{L}{3}[^<>{}()=;]*)</gu)) assert.fail(`${f}: ${text}`);
@@ -54,7 +54,7 @@ test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
   for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
-  const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false };
+  const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
   assert.equal(deviceName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36 Edg/140.0'), 'Edge, Windows');

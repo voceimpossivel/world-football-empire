@@ -1,7 +1,11 @@
 export { cupRounds, doubleRoundRobin } from './draw.ts';
 export {
-  bracket, closeEdition, createEdition, createNextSeason, createTableRule, drawEdition, lockCalendar, recordResult, standings,
+  bracket, closeEdition, createEdition, createNextSeason, createTableRule, drawEdition, recordResult, standings,
   type Draw, type Game, type GameResult, type NewEdition, type NewTableRule, type NextSeason, type Tie,
 } from './service.ts';
 export type { Standing, TableRule, Tiebreaker } from './standings.ts';
 export { currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type Division, type EditionHead, type PastEdition, type TableRow } from './read.ts';
+export { lockCalendar } from './edition.ts';
+export { createRegulation, createStagedEdition, linkAward, stagedProgress, type NewStagedEdition, type OpenedGames, type Place } from './staged.ts';
+export { conductOf, datesOf, periodOf, stageSizes, type Conduct, type Progress, type Regulation, type Source, type Stage } from './tournament.ts';
+export * as regulations from './regulations.ts';

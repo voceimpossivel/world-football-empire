@@ -16,9 +16,37 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada tem jogo extra com mando invertido; novo empate, sorteio.
-- **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. Não há torneio entre países.
+- **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. O servidor já joga torneios em fases, inclusive entre países, mas nenhum está ligado ao mundo do jogo ainda.
+- **Campeonatos reais.** Nove regulamentos estão escritos em `backend/src/modules/competitions/regulations.ts`, cada um com as fontes e a lista do que ainda difere do real (`simplified`):
+
+  | Campeonato | Clubes | Formato no jogo |
+  |---|---|---|
+  | Série A 2027 | 20 | pontos corridos; 4 caem |
+  | Série B 2027 | 20 | pontos corridos; 2 sobem direto e 2 pelo playoff de 3º a 6º, sem pênaltis |
+  | Série C 2027 | 24 | turno único, dois quadrangulares, final; 4 sobem e 2 caem |
+  | Série D 2027 | 96 | 16 grupos regionais e mata-mata; 6 sobem (fases finais pelo regulamento de 2026) |
+  | Copa do Brasil 2027 | 128 | nove fases; jogo único até a 4ª e na final |
+  | Supercopa 2027 | 2 | jogo único |
+  | Libertadores 2027 | 47 | três fases prévias, 8 grupos, mata-mata |
+  | Sul-Americana 2027 | 56 | fase nacional, 8 grupos, playoff com os terceiros da Libertadores |
+  | Copa do Mundo 2026 | 48 | 12 grupos, 8 melhores terceiros |
+
+- **Regras de cada campeonato para os atletas:** o terceiro amarelo tira do jogo seguinte do mesmo campeonato, e o vermelho também. Dois amarelos no mesmo jogo valem como vermelho e não entram na série. O que muda por regulamento:
+
+  | Campeonato | Amarelos | A contagem recomeça | Banco | Estrangeiros por jogo |
+  |---|---|---|---|---|
+  | Série A | 3 | não | 12 | 8 |
+  | Séries B, C e D, Supercopa | 3 | não | 12 (não confirmado) | sem limite (não confirmado) |
+  | Copa do Brasil | 3 | depois da 4ª e da 7ª fase | 12 (não confirmado) | sem limite (não confirmado) |
+  | Libertadores e Sul-Americana | 3 | antes da semifinal | 12 (não confirmado) | sem limite |
+  | Copa do Mundo | 2 | depois dos grupos e das quartas | 15 (não confirmado) | não se aplica |
+
+  Ligas e copas do mundo atual, sem regulamento próprio, usam 3 amarelos e banco de 7. Suspensão que sobra no fim do campeonato não passa para a edição seguinte. O limite de estrangeiros cede se faltar gente para formar onze ou goleiro.
+- **Pênaltis** nesses torneios são sorteados com chance igual, sem usar os atletas, até o motor jogar a disputa. Não há prorrogação.
+- **Faltam:** datas reais, inscrição de atletas, estaduais, regionais, Recopa, Intercontinental, Mundial de Clubes (formato de 2029 ainda não oficial), seleções, Europa e demais países.
 - **Reputação muda uma vez por ano** com resultados e dívidas; não há pontos para todos: subir é passar alguém. Ver ECONOMY.
 - **Notícias** contam só o que aconteceu, em três idiomas. Elas ainda não mudam nada no jogo.
+- **Ídolos em cargos.** Quem gere os cargos do clube pode chamar um ídolo vivo dele para embaixador (público em casa até 3% maior, sem passar da lotação) ou coordenador da base (ambiente de evolução 5% melhor nas equipes de base, por semana inteira no cargo). O cargo começa no dia seguinte, acaba no fim de um mês e custa meses inteiros. O embaixador custa cerca de 10% mais do que rende a um clube em campanha comum: só compensa a quem enche o estádio. Clube da IA não chama ninguém. É ficção: a pessoa real não ocupa o cargo nem autorizou o uso do nome, e a tela precisa dizer isso. Duas pessoas de mesmo nome contam como uma.
 - **Clubes de IA** escalam, renovam, promovem, compram e vendem conforme um perfil de clube. Cada clube tem um treinador fictício com estilo (equilibrado, posse, pressão, contra-ataque ou jogo pelos lados), que escolhe formação, instruções e até três trocas antes do jogo, só com o que um rival poderia saber. Ele ainda não reage ao placar, não é demitido e não muda de clube. Não há dirigente de IA como pessoa.
 - **Um clube por pessoa em cada universo.** Pode-se assumir um clube livre do universo oficial ou entrar em outro por convite aceito.
 

@@ -80,10 +80,13 @@ const TOLERANCE = 7, SURPLUS = 4;
 const RETIREMENT = [.04, .08, .14, .24, .36, .5, .65, .8, .9];
 
 /**
- * Nível médio de um jovem de 14 a 17 anos que chega a um clube. Medido com o modelo de evolução ao longo de 24 temporadas: com 16 pontos
- * abaixo do profissional aos 17, o nível médio do profissional fica a até 3 pontos do inicial, jogando 0 ou 90 minutos por semana. Clube forte atrai jovens melhores na mesma proporção.
+ * Nível médio de um jovem de 14 a 17 anos que chega a um clube. O ganho da evolução diminui perto de 100: com a mesma distância do profissional
+ * em todo clube, os jovens dos fortes paravam até 10 pontos abaixo dele, e em 20 temporadas os clubes ficavam parecidos. Por isso a distância
+ * encurta acima de 60. Medido em bench/generations-lab.ts.
  */
-export const rookieLevel = (aim: number, age: number): number => aim - 16 - (17 - age) * 3;
+export const rookieLevel = (aim: number, age: number): number => aim - 18 - (17 - age) * 3 + (aim > 60 ? .6 : .3) * (aim - 60);
+/** Um em cada doze jovens nasce bem acima da safra, em qualquer clube. Sem eles, as novas gerações não repunham os craques do começo. */
+const PRODIGY = { chance: .08, from: 8, extra: 12 };
 
 const digest = (seed: string, topic: string, key: string): Buffer => createHash('sha256').update(`${seed}:${topic}:${key}`).digest();
 export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(digest(seed, topic, key).toString('hex'));
@@ -298,7 +301,7 @@ export function planSeason(w: World): SeasonPlan {
       if (l.length + mine.length >= max) leave(best(s, l.filter((m) => m.position !== 'GK')).at(-1)!, 'squad_limit');
       const position = goalkeepers < keepers ? 'GK' : [...POSITIONS].sort((a, b) => need('men_u17', target, b) - have(b) - (need('men_u17', target, a) - have(a)))[0]!;
       const age = r.weighted([[14, 3], [15, 4], [16, 3]] as const);
-      const level = rookieLevel(s.aim, age) + academy + crop + 5.5 * r.gauss();
+      const level = rookieLevel(s.aim, age) + academy + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
       const draft = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level, academy }, nextYear, poolOf(s.club), w.usedNames);
       mine.push(born(s, 'men_u17', r, draft, r.int(2, 3)));
     }
