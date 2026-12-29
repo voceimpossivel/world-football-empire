@@ -15,13 +15,20 @@ test('competição só recebe equipes da própria categoria; amistoso é livre',
   await fails(db.query(`INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id) VALUES ($1,$2,'men_first','2028',$3)`, [s.universe, comp, rules]), /foreign key/);
   const team = (club: string, cat: string) => id(db.query('SELECT id FROM clubs.team WHERE club_id = $1 AND category = $2', [club, cat]));
   const [a, b, pro] = [await team(s.clubs[0]!, 'men_u20'), await team(s.clubs[1]!, 'men_u20'), await team(s.clubs[1]!, 'men_first')];
-  const play = (home: string, away: string, e: string | null, cat: string | null) => db.query(
-    `INSERT INTO calendar.fixture (universe_id, edition_id, category, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,$4,$5,'2027-02-01')`, [s.universe, e, cat, home, away]);
+  const enter = (team: string, n: number) => db.query('INSERT INTO competitions.entry (edition_id, universe_id, category, team_id, seed) VALUES ($1,$2,$3,$4,$5)', [edition, s.universe, 'men_u20', team, n]);
+  await enter(a, 1);
+  await fails(enter(pro, 2), /foreign key/);
+  let slot = 0;
+  const play = (home: string, away: string, e: string | null, cat: string | null, day = '2027-02-01') => db.query(
+    `INSERT INTO calendar.fixture (universe_id, edition_id, category, phase, round, slot, attempt, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,$4,$5,$9,$5,$6,$7,$8)`,
+    [s.universe, e, cat, e && 'league', e && 1, home, away, day, e && ++slot]);
+  await fails(play(a, b, edition, 'men_u20'), /away_entered/);
+  await enter(b, 2);
   await play(a, b, edition, 'men_u20');
   await fails(play(a, pro, edition, 'men_u20'), /foreign key/);
   await fails(play(a, pro, edition, 'men_first'), /foreign key/);
   await fails(play(a, b, edition, null), /category_iff_edition/);
-  await play(a, pro, null, null);
+  await play(a, pro, null, null, '2027-02-02');
 });
 
 test('confederação e elenco não cruzam universos', async (t) => {

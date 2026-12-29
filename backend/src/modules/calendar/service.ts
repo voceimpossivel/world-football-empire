@@ -1,0 +1,96 @@
+import { inTx, type Db, type Tx } from '../../platform/db.ts';
+import { AppError } from '../../platform/errors.ts';
+import type { StoredEvent } from '../../platform/events.ts';
+import { createNextSeason, drawEdition, lockCalendar, recordResult, type Game, type NextSeason } from '../competitions/contract.ts';
+import { placeRounds, toDay, toIso } from './dates.ts';
+
+export interface Window {
+  /** Dias do mundo, AAAA-MM-DD, inclusive. */
+  from: string; to: string;
+  /** Diferença mínima, em dias, entre dois jogos da mesma equipe. Padrão 3. */
+  minRestDays?: number;
+}
+
+/**
+ * Fecha as inscrições, sorteia e marca os jogos na janela: a liga inteira, ou a primeira fase da copa.
+ * Tudo na transação do chamador. Repetir não tem efeito.
+ */
+export async function scheduleEdition(tx: Tx, editionId: string, w: Window): Promise<{ scheduled: number }> {
+  const rest = w.minRestDays ?? 3;
+  const e = (await tx.query<{ universe_id: string }>('SELECT universe_id FROM competitions.edition WHERE id = $1', [editionId])).rows[0];
+  if (!e) throw new AppError('invalid_request', ['editionId']);
+  await lockCalendar(tx, e.universe_id);
+  if ((await tx.query('SELECT 1 FROM calendar.edition_window WHERE edition_id = $1', [editionId])).rowCount) return { scheduled: 0 };
+  const [first, last] = [toDay(w.from), toDay(w.to)];
+  if (!(first <= last) || first < await today(tx, e.universe_id)) throw new AppError('invalid_request', ['from', 'to']);
+  if (!Number.isInteger(rest) || rest < 1 || rest > 30) throw new AppError('invalid_request', ['minRestDays']);
+
+  const draw = await drawEdition(tx, editionId);
+  await tx.query('INSERT INTO calendar.edition_window VALUES ($1,$2,$3,$4,$5)', [editionId, w.from, w.to, rest, draw.rounds]);
+  // Liga usa a janela de ponta a ponta. Copa deixa um intervalo depois de cada fase, inclusive da final, para desempates.
+  const step = (last - first) / (draw.format === 'league' ? Math.max(draw.rounds - 1, 1) : draw.rounds);
+  await place(tx, e.universe_id, editionId, draw.format === 'league' ? 'league' : 'knockout', draw.games, { first, last, rest, target: (r) => first + Math.floor((r - 1) * step) });
+  return { scheduled: draw.games.length };
+}
+
+const today = async (tx: Tx, universeId: string): Promise<number> =>
+  toDay((await tx.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [universeId])).rows[0]!.d);
+
+interface Placing { first: number; last: number; rest: number; target: (round: number) => number; mayOverflow?: boolean }
+
+async function place(tx: Tx, universeId: string, editionId: string, phase: 'league' | 'knockout', games: Game[], p: Placing): Promise<void> {
+  const numbers = [...new Set(games.map((g) => g.round))].sort((a, b) => a - b);
+  const byRound = numbers.map((r) => games.filter((g) => g.round === r));
+  const teams = [...new Set(games.flatMap((g) => [g.homeTeamId, g.awayTeamId]))];
+  const { rows } = await tx.query<{ team_id: string; d: string }>('SELECT team_id, world_day::text d FROM calendar.team_day WHERE team_id = ANY($1) ORDER BY team_id, world_day', [teams]);
+  const busy = new Map<string, number[]>();
+  for (const r of rows) busy.set(r.team_id, [...(busy.get(r.team_id) ?? []), toDay(r.d)]);
+  const slate = { rounds: byRound.map((g) => g.map((x) => [x.homeTeamId, x.awayTeamId] as const)), busy, first: p.first, rest: p.rest, targets: numbers.map(p.target) };
+  let days = placeRounds({ ...slate, last: p.last });
+  // Fase seguinte ou desempate de uma copa em andamento não pode ficar sem data: passa do fim da janela se preciso.
+  if (!days && p.mayOverflow) days = placeRounds({ ...slate, last: Math.max(p.first, p.last) + 400 });
+  if (!days) throw new AppError('invalid_request', ['from', 'to', 'minRestDays']);
+  const flat = byRound.flat(), dates = days.flat().map(toIso);
+  await tx.query(
+    `INSERT INTO calendar.fixture (universe_id, edition_id, category, phase, round, slot, attempt, home_team_id, away_team_id, world_day)
+     SELECT $1, $2, e.category, $3, x.* FROM competitions.edition e, unnest($4::int[], $5::int[], $6::int[], $7::bigint[], $8::bigint[], $9::date[]) x WHERE e.id = $2`,
+    [universeId, editionId, phase, flat.map((g) => g.round), flat.map((g) => g.slot), flat.map((g) => g.attempt), flat.map((g) => g.homeTeamId), flat.map((g) => g.awayTeamId), dates]);
+}
+
+/**
+ * Consumidor de matches.match_completed. Só o calendário sabe de que jogo é a partida, e ele pode chamar competitions;
+ * o contrário criaria um ciclo. Resultado, avanço e novos jogos ficam na mesma transação do evento.
+ */
+export async function onMatchCompleted(tx: Tx, e: StoredEvent): Promise<void> {
+  const score = e.data['score'] as [number, number] | null | undefined;
+  if (!score) return; // o motor não produziu placar: a partida não conta
+  const f = (await tx.query<{ universe_id: string; edition_id: string } & Game>(
+    `SELECT universe_id, edition_id, round, slot, attempt, home_team_id "homeTeamId", away_team_id "awayTeamId"
+     FROM calendar.fixture WHERE id = $1 AND edition_id IS NOT NULL`, [e.data['fixtureId']])).rows[0];
+  if (!f) return; // amistoso
+  await lockCalendar(tx, f.universe_id);
+  const { round, slot, attempt, homeTeamId, awayTeamId } = f;
+  const games = await recordResult(tx, { editionId: f.edition_id, round, slot, attempt, homeTeamId, awayTeamId, homeScore: score[0], awayScore: score[1] });
+  if (!games.length) return;
+  const replay = games[0]!.attempt === 2;
+
+  const w = (await tx.query<{ first: string; last: string; rest: number; rounds: number; played: string }>(
+    `SELECT first_day::text "first", last_day::text "last", min_rest_days rest, rounds, (SELECT max(world_day)::text FROM calendar.fixture WHERE edition_id = $1 AND round = $2 AND ($3::int IS NULL OR slot = $3)) played
+     FROM calendar.edition_window WHERE edition_id = $1`, [f.edition_id, round, replay ? slot : null])).rows[0]!;
+  const [first, last] = [toDay(w.first), toDay(w.last)];
+  // Nunca no passado nem no dia já em curso; desempate só depois do jogo original, e fase nova só depois da anterior.
+  const earliest = Math.max(await today(tx, f.universe_id), toDay(w.played)) + 1;
+  await place(tx, f.universe_id, f.edition_id, 'knockout', games, {
+    first: earliest, last, rest: w.rest, mayOverflow: true,
+    target: (r) => (replay ? earliest : first + Math.floor((r - 1) * (last - first) / w.rounds)),
+  });
+}
+
+/** Cria e marca a temporada seguinte de um país e categoria, numa única transação. Repetir não tem efeito. */
+export function startNextSeason(db: Db, n: NextSeason & Window): Promise<{ editionId: string; created: boolean }[]> {
+  return inTx(db, async (tx) => {
+    const editions = await createNextSeason(tx, n);
+    for (const e of editions) await scheduleEdition(tx, e.editionId, n);
+    return editions;
+  });
+}

@@ -17,7 +17,7 @@ test('queda do banco ou do servidor no meio da gravação: nada confirmado se pe
   const club = s.clubs[0]!;
   // Mais partidas prontas para serem concluídas durante as quedas.
   const extra = await db.query<{ id: string }>(
-    `WITH f AS (INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, $2, $3, '2027-01-10' FROM generate_series(1, 40) RETURNING id)
+    `WITH f AS (INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, $2, $3, date '2027-01-10' + n FROM generate_series(1, 40) n RETURNING id)
      INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
      SELECT id, 1, id, 60, 5, 105, 68, 'dry_grass' FROM f RETURNING id`, [s.universe, s.teams[0], s.teams[1]]);
   await db.query(`INSERT INTO matches.lineup SELECT m.id, l.side, l.roster_index, l.player_id, l.max_speed, l.accel, l.stamina
