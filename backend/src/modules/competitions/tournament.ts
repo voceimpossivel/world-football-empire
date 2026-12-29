@@ -1,0 +1,304 @@
+import { doubleRoundRobin, hash64, shuffle } from './draw.ts';
+import { rank, type Standing, type TableRule } from './standings.ts';
+
+/**
+ * Torneio em fases, descrito por um regulamento: grupos e mata-mata encadeados, com clubes entrando em fases diferentes.
+ * Puro: o regulamento, os inscritos, a semente e os resultados dizem tudo o que já aconteceu e o que falta jogar.
+ */
+export type Source =
+  /** Inscritos por este caminho. A fase espera até o grupo de inscritos estar completo. */
+  | { pool: string }
+  | { stage: string; take: 'winners' | 'losers' }
+  /** Colocações de todos os grupos, inclusive. best: só os n melhores entre os grupos. */
+  | { stage: string; from: number; to: number; best?: number };
+
+/** O que decide um confronto empatado, em ordem. merit: passa quem tem a melhor campanha. */
+export type TieBreak = 'away_goals' | 'merit' | 'penalties';
+export interface GroupStage {
+  key: string; kind: 'groups'; from: readonly Source[]; groups: number; legs: 1 | 2; table: TableRule;
+  /** Quem não pode cair no mesmo grupo, enquanto houver como evitar. */
+  avoid?: 'country' | 'region';
+  /** Quantos do mesmo país ou região cabem num grupo; 1 quando não dito. */
+  most?: Readonly<Record<string, number>>;
+  /** Grupos regionais, sem potes: vizinhos nesta ordem de regiões ficam juntos. */
+  near?: readonly string[];
+}
+export interface KnockoutStage {
+  key: string; kind: 'knockout'; from: readonly Source[]; legs: 1 | 2; tie: readonly TieBreak[];
+  /**
+   * open: sorteio livre. seeded: a metade de melhor campanha contra a outra, por sorteio. ranked: melhor contra pior, segundo contra penúltimo.
+   * bracket: vencedores vizinhos da fase anterior. national: só entre clubes do mesmo país.
+   */
+  pairing: 'open' | 'seeded' | 'ranked' | 'bracket' | 'national';
+  avoid?: 'country' | 'region' | 'group';
+  /** Inscritos por este caminho não se enfrentam. */
+  apart?: string;
+  /** Mando do jogo único, ou do jogo de volta. draw: sorteado. pool: de quem entrou por este caminho; entre os outros, sorteado. */
+  host: 'merit' | 'draw' | { pool: string };
+}
+export type Stage = GroupStage | KnockoutStage;
+/** O que vale para os atletas em cada jogo do campeonato. */
+export interface Conduct {
+  /** Amarelos em jogos diferentes que tiram do jogo seguinte. */
+  yellows: number;
+  /** Fases antes das quais a contagem de amarelos recomeça. Suspensão já aplicada continua valendo. */
+  clearBefore?: readonly string[];
+  /** Reservas relacionados por partida. */
+  bench: number;
+  /** Estrangeiros relacionados por partida; sem o campo, não há limite. */
+  foreigners?: number;
+}
+export interface Regulation {
+  name: string; version: number;
+  /** Quantos entram por cada caminho, do caminho mais forte ao mais fraco. */
+  pools: Readonly<Record<string, number>>;
+  stages: readonly Stage[];
+  champion: Source;
+  /** Vagas, acessos e quedas que o torneio decide. */
+  awards?: Readonly<Record<string, readonly Source[]>>;
+  /** Sem o campo, vale DEFAULT_CONDUCT. */
+  conduct?: Conduct;
+}
+/** Regra das ligas e copas sem regulamento próprio. */
+export const DEFAULT_CONDUCT: Conduct = { yellows: 3, bench: 7 };
+export const conductOf = (r: Regulation | null): Conduct => r?.conduct ?? DEFAULT_CONDUCT;
+/** Trecho da contagem de amarelos em que a fase está, a partir de 0. */
+export function periodOf(r: Regulation | null, stage: string | null): number {
+  const last = r?.stages.findIndex((s) => s.key === stage) ?? -1;
+  return r?.stages.filter((s, i) => i <= last && r.conduct?.clearBefore?.includes(s.key)).length ?? 0;
+}
+/** seed: força dentro do torneio, 1 é a maior. */
+export interface Entrant { teamId: string; pool: string; seed: number; country: string; region?: string | null }
+/** round conta ao longo do torneio inteiro; leg é 2 só no jogo de volta. */
+export interface StageGame { stage: string; round: number; slot: number; leg: 1 | 2; homeTeamId: string; awayTeamId: string }
+export interface StageResult { round: number; slot: number; leg: 1 | 2; homeScore: number; awayScore: number; /** Gols de mandante e visitante na disputa. */ penalties?: readonly [number, number] }
+export interface StageTie {
+  slot: number; /** Mandante do primeiro jogo. */ homeTeamId: string; awayTeamId: string; winnerTeamId: string | null; decidedBy: 'match' | 'aggregate' | TieBreak | null;
+}
+export interface StageState { key: string; kind: Stage['kind']; firstRound: number; rounds: number; done: boolean; groups: Standing[][]; ties: StageTie[] }
+export interface Progress {
+  stages: StageState[];
+  /** Todos os jogos já definidos, jogados ou não. */
+  games: StageGame[];
+  /** Confronto empatado à espera da disputa de pênaltis do último jogo. */
+  shootouts: { round: number; slot: number; leg: 1 | 2; homeTeamId: string; awayTeamId: string }[];
+  /** Fase seguinte que ainda espera inscritos de outro torneio. */
+  waiting: string | null;
+  championTeamId: string | null;
+  /** Vagas já decididas, mesmo com o torneio em andamento. */
+  awards: Record<string, string[]>;
+}
+
+const LABEL = { groups: 11, order: 12, pairs: 13, host: 14 };
+const key = (r: { round: number; slot: number; leg: number }): string => `${r.round}/${r.slot}/${r.leg}`;
+
+/** Quantos participantes cada fase recebe. Lança se o regulamento não fecha: é erro de quem o escreveu. */
+export function stageSizes(reg: Regulation): Map<string, number> {
+  const size = new Map<string, number>(), fail = (why: string): never => { throw new RangeError(`${reg.name}: ${why}`); };
+  const count = (s: Source): number => {
+    if ('pool' in s) return reg.pools[s.pool] ?? fail(`caminho ${s.pool} não existe`);
+    const from = reg.stages.find((x) => x.key === s.stage), n = size.get(s.stage);
+    if (!from || n === undefined) return fail(`fase ${s.stage} não vem antes`);
+    if ('take' in s) return from.kind === 'knockout' ? n / 2 : fail(`${s.stage} não é mata-mata`);
+    if (from.kind !== 'groups' || s.from < 1 || s.to < s.from || s.to > n / from.groups) return fail(`colocação inválida em ${s.stage}`);
+    const all = (s.to - s.from + 1) * from.groups;
+    return s.best === undefined ? all : s.best <= all ? s.best : fail(`melhores demais em ${s.stage}`);
+  };
+  const c = reg.conduct;
+  if (c && (![c.yellows, c.bench].every((n) => Number.isInteger(n) && n > 0) || !Number.isInteger(c.foreigners ?? 0) || (c.foreigners ?? 0) < 0)) fail('conduta inválida');
+  for (const k of c?.clearBefore ?? []) if (!reg.stages.some((s) => s.key === k)) fail(`fase ${k} não existe`);
+  const used = new Set<string>();
+  for (const s of reg.stages) {
+    if (size.has(s.key)) fail(`fase ${s.key} repetida`);
+    const n = s.from.reduce((t, x) => t + count(x), 0);
+    for (const x of s.from) if ('pool' in x) used.has(x.pool) ? fail(`caminho ${x.pool} usado duas vezes`) : used.add(x.pool);
+    if (s.kind === 'groups' ? n % s.groups !== 0 || n / s.groups < 2 : n < 2 || n % 2 !== 0) fail(`${n} equipes não servem em ${s.key}`);
+    if (s.kind === 'knockout' && !['merit', 'penalties'].includes(s.tie.at(-1) ?? '')) fail(`${s.key} pode terminar empatada`);
+    size.set(s.key, n);
+  }
+  for (const p of Object.keys(reg.pools)) if (!used.has(p)) fail(`caminho ${p} não leva a nenhuma fase`);
+  for (const s of reg.stages) if (s.kind === 'knockout') for (const p of [s.apart, typeof s.host === 'object' ? s.host.pool : undefined]) if (p !== undefined && !(p in reg.pools)) fail(`caminho ${p} não existe`);
+  if (count(reg.champion) !== 1) fail('o campeão não é um só');
+  for (const list of Object.values(reg.awards ?? {})) list.forEach(count);
+  return size;
+}
+
+/** Datas de que a fase precisa: as rodadas do grupo, ou a ida e a volta. */
+export const datesOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? s.legs : roundsOf(s, teams));
+export const roundsOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? 1 : roundRobin(teams / s.groups) * s.legs);
+const roundRobin = (n: number): number => (n % 2 ? n : n - 1);
+
+/** Separa em grupos por potes, um de cada pote por grupo. Recua quando a restrição não fecha; se nada fecha, o sorteio a ignora. */
+function drawGroups(teams: readonly string[], groups: number, seed: bigint, room: (group: readonly string[], t: string) => boolean): string[][] {
+  const pots = Array.from({ length: teams.length / groups }, (_, p) => shuffle(teams.slice(p * groups, (p + 1) * groups), hash64(seed, LABEL.groups, p)));
+  const order = pots.flat(), out: string[][] = Array.from({ length: groups }, () => []);
+  let budget = 200_000;
+  const put = (i: number, strict: boolean): boolean => {
+    if (i === order.length) return true;
+    if (strict && --budget < 0) return false;
+    const pot = Math.floor(i / groups), t = order[i]!;
+    for (const g of out) {
+      if (g.length !== pot || (strict && !room(g, t))) continue;
+      g.push(t);
+      if (put(i + 1, strict)) return true;
+      g.pop();
+    }
+    return false;
+  };
+  if (!put(0, true)) { for (const g of out) g.length = 0; put(0, false); }
+  return out;
+}
+
+/** Casa a com b, um a um, evitando os choques enquanto houver como. */
+function match(a: readonly string[], b: readonly string[], clash: (x: string, y: string) => boolean): [string, string][] {
+  const owner = new Map<string, string>();
+  const seat = (x: string, seen: Set<string>): boolean => {
+    for (const y of b) if (!seen.has(y) && !clash(x, y)) {
+      seen.add(y);
+      const o = owner.get(y);
+      if (o === undefined || seat(o, seen)) { owner.set(y, x); return true; }
+    }
+    return false;
+  };
+  const left = a.filter((x) => !seat(x, new Set())), free = b.filter((y) => !owner.has(y));
+  const pair = new Map([...owner].map(([y, x]) => [x, y]));
+  left.forEach((x, i) => pair.set(x, free[i]!));
+  return a.map((x) => [x, pair.get(x)!]);
+}
+
+/** Sorteio livre com restrição: quem tem menos rivais possíveis escolhe antes, com recuo. */
+function drawOpen(teams: readonly string[], clash: (x: string, y: string) => boolean): [string, string][] {
+  let budget = 20_000;
+  const go = (left: readonly string[]): [string, string][] | null => {
+    if (!left.length) return [];
+    if (--budget < 0) return null;
+    const options = left.map((x) => [x, left.filter((y) => y !== x && !clash(x, y))] as const);
+    const [x, rivals] = options.reduce((m, o) => (o[1].length < m[1].length ? o : m));
+    for (const y of rivals) { const rest = go(left.filter((z) => z !== x && z !== y)); if (rest) return [[x, y], ...rest]; }
+    return null;
+  };
+  return go(teams) ?? Array.from({ length: teams.length / 2 }, (_, i) => [teams[2 * i]!, teams[2 * i + 1]!]);
+}
+
+export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed: bigint, results: readonly StageResult[]): Progress {
+  const sizes = stageSizes(reg), who = new Map(entrants.map((e) => [e.teamId, e])), score = new Map(results.map((r) => [key(r), r]));
+  if (who.size !== entrants.length || new Set(entrants.map((e) => e.seed)).size !== entrants.length) throw new RangeError(`${reg.name}: inscrição repetida`);
+  const out: Progress = { stages: [], games: [], shootouts: [], waiting: null, championTeamId: null, awards: {} };
+  const state = new Map<string, StageState>(), groupOf = new Map<string, string>();
+  // Campanha: menor é melhor. Começa na força de inscrição e passa a ser a da última fase de grupos disputada.
+  const merit = new Map<string, readonly number[]>(entrants.map((e) => [e.teamId, [1, e.seed]]));
+  const better = (a: string, b: string): number => { const [x, y] = [merit.get(a)!, merit.get(b)!]; for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d; } return 0; };
+
+  const take = (s: Source): string[] => {
+    if ('pool' in s) return entrants.filter((e) => e.pool === s.pool).sort((a, b) => a.seed - b.seed).map((e) => e.teamId);
+    const st = state.get(s.stage)!;
+    if ('take' in s) return st.ties.map((t) => (s.take === 'winners' ? t.winnerTeamId! : t.winnerTeamId === t.homeTeamId ? t.awayTeamId : t.homeTeamId));
+    const rows = st.groups.flatMap((g) => g.filter((r) => r.position >= s.from && r.position <= s.to).map((r) => r.teamId));
+    return s.best === undefined ? rows : rows.sort(better).slice(0, s.best);
+  };
+
+  const decide = (): void => {
+    const ready = (l: readonly Source[]): boolean => l.every((x) => !('pool' in x) && state.get(x.stage)?.done);
+    for (const [k, l] of Object.entries(reg.awards ?? {})) if (!(k in out.awards) && ready(l)) out.awards[k] = l.flatMap(take);
+  };
+  let round = 1;
+  for (const [n, stage] of reg.stages.entries()) {
+    const missing = stage.from.find((s) => 'pool' in s && take(s).length !== reg.pools[s.pool]);
+    if (missing) { out.waiting = stage.key; return out; }
+    const seed = hash64(drawSeed, n + 1), teams = stage.from.flatMap(take), ranked = [...teams].sort(better);
+    if (teams.length !== sizes.get(stage.key) || new Set(teams).size !== teams.length) throw new RangeError(`${reg.name}: ${teams.length} equipes em ${stage.key}`);
+    const clash = (a: string, b: string): boolean => {
+      if (stage.kind === 'knockout' && stage.apart && [a, b].every((t) => who.get(t)!.pool === stage.apart)) return true;
+      if (!stage.avoid) return false;
+      const of = (t: string): string | null | undefined => (stage.avoid === 'group' ? groupOf.get(t) : who.get(t)![stage.avoid as 'country' | 'region']);
+      return of(a) != null && of(a) === of(b);
+    };
+    const st: StageState = { key: stage.key, kind: stage.kind, firstRound: round, rounds: roundsOf(stage, teams.length), done: true, groups: [], ties: [] };
+    out.stages.push(st); state.set(stage.key, st);
+
+    if (stage.kind === 'groups') {
+      const size = teams.length / stage.groups, { near, most, avoid } = stage;
+      const place = (t: string): number => { const i = near!.indexOf(who.get(t)!.region ?? ''); if (i < 0) throw new RangeError(`${reg.name}: região desconhecida em ${stage.key}`); return i; };
+      const room = (g: readonly string[], t: string): boolean => !avoid || g.filter((x) => clash(x, t)).length < (most?.[who.get(t)![avoid] ?? ''] ?? 1);
+      const byPlace = near ? shuffle(ranked, hash64(seed, LABEL.groups)).sort((a, b) => place(a) - place(b)) : [];
+      const groups = near ? Array.from({ length: stage.groups }, (_, g) => byPlace.slice(g * size, (g + 1) * size)) : drawGroups(ranked, stage.groups, seed, room);
+      for (const [g, members] of groups.entries()) {
+        const all = doubleRoundRobin(shuffle(members, hash64(seed, LABEL.order, g))), half = roundRobin(size), scores = [];
+        for (const [r, games] of all.slice(0, half * stage.legs).entries()) for (const [i, p] of games.entries()) {
+          const game: StageGame = { stage: stage.key, round: round + r, slot: g * Math.floor(size / 2) + i + 1, leg: 1, homeTeamId: p.home, awayTeamId: p.away }, x = score.get(key(game));
+          out.games.push(game);
+          if (x) scores.push({ homeTeamId: p.home, awayTeamId: p.away, homeScore: x.homeScore, awayScore: x.awayScore }); else st.done = false;
+        }
+        st.groups.push(rank(members.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), scores, stage.table, seed));
+      }
+      if (st.done) for (const [g, table] of st.groups.entries()) for (const r of table) {
+        merit.set(r.teamId, [0, r.position, -r.points, r.goalsAgainst - r.goalsFor, -r.goalsFor, who.get(r.teamId)!.seed]);
+        groupOf.set(r.teamId, `${stage.key}/${g}`);
+      }
+    } else {
+      const half = ranked.length / 2, drawn = shuffle(ranked, hash64(seed, LABEL.pairs));
+      const pairs: [string, string][] = stage.pairing === 'ranked' ? ranked.slice(0, half).map((t, i) => [t, ranked[ranked.length - 1 - i]!])
+        : stage.pairing === 'bracket' ? Array.from({ length: half }, (_, i) => [teams[2 * i]!, teams[2 * i + 1]!])
+        : stage.pairing === 'seeded' ? match(shuffle(ranked.slice(0, half), hash64(seed, LABEL.order)), shuffle(ranked.slice(half), hash64(seed, LABEL.pairs)), clash)
+        : stage.pairing === 'national' ? national(drawn, (t) => who.get(t)!.country, reg.name)
+        : drawOpen(drawn, clash);
+      for (const [i, [a, b]] of pairs.entries()) {
+        // last recebe o jogo decisivo: o único, ou o de volta.
+        const own = typeof stage.host === 'object' ? stage.host.pool : null, isOwn = (t: string): boolean => own !== null && who.get(t)!.pool === own;
+        const flip = stage.host === 'merit' ? better(b, a) < 0 : isOwn(a) !== isOwn(b) ? isOwn(b) : (hash64(seed, LABEL.host, i) & 1n) === 1n, [last, first] = flip ? [b, a] : [a, b];
+        const [home, away] = stage.legs === 1 ? [last, first] : [first, last], slot = i + 1;
+        const legs: StageGame[] = [{ stage: stage.key, round, slot, leg: 1, homeTeamId: home, awayTeamId: away }];
+        if (stage.legs === 2) legs.push({ stage: stage.key, round, slot, leg: 2, homeTeamId: away, awayTeamId: home });
+        out.games.push(...legs);
+        const played = legs.map((g) => score.get(key(g))), tie: StageTie = { slot, homeTeamId: home, awayTeamId: away, winnerTeamId: null, decidedBy: null };
+        st.ties.push(tie);
+        if (played.some((x) => !x)) { st.done = false; continue; }
+        const [one, two] = played as [StageResult, StageResult | undefined];
+        const diff = one.homeScore + (two?.awayScore ?? 0) - one.awayScore - (two?.homeScore ?? 0);
+        const settle = (d: number, by: StageTie['decidedBy']): boolean => { if (d) { tie.winnerTeamId = d > 0 ? home : away; tie.decidedBy = by; } return d !== 0; };
+        if (settle(diff, two ? 'aggregate' : 'match')) continue;
+        for (const rule of stage.tie) {
+          if (rule === 'away_goals' && settle(two ? two.awayScore - one.awayScore : 0, rule)) break;
+          if (rule === 'merit' && settle(better(away, home), rule)) break;
+          if (rule === 'penalties') {
+            const g = legs.at(-1)!, p = (two ?? one).penalties;
+            if (p) settle(two ? p[1] - p[0] : p[0] - p[1], rule);
+            else out.shootouts.push({ round, slot, leg: g.leg, homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId });
+            break;
+          }
+        }
+        if (!tie.winnerTeamId) st.done = false;
+      }
+    }
+    round += st.rounds;
+    if (!st.done) return out;
+    decide();
+  }
+  out.championTeamId = take(reg.champion)[0]!;
+  return out;
+}
+
+function national(teams: readonly string[], country: (t: string) => string, name: string): [string, string][] {
+  const by = new Map<string, string[]>();
+  for (const t of teams) by.set(country(t), [...(by.get(country(t)) ?? []), t]);
+  return [...by].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([c, l]) => {
+    if (l.length % 2) throw new RangeError(`${name}: ${c} tem ${l.length} clubes para confrontos nacionais`);
+    return Array.from({ length: l.length / 2 }, (_, i): [string, string] => [l[2 * i]!, l[2 * i + 1]!]);
+  });
+}
+
+/**
+ * Disputa de pênaltis provisória, enquanto o motor não joga a dele: cinco cobranças e depois alternadas, com a mesma chance para os dois lados.
+ * Não usa atributos dos atletas e não deve ser mostrada como se usasse.
+ */
+export function shootout(seed: bigint, round: number, slot: number): [number, number] {
+  const goals: [number, number] = [0, 0];
+  for (let kick = 0; ; kick++) {
+    for (const side of [0, 1] as const) {
+      if (hash64(seed, 15, round, slot, kick, side) % 100n < 75n) goals[side]++;
+      const left = (s: number): number => Math.max(0, 5 - kick - (s <= side ? 1 : 0));
+      if (kick < 5 && (goals[0] > goals[1] + left(1) || goals[1] > goals[0] + left(0))) return goals;
+    }
+    if (kick >= 4 && goals[0] !== goals[1]) return goals;
+  }
+}

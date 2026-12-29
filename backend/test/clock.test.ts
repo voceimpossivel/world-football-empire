@@ -112,7 +112,7 @@ test('a escalação da pessoa vale; o que falta é completado', async (t) => {
 test('escolha dos onze: posições certas, cansaço pesa, elenco curto', () => {
   const POS = ['GK', 'GK', 'RB', 'CB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'CM', 'LW', 'ST', 'ST', 'ST', 'RB', 'LB', 'LW'];
   const base = { pace: 60, acceleration: 60, stamina: 60, strength: 60, passing: 60, dribbling: 60, finishing: 60, tackling: 60, positioning: 60, goalkeeping: 60, composure: 60 };
-  const squad: Candidate[] = POS.map((position, i) => ({ playerId: String(i + 1), position, secondary: [], heightCm: 180, condition: 1, skills: { ...base } }));
+  const squad: Candidate[] = POS.map((position, i) => ({ playerId: String(i + 1), position, secondary: [], heightCm: 180, foreign: false, condition: 1, skills: { ...base } }));
   const xi = pickLineup(squad, 7)!;
   assert.deepEqual(xi.slice(0, 11).map((c) => c.position), [...SLOTS]);
   assert.deepEqual([xi.length, xi[11]!.position], [18, 'GK']);
