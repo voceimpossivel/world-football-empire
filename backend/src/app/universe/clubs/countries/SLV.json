@@ -2,10 +2,12 @@
   "country": "SLV",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393829828"
+    "https://en.wikipedia.org/w/index.php?oldid=1393829828",
+    "https://en.wikipedia.org/w/index.php?oldid=1391306501"
   ],
   "competitions": [
-    {"competition": "Primera División", "season": 2027, "tier": 1, "entries": {"clubes": ["slv-alianza", "slv-fas", "slv-aguila", "slv-inter-santa-tecla", "slv-isidro-metapan", "slv-luis-angel-firpo", "slv-platense", "slv-cacahuatique", "slv-fuerte-san-francisco", "slv-inca-aruba", "slv-municipal-limeno", "slv-atletico-balboa"]}}
+    {"competition": "Primera División", "season": 2027, "tier": 1, "entries": {"clubes": ["slv-alianza", "slv-fas", "slv-aguila", "slv-inter-santa-tecla", "slv-isidro-metapan", "slv-luis-angel-firpo", "slv-platense", "slv-cacahuatique", "slv-fuerte-san-francisco", "slv-inca-aruba", "slv-municipal-limeno", "slv-atletico-balboa"]}},
+    {"competition": "Segunda División", "season": 2026, "tier": 2, "entries": {"clubes": ["slv-batanecos", "slv-talleres-jr", "slv-inca-aruba", "slv-fuerte-aguilares", "slv-espartano", "slv-juventud-independiente", "slv-adet-aruba", "slv-sensunte-cabanas", "slv-pipil", "slv-neo-pipil", "slv-atletico-balboa", "slv-dragon", "slv-olimpico-litoral", "slv-cruzeiro", "slv-c-d-destroyer"]}}
   ],
   "clubs": [
     {"id": "slv-alianza", "name": "Alianza", "short": "ALI", "region": "SS", "city": "San Salvador", "founded": 1958, "stadium": "Estadio Cuscatlán", "capacity": 53400, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q1969256"},
@@ -19,6 +21,19 @@
     {"id": "slv-fuerte-san-francisco", "name": "Fuerte San Francisco", "short": "FSF", "region": "MO", "city": "San Francisco Gotera", "founded": 1953, "stadium": "Estadio Correcaminos", "capacity": null, "colours": ["#0033FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2979866"},
     {"id": "slv-inca-aruba", "name": "Inca Aruba", "short": "INC", "region": null, "city": null, "founded": 1959, "stadium": "Cancha Entre Rios", "capacity": null, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q3149809"},
     {"id": "slv-municipal-limeno", "name": "Municipal Limeño", "short": "MUN", "region": "UN", "city": "Santa Rosa de Lima", "founded": 1949, "stadium": "Estadio Jose Ramon Flores", "capacity": null, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2979883"},
-    {"id": "slv-atletico-balboa", "name": "Atletico Balboa", "short": "ATL", "region": "UN", "city": "La Unión", "founded": 1950, "stadium": "Estadio Marcelino Imbers", "capacity": 4000, "colours": ["#CC0000", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2979858"}
+    {"id": "slv-atletico-balboa", "name": "Atletico Balboa", "short": "ATL", "region": "UN", "city": "La Unión", "founded": 1950, "stadium": "Estadio Marcelino Imbers", "capacity": 4000, "colours": ["#CC0000", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2979858"},
+    {"id": "slv-batanecos", "name": "Batanecos", "short": "BAT", "region": null, "city": "San Vicente", "founded": 2023, "stadium": "Estadio Juan Francisco Molina", "capacity": null, "colours": ["#FFFF00", "#FF0000"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q124881626"},
+    {"id": "slv-talleres-jr", "name": "Talleres Jr", "short": "TAL", "region": null, "city": "Chalatenango", "founded": 1980, "stadium": "Cancha José Pío Romero Bosque", "capacity": null, "colours": ["#A41F35", "#001E61"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q124803456"},
+    {"id": "slv-fuerte-aguilares", "name": "Fuerte Aguilares", "short": "FUE", "region": null, "city": null, "founded": 1959, "stadium": "Complejo Deportivo Municipal de Aguilares", "capacity": 5000, "colours": ["#000000", "#FF0000"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q2979865"},
+    {"id": "slv-espartano", "name": "Espartano", "short": "ESP", "region": null, "city": "Sonsonate", "founded": 1934, "stadium": "Estadio Ricardo Paredes INDES", "capacity": 3500, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q5006043"},
+    {"id": "slv-juventud-independiente", "name": "Juventud Independiente", "short": "JUV", "region": null, "city": "San Salvador", "founded": 2021, "stadium": "Complejo San Juan Opico", "capacity": null, "colours": ["#EF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q124881641"},
+    {"id": "slv-adet-aruba", "name": "ADET-Aruba", "short": "ADE", "region": null, "city": null, "founded": null, "stadium": "Cancha Hacienda El Transito", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q131516396"},
+    {"id": "slv-sensunte-cabanas", "name": "Sensunte Cabañas", "short": "SEN", "region": null, "city": null, "founded": null, "stadium": "Polideportivo Sensuntepeque", "capacity": null, "colours": ["#091150", "#0A1254"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q60786495"},
+    {"id": "slv-pipil", "name": "Pipil", "short": "PIP", "region": null, "city": null, "founded": 1979, "stadium": "Estadio Vicente Paul Fuentes", "capacity": null, "colours": ["#FFFFFF", "#00B400"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q121704128"},
+    {"id": "slv-neo-pipil", "name": "Neo Pipil", "short": "NEO", "region": null, "city": "La Paz", "founded": 1930, "stadium": "Estadio Neo Pipil", "capacity": null, "colours": ["#0759C7", "#0B1F41"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q124803445"},
+    {"id": "slv-dragon", "name": "Dragon", "short": "DRA", "region": null, "city": null, "founded": 1939, "stadium": "Estadio Juan Francisco Barraza", "capacity": 10000, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q2979862"},
+    {"id": "slv-olimpico-litoral", "name": "Olímpico Litoral", "short": "OLI", "region": null, "city": null, "founded": 1945, "stadium": "Complejo Deportivo Rafael Lopez", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q5006060"},
+    {"id": "slv-cruzeiro", "name": "Cruzeiro", "short": "CRU", "region": null, "city": null, "founded": 1986, "stadium": "Mini Estadio Candelaria Abajo", "capacity": null, "colours": ["#FFFF00", "#000000"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q120756051"},
+    {"id": "slv-c-d-destroyer", "name": "C.D. Destroyer", "short": "CDD", "region": null, "city": null, "founded": 2012, "stadium": "Estadio Chilama", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q16848539"}
   ]
 }

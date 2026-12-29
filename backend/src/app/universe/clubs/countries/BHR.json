@@ -2,10 +2,12 @@
   "country": "BHR",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393306828"
+    "https://en.wikipedia.org/w/index.php?oldid=1393306828",
+    "https://www.rsssf.org/tablesb/bah2026.html"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["bhr-al-hidd", "bhr-al-khaldiya", "bhr-manama", "bhr-sitra", "bhr-al-riffa", "bhr-malkiya", "bhr-al-ahli", "bhr-al-muharraq", "bhr-a-ali", "bhr-al-ittifaq-maqaba", "bhr-al-najma", "bhr-east-riffa"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["bhr-al-hidd", "bhr-al-khaldiya", "bhr-manama", "bhr-sitra", "bhr-al-riffa", "bhr-malkiya", "bhr-al-ahli", "bhr-al-muharraq", "bhr-a-ali", "bhr-al-ittifaq-maqaba", "bhr-al-najma", "bhr-east-riffa"]}},
+    {"competition": "Second Division", "season": 2026, "tier": 2, "entries": {"clubes": ["bhr-al-ittifaq-maqaba", "bhr-east-riffa", "bhr-al-ittihad", "bhr-manama", "bhr-al-hala", "bhr-buri", "bhr-um-hassam", "bhr-essa-town", "bhr-busaiteen", "bhr-ittihad-al-reef", "bhr-al-tadamun", "bhr-qalali"]}}
   ],
   "clubs": [
     {"id": "bhr-al-hidd", "name": "Al-Hidd", "short": "ALH", "region": "15", "city": "Hidd", "founded": 1945, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q3916564"},
@@ -19,6 +21,15 @@
     {"id": "bhr-a-ali", "name": "A'Ali", "short": "AAL", "region": "17", "city": "A'ali", "founded": 1968, "stadium": "Various", "capacity": null, "colours": ["#00FFB5", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q130417188"},
     {"id": "bhr-al-ittifaq-maqaba", "name": "Al-Ittifaq Maqaba", "short": "AIM", "region": null, "city": "Maqaba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},
     {"id": "bhr-al-najma", "name": "Al-Najma", "short": "ALN", "region": "13", "city": "Manama", "founded": 1946, "stadium": "Al Najma Club Stadium", "capacity": null, "colours": ["#FFFFFF", "#191970"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q310713"},
-    {"id": "bhr-east-riffa", "name": "East Riffa", "short": "EAS", "region": "14", "city": "Riffa", "founded": 1958, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q928781"}
+    {"id": "bhr-east-riffa", "name": "East Riffa", "short": "EAS", "region": "14", "city": "Riffa", "founded": 1958, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q928781"},
+    {"id": "bhr-al-ittihad", "name": "Al-Ittihad", "short": "ALI", "region": null, "city": "Bilad Al Qadeem", "founded": 1952, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#BF00BF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q48734395"},
+    {"id": "bhr-al-hala", "name": "Al-Hala", "short": "AHA", "region": null, "city": "Al-Muharraq", "founded": 1952, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#FF8C00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q250921"},
+    {"id": "bhr-buri", "name": "Buri", "short": "BUR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": null},
+    {"id": "bhr-um-hassam", "name": "Um Hassam", "short": "UMH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": null},
+    {"id": "bhr-essa-town", "name": "Essa Town", "short": "ESS", "region": null, "city": "Isa Town", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q140695162"},
+    {"id": "bhr-busaiteen", "name": "Busaiteen", "short": "BUS", "region": null, "city": null, "founded": 1945, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q1017236"},
+    {"id": "bhr-ittihad-al-reef", "name": "Ittihad Al-Reef", "short": "IAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": null},
+    {"id": "bhr-al-tadamun", "name": "Al-Tadamun", "short": "ALT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": null},
+    {"id": "bhr-qalali", "name": "Qalali", "short": "QAL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": null}
   ]
 }
