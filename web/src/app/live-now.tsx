@@ -4,11 +4,14 @@ import { Link, usePath, useUi } from './context.tsx';
 import { useNow, useQuery } from './data.ts';
 import { addDays, upcoming } from './game.ts';
 import { useMe, type MyClub } from './me.tsx';
+import type { Fixture } from '../pages/fixtures.tsx';
 import { href } from './paths.ts';
 import { setMark } from './title.ts';
 
 /** Bem abaixo dos 30 s sem sinal de vida em que o servidor passa o time para a inteligência artificial. */
 const REFRESH = 10_000;
+/** Mandante primeiro, como no placar. */
+const sides = (club: MyClub, f: Fixture) => (f.venue === 'home' ? { home: club.name, away: f.opponent.name } : { home: f.opponent.name, away: club.name });
 
 function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n: number) => void }) {
   const { i18n, prefs } = useUi();
@@ -29,12 +32,12 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
       known.current.add(f.match.id);
       if (!document.hidden || !prefs.notify || !('Notification' in window) || Notification.permission !== 'granted') continue;
       // A mesma etiqueta em outra aba substitui o aviso em vez de repetir.
-      try { const n = new Notification(t('live.now', { club: club.name, opponent: f.opponent.name }), { tag: `wfe-match-${f.match.id}`, icon: '/flag.svg' }); n.onclick = () => { window.focus(); n.close(); }; }
+      try { const n = new Notification(t('live.now', sides(club, f)), { tag: `wfe-match-${f.match.id}`, icon: '/flag.svg' }); n.onclick = () => { window.focus(); n.close(); }; }
       catch { /* há celulares em que só um service worker pode avisar */ }
     }
   }, [data, now, prefs.notify, club.name, t]);
   return [...live, ...soon].filter((f) => path !== href.match(f.match!.id)).map((f) => (
-    <Notice key={f.id} kind="info"><p>{soon.includes(f) ? t('live.soon', { club: club.name, opponent: f.opponent.name, at: i18n.at(f.match!.kickoffAt!, now) }) : t('live.now', { club: club.name, opponent: f.opponent.name })} <Link to={href.match(f.match!.id)}>{t('live.go')}</Link></p></Notice>
+    <Notice key={f.id} kind="info"><p>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t('live.now', sides(club, f))} <Link to={href.match(f.match!.id)}>{t('live.go')}</Link></p></Notice>
   ));
 }
 
