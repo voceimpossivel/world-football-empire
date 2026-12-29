@@ -1,5 +1,6 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -53,6 +54,18 @@ test('login: assinatura, emissor, público, validade e uso único', async (t) =>
   // O banco guarda só o hash do token de sessão.
   const { rows } = await db.query<{ r: string }>('SELECT row_to_json(s)::text r FROM identity.session s');
   assert.ok(rows.length === 2 && rows.every((x) => !x.r.includes(first.body['token'])));
+});
+
+test('token no formato do Supabase Auth é aceito com a configuração de .env.example', async (t) => {
+  const p = await provider(t);
+  const conf = Object.fromEntries(readFileSync(new URL('../.env.example', import.meta.url), 'utf8').split('\n').filter((l) => /^WFE_/.test(l)).map((l) => l.split(/=(.*)/s).slice(0, 2)));
+  const verify = oidcVerifier({ issuer: conf['WFE_OIDC_ISSUER'], audience: conf['WFE_OIDC_AUDIENCE'], jwksUrl: p.jwksUrl });
+  const sub = randomUUID();
+  const claims = { iss: conf['WFE_OIDC_ISSUER'], aud: 'authenticated', sub, role: 'authenticated', aal: 'aal1', session_id: randomUUID(), email: 'a@example.com', is_anonymous: false };
+  assert.deepEqual(await verify(await p.sign(claims)), { issuer: conf['WFE_OIDC_ISSUER'], subject: sub });
+  // Chave simétrica (modelo antigo do Supabase) nunca é aceita.
+  const hs = await new SignJWT(claims).setProtectedHeader({ alg: 'HS256', kid: 'k1' }).setIssuedAt().setExpirationTime('5m').sign(new TextEncoder().encode('x'.repeat(32)));
+  await assert.rejects(verify(hs), /login_token_invalid/);
 });
 
 test('provedor fora do ar pede nova tentativa, sem culpar o token', async (t) => {

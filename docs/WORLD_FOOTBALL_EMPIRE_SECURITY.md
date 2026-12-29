@@ -11,6 +11,7 @@
 | Ver a tática do rival | snapshots só com o visível | planejado, etapa 28 |
 | Injeção SQL | consultas parametrizadas | adotado |
 | Token de login forjado, vencido ou repetido | assinatura assimétrica, emissor, público, idade máxima de 10 min, uso único | testado |
+| Alterar partida encerrada | gatilhos no banco, também contra `TRUNCATE` | testado |
 | Vazamento do banco | só o SHA-256 do token de sessão é guardado | testado |
 | Excesso de tentativas | limite por endereço no login e por usuário nas demais rotas | testado, só para um processo |
 | Conta falsa, conluio, automação | análise de comportamento com revisão humana | etapas 46 e 59 |
