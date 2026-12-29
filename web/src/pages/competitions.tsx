@@ -7,7 +7,7 @@ import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Score } from './fixtures.tsx';
 import { ClubName, Crest } from '../ui/club.tsx';
-import { Empty, Loaded, Notice, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Empty, Icon, Loaded, Notice, PageTitle, Panel, Select, StandingHeads, TableWrap } from '../ui/kit.tsx';
 
 type Standings = Routes['getStandings']['response'];
 
@@ -62,17 +62,17 @@ export function CompetitionsSection({ clubId }: { clubId: string }) {
     <>
       {seasons.length > 1 && <div className="filters"><Select label={t('history.season')} value={season || seasons[0]!} options={seasons.map((s) => [s, s] as const)} onChange={(s) => setSeason(s === seasons[0] ? '' : s)} /></div>}
       <Loaded query={query}>{({ competitions }) => (!competitions.length ? <Empty title={t('competitions.empty')}><p>{t('competitions.emptyHint')}</p></Empty> : (
-        <TableWrap><table>
-          <thead><tr><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.state')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.played')}</th><th scope="col" className="num">{t('table.points')}</th><th scope="col">{t('competitions.champion')}</th></tr></thead>
-          <tbody>{competitions.map((c) => (
-            <tr key={`${c.teamId}-${c.edition.id}`}>
-              <th scope="row"><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link> <span className="hint">{c.edition.season}</span></th>
-              <td>{i18n.code('category', c.category)}</td><td>{t(`competitions.state.${c.edition.state}`)}</td>
-              <td><Campaign c={c} /></td>
-              <td className="num">{c.league?.played ?? '–'}</td><td className="num">{c.league?.points ?? '–'}</td><td>{c.champion ? <Link to={href.club(c.champion.clubId)}>{c.champion.name}</Link> : '–'}</td>
-            </tr>
-          ))}</tbody>
-        </table></TableWrap>
+        <ul className="comps">{competitions.map((c) => (
+          <li key={`${c.teamId}-${c.edition.id}`} data-state={c.edition.state}>
+            <span className="comp-mark" aria-hidden="true">{c.league?.position ?? <Icon name="competitions" />}</span>
+            <div>
+              <h2><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link></h2>
+              <p className="hint">{i18n.code('category', c.category)}, {c.edition.season}</p>
+            </div>
+            <p className="comp-now"><strong><Campaign c={c} /></strong><span className="hint">{t(`competitions.state.${c.edition.state}`)}{c.league && c.league.played > 0 && `. ${t('dash.points', { points: c.league.points, played: c.league.played })}`}</span></p>
+            {c.champion && <p className="comp-champion"><span className="hint">{t('competitions.champion')}</span> <Link to={href.club(c.champion.clubId)}><ClubName club={c.champion} /></Link></p>}
+          </li>
+        ))}</ul>
       ))}</Loaded>
       <Past clubId={clubId} />
     </>
@@ -83,8 +83,8 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
   const { i18n: { t } } = useUi();
   const cols = ['played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst'] as const;
   return (
-    <TableWrap><table>
-      <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><th scope="col" className="num">{t('table.points')}</th>{cols.map((c) => <th key={c} scope="col" className="num">{t(`table.${c}`)}</th>)}<th scope="col" className="num">{t('table.difference')}</th></tr></thead>
+    <TableWrap><table className="league">
+      <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['points', ...cols, 'difference']} /></tr></thead>
       <tbody>{rows.map((r) => (
         <tr key={r.team.teamId} className={mine.has(r.team.clubId) ? 'mine' : undefined}>
           <td className="num">{r.position ?? '–'}{r.byLot && <abbr title={t('table.byLot')}>*</abbr>}</td>

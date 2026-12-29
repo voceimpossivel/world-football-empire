@@ -97,7 +97,7 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
 
   // Classificação.
   await go(page, 'Competições');
-  await page.locator('main tbody a').first().click();
+  await page.locator('.comps h2 a').first().click();
   await page.getByRole('row', { name: /seu clube/ }).waitFor();
   assert.equal(await page.locator('main tbody tr').count(), 4);
 

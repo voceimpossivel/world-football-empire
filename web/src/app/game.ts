@@ -64,6 +64,17 @@ export const upcoming = (m: { status: string; kickoffAt: string | null }, now: n
 /** Quantas fases faltam para a final: 0 é a final, 1 a semifinal. */
 export const roundKey = (round: number, rounds: number | null): 'final' | 'semi' | 'quarter' | null => (rounds === null ? null : (['final', 'semi', 'quarter'] as const)[rounds - round] ?? null);
 
+/** O que o placar significou para a equipe da lista. Nulo sem placar. */
+export function formOf(f: { venue: 'home' | 'away'; match: { score: { home: number; away: number } | null } | null }): 'win' | 'draw' | 'loss' | null {
+  const s = f.match?.score;
+  return !s ? null : s.home === s.away ? 'draw' : (s.home > s.away) === (f.venue === 'home') ? 'win' : 'loss';
+}
+/** `size` linhas seguidas com a escolhida o mais no meio possível; sem ela, as primeiras. */
+export function around<T>(rows: readonly T[], mine: (r: T) => boolean, size: number): T[] {
+  const at = Math.max(0, rows.findIndex(mine)), from = Math.max(0, Math.min(at - Math.floor(size / 2), rows.length - size));
+  return rows.slice(from, from + size);
+}
+
 export const addDays = (day: string, n: number): string => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 /** Primeiro dia do mês, `n` meses adiante. */
 export const monthStart = (day: string, n = 0): string => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 10);

@@ -117,9 +117,9 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
             onChange={(f) => change({ ...draft, orders: { ...draft.orders, formation: f || null } })} />
           {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
+        {saved.canEdit && <div className="actions fill"><Button kind={missing === SLOTS.length ? 'primary' : 'plain'} busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
         <div className="field-map"><PitchLines />{SLOTS.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
         <p className="hint">{t('lineup.formationHint')}</p>
-        {saved.canEdit && <div className="actions"><Button busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
       </Panel>
       <Panel title={t('lineup.bench')}><div className="bench">{draft.bench.map((_, i) => select('bench', i, t('lineup.reserve', { n: i + 1 }), null))}</div></Panel>
       <Panel title={t('lineup.orders')}>
