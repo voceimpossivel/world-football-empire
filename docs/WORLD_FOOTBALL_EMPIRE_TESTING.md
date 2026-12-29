@@ -53,6 +53,7 @@
 - **Copa:** todo país possível cabe no ano; 96 clubes com todos os confrontos no sorteio; copa inacabada não segura a virada; soma dos prêmios.
 - **Imprensa:** um ano de notícias conferido contra os fatos: nenhuma falsa, nenhuma faltando, nada secreto; os três idiomas usam os mesmos parâmetros.
 - **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.
+- **Gerações:** vinte viradas de temporada mantêm craques e diferença entre clubes; a calibração antiga não passa.
 - **Evolução:** a semana repetida não muda nada; gerações com promessas que falham e estrelas tardias; perfil oculto não sai do módulo.
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
 - **Cartões e suspensões:** meia temporada com cartões de sobra, conferida jogo a jogo por uma conta feita só com a súmula; série de amarelos que zera na fase do regulamento, dois amarelos que viram vermelho, terceiro amarelo com vermelho no mesmo jogo, e o banco que recusa escalar suspenso. Os cartões do teste vêm do motor de mentira.

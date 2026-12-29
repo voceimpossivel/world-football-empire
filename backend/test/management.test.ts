@@ -87,6 +87,12 @@ test('escalação: papéis, sigilo, validação e versão', async (t) => {
   for (const bad of [{ starters: squad.slice(0, 10) }, { bench: [...squad.slice(11), ...squad.slice(1, 4)] }, { orders: { line: 101 } }, { orders: { formation: '5-5-5' } }, { orders: { substitute: 1 } }])
     await fails(send('PUT', first, 'coach', pickOf(squad, 0, bad)), 400, 'invalid_request');
 
+  // A primeira gravação de todas também é disputada: a tabela tem duas chaves únicas, e quem perde recebe conflito, nunca defeito.
+  for (let n = 0; n < 25; n++) {
+    const race = await Promise.all(['owner', 'coach', 'owner', 'coach'].map((who) => send('PUT', first, who, pickOf(squad))));
+    assert.deepEqual(race.map((r) => r.status).sort(), [200, 409, 409, 409]);
+    await db.query('DELETE FROM matches.preferred_lineup WHERE team_id = $1', [s.teams[0]]);
+  }
   // Dois administradores partem da mesma versão ao mesmo tempo: um grava, o outro é avisado.
   for (const version of [0, 1]) {
     const race = await Promise.all(['owner', 'coach', 'owner', 'coach'].map((who, i) => send('PUT', first, who, pickOf(squad, version, { orders: { line: 60 + i } }))));
