@@ -1,2 +1,2 @@
-export { contractsOn, employersOn, monthlyWages, payroll, type ContractOn } from './read.ts';
-export { replaceContract, type Replaced } from './service.ts';
+export { clubDeals, contractsOn, dealOn, employersOn, monthlyWages, offersOf, payroll, releaseOf, type ContractOn, type Deal, type Offer, type Release } from './read.ts';
+export { recordOffer, releasePlayer, replaceContract, signContract, type Replaced } from './service.ts';

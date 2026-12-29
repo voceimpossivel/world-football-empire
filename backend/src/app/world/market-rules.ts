@@ -1,7 +1,7 @@
 import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
-import { compareText, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
+import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
  * Decisões do mercado. Puro e só com + - * /: a mesma fotografia dá as mesmas decisões em qualquer máquina, sem olhar ids nem a ordem das linhas.
@@ -87,10 +87,10 @@ function horizon(age: number): number {
   for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1]!, [b, y] = CURVE[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
   return CURVE.at(-1)![1];
 }
-/** Salário mensal médio pago no profissional por unidade de wageWeight: a régua de preços do universo. Preço acompanha salário, não caixa. */
-export function wageRate(players: readonly MarketPlayer[]): number {
+/** Salário mensal médio pago na categoria por unidade de wageWeight: no profissional do universo, a régua de preços. Preço acompanha salário, não caixa. */
+export function wageRate(players: readonly MarketPlayer[], category: Category = 'men_first'): number {
   let paid = 0, weight = 0;
-  for (const p of players) if (p.category === 'men_first') { paid += p.wage; weight += wageWeight(p.level, p.seasonAge); }
+  for (const p of players) if (p.category === category) { paid += p.wage; weight += wageWeight(p.level, p.seasonAge); }
   return weight ? paid / weight : 0;
 }
 /** Valor de referência em centavos. */
@@ -217,4 +217,39 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
   const minimum = Math.max(WAGE_FLOOR[p.category] * 100, Math.ceil(p.wage * factor / 1000) * 1000);
   if (step < -30 && !spare && p.seasonAge < 32 && wage < 1.5 * minimum) return { ok: false, reason: 'club_level', minimum: Math.ceil(1.5 * minimum) };
   return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };
+}
+
+/** O que a pessoa pode fazer com os contratos do próprio clube. */
+export const DEALS = {
+  /** Propostas por atleta em cada mês. O banco confere. */
+  offersPerMonth: 3,
+  /** Quanto mais o atleta pede por ano que falte para a duração que é comum na idade dele. */
+  shortPremium: .1,
+  /** Dispensa: parte dos salários que faltam até o fim do contrato; lesionado recebe tudo. Nunca menos de um mês de salário. */
+  severancePct: 50, injuredPct: 100,
+} as const;
+
+/** Quanto o clube paga hoje por um atleta deste nível e idade nesta categoria: a mesma conta de salário da virada. */
+export const usualWage = (squad: readonly MarketPlayer[], category: Category, level: number, seasonAge: number): number =>
+  Math.max(WAGE_FLOOR[category] * 100, wageRate(squad, category) * wageWeight(level, seasonAge));
+
+export type DealReason = 'wage' | 'length' | 'club_level' | 'long_contract';
+export type DealAnswer = { ok: true } | { ok: false; reason: DealReason; asks: { wage: number; years: number } | null };
+/**
+ * A resposta do atleta a um contrato novo. Salário: o que ele responderia no mercado (answerPlayer), partindo do salário usual para o nível dele.
+ * Duração: a faixa que a virada usa na idade dele; menos do que ela, ele cobra; mais, não assina. years conta temporadas inteiras de compromisso novo.
+ * held: quantas ele já tem garantidas. asks sempre seria aceito.
+ */
+export function answerDeal(seed: string, year: number, p: MarketPlayer, from: MarketClub, fromSquad: readonly MarketPlayer[], to: MarketClub, base: number, wage: number, years: number, held = 0, cap: number = MARKET.maxSeasons): DealAnswer {
+  const [low, high] = contractYears(p.category, p.seasonAge), longest = Math.min(high, cap);
+  if (held >= longest) return { ok: false, reason: 'long_contract', asks: null };
+  const signed = Math.min(years, longest), a = answerPlayer(seed, year, { ...p, wage: base * (1 + DEALS.shortPremium * Math.max(0, Math.min(low, longest) - signed)) }, from, fromSquad, to, wage);
+  if (years > longest) return { ok: false, reason: 'length', asks: { wage: a.ok ? wage : a.minimum, years: longest } };
+  return a.ok ? a : { ok: false, reason: a.reason === 'club_level' ? 'club_level' : 'wage', asks: { wage: a.minimum, years } };
+}
+
+/** Multa da dispensa que vale a partir de amanhã. days: dias de contrato que faltam depois de hoje. */
+export function severance(wageCentsMonth: bigint, days: number, injured: boolean): bigint {
+  const due = wageCentsMonth * 12n * BigInt(days) / 365n * BigInt(injured ? DEALS.injuredPct : DEALS.severancePct) / 100n, least = wageCentsMonth > 0n ? wageCentsMonth : 1n;
+  return due > least ? due : least;
 }

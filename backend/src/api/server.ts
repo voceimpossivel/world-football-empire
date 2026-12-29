@@ -12,6 +12,7 @@ import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput
 import * as reads from '../app/reads.ts';
 import * as management from '../app/management.ts';
 import * as transfers from '../app/transfers.ts';
+import * as contracts from '../app/contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
@@ -138,7 +139,18 @@ export function createApi(deps: Deps): Server {
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
-    getClubCompetitions: ({ params }) => reads.clubCompetitions(db, params.clubId),
+    getClubCompetitions: ({ params, query }) => reads.clubCompetitions(db, params.clubId, query.season),
+    getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
+    getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
+    getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,
+    renewContract: async ({ auth, params, body }) => await contracts.renewContract(db, auth.userId, params.clubId, params.playerId, body) as Out<Routes['renewContract']['response']>,
+    releasePlayer: ({ auth, params, body }) => contracts.dismissPlayer(db, auth.userId, params.clubId, params.playerId, body),
+    movePlayer: ({ auth, params, body }) => contracts.reassignPlayer(db, auth.userId, params.clubId, params.playerId, body),
+    getFreeAgents: ({ auth, params, query: { cursor, ...q } }) => {
+      const [sum, id] = cursor?.split('_') ?? [];
+      return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
+    },
+    signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
     getStandings: ({ params }) => reads.editionStandings(db, params.editionId),
     getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,
     claimClub: ({ auth, params }) => claimClub(db, auth.userId, params.clubId),

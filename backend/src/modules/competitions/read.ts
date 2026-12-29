@@ -16,14 +16,38 @@ export async function editionHeads(db: Db | Tx, ids: readonly string[]): Promise
   return rows;
 }
 
-/** Edições de cada equipe do clube na temporada mais recente em que ela foi inscrita. Ligas antes de copas. */
-export async function currentEntries(db: Db | Tx, clubId: string): Promise<{ teamId: string; category: string; editionId: string }[]> {
+/** Edições de cada equipe do clube na temporada pedida ou, sem ela, na mais recente em que a equipe foi inscrita. Ligas antes de copas. */
+export async function currentEntries(db: Db | Tx, clubId: string, season: string | null = null): Promise<{ teamId: string; category: string; editionId: string }[]> {
   const { rows } = await db.query<{ teamId: string; category: string; editionId: string }>(
     `SELECT t.id "teamId", t.category, e.id "editionId" FROM clubs.team t
-     CROSS JOIN LATERAL (SELECT d.season FROM competitions.entry n JOIN competitions.edition d ON d.id = n.edition_id WHERE n.team_id = t.id ORDER BY d.id DESC LIMIT 1) last
+     CROSS JOIN LATERAL (SELECT d.season FROM competitions.entry n JOIN competitions.edition d ON d.id = n.edition_id WHERE n.team_id = t.id AND ($2::text IS NULL OR d.season = $2) ORDER BY d.id DESC LIMIT 1) last
      JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.season = last.season
-     JOIN competitions.competition c ON c.id = e.competition_id WHERE t.club_id = $1 ORDER BY t.id, c.format DESC, e.id`, [clubId]);
+     JOIN competitions.competition c ON c.id = e.competition_id WHERE t.club_id = $1 ORDER BY t.id, c.format DESC, e.id`, [clubId, season]);
   return rows;
+}
+
+/** Temporadas em que alguma equipe do clube foi inscrita, da mais nova à mais antiga. */
+export async function seasonsOf(db: Db | Tx, clubId: string): Promise<string[]> {
+  return (await db.query<{ s: string }>(
+    `SELECT DISTINCT e.season s FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id WHERE t.club_id = $1 ORDER BY 1 DESC`, [clubId])).rows.map((r) => r.s);
+}
+
+export interface PastEdition {
+  season: string; editionId: string; category: string; competitionId: string; name: string; format: 'league' | 'cup'; tier: number | null; champion: boolean;
+  /** Só liga: a classificação gravada no encerramento. */
+  position: number | null; teams: number; points: number | null; outcome: 'promoted' | 'relegated' | null;
+  /** Só copa: última fase jogada. */
+  lastRound: number | null;
+}
+/** Edições encerradas de todas as equipes do clube, da temporada mais nova à mais antiga. */
+export async function pastEditions(db: Db | Tx, clubId: string): Promise<PastEdition[]> {
+  return (await db.query<PastEdition>(
+    `SELECT e.season, e.id "editionId", e.category, c.id "competitionId", c.name, c.format, c.tier, e.champion_team_id = t.id champion, s.position,
+       (SELECT count(*)::int FROM competitions.entry x WHERE x.edition_id = e.id) teams, s.points, s.outcome,
+       CASE c.format WHEN 'cup' THEN (SELECT max(x.round) FROM competitions.tie x WHERE x.edition_id = e.id AND t.id IN (x.home_team_id, x.away_team_id)) END "lastRound"
+     FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.state = 'finished' JOIN competitions.competition c ON c.id = e.competition_id
+     LEFT JOIN competitions.final_standing s ON s.edition_id = e.id AND s.team_id = t.id
+     WHERE t.club_id = $1 ORDER BY e.season DESC, t.id, c.format DESC, e.id`, [clubId])).rows;
 }
 
 export interface Division { competitionId: string; name: string; tier: number }

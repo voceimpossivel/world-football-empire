@@ -15,6 +15,12 @@ export async function exactReputations(tx: Tx, universeId: string): Promise<Club
      FROM clubs.club c WHERE c.universe_id = $1 ORDER BY c.id`, [universeId])).rows;
 }
 
+/** Da temporada mais nova à mais antiga. */
+export async function reputationHistory(tx: Tx, clubId: string): Promise<(ReputationRow & { season: number })[]> {
+  return (await tx.query<ReputationRow & { season: number }>(
+    `SELECT season, club_id "clubId", before, after, tier, position, expected, performance, titles, division, finance, adjustment FROM clubs.reputation_change WHERE club_id = $1 ORDER BY season DESC`, [clubId])).rows;
+}
+
 /** Grava a mudança da temporada e o valor que cada clube passa a mostrar. Uma vez por temporada: repetir é erro do banco. */
 export async function changeReputations(tx: Tx, universeId: string, season: number, rows: readonly ReputationRow[]): Promise<void> {
   await tx.query(
