@@ -1,8 +1,9 @@
 import type { Conduct, Regulation, Source } from './tournament.ts';
 import type { TableRule } from './standings.ts';
+import { SOUTH_AMERICA } from './south-america.ts';
 import { STATES } from './states.ts';
 
-export { STATES };
+export { SOUTH_AMERICA, STATES };
 
 /** Regulamento de um campeonato real, com a origem de cada regra e o que o jogo ainda simplifica. */
 export interface Published extends Regulation {
@@ -38,8 +39,8 @@ export const COPA_DO_BRASIL: Published = {
   ],
   conduct: { ...CBF, clearBefore: ['fase5', 'semifinal'], varFrom: 'fase5' },
   registration: { until: { stage: 'semifinal' }, maxClubs: 2 },
-  champion: winners('final'),
-  sources: [RGC, 'https://www.band.com.br/esportes/var-copa-do-brasil-2026-quando-arbitro-video-entra-202603181730', 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf', 'https://cartolanews.com.br/copa-do-brasil-2027-classificados/', 'https://bahia.ba/esporte/cbf-muda-regulamento-da-copa-do-brasil-veja-o-que-muda/'],
+  champion: winners('final'), awards: { libertadores_previa: [{ stage: 'final', take: 'losers' }] },
+  sources: [RGC, 'https://www.cbf.com.br/futebol-brasileiro/noticias/copa-brasil/a/copa-do-brasil-de-2026-dara-duas-vagas-a-libertadores', 'https://www.band.com.br/esportes/var-copa-do-brasil-2026-quando-arbitro-video-entra-202603181730', 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf', 'https://cartolanews.com.br/copa-do-brasil-2027-classificados/', 'https://bahia.ba/esporte/cbf-muda-regulamento-da-copa-do-brasil-veja-o-que-muda/'],
   simplified: ['a inscrição até o jogo de ida de cada fase, o limite de cinco vindos de clubes da competição e a proibição de trocar depois da 7ª fase não são aplicados', 'o limite de estrangeiros de 2027 só foi confirmado na Série A', 'a regionalização de até 800 km não é aplicada; só a proibição de confronto entre clubes do mesmo estado', 'na 2ª fase, clubes da Série B ainda podem se enfrentar', 'a proibição de clubes do mesmo estado também é aplicada na 4ª fase', 'a final é em campo neutro; no regulamento a CBF escolhe o local', 'o árbitro de vídeo a partir da 5ª fase segue o regulamento de 2026', PENALTIES],
 };
 export const SUPERCOPA: Published = {
@@ -51,7 +52,7 @@ export const SERIE_A: Published = {
   name: 'Série A', version: 2027, pools: { clubes: 20 }, stages: [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs: 2, table: BRAZIL }],
   conduct: { ...CBF, foreigners: 8, varFrom: 'liga' },
   registration: { until: { stage: 'liga', round: 30 }, maxClubs: 2 },
-  champion: at('liga', 1), awards: { libertadores_grupos: [at('liga', 1, 4)], libertadores_previa: [at('liga', 5)], relegated: [at('liga', 17, 20)] },
+  champion: at('liga', 1), awards: { libertadores_grupos: [at('liga', 1, 4)], libertadores_previa: [at('liga', 5)], relegated: [at('liga', 17, 20)] }, outlook: { sudamericana: [at('liga', 6, 11)] },
   sources: [RGC, 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf'],
   simplified: ['as listas A e B, o teto de 50 inscritos e as oito trocas até a rodada 32 não são aplicados', NO_CARDS, 'as vagas da Copa do Brasil e da Sul-Americana, que dependem de quem já se classificou, são decididas fora do torneio'],
 };
@@ -166,4 +167,4 @@ export const WORLD_CUP: Published = {
   conduct: { yellows: 2, clearBefore: ['fase32', 'semifinal'], bench: 15, varFrom: 'grupos' },
   champion: winners('final'), sources: ['https://www.mlssoccer.com/news/2026-fifa-world-cup-tiebreakers-how-can-teams-advance', 'https://www.mlssoccer.com/news/2026-fifa-world-cup-yellow-card-and-suspension-rules'], simplified: WORLD48_GAPS,
 };
-export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, WORLD_CUP, ...STATES];
+export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups])];

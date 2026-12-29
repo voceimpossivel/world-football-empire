@@ -1,0 +1,54 @@
+const DAY = 86_400_000, time = (iso: string): number => Date.parse(`${iso}T00:00:00Z`), iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
+/** Datas FIFA de 2027: as ligas param. */
+const FIFA = [['2027-03-22', '2027-03-30'], ['2027-06-07', '2027-06-15'], ['2027-09-20', '2027-10-05'], ['2027-11-08', '2027-11-16']] as const;
+const y = (...days: string[]): string[] => days.map((d) => `2027-${d}`);
+/** Os domingos de um intervalo, sem as datas FIFA. */
+export const sundays = (a: string, b: string): string[] => {
+  const out: string[] = [];
+  for (let t = time(`2027-${a}`); t <= time(`2027-${b}`); t += DAY) if (new Date(t).getUTCDay() === 0 && !FIFA.some(([x, z]) => iso(t) >= x && iso(t) <= z)) out.push(iso(t));
+  return out;
+};
+/** n dos dias dados, espalhados por igual. */
+const some = (n: number, days: readonly string[]): string[] => Array.from({ length: n }, (_, i) => days[Math.round(i * (days.length - 1) / (n - 1))]!);
+const mix = (...lists: string[][]): string[] => lists.flat().sort();
+
+/**
+ * Ligas dos outros países da Conmebol. Começo e fim seguem o que cada liga anunciou; as rodadas são aos domingos, com quartas-feiras que a
+ * Libertadores não usa quando faltam domingos. Não é a tabela real.
+ */
+const LEAGUES: Readonly<Record<string, () => Record<string, string[]>>> = {
+  'Primera División': () => ({
+    apertura: sundays('01-24', '05-09'), apertura_oitavas: y('05-16'), apertura_quartas: y('05-23'), apertura_semifinal: y('05-30'), apertura_final: y('06-06'),
+    clausura: sundays('07-04', '10-17'), clausura_oitavas: y('11-21'), clausura_quartas: y('11-28'), clausura_semifinal: y('12-05'), clausura_final: y('12-12'),
+  }),
+  'Liga AUF': () => ({ apertura: sundays('03-21', '07-11'), clausura: some(15, sundays('07-18', '11-07')), semifinal: y('11-21'), final: y('11-28', '12-05') }),
+  'Copa de la Liga AUF': () => ({ grupos: sundays('01-24', '03-07'), final: y('03-14') }),
+  'Liga de Primera': () => ({ liga: some(30, sundays('01-31', '12-05')) }),
+  'Liga DIMAYOR': () => ({
+    apertura: mix(sundays('01-24', '05-02'), y('01-27', '02-03', '03-17', '03-31', '04-21')), apertura_quadrangular: y('05-09', '05-12', '05-16', '05-23', '05-30', '06-02'), apertura_final: y('06-06', '06-17'),
+    clausura: mix(sundays('07-11', '10-31'), y('07-14', '08-04', '08-25', '09-01')), clausura_quadrangular: y('11-03', '11-07', '11-18', '11-21', '11-25', '11-28'), clausura_final: y('12-05', '12-12'),
+  }),
+  'LigaPro Serie A': () => ({
+    liga: some(30, sundays('01-31', '10-17')), permanencia: y('10-24', '10-31', '11-07', '11-18', '11-21', '11-28'), repescagem: y('10-24'), quartas: y('10-31', '11-07'), semifinal: y('11-21', '11-28'), final: y('12-05', '12-12'),
+  }),
+  'Liga 1': () => ({ apertura: sundays('01-24', '05-23'), clausura: sundays('06-20', '10-24'), semifinal: y('10-31', '11-07'), final: y('11-21', '11-28') }),
+  'Copa de Primera': () => ({ apertura: mix(sundays('01-31', '06-27'), y('03-17', '04-21')), clausura: mix(sundays('07-11', '12-12'), y('08-25', '11-03')) }),
+  'Torneo por grupos da Bolívia': () => ({ grupos: sundays('01-31', '05-09'), quartas: y('05-16', '05-23'), semifinal: y('05-30', '06-03'), final: y('06-06', '06-17') }),
+  'División Profesional': () => ({ liga: mix(sundays('06-20', '12-12'), y('07-07', '07-14', '08-04', '08-25', '09-01', '10-27', '11-03')) }),
+  'Liga FUTVE': () => ({
+    apertura: sundays('01-24', '04-25'), apertura_quartas: y('05-02', '05-09'), apertura_semifinal: y('05-16', '05-23'), apertura_final: y('05-30', '06-06'),
+    clausura: sundays('06-27', '09-19'), clausura_quartas: y('10-10', '10-17'), clausura_semifinal: y('10-24', '10-31'), clausura_final: y('11-07', '11-18'), final: y('11-28', '12-05'),
+  }),
+};
+/** Libertadores às quartas e Sul-Americana às quintas. As datas do meio da fase de grupos são suposição: só começo e fim foram achados. */
+export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
+  ...LEAGUES,
+  'Copa Libertadores': () => ({
+    fase1: y('02-03', '02-10'), fase2: y('02-17', '02-24'), fase3: y('03-03', '03-10'), grupos: y('04-07', '04-14', '04-28', '05-05', '05-19', '05-26'),
+    oitavas: y('08-11', '08-18'), quartas: y('09-08', '09-15'), semifinal: y('10-13', '10-20'), final: y('11-27'),
+  }),
+  'Copa Sul-Americana': () => ({
+    fase1: y('02-24', '03-03'), grupos: y('04-08', '04-15', '04-29', '05-06', '05-20', '05-27'), playoff: y('07-22', '07-29'),
+    oitavas: y('08-12', '08-19'), quartas: y('09-09', '09-16'), semifinal: y('10-14', '10-21'), final: y('11-20'),
+  }),
+};

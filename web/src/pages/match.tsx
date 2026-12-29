@@ -2,14 +2,15 @@ import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, clockAt, clockText, clocksOf, countEvents, duration, parseDetail, redReason, shootoutOf, upcoming, varKey, varSide, type Clock } from '../app/game.ts';
+import { KEY_EVENTS, SLOTS, countEvents, parseDetail, redReason, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
+import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
-import { Crest, Shirt } from '../ui/club.tsx';
+import { Crest, Position, Shirt } from '../ui/club.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
@@ -149,7 +150,12 @@ export function MatchPage({ matchId }: { matchId: string }) {
         )}
         <div className="columns">{(['home', 'away'] as const).map((s) => (
           <Panel key={s} title={m[s].name}>
-            {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><span className="with-shirt"><Shirt club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)}>{p.name}</Link></span>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}
+            {m[s].lineup.length ? (
+              <>
+                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Shirt club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
+                {m[s].lineup.length > SLOTS.length && <><h3>{t('lineup.bench')}</h3><ul className="subs">{m[s].lineup.filter((p) => p.rosterIndex >= SLOTS.length).map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={m[s]} /><Link to={href.player(p.playerId)}>{p.name}</Link></li>)}</ul></>}
+              </>
+            ) : <p className="hint">{t('match.noLineup')}</p>}
           </Panel>
         ))}</div>
       </>
