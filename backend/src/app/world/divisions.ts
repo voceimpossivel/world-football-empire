@@ -24,44 +24,43 @@ function spread(n: number, ...spans: readonly (readonly [string, string])[]): st
 }
 
 /**
- * Estaduais: aos domingos, e em quatro datas do meio da semana que a Copa do Brasil e o Brasileirão não usam. Alguns começam de verdade entre
- * 3 e 9 de janeiro; o mundo começa no dia 10, então a tabela deles é apertada para acabar na mesma época, até uma semana depois.
+ * Estaduais: aos domingos, e em datas do meio da semana que o Brasileirão não usa. Alguns começam de verdade entre 3 e 9 de janeiro; o mundo
+ * começa no dia 10, então a tabela deles é apertada para acabar na mesma época, até uma semana depois.
  */
-const SIX = ['2027-01-10', '2027-01-17', '2027-01-20', '2027-01-24', '2027-01-31', '2027-02-07'];
-const [F14, F17, F21, F28, M3, M7, M10, M14] = ['2027-02-14', '2027-02-17', '2027-02-21', '2027-02-28', '2027-03-03', '2027-03-07', '2027-03-10', '2027-03-14'] as const;
-const twoLegs = { quartas: [F14, F17], semifinal: [F21, F28], final: [M3, M7] };
+const state2027 = (...days: string[]): string[] => days.map((d) => `2027-${d}`);
+const SIX = state2027('01-10', '01-13', '01-17', '01-20', '01-24', '01-31');
+const [F7, F14, F17, F21, F28, M3, M7, M10, M14] = state2027('02-07', '02-14', '02-17', '02-21', '02-28', '03-03', '03-07', '03-10', '03-14') as [string, string, string, string, string, string, string, string, string];
+const twoLegs = { quartas: [F7, F14], semifinal: [F21, F28], final: [M3, M7] }, six = [F7, F14, F21, F28, M3, M7];
 const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
-  'Campeonato Paulista': () => ({ liga: [...SIX, F14, F17], quartas: [F21], semifinal: [F28], final: [M7] }),
-  'Campeonato Carioca': () => ({ grupos: SIX, permanencia: [F14, F17, F21, F28, M3, M7], quartas: [F14], semifinal: [F21, F28], final: [M7] }),
+  'Campeonato Paulista': () => ({ liga: [...SIX, F7, F14], quartas: [F21], semifinal: [F28], final: [M7] }),
+  'Campeonato Carioca': () => ({ grupos: SIX, permanencia: six, quartas: [F14], semifinal: [F21, F28], final: [M7] }),
   'Campeonato Mineiro, Módulo I': () => ({ grupos: SIX, ...twoLegs }),
-  'Campeonato Gaúcho, Série A': () => ({ grupos: SIX, permanencia: [F14, F17, F21, F28, M3, M7], quartas: [F14], semifinal: [F17, F21], final: [F28, M7] }),
-  'Campeonato Paranaense': () => ({ grupos: SIX, permanencia: [F14, F17], ...twoLegs }),
-  'Campeonato Catarinense, Série A': () => ({ grupos: SIX.slice(0, 5), quartas: [SIX[5]!, F14], semifinal: [F17, F21], final: [F28, M7] }),
-  'Campeonato Baiano': () => ({ liga: [...SIX, F14, F17, F21], semifinal: [F28], final: [M7] }),
-  'Campeonato Cearense': () => ({ liga: [...SIX, F14, F17, F21], semifinal: [F28], final: [M3, M7] }),
-  'Campeonato Goiano': () => ({ grupos: [...SIX, F14, F17], permanencia: [F21], quartas: [F21], semifinal: [F28, M3], final: [M7, M14] }),
-  'Campeonato Pernambucano': () => ({ liga: [...SIX, F14, F17, F21], quartas: [F28, M3], semifinal: [M7, M10], final: [M14, '2027-03-17'] }),
-  'Campeonato Paraense': () => ({ grupos: [...SIX.slice(0, 5), F14], quartas: [F21], semifinal: [F28], final: [M7, M14] }),
-  'Campeonato Maranhense': () => ({ liga: [...SIX.slice(0, 5), '2027-02-10', F14], semifinal: [F21, F28], final: [M7, '2027-03-13'] }),
-  'Campeonato Sul-Mato-Grossense': () => ({ liga: [...SIX.slice(1), F14, F17, F21, '2027-02-24'], quartas: [F28, M3], semifinal: [M7, M10], final: [M14, '2027-03-21'] }),
-  'Campeonato Potiguar': () => ({ liga: ['2027-01-10', '2027-01-13', ...SIX.slice(1, 5), F14], quartas: [F17, F21], semifinal: [F28, M7], final: [M14, '2027-03-21'] }),
-  'Campeonato Paraibano': () => ({ liga: [...SIX.slice(1, 4), '2027-01-27', ...SIX.slice(4), '2027-02-10', F14, F21], semifinal: [F28, M7], final: [M14] }),
-  'Campeonato Capixaba': () => ({ liga: ['2027-01-13', ...SIX.slice(1), '2027-02-10', F14, F21], quartas: [F28, M7], semifinal: [M10, M14], final: ['2027-03-21', '2027-03-27'] }),
-  'Campeonato Alagoano': () => ({ liga: ['2027-01-10', '2027-01-13', ...SIX.slice(1)], semifinal: [F14, F21], final: [F28, M7] }),
+  'Campeonato Gaúcho, Série A': () => ({ grupos: SIX, permanencia: six, quartas: [F7], semifinal: [F14, F21], final: [F28, M7] }),
+  'Campeonato Paranaense': () => ({ grupos: SIX, permanencia: [F7, F14], ...twoLegs }),
+  'Campeonato Catarinense, Série A': () => ({ grupos: SIX.slice(0, 5), quartas: [SIX[5]!, F7], semifinal: [F14, F21], final: [F28, M7] }),
+  'Campeonato Baiano': () => ({ liga: [...SIX, F7, F14, F21], semifinal: [F28], final: [M7] }),
+  'Campeonato Cearense': () => ({ liga: [...SIX, F7, F14, F21], semifinal: [F28], final: [M3, M7] }),
+  'Campeonato Goiano': () => ({ grupos: [...SIX, F7, F14], permanencia: [F21], quartas: [F21], semifinal: [F28, M3], final: [M7, M14] }),
+  'Campeonato Pernambucano': () => ({ liga: [...SIX, F7, F14, F21], quartas: [F28, M3], semifinal: [M7, M10], final: [M14, '2027-03-17'] }),
+  'Campeonato Paraense': () => ({ grupos: state2027('01-10', '01-17', '01-20', '01-24', '01-31', '02-14'), quartas: [F21], semifinal: [F28], final: [M7, M14] }),
+  'Campeonato Maranhense': () => ({ liga: state2027('01-10', '01-17', '01-20', '01-24', '01-31', '02-10', '02-14'), semifinal: [F21, F28], final: [M7, '2027-03-13'] }),
+  'Campeonato Sul-Mato-Grossense': () => ({ liga: state2027('01-17', '01-20', '01-24', '01-31', '02-07', '02-14', '02-17', '02-21', '02-24'), quartas: [F28, M3], semifinal: [M7, M10], final: [M14, '2027-03-21'] }),
+  'Campeonato Potiguar': () => ({ liga: [...SIX, F14], quartas: [F17, F21], semifinal: [F28, M7], final: [M14, '2027-03-21'] }),
+  'Campeonato Paraibano': () => ({ liga: state2027('01-17', '01-20', '01-24', '01-27', '01-31', '02-07', '02-10', '02-14', '02-21'), semifinal: [F28, M7], final: [M14] }),
+  'Campeonato Capixaba': () => ({ liga: state2027('01-13', '01-17', '01-20', '01-24', '01-31', '02-07', '02-10', '02-14', '02-21'), quartas: [F28, M7], semifinal: [M10, M14], final: ['2027-03-21', '2027-03-27'] }),
+  'Campeonato Alagoano': () => ({ liga: [...SIX, F7], semifinal: [F14, F21], final: [F28, M7] }),
 };
 
 /**
- * Calendário de 2027 da CBF para cada divisão: começo, fim, pausa do meio do ano e, na Série A, as datas FIFA. Dentro desses limites as
- * rodadas são espalhadas, porque a tabela real não é usada.
+ * Calendário de 2027 da CBF. A Série A usa as datas-base publicadas; nas outras divisões, as rodadas são espalhadas entre o começo, o fim e a
+ * pausa do meio do ano. Quem enfrenta quem é sorteado: a tabela real de jogos não é usada.
  */
 const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<string, string[]>>> = {
+  // Datas-base das 38 rodadas, da tabela que a CBF publicou em 19/12/2026: https://abcdoabc.com.br/brasileirao-2027-cbf-divulga-tabela-completa/
   'Série A': () => ({ liga: [
-    // Até os estaduais acabarem, o Brasileirão fica com o meio da semana, e eles com os domingos.
-    '2027-01-27', '2027-02-03', '2027-02-10', '2027-03-10', '2027-03-14', '2027-03-21', '2027-03-31',
-    // Domingos e as quartas-feiras que a Copa do Brasil, a Libertadores e a Sul-Americana deixam livres.
-    '2027-04-04', '2027-04-11', '2027-04-18', '2027-04-21', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23', '2027-05-30', '2027-06-06', '2027-06-16',
-    '2027-08-01', '2027-08-04', '2027-08-08', '2027-08-15', '2027-08-25', '2027-09-01', '2027-09-05', '2027-09-12', '2027-09-19', '2027-10-06', '2027-10-10', '2027-10-17', '2027-10-24', '2027-10-27',
-    '2027-11-03', '2027-11-17', '2027-11-21', '2027-11-24', '2027-12-01',
+    '2027-01-27', '2027-02-03', '2027-02-10', '2027-02-17', '2027-03-10', '2027-03-14', '2027-03-21', '2027-03-31', '2027-04-04', '2027-04-11', '2027-04-18', '2027-04-25',
+    '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23', '2027-05-30', '2027-06-06', '2027-06-16', '2027-07-28', '2027-08-01', '2027-08-04', '2027-08-08', '2027-08-15', '2027-08-25',
+    '2027-09-01', '2027-09-05', '2027-09-12', '2027-09-19', '2027-10-06', '2027-10-10', '2027-10-17', '2027-10-24', '2027-10-27', '2027-11-03', '2027-11-21', '2027-11-28', '2027-12-01',
   ] }),
   'Série B': () => ({ liga: spread(38, ['2027-03-20', '2027-06-14'], ['2027-07-28', '2027-11-20']), playoff: ['2027-11-23', '2027-11-27'] }),
   'Série C': (clubs) => ({ liga: spread(clubs! - 1, ['2027-04-04', '2027-06-18'], ['2027-07-11', '2027-08-29']), quadrangular: weekly('2027-09-05', 6), final: ['2027-10-24', '2027-10-31'] }),

@@ -110,6 +110,12 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual([argentina.annual!.table.length, argentina.annual!.table[0]!.position, argentina.stages![0]!.zones.map((z) => z.key)], [30, 1, ['apertura_oitavas']]);
   // Nenhuma equipe joga duas vezes em menos de três dias.
   assert.equal(await one('SELECT count(*)::int n FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) gap FROM calendar.team_day) g WHERE gap < 3'), 0);
+  // O torneio continental fica na data: quem dá lugar é a liga, que joga depois.
+  const { rows: [late] } = await db.query<{ cup: number; league: number }>(`SELECT max(far) FILTER (WHERE name = 'Copa Libertadores' AND stage LIKE 'fase%')::int cup, count(*) FILTER (WHERE name = 'Série A do Brasil' AND far > 2)::int league FROM (
+     SELECT c.name, f.stage, (SELECT min(abs(f.world_day - x)) FROM unnest(d.days) x) far FROM calendar.fixture f JOIN calendar.stage_days d ON d.edition_id = f.edition_id AND d.stage = f.stage
+     JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE e.season = '2027') x`);
+  assert.ok(late!.cup <= 3, `fase prévia ${late!.cup} dias fora da data`);
+  assert.ok(late!.league > 0 && late!.league < 60, `${late!.league} jogos da Série A remarcados`);
   // Estaduais: todos acabam; quem cai sai se há clube do estado de fora, e o número de clubes não muda.
   const { rows: states } = await db.query<{ name: string; region: string; season: string; state: string; n: number; down: number; stayed: number; other: number }>(
     `SELECT c.name, c.region, e.season, e.state, count(*)::int n, (SELECT count(*)::int FROM competitions.award a WHERE a.edition_id = e.id AND a.award = 'relegated') down, count(*) FILTER (WHERE k.region <> c.region)::int other,
