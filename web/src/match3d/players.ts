@@ -110,13 +110,17 @@ if (part == 1 || part == 2) {
 }`;
 
 const GLOVES = '#f3f5f7';
-/** Malha com menos triângulos, para quem está longe: junta os pontos que caem no mesmo cubo e no mesmo pedaço da textura. Usa os mesmos vértices. */
-function lighter(a: PlayerAsset, cell: number): (from: number, n: number) => Uint16Array {
-  const first = new Map<string, number>(), to = Uint16Array.from({ length: a.vertices }, (_, i) => {
-    const p = i * 3, key = [0, 1, 2].map((k) => Math.floor(a.position[p + k]! / cell)).join() + `,${Math.round(a.region[i]! / 40)},${a.uv[i * 2]! >> 12},${a.uv[i * 2 + 1]! >> 12}`, old = first.get(key);
-    if (old === undefined) first.set(key, i);
-    return old ?? i;
-  });
+/** Malha com menos triângulos, para quem está longe: junta os pontos que caem no mesmo cubo. Usa os mesmos vértices.
+ *  Na emenda da textura há um ponto para cada lado, no mesmo lugar: o cubo prefere um deles, para a emenda não abrir. */
+function lighter(a: PlayerAsset, size: number): (from: number, n: number) => Uint16Array {
+  const all = Array.from({ length: a.vertices }, (_, i) => i), spot = (i: number, by: number) => [0, 1, 2].map((k) => Math.floor(a.position[i * 3 + k]! / by)).join(), side = (i: number) => `${Math.round(a.region[i]! / 40)},${a.uv[i * 2]! >> 12},${a.uv[i * 2 + 1]! >> 12}`;
+  const at = all.map((i) => spot(i, 1e-4)), sides = new Map<string, Set<string>>(), middle = new Map<string, number>(), best = new Map<string, number>();
+  for (const i of all) { const s = sides.get(at[i]!); if (s) s.add(side(i)); else sides.set(at[i]!, new Set([side(i)])); }
+  const cell = all.map((i) => spot(i, size)), far = (i: number, j: number) => [0, 1, 2].reduce((d, k) => d + (a.position[i * 3 + k]! - a.position[j * 3 + k]!) ** 2, 0);
+  for (const i of all) { const old = middle.get(cell[i]!); if (old === undefined || (sides.get(at[i]!)!.size > sides.get(at[old]!)!.size)) middle.set(cell[i]!, i); }
+  const key = all.map((i) => `${cell[i]}|${side(i)}`);
+  for (const i of all) { const old = best.get(key[i]!), m = middle.get(cell[i]!)!; if (old === undefined || far(i, m) < far(old, m)) best.set(key[i]!, i); }
+  const to = Uint16Array.from(key, (k) => best.get(k)!);
   return (from, n) => {
     const out: number[] = [], seen = new Set<string>();
     for (let t = from; t < from + n; t += 3) {

@@ -14,7 +14,7 @@ uniform float uNight;
 float boxed(vec3 p, vec2 size, float r) { vec2 q = abs(p.xz) - (size - r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 float openSky(vec3 p) {
   // Refletores apontados para o campo: a arquibancada recebe só a sobra.
-  if (uNight > 0.5) return p.y > ${o.y.toFixed(2)} ? 0.0 : mix(1.0, 0.16, smoothstep(-6.0, 16.0, boxed(p, vec2(${(o.x - 14).toFixed(2)}, ${(o.z - 14).toFixed(2)}), 12.0)));
+  if (uNight > 0.5) return p.y > ${o.y.toFixed(2)} ? 0.0 : mix(1.0, 0.07, smoothstep(-7.0, 9.0, boxed(p, vec2(${(o.x - 14).toFixed(2)}, ${(o.z - 14).toFixed(2)}), 12.0)));
   vec3 s = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(', ')});
   if (p.y > ${o.y.toFixed(2)}) return 1.0;
   float far = (${o.y.toFixed(2)} - p.y) / s.y, d = boxed(vec3(p.x + s.x * far, 0.0, p.z + s.z * far), vec2(${o.x.toFixed(2)}, ${o.z.toFixed(2)}), ${o.r.toFixed(2)});
@@ -54,7 +54,7 @@ export function plainSky(): HemisphereLight { return new HemisphereLight('#dfe6e
 /** Tudo que muda entre dia e noite, fora os materiais. */
 export const MOODS = {
   day: { from: SUN, colour: '#ffe9c4', power: 5.2, fog: '#b9c9d6', around: 1.4, plain: 2.4, exposure: 1.08, sky: { top: '#5d8fc4', low: '#e6e7e4', glow: 1 } },
-  night: { from: LAMP, colour: '#eef4ff', power: 4.3, fog: '#131a26', around: 1, plain: 1.5, exposure: 1.12, sky: { top: '#04070f', low: '#1a2436', glow: 0 } },
+  night: { from: LAMP, colour: '#eef4ff', power: 4.9, fog: '#0b1019', around: 0.62, plain: 1.3, exposure: 1.12, sky: { top: '#04070f', low: '#1a2436', glow: 0 } },
 } as const;
 export type Mood = keyof typeof MOODS;
 
