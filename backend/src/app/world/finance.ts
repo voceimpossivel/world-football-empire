@@ -158,7 +158,8 @@ async function currentOrder(tx: Tx, editionId: string): Promise<string[] | null>
   const e = (await tx.query<{ staged: boolean }>(`SELECT regulation_id IS NOT NULL staged FROM competitions.edition WHERE id = $1 AND state <> 'scheduled' AND num_nonnulls(table_rule_id, regulation_id) = 1`, [editionId])).rows[0];
   if (!e) return null;
   if (!e.staged) return (await standings(tx, editionId)).map((s) => s.teamId);
-  const { groups } = (await stagedProgress(tx, editionId)).stages[0]!;
+  const { stages, annual } = await stagedProgress(tx, editionId), { groups } = stages[0]!;
+  if (annual) return annual.map((s) => s.teamId);
   return groups.length === 1 ? groups[0]!.map((s) => s.teamId) : null;
 }
 /** Um ano inteiro de lançamentos até o dia. */
@@ -184,7 +185,7 @@ async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<st
   const { rows } = await tx.query<{ e: string; k: string; name: string; n: number; regulation: Regulation | null; reached: number; teams: string[] }>(
     `WITH cup AS (SELECT e.id, e.season || ':' || c.name k, c.name, e.entrants n, g.body regulation, e.champion_team_id champion FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
        LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
-       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND c.country_id IS NOT NULL AND c.format <> 'league' AND e.entrants IS NOT NULL)
+       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND c.format <> 'league' AND e.entrants IS NOT NULL)
      SELECT cup.id e, k, name, n, regulation::text::jsonb regulation, t.round reached, array_agg(x.team::text ORDER BY x.team) teams FROM cup JOIN competitions.tie t ON t.edition_id = cup.id CROSS JOIN LATERAL (VALUES (t.home_team_id), (t.away_team_id)) x(team)
        WHERE t.round > 1 GROUP BY 1, 2, 3, 4, 5, 6
      UNION ALL SELECT id, k, name, n, regulation::text::jsonb, 0, ARRAY[champion::text] FROM cup WHERE champion IS NOT NULL ORDER BY 1, 6`, [universeId, [String(year - 1), String(year)]]);

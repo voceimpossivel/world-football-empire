@@ -5,7 +5,7 @@ export {
   FORMATIONS, forgetLineups, openingOrders, preferredLineups, savePreferred,
   type LineupOrders, type PreferredLineup,
 } from './preferred.ts';
-export { createMatches, minutesPlayed, type NewMatch, type LineupPlayer } from './create.ts';
+export { createMatches, hurtInMatches, minutesPlayed, type NewMatch, type LineupPlayer } from './create.ts';
 export { kickOff, scheduleKickOff, LiveMatch, LostMatch, rollback, type Attendance, type LiveOptions } from './live.ts';
 export { getReplay, purgeReplays, ReplayPlayer, KEYFRAME_TICKS, MAX_WINDOW, type Frames, type PlayedDecisions, type Replay } from './replay.ts';
 export { LiveMatches } from './supervisor.ts';

@@ -144,3 +144,5 @@ Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos tes
 | Sem divisão | 38 | 17 |
 
 Sem os estaduais, 11 dos 14 clubes sem divisão terminavam o ano em aperto. Com eles são 17 de 38: a proporção cai, mas eles ainda passam de abril a dezembro pagando folha e estrutura quase sem jogos. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.
+
+Com os nove vizinhos no mundo, o mesmo teste (semente 7, motor de teste, até 31/12/2027) terminou com 8 dos 158 clubes deles em aperto, e com 16 de 38 entre os brasileiros sem divisão. Os prêmios da Libertadores e da Sul-Americana seguem a regra das copas: uma verba pelo tamanho dos inscritos, dividida por fase. Os valores reais não foram usados.
