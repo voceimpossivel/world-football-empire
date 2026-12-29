@@ -62,6 +62,8 @@ export interface UniversePlan {
   names?: NamePool;
   /** Países em que os treinadores saem de outra lista de nomes. */
   abroad?: { names: NamePool; countries: number[] };
+  /** Janelas de transferência de um país, no lugar das do jogo, com os mesmos códigos. */
+  windows?: { country: number; code: string; opens: string; closes: string }[];
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
 }

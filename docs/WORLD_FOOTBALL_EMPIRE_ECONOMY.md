@@ -37,7 +37,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 
 ## Mercado
 
-Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de janeiro e 1 a 31 de julho. Regras em `src/app/world/market.ts` e `market-rules.ts`.
+Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de janeiro e 1 a 31 de julho. No mundo real, os clubes do Brasil seguem as datas da CBF para 2027, de 4 de janeiro a 2 de março e de 19 de julho a 10 de setembro, repetidas todo ano. Vale a janela do país de quem compra: um clube pode vender ao exterior com a sua fechada. As janelas dos vizinhos não foram achadas e ficam com as do jogo. As janelas extras da CBF, só para transferência nacional, ainda não existem. Regras em `src/app/world/market.ts` e `market-rules.ts`.
 
 - Proposta, contraproposta, aceite ou recusa, com 7 dias para responder. O dinheiro muda no dia do acordo; contrato e elenco, no dia seguinte.
 - No fechamento, o jogo confere de novo caixa, tamanho mínimo e máximo dos elencos, goleiros e se o comprador não tem contas atrasadas nem acordo de dívida. Um atleta muda de clube no máximo uma vez por janela.

@@ -78,7 +78,9 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
   await openAccounts(tx, clubIds);
   await postMany(tx, plan.clubs.map((c, i) => ({ clubId: clubIds[i]!, worldDay: day, description: 'Saldo de abertura', idempotencyKey: 'opening-balance', entries: c.opening })));
 
-  await openWindows(tx, universe_id, MARKET.windows);
+  const windows = new Map<string, NonNullable<UniversePlan['windows']>>();
+  for (const w of plan.windows ?? []) windows.set(countryIds[w.country]!, [...(windows.get(countryIds[w.country]!) ?? []), w]);
+  await openWindows(tx, universe_id, MARKET.windows, windows);
 
   // Catálogo comum a todos os universos e imutável: reaproveita, mas nunca aceita um homônimo com valores diferentes.
   const rules = new Map<Category, string>();

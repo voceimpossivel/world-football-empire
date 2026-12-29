@@ -33,7 +33,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | staff | coach, match_plan, idol, post_term | ídolos reais do clube e os cargos que ocupam no jogo: um por cargo e um cargo por pessoa em cada universo, falecido nunca, sempre até o fim de um mês; um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
 | medical | injury | uma lesão aberta por atleta; ninguém lesionado na escalação; data real de volta oculta |
 | press | news | modelo e parâmetros, nunca o texto; o banco confere o fato de origem; o mesmo fato não vira notícia duas vezes |
-| transfers | season_window, negotiation, move, transfer | janelas, propostas e lances imutáveis; proteção de menores; transferência nunca pela metade |
+| transfers | season_window, country_window, negotiation, move, transfer | janelas, propostas e lances imutáveis; proteção de menores; transferência nunca pela metade |
 
 ## Escolhas
 
