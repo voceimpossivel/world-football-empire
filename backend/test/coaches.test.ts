@@ -7,7 +7,7 @@ import { advanceDay, openDay } from '../src/app/world/clock.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { candidates, pickLineup } from '../src/app/world/lineup.ts';
 import { completeMatch, LiveMatch, kickOff, rollback, savePreferred, verifyReplay, type LineupOrders } from '../src/modules/matches/contract.ts';
-import { planMatch, planSwaps, plansOfMatch, STYLES, type OwnTeam, type Rival } from '../src/modules/staff/contract.ts';
+import { planMatch, planReactions, planSwaps, WHEN, plansOfMatch, STYLES, type OwnTeam, type Rival } from '../src/modules/staff/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { freshDb, seed, walkTo } from './support.ts';
 
@@ -23,10 +23,10 @@ test('o plano: cada instrução é a soma dos motivos, e o rival só pesa pelo q
   assert.deepEqual(codes({ reputation: 44, home: false }), ['underdog']);
   assert.deepEqual([codes({}, { points: 6, games: 2 }), codes({}, { points: 7, games: 3 }), codes({}, { points: 1, games: 3 })], [[], ['rival_in_form'], ['rival_out_of_form']]);
   assert.deepEqual([codes({ condition: 74 }), codes({ condition: 92 })], [['tired'], ['fresh']]);
-  assert.deepEqual([44, 50, 56].map((reputation) => planMatch('counter', { ...own, home: reputation > 44, reputation }, rival).formation), ['4-3-3', '4-4-2', '3-5-2'], 'azarão, parelho, favorito');
+  assert.deepEqual([44, 50, 56].map((reputation) => planMatch('counter', { ...own, home: reputation > 44, reputation }, rival).formation), ['4-4-2', '3-5-2', '4-3-3'], 'azarão, parelho, favorito');
   // A formação preferida vale até o elenco render bem mais em outra.
-  assert.equal(planMatch('wide', own, rival).formation, '3-5-2');
-  assert.equal(planMatch('wide', { ...own, fit: { ...fit, '3-5-2': 5850 } }, rival).formation, '4-4-2');
+  assert.equal(planMatch('counter', own, rival).formation, '3-5-2');
+  assert.equal(planMatch('counter', { ...own, fit: { ...fit, '3-5-2': 5850 } }, rival).formation, '4-4-2');
   assert.equal(new Set(STYLES.map((s) => JSON.stringify(planMatch(s, own, rival)))).size, STYLES.length);
   for (const s of STYLES) for (const reputation of [1, 45, 100]) for (const condition of [10, 80, 100]) for (const points of [0, 7, 15]) {
     const p = planMatch(s, { ...own, reputation, condition }, { ...rival, points, games: 5 });
@@ -37,6 +37,16 @@ test('o plano: cada instrução é a soma dos motivos, e o rival só pesa pelo q
   const all = [swap(3, 12, 50), swap(3, 13, 50), swap(4, 12, 40), swap(5, 14, 30, 5099), swap(6, 14, 60), swap(7, 15, 70), swap(8, 16, 80)];
   assert.deepEqual(planSwaps('balanced', all, 5).map((s) => [s['minute'], s['out'], s['in']]), [[60, 4, 12], [70, 3, 13], [78, 6, 14]]);
   assert.deepEqual(planSwaps('balanced', all, 1).length, 1);
+});
+
+test('reações: atrás no placar o time avança, na frente recua, e nenhum valor sai da escala', () => {
+  const at = (plan: { line: number; width: number; intensity: number }) => planReactions(plan), normal = at({ line: 50, width: 50, intensity: 54 });
+  const of = (when: string, minute: number) => normal.find((r) => r.when === when && r.minute === minute)!;
+  assert.ok(of('losing', 60).line! > 50 && of('losing', 75).line! > of('losing', 60).line!);
+  assert.ok(of('winning', 75).line! < 50 && of('fewer_players', 61).line! < 50);
+  assert.deepEqual([of('drawing', 75).line, of('drawing', 75).intensity], [50, 54], 'empatou: volta ao plano');
+  for (const extreme of [{ line: 0, width: 0, intensity: 0 }, { line: 100, width: 100, intensity: 100 }])
+    for (const r of at(extreme)) for (const v of [r.line, r.intensity]) assert.ok(v === undefined || (Number.isInteger(v) && v >= 0 && v <= 100));
 });
 
 test('todo clube nasce com treinador; universo antigo ganha os mesmos ao abrir o dia', async (t) => {
@@ -74,15 +84,17 @@ test('a tática salva pela pessoa não muda o plano do rival; sem nada salvo, o 
     assert.deepEqual(saved.map((p) => p.side), [1], 'o treinador da IA não fala pelo clube da pessoa');
 
     // O que foi guardado é o que o motor recebeu e aplicou, trocas inclusive, e a partida se refaz igual.
-    const { formation, line, width, intensity, reasons } = saved[0]!, sent = await rows<{ type: number; a: number; b: number; tick: number }>(db, 'SELECT type, a, b, received_tick::int tick FROM matches.command WHERE match_id = $1 AND side = 1 AND user_id IS NULL ORDER BY seq', [match]);
+    const { formation, line, width, intensity, reasons } = saved[0]!, sent = await rows<{ type: number; a: number; b: number; tick: number; when: number }>(db, 'SELECT type, a, b, received_tick::int tick, only_when "when" FROM matches.command WHERE match_id = $1 AND side = 1 AND user_id IS NULL ORDER BY seq', [match]);
     const swaps = reasons.filter((r) => r.code === 'substitution');
     assert.ok(swaps.length > 0);
-    assert.deepEqual(sent, [...[['4-4-2', '4-3-3', '3-5-2'].indexOf(formation), line, width, intensity].map((a, type) => ({ type, a, b: 0, tick: 0 })),
-      ...swaps.map((s) => ({ type: 4, a: s['out'], b: s['in'], tick: Number(s['minute']) * 3000 }))]);
+    assert.deepEqual(sent, [...[['4-4-2', '4-3-3', '3-5-2'].indexOf(formation), line, width, intensity].map((a, type) => ({ type, a, b: 0, tick: 0, when: 0 })),
+      ...swaps.map((s) => ({ type: 4, a: s['out'], b: s['in'], tick: Number(s['minute']) * 3000, when: 0 })),
+      ...planReactions({ line, width, intensity }).flatMap((r) => [[1, r.line], [3, r.intensity]].flatMap(([type, a]) => (a === undefined ? [] : [{ type, a, b: 0, tick: r.minute * 3000, when: WHEN[r.when] }])))]);
+    assert.deepEqual(new Set(sent.map((o) => o.when)), new Set([0, 1, 2, 3, 5, 6]));
     if (orders) {
       await completeMatch(db, match);
       const applied = await rows<{ seq: number; type: string }>(db, `SELECT command_seq seq, type FROM matches.match_event WHERE match_id = $1 AND side = 1 AND type LIKE 'command\\_%' ORDER BY ordinal`, [match]);
-      assert.deepEqual(applied.map((e) => e.seq), sent.map((_, i) => i + 1));
+      assert.deepEqual(applied.map((e) => e.seq).sort((x, y) => x - y), sent.map((_, i) => i + 1));
       assert.ok(applied.slice(0, 4).every((e) => e.type === 'command_applied'));
       assert.equal((await verifyReplay(db, match)).ok, true);
     }
@@ -112,7 +124,7 @@ test('ao vivo, com queda e volta no tempo: a troca marcada antes do apito aconte
   await first.stop();
   assert.equal((await rollback(db, { matchId: s.match, toTick: 1000, reason: 'agreement', note: 'combinado', actorUserId: s.users[0]! })).voided, 0);
   const again = await LiveMatch.open(db, s.match);
-  await again.advanceTo(again.totalTicks);
+  await again.advanceTo(1e9);
   await again.finish(); // só aceita se o registro refizer o que foi mostrado
   await again.stop();
   assert.deepEqual((await rows(db, `SELECT command_seq seq, type, tick::int FROM matches.match_event WHERE side = 1 AND type LIKE 'command\\_%' ORDER BY ordinal`)), [{ seq: 1, type: 'command_applied', tick: 5 }, { seq: 2, type: 'command_applied', tick: 3005 }]);

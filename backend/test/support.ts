@@ -45,7 +45,7 @@ export async function seed(db: Db, category = 'men_first', rules = { half: 60, l
     clubs.push(c); users.push(user); squads.push(squad);
   }
   const fixture = await one(db, `INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,'2027-01-10') RETURNING id`, [u, teams[0], teams[1]]);
-  const match = await one(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,3,42,$2,5,$3,$4,'dry_grass') RETURNING id`, [fixture, rules.half, rules.l, rules.w]);
+  const match = await one(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,4,42,$2,5,$3,$4,'dry_grass') RETURNING id`, [fixture, rules.half, rules.l, rules.w]);
   for (const s of [0, 1]) for (const [k, p] of squads[s]!.entries())
     await db.query('INSERT INTO matches.lineup VALUES ($1,$2,$3,$4,$5,$6,$7)', [match, s, k, p, 7.1 + k * 0.13, 3.7 + k * 0.07, 0.6]);
   return { universe: u, country: br, clubs, users, squads, teams, fixture, match };
