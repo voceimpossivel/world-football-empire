@@ -1,11 +1,21 @@
 import pg from 'pg';
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 
 export type Db = pg.Pool;
 export type Tx = pg.PoolClient;
 
-export function connect(connectionString: string): Db {
-  const pool = new pg.Pool({ connectionString, max: 10 });
+/**
+ * Limites do servidor em produção: consulta presa ou rede morta viram erro em vez de segurar partidas e pedidos.
+ * Migração, cópia e exportação usam connect sem eles, porque podem demorar de verdade.
+ */
+export const SERVER_LIMITS = { statement_timeout: 30_000, query_timeout: 35_000, connectionTimeoutMillis: 10_000, idle_in_transaction_session_timeout: 120_000, keepAlive: true } as const;
+
+/** Partida ao vivo: a consulta desiste antes de vencer o prazo da partida (5 s), para retomar em vez de congelar. */
+export const LIVE_LIMITS = { ...SERVER_LIMITS, statement_timeout: 3500, query_timeout: 4000, connectionTimeoutMillis: 4000 } as const;
+
+export function connect(connectionString: string, limits: pg.PoolConfig = {}): Db {
+  const pool = new pg.Pool({ connectionString, max: 10, ...limits });
   // Sem estes ouvintes, a queda do banco derruba o processo Node. Quem fez a consulta recebe o erro dela.
   pool.on('error', () => {});
   pool.on('connect', (c) => { c.on('error', () => {}); });
@@ -29,20 +39,37 @@ export async function inTx<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> 
   }
 }
 
-export async function migrate(db: Db): Promise<string[]> {
-  const dir = new URL('../../migrations/', import.meta.url);
-  const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+/**
+ * Aplica as migrações novas e confere as antigas. Recusa, sem alterar nada, se um arquivo já aplicado mudou
+ * ou sumiu, ou se o banco foi migrado por uma versão mais nova do código.
+ */
+export async function migrate(db: Db, dir = new URL('../../migrations/', import.meta.url)): Promise<string[]> {
+  const files = new Map<string, { sql: string; checksum: string }>();
+  for (const name of (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort()) {
+    const sql = (await readFile(new URL(name, dir), 'utf8')).replaceAll('\r\n', '\n'); // o Git no Windows troca as quebras de linha
+    files.set(name, { sql, checksum: createHash('sha256').update(sql).digest('hex') });
+  }
   const applied: string[] = [];
   await inTx(db, async (tx) => {
     await tx.query('SELECT pg_advisory_xact_lock(7203)');
-    await tx.query('CREATE TABLE IF NOT EXISTS public.schema_migration (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
-    const { rows } = await tx.query<{ name: string }>('SELECT name FROM public.schema_migration');
-    const done = new Set(rows.map((r) => r.name));
-    for (const f of files) {
-      if (done.has(f)) continue;
-      await tx.query(await readFile(new URL(f, dir), 'utf8'));
-      await tx.query('INSERT INTO public.schema_migration (name) VALUES ($1)', [f]);
-      applied.push(f);
+    await tx.query('CREATE TABLE IF NOT EXISTS public.schema_migration (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now(), checksum text)');
+    // Só altera a tabela se faltar a coluna: ALTER sem necessidade esperaria uma cópia de segurança em curso.
+    if (!(await tx.query(`SELECT 1 FROM pg_attribute WHERE attrelid = 'public.schema_migration'::regclass AND attname = 'checksum' AND NOT attisdropped`)).rowCount)
+      await tx.query('ALTER TABLE public.schema_migration ADD COLUMN checksum text');
+    const done = new Map((await tx.query<{ name: string; checksum: string | null }>('SELECT name, checksum FROM public.schema_migration ORDER BY name')).rows.map((r) => [r.name, r.checksum]));
+    const last = [...files.keys()].at(-1) ?? '';
+    for (const [name, checksum] of done) {
+      const file = files.get(name);
+      if (!file) throw new Error(name > last ? `o banco tem a migração ${name}, que este código não conhece: use uma versão mais nova` : `a migração ${name} já foi aplicada, mas o arquivo sumiu`);
+      if (checksum && checksum !== file.checksum) throw new Error(`a migração ${name} mudou depois de aplicada; restaure o arquivo original e crie outra migração`);
+      // Aplicada antes de existir a soma, ou por um processo da versão anterior durante a troca.
+      if (!checksum) await tx.query('UPDATE public.schema_migration SET checksum = $2 WHERE name = $1', [name, file.checksum]);
+    }
+    for (const [name, file] of files) {
+      if (done.has(name)) continue;
+      await tx.query(file.sql);
+      await tx.query('INSERT INTO public.schema_migration (name, checksum) VALUES ($1,$2)', [name, file.checksum]);
+      applied.push(name);
     }
   });
   return applied;

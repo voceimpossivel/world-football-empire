@@ -38,7 +38,7 @@ Custos aceitos:
 ```
 Cliente Unreal (3D) ──snapshots 25 Hz / comandos── Servidor de partida (C++, sim-core)
         │                                                   │ resultado, eventos, hash
-        └────────── HTTPS / WebSocket ── Backend TypeScript ┘
+        └────────── HTTPS (com SSE) ──── Backend TypeScript ┘
 Interface administrativa (React) ─ HTTPS ─┘        │
                                               PostgreSQL
 ```
@@ -86,6 +86,66 @@ Cobrir o estado inteiro no hash custou cerca de 28% sobre o núcleo anterior, me
 O núcleo ainda não tem IA nem colisões entre jogadores, então esse custo **vai subir** e não serve como número de capacidade.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
 
+### Laboratório de carga: linha de base com o núcleo 0.3.0
+
+`./scripts/load-lab.sh` sobe PostgreSQL próprio com gravação real em disco, 3 servidores de partida e partidas em tempo real. Aqui, uma ordem e um sinal de presença por partida a cada 5 s, medidos por 11 s em uma máquina virtual de 4 núcleos (Xeon 2,1 GHz) que também rodava o banco e o próprio laboratório. Dados completos em `docs/load/`.
+
+| Partidas | Atraso do quadro (p50 / p99) | Ordem gravada (p50 / p99) | Núcleos: motor / Node / banco | Memória | Gravações por s |
+|---|---|---|---|---|---|
+| 1 | 82,5 / 186,1 ms | 5,2 / 5,2 ms | 0,001 / 0,009 / 0,001 | 112 MB | 2 |
+| 10 | 80,4 / 102,9 ms | 4,5 / 6,7 ms | 0,006 / 0,051 / 0,011 | 214 MB | 16 |
+| 100 | 88,1 / 151,8 ms | 4,4 / 7,7 ms | 0,056 / 0,173 / 0,092 | 271 MB | 125 |
+| 500 | 99,4 / 181,3 ms | 3,2 / 7,6 ms | 0,21 / 0,299 / 0,361 | 485 MB | 574 |
+| 1000 | 101,6 / 188,4 ms | 4,1 / 9,2 ms | 0,401 / 0,479 / 0,689 | 627 MB | 1182 |
+| 2000 | 101,8 / 188 ms | 7,4 / 23,3 ms | 0,754 / 0,79 / 1,264 | 904 MB | 2383 |
+| 4000 (abriram 2857) | 126,8 / 661,4 ms | 538,5 / 891,5 ms | 0,845 / 0,971 / 1,733 | 1356 MB | 3447 |
+
+- **Isto não é capacidade do jogo.** O núcleo medido não tem IA, passe nem colisão. Repetir com o motor completo antes de dimensionar qualquer coisa.
+- O atraso normal, perto de 100 ms, é o ritmo com que o servidor simula em blocos, não falta de processador.
+- O primeiro gargalo hoje é o **banco**, não o motor: cada partida renova o horizonte a cada 2 s. Em 4.000 a máquina saturou, nem todas abriram e a ordem passou de 0,5 s. Se o motor completo não mudar isso, renovar várias partidas em uma só gravação é a primeira otimização a medir.
+- Rodada de 100 partidas terminando juntas: todas com resultado oficial em 2 s entre a primeira e a última.
+- Servidor morto com 37 partidas: todas assumidas pelos outros em 5,5 s, sendo 5 s o prazo de espera.
+- **Não medido:** rede real, 5.000 e 10.000 partidas, disco e máquina de produção.
+
+**Com o motor de futebol 0.4.0** (passe, gol, regras e IA dos jogadores; commit `9a56ab4`, ainda em calibração), na mesma máquina e no mesmo cenário:
+
+| Partidas | Atraso do quadro (p50 / p99) | Ordem gravada (p50 / p99) | Núcleos: motor / Node / banco | Memória |
+|---|---|---|---|---|
+| 1 | 81,6 / 187,3 ms | 7,6 / 7,6 ms | 0,001 / 0,011 / 0,002 | 110 MB |
+| 100 | 86,6 / 168 ms | 5,3 / 8,6 ms | 0,091 / 0,2 / 0,112 | 298 MB |
+| 500 | 105,5 / 189,2 ms | 4,8 / 9,7 ms | 0,391 / 0,392 / 0,455 | 502 MB |
+| 1500 | 102,7 / 190,3 ms | 11,1 / 39,4 ms | 1,046 / 0,743 / 1,282 | 834 MB |
+
+Uma partida de 90 minutos custa 1,2 s de um núcleo (p99 por tick de 28 µs, para um orçamento de 20.000 µs). Em 1.500 partidas a máquina usou 3 dos 4 núcleos sem atrasar; o limite não foi procurado. Continua valendo: sem espectadores, sem rede real, repetir na máquina de produção.
+
+**Motor recalibrado e mundo juntos** (`c6a1a1f`, `docs/load/motor-0.4.0-recalibrado.json`), janelas de 8 a 10 s nos primeiros minutos das partidas:
+
+| Partidas | Atraso do quadro (p50 / p99) | Ordem gravada (p50 / p99) | Núcleos: motor / Node / banco | Memória |
+|---|---|---|---|---|
+| 1 | 81,1 / 83 ms | 7,4 / 7,4 ms | 0,001 / 0,018 / 0,002 | 129 MB |
+| 10 | 75 / 102,9 ms | 5,8 / 9,2 ms | 0,009 / 0,061 / 0,015 | 278 MB |
+| 100 | 78,8 / 151,5 ms | 4,3 / 9,9 ms | 0,077 / 0,18 / 0,097 | 399 MB |
+| 500 | 94,7 / 169,1 ms | 4 / 7,9 ms | 0,339 / 0,344 / 0,427 | 566 MB |
+| 1000 | 102,4 / 189,8 ms | 4,9 / 11 ms | 0,626 / 0,525 / 0,771 | 728 MB |
+| 1500 | 101,5 / 187,4 ms | 6,9 / 18,5 ms | 0,91 / 0,705 / 1,155 | 900 MB |
+| 2000 | 105,2 / 195,2 ms | 22,6 / 148,3 ms | 1,126 / 0,87 / 1,549 | 1083 MB |
+| 3000 (abriram 2304 em 90 s) | 134,3 / 886,4 ms | 688 / 1033 ms | 1,009 / 0,872 / 1,781 | 1397 MB |
+
+- **Esta máquina segura 2.000 partidas, já no limite:** a ordem fica mais lenta e sobra meio núcleo. Com 3.000 ela satura; por isso 5.000 e 10.000 não foram tentadas.
+- O banco é o que mais consome, como no núcleo simples.
+- Com espectadores: 1.000 em 100 partidas, 2.000 em 500 e 5.000 em 20, sem quadro faltando; o pior p99 de atraso foi 97 ms e cada transmissão usou 8,5 kB/s.
+- 100 partidas que terminam juntas: todas oficiais em 2,1 s, com partidas de 10 s. Servidor morto com 34 partidas: todas retomadas em 5,5 s.
+- **Não medido:** rede real, máquina de produção, partidas perto do fim e muitas trocas de tática por minuto.
+
+**Com espectadores** (núcleo 0.3.0, sem futebol; `docs/load/espectadores-0.3.0.json`). Quem assiste roda na mesma máquina, por HTTP local. "Atraso" é quanto cada mensagem chegou depois do melhor momento daquela transmissão:
+
+| Partidas × público | Transmissões | Atraso da mensagem (p50 / p99) | Ordem gravada (p99) | Núcleos do Node | Tráfego |
+|---|---|---|---|---|---|
+| 100 × 10 | 1000 | 30,5 / 68,7 ms | 7 ms | 0,248 | 66,7 Mbit/s |
+| 20 × 250 | 5000 | 39,7 / 91,5 ms | 10,1 ms | 0,425 | 333 Mbit/s |
+
+Nenhum quadro faltou e nenhuma transmissão caiu. Cada uma usa cerca de 8 kB/s, então **a rede contratada limita antes do processador**: 5.000 pessoas pedem 333 Mbit/s. O teto de 1.000 por processo continua até medir na máquina de produção.
+
 ## Decisões registradas
 
 | Data | Decisão | Motivo | Alternativa recusada |
@@ -94,6 +154,13 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 | 29/12/2026 | Guardar trilha de hashes, não estados | 4,3 kB por partida bastam para achar a janela; o resto se recalcula | gravar todos os snapshots |
 | 29/12/2026 | Parar a partida se a CPU estiver em modo numérico errado | divergência silenciosa é pior que erro visível | só documentar as opções de compilação |
 | 29/12/2026 | FNV-1a de 64 bits | detecta divergência e é barato; quem altera o banco é tratado por permissões e auditoria | SHA-256 a cada 100 ms, sem ganho para divergência |
+| 29/12/2026 | Ordem gravada antes de simular, com 100 ms de antecedência | queda nunca perde ordem confirmada; a simulação só espera se o banco demorar mais que isso | gravar em segundo plano |
+| 29/12/2026 | Horizonte gravado antes de publicar | quem retoma não reescreve o que já foi visto | retomar do checkpoint e aceitar um pequeno salto |
+| 29/12/2026 | Refazer a partida inteira antes de oficializar | o registro prova sozinho o resultado; custa simular duas vezes, a rever quando o motor ficar completo | confiar no processo ao vivo |
+| 29/12/2026 | Conferir a soma das migrações aplicadas | editar uma migração antiga deixaria bancos diferentes com a mesma versão | confiar na revisão |
+| 29/12/2026 | Exportação descobre as tabelas pelo catálogo do PostgreSQL e recusa o que não sabe classificar | tabela nova esquecida viraria perda silenciosa | lista escrita à mão |
+| 29/12/2026 | Mudança de regra em universo existente só com aprovação | atualização do jogo não pode alterar um mundo sem aviso | aplicar tudo ao iniciar |
+| 29/12/2026 | Métricas em texto do Prometheus, sem biblioteca | formato simples e aceito por qualquer coletor | dependência nova |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 

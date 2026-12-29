@@ -48,7 +48,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Cópia de segurança e restauração conferidas
 - [x] Queda do banco e do servidor durante a gravação
 - [ ] Cópias automáticas e recuperação para um instante, no ambiente publicado
-- [ ] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
+- [x] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
 
 ## Código antecipado de etapas futuras
 
@@ -59,10 +59,22 @@ Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de v
 Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 
 - [x] Fase A: hash do estado inteiro, trilha, primeira divergência, travas numéricas, versões
-- [ ] Fases B a G
+- [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência, transmissão ao vivo com reconexão
+- [x] Fase E: soma das migrações, versão por universo, exportação e importação conferidas
+- [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador e rotas do painel; falta a tela
+- [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
+- [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
+- [ ] Fase F: pronto o medidor de equilíbrio; faltam temporadas simuladas e a auditoria de decisões da IA
 
 ## Registro
 
+- 29/12/2026: transmissão da partida ao vivo e medida com espectadores.
+- 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
+- 29/12/2026: fase F, medidor de equilíbrio.
+- 29/12/2026: fase D, linha de base do laboratório de carga.
+- 29/12/2026: fase C (replay com navegação e permissões, sem câmeras).
+- 29/12/2026: fases E (longevidade) e G (operação e segurança, sem painel).
+- 29/12/2026: fase B (continuidade das partidas) e servidor de partida com relógio real.
 - 29/12/2026: etapas 03 e 04: integridade do banco, cópia, restauração e testes de queda.
 - 29/12/2026: auditoria técnica e fase A (determinismo).
 - 29/12/2026: integração contínua ativa; contas, sessões e presença implementadas no backend.

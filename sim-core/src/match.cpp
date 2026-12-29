@@ -5,6 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <tuple>
+#include <type_traits>
 
 namespace wfe {
 namespace {
@@ -41,20 +42,46 @@ struct Name {
 struct HashVisitor {
   Hash& h;
   void real(const Name&, double v) { h.word(std::bit_cast<std::uint64_t>(v)); }
-  void integer(const Name&, std::uint64_t v) { h.word(v); }
+  template <class T> void integer(const Name&, const T& v) { h.word(static_cast<std::uint64_t>(v)); }
 };
 struct ListVisitor {
   std::vector<StateField>& out;
   void real(const Name& n, double v) { out.push_back({n.str(), std::bit_cast<std::uint64_t>(v), true}); }
-  void integer(const Name& n, std::uint64_t v) { out.push_back({n.str(), v, false}); }
+  template <class T> void integer(const Name& n, const T& v) { out.push_back({n.str(), static_cast<std::uint64_t>(v), false}); }
 };
 struct ByteVisitor {
   std::vector<std::uint8_t>& out;
   void real(const Name& n, double v) { integer(n, std::bit_cast<std::uint64_t>(v)); }
-  void integer(const Name&, std::uint64_t v) {
+  template <class T> void integer(const Name&, const T& x) {
+    const auto v = static_cast<std::uint64_t>(x);
     for (int i = 0; i < 8; ++i) out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
   }
 };
+struct Reader {
+  const std::vector<std::uint8_t>& in;
+  std::size_t at{0};
+  std::uint64_t word() {
+    if (in.size() - at < 8) throw std::invalid_argument("invalid checkpoint: truncated");
+    std::uint64_t v = 0;
+    for (int i = 0; i < 8; ++i) v |= static_cast<std::uint64_t>(in[at++]) << (8 * i);
+    return v;
+  }
+};
+struct LoadVisitor {
+  Reader& r;
+  void real(const Name&, double& v) {
+    v = std::bit_cast<double>(r.word());
+    if (!std::isfinite(v)) throw std::invalid_argument("invalid checkpoint: not finite");
+  }
+  template <class T> void integer(const Name&, T& v) { v = static_cast<T>(r.word()); }
+};
+constexpr std::uint64_t kCheckpointMagic = 0x3154504b43454657ULL;  // "WFECKPT1"
+
+std::uint64_t checksum(const std::vector<std::uint8_t>& b, std::size_t n) {
+  Hash h;
+  for (std::size_t i = 0; i < n; ++i) h.byte(b[i]);
+  return h.value();
+}
 
 void requireSoundFloatingPoint() {
   if (const auto why = floatingPointProblem(); !why.empty()) throw std::runtime_error("nondeterministic floating point: " + std::string(why));
@@ -87,12 +114,12 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
   h.word(kStateFormat);
   h.word(kRulesVersion);
   visitSetup(HashVisitor{h});
-  hash_ = h.value();
+  hash_ = setupHash_ = h.value();
   sealSafePoint();
 }
 
 bool Match::submit(const Command& c) {
-  if (c.team < 0 || c.team > 1 || c.receivedTick < tick_ || c.receivedTick >= totalTicks()) return false;
+  if (c.team < 0 || c.team > 1 || c.receivedTick < acceptFrom_ || c.receivedTick >= totalTicks()) return false;
   auto& seen = seen_[c.team];
   if (std::find(seen.begin(), seen.end(), c.seq) != seen.end()) return false;
   seen.push_back(c.seq);
@@ -216,29 +243,38 @@ void Match::visitSetup(V&& v) const {
   }
 }
 
-template <class V>
-void Match::visitState(V&& v) const {
-  v.integer({"tick"}, static_cast<std::uint64_t>(tick_));
-  v.integer({"rng"}, rng_.state());
-  const auto vec = [&](const char* g, int t, int i, std::array<const char*, 3> n, const Vec3& p) {
+// Self é Match para carregar e const Match para ler; a lista de campos é a mesma nos dois sentidos.
+template <class Self, class V>
+void Match::visitState(Self& self, V&& v) {
+  constexpr bool loading = !std::is_const_v<Self>;
+  v.integer({"tick"}, self.tick_);
+  std::uint64_t rng = self.rng_.state();
+  v.integer({"rng"}, rng);
+  if constexpr (loading) self.rng_ = Rng(rng);
+  const auto vec = [&](const char* g, int t, int i, std::array<const char*, 3> n, auto& p) {
     v.real({g, t, i, n[0]}, p.x);
     v.real({g, t, i, n[1]}, p.y);
     v.real({g, t, i, n[2]}, p.z);
   };
   constexpr std::array<const char*, 3> kPos{"pos.x", "pos.y", "pos.z"}, kVel{"vel.x", "vel.y", "vel.z"}, kSpin{"spin.x", "spin.y", "spin.z"};
-  vec("ball", -1, -1, kPos, ball_.pos);
-  vec("ball", -1, -1, kVel, ball_.vel);
-  vec("ball", -1, -1, kSpin, ball_.spin);
+  vec("ball", -1, -1, kPos, self.ball_.pos);
+  vec("ball", -1, -1, kVel, self.ball_.vel);
+  vec("ball", -1, -1, kSpin, self.ball_.spin);
   for (int t = 0; t < 2; ++t) {
-    v.integer({"tactics", t, -1, "formation"}, static_cast<std::uint64_t>(tactics_[t].formation));
-    v.integer({"tactics", t, -1, "line"}, static_cast<std::uint64_t>(tactics_[t].line));
-    v.integer({"tactics", t, -1, "width"}, static_cast<std::uint64_t>(tactics_[t].width));
-    v.integer({"tactics", t, -1, "intensity"}, static_cast<std::uint64_t>(tactics_[t].intensity));
-    v.integer({"subs", t}, static_cast<std::uint64_t>(subs_[t]));
-    for (int i = 0; i < static_cast<int>(used_[t].size()); ++i) v.integer({"used", t, i}, used_[t][static_cast<std::size_t>(i)]);
+    auto& tac = self.tactics_[t];
+    v.integer({"tactics", t, -1, "formation"}, tac.formation);
+    v.integer({"tactics", t, -1, "line"}, tac.line);
+    v.integer({"tactics", t, -1, "width"}, tac.width);
+    v.integer({"tactics", t, -1, "intensity"}, tac.intensity);
+    v.integer({"subs", t}, self.subs_[t]);
+    for (std::size_t i = 0; i < self.used_[t].size(); ++i) {
+      std::uint64_t used = self.used_[t][i];
+      v.integer({"used", t, static_cast<int>(i)}, used);
+      if constexpr (loading) self.used_[t][i] = used != 0;
+    }
     for (int i = 0; i < kOnPitch; ++i) {
-      const Runner& r = field_[t][i];
-      v.integer({"player", t, i, "roster"}, static_cast<std::uint64_t>(r.roster));
+      auto& r = self.field_[t][i];
+      v.integer({"player", t, i, "roster"}, r.roster);
       vec("player", t, i, kPos, r.pos);
       vec("player", t, i, kVel, r.vel);
       v.real({"player", t, i, "energy"}, r.energy);
@@ -248,7 +284,7 @@ void Match::visitState(V&& v) const {
 
 std::vector<StateField> Match::state() const {
   std::vector<StateField> o;
-  visitState(ListVisitor{o});
+  visitState(*this, ListVisitor{o});
   return o;
 }
 std::vector<StateField> Match::setup() const {
@@ -258,8 +294,48 @@ std::vector<StateField> Match::setup() const {
 }
 std::vector<std::uint8_t> Match::canonicalState() const {
   std::vector<std::uint8_t> o;
-  visitState(ByteVisitor{o});
+  visitState(*this, ByteVisitor{o});
   return o;
+}
+
+std::vector<std::uint8_t> Match::checkpoint() const {
+  if (tick_ % kDecisionPeriod != 0) throw std::logic_error("checkpoint outside a safe point");
+  std::vector<std::uint8_t> o;
+  ByteVisitor w{o};
+  for (std::uint64_t v : {kCheckpointMagic, std::uint64_t{kStateFormat}, std::uint64_t{kRulesVersion}, setupHash_, hash_}) w.integer({""}, v);
+  visitState(*this, w);
+  w.integer({""}, checksum(o, o.size()));
+  return o;
+}
+
+Match Match::restore(MatchConfig cfg, std::array<TeamSheet, 2> sheets, const std::vector<std::uint8_t>& b) {
+  const auto need = [](bool ok, const char* why) { if (!ok) throw std::invalid_argument(std::string("invalid checkpoint: ") + why); };
+  Reader r{b};
+  need(b.size() >= 48, "truncated");
+  need(r.word() == kCheckpointMagic, "not a checkpoint");
+  Reader tail{b, b.size() - 8};
+  need(tail.word() == checksum(b, b.size() - 8), "checksum mismatch");
+  need(r.word() == kStateFormat, "other state format");
+  need(r.word() == kRulesVersion, "other rules version");
+  Match m(cfg, std::move(sheets));
+  need(r.word() == m.setupHash_, "other match");
+  m.hash_ = r.word();
+  visitState(m, LoadVisitor{r});
+  need(r.at == b.size() - 8, "wrong size");
+  // A soma já barra corrupção; isto barra um estado que o próprio motor não poderia ter escrito.
+  need(m.tick_ >= 0 && m.tick_ <= m.totalTicks() && m.tick_ % kDecisionPeriod == 0, "bad tick");
+  for (int t = 0; t < 2; ++t) {
+    const Tactics& k = m.tactics_[t];
+    need(static_cast<int>(k.formation) >= 0 && static_cast<int>(k.formation) <= 2 && pct(k.line) && pct(k.width) && pct(k.intensity), "bad tactics");
+    need(m.subs_[t] >= 0 && m.subs_[t] <= m.cfg_.maxSubs, "bad substitutions");
+    for (const Runner& p : m.field_[t])
+      need(p.roster >= 0 && p.roster < static_cast<int>(m.sheets_[t].roster.size()) && p.energy >= 0 && p.energy <= 1, "bad player");
+  }
+  m.acceptFrom_ = std::max<std::int64_t>(0, m.tick_ - kDecisionPeriod);
+  m.events_.clear();
+  m.sealedEvents_ = 0;
+  m.track_.clear();
+  return m;
 }
 
 void Match::sealSafePoint() {
@@ -272,7 +348,7 @@ void Match::sealSafePoint() {
     h.word(e.seq);
     h.text(e.detail);
   }
-  visitState(HashVisitor{h});
+  visitState(*this, HashVisitor{h});
   hash_ = h.value();
   if (tick_ % kTrackPeriod == 0) track_.push_back(hash_);
 }
@@ -289,7 +365,7 @@ void Match::step() {
   }
   movePlayers();
   for (int i = 0; i < 4; ++i) stepBall(ball_, cfg_.surface, kAir, kDt / 4);
-  ++tick_;
+  acceptFrom_ = ++tick_;
 #ifdef WFE_TEST_DRIFT_TICK  // só no executável de teste que imita um motor divergente
   if (tick_ == WFE_TEST_DRIFT_TICK) field_[1][6].pos.x = std::nextafter(field_[1][6].pos.x, 1e9);
 #endif

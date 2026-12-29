@@ -1,0 +1,75 @@
+{
+ "at": "2026-12-29T07:39:07.511Z",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "memoryGb": 16
+ },
+ "seconds": 8,
+ "workers": 3,
+ "scenarios": {
+  "spectators": [
+   {
+    "matches": 100,
+    "viewers": 1000,
+    "open": 1000,
+    "framesMissing": 0,
+    "messagesPerSecond": 9948,
+    "megabitsPerSecond": 66.7,
+    "kbPerSecondEach": 8.1,
+    "lateMs": {
+     "p50": 30.5,
+     "p95": 53.5,
+     "p99": 68.7
+    },
+    "lagMs": {
+     "p50": 97.6,
+     "p99": 174.8
+    },
+    "orderMs": {
+     "p50": 3.6,
+     "p99": 7
+    },
+    "failed": 0,
+    "cpuCores": {
+     "engine": 0.055,
+     "node": 0.248,
+     "postgres": 0.085,
+     "viewers": 0.132
+    },
+    "nodeMb": 276
+   },
+   {
+    "matches": 20,
+    "viewers": 5000,
+    "open": 5000,
+    "framesMissing": 0,
+    "messagesPerSecond": 49464,
+    "megabitsPerSecond": 333,
+    "kbPerSecondEach": 8.1,
+    "lateMs": {
+     "p50": 39.7,
+     "p95": 81.2,
+     "p99": 91.5
+    },
+    "lagMs": {
+     "p50": 97.8,
+     "p99": 172.7
+    },
+    "orderMs": {
+     "p50": 4.5,
+     "p99": 10.1
+    },
+    "failed": 0,
+    "cpuCores": {
+     "engine": 0.013,
+     "node": 0.425,
+     "postgres": 0.021,
+     "viewers": 0.69
+    },
+    "nodeMb": 323
+   }
+  ]
+ },
+ "warning": "Núcleo 0.3.0, sem futebol. Quem assiste roda na mesma máquina, sem rede real."
+}

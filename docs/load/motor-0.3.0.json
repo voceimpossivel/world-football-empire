@@ -1,0 +1,332 @@
+{
+ "at": "2026-12-29T06:56:02.283Z",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "memoryGb": 16
+ },
+ "seconds": 11,
+ "workers": 3,
+ "scenarios": {
+  "orders_and_presence": [
+   {
+    "matches": 1,
+    "running": 1,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 0.2,
+    "lagMs": {
+     "p50": 82.5,
+     "p95": 185.3,
+     "p99": 186.1,
+     "max": 186.1
+    },
+    "orderMs": {
+     "count": 2,
+     "p50": 5.2,
+     "p95": 5.2,
+     "p99": 5.2
+    },
+    "cpuCores": {
+     "engine": 0.001,
+     "node": 0.009,
+     "postgres": 0.001,
+     "total": 0.01
+    },
+    "matchesPerCore": 91,
+    "memoryMb": {
+     "engine": 1,
+     "node": 69,
+     "postgres": 42
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 2,
+     "walKbPerSecond": 0
+    }
+   },
+   {
+    "matches": 10,
+    "running": 10,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 0.8,
+    "lagMs": {
+     "p50": 80.4,
+     "p95": 99.9,
+     "p99": 102.9,
+     "max": 103.6
+    },
+    "orderMs": {
+     "count": 24,
+     "p50": 4.5,
+     "p95": 6.3,
+     "p99": 6.7
+    },
+    "cpuCores": {
+     "engine": 0.006,
+     "node": 0.051,
+     "postgres": 0.011,
+     "total": 0.07
+    },
+    "matchesPerCore": 147,
+    "memoryMb": {
+     "engine": 5,
+     "node": 160,
+     "postgres": 49
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 16,
+     "walKbPerSecond": 4
+    }
+   },
+   {
+    "matches": 100,
+    "running": 100,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 2.8,
+    "lagMs": {
+     "p50": 88.1,
+     "p95": 140.8,
+     "p99": 151.8,
+     "max": 158.9
+    },
+    "orderMs": {
+     "count": 218,
+     "p50": 4.4,
+     "p95": 6,
+     "p99": 7.7
+    },
+    "cpuCores": {
+     "engine": 0.056,
+     "node": 0.173,
+     "postgres": 0.092,
+     "total": 0.32
+    },
+    "matchesPerCore": 312,
+    "memoryMb": {
+     "engine": 27,
+     "node": 185,
+     "postgres": 59
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 125,
+     "walKbPerSecond": 37
+    }
+   },
+   {
+    "matches": 500,
+    "running": 500,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 5.3,
+    "lagMs": {
+     "p50": 99.4,
+     "p95": 165.2,
+     "p99": 181.3,
+     "max": 200.4
+    },
+    "orderMs": {
+     "count": 1105,
+     "p50": 3.2,
+     "p95": 4.9,
+     "p99": 7.6
+    },
+    "cpuCores": {
+     "engine": 0.21,
+     "node": 0.299,
+     "postgres": 0.361,
+     "total": 0.87
+    },
+    "matchesPerCore": 575,
+    "memoryMb": {
+     "engine": 121,
+     "node": 263,
+     "postgres": 101
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 574,
+     "walKbPerSecond": 188
+    }
+   },
+   {
+    "matches": 1000,
+    "running": 1000,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 7.7,
+    "lagMs": {
+     "p50": 101.6,
+     "p95": 171.9,
+     "p99": 188.4,
+     "max": 200.8
+    },
+    "orderMs": {
+     "count": 2210,
+     "p50": 4.1,
+     "p95": 7.2,
+     "p99": 9.2
+    },
+    "cpuCores": {
+     "engine": 0.401,
+     "node": 0.479,
+     "postgres": 0.689,
+     "total": 1.57
+    },
+    "matchesPerCore": 637,
+    "memoryMb": {
+     "engine": 239,
+     "node": 273,
+     "postgres": 115
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 1182,
+     "walKbPerSecond": 408
+    }
+   },
+   {
+    "matches": 2000,
+    "running": 2000,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 17,
+    "lagMs": {
+     "p50": 101.8,
+     "p95": 170.7,
+     "p99": 188,
+     "max": 213.3
+    },
+    "orderMs": {
+     "count": 4474,
+     "p50": 7.4,
+     "p95": 16.8,
+     "p99": 23.3
+    },
+    "cpuCores": {
+     "engine": 0.754,
+     "node": 0.79,
+     "postgres": 1.264,
+     "total": 2.81
+    },
+    "matchesPerCore": 712,
+    "memoryMb": {
+     "engine": 479,
+     "node": 299,
+     "postgres": 126
+    },
+    "nodeLoopP99Ms": 14,
+    "database": {
+     "commitsPerSecond": 2383,
+     "walKbPerSecond": 775
+    }
+   },
+   {
+    "matches": 4000,
+    "running": 2857,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 90.8,
+    "lagMs": {
+     "p50": 126.8,
+     "p95": 446.9,
+     "p99": 661.4,
+     "max": 1294.7
+    },
+    "orderMs": {
+     "count": 6363,
+     "p50": 538.5,
+     "p95": 779.2,
+     "p99": 891.5
+    },
+    "cpuCores": {
+     "engine": 0.845,
+     "node": 0.971,
+     "postgres": 1.733,
+     "total": 3.55
+    },
+    "matchesPerCore": 805,
+    "memoryMb": {
+     "engine": 723,
+     "node": 439,
+     "postgres": 194
+    },
+    "nodeLoopP99Ms": 28,
+    "database": {
+     "commitsPerSecond": 3447,
+     "walKbPerSecond": 1132
+    }
+   }
+  ],
+  "no_orders": [
+   {
+    "matches": 100,
+    "running": 100,
+    "failed": 0,
+    "refusedCalls": 0,
+    "errors": [],
+    "openSeconds": 2.2,
+    "lagMs": {
+     "p50": 87.4,
+     "p95": 161.2,
+     "p99": 186.8,
+     "max": 198.3
+    },
+    "orderMs": {
+     "count": 0,
+     "p50": null,
+     "p95": null,
+     "p99": null
+    },
+    "cpuCores": {
+     "engine": 0.053,
+     "node": 0.12,
+     "postgres": 0.027,
+     "total": 0.2
+    },
+    "matchesPerCore": 500,
+    "memoryMb": {
+     "engine": 27,
+     "node": 174,
+     "postgres": 60
+    },
+    "nodeLoopP99Ms": 11,
+    "database": {
+     "commitsPerSecond": 64,
+     "walKbPerSecond": 42
+    }
+   }
+  ],
+  "round_ends_together": [
+   {
+    "matches": 100,
+    "completed": 100,
+    "matchSeconds": 10,
+    "wallSeconds": 12.3,
+    "spreadSeconds": 2
+   }
+  ],
+  "server_killed": [
+   {
+    "matches": 100,
+    "orphaned": 37,
+    "resumed": 37,
+    "secondsUntilAll": 5.5,
+    "leaseSeconds": 5
+   }
+  ]
+ },
+ "engineVersion": "0.3.0",
+ "warning": "Motor sem IA, passe, gol ou colisões. Não extrapolar para o motor completo nem para outra máquina."
+}

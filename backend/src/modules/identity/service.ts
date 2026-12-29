@@ -10,17 +10,26 @@ const ABSOLUTE = '180 days';
 const PREFIX = 'wfe_s_';
 const sha = (s: string): Buffer => createHash('sha256').update(s).digest();
 
+/**
+ * Uso único pelo conteúdo assinado, sem a assinatura: a mesma assinatura tem várias grafias em base64url, e a
+ * de curva elíptica tem um par igualmente válido. Pelo texto inteiro, um token capturado valeria de novo.
+ */
+const once = (token: string): string => { const p = token.split('.'); return p.length === 3 ? `${p[0]}.${p[1]}` : token; };
+
 export interface Session { userId: string; sessionId: string }
 
 export async function login(db: Db, verify: LoginVerifier, loginToken: string, device: string): Promise<{ token: string; userId: string; created: boolean }> {
   const who = await verify(loginToken); // rede fora da transação
   const token = PREFIX + randomBytes(32).toString('base64url');
   return inTx(db, async (tx) => {
+    if (!(await tx.query('INSERT INTO identity.used_login_token (hash) VALUES ($1) ON CONFLICT DO NOTHING', [sha(once(loginToken))])).rowCount) throw new AppError('login_token_used');
     // Dois aparelhos no primeiro acesso não podem criar duas contas.
     await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1))', [`${who.issuer}\n${who.subject}`]);
     const found = await tx.query<{ user_id: string }>('SELECT user_id FROM identity.external_identity WHERE issuer = $1 AND subject = $2', [who.issuer, who.subject]);
     let userId = found.rows[0]?.user_id;
     const created = !userId;
+    // Trava a conta: apagá-la ao mesmo tempo não pode deixar uma sessão viva para trás.
+    if (userId && !(await tx.query('SELECT 1 FROM identity.app_user WHERE id = $1 AND deleted_at IS NULL FOR SHARE', [userId])).rowCount) throw new AppError('conflict');
     if (!userId) {
       const u = await tx.query<{ id: string }>('INSERT INTO identity.app_user (handle) VALUES ($1) RETURNING id', [`treinador-${randomBytes(5).toString('hex')}`]);
       userId = u.rows[0]!.id;
@@ -30,11 +39,17 @@ export async function login(db: Db, verify: LoginVerifier, loginToken: string, d
     const s = await tx.query<{ id: string }>(
       `INSERT INTO identity.session (user_id, token_hash, login_token_hash, device, expires_at)
        VALUES ($1,$2,$3,$4, now() + $5::interval) ON CONFLICT (login_token_hash) DO NOTHING RETURNING id`,
-      [userId, sha(token), sha(loginToken), device, ABSOLUTE]);
+      [userId, sha(token), sha(once(loginToken)), device, ABSOLUTE]);
     if (!s.rows[0]) throw new AppError('login_token_used');
     await audit(tx, userId, 'identity.login', `session:${s.rows[0].id}`);
     return { token, userId, created };
   });
+}
+
+/** Sessões que já não valem há 30 dias e tokens de login usados há mais de 7, muito além da validade deles. */
+export async function purgeSessions(db: Db): Promise<number> {
+  await db.query(`DELETE FROM identity.used_login_token WHERE used_at < now() - interval '7 days'`);
+  return (await db.query(`DELETE FROM identity.session WHERE least(expires_at, revoked_at, last_seen_at + $1::interval) < now() - interval '30 days'`, [IDLE])).rowCount ?? 0;
 }
 
 export async function authenticate(db: Db, token: string): Promise<Session | null> {

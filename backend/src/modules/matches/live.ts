@@ -1,0 +1,346 @@
+import { randomUUID } from 'node:crypto';
+import { inTx, type Db, type Tx } from '../../platform/db.ts';
+import { AppError } from '../../platform/errors.ts';
+import { audit } from '../../platform/audit.ts';
+import { counter, histogram, LATENCY, SERVER_NAME } from '../../platform/metrics.ts';
+import { BadCheckpoint, EngineSession, runMatch, type Advance, type EngineCommand } from '../engine/contract.ts';
+import { engineInput, lockMatch, requireCoach, saveResult, submitCommand, type CommandInput } from './service.ts';
+import { Broadcast, type LiveEvent, type Order, type Watcher } from './broadcast.ts';
+import { decide, POLICIES, type Control, type Mode, type RollbackReason } from './policy.ts';
+
+const SAFE = 5;               // ticks entre pontos seguros
+export const TICK_MS = 20;
+const orders = counter('wfe_orders_total', 'Ordens recebidas: written, replayed (repetida), refused (regra) ou failed (sem confirmação).');
+const orderLatency = histogram('wfe_order_write_seconds', 'Tempo até a ordem estar gravada no banco, só das gravadas.', LATENCY);
+
+export interface LiveOptions {
+  checkpointEvery?: number;   // ticks
+  horizonTicks?: number;      // quanto de futuro é reservado por renovação
+  leaseMs?: number;           // sem renovar por este tempo, outro processo pode assumir
+  now?: () => number;         // relógio monotônico em ms, só para ausência e ritmo
+}
+export interface Attendance { tick: number; control: Control; lastSeq: number; snapshot: string | null }
+/** Este processo não é mais o dono da partida. Não é erro de jogo: pare e deixe o outro seguir. */
+export class LostMatch extends Error {}
+
+const floorTo = (n: number, step: number): number => Math.floor(n / step) * step;
+
+/** Marca a partida para ser simulada ao vivo. Um processo com `LiveMatches` a assume em seguida. */
+export function kickOff(db: Db, matchId: string): Promise<void> {
+  return inTx(db, async (tx) => {
+    const m = await lockMatch(tx, matchId);
+    if (m.status !== 'live') throw new AppError('match_not_live');
+    const sides = (await tx.query<{ n: number }>('SELECT count(*)::int n FROM matches.lineup WHERE match_id = $1 AND roster_index < 11 GROUP BY side', [matchId])).rows;
+    if (sides.length !== 2 || sides.some((x) => x.n !== 11)) throw new Error(`match ${matchId}: lineup is not complete`); // nunca abriria
+    await tx.query('INSERT INTO matches.live (match_id) VALUES ($1) ON CONFLICT DO NOTHING', [matchId]);
+  });
+}
+
+export class LiveMatch {
+  readonly owner = randomUUID();
+  /** Checkpoints ignorados por corrupção ou versão, ao abrir. */
+  rejectedCheckpoints = 0;
+  resumedFrom = 0;
+  recoveries = 0;
+  head = 0;                   // tick até onde a simulação já foi ou está indo
+  last: Advance | undefined;
+  mode: Mode = 'friendly';
+  control: [Control, Control] = ['human', 'human'];
+  readonly #o: Required<LiveOptions>;
+  readonly #writes = new Map<Promise<unknown>, number>(); // comandos sendo gravados, com o tick que terão
+  #horizon = 0;
+  #session!: EngineSession;
+  #seen: [number | null, number | null] = [null, null];
+  #queue: Promise<unknown> = Promise.resolve();
+  #failed: Error | undefined;
+  readonly #orders = new Map<string, Order>();
+  #air = new Broadcast('0', [], this.#orders);
+  #told = 0;                  // eventos já contados
+  #unsaved: (LiveEvent & { ordinal: number })[] = [];
+
+  readonly db: Db;
+  readonly matchId: string;
+
+  private constructor(db: Db, matchId: string, o: LiveOptions) {
+    this.db = db;
+    this.matchId = matchId;
+    this.#o = { checkpointEvery: 500, horizonTicks: 100, leaseMs: 5000, now: () => performance.now(), ...o };
+    if (this.#o.checkpointEvery % SAFE || this.#o.horizonTicks % SAFE) throw new Error('intervals must be multiples of a safe point');
+  }
+  get totalTicks(): number { return this.#session.totalTicks; }
+  get finished(): boolean { return this.head >= this.totalTicks; }
+  get failed(): Error | undefined { return this.#failed; }
+
+  /** Assume a partida: último checkpoint válido + registro de comandos, refeitos até o horizonte já publicado. */
+  static async open(db: Db, matchId: string, o: LiveOptions = {}): Promise<LiveMatch> {
+    const live = new LiveMatch(db, matchId, o);
+    const { input, saved, rules, epoch, past } = await inTx(db, async (tx) => {
+      const m = await lockMatch(tx, matchId);
+      if (m.status !== 'live') throw new AppError('match_not_live');
+      const row = (await tx.query<{ horizon: string; recoveries: number }>(
+        `UPDATE matches.live SET owner = $2, server = $4, lease_until = clock_timestamp() + $3 * interval '1 ms', recoveries = recoveries + 1
+         WHERE match_id = $1 AND (owner IS NULL OR lease_until < clock_timestamp()) RETURNING horizon, recoveries`, [matchId, live.owner, live.#o.leaseMs, SERVER_NAME])).rows[0];
+      if (!row) throw new AppError('conflict');
+      live.#horizon = Number(row.horizon);
+      live.recoveries = row.recoveries;
+      live.mode = m.edition_id === null ? 'friendly' : 'competitive';
+      const sides = await tx.query<{ side: 0 | 1; human: boolean; control: Control | null }>(
+        `SELECT s.side, c.control = 'human' human, (SELECT x.control FROM matches.control_change x WHERE x.match_id = $1 AND x.side = s.side ORDER BY id DESC LIMIT 1) control
+         FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id CROSS JOIN (VALUES (0), (1)) s(side)
+         JOIN clubs.team t ON t.id = CASE s.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END JOIN clubs.club c ON c.id = t.club_id WHERE m.id = $1`, [matchId]);
+      for (const s of sides.rows) {
+        live.control[s.side] = s.human ? s.control ?? 'human' : 'autopilot';
+        // Depois de uma queda nossa, quem estava presente recebe o prazo inteiro de novo para reconectar.
+        const away = live.control[s.side] === 'autopilot' ? POLICIES[live.mode].autopilotAfterMs : 0;
+        live.#seen[s.side] = s.human ? live.#o.now() - away : null;
+      }
+      return {
+        input: await engineInput(tx, m), rules: m.engine_rules_version,
+        saved: (await tx.query<{ tick: number; hash: string; state: Buffer }>('SELECT tick::int, hash, state FROM matches.checkpoint WHERE match_id = $1 ORDER BY tick DESC', [matchId])).rows,
+        epoch: (await tx.query<{ id: string }>('SELECT coalesce(max(id), 0) id FROM matches.rollback WHERE match_id = $1', [matchId])).rows[0]!.id,
+        past: (await tx.query<LiveEvent & { checkpoint_tick: number }>('SELECT tick::int, type, team, seq, detail, checkpoint_tick::int FROM matches.live_event WHERE match_id = $1 ORDER BY ordinal', [matchId])).rows,
+      };
+    });
+    for (const c of input.commands) live.#orders.set(`${c.team}.${c.seq}`, c);
+    try {
+      // Toda partida tem lances desde o apito inicial. Checkpoint sem nenhum é de antes de eles serem guardados: refaz do início.
+      for (const c of [...(past.length ? saved : []), undefined]) {
+        try {
+          const s = await EngineSession.open(input, c?.state.toString('hex'));
+          live.#session = s;
+          if (c && (s.hash !== c.hash || s.tick !== c.tick)) { await s.close(); throw new BadCheckpoint('stored hash differs'); }
+          break;
+        } catch (e) {
+          if (!c || !(e instanceof BadCheckpoint)) throw e;
+          live.rejectedCheckpoints++;
+        }
+      }
+      if (live.#session.rulesVersion !== rules) throw new Error(`engine rules ${live.#session.rulesVersion}, match expects ${rules}`);
+      live.head = live.resumedFrom = live.#session.tick;
+      const known = past.filter((e) => e.checkpoint_tick <= live.resumedFrom).map(({ checkpoint_tick: _, ...e }) => e);
+      live.#air = new Broadcast(epoch, known, live.#orders);
+      live.#told = known.length;
+      for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE) live.#session.send(c);
+      live.#tell(await live.#session.advance(live.head)); // quadro atual, mesmo sem nada a refazer
+      await live.advanceTo(live.#horizon);
+      return live;
+    } catch (e) {
+      await live.stop();
+      throw e;
+    }
+  }
+
+  #run<T>(work: () => Promise<T>): Promise<T> {
+    const p = this.#queue.then(async () => {
+      if (this.#failed) throw this.#failed;
+      try { return await work(); } catch (e) { this.#failed ??= e as Error; throw e; }
+    });
+    this.#queue = p.catch(() => {});
+    return p;
+  }
+
+  /** Simula até o tick pedido. Pode ser chamado de novo antes de terminar: as chamadas entram em fila. */
+  advanceTo(target: number): Promise<void> {
+    return this.#run(async () => {
+      const goal = Math.min(floorTo(target, SAFE), this.totalTicks);
+      while (this.head < goal) {
+        if (this.head >= this.#horizon) await this.#reserve();
+        const next = Math.min(goal, this.#horizon, floorTo(this.head, this.#o.checkpointEvery) + this.#o.checkpointEvery);
+        // Nenhum tick passa por cima de uma ordem que ainda está sendo gravada.
+        const block = [...this.#writes].filter(([, tick]) => tick < next).map(([p]) => p);
+        if (block.length) { await Promise.allSettled(block); if (this.#failed) throw this.#failed; continue; }
+        this.head = next; // daqui em diante, novas ordens recebem tick depois deste trecho
+        const a = await this.#session.advance(next, this.#air.size > 0);
+        this.#tell(a);
+        if (next % this.#o.checkpointEvery === 0 && !a.finished) await this.#checkpoint();
+      }
+    });
+  }
+
+  #tell(a: Advance): void {
+    this.last = a;
+    for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
+    this.#air.push(a, this.control);
+  }
+
+  async #reserve(): Promise<void> {
+    const to = Math.min(this.head + this.#o.horizonTicks, this.totalTicks);
+    const r = await this.db.query(
+      `UPDATE matches.live SET horizon = greatest(horizon, $3), lease_until = clock_timestamp() + $4 * interval '1 ms' WHERE match_id = $1 AND owner = $2`,
+      [this.matchId, this.owner, to, this.#o.leaseMs]);
+    if (!r.rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
+    this.#horizon = to;
+  }
+  async #checkpoint(): Promise<void> {
+    const s = await this.#session.checkpoint();
+    const r = await this.db.query(
+      `WITH m AS (SELECT id FROM matches.match WHERE id = $1 FOR KEY SHARE), -- a mesma ordem de travas do rollback: partida, depois live
+       mine AS (SELECT match_id FROM matches.live WHERE match_id = (SELECT id FROM m) AND owner = $2 FOR SHARE), told AS (
+         INSERT INTO matches.live_event SELECT match_id, e.ordinal, $3, e.tick, e.type, e.team, e.seq, e.detail
+         FROM mine, jsonb_to_recordset($6::jsonb) e(ordinal int, tick bigint, type text, team smallint, seq int, detail text)
+         ON CONFLICT (match_id, ordinal) DO UPDATE SET checkpoint_tick = least(live_event.checkpoint_tick, excluded.checkpoint_tick))
+       INSERT INTO matches.checkpoint (match_id, tick, hash, state) SELECT match_id, $3, $4, $5 FROM mine
+       ON CONFLICT (match_id, tick) DO UPDATE SET hash = excluded.hash, state = excluded.state`,
+      [this.matchId, this.owner, s.tick, s.hash, Buffer.from(s.checkpoint, 'hex'), JSON.stringify(this.#unsaved)]);
+    if (!r.rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
+    this.#unsaved = [];
+  }
+
+  /** Grava a ordem no banco antes de simulá-la. O treinador só recebe a confirmação depois disso. */
+  async submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
+    const t0 = performance.now();
+    try {
+      const ack = await this.#submit(c);
+      orders.inc({ result: ack.replayed ? 'replayed' : 'written' });
+      if (!ack.replayed) orderLatency.observe((performance.now() - t0) / 1000);
+      return ack;
+    } catch (e) {
+      orders.inc({ result: e instanceof AppError && e.code !== 'match_server_unavailable' ? 'refused' : 'failed' });
+      throw e;
+    }
+  }
+  /** Poucas ordens da mesma partida no banco ao mesmo tempo: elas esperam umas pelas outras e não podem ocupar todas as conexões. */
+  async #submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
+    if (this.#waiting.length >= 100) throw new AppError('match_server_unavailable');
+    if (this.#sending >= 3) await new Promise<void>((ok) => this.#waiting.push(ok)); else this.#sending++;
+    try { return await this.#write(c); } finally { const next = this.#waiting.shift(); if (next) next(); else this.#sending--; }
+  }
+  #sending = 0;
+  readonly #waiting: (() => void)[] = [];
+  async #write(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
+    if (this.#failed) throw new AppError('match_server_unavailable');
+    // Confere o cargo antes de reservar o tick: a simulação espera a gravação, e estranhos não podem segurá-la.
+    // A gravação confere de novo, na mesma transação, porque o cargo pode cair entre uma coisa e outra.
+    await inTx(this.db, (tx) => requireCoach(tx, c.matchId, c.side, c.userId)).catch((e: unknown) => { throw e instanceof AppError ? e : new AppError('match_server_unavailable'); });
+    if (this.#failed) throw new AppError('match_server_unavailable');
+    const tick = this.head + SAFE;
+    const write: Promise<{ seq: number; replayed: boolean }> = submitCommand(this.db, c, tick, this.owner).then((ack) => {
+      if (!ack.replayed) this.#orders.set(`${c.side}.${ack.seq}`, c);
+      if (!ack.replayed) this.#session.send({ receivedTick: String(tick), team: c.side, seq: ack.seq, type: c.type, a: c.a, b: c.b ?? 0 } satisfies EngineCommand);
+      return ack;
+    }).finally(() => this.#writes.delete(write));
+    this.#writes.set(write, tick);
+    try {
+      const ack = await write;
+      // A ordem já vale: um problema ao anotar a presença derruba a sessão, não a confirmação.
+      await this.#present(c.side).catch((e: Error) => { this.#failed ??= e; });
+      return ack;
+    } catch (e) {
+      // Erro de regra: nada foi gravado. Qualquer outro deixa dúvida, e só o banco sabe a resposta: abandona e retoma.
+      if (!(e instanceof AppError)) this.#failed ??= e as Error;
+      throw e instanceof AppError ? e : new AppError('match_server_unavailable');
+    }
+  }
+
+  /** Sinal de vida e reconexão: devolve onde a partida está e a última ordem registrada do lado. */
+  async attend(userId: string, side: 0 | 1): Promise<Attendance> {
+    if (this.#failed) throw new AppError('match_server_unavailable');
+    const lastSeq = await inTx(this.db, async (tx) => {
+      await requireCoach(tx, this.matchId, side, userId);
+      return (await tx.query<{ n: number }>('SELECT coalesce(max(seq), 0) n FROM matches.command WHERE match_id = $1 AND side = $2', [this.matchId, side])).rows[0]!.n;
+    });
+    // Sem conseguir anotar a troca de controle, a sessão não serve mais: retoma-se a partir do banco.
+    await this.#present(side).catch((e: Error) => { this.#failed ??= e; throw new AppError('match_server_unavailable'); });
+    return { tick: this.last?.tick ?? this.head, control: this.control[side], lastSeq, snapshot: this.last?.snapshot ?? null };
+  }
+  /** Passa a transmitir para `w`. Só sai o que já está garantido no banco: nada mostrado aqui muda depois de uma queda. */
+  async watch(w: Watcher, mine: readonly [boolean, boolean], since: string | undefined, info: object): Promise<() => void> {
+    // Entra entre dois avanços: no meio de um, que já foi pedido sem quadros, faltaria um pedaço.
+    try {
+      return await this.#run(async () => this.#air.join(w, mine, since, { tick: this.last!.tick, snapshot: this.last!.snapshot, control: this.control }, { ...info, totalTicks: this.totalTicks }));
+    } catch { throw new AppError('match_server_unavailable'); }
+  }
+  get watchers(): number { return this.#air.size; }
+
+  async #present(side: 0 | 1): Promise<void> {
+    if (this.#seen[side] === null) return;
+    this.#seen[side] = this.#o.now();
+    await this.checkAttendance();
+  }
+
+  /** Aplica a política de ausência. Devolve true se a partida foi encerrada sem resultado. */
+  async checkAttendance(): Promise<boolean> {
+    const now = this.#o.now();
+    const d = decide(this.mode, this.#seen.map((s) => (s === null ? null : now - s)) as [number | null, number | null]);
+    for (const side of [0, 1] as const) {
+      if (this.#seen[side] === null || d.control[side] === this.control[side]) continue;
+      this.control[side] = d.control[side];
+      await this.db.query('INSERT INTO matches.control_change (match_id, side, tick, control) VALUES ($1,$2,$3,$4)', [this.matchId, side, this.head, d.control[side]]);
+    }
+    if (d.void) await this.#run(() => inTx(this.db, async (tx) => {
+      await this.#fence(tx);
+      await tx.query(`UPDATE matches.match SET status = 'void' WHERE id = $1`, [this.matchId]);
+      await this.#cleanup(tx);
+    }));
+    if (d.void) this.#air.end('void', null);
+    return d.void;
+  }
+
+  async #fence(tx: Tx) {
+    const m = await lockMatch(tx, this.matchId);
+    // Renova o prazo: refazer a partida para oficializá-la pode demorar mais que ele.
+    if (!(await tx.query(`UPDATE matches.live SET lease_until = clock_timestamp() + $3 * interval '1 ms' WHERE match_id = $1 AND owner = $2`, [this.matchId, this.owner, this.#o.leaseMs])).rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
+    return m;
+  }
+  async #cleanup(tx: Tx): Promise<void> {
+    await tx.query('DELETE FROM matches.checkpoint WHERE match_id = $1', [this.matchId]);
+    await tx.query('DELETE FROM matches.live_event WHERE match_id = $1', [this.matchId]);
+    await tx.query('DELETE FROM matches.live WHERE match_id = $1', [this.matchId]);
+  }
+
+  /**
+   * Oficializa o resultado. A partida é refeita inteira a partir do registro e precisa dar o mesmo hash
+   * do que foi mostrado ao vivo; se não der, nada é gravado e a partida fica aberta para investigação.
+   */
+  finish(): Promise<{ hash: string }> {
+    return this.#run(async () => {
+      if (!this.last?.finished) throw new Error('match is not over');
+      const shown = this.last.hash;
+      const r = await runMatch(await inTx(this.db, async (tx) => engineInput(tx, await this.#fence(tx))));
+      const done = await inTx(this.db, async (tx) => {
+        const m = await this.#fence(tx);
+        if (r.hash !== shown) throw new Error(`match ${this.matchId}: live result ${shown} is not reproduced by the log (${r.hash})`);
+        await saveResult(tx, m, r);
+        await this.#cleanup(tx);
+        return { hash: r.hash };
+      });
+      this.#air.end('completed', done.hash);
+      return done;
+    });
+  }
+
+  /** Solta a partida sem encerrá-la; outro processo pode assumir na hora. */
+  async stop(): Promise<void> {
+    this.#failed ??= new LostMatch('stopped');
+    await this.#queue;
+    this.#air.close();
+    await this.#session?.close();
+    await this.db.query('UPDATE matches.live SET owner = NULL, lease_until = now() WHERE match_id = $1 AND owner = $2', [this.matchId, this.owner]).catch(() => {});
+  }
+}
+
+/**
+ * Volta a partida a um checkpoint e abre mão do que veio depois. É decisão de operação, nunca do treinador:
+ * uma queda se resolve com a retomada, que não perde nada. As ordens do trecho desfeito deixam de valer,
+ * mas continuam no registro. Quem estiver simulando perde a partida, e o supervisor a reabre no ponto novo.
+ */
+export function rollback(db: Db, r: { matchId: string; toTick: number; reason: RollbackReason; note: string; actorUserId: string }): Promise<{ tick: number; voided: number }> {
+  return inTx(db, async (tx) => {
+    const m = await lockMatch(tx, r.matchId);
+    if (m.status !== 'live') throw new AppError('match_not_live');
+    if (!POLICIES[m.edition_id === null ? 'friendly' : 'competitive'].rollbackReasons.includes(r.reason)) throw new AppError('forbidden');
+    const live = (await tx.query<{ horizon: number }>('SELECT horizon::int FROM matches.live WHERE match_id = $1', [r.matchId])).rows[0];
+    if (!live) throw new AppError('match_not_live');
+    if (r.toTick > live.horizon) throw new AppError('invalid_request', ['toTick']);
+    const tick = (await tx.query<{ tick: number }>('SELECT coalesce(max(tick), 0)::int tick FROM matches.checkpoint WHERE match_id = $1 AND tick <= $2', [r.matchId, r.toTick])).rows[0]!.tick;
+    const id = (await tx.query<{ id: string }>(
+      'INSERT INTO matches.rollback (match_id, from_tick, to_tick, reason, note, actor_user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [r.matchId, live.horizon, tick, r.reason, r.note, r.actorUserId])).rows[0]!.id;
+    const voided = (await tx.query(
+      `INSERT INTO matches.command_void SELECT match_id, side, seq, $3 FROM matches.command WHERE match_id = $1 AND received_tick >= $2 ON CONFLICT DO NOTHING`, [r.matchId, tick, id])).rowCount!;
+    await tx.query('DELETE FROM matches.checkpoint WHERE match_id = $1 AND tick > $2', [r.matchId, tick]);
+    await tx.query('DELETE FROM matches.live_event WHERE match_id = $1 AND checkpoint_tick > $2', [r.matchId, tick]);
+    await tx.query('UPDATE matches.live SET owner = NULL, lease_until = now(), horizon = $2 WHERE match_id = $1', [r.matchId, tick]);
+    await audit(tx, r.actorUserId, 'match.rollback', `match:${r.matchId}`, { fromTick: live.horizon, toTick: tick, reason: r.reason, voided });
+    return { tick, voided };
+  });
+}

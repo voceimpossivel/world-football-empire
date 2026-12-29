@@ -1,0 +1,228 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import type { Db } from '../src/platform/db.ts';
+import { inTx } from '../src/platform/db.ts';
+import { EngineSession, type EngineInput } from '../src/modules/engine/contract.ts';
+import { completeMatch, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
+import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
+import { AppError } from '../src/platform/errors.ts';
+import { freshDb, seed } from './support.ts';
+import { idle, start } from './api-support.ts';
+
+type Seed = Awaited<ReturnType<typeof seed>>;
+const order = (s: Seed, a: number, side: 0 | 1 = 0) => ({ matchId: s.match, userId: s.users[side]!, side, clientKey: randomUUID(), type: 1, a });
+const code = (c: string) => (e: unknown) => e instanceof AppError && e.code === c;
+const count = async (db: Db, table: string) => (await db.query<{ n: number }>(`SELECT count(*)::int n FROM matches.${table}`)).rows[0]!.n;
+
+async function setup(t: TestContext, competitive = false) {
+  const db = await freshDb(t);
+  const s = await seed(db);
+  if (competitive) {
+    // Troca o amistoso por um jogo de campeonato entre dois clubes humanos.
+    const one = async (sql: string, a: unknown[]) => (await db.query<{ id: string }>(sql, a)).rows[0]!.id;
+    const r = await one(`INSERT INTO competitions.rule_set (name, version, half_seconds, max_substitutions, pitch_length_m, pitch_width_m) VALUES ('L',1,60,5,105,68) RETURNING id`, []);
+    const c = await one(`INSERT INTO competitions.competition (universe_id, name, category) VALUES ($1,'Liga','men_first') RETURNING id`, [s.universe]);
+    const e = await one(`INSERT INTO competitions.edition (competition_id, season, rule_set_id, universe_id, category) VALUES ($1,'2027',$2,$3,'men_first') RETURNING id`, [c, r, s.universe]);
+    await db.query(`UPDATE calendar.fixture SET edition_id = $1, category = 'men_first'`, [e]);
+    await db.query(`UPDATE clubs.club SET control = 'human'`);
+  }
+  await kickOff(db, s.match);
+  return { db, s };
+}
+
+test('partida ao vivo dá o mesmo resultado que o registro refeito, e limpa o que era provisório', async (t) => {
+  const { db, s } = await setup(t);
+  await assert.rejects(completeMatch(db, s.match), code('conflict'));
+  const live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+  await live.advanceTo(1003);                       // para no ponto seguro 1000
+  assert.equal(live.head, 1000);
+  // Ordens dos dois lados enquanto a simulação anda; nenhuma se perde nem entra no passado.
+  const acks = await Promise.all([...Array(20)].flatMap((_, i) => [live.submit(order(s, i)), live.submit(order(s, 100 - i, 1)), live.advanceTo(1100 + i * 40)]));
+  assert.equal(acks.filter(Boolean).length, 40);
+  const twice = order(s, 33);
+  const first = await live.submit(twice);
+  assert.deepEqual(await live.submit(twice), { seq: first.seq, replayed: true });
+  await assert.rejects(live.submit({ ...order(s, 1), userId: s.users[1]! }), code('forbidden'));
+  assert.equal(live.failed, undefined);             // recusa de regra não derruba a partida
+  await live.advanceTo(1e9);
+  await assert.rejects(live.submit(order(s, 1)), code('match_over'));
+  assert.equal(await count(db, 'checkpoint'), 11);
+  const { hash } = await live.finish();
+  await live.stop();
+  assert.equal((await verifyReplay(db, s.match)).ok, true);
+  const m = (await db.query('SELECT status, final_hash FROM matches.match')).rows[0];
+  assert.deepEqual(m, { status: 'completed', final_hash: hash });
+  assert.deepEqual([await count(db, 'checkpoint'), await count(db, 'live')], [0, 0]);
+  const applied = await db.query(`SELECT 1 FROM matches.match_event WHERE type = 'command_applied'`);
+  assert.equal(applied.rowCount, 41);
+});
+
+test('servidor morto com SIGKILL: retomada não perde ordem confirmada nem reescreve o que foi mostrado', async (t) => {
+  const { db, s } = await setup(t);
+  const url = (db.options as { connectionString: string }).connectionString;
+  const shown = new Map<number, string>();
+  const acked = new Set<number>();
+  let resumed = 0;
+  for (let round = 0; round < 3; round++) {
+    const w = spawn(process.execPath, [new URL('./live-worker.ts', import.meta.url).pathname, s.users[0]!], { env: { ...process.env, WFE_DATABASE_URL: url }, stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = '';
+    w.stdout.setEncoding('utf8').on('data', (d: string) => { out += d; });
+    const closed = once(w, 'close');
+    const until = (round + 1) * 1300;
+    while (!out.split('\n').some((l) => l.startsWith('shown ') && Number(l.split(' ')[1]) > until)) { assert.equal(w.exitCode, null); await new Promise((r) => setTimeout(r, 5)); }
+    w.kill('SIGKILL');
+    await closed;
+    for (const l of out.slice(0, out.lastIndexOf('\n')).split('\n')) {
+      const [kind, a, b] = l.split(' ');
+      if (kind === 'shown') { assert.ok(!shown.has(Number(a)) || shown.get(Number(a)) === b, `tick ${a} foi reescrito`); shown.set(Number(a), b!); }
+      if (kind === 'ack') acked.add(Number(a));
+      if (kind === 'log') { assert.match(l, /retomada do tick [1-9]\d* .* 0 checkpoints recusados/); resumed++; }
+    }
+  }
+  assert.equal(resumed, 2);
+  await new Promise((r) => setTimeout(r, 450));     // o prazo do processo morto precisa vencer
+  const live = await LiveMatch.open(db, s.match);
+  assert.ok(live.resumedFrom >= 3500 && live.head >= Math.max(...shown.keys()));
+  await live.advanceTo(1e9);
+  await live.finish();
+  await live.stop();
+  assert.equal((await verifyReplay(db, s.match)).ok, true);
+
+  const saved = new Set((await db.query<{ seq: number }>('SELECT seq FROM matches.command WHERE side = 0')).rows.map((r) => r.seq));
+  for (const seq of acked) assert.ok(saved.has(seq), `ordem confirmada e perdida: ${seq}`);
+  // Refaz tudo do zero e confere cada quadro que os treinadores viram antes das quedas.
+  const input: EngineInput = await inTx(db, async (tx) => engineInput(tx, await lockMatch(tx, s.match)));
+  const e = await EngineSession.open(input);
+  for (const c of input.commands) e.send(c);
+  for (const [tick, hash] of [...shown].sort((a, b) => a[0] - b[0])) assert.equal((await e.advance(tick)).hash, hash, `quadro ${tick}`);
+  await e.close();
+  assert.ok(shown.size > 30 && acked.size > 30);
+  t.diagnostic(`3 quedas, ${shown.size} quadros conferidos, ${acked.size} ordens confirmadas`);
+});
+
+test('checkpoint corrompido é recusado e a retomada usa o anterior, até o início', async (t) => {
+  const { db, s } = await setup(t);
+  let live = await LiveMatch.open(db, s.match);
+  await live.submit(order(s, 80));
+  await live.advanceTo(1700);
+  const hash = live.last!.hash;
+  await live.stop();
+  await assert.rejects(live.submit(order(s, 1)), code('match_server_unavailable'));
+  await db.query(`UPDATE matches.checkpoint SET state = set_byte(state, 700, get_byte(state, 700) # 1) WHERE tick = 1500`);
+  live = await LiveMatch.open(db, s.match);
+  assert.deepEqual([live.rejectedCheckpoints, live.resumedFrom, live.head], [1, 1000, 1700]);
+  assert.equal(live.last!.hash, hash);
+  await live.stop();
+  await db.query(`UPDATE matches.checkpoint SET state = '\\x00', hash = 'x'`);
+  live = await LiveMatch.open(db, s.match);
+  assert.deepEqual([live.rejectedCheckpoints, live.resumedFrom, live.last!.hash], [3, 0, hash]);
+  await live.stop();
+});
+
+test('uma partida tem um só dono; quem perdeu o prazo não escreve mais', async (t) => {
+  const { db, s } = await setup(t);
+  const a = await LiveMatch.open(db, s.match, { leaseMs: 150 });
+  await assert.rejects(LiveMatch.open(db, s.match), code('conflict'));
+  await a.advanceTo(100);
+  await new Promise((r) => setTimeout(r, 200));     // processo travado além do prazo
+  const b = await LiveMatch.open(db, s.match);
+  await assert.rejects(a.submit(order(s, 10)), code('match_server_unavailable'));
+  await assert.rejects(a.advanceTo(1000), LostMatch);
+  await a.stop();                                   // parar o antigo não derruba o novo
+  assert.equal(await count(db, 'command'), 0);
+  await b.submit(order(s, 20));
+  await b.advanceTo(1e9);
+  await b.finish();
+  await b.stop();
+  assert.equal((await verifyReplay(db, s.match)).ok, true);
+});
+
+test('rollback: volta a um checkpoint, anula as ordens desfeitas e deixa rastro', async (t) => {
+  const { db, s } = await setup(t, true);
+  let live = await LiveMatch.open(db, s.match);
+  await live.submit(order(s, 90));
+  await live.advanceTo(1200);
+  await live.submit(order(s, 5));
+  await live.advanceTo(2000);
+  const base = { matchId: s.match, toTick: 1100, note: 'falha de rede no servidor', actorUserId: s.users[0]! };
+  await assert.rejects(rollback(db, { ...base, reason: 'agreement' }), code('forbidden')); // em competição, combinar não vale
+  await assert.rejects(rollback(db, { ...base, reason: 'integrity', toTick: 5000 }), code('invalid_request'));
+  assert.deepEqual(await rollback(db, { ...base, reason: 'infrastructure' }), { tick: 1000, voided: 1 });
+  await assert.rejects(live.advanceTo(4000), LostMatch); // a versão desfeita não continua
+  await live.stop();
+
+  live = await LiveMatch.open(db, s.match);
+  assert.equal(live.head, 1000);
+  await live.submit(order(s, 60));
+  await live.advanceTo(1e9);
+  await live.finish();
+  await live.stop();
+  assert.equal((await verifyReplay(db, s.match)).ok, true);
+  const lines = await db.query(`SELECT command_seq FROM matches.match_event WHERE type = 'command_applied' ORDER BY ordinal`);
+  assert.deepEqual(lines.rows.map((r) => r.command_seq), [1, 3]);
+  assert.equal(await count(db, 'command'), 3);      // a ordem anulada continua no registro
+  assert.equal((await db.query(`SELECT 1 FROM platform.audit WHERE action = 'match.rollback'`)).rowCount, 1);
+  await assert.rejects(rollback(db, { ...base, reason: 'infrastructure' }), code('match_not_live'));
+  await assert.rejects(db.query('DELETE FROM matches.command_void'), /append-only/);
+});
+
+test('política de ausência: competição nunca é encerrada por quem sai', () => {
+  assert.deepEqual(decide('competitive', [0, 29_999]), { control: ['human', 'human'], void: false });
+  assert.deepEqual(decide('competitive', [0, 30_000]), { control: ['human', 'autopilot'], void: false });
+  assert.equal(decide('competitive', [1e9, 1e9]).void, false);
+  assert.equal(decide('friendly', [1e9, 0]).void, false);      // um presente basta para continuar
+  assert.equal(decide('friendly', [300_000, 400_000]).void, true);
+  assert.equal(decide('friendly', [300_000, null]).void, true); // só havia um humano
+  assert.equal(decide('friendly', [null, null]).void, false);   // IA contra IA não depende de ninguém
+});
+
+test('ausência ao vivo: passa ao automático, volta ao dar sinal, e o amistoso vazio é encerrado', async (t) => {
+  const { db, s } = await setup(t);
+  let now = 0;
+  let live = await LiveMatch.open(db, s.match, { now: () => now });
+  await live.advanceTo(500);
+  assert.deepEqual(live.control, ['human', 'autopilot']); // o segundo clube é da IA
+  now = 60_000;
+  assert.equal(await live.checkAttendance(), false);
+  assert.equal(live.control[0], 'autopilot');
+  // Queda do servidor não devolve o comando a quem não voltou.
+  await live.stop();
+  live = await LiveMatch.open(db, s.match, { now: () => now });
+  await live.checkAttendance();
+  assert.equal(live.control[0], 'autopilot');
+  await live.submit(order(s, 70));
+  const back = await live.attend(s.users[0]!, 0);
+  assert.deepEqual([back.tick, back.control, back.lastSeq, back.snapshot!.length], [500, 'human', 1, 428]);
+  await assert.rejects(live.attend(s.users[1]!, 0), code('forbidden'));
+  const log = await db.query('SELECT side, tick::int, control FROM matches.control_change ORDER BY id');
+  assert.deepEqual(log.rows, [{ side: 0, tick: 500, control: 'autopilot' }, { side: 0, tick: 500, control: 'human' }]);
+  now += 300_000;
+  assert.equal(await live.checkAttendance(), true);
+  await live.stop();
+  assert.equal((await db.query('SELECT status FROM matches.match')).rows[0].status, 'void');
+  await assert.rejects(submitCommand(db, order(s, 1), 10), code('match_not_live'));
+});
+
+test('relógio real: o supervisor abre, recebe ordens pela API e conclui sozinho', async (t) => {
+  let live!: LiveMatches;
+  const x = await start(t, { live: { submit: (c) => live.submit(c), attend: (...a) => live.attend(...a), watch: (...a) => live.watch(...a), mayWatch: (...a) => live.mayWatch(...a), ...idle } });
+  live = new LiveMatches(x.db, { speed: 60, log: (m, e) => assert.fail(`${m} ${String(e)}`) });
+  await kickOff(x.db, x.s.match);
+  live.start(20);
+  while (!live.running.size) await new Promise((r) => setTimeout(r, 5));
+  const token = await x.login('coach0');
+  const url = `/v1/matches/${x.s.match}`;
+  const r = await x.call('POST', `${url}/commands`, { token, body: { clientKey: randomUUID(), side: 'home', type: 'set_line', value: 77 } });
+  assert.deepEqual([r.status, r.body], [202, { seq: 1, replayed: false }]);
+  const a = await x.call('PUT', `${url}/attendance`, { token, body: { side: 'home' } });
+  assert.equal(a.status, 200);
+  assert.deepEqual([a.body['control'], a.body['lastSeq']], ['human', 1]);
+  assert.equal((await x.call('PUT', `${url}/attendance`, { token, body: { side: 'away' } })).status, 403);
+  while (live.running.size) await new Promise((r2) => setTimeout(r2, 10));
+  await live.stop();
+  assert.equal((await verifyReplay(x.db, x.s.match)).ok, true);
+  assert.equal((await x.call('PUT', `${url}/attendance`, { token, body: { side: 'home' } })).body['code'], 'match_server_unavailable');
+});

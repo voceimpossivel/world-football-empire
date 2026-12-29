@@ -2,7 +2,7 @@
 
 Feita em 29/12/2026 sobre o commit `0806de4`, lendo todo o código e executando toda a suíte (64 verificações do núcleo e 29 testes do backend, todos passando).
 
-**Limite que condiciona o resto:** ainda não existe futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem servidor de partida ao vivo, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
+**Limite que condiciona o resto:** ainda não existe futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
 
 ## Matriz
 
@@ -16,30 +16,45 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **A. Primeira divergência** | era ausente: só o hash final | **resolvido**: tick e campo exatos | alto | usar no servidor ao vivo |
 | **A. Ambiente numérico** | era parcial: opções no CMake, que a Unreal não usa | **resolvido**: recusa ao compilar e ao executar | alto | módulo Unreal com `FPSemantics` preciso, etapa 11 |
 | **A. Outras máquinas** | era parcial: Linux e Windows x64 | **resolvido**: também Linux ARM64 | médio | macOS e consoles só se virarem alvo |
-| **A. Versão do motor e das regras** | era parcial: replay não conferia a versão e acusaria partida legítima após atualização | **resolvido** | alto | guardar o executável de cada versão, fase E |
-| **B. Checkpoint** | ausente | não há leitura do estado canônico | alto | gravar, restaurar e continuar com o mesmo hash |
-| **B. Registro de comandos** | pronto: sequencial, imutável, sem duplicatas | sem hash encadeado do próprio registro | médio | conferir integridade ao recuperar |
-| **B. Rollback e recovery** | parcial: refazer do início funciona | recomeça do zero; nenhum teste derruba o processo | alto | recuperar de checkpoint, com teste de queda real |
-| **B. Reconexão e ausência** | ausente (regra "não pausa" documentada) | sem servidor ao vivo, WebSocket ou política de ausência | alto | política competitiva e amistosa, depois etapas 28 a 30 |
-| **C. Replay reconstruído** | parcial: refaz a partida inteira e confere | sem navegação temporal nem permissões | médio | buscar tick a partir de checkpoint |
-| **C. Lances e câmeras** | ausente | não há lances para mostrar nem cliente 3D | médio | esperar etapas 11 a 25 |
-| **D. Laboratório de carga** | ausente; só um medidor de uma partida | sem concorrência, rede ou persistência | alto | 1 a 100 partidas agora como linha de base; capacidade só com motor completo |
-| **D. Gravação da partida** | parcial | eventos inseridos um a um e a transação do banco fica aberta durante a simulação | alto em escala | medir no laboratório e então gravar em lote |
-| **E. Migrações do banco** | parcial: incrementais e repetíveis | conteúdo de migração aplicada não é conferido | médio | soma de verificação por arquivo |
-| **E. Backups e exportação de universo** | ausente | nenhuma restauração testada | **crítico** antes de usuários reais | etapa 04, em andamento em outra frente |
-| **E. Versão de dados e saves** | parcial: regulamento e motor versionados | universo não tem versão própria | alto | versão por universo e política de atualização |
-| **F. Auditoria de IA** | ausente; não existe IA | nada a auditar ainda | médio | registro de decisão nasce junto da primeira IA, etapa 21 |
-| **F. Balanceamento** | ausente; só livro contábil | sem mercado, evolução ou calendário | médio | depois das etapas 39 a 45 |
+| **A. Versão do motor e das regras** | era parcial: replay não conferia a versão e acusaria partida legítima após atualização | **resolvido** | alto | arquivar o executável a cada mudança de regra (`WFE_ENGINE_ARCHIVE`) |
+| **B. Checkpoint** | era ausente | **resolvido**: gravar, recusar corrompido e continuar com o mesmo hash | alto | rever o intervalo com o motor completo |
+| **B. Registro de comandos** | pronto: sequencial, imutável, gravado antes de simular | sem hash encadeado do próprio registro | médio | avaliar na fase G |
+| **B. Rollback e recovery** | era parcial | **resolvido**: queda real testada; rollback auditado | alto | tela de operação, fase G |
+| **B. Reconexão e ausência** | era parcial | **resolvido** no servidor: transmissão ao vivo que retoma do último lance, política e sinal de vida; "automático" só mantém as últimas ordens | médio | treinador de IA; cliente que use a transmissão |
+| **C. Replay reconstruído** | era parcial | **resolvido**: qualquer trecho, com permissões, conferido contra o resultado oficial | médio | tela de replay |
+| **C. Lances e câmeras** | parcial: cada evento já traz o trecho do lance | motor ainda sem gol, cartão ou lesão nesta versão; sem cliente 3D | médio | etapas 11 a 25 |
+| **D. Laboratório de carga** | parcial: automatizado, com 1 a 4.000 partidas do núcleo sem IA; com futebol e mundo, 2.000 ao mesmo tempo nesta máquina | até 5.000 transmissões locais; sem rede real | médio | nova medida na máquina de produção |
+| **D. Gravação da partida** | medida: 100 partidas encerradas juntas em 2 s | o motor completo gera muito mais eventos, inseridos um a um | médio | gravar em lote se a nova medida pedir |
+| **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
+| **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; volume de 100 temporadas medido com linhas inventadas, falta com temporadas reais |
+| **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
+| **F. Auditoria de IA** | parcial: decisões do jogador com a bola, no PR do motor de futebol | sem bola, goleiro, desarme, treinador e dirigentes | médio | cada IA nova nasce com o seu registro |
+| **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | 25 temporadas medidas com o motor real em 3 universos pequenos (ver abaixo); faltam o universo padrão e 50 e 100 temporadas | médio | rever caixa acumulado, queda dos melhores atletas e domínio de títulos |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
-| **G. Integridade do resultado** | parcial: comandos, escalação e súmula imutáveis | a linha da partida ainda aceita alteração; o hash não é assinatura | alto | travar partida concluída no banco |
-| **G. Auditoria administrativa** | parcial: ações de conta | sem painel nem mudanças de cargo | médio | junto da interface administrativa |
-| **G. Observabilidade** | ausente: só saída de erro com `requestId` | sem métricas, alertas ou painel | alto antes de publicar | métricas junto do servidor ao vivo |
+| **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
+| **G. Auditoria administrativa** | parcial: contas, cargos, rollback e importação auditados; papel de operador e rotas de investigação | sem tela | baixo | junto da interface administrativa |
+| **G. Observabilidade** | parcial: métricas, prontidão, resumo operacional e alertas, em log e pela API | sem tela, sem envio de alerta; limiares provisórios | médio | definir quem recebe os alertas ao publicar |
+
+## Medido com o mundo e o motor juntos (PRs 5 e 6)
+
+**25 temporadas, motor real** (`docs/load/temporadas-25.json`): 3 universos de 2 países e 16 clubes, 8.451 partidas, motor em `59c56e3` e regras do mundo em `6e006b6`, antes das correções da revisão. Nenhum parou.
+
+- **Dinheiro se acumula:** a receita anual quase não muda, e o caixa somado dos clubes sobe de 17% a 21% dessa receita para 93% a 124%. O crescimento perde força na segunda metade.
+- **Os melhores atletas pioram:** o nível máximo cai de 91 a 96 para 83 a 86, e o corte dos 5% melhores, de 72 para 67 a 69. A média fica perto de 50. Novas gerações não repõem os craques iniciais.
+- **Poucos campeões:** em cada primeira divisão, um clube ganhou de 12 a 20 dos 25 títulos. As divisões têm só 4 clubes, o que exagera o efeito.
+- Mercado com 4 a 30 transferências por ano depois dos dois primeiros anos; insolvência só nos primeiros anos.
+- É um universo pequeno: serve para achar tendência, não para prever o universo padrão de 168 clubes.
+
+**Uma rodada ao vivo no universo padrão:** 168 partidas no dia, 32 delas ao vivo em velocidade 8 para 60 clubes de pessoas, na mesma máquina de 4 núcleos. Servidor morto 4 minutos reais depois do apito: as 32 voltaram do último checkpoint, com cerca de 5 s de atraso, terminaram e viraram resultado oficial, e o dia fechou sozinho. Ordem gravada com p99 de 115 a 124 ms. Integridade: nenhum problema em 40 partidas refeitas e 1.642 transações.
+
+**Atualização de um banco com dados,** do `main` até os quatro PRs: em etapas ou de uma vez, o esquema final é igual ao de um banco novo, as partidas antigas conferem o hash com o executável arquivado, e o universo exporta e importa. Partida em andamento precisa terminar antes de trocar as regras do motor.
 
 ## Dependências e incompatibilidades
 
 - Produção: `jose`, `pg` e `zod`. Nada a acrescentar; esta entrega não adicionou nenhuma.
 - **Unreal compila com matemática rápida por padrão** em Development, segundo [relato no fórum da Epic](https://forums.unrealengine.com/t/debug-game-development/2668723); a partir da 5.4 o módulo pode pedir precisão. Não verificado por nós. As travas novas recusam essa compilação.
 - **ARM funde multiplicação e soma** com mais facilidade que x64. A trava detecta em execução.
+- **Resolvido depois da auditoria:** as linhas marcadas "resolvido" descrevem entregas das fases A, B, C, E e G.
 - **Hash novo não é comparável com o antigo.** Por isso existe `state_format`: partida antiga responde `wrong_engine`, sem acusação de fraude.
 
 ## Plano incremental
@@ -47,11 +62,11 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | Fase | Pode ser feito já | Espera o quê |
 |---|---|---|
 | A | entregue; ver TESTING | |
-| B | checkpoint, restauração, recuperação após matar o processo, política escrita de ausência | reconexão real: servidor ao vivo (28) |
-| C | ir a qualquer tick por checkpoint, permissões de replay | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
-| D | laboratório de 1 a 100 partidas, como linha de base | números de capacidade: motor completo |
-| E | soma das migrações, versão por universo, backup e restauração | volumes de 100 temporadas: mundo simulado (09, 45) |
+| B | entregue; ver MULTIPLAYER | cliente (28) |
+| C | entregue; ver MULTIPLAYER | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
+| D | entregue como linha de base; ver ARCHITECTURE | números de capacidade: motor completo |
+| E | entregue; ver DATABASE | temporadas de verdade: mundo simulado (09, 45) |
 | F | formato do registro de decisão | IA (21) e economia (39 a 45) |
-| G | travar partida concluída, métricas do backend | painel: interface administrativa (10) |
+| G | entregue no que não depende de tela; ver SECURITY e DEPLOYMENT | painel: interface administrativa (10) |
 
-Ordem recomendada: **B (checkpoint e recuperação)**, depois a linha de base de **D**, pois ambas orientam o servidor ao vivo.
+Ordem: C, D (linha de base), E, F e G, como pedido.

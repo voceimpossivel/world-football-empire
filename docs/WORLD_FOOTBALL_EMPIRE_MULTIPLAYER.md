@@ -14,8 +14,8 @@ O jogador é treinador: envia poucas decisões, não movimentos por quadro. Logo
 6. No ponto seguro, a ordem é (equipe, sequência) e só depois a simulação avança. Dois rivais simultâneos são aplicados juntos, sem vantagem por chegar primeiro.
 7. Regras esportivas (limite de trocas, atleta já utilizado) são decididas pelo núcleo, que registra aceite ou motivo da recusa.
 
-**Implementado e testado:** passos 2 a 7, com a partida processada em lote, e a rota HTTP do passo 1 com autenticação real de sessão e relógio substituído por versão de teste.
-**Não implementado:** WebSocket, relógio ao vivo, presença por conexão. Etapas 28 a 30.
+**Implementado e testado:** todos os passos por HTTP, com relógio real de 50 Hz no servidor.
+**Não implementado:** presença por conexão; quem treina continua mandando o sinal de vida.
 
 ## Presença
 
@@ -27,15 +27,71 @@ O determinismo permitiria enviar só comandos, mas isso entregaria a tática sec
 
 ## Transporte
 
-Primeira versão: WebSocket seguro, um só protocolo para Unreal e web. TCP pode travar a fila em redes com perda; mediremos na etapa 30 antes de considerar UDP/QUIC.
+Ordens vão por HTTP comum. A partida vem por `GET /v1/matches/{id}/live`, em Server-Sent Events: uma resposta HTTP que não termina.
 
-## Reconexão e falhas
+**Por que não WebSocket, como estava previsto:** o fluxo só vai do servidor ao cliente, e as ordens já têm confirmação e proteção contra repetição por HTTP. WebSocket exigiria uma dependência nova no servidor e um segundo caminho para as ordens. A troca é reversível: o conteúdo das mensagens não depende do transporte. O navegador lê com `fetch`, porque `EventSource` não manda o cabeçalho de autorização. Falta conferir na Unreal.
 
-- Cliente cai: reconecta, recebe o snapshot atual e segue. A partida não pausa.
-- Servidor de partida cai: outro processo reexecuta semente + comandos até o tick atual. O teste prova que entregar comandos ao vivo ou de uma vez produz o mesmo hash.
-- Sem pausa unilateral em jogo competitivo. Regra para ausência prolongada: a definir na etapa 30.
+| Mensagem | Conteúdo |
+|---|---|
+| `state` | ao entrar: equipes, campo, tick, quadro atual, quem comanda cada lado, as ordens em vigor do próprio lado e os lances até aqui |
+| `play` | a cada 100 ms: 2 ou 3 quadros (25 por segundo), os lances novos e, se mudaram, as ordens em vigor do próprio lado |
+| `end` | `completed`: resultado oficial gravado; `void`: encerrada sem resultado; `replaced`: a mesma pessoa abriu outra transmissão além do limite, não reconectar sozinho |
+
+- **Reconexão:** o cliente manda o último `id` em `Last-Event-ID` e recebe só os lances que faltam, mesmo que a partida tenha trocado de servidor. Depois de um rollback vem `reset: true`: descartar tudo e recomeçar. Conexão que cai sem `end`: tentar de novo após 1 s. Quem volta depois do apito recebe 409 `match_over`: buscar o replay, que tem os lances finais.
+- **Nada mostrado é reescrito:** só sai o que já está dentro do horizonte gravado.
+- **Quem não acompanha é desligado** com 256 kB de atraso, cerca de 25 s, e retoma do último id. Ninguém atrasa os outros.
+- **Limites provisórios:** 3 transmissões por pessoa; a quarta toma o lugar da mais antiga. São 1.000 por processo, mais 100 só para quem tem cargo em um dos clubes. Sessão e cargo são conferidos de novo a cada minuto.
+
+TCP pode travar a fila em redes com perda; medir na etapa 30 antes de considerar UDP/QUIC.
+
+## Partida ao vivo e continuidade
+
+`kickOff` marca a partida; qualquer processo com `LiveMatches` a assume. Cada partida tem um processo C++ próprio, sem acesso ao banco.
+
+| Peça | Como funciona |
+|---|---|
+| **Registro de comandos** | a ordem é gravada no banco antes de ser simulada e confirmada. Ela recebe um tick 100 ms à frente, e a simulação não passa desse tick enquanto a gravação não termina |
+| **Checkpoint** | estado exato a cada 10 s, com soma de verificação. Serve só para retomar rápido e é apagado no fim |
+| **Horizonte** | o servidor grava até onde vai publicar *antes* de publicar. Quem retoma refaz até ali e só então aceita ordens. Por isso nada que um treinador viu é reescrito |
+| **Dono e prazo** | um processo por partida, com prazo renovado. Sem renovação por 5 s, outro assume; o antigo não consegue mais gravar |
+| **Resultado oficial** | no fim, a partida é refeita inteira a partir do registro e precisa dar o mesmo hash do que foi mostrado. Se não der, nada é gravado |
+
+- **Servidor cai:** outro processo parte do último checkpoint válido; um corrompido é recusado e usa-se o anterior, até o início. O relógio da partida fica parado durante a queda, igual para os dois lados.
+- **Reconexão:** `PUT /v1/matches/{id}/attendance` devolve o tick, quem comanda o lado, a última ordem registrada e o quadro atual. Reenviar uma ordem com a mesma `clientKey` não a duplica.
+
+### Ausência
+
+A partida nunca pausa, volta no tempo nem muda de resultado porque alguém saiu.
+
+| | Competitiva | Amistosa |
+|---|---|---|
+| Lado passa ao automático após | 30 s sem sinal | 60 s sem sinal |
+| Todos os treinadores ausentes | joga-se até o fim | encerrada sem resultado após 5 min |
+
+É competitiva a partida que pertence a uma edição de campeonato. Qualquer ordem ou sinal devolve o comando na hora, e cada troca fica em `matches.control_change`.
+**Limite atual:** ainda não existe treinador de IA. "Automático" quer dizer que a equipe segue as últimas ordens.
+Os prazos são escolhas iniciais, sem teste com pessoas.
+
+### Rollback
+
+É decisão de operação, nunca do treinador, e não tem rota pública. Volta ao checkpoint anterior ao tick pedido, exige motivo e autor, anula as ordens dadas depois dele (que continuam no registro) e entra na auditoria. "Acordo entre as partes" só vale em amistoso. Uma queda não usa rollback: a retomada não perde nada.
 
 ## Espectadores
 
-Atraso configurável; táticas ocultas nunca entram no fluxo do espectador.
-Capacidade: **nenhum número é declarado** antes dos testes de carga.
+Vale a mesma permissão do replay: partida de competição é de qualquer pessoa com sessão; amistoso é só dos dois clubes. Aceite e recusa de ordem só chegam ao lado que mandou, e nem a contagem de lances revela que houve uma. Não há atraso proposital: o espectador vê o mesmo que os treinadores já veem.
+Capacidade medida: ver ARCHITECTURE.
+
+## Replay
+
+O replay refaz a partida no motor; não há vídeo nem quadros guardados.
+
+- **Navegação:** `GET /v1/matches/{id}/replay` traz equipes, eventos com o trecho sugerido de cada lance e as ordens do lado de quem pede. `GET /v1/matches/{id}/replay/{de}/{até}` traz até 30 segundos de quadros, 25 por segundo, no mesmo formato da partida ao vivo.
+- **Quadros-chave:** na primeira visita a partida é refeita inteira, o hash oficial é conferido e um estado por minuto fica guardado. São descartáveis: 30 dias sem uso e são apagados; estragados, são refeitos.
+- **Permissão:** partida de competição é pública depois do apito final. Amistoso é só de quem tem cargo em um dos dois clubes; para os demais ele não existe. Ordens e recusas só aparecem para o próprio lado.
+- **Registro adulterado não vira replay.** Partida de motor antigo exige o executável antigo em `WFE_ENGINE_ARCHIVE`; sem ele, a resposta é `replay_unavailable`.
+- **Duas vagas por processo** (provisório), para o replay não disputar processador com partidas ao vivo. Sem vaga: `replay_busy`, tentar de novo.
+- **Quadro:** o formato está em `backend/src/modules/engine/frame.ts`. Seguir um jogador, comparar dois momentos e qualquer câmera usam só esses quadros: `node src/app/replay.ts` mostra os dois primeiros no terminal.
+
+Medido com o núcleo atual, 90 minutos: 0,35 s na primeira visita, 12 a 17 ms por trecho de 30 s depois, 167 kB de quadros-chave por partida e 214 kB por trecho em base64. Vai mudar com o motor completo.
+
+Falta: câmeras (cliente 3D). Os trechos de gol, cartão e lesão saem da mesma regra quando o motor produzir esses eventos.
