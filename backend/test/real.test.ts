@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { COACHES, placeSquad, REAL, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { COACHES, LOWER, placeSquad, REAL, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { clubProfile } from '../src/modules/clubs/contract.ts';
 import { idolsOf } from '../src/modules/staff/contract.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
@@ -40,6 +40,36 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
   assert.equal(new Set(known).size, known.length);
   const items = REAL.clubs.flatMap((c) => c.players.flatMap((p) => p.wikidata ?? []));
   assert.equal(new Set(items).size, items.length, 'mesmo item da Wikidata em dois atletas');
+});
+
+test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhecido nem pessoa em dois elencos', () => {
+  const divisions = new Map(['Série C', 'Série D'].flatMap((d) => entrants('BRA', d, 2027).map((c) => [c.id, c] as const))), countries = new Set(REAL.countries.map((c) => c.code));
+  assert.equal(new Set(LOWER.clubs.map((c) => c.id)).size, LOWER.clubs.length);
+  for (const c of LOWER.clubs) {
+    assert.ok(divisions.has(c.id), c.id);
+    assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z.]+\.com\.br\/)/.test(c.source), c.id);
+    assert.ok(c.players.length >= 5 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
+    for (const p of c.players) {
+      assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
+      assert.ok(!p.birth || /^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '1980' && p.birth <= '2008-12-29', p.name);
+      assert.ok(!p.yearGuess || !p.birth && p.yearGuess >= 1980 && p.yearGuess <= 2007, p.name);
+      // Todo nome real tem prova de ser maior de idade: nascimento, ano ou elenco profissional de pelo menos dois anos antes.
+      assert.equal([p.birth, p.yearGuess, p.seenPro].filter(Boolean).length, 1, p.name);
+      assert.ok(!p.seenPro || /^202[34]-\d\d-\d\d$/.test(p.seenPro), p.name);
+      assert.ok((!p.wikidata || !!p.birth) && (!p.byName || !!p.wikidata) && (p.height === undefined || p.height >= 155 && p.height <= 206), p.name);
+    }
+    // No plano: os nomes e as datas do arquivo, e inventado só quem falta.
+    const i = plan.clubs.findIndex((x) => x.name === divisions.get(c.id)!.name), squad = pros(i), real = squad.filter((p) => p.origin === 'public');
+    assert.deepEqual(real.map((p) => p.fullName), c.players.map((p) => p.name));
+    for (const [n, p] of c.players.entries()) if (p.birth) assert.equal(real[n]!.birthDate, p.birth);
+    assert.ok(squad.length >= 24 && squad.filter((p) => p.position === 'GK').length >= 2, c.id);
+    assert.ok(squad.length === 24 || squad.length === real.length || real.filter((p) => p.position === 'GK').length < 2, 'só completa o que falta');
+    for (const line of [['RB'], ['LB'], ['CB'], ['DM', 'CM', 'AM'], ['RW', 'LW', 'ST']]) assert.ok(squad.some((x) => line.includes(x.position)), `${c.id} sem ${line}`);
+  }
+  const everyone = [...REAL.clubs, ...LOWER.clubs].flatMap((c) => c.players);
+  const items = everyone.flatMap((p) => p.wikidata ?? []), known = everyone.filter((p) => p.birth).map((p) => `${plain(p.name)}|${p.birth}`);
+  assert.equal(new Set(items).size, items.length, 'mesmo item da Wikidata em dois atletas');
+  assert.equal(new Set(known).size, known.length, 'mesmo nome e nascimento em dois atletas');
 });
 
 test('história: uma por clube, com a data de fundação do mesmo ano, fonte e ídolos conferidos', () => {
@@ -82,7 +112,7 @@ test('o plano usa os nomes, as cores e as datas do arquivo, e só inventa a base
     for (const line of [['RB', 'LB'], ['CB'], ['DM', 'CM', 'AM'], ['RW', 'LW', 'ST']]) assert.ok(squad.filter((x) => line.includes(x.position)).length >= 2, `${c.name} sem ${line}`);
   }
   // Nenhum menor de verdade: a base é toda inventada, e nenhum inventado repete o nome de um profissional real.
-  const youth = plan.players.filter((p) => p.category !== 'men_first'), names = new Set(REAL.clubs.flatMap((c) => c.players.map((p) => plain(p.name))));
+  const youth = plan.players.filter((p) => p.category !== 'men_first'), names = new Set([...REAL.clubs, ...LOWER.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
   assert.ok(youth.length === 40 * 40 && youth.every((p) => p.origin === undefined));
   assert.ok(plan.players.every((p) => p.origin === 'public' || !names.has(plain(p.fullName))));
   assert.equal(new Set(plan.players.map((p) => `${p.fullName}|${p.birthDate}`)).size, plan.players.length, 'a chave dos sorteios é única');
@@ -110,7 +140,7 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
   assert.deepEqual([u.totals.clubs, u.totals.leagues], [198, 6]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
-  assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), REAL.clubs.reduce((n, c) => n + c.players.length, 0));
+  assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), [...REAL.clubs, ...LOWER.clubs].reduce((n, c) => n + c.players.length, 0));
   assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-17 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name)]);
   assert.deepEqual(await one(`SELECT c.tier || ' ' || r.name || ' ' || e.entrants n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
     WHERE c.category = 'men_first' AND c.tier IS NOT NULL ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
