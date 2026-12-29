@@ -22,21 +22,21 @@ export async function openContinental(tx: Tx, c: { universeId: string; season: s
   return 2;
 }
 
-/** Quem se classifica por país, na ordem: campeão, outros títulos que dão vaga, e a classificação do ano. */
-async function qualified(tx: Tx, universeId: string, season: string): Promise<Map<string, string[]>> {
-  const { rows } = await tx.query<{ code: string; teams: string[]; titles: string[] }>(
+/** Quem se classifica por país. order: campeão, outros títulos que dão vaga, e a classificação do ano. early: quem ganhou na copa nacional só o direito de começar nas fases prévias. */
+async function qualified(tx: Tx, universeId: string, season: string): Promise<Map<string, { order: string[]; early: string[] }>> {
+  const { rows } = await tx.query<{ code: string; teams: string[]; titles: string[]; early: string[] }>(
     // Liga que não acabou a tempo: vale a ordem de força dos inscritos.
     `SELECT k.code, ARRAY(SELECT x.team_id::text FROM competitions.entry x LEFT JOIN competitions.final_standing s ON s.edition_id = x.edition_id AND s.team_id = x.team_id WHERE x.edition_id = e.id ORDER BY s.position NULLS LAST, x.seed) teams,
        ARRAY(SELECT y.t FROM (
-         SELECT a.team_id::text t, 0 o, a.award, a.place FROM competitions.award a WHERE a.edition_id = e.id AND a.award IN ('campeao_apertura', 'campeao_clausura', 'primeiro_semestre')
-         UNION ALL SELECT a.team_id::text, 1, a.award, a.place FROM competitions.award a JOIN competitions.edition f ON f.id = a.edition_id JOIN competitions.competition d ON d.id = f.competition_id
-           WHERE d.universe_id = $1 AND d.country_id = c.country_id AND f.season = $2 AND a.award = 'libertadores_previa'
-         UNION ALL SELECT f.champion_team_id::text, 0, '', 1 FROM competitions.edition f JOIN competitions.competition d ON d.id = f.competition_id
-           WHERE d.universe_id = $1 AND d.country_id = c.country_id AND f.season = $2 AND d.name = $3 AND f.champion_team_id IS NOT NULL) y ORDER BY y.o, y.award, y.place) titles
+         SELECT a.team_id::text t, a.award, a.place FROM competitions.award a WHERE a.edition_id = e.id AND a.award IN ('campeao_apertura', 'campeao_clausura', 'primeiro_semestre')
+         UNION ALL SELECT f.champion_team_id::text, '', 1 FROM competitions.edition f JOIN competitions.competition d ON d.id = f.competition_id
+           WHERE d.universe_id = $1 AND d.country_id = c.country_id AND f.season = $2 AND d.name = $3 AND f.champion_team_id IS NOT NULL) y ORDER BY y.award, y.place) titles,
+       ARRAY(SELECT a.team_id::text FROM competitions.award a JOIN competitions.edition f ON f.id = a.edition_id JOIN competitions.competition d ON d.id = f.competition_id
+         WHERE d.universe_id = $1 AND d.country_id = c.country_id AND d.tier IS NULL AND f.season = $2 AND a.award = 'libertadores_previa' ORDER BY a.place) early
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id
      WHERE c.universe_id = $1 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $2 ORDER BY k.code`, [universeId, season, regulations.COPA_DO_BRASIL.name]);
-  // Na Bolívia os finalistas da copa só entram depois do vice da liga.
-  return new Map(rows.map((r) => [r.code, [...new Set([...r.teams.slice(0, r.code === 'BOL' ? 2 : 1), ...r.titles, ...r.teams])]]));
+  // Na Bolívia os finalistas da copa só entram depois do vice da liga, e o melhor deles pode ir direto aos grupos.
+  return new Map(rows.map((r) => [r.code, r.code === 'BOL' ? { order: [...new Set([...r.teams.slice(0, 2), ...r.early, ...r.teams])], early: [] } : { order: [...new Set([...r.teams.slice(0, 1), ...r.titles, ...r.teams])], early: r.early }]));
 }
 
 /** As duas copas da temporada seguinte, num mundo que já as tem. Chamar em 31/12, depois de abertas as ligas dela. */
@@ -50,14 +50,14 @@ export async function openNextContinental(tx: Tx, n: { universeId: string; seaso
   const holders = rows.map((r) => r.champion);
   // Torneio que não acabou não tem campeão: a vaga dele vai para o próximo do país com mais vagas.
   const taken = new Set<string>(holders.filter((h) => h !== null));
-  const next = (code: string, count: number): string[] => {
-    const out = byCountry.get(code)!.filter((t) => !taken.has(t)).slice(0, count);
+  const next = (code: string, count: number, early = false): string[] => {
+    const c = byCountry.get(code)!, out = [...new Set([...(early ? c.early : []), ...c.order])].filter((t) => !taken.has(t)).slice(0, count);
     if (out.length < count) throw new Error(`Conmebol ${n.nextSeason}: faltam clubes de ${code}`);
     for (const t of out) taken.add(t);
     return out;
   };
   pools.grupos.push(...taken);
-  for (const [code, p] of Object.entries(PLACES)) for (const k of ['grupos', 'fase2', 'fase1'] as const) pools[k].push(...next(code, p.libertadores[k]));
+  for (const [code, p] of Object.entries(PLACES)) for (const k of ['grupos', 'fase2', 'fase1'] as const) pools[k].push(...next(code, p.libertadores[k], k !== 'grupos'));
   if (pools.grupos.length < LIBERTADORES.pools['grupos']!) pools.grupos.push(...next('BRA', LIBERTADORES.pools['grupos']! - pools.grupos.length));
   for (const [code, p] of Object.entries(PLACES)) for (const k of ['grupos', 'fase1'] as const) second[k].push(...next(code, p.sudamericana[k]));
   // Do mais forte ao mais fraco, para os potes. A Conmebol usa o ranking dela; aqui vale a reputação.

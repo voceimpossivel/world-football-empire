@@ -60,6 +60,18 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual((await cups('2027')).map((x) => [x.name, x.state, x.pools, x.feeds]), [
     ['Copa Libertadores', 'finished', { grupos: 28, fase2: 13, fase1: 6 }, 0], ['Copa Sul-Americana', 'finished', { grupos: 12, fase1: 32, libertadores_fase3: 4, libertadores_terceiros: 8 }, 2]]);
   assert.deepEqual([await inTx(db, (tx) => openNextContinental(tx, ask)), await inTx(db, (tx) => openNextContinental(tx, ask))], [2, 0]);
+  // Brasil, sem contar os campeões das duas copas: o vice da Copa do Brasil começa na fase 2, e os primeiros da Série A vão aos grupos.
+  const { rows: brazil } = await db.query<{ pool: string; place: number; vice: boolean; cup: boolean; holder: boolean }>(
+    `SELECT x.pool, s.position place, EXISTS (SELECT 1 FROM competitions.award a JOIN competitions.edition f ON f.id = a.edition_id JOIN competitions.competition d ON d.id = f.competition_id WHERE d.name = 'Copa do Brasil' AND a.award = 'libertadores_previa' AND a.team_id = x.team_id) vice,
+       EXISTS (SELECT 1 FROM competitions.edition f JOIN competitions.competition d ON d.id = f.competition_id WHERE d.name = 'Copa do Brasil' AND f.season = '2027' AND f.champion_team_id = x.team_id) cup,
+       EXISTS (SELECT 1 FROM competitions.edition f JOIN competitions.competition d ON d.id = f.competition_id WHERE d.country_id IS NULL AND f.season = '2027' AND f.champion_team_id = x.team_id) holder
+     FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+       LEFT JOIN (competitions.final_standing s JOIN competitions.edition g ON g.id = s.edition_id AND g.season = '2027' JOIN competitions.competition l ON l.id = g.competition_id AND l.name = 'Série A') ON s.team_id = x.team_id
+     WHERE c.name = 'Copa Libertadores' AND e.season = '2028' AND x.country = 'BRA' ORDER BY s.position`);
+  assert.equal(brazil.filter((b) => b.cup).length, 1);
+  assert.deepEqual(brazil.filter((b) => b.vice).map((b) => b.pool), ['fase2']);
+  const byLeague = brazil.filter((b) => !b.vice && !b.cup && !b.holder);
+  assert.deepEqual(byLeague.map((b) => b.pool), [...byLeague.map(() => 'grupos').slice(1), 'fase2'], 'só o último da liga começa antes');
   const after = await cups('2028'), sum = (o: Record<string, number>): number => Object.values(o).reduce((a, b) => a + b, 0);
   assert.deepEqual(after.map((x) => [x.state, x.pools, x.feeds]), [['scheduled', { grupos: 28, fase2: 13, fase1: 6 }, 0], ['scheduled', { grupos: 12, fase1: 32 }, 2]]);
   assert.deepEqual([sum(after[0]!.countries), Object.keys(after[0]!.countries).length, after[1]!.countries], [47, 10, { ARG: 6, BRA: 6, BOL: 4, CHI: 4, COL: 4, ECU: 4, PAR: 4, PER: 4, URU: 4, VEN: 4 }]);

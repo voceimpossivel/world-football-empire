@@ -39,8 +39,8 @@ export const COPA_DO_BRASIL: Published = {
   ],
   conduct: { ...CBF, clearBefore: ['fase5', 'semifinal'], varFrom: 'fase5' },
   registration: { until: { stage: 'semifinal' }, maxClubs: 2 },
-  champion: winners('final'),
-  sources: [RGC, 'https://www.band.com.br/esportes/var-copa-do-brasil-2026-quando-arbitro-video-entra-202603181730', 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf', 'https://cartolanews.com.br/copa-do-brasil-2027-classificados/', 'https://bahia.ba/esporte/cbf-muda-regulamento-da-copa-do-brasil-veja-o-que-muda/'],
+  champion: winners('final'), awards: { libertadores_previa: [{ stage: 'final', take: 'losers' }] },
+  sources: [RGC, 'https://www.cbf.com.br/futebol-brasileiro/noticias/copa-brasil/a/copa-do-brasil-de-2026-dara-duas-vagas-a-libertadores', 'https://www.band.com.br/esportes/var-copa-do-brasil-2026-quando-arbitro-video-entra-202603181730', 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf', 'https://cartolanews.com.br/copa-do-brasil-2027-classificados/', 'https://bahia.ba/esporte/cbf-muda-regulamento-da-copa-do-brasil-veja-o-que-muda/'],
   simplified: ['a inscrição até o jogo de ida de cada fase, o limite de cinco vindos de clubes da competição e a proibição de trocar depois da 7ª fase não são aplicados', 'o limite de estrangeiros de 2027 só foi confirmado na Série A', 'a regionalização de até 800 km não é aplicada; só a proibição de confronto entre clubes do mesmo estado', 'na 2ª fase, clubes da Série B ainda podem se enfrentar', 'a proibição de clubes do mesmo estado também é aplicada na 4ª fase', 'a final é em campo neutro; no regulamento a CBF escolhe o local', 'o árbitro de vídeo a partir da 5ª fase segue o regulamento de 2026', PENALTIES],
 };
 export const SUPERCOPA: Published = {
