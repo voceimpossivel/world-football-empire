@@ -21,6 +21,20 @@ export const Attend = z.strictObject({ side });
 export const Attendance = z.strictObject({ tick: z.int().min(0), control: z.enum(['human', 'autopilot']), lastSeq: z.int().min(0), snapshot: z.string().nullable() });
 export const MatchParams = z.strictObject({ matchId: id });
 
+const tick = z.int().min(0);
+const orderBase = { tick, side, undone: z.boolean() };
+/** Partida concluída, sem simular. orders traz só as do lado de quem pede; clip é o trecho sugerido para mostrar o lance. */
+export const Replay = z.strictObject({
+  matchId: id, tickRate: z.int(), totalTicks: tick, hash: z.string(), engineVersion: z.string(),
+  pitch: z.strictObject({ length: z.number(), width: z.number(), surface: z.string() }),
+  teams: z.strictObject({ home: z.strictObject({ clubId: id, teamId: id, players: z.array(id) }), away: z.strictObject({ clubId: id, teamId: id, players: z.array(id) }) }),
+  events: z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string(), clip: z.strictObject({ fromTick: tick, toTick: tick }) })),
+  orders: z.array(z.strictObject({ ...orderBase, type: z.string(), a: z.int(), b: z.int() })),
+});
+/** frames: base64 de `count` quadros seguidos de `frameBytes` bytes, um a cada `every` ticks a partir de fromTick. */
+export const ReplayFrames = z.strictObject({ fromTick: tick, every: z.int().positive(), frameBytes: z.int().positive(), count: z.int().positive(), frames: z.string() });
+const tickText = z.string().regex(/^(0|[1-9][0-9]{0,6})$/);
+
 const time = z.iso.datetime();
 export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192), device: z.string().trim().min(1).max(80) });
 export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
@@ -54,8 +68,13 @@ export const routes = {
   getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, z.strictObject({ clubId: id }), null, ClubPresence),
   submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
   attendMatch: route('PUT', '/v1/matches/{matchId}/attendance', 200, MatchParams, Attend, Attendance),
+  getReplay: route('GET', '/v1/matches/{matchId}/replay', 200, MatchParams, null, Replay),
+  getReplayFrames: route('GET', '/v1/matches/{matchId}/replay/{fromTick}/{toTick}', 200, z.strictObject({ matchId: id, fromTick: tickText, toTick: tickText }), null, ReplayFrames),
 } as const;
 export type Routes = typeof routes;
+
+const ORDERS = ['set_formation', 'set_line', 'set_width', 'set_intensity', 'substitute'] as const;
+export const orderName = (type: number): string => ORDERS[type] ?? `unknown_${type}`;
 
 /** 202 confirma o registro. O aceite ou a recusa esportiva chega depois, como evento da partida. */
 export function toEngine(c: Command): { type: number; a: number; b: number } {

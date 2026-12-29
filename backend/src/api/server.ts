@@ -8,8 +8,8 @@ import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
 import { rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
-import type { Attendance, CommandInput } from '../modules/matches/contract.ts';
-import { routes, toEngine, type Routes } from './v1.ts';
+import { getReplay, ReplayPlayer, type Attendance, type CommandInput } from '../modules/matches/contract.ts';
+import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
   db: Db;
@@ -21,6 +21,7 @@ export interface Deps {
   };
   /** Ligue somente atrás de um proxy próprio que acrescente X-Forwarded-For. */
   trustProxy?: boolean;
+  replays?: ReplayPlayer;
   loginLimit?: RateLimiter;
   userLimit?: RateLimiter;
   /** Pedidos com sessão inválida, por endereço: cada um custa uma consulta ao banco. */
@@ -69,6 +70,7 @@ export function createApi(deps: Deps): Server {
   const logError = deps.logError ?? ((id, e) => console.error(id, e));
   const loginLimit = deps.loginLimit ?? new RateLimiter(10, 10 / 60);
   const userLimit = deps.userLimit ?? new RateLimiter(60, 10);
+  const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
 
   const handlers: Handlers = {
@@ -84,6 +86,8 @@ export function createApi(deps: Deps): Server {
     submitCommand: ({ auth, params, body }) =>
       deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),
     attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
+    getReplay: async ({ auth, params }) => { const r = await getReplay(db, params.matchId, auth.userId); return { ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }; },
+    getReplayFrames: ({ auth, params }) => replays.frames(params.matchId, auth.userId, Number(params.fromTick), Number(params.toTick)),
   };
 
   const clientIp = (req: IncomingMessage): string => addressKey(

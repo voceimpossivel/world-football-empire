@@ -14,6 +14,7 @@ export const ERRORS = {
   handle_taken: { status: 409, retry: false },
   match_not_live: { status: 409, retry: false },
   match_not_completed: { status: 409, retry: false },
+  replay_unavailable: { status: 409, retry: false },
   match_over: { status: 409, retry: false },
   conflict: { status: 409, retry: true },
   payload_too_large: { status: 413, retry: false },
@@ -21,6 +22,7 @@ export const ERRORS = {
   internal: { status: 500, retry: false },
   login_unavailable: { status: 503, retry: true },
   match_server_unavailable: { status: 503, retry: true },
+  replay_busy: { status: 503, retry: true },
 } as const;
 export type ErrorCode = keyof typeof ERRORS;
 

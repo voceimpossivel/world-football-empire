@@ -1,7 +1,7 @@
 import { connect, migrate } from '../platform/db.ts';
 import { oidcVerifier } from '../modules/identity/contract.ts';
 import { createApi } from '../api/server.ts';
-import { LiveMatches } from '../modules/matches/contract.ts';
+import { LiveMatches, purgeReplays } from '../modules/matches/contract.ts';
 import { runConsumers } from './consumers.ts';
 import { pendingEvents } from '../platform/events.ts';
 import { gauge, internalErrors, metricsServer, processMetrics, within } from '../platform/metrics.ts';
@@ -50,12 +50,16 @@ const timer = setInterval(() => { running = running.then(() => runConsumers(db))
 const alerts = new AlertLog((l) => console.log(l));
 let checking: Promise<unknown> = Promise.resolve();
 const alertTimer = setInterval(() => { checking = checking.then(async () => alerts.update(evaluate(await summary(db)))).catch(defect('alerts')); }, 60_000);
+const purge = () => void purgeReplays(db).catch(defect('replay_purge'));
+purge();
+const purgeTimer = setInterval(purge, 86_400_000);
 const port = Number(process.env['PORT'] ?? 8080);
 api.listen(port, process.env['HOST'] ?? '127.0.0.1', () => console.log(`api na porta ${port}`));
 
 for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   clearInterval(timer);
   clearInterval(alertTimer);
+  clearInterval(purgeTimer);
   metrics?.close();
   metrics?.closeAllConnections();
   const released = live.stop();

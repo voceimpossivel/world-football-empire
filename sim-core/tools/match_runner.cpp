@@ -9,6 +9,8 @@
 //   OPEN                                      -> {"open":true,...}; código de saída 3 se o checkpoint não serve
 //   CMD ...                                   sem resposta
 //   ADVANCE tick                              -> {"tick":...,"hash":...,"finished":...,"snapshot":hex,"events":[...]}
+//   PLAY tick                                 -> {"tick":...,"hash":...,"from":...,"every":2,"frames":[hex,...]}: um quadro no tick
+//                                                atual e em cada tick par seguinte, até o pedido
 //   CHECKPOINT                                -> {"checkpoint":hex,"tick":...,"hash":...}
 //   Fim da entrada encerra o processo.
 // "track" traz o hash encadeado nos ticks 0, trackPeriod, 2*trackPeriod..., 16 dígitos cada.
@@ -91,6 +93,16 @@ static int live(Match m) {
         printEvent(m.events()[sent]);
       }
       std::cout << "]}" << std::endl;
+    } else if (op == "PLAY") {
+      std::int64_t to = -1;
+      in >> to;
+      if (!in || to < m.tick() || to > m.totalTicks() || to % kDecisionPeriod || m.tick() % kSnapshotPeriod) throw std::invalid_argument("bad play");
+      std::cout << "{\"from\":" << m.tick() << ",\"every\":" << kSnapshotPeriod << ",\"frames\":[\"" << hexBytes(m.snapshot()) << "\"";
+      while (m.tick() < to) {
+        m.step();
+        if (m.tick() % kSnapshotPeriod == 0) std::cout << ",\"" << hexBytes(m.snapshot()) << "\"";
+      }
+      std::cout << "],\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\"}" << std::endl;
     } else if (op == "CHECKPOINT") {
       std::cout << "{\"checkpoint\":\"" << hexBytes(m.checkpoint()) << "\",\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\"}" << std::endl;
     } else {

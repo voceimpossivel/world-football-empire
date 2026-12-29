@@ -62,10 +62,12 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência (falta WebSocket, etapas 28 a 30)
 - [x] Fase E: soma das migrações, versão por universo, exportação e importação conferidas
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; faltam painel e papel de administrador
-- [ ] Fases C, D e F
+- [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
+- [ ] Fases D e F
 
 ## Registro
 
+- 29/12/2026: fase C (replay com navegação e permissões, sem câmeras).
 - 29/12/2026: fases E (longevidade) e G (operação e segurança, sem painel).
 - 29/12/2026: fase B (continuidade das partidas) e servidor de partida com relógio real.
 - 29/12/2026: etapas 03 e 04: integridade do banco, cópia, restauração e testes de queda.

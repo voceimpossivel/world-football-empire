@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { protocol, RUNNER, type EngineInput, type EngineResult } from './runner.ts';
 
 export interface Advance { tick: number; hash: string; finished: boolean; snapshot: string; events: EngineResult['events'] }
+export interface Play { from: number; every: number; frames: string[]; tick: number; hash: string }
 export interface SavedState { tick: number; hash: string; checkpoint: string }
 export type EngineCommand = EngineInput['commands'][number];
 
@@ -57,6 +58,12 @@ export class EngineSession {
   }
   async advance(to: number): Promise<Advance> {
     const r = await this.#ask<Advance>(`ADVANCE ${to}\n`);
+    this.tick = r.tick; this.hash = r.hash;
+    return r;
+  }
+  /** Quadros de 25 por segundo, do tick atual até `to`. */
+  async play(to: number): Promise<Play> {
+    const r = await this.#ask<Play>(`PLAY ${to}\n`);
     this.tick = r.tick; this.hash = r.hash;
     return r;
   }

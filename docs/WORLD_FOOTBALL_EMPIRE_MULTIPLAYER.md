@@ -65,3 +65,18 @@ Os prazos são escolhas iniciais, sem teste com pessoas.
 
 Atraso configurável; táticas ocultas nunca entram no fluxo do espectador.
 Capacidade: **nenhum número é declarado** antes dos testes de carga.
+
+## Replay
+
+O replay refaz a partida no motor; não há vídeo nem quadros guardados.
+
+- **Navegação:** `GET /v1/matches/{id}/replay` traz equipes, eventos com o trecho sugerido de cada lance e as ordens do lado de quem pede. `GET /v1/matches/{id}/replay/{de}/{até}` traz até 30 segundos de quadros, 25 por segundo, no mesmo formato da partida ao vivo.
+- **Quadros-chave:** na primeira visita a partida é refeita inteira, o hash oficial é conferido e um estado por minuto fica guardado. São descartáveis: 30 dias sem uso e são apagados; estragados, são refeitos.
+- **Permissão:** partida de competição é pública depois do apito final. Amistoso é só de quem tem cargo em um dos dois clubes; para os demais ele não existe. Ordens e recusas só aparecem para o próprio lado.
+- **Registro adulterado não vira replay.** Partida de motor antigo exige o executável antigo em `WFE_ENGINE_ARCHIVE`; sem ele, a resposta é `replay_unavailable`.
+- **Duas vagas por processo** (provisório), para o replay não disputar processador com partidas ao vivo. Sem vaga: `replay_busy`, tentar de novo.
+- **Quadro:** o formato está em `backend/src/modules/engine/frame.ts`. Seguir um jogador, comparar dois momentos e qualquer câmera usam só esses quadros: `node src/app/replay.ts` mostra os dois primeiros no terminal.
+
+Medido com o núcleo atual, 90 minutos: 0,35 s na primeira visita, 12 a 17 ms por trecho de 30 s depois, 167 kB de quadros-chave por partida e 214 kB por trecho em base64. Vai mudar com o motor completo.
+
+Falta: câmeras (cliente 3D). Os trechos de gol, cartão e lesão saem da mesma regra quando o motor produzir esses eventos.

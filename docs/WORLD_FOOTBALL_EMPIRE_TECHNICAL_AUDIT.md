@@ -16,13 +16,13 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **A. Primeira divergência** | era ausente: só o hash final | **resolvido**: tick e campo exatos | alto | usar no servidor ao vivo |
 | **A. Ambiente numérico** | era parcial: opções no CMake, que a Unreal não usa | **resolvido**: recusa ao compilar e ao executar | alto | módulo Unreal com `FPSemantics` preciso, etapa 11 |
 | **A. Outras máquinas** | era parcial: Linux e Windows x64 | **resolvido**: também Linux ARM64 | médio | macOS e consoles só se virarem alvo |
-| **A. Versão do motor e das regras** | era parcial: replay não conferia a versão e acusaria partida legítima após atualização | **resolvido** | alto | guardar o executável de cada versão, fase E |
+| **A. Versão do motor e das regras** | era parcial: replay não conferia a versão e acusaria partida legítima após atualização | **resolvido** | alto | arquivar o executável a cada mudança de regra (`WFE_ENGINE_ARCHIVE`) |
 | **B. Checkpoint** | era ausente | **resolvido**: gravar, recusar corrompido e continuar com o mesmo hash | alto | rever o intervalo com o motor completo |
 | **B. Registro de comandos** | pronto: sequencial, imutável, gravado antes de simular | sem hash encadeado do próprio registro | médio | avaliar na fase G |
 | **B. Rollback e recovery** | era parcial | **resolvido**: queda real testada; rollback auditado | alto | tela de operação, fase G |
 | **B. Reconexão e ausência** | parcial: política, sinal de vida e servidor com relógio | sem WebSocket; "automático" só mantém as últimas ordens | médio | etapas 28 a 30; treinador de IA |
-| **C. Replay reconstruído** | parcial: refaz a partida inteira e confere | sem navegação temporal nem permissões | médio | buscar tick a partir de checkpoint |
-| **C. Lances e câmeras** | ausente | não há lances para mostrar nem cliente 3D | médio | esperar etapas 11 a 25 |
+| **C. Replay reconstruído** | era parcial | **resolvido**: qualquer trecho, com permissões, conferido contra o resultado oficial | médio | tela de replay |
+| **C. Lances e câmeras** | parcial: cada evento já traz o trecho do lance | motor ainda sem gol, cartão ou lesão nesta versão; sem cliente 3D | médio | etapas 11 a 25 |
 | **D. Laboratório de carga** | ausente; só um medidor de uma partida | sem concorrência, rede ou persistência | alto | 1 a 100 partidas agora como linha de base; capacidade só com motor completo |
 | **D. Gravação da partida** | parcial | eventos inseridos um a um e a transação do banco fica aberta durante a simulação | alto em escala | medir no laboratório e então gravar em lote |
 | **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
@@ -40,7 +40,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 - Produção: `jose`, `pg` e `zod`. Nada a acrescentar; esta entrega não adicionou nenhuma.
 - **Unreal compila com matemática rápida por padrão** em Development, segundo [relato no fórum da Epic](https://forums.unrealengine.com/t/debug-game-development/2668723); a partir da 5.4 o módulo pode pedir precisão. Não verificado por nós. As travas novas recusam essa compilação.
 - **ARM funde multiplicação e soma** com mais facilidade que x64. A trava detecta em execução.
-- **Resolvido depois da auditoria:** as linhas marcadas "resolvido" descrevem entregas das fases A, B, E e G.
+- **Resolvido depois da auditoria:** as linhas marcadas "resolvido" descrevem entregas das fases A, B, C, E e G.
 - **Hash novo não é comparável com o antigo.** Por isso existe `state_format`: partida antiga responde `wrong_engine`, sem acusação de fraude.
 
 ## Plano incremental
@@ -49,7 +49,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 |---|---|---|
 | A | entregue; ver TESTING | |
 | B | entregue; ver MULTIPLAYER | reconexão por WebSocket (28) |
-| C | ir a qualquer tick por checkpoint, permissões de replay | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
+| C | entregue; ver MULTIPLAYER | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
 | D | laboratório de 1 a 100 partidas, como linha de base | números de capacidade: motor completo |
 | E | entregue; ver DATABASE | volumes de 100 temporadas: mundo simulado (09, 45) |
 | F | formato do registro de decisão | IA (21) e economia (39 a 45) |

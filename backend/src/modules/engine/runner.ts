@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface EngineInput {
   seed: string; pitchLength: number; pitchWidth: number; halfSeconds: number; maxSubs: number; surface: string;
@@ -19,6 +21,15 @@ export interface EngineOutput extends EngineResult { setup?: StateDump; dumps: S
 export interface RunOptions { runner?: string; dump?: [from: number, to: number] }
 
 export const RUNNER = process.env['WFE_MATCH_RUNNER'];
+
+/**
+ * Executável que reproduz partidas desta versão. WFE_ENGINE_ARCHIVE guarda um por versão já publicada, com o nome
+ * wfe_match_runner-r<regras>-s<estado>; sem ele, vale o atual, e quem chama confere a versão que ele declara.
+ */
+export function runnerFor(rules: number, stateFormat: number | null): string | undefined {
+  const dir = process.env['WFE_ENGINE_ARCHIVE'], old = dir && join(dir, `wfe_match_runner-r${rules}-s${stateFormat}`);
+  return old && existsSync(old) ? old : RUNNER;
+}
 
 export const protocol = (i: EngineInput): string => [
   `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface} 1`,

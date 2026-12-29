@@ -13,7 +13,9 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 
 ## Configuração do backend
 
-`npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`, `WFE_METRICS_PORT` (liga `/metrics`, `/healthz` e `/readyz`), `WFE_METRICS_HOST` (padrão `127.0.0.1`; não exponha) e `WFE_SERVER_NAME`.
+`npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`, `WFE_METRICS_PORT` (liga `/metrics`, `/healthz` e `/readyz`), `WFE_METRICS_HOST` (padrão `127.0.0.1`; não exponha), `WFE_SERVER_NAME` e `WFE_ENGINE_ARCHIVE`.
+
+**Ao mudar `kRulesVersion` ou `kStateFormat`:** antes de publicar, copie o executável anterior para `WFE_ENGINE_ARCHIVE` como `wfe_match_runner-r<regras>-s<estado>` e espere as partidas em andamento terminarem. Sem ele, os replays antigos ficam indisponíveis, mas nenhum resultado se perde.
 
 ## Cópias de segurança
 

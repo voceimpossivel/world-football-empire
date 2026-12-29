@@ -2,7 +2,7 @@ import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { userCan } from '../permissions/contract.ts';
-import { firstTrackDifference, runMatch, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
+import { firstTrackDifference, runMatch, runnerFor, simulate, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
 
 export interface CommandInput {
   matchId: string; userId: string; side: 0 | 1;
@@ -109,7 +109,8 @@ export function verifyReplay(db: Db, matchId: string): Promise<ReplayCheck> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, matchId);
     if (!m.final_hash) throw new AppError('match_not_completed');
-    const r: EngineResult = await runMatch(await engineInput(tx, m));
+    const runner = runnerFor(m.engine_rules_version, m.state_format);
+    const r: EngineResult = await simulate(await engineInput(tx, m), runner ? { runner } : {});
     if (r.rulesVersion !== m.engine_rules_version || r.stateFormat !== m.state_format)
       return {
         ok: false, reason: 'wrong_engine',
