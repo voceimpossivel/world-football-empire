@@ -66,7 +66,7 @@ const iso = (year: number, dayOfYear: number): string => new Date(Date.UTC(year,
 
 // ===== atleta =====
 // Distância de cada atributo ao nível geral do atleta: pace, acceleration, stamina, strength, passing, dribbling, finishing, tackling, positioning, goalkeeping, composure.
-const SHAPE: Record<Position, readonly number[]> = {
+export const SHAPE: Record<Position, readonly number[]> = {
   GK: [-18, -14, -20, 0, -12, -28, -38, -34, 2, 9, 3],
   RB: [6, 5, 7, -3, 0, 0, -16, 5, 2, 0, -2], LB: [6, 5, 7, -3, 0, 0, -16, 5, 2, 0, -2],
   CB: [-5, -7, -1, 10, -5, -13, -20, 10, 8, 0, 1], DM: [-4, -4, 6, 4, 4, -3, -13, 8, 6, 0, 3],
@@ -85,7 +85,7 @@ const NEAR: Record<Position, readonly Position[]> = {
 const OUTFIELD: readonly Position[] = ['RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST', 'CB', 'ST', 'CM', 'RB', 'LB', 'DM', 'RW', 'CB', 'LW', 'AM', 'CM'];
 const FIRST_AGES = [3, 4, 6, 7, 8, 9, 9, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 1].map((n, i) => [18 + i, n] as const);
 
-function squadPositions(size: number, category: Category): Position[] {
+export function squadPositions(size: number, category: Category): Position[] {
   const keepers = category === 'men_first' ? 3 : 2;
   return Array.from({ length: size }, (_, i) => (i < keepers ? 'GK' : OUTFIELD[(i - keepers) % OUTFIELD.length]!));
 }
@@ -106,11 +106,39 @@ function attributes(r: Rng, p: Position, level: number, age: number, height: num
 
 interface ClubMind { index: number; country: number; profile: Profile; reputation: number; tier: number; foundedYear: number; revenue: number }
 interface Origin { pool: NamePool; confederation: number }
-type Draft = Omit<PlayerPlan, 'contract'> & { level: number; age: number };
+export type Draft = Omit<PlayerPlan, 'contract'> & { level: number; age: number };
+
+/** Nível médio que um clube costuma reunir no profissional, e o ganho de quem forma melhor na base. */
+export const clubLevel = (reputation: number, profile: Profile): number => 40 + reputation * .36 + (profile === 'rebuilding' ? -2 : 0);
+export const academyBonus = (profile: Profile): number => (profile === 'developer' ? 4 : profile === 'seller' ? 2 : 0);
+/** Peso de um atleta na folha do clube e o piso mensal em reais de cada categoria. */
+export function wageWeight(level: number, age: number): number {
+  const q = Math.max(level, 10) / 50;
+  return q * q * q * q * q * (age < 21 ? .6 : age > 33 ? .85 : 1);
+}
+export const WAGE_FLOOR: Record<Category, number> = { men_first: 1500, men_u20: 700, men_u17: 300 };
+
+/** Um atleta com posição, idade e nível já decididos. age é a idade que completa em `year`; country é onde nasceu. */
+export function draftPlayer(r: Rng, a: { country: number; club: number; category: Category; position: Position; age: number; level: number; academy: number }, year: number, names: NamePool, used: Set<string>): Draft {
+  const { position, age, level } = a, [mean, deviation] = HEIGHT[position];
+  const heightCm = clamp(mean + r.gauss() * deviation - (age < 18 ? [9, 6, 3, 1][age - 14]! : 0), position === 'GK' ? 178 : 160, 206);
+  const near = NEAR[position];
+  const secondary = r.shuffle(near).slice(0, near.length ? r.weighted([[0, 45], [1, 38], [2, 17]] as const) : 0);
+  const lefty = position === 'LB' || position === 'LW' ? .72 : position === 'RB' || position === 'RW' ? .08 : .22;
+  // O clube vê o nível de hoje e a idade; o resto é palpite, e quem forma melhor arrisca faixas mais estreitas.
+  const spread = 6 + Math.max(0, 20 - age) * 1.5 - a.academy * .5 + r.unit() * 3;
+  const centre = level + (21 - age) * 3 + r.gauss() * 5;
+  const low = clamp(centre - spread, 1, 90);
+  return {
+    country: a.country, club: a.club, category: a.category, fullName: personName(r, names, used),
+    birthDate: iso(year - age, r.int(1, 365)), foot: r.chance(.06) ? 'both' : r.chance(lefty) ? 'left' : 'right', heightCm, position, secondary,
+    attributes: attributes(r, position, level, age, heightCm), level, age,
+    ...(a.category === 'men_first' ? {} : { estimate: { low, high: clamp(centre + spread, low + 1, 99), confidence: clamp((.85 - spread * .035) * 100, 10, 90) / 100 } }),
+  };
+}
 
 function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>): Draft[] {
-  const base = 40 + club.reputation * .36 + (club.profile === 'rebuilding' ? -2 : 0);
-  const academy = club.profile === 'developer' ? 4 : club.profile === 'seller' ? 2 : 0;
+  const base = clubLevel(club.reputation, club.profile), academy = academyBonus(club.profile);
   const abroad = origins.map((o, i) => [i, i === club.country ? 0 : o.confederation === origins[club.country]!.confederation ? 3 : 1] as const);
   const foreignRate = category === 'men_u17' || origins.length < 2 ? 0 : category === 'men_u20' ? .03
     : .05 + club.reputation * .001 + (club.profile === 'buyer' || club.profile === 'investor' ? .05 : 0);
@@ -132,32 +160,15 @@ function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfi
     }
     level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 5.5;
     const country = age >= 18 && r.chance(foreignRate) ? r.weighted(abroad) : club.country;
-    const [mean, deviation] = HEIGHT[position];
-    const heightCm = clamp(mean + r.gauss() * deviation - (age < 18 ? [6, 3, 1][age - 15]! : 0), position === 'GK' ? 178 : 160, 206);
-    const near = NEAR[position];
-    const secondary = r.shuffle(near).slice(0, near.length ? r.weighted([[0, 45], [1, 38], [2, 17]] as const) : 0);
-    const lefty = position === 'LB' || position === 'LW' ? .72 : position === 'RB' || position === 'RW' ? .08 : .22;
-    // O clube vê o nível de hoje e a idade; o resto é palpite, e quem forma melhor arrisca faixas mais estreitas.
-    const spread = 6 + Math.max(0, 20 - age) * 1.5 - academy * .5 + r.unit() * 3;
-    const centre = level + (21 - age) * 3 + r.gauss() * 5;
-    const low = clamp(centre - spread, 1, 90);
-    return {
-      country, club: club.index, category, fullName: personName(r, origins[country]!.pool, usedNames),
-      birthDate: iso(year - age, r.int(1, 365)), foot: r.chance(.06) ? 'both' : r.chance(lefty) ? 'left' : 'right', heightCm, position, secondary,
-      attributes: attributes(r, position, level, age, heightCm), level, age,
-      ...(category === 'men_first' ? {} : { estimate: { low, high: clamp(centre + spread, low + 1, 99), confidence: clamp((.85 - spread * .035) * 100, 10, 90) / 100 } }),
-    };
+    return draftPlayer(r, { country, club: club.index, category, position, age, level, academy }, year, origins[country]!.pool, usedNames);
   });
 }
 
 /** Divide a folha pelo nível de cada um e fixa os prazos. A soma acompanha a receita do clube, não o contrário. */
 function sign(r: Rng, players: Draft[], club: ClubMind, category: Category, year: number): PlayerPlan[] {
   const share = category === 'men_first' ? .55 + (club.profile === 'indebted' ? .1 : club.profile === 'conservative' ? -.08 : 0) : category === 'men_u20' ? .03 : .01;
-  const floor = category === 'men_first' ? 1500 : category === 'men_u20' ? 700 : 300;
-  const weights = players.map(({ level, age }) => {
-    const q = Math.max(level, 10) / 50;
-    return q * q * q * q * q * (age < 21 ? .6 : age > 33 ? .85 : 1) * r.range(.85, 1.2);
-  });
+  const floor = WAGE_FLOOR[category];
+  const weights = players.map(({ level, age }) => wageWeight(level, age) * r.range(.85, 1.2));
   const total = weights.reduce((a, b) => a + b, 0);
   return players.map(({ level: _, age, ...p }, i) => {
     const wage = Math.max(floor, club.revenue * share / 12 * weights[i]! / total);

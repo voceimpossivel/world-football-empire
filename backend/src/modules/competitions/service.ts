@@ -214,7 +214,14 @@ export async function closeEdition(tx: Tx, editionId: string): Promise<{ closed:
   return { closed: true, championTeamId: table[0]!.teamId };
 }
 
-export interface NextSeason { universeId: string; countryId: string; category: string; season: string; nextSeason: string; drawSeed: bigint }
+export interface NextSeason {
+  universeId: string; countryId: string; category: string; season: string; nextSeason: string; drawSeed: bigint;
+  /**
+   * Equipes de cada divisão, quando a categoria acompanha a divisão de outra (a base acompanha o profissional).
+   * Substitui acesso e queda. Divisão ausente, ou com outro número de equipes, segue a própria classificação.
+   */
+  follow?: ReadonlyMap<number, readonly string[]>;
+}
 
 /**
  * Edições da temporada seguinte de um país e categoria: ligas com acesso e queda aplicados, copas com os mesmos
@@ -245,7 +252,12 @@ export async function createNextSeason(tx: Tx, n: NextSeason): Promise<{ edition
     let teamIds: string[];
     if (e.format === 'league') {
       const stay = tables.get(e.id)!.filter((s) => s.outcome === null).map((s) => s.team_id);
-      teamIds = e.tier === null ? stay : [...moved(e.tier - 1, 'relegated'), ...stay, ...moved(e.tier + 1, 'promoted')];
+      const members = e.tier === null ? undefined : n.follow?.get(e.tier);
+      if (members?.length === e.entrants) {
+        // Quem fica mantém a ordem da classificação; quem chega entra no fim da fila de cabeças de chave.
+        const old = tables.get(e.id)!.map((s) => s.team_id);
+        teamIds = [...old.filter((t) => members.includes(t)), ...members.filter((t) => !old.includes(t))];
+      } else teamIds = e.tier === null ? stay : [...moved(e.tier - 1, 'relegated'), ...stay, ...moved(e.tier + 1, 'promoted')];
     } else {
       // sort é estável: sem divisão nacional, vale a ordem da edição anterior, no fim da fila.
       const rankOf = (id: string): number => strength.get(id) ?? strength.size;

@@ -4,7 +4,7 @@ import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValue
 import { advanceWeek, drawTraits, MODIFIER, rating, type Athlete, type Focus } from './growth.ts';
 import { conditionOf, FATIGUE } from './condition.ts';
 import { estimatePotential } from './estimate.ts';
-import { derive } from './random.ts';
+import { derive, textKey } from './random.ts';
 
 /** seed é do atleta, inteiro de 0 a 2^53-1. Quem cria o atleta a deriva da semente do universo. */
 export interface NewAthlete { playerId: string; seed: number; goalkeeper: boolean }
@@ -206,13 +206,13 @@ export async function updateEstimates(tx: Tx, universeId: string, day: string, s
   if (!Number.isSafeInteger(seed) || seed < 0) throw new AppError('invalid_request', ['seed']);
   let written = 0;
   for (let after = '0'; ;) {
-    const { rows } = await tx.query<{ player_id: string; club_id: string | null; age_days: number; goalkeeper: boolean; weeks: number; matches: number } & AttributeValues>(
+    const { rows } = await tx.query<{ player_id: string; club_id: string | null; age_days: number; goalkeeper: boolean; person: string; club: string; weeks: number; matches: number } & AttributeValues>(
       `WITH b AS MATERIALIZED (
-         SELECT g.player_id, g.goalkeeper, $2::date - pl.birth_date age_days FROM academy.growth_profile g JOIN players.player pl ON pl.id = g.player_id
+         SELECT g.player_id, g.goalkeeper, $2::date - pl.birth_date age_days, pl.full_name || '|' || pl.birth_date person FROM academy.growth_profile g JOIN players.player pl ON pl.id = g.player_id
          WHERE g.universe_id = $1 AND g.player_id > $3 AND pl.birth_date > $2::date - interval '24 years' AND pl.birth_date < $2::date
            AND (pl.retired_on IS NULL OR pl.retired_on > $2::date)
          ORDER BY g.player_id LIMIT $4)
-       SELECT b.*, s.club_id, coalesce(($2::date - s.since) / 7, 0) weeks, s.matches, h.*
+       SELECT b.*, s.club_id, (SELECT name FROM clubs.club WHERE id = s.club_id) club, coalesce(($2::date - s.since) / 7, 0) weeks, s.matches, h.*
        FROM b LEFT JOIN LATERAL (
          SELECT t.club_id, min(lower(s.period)) since,
            (SELECT count(*)::int FROM academy.match_minutes m WHERE m.player_id = b.player_id AND m.minutes > 0
@@ -227,7 +227,7 @@ export async function updateEstimates(tx: Tx, universeId: string, day: string, s
     const known = rows.filter((r) => r.club_id !== null && r.pace !== null);
     const est = known.map((r) => estimatePotential(
       { level: rating(r, r.goalkeeper), ageDays: r.age_days, goalkeeper: r.goalkeeper, weeks: r.weeks, matches: r.matches },
-      derive(seed, Number(r.club_id), Number(r.player_id))));
+      derive(seed, textKey(r.club), textKey(r.person))));
     const { rowCount } = await tx.query(
       `INSERT INTO academy.potential_estimate (estimated_on, player_id, club_id, low, high, confidence)
        SELECT $1::date, x.* FROM unnest($2::bigint[], $3::bigint[], $4::smallint[], $5::smallint[], $6::real[]) x ON CONFLICT DO NOTHING`,
