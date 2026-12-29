@@ -11,14 +11,15 @@ export interface NewMatch {
   fixtureId: string; seed: string; halfSeconds: number; maxSubstitutions: number; pitchLength: number; pitchWidth: number;
   /** Mandante e visitante: os onze titulares na ordem do motor, depois os reservas. */
   lineups: [LineupPlayer[], LineupPlayer[]];
-  /** Ordens deixadas por quem administra a equipe: entram no primeiro instante. */
+  /** Ordens deixadas por quem administra a equipe ou pelo treinador da IA. Sem tick, entram no primeiro instante. */
   orders: [Orders | null, Orders | null];
 }
-export interface Orders { userId: string; commands: { type: number; a: number; b: number }[] }
+/** userId nulo: o treinador da IA. */
+export interface Orders { userId: string | null; commands: { type: number; a: number; b: number; tick?: number }[] }
 
-/** Cria as partidas prontas para jogar, em lote. Quem chama garante que os jogos ainda não têm partida; o banco também recusa. */
-export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<void> {
-  if (!matches.length) return;
+/** Cria as partidas prontas para jogar, em lote. Quem chama garante que os jogos ainda não têm partida; o banco também recusa. Devolve a partida de cada jogo. */
+export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<string, string>> {
+  if (!matches.length) return new Map();
   const rules = await rulesVersion();
   const { rows } = await tx.query<{ id: string; fixture_id: string }>(
     `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
@@ -32,11 +33,12 @@ export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<void> 
   }))));
   const cols = Object.keys(line[0]!).join(', '); // nomes vêm deste arquivo
   await tx.query(`INSERT INTO matches.lineup (${cols}) SELECT ${cols} FROM json_populate_recordset(NULL::matches.lineup, $1::json)`, [JSON.stringify(line)]);
-  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map((c, i) => ({
-    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: o.userId, client_key: randomUUID(), received_tick: 0, ...c })) : [])));
+  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map(({ tick, ...c }, i) => ({
+    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: o.userId, client_key: randomUUID(), received_tick: tick ?? 0, ...c })) : [])));
   if (orders.length) await tx.query(
     `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b)
      SELECT match_id, side, seq, user_id, client_key, received_tick, type, a, b FROM json_populate_recordset(NULL::matches.command, $1::json)`, [JSON.stringify(orders)]);
+  return id;
 }
 
 /** Minutos de cada atleta que entrou em campo, pelas substituições que o motor aplicou de fato. */

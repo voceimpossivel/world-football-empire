@@ -213,14 +213,19 @@ function check(c: UniverseConfig): void {
 }
 
 /** Puro: mesma configuração e semente, mesmo plano, byte a byte. */
+/** As culturas do universo, na ordem em que os países as recebem. */
+export function geography(seed: string) {
+  const root = new Rng(`wfe-universe-1/${seed}`), geo = root.fork('geography');
+  return { root, geo, cultures: geo.shuffle(CULTURES) };
+}
+
 export function generateUniverse(config: UniverseConfig, seed: number | bigint | string): UniversePlan {
   check(config);
   if (typeof seed === 'number' && !Number.isSafeInteger(seed) || !/^\d{1,19}$/.test(String(seed))) throw new RangeError('a semente deve ser um inteiro não negativo');
   const canonical = BigInt(seed).toString();
-  const root = new Rng(`wfe-universe-1/${canonical}`), year = Number(config.startDay.slice(0, 4));
+  const { root, geo, cultures: order } = geography(canonical), year = Number(config.startDay.slice(0, 4));
   const places = new Set<string>(), codes = new Set<string>(), clubCodes = new Set<string>(), stadiums = new Set<string>(), people = new Set<string>();
 
-  const geo = root.fork('geography'), order = geo.shuffle(CULTURES);
   // Passando do número de culturas, o país usa só parte dos sons: soa parente, não igual.
   const cultures = Array.from({ length: config.countries }, (_, i): Culture => {
     const k = order[i % order.length]!;

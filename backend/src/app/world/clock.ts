@@ -6,8 +6,10 @@ import { completeMatch, createMatches, minutesPlayed, type NewMatch } from '../.
 import { closeEdition } from '../../modules/competitions/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
 import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
+import { recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
+import { appointCoaches, benches, coachSide } from './coaches.ts';
 import { closeMonth, matchdayRevenue } from './finance.ts';
 import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
@@ -47,6 +49,7 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
 export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseClock) => Promise<void>): Promise<UniverseClock> {
   return inTxAgain(db, async (tx) => {
     const clock = await lockUniverse(tx, universeId);
+    await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await prepareMatches(tx, clock);
     await also?.(tx, clock);
     return clock;
@@ -102,25 +105,30 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
-  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>();
+  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day);
   const waiting = new Set(teams);
-  const line = async (team: string) => {
+  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }) => {
     waiting.delete(team);
     // Quem está inscrito em duas equipes joga uma vez por dia. Com lesionados demais, o clube completa a equipe.
     const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId));
-    const xi = pickLineup(await reinforce(tx, u, team, free(team), busy, (t) => (waiting.has(t) ? free(t) : null)), BENCH, chosen.get(team));
+    const squad = await reinforce(tx, u, team, free(team), busy, (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
+    // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
+    const coached = b.ai && b.coach && !mine ? coachSide(b.coach, squad, BENCH, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
+    const xi = coached ? coached.xi : pickLineup(squad, BENCH, mine);
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
-    return xi.map(toEngine);
+    return { lineup: xi.map(toEngine), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
   };
-  const orders = (team: string) => { const c = chosen.get(team); return c ? { userId: c.userId, commands: c.orders } : null; };
-  const matches: NewMatch[] = [];
+  const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];
   for (const f of rows) {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
+    const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, sides = [await side(f.home, f.away, true, rules), await side(f.away, f.home, false, rules)] as const;
+    for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
-    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), halfSeconds: r.half, maxSubstitutions: r.subs, pitchLength: r.length, pitchWidth: r.width, lineups: [await line(f.home), await line(f.away)], orders: [orders(f.home), orders(f.away)] });
+    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders] });
   }
-  await createMatches(tx, matches);
+  const ids = await createMatches(tx, matches);
+  await recordPlans(tx, plans.map(({ fixtureId, ...p }) => ({ ...p, matchId: ids.get(fixtureId)! })));
 }
 
 /** Confere que o dia acabou mesmo e leva os minutos jogados à academia. */

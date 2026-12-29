@@ -351,8 +351,9 @@ export function rollback(db: Db, r: { matchId: string; toTick: number; reason: R
     const tick = (await tx.query<{ tick: number }>('SELECT coalesce(max(tick), 0)::int tick FROM matches.checkpoint WHERE match_id = $1 AND tick <= $2', [r.matchId, r.toTick])).rows[0]!.tick;
     const id = (await tx.query<{ id: string }>(
       'INSERT INTO matches.rollback (match_id, from_tick, to_tick, reason, note, actor_user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [r.matchId, live.horizon, tick, r.reason, r.note, r.actorUserId])).rows[0]!.id;
+    // O plano do treinador da IA foi declarado antes do apito e continua valendo: quem volta no tempo é a partida, não ele.
     const voided = (await tx.query(
-      `INSERT INTO matches.command_void SELECT match_id, side, seq, $3 FROM matches.command WHERE match_id = $1 AND received_tick >= $2 ON CONFLICT DO NOTHING`, [r.matchId, tick, id])).rowCount!;
+      `INSERT INTO matches.command_void SELECT match_id, side, seq, $3 FROM matches.command WHERE match_id = $1 AND received_tick >= $2 AND user_id IS NOT NULL ON CONFLICT DO NOTHING`, [r.matchId, tick, id])).rowCount!;
     await tx.query('DELETE FROM matches.checkpoint WHERE match_id = $1 AND tick > $2', [r.matchId, tick]);
     await tx.query('DELETE FROM matches.live_event WHERE match_id = $1 AND checkpoint_tick > $2', [r.matchId, tick]);
     await tx.query('UPDATE matches.live SET owner = NULL, lease_until = now(), horizon = $2 WHERE match_id = $1', [r.matchId, tick]);
