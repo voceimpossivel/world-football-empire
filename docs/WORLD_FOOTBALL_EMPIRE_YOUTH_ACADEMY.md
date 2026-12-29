@@ -32,14 +32,14 @@ O mundo decide, pela carga real do dia; o motor de partidas não simula lesão. 
 
 No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoções entre categorias, contratação de atletas livres, elencos mínimos e uma nova geração de 14 a 16 anos, do país do clube. Cada decisão fica em `contracts.season_decision`, com o motivo.
 
-**Lacuna:** no clube de uma pessoa, o jogo renova por um ano só o mínimo para jogar. Ainda não há rota para ela renovar, promover ou dispensar.
+**No clube de uma pessoa** é ela quem renova, dispensa e move atletas entre as equipes durante o ano, com idade e tamanho do elenco conferidos. `GET /v1/clubs/{clubId}/season-preview` mostra o que a virada faria com o elenco de hoje. O que ela não decidir, o jogo resolve renovando por um ano só o mínimo para jogar.
 
 ## Proteção de menores
 
 Atletas são fictícios e gerados. O banco impõe:
 
 - ninguém com menos de 16 anos é negociado;
-- com 16 ou 17, só entre clubes do mesmo país e com contrato de até três anos.
+- com 16 ou 17, só entre clubes do mesmo país e com contrato de até três anos. Vale também para atleta livre.
 
 São regras do jogo, inspiradas na proteção de menores, sem conferência com um regulamento real. Nenhum mecanismo de compra aleatória envolverá atletas da base.
 

@@ -31,11 +31,11 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; volume de 100 temporadas medido com linhas inventadas, falta com temporadas reais |
 | **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
 | **F. Auditoria de IA** | parcial: toda decisão com a bola explicada a partir da partida oficial, e esperado contra acontecido | sem a bola, goleiro e desarme; treinador e dirigentes de IA não existem; saída em texto, sem tela | médio | cada IA nova nasce com registro; ver MATCH_ENGINE |
-| **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | nenhuma sequência de temporadas simulada; sem mercado nem economia | médio | rodar 5, 10, 25, 50 e 100 temporadas quando o mundo avançar sozinho; ver ECONOMY |
+| **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões; 30 anos de dívida e reputação em universo pequeno | motor de teste nessas medidas; nada com o motor real e o universo padrão | médio | repetir com o motor real; ver ECONOMY |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
 | **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
 | **G. Auditoria administrativa** | parcial: contas, cargos, rollback e importação auditados; papel de operador e rotas de investigação | sem tela | baixo | junto da interface administrativa |
-| **G. Observabilidade** | parcial: métricas, prontidão, resumo operacional e alertas, em log e pela API | sem tela, sem envio de alerta; limiares provisórios | médio | definir quem recebe os alertas ao publicar |
+| **G. Observabilidade** | parcial: métricas, prontidão, resumo operacional e alertas, também do mundo, em log e pela API | sem tela, sem envio de alerta; limiares provisórios | médio | definir quem recebe os alertas ao publicar |
 
 ## Dependências e incompatibilidades
 

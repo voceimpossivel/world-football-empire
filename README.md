@@ -2,7 +2,7 @@
 
 Simulador global de futebol 3D com gestão, formação, economia e mundo persistente.
 
-**Estado real:** o servidor simula partidas inteiras e um mundo que anda dia a dia, com ligas, base, lesões, mercado e finanças. Ainda não há jogo jogável: falta o cliente 3D, nada está publicado e o login real nunca foi testado. Nenhuma das 60 etapas está concluída.
+**Estado real:** o servidor simula partidas inteiras e um mundo que anda sozinho, com ligas, copas, base, lesões, mercado, finanças e notícias; as partidas do clube de uma pessoa acontecem ao vivo, com hora marcada. Ainda não há jogo jogável: falta o cliente 3D, nada está publicado e o login real nunca foi testado. Nenhuma das 60 etapas está concluída.
 Veja [o progresso](docs/WORLD_FOOTBALL_EMPIRE_MASTER_PROGRESS.md) antes de qualquer outra coisa.
 
 | Pasta | Conteúdo |
@@ -24,4 +24,4 @@ node src/app/universe/create.ts --name Teste --seed 7 --countries 1 --confederat
 node src/app/world/run.ts --universe <id> --days 30
 ```
 
-O servidor da API (`npm start`) ainda não avança o mundo sozinho.
+Para o servidor (`npm start`) andar sozinho com o universo, defina o ritmo: `node src/app/world/pace.ts --universe <id> --day-minutes 60`. Ver [implantação](docs/WORLD_FOOTBALL_EMPIRE_DEPLOYMENT.md).

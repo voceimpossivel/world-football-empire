@@ -11,12 +11,12 @@ A fatia (seção 49) atravessa as etapas 01 a 40 com uma versão fina de cada um
 | Marco | Entrega demonstrável | Etapas (corte fino) | Precisa de Unreal | Situação |
 |---|---|---|---|---|
 | **F0 Fundação** | contratos, dados, núcleo com replay | 01, parte de 03 e 04 | não | em andamento; falta a revisão do dono do projeto |
-| **F1 Clube vivo** | entrar, clube humano e clube de IA, três elencos, avançar o dia, dados que sobrevivem a reinício | 02 a 09 | não | em andamento; o servidor faz tudo, menos avançar o dia sozinho; falta o login real |
+| **F1 Clube vivo** | entrar, clube humano e clube de IA, três elencos, avançar o dia, dados que sobrevivem a reinício | 02 a 09 | não | em andamento; o servidor faz tudo e avança o dia sozinho; faltam o login real e a tela |
 | **F2 Futebol sem gráficos** | 11 contra 11 com passe, drible, chute, goleiro, regras básicas e IA; placar emerge da física; depurador 2D só para a equipe | 15 a 22, 25, 26 | não | em andamento; joga com placar, falta calibrar |
 | **F3 Cliente 3D** | estádio, 22 jogadores animados, câmera de TV e tática, assistindo a uma partida do F2 | 11 a 14 | **sim** | não iniciado |
-| **F4 Treinador** | interface de gestão, editor de formação, trocas e ajustes ao vivo que mudam o jogo | 10, 23, 31 | sim | em andamento; há rotas de escalação, ordens e elenco; interface em outra branch |
+| **F4 Treinador** | interface de gestão, editor de formação, trocas e ajustes ao vivo que mudam o jogo | 10, 23, 31 | sim | em andamento; há rotas de escalação, ordens, elenco e contratos; interface em outra branch |
 | **F5 Base** | sub-20 e sub-17 assistíveis em 3D, treino básico, evolução | 32 a 36 | sim | em andamento; evolução, treino e ligas de base no servidor, sem 3D |
-| **F6 Dois humanos** | partida online entre dois usuários, reconexão, replay oficial | 28 a 30 | sim | código antecipado no servidor, testado sem rede real |
+| **F6 Dois humanos** | partida online entre dois usuários, reconexão, replay oficial | 28 a 30 | sim | código antecipado no servidor, inclusive partida do calendário ao vivo; testado sem rede real e sem pessoas |
 
 F2 vem antes do 3D porque é o maior risco: se o futebol não convencer em números e no depurador, gráficos não salvam. O depurador é ferramenta interna e **não substitui** o cliente 3D.
 
@@ -36,11 +36,10 @@ Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e as
 
 ## Próximos passos
 
-1. **Economia:** corrigir o atraso sem fim dos clubes grandes (ver ECONOMY).
-2. **Mundo no servidor:** decidir quantos dias do universo passam por dia real e fazer o servidor avançar o mundo.
-3. **Mundo com o motor real:** jogar anos do universo padrão e medir futebol, lesões, mercado e economia juntos.
+1. **Defeitos conhecidos:** fechar os cinco listados em SECURITY.
+2. **Ritmo oficial:** escolher minutos por dia, horários e velocidade, com pessoas jogando.
+3. **Mundo com o motor real:** jogar anos do universo padrão e medir futebol, lesões, mercado, dívidas e copa juntos.
 4. **Futebol (F2):** aproximar escanteios, impedimentos e passes do real, dar vantagem de mandante e peso aos atributos que ainda não decidem.
-5. **Gestão:** rotas para a pessoa renovar contrato, promover e dispensar; criar copas no gerador.
-6. **Entrada real:** juntar a interface, testar o login com o Supabase Auth e publicar com HTTPS.
+5. **Entrada real:** juntar a interface, com telas de contratos, copa, notícias e prazos, testar o login com o Supabase Auth e publicar com HTTPS.
 
 Continua pendente a revisão deste desenho pelo dono do projeto.

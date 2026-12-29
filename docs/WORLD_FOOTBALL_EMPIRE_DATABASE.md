@@ -8,24 +8,30 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 |---|---|---|
 | platform | event, event_consumption, audit | eventos imutáveis; efeito único por consumidor |
 | world | universe, confederation, country, season_turn | universos oficial, personalizado e competitivo separados; relógio que só anda um dia; semente imutável; resumo de cada virada |
+| world | pace | ritmo de cada universo em tempo real: duração do dia, prazo da escalação, horários, velocidade e falhas |
 | world | universe_version, universe_version_change | versão de cada universo e histórico imutável das mudanças |
 | identity | app_user, external_identity, session, used_login_token | sem senhas nem e-mail; só o hash do token; login de uso único |
 | multiplayer | presence | descartável, não vai para o log do banco |
 | clubs | club, team, team_category | 12 categorias; origem do conteúdo, reputação, perfil e estádio de cada clube |
+| clubs | reputation_change | uma linha imutável por clube e temporada, com a origem de cada parte; a reputação do clube só muda por ela |
 | permissions | club_role, role_permission, role_invite, operator | cargos por convite; um clube por pessoa em cada universo; operador do jogo é papel à parte |
 | players | player, attribute_history | evolução inteira do atleta |
 | contracts | contract, season_decision | um atleta, um clube por dia; motivo de cada decisão da virada |
+| contracts | offer, release | resposta do atleta a cada proposta, no máximo três por mês; dispensa só com o contrato encerrado e a multa paga |
 | finance | account, transaction, entry | partidas dobradas, idempotentes e imutáveis; saldo mantido pelo banco; caixa nunca negativo |
 | finance | closing, market, distress | um fechamento por mês; tamanho fixo do mercado do país; períodos de aperto |
+| finance | recovery | acordo de dívida, no máximo um aberto por clube, sempre igual ao razão; clube em acordo não compra |
 | competitions | rule_set, table_rule, competition, edition, entry, tie, result, final_standing, season_hold | regulamento versionado e imutável; inscrição, chave, resultado contado uma vez e classificação final |
 | calendar | fixture, team_day, edition_window | no máximo um jogo por equipe por dia |
 | matches | live, checkpoint, live_event (provisórias); rollback, command_void, control_change, failure | continuidade da partida ao vivo |
+| matches | kickoff | hora, velocidade e prazo da partida ao vivo do calendário; imutável |
 | matches | replay_cache, replay_keyframe (descartáveis) | navegação no replay |
 | matches | match, lineup, command, match_event, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
 | matches | preferred_lineup, preferred_player | escalação que a pessoa deixou pronta, com versão |
 | academy | squad_member, potential_estimate, training_plan, training_session | potencial é faixa com confiança; plano semanal de cada equipe |
 | academy | clock, growth_profile, progress, condition, match_minutes | dia e semana não se repetem nem se pulam; perfil de crescimento oculto |
 | medical | injury | uma lesão aberta por atleta; ninguém lesionado na escalação; data real de volta oculta |
+| press | news | modelo e parâmetros, nunca o texto; o banco confere o fato de origem; o mesmo fato não vira notícia duas vezes |
 | transfers | season_window, negotiation, move, transfer | janelas, propostas e lances imutáveis; proteção de menores; transferência nunca pela metade |
 
 ## Escolhas
@@ -58,7 +64,9 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0001 a 0005 | base: modelo, contas, determinismo, integridade, continuidade da partida |
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
-| 0040 em diante | mundo, quando a primeira faixa acabar |
+| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044) |
+
+A copa não tem tabela própria: usa as de `competitions`. Universo anterior a ela ganha a sua na virada seguinte.
 
 ## Versão por universo
 
@@ -79,6 +87,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 - **Clube de pessoa chega como clube de IA**, sem as escalações preferidas nem os convites.
 - **O mundo continua igual.** Um teste exporta um universo que viveu um ano, importa com outros ids e confere que os dois contam a mesma história até o ano seguinte. A importação refaz o caminho do relógio pelas viradas; a migração 0015 permite que só a transação que cria o clube traga o passado financeiro dele.
 - **Partida em andamento impede a exportação.** Inclui partida criada e ainda não iniciada, e resultado ainda não entregue à competição. Excluí-los em silêncio perderia jogo do calendário.
+- **Ritmo e horários não viajam:** são da instalação de origem. No destino, o universo fica parado até alguém definir o ritmo.
 - **Fora também:** fila de eventos, checkpoints e falhas de servidor. O efeito dos eventos já está nos dados, mas um evento ainda não consumido por outro motivo não é entregue no destino.
 - **Chaves de idempotência** ganham o prefixo `imported:<exportação>:`. Elas podem citar ids da origem, e uma coincidência faria o destino ignorar um lançamento legítimo.
 - **Regulamentos** iguais são reaproveitados; mesmo nome e versão com conteúdo diferente é recusado.
@@ -103,7 +112,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 ## Pendências conhecidas
 
 - A idade usa o ano de nascimento. Regulamentos com outra data de corte ou com atletas acima da idade ainda não existem.
-- `src/app/integrity.ts` não confere saldo contra lançamentos, transferências nem lesões; essas regras dependem só dos gatilhos.
+- `src/app/integrity.ts` não confere saldo contra lançamentos, transferências, lesões, acordos nem notícias; essas regras dependem só dos gatilhos.
 - Universo sem linhas em `transfers.season_window` não tem mercado; `openWindows` as cria, mas não há comando para universos antigos.
 - `rule_set` é um catálogo comum a todos os universos, imutável; regulamento privado de universo personalizado fica para a etapa 58.
 - Nenhuma chave impede `academy.potential_estimate` de juntar atleta e clube de universos diferentes; a exportação recusa esse caso.

@@ -6,7 +6,7 @@
 
 Desenvolvimento → homologação → produção. Mesmo artefato nos três; só a configuração muda.
 
-- **Backend:** um processo Node atrás de proxy HTTPS.
+- **Backend:** um processo Node atrás de proxy HTTPS. Ele inicia sozinho um processo filho para o mundo (`src/app/world/worker.ts`) e o reinicia se cair.
 - **Servidor de partida:** executável Linux sem Unreal, um processo por partida.
 - **Banco:** PostgreSQL gerenciado, com recuperação para um instante. Precisa da extensão `btree_gist`.
 - **Cliente:** compilado no Windows com Unreal; distribuição a definir.
@@ -24,10 +24,32 @@ Em `backend/`, com `WFE_DATABASE_URL`:
 | Comando | O que faz |
 |---|---|
 | `node src/app/universe/create.ts --name X --seed N` | aplica as migrações e cria um universo com calendário; aceita `--countries`, `--confederations`, `--divisions`, `--clubs` e `--kind` (`official`, `custom`, `competitive`) |
+| `node src/app/world/pace.ts --universe ID` | mostra o ritmo; `--day-minutes`, `--kickoffs`, `--lineups`, `--speed` e `--starts-at` definem; `--pause` e `--resume` param e retomam |
 | `node src/app/world/run.ts --universe ID --days N` | avança o mundo; exige `WFE_MATCH_RUNNER`; `WFE_VERBOSE=1` mostra o tempo de cada dia |
 | `node src/app/universe-transfer.ts export\|import` | leva um universo inteiro para outro banco (ver DATABASE) |
 
-**O servidor não avança o mundo e nada está agendado.** Antes de publicar é preciso decidir o ritmo do mundo e quem chama o relógio. Repetir um comando interrompido é seguro: o dia incompleto é refeito com o mesmo resultado. Só o universo `official` permite assumir clubes.
+**O servidor só anda com universos que têm ritmo.** Exemplo de um dia por hora, com partidas aos 20 e aos 40 minutos, a 8x:
+
+```
+node src/app/world/pace.ts --universe 1 --day-minutes 60 --kickoffs 20,40 --speed 8
+```
+
+- **O valor do ritmo oficial ainda não foi decidido**, e nenhum universo publicado existe.
+- O comando recusa horário em que a partida acabaria depois do dia. Ele não sabe quanto a máquina demora: no universo padrão, uma rodada levou 79 s só para jogar, com 4 núcleos divididos.
+- Cada servidor inicia o seu processo do mundo; uma trava no banco deixa um só por universo. O filho abre conexões próprias: duas por núcleo e mais algumas.
+- Ele morre junto com o servidor, mesmo no meio de um dia. O próximo continua de onde parou.
+
+Repetir um comando interrompido é seguro: o dia incompleto é refeito com o mesmo resultado. Só o universo `official` permite assumir clubes.
+
+**Vigiar o mundo:**
+
+| Sinal | Quando |
+|---|---|
+| alerta `world_failing`, crítico | três falhas seguidas no mesmo universo; traz o último erro |
+| alerta `world_late`, crítico | cinco minutos além da hora de andar; esperar uma partida ao vivo dentro do prazo não conta |
+| métrica `wfe_world_late_seconds` | maior atraso entre os universos com ritmo |
+
+Limiares provisórios. Os alertas só vão para o log: ninguém é avisado.
 
 ## Cópias de segurança
 
