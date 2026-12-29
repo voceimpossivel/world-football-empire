@@ -58,6 +58,7 @@
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
 - **Cartões e suspensões:** meia temporada com cartões de sobra, conferida jogo a jogo por uma conta feita só com a súmula; série de amarelos que zera na fase do regulamento, dois amarelos que viram vermelho, terceiro amarelo com vermelho no mesmo jogo, e o banco que recusa escalar suspenso. Os cartões do teste vêm do motor de mentira.
 - **Moral, vídeo e campo neutro** (`test/morale.test.ts`): a conta da moral sozinha; cinco meses de mundo com a moral congelada em toda escalação, sem inflar; árbitro de vídeo e campo neutro fase a fase em cada regulamento.
+- **Inscrição** (`test/registration.test.ts`): meio ano de mundo com um atleta trocado de clube entre clubes da mesma copa; ele joga a liga pelo clube novo e não joga a copa. O prazo é conferido na véspera e no dia.
 - **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação; acordo aberto, rompido, refeito sem desconto e quitado; cinquenta anos de reputação sem inflar nem achatar.
 - **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, transferência pela metade recusada pelo banco, e duas pessoas combinadas que não conseguem passar dinheiro nem atletas.
 - **Contratos da pessoa:** renovar, dispensar, mover, disputar um livre, e a prévia igual ao que a virada faz.
