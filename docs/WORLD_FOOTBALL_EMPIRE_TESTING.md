@@ -12,11 +12,15 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 290 testes, todos passam |
+| Backend com PostgreSQL 16 | 291 testes, todos passam |
 
 ### Motor de mentira
 
 `backend/test/fake-engine.mjs` responde o protocolo do motor com um placar tirado da semente. **É só para testes e não é futebol:** serve para um ano de mundo caber em segundos. Testes de temporada, mercado e exportação o usam por `backend/test/world-support.ts`, que também compara a história de dois universos por nomes, sem ids. Nenhum número de futebol pode sair dele. Os testes de partida usam o motor real.
+
+### Percurso da primeira fatia
+
+`backend/test/vertical-slice.test.ts` joga a fatia da seção 49 só pela API e pelos processos reais, com o motor C++: três pessoas, dois clubes, treino, escalação, partida ao vivo com ordens dos dois lados, base em replay, e tudo igual depois de matar o servidor. Limites: a partida profissional tem dois tempos de 60 s, o ritmo é de um dia a cada 5 s, os dias sem jogo andam pelo comando de operador e o universo tem 4 clubes.
 
 ## O que é coberto
 

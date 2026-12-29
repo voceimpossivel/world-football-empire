@@ -24,6 +24,12 @@ F2 vem antes do 3D porque é o maior risco: se o futebol não convencer em núme
 
 Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e assiste a uma sub-17 em 3D, muda a tática e percebe a diferença, fecha tudo, volta e encontra resultado, histórico e evolução. Dois usuários reais jogam entre si. O replay de cada partida confere.
 
+Situação em 29/12/2026, item a item da seção 49:
+
+- **Provado por teste, com o motor real:** clubes de pessoas e da IA, elenco profissional, sub-20, sub-17, partida juvenil em replay, passes, finalizações, física da bola, goleiros, táticas, substituições, elenco, treino, evolução de jovens, resultado que sobrevive à queda do servidor, backend e base para multiplayer.
+- **Parcial:** partida profissional ao vivo (testada com 2 minutos de jogo), dribles (há condução, não há finta), histórico, partida online (falta gente, rede e login reais).
+- **Não existe:** estádio 3D e qualquer coisa em 3D.
+
 ## Riscos principais
 
 | Risco | Como reduzir |
