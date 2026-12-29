@@ -1,22 +1,23 @@
-import { inTx, type Db, type Tx } from '../platform/db.ts';
+import { inShortTx, type Db, type Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
-import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
+import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
-import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, settle, type Market, type Obstacle } from './world/market.ts';
+import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { feeRange, MARKET, observe, unfit, value, wageRate } from './world/market-rules.ts';
 import { compareText } from './world/season-plan.ts';
-import { snapshot } from './reads.ts';
+import { mustSee, snapshot } from './reads.ts';
 
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 async function viewer(tx: Tx, userId: string, clubId: string): Promise<{ universeId: string; day: string; name: string; canNegotiate: boolean }> {
   const c = (await clubHeads(tx, [clubId]))[0];
   if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('transfers.view')) throw new AppError('forbidden');
   return { universeId: c.universeId, day: c.currentDay, name: c.name, canNegotiate: can.includes('transfers.negotiate') };
@@ -53,26 +54,39 @@ export const listNegotiations = (db: Db, userId: string, clubId: string, page: {
   };
 });
 
-/** Trava, nesta ordem, os cargos do clube e o universo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio. */
-async function act<T>(db: Db, userId: string, clubId: string, work: (tx: Tx, m: Market) => Promise<T>): Promise<T> {
-  return inTx(db, async (tx) => {
+type Check = (tx: Tx, universeId: string) => Promise<void>;
+/**
+ * O que dá para recusar sem travar nada é recusado antes: clube, cargo, janela e o que o pedido cita. Depois trava, nesta ordem, os cargos do clube e
+ * o universo, e confere tudo de novo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio.
+ */
+async function act<T>(db: Db, userId: string, clubId: string, exists: Check, work: (tx: Tx, m: Market) => Promise<T>): Promise<T> {
+  await snapshot(db, async (tx) => {
+    const me = await viewer(tx, userId, clubId);
+    if (!me.canNegotiate) throw new AppError('forbidden');
+    if (!(await currentWindow(tx, me.universeId, me.day))?.open) throw new AppError('window_closed');
+    await exists(tx, me.universeId);
+  });
+  return inShortTx(db, async (tx) => {
     await lockClubRoles(tx, clubId, 'use');
     const c = await clubControl(tx, clubId);
     if (!c) throw new AppError('club_not_found');
     if (!(await permissionsOf(tx, userId, clubId)).includes('transfers.negotiate')) throw new AppError('forbidden');
     const u = await lockUniverse(tx, c.universeId), window = await currentWindow(tx, u.id, u.day);
     if (!window?.open) throw new AppError('window_closed');
+    await exists(tx, u.id); // na espera, outra pessoa pode ter respondido
     return work(tx, await openMarket(tx, u, window));
   });
 }
 
 /** O obstáculo como erro para quem tentou. */
-function refuse(m: Market, playerId: string, o: Obstacle): never {
+async function refuse(tx: Tx, m: Market, playerId: string, o: Obstacle): Promise<never> {
   if (o === 'price') {
     const p = m.players.get(playerId)!, { min, max } = feeRange(m.rate, m.seed, p, m.year, m.clubs.get(p.clubId)!.control);
     throw new AppError('price_out_of_range', ['feeCents', `minimum:${min}`, `maximum:${max}`]);
   }
   if (o === 'payroll') throw new AppError('payroll_limit', ['wageCentsMonth']);
+  if (o === 'wage') throw new AppError('wage_limit', ['wageCentsMonth', `maximum:${await wageCeiling(tx, m.universeId, m.day)}`]);
+  if (o === 'pair') throw new AppError('pair_limit', [`maximum:${MARKET.dealsPerPair}`]);
   if (o === 'no_cash') throw new AppError('insufficient_funds');
   if (o === 'recovering') throw new AppError('insufficient_funds', ['debt_agreement']);
   if (o.includes('.')) throw new AppError('squad_limit', [o]);
@@ -85,19 +99,18 @@ function until(m: Market, playerId: string, seasons: number): string {
 
 export interface NewProposal { playerId: string; feeCents: string; wageCentsMonth: string; /** Anos civis de contrato, contando o atual. */ seasons: number; category: Category }
 /** Propõe em nome do clube. Clube da IA responde quando o dia fechar; clube de pessoa, quando ela quiser ou o prazo vencer. */
-export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewProposal): Promise<NegotiationView> => act(db, userId, clubId, async (tx, m) => {
+export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewProposal): Promise<NegotiationView> => act(db, userId, clubId, async (tx, universeId) => {
+  if (!(await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [p.playerId, universeId])).rowCount) throw new AppError('player_not_found');
+}, async (tx, m) => {
   const target = m.players.get(p.playerId);
-  if (!target) {
-    const known = await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [p.playerId, m.universeId]);
-    throw known.rowCount ? new AppError('player_not_transferable', ['no_contract']) : new AppError('player_not_found');
-  }
+  if (!target) throw new AppError('player_not_transferable', ['no_contract']);
   if (target.clubId === clubId) throw new AppError('player_not_transferable', ['own_player']);
   const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents), wageCentsMonth: BigInt(p.wageCentsMonth) };
   const blocked = await obstacle(tx, m, deal);
-  if (blocked) refuse(m, p.playerId, blocked);
+  if (blocked) await refuse(tx, m, p.playerId, blocked);
   const end = shift(m.day, MARKET.answerDays);
   const n = await propose(tx, {
-    ...deal, universeId: m.universeId, windowCode: m.window.code, openedOn: m.day, expiresOn: end < m.window.closesOn ? end : m.window.closesOn, control: 'human',
+    ...deal, universeId: m.universeId, windowCode: m.window.code, openedOn: m.day, expiresOn: end < m.window.closesOn ? end : m.window.closesOn, control: 'human', actor: userId,
     contractUntil: until(m, p.playerId, p.seasons),
   });
   await askPerson(tx, m, n);
@@ -113,16 +126,19 @@ export type Answer = { version: number } & (
  * Responde em nome do clube. version é a que a pessoa leu: se a outra parte falou antes, version_conflict e nada muda.
  * No aceite o atleta responde na hora, e a transferência inteira acontece, ou não, nesta mesma transação.
  */
-export const answerTransfer = (db: Db, userId: string, clubId: string, negotiationId: string, a: Answer): Promise<NegotiationView> => act(db, userId, clubId, async (tx, m) => {
+export const answerTransfer = (db: Db, userId: string, clubId: string, negotiationId: string, a: Answer): Promise<NegotiationView> => act(db, userId, clubId, async (tx) => {
   const n = await negotiation(tx, negotiationId);
   if (!n || ![n.buyerClubId, n.sellerClubId].includes(clubId)) throw new AppError('negotiation_not_found');
   if (n.state !== 'open') throw new AppError('negotiation_closed');
   if (n.version !== a.version) throw new AppError('version_conflict');
-  const side = n.buyerClubId === clubId ? 'buyer' : 'seller', by = { side, control: 'human' } as const;
+  if (await spokeFor(tx, n.id, userId, n.buyerClubId === clubId ? 'seller' : 'buyer')) throw new AppError('both_sides');
+}, async (tx, m) => {
+  const n = (await negotiation(tx, negotiationId))!;
+  const side = n.buyerClubId === clubId ? 'buyer' : 'seller', by = { side, control: 'human', actor: userId } as const;
   let after: Negotiation;
   if (a.action === 'withdraw') {
     if (side !== 'buyer') throw new AppError('invalid_request', ['action']);
-    after = await advance(tx, n, m.day, { kind: 'withdraw', side, control: 'human' });
+    after = await advance(tx, n, m.day, { kind: 'withdraw', side, control: 'human', actor: userId });
   } else {
     if (n.awaiting !== side) throw new AppError('not_your_turn');
     if (a.action === 'reject') after = await advance(tx, n, m.day, { kind: 'reject', ...by, reason: 'human_decision' });
@@ -135,7 +151,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
       };
       // O que a própria pessoa pode consertar volta como erro, com a conversa ainda aberta; o que é do outro lado, settle resolve.
       const blocked = await obstacle(tx, m, { ...n, ...terms });
-      if (blocked && (blocked === 'price' || (blocked === 'no_cash' || blocked === 'payroll' || blocked === 'recovering' ? side === 'buyer' : blocked.startsWith(`${side}.`)))) refuse(m, n.playerId, blocked);
+      if (blocked && (blocked === 'price' || blocked === 'pair' || (blocked === 'no_cash' || blocked === 'payroll' || blocked === 'wage' || blocked === 'recovering' ? side === 'buyer' : blocked.startsWith(`${side}.`)))) await refuse(tx, m, n.playerId, blocked);
       if (a.action === 'counter') await askPerson(tx, m, after = await advance(tx, n, m.day, { kind: 'counter', ...by, terms }));
       else after = await settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
     }

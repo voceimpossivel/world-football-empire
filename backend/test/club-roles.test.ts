@@ -5,6 +5,7 @@ import { RateLimiter } from '../src/platform/rate-limit.ts';
 import { runConsumers } from '../src/app/consumers.ts';
 import { purgeInvites } from '../src/modules/permissions/contract.ts';
 import { start } from './api-support.ts';
+import { walkTo } from './support.ts';
 
 const one = async (db: Db, sql: string, args: unknown[] = []): Promise<string> => (await db.query<{ id: string }>(sql, args)).rows[0]!.id;
 const ROLES = ['owner', 'coach', 'sporting_director', 'finance_director', 'youth_coordinator'];
@@ -187,11 +188,14 @@ test('proprietário: só sai largando ou transferindo, e a transferência troca 
   assert.ok(!(await states()).includes('pending'));
 });
 
-test('transferir para quem já está no clube; o antigo dono fica livre para assumir outro', async (t) => {
-  const { s, send, invited, accept, drop, roles, free, fails } = await setup(t), next = await free();
+test('transferir para quem já está no clube; o antigo dono assume outro depois da carência', async (t) => {
+  const { db, s, send, invited, accept, drop, roles, free, fails } = await setup(t), next = await free();
   assert.equal((await accept('coach', await invited('coach', 'owner'))).status, 200);
   assert.deepEqual([await roles('coach'), await roles('owner')], [[`${s.clubs[0]}:coach`, `${s.clubs[0]}:owner`], []]);
   await fails(drop('owner', 'coach', 'coach'), 403, 'forbidden');
+  const early = await send('POST', `/v1/clubs/${next}/claim`, 'owner');
+  assert.deepEqual([early.status, early.body['code'], early.body['fields']], [409, 'club_cooldown', ['retry_on:2027-01-17']]);
+  await walkTo(db, s.universe, '2027-01-17');
   assert.equal((await send('POST', `/v1/clubs/${next}/claim`, 'owner')).status, 200);
   assert.deepEqual(await roles('owner'), [`${next}:owner`]);
 });

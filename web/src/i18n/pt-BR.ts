@@ -952,7 +952,7 @@ export const ptBR = {
   'transaction.recovery_break': 'Acordo de dívida rompido',
   'table.scrolls': 'Tabela com mais colunas ao lado',
   'section.contracts': 'Contratos',
-  'error.offer_limit': 'Este atleta já ouviu propostas demais neste mês. Tente de novo no próximo.',
+  'error.offer_limit': 'Este atleta já ouviu propostas demais do seu clube neste mês.',
   'error.why.from.minimum': 'A equipe de origem ficaria com atletas de menos.',
   'error.why.from.goalkeepers': 'A equipe de origem ficaria com goleiros de menos.',
   'error.why.to.maximum': 'A equipe de destino está cheia.',
@@ -1081,6 +1081,12 @@ export const ptBR = {
   'ops.action.squad.move': 'Mudou um atleta de equipe',
   'login.stillOpen': 'Você saiu neste aparelho, mas o servidor não confirmou o fim da sessão. Entre de novo e confira a lista de aparelhos em Conta.',
   'club.backToTeams': 'Ver as equipes deste clube',
+  'error.club_cooldown': 'Você deixou outro clube deste mundo há pouco.',
+  'error.both_sides': 'Você já negociou pelo outro clube nesta transferência. Outra pessoa do clube precisa responder.',
+  'error.pair_limit': 'Estes dois clubes já fecharam entre si o máximo de transferências desta janela.',
+  'error.wage_limit': 'O salário passa do maior que se paga neste mundo.',
+  'error.why.retryOn': 'Tente de novo a partir de {day}.',
+  'error.why.pairs': 'O limite é {n}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

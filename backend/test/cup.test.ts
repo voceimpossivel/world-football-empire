@@ -7,6 +7,8 @@ import { cupPrize, RULES } from '../src/app/world/economy.ts';
 import { runConsumers } from '../src/app/consumers.ts';
 import { cupRounds, doubleRoundRobin } from '../src/modules/competitions/contract.ts';
 import { placeRounds, toDay } from '../src/modules/calendar/dates.ts';
+import { editionStandings } from '../src/app/reads.ts';
+import { Standings } from '../src/api/v1.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { publish } from '../src/platform/events.ts';
 import { freshDb } from './support.ts';
@@ -82,6 +84,11 @@ test('copa que não acaba não segura a virada, e país sem copa ganha a sua no 
   assert.equal(await count(db, `SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'league' WHERE e.season = '2028'`), 8);
   for (const country of [stuck, old]) assert.equal(await count(db, `SELECT 1 FROM ${CUP} JOIN competitions.entry n ON n.edition_id = e.id WHERE e.season = '2028' AND c.country_id = $1`, [country]), 4);
   assert.equal(await count(db, `SELECT 1 FROM competitions.result r JOIN ${CUP} ON e.id = r.edition_id WHERE e.season = '2028' AND c.country_id = $1`, [old]) > 0, true, 'a copa nova já teve jogos');
+  // A resposta pública de uma copa com jogos cabe no contrato: o servidor valida a saída e responderia 500.
+  const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('torcedor') RETURNING id`)).rows[0]!.id;
+  const cup = (await db.query<{ id: string }>(`SELECT e.id FROM ${CUP} WHERE e.season = '2028' AND c.country_id = $1`, [old])).rows[0]!.id;
+  const shown = Standings.parse(await editionStandings(db, user, cup));
+  assert.ok(shown.bracket!.some((x) => x.games.some((g) => g.match?.score)));
 });
 
 test('prêmio de copa: as fases somam a fração inteira, e cada uma vale o dobro da anterior', () => {

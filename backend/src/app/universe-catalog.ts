@@ -8,6 +8,7 @@ const SKIP: Record<string, string> = {
   'identity.app_user': 'dado pessoal', 'identity.external_identity': 'dado pessoal', 'identity.session': 'dado pessoal', 'identity.used_login_token': 'da instalação de origem',
   'permissions.club_role': 'liga pessoas a clubes; no destino, os cargos são dados de novo',
   'permissions.role_invite': 'liga pessoas a clubes; os convites da origem não valem no destino',
+  'permissions.departure': 'liga pessoas a clubes; no destino, ninguém largou nada',
   'permissions.operator': 'papel da instalação de origem', 'permissions.role_permission': 'vem das migrações', 'clubs.team_category': 'vem das migrações',
   'multiplayer.presence': 'descartável e pessoal',
   'matches.preferred_lineup': 'escolha de uma pessoa; sem dono no destino, vale a mesma regra de quando o clube é largado', 'matches.preferred_player': 'idem',
@@ -28,7 +29,7 @@ export interface Inside { list: string; field: string; ref: string }
  * plain: parece referência pelo nome e não é. ref: id de outra tabela. inside: ids dentro de um jsonb. fixed: viaja com este valor, seja qual for o da origem.
  */
 const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { inside: Inside } | { fixed: string }> = {
-  'matches.rollback.actor_user_id': 'user', 'world.universe_version_change.approved_by': 'user', 'finance.transaction.idempotency_key': 'key',
+  'matches.rollback.actor_user_id': 'user', 'transfers.move.actor_user_id': 'user', 'world.universe_version_change.approved_by': 'user', 'finance.transaction.idempotency_key': 'key',
   'academy.match_minutes.match_id': { ref: 'matches.match' }, 'competitions.tie.winner_team_id': { ref: 'clubs.team' }, 'competitions.tie.decided_by': 'plain',
   'press.news.params': 'plain', // só nomes e números; os ids da notícia estão nas colunas
   'world.season_turn.summary': { inside: { list: 'held', field: 'countryId', ref: 'world.country' } },

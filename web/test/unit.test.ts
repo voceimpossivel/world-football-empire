@@ -78,6 +78,14 @@ test('cliente: token, parâmetros e erros', async () => {
   assert.equal((await fails(async () => { throw new TypeError('x'); })).code, 'offline');
   assert.equal((await fails(reply(502, '<html>'))).code, 'offline');
   assert.equal((await fails(reply(200, '<html>'))).code, 'bad_response');
+  // Conflito de gravação simultânea: o servidor desfez tudo, e a segunda tentativa vai sozinha. Mas não para sempre.
+  let tries = 0;
+  const busy = (n: number): typeof fetch => async (...a) => (++tries <= n ? reply(409, { code: 'conflict' }) : reply(200, { id: '1' }))(...a);
+  assert.deepEqual(await make(busy(1))('getMe', {}), { id: '1' });
+  assert.equal(tries, 2);
+  tries = 0;
+  assert.equal((await fails(busy(9))).code, 'conflict');
+  assert.equal(tries, 3);
   assert.deepEqual(ended, []);
   await fails(reply(401, { code: 'unauthenticated' }));
   assert.deepEqual(ended, ['tk']);

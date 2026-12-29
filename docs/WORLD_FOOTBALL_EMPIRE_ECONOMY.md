@@ -1,6 +1,6 @@
 # Economia
 
-**Existe:** livro contábil por clube, receitas e despesas mensais, dívida, premiação, compra e venda de atletas e laboratórios de medição. **Não existe:** inflação, impostos, comissões, comercial, obras, cenário econômico que muda.
+**Existe:** livro contábil por clube, receitas e despesas mensais, dívida, premiação, acordo de dívida, reputação que muda com os resultados, compra, venda, renovação e dispensa de atletas e laboratórios de medição. **Não existe:** inflação, impostos, comissões, comercial, obras, cenário econômico que muda.
 
 ## Princípios
 
@@ -18,18 +18,21 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 | Bilheteria | público da partida, limitado pelo estádio; amistoso tem metade do público e do preço; base é gratuita |
 | Transmissão | 30% da receita de referência da liga: metade igual para todos, metade pela posição |
 | Patrocínio | 45% da receita de referência do próprio clube |
-| Premiação | 5% da receita de referência da liga, no fim |
+| Prêmio de liga | 4% da receita de referência da liga, no fim, maior para quem termina acima |
+| Prêmio da copa | 1% da receita de referência dos inscritos; todas as fases somam o mesmo, então cada uma paga ao clube o dobro da anterior; a primeira não paga |
 | Venda de atletas | valor da transferência, no dia do acordo |
 
 | Despesa | Regra |
 |---|---|
 | Folha | contrato por contrato, proporcional aos dias |
-| Estádio | por lugar, mais caro com a reputação |
-| Funcionamento e base | 10% e 6% da receita de referência |
-| Juros | 8% ao ano; atraso custa 16% |
+| Dispensa | metade dos salários que faltam no contrato; lesionado recebe tudo; nunca menos de um mês. Sai do caixa na hora |
+| Estádio | por lugar, mais caro com a reputação; clube que encolheu fecha setores |
+| Funcionamento e base | 11,5% e 6% da receita de referência |
+| Juros | 8% ao ano; atraso custa 16%; dívida em acordo, 5% |
 
 - O mês fecha uma vez por universo (`finance.closing`). Sem caixa, o clube toma empréstimo até dever 60% da receita anual; depois disso a conta atrasa e o período fica em `finance.distress`.
-- Folha sugerida à IA: até 70% da receita. A folha inicial fica perto de 59%.
+- **A copa não criou dinheiro novo em prêmios:** o 1% saiu dos 5% das ligas. Ela trouxe bilheteria (em média 2,3 jogos a mais por equipe por ano), e o funcionamento subiu de 10% para 11,5% para compensar, calibrado com `economy-lab.ts`, com e sem `--no-cup`.
+- Folha sugerida: até 70% da receita. A folha inicial fica perto de 59%.
 - O tamanho do mercado de cada país é medido uma vez e não muda.
 
 ## Mercado
@@ -37,27 +40,57 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de janeiro e 1 a 31 de julho. Regras em `src/app/world/market.ts` e `market-rules.ts`.
 
 - Proposta, contraproposta, aceite ou recusa, com 7 dias para responder. O dinheiro muda no dia do acordo; contrato e elenco, no dia seguinte.
-- No fechamento, o jogo confere de novo caixa, tamanho mínimo e máximo dos elencos, goleiros e se o comprador não tem contas atrasadas. Um atleta muda de clube no máximo uma vez por janela.
+- No fechamento, o jogo confere de novo caixa, tamanho mínimo e máximo dos elencos, goleiros e se o comprador não tem contas atrasadas nem acordo de dívida. Um atleta muda de clube no máximo uma vez por janela.
 - **Clube com pessoa no comando nunca responde sozinho.** Sem resposta, a proposta vence.
+- **Preço com limite para pessoas:** entre dois clubes de pessoas, de 0,4 a 2,5 vezes a avaliação do mercado; comprando da IA, até 6 vezes. Fora disso, `price_out_of_range`, com os limites. O motivo está em SECURITY.
+- **Teto de folha para pessoas:** 85% da receita de um ano típico, ou mais se as contas sustentam; em acordo, só o que elas sustentam. Acima disso, `payroll_limit`. Vale para compra, renovação e contratação de livre.
 - **Sigilo:** o comprador vê faixa de nível, não o valor real; o vendedor não vê o salário nem o prazo oferecidos ao atleta.
 - A IA só compra para o profissional, atletas de 18 anos ou mais, e decide conforme o perfil do clube.
 - Menores: ver YOUTH_ACADEMY.
+- **Quem está em aperto vende mais fácil:** clube da IA em acordo ou com atraso pede 35% menos, e os outros procuram mais quem está em acordo.
 - **Fora desta versão:** empréstimo de atleta, cláusulas, agentes, parcelas e comissões.
 - Universo criado antes da migração 0017 não tem janelas e portanto não tem mercado, até alguém chamar `openWindows` para ele. Não há comando para isso.
 
-## Defeito conhecido
+## Contratos decididos pela pessoa
 
-**Poucos clubes grandes acumulam atraso sem fim ao longo dos anos.** Depois do limite de empréstimo, a dívida atrasada cresce com juros e nada a encerra: não há falência, venda forçada nem intervenção. A correção está em andamento em outra branch. Até lá, a economia de longo prazo não é confiável.
+Regras em `src/app/contracts.ts`; tudo vale a partir do dia seguinte e nada é aceito em 31/12, dia da virada.
+
+- **Renovar:** o atleta responde na hora e, se recusa, diz o que aceitaria. São três propostas por atleta e mês.
+- **Dispensar:** a multa é mostrada antes. Se ela subiu desde então, o pedido volta para a pessoa decidir. O elenco não desce do mínimo.
+- **Livres:** só com a janela aberta. Quem foi dispensado no ano só volta ao mercado na virada, para dispensa combinada não virar transferência barata.
+- **Mover entre equipes** não muda o contrato nem custa nada.
+- **Prévia da virada:** mostra quem o jogo renovaria, dispensaria ou promoveria se a pessoa não fizesse mais nada.
+
+## Dívida, reputação e folha
+
+O atraso sem fim dos clubes grandes foi corrigido. A causa: a folha de cada virada perseguia para sempre a de abertura, sem olhar divisão nem dívidas, e o atraso corria a 16% ao ano sem saída. São três regras, iguais para clubes de pessoas e da IA:
+
+1. **Reputação muda com os resultados**, uma vez por ano: posição contra o esperado, títulos, acesso, queda e dívidas. No máximo 6 pontos por ano. A média do país é mantida e a dispersão é corrigida aos poucos: subir é passar à frente de alguém.
+2. **A folha da virada acompanha o porte** (reputação e divisão). Quem deve só tem o que as contas sustentam, com piso de 30% da receita. Clube da IA com caixa parado aumenta a folha.
+3. **Acordo de dívida.** Seis meses seguidos de atraso acima de um mês de receita viram uma dívida só, a 5% ao ano: 12 meses só de juros e depois 3 a 15 anos de parcelas, com aviso três meses antes.
+
+- **Desconto:** só os juros cobrados durante o aperto e, no caso extremo, o que não cabe em 15 anos. No máximo um a cada dez anos.
+- **Custo:** o clube não compra, não toma empréstimo e perde 3 pontos de reputação no ano. Com mais de três parcelas para trás, o acordo se rompe, o que falta volta a ser atraso, o clube perde mais 3 pontos e outro só vem depois de 12 meses.
+- Quem vê as finanças do clube recebe a situação, os prazos e o aviso em `GET /v1/clubs/{clubId}/finance`.
+
+**Medido** com `bench/health-lab.ts`, universo de 24 clubes e motor de mentira (placar sorteado):
+
+| | Antes | Depois |
+|---|---|---|
+| Juros pagos no mundo em 2041, em milhões por ano, 3 sementes | 917 a 1.079 | 3 a 8 |
+
+Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão da reputação ficaram estáveis. **Quase metade dos acordos se rompe:** pode ser rigor demais, e falta repetir com o motor real e o universo padrão.
 
 ## Medir
 
 | Ferramenta, em `backend/` | O que faz | Cuidado |
 |---|---|---|
-| `node src/app/world/economy-lab.ts` | muitas temporadas em memória, com as regras do jogo; `--set regra=valor` testa uma mudança | placar sorteado pela reputação, sem mercado |
+| `node src/app/world/economy-lab.ts` | muitas temporadas em memória, com as regras do jogo; `--payroll world` é o modo mais próximo do mundo, `--no-cup` tira a copa e `--set regra=valor` testa uma mudança | placar sorteado pela reputação, sem mercado |
 | `node bench/market-lab.ts` | universo de 24 clubes no relógio de verdade, com e sem mercado | placar do motor de teste: mede dinheiro e elenco, não futebol |
+| `node bench/health-lab.ts` | dívida, acordos e reputação ano a ano, clube a clube, no relógio de verdade | mesmo motor de teste |
 | `node bench/market-cost.ts` | tempo do mercado por dia no universo padrão | só essa parte do dia |
 | `node src/app/balance.ts <universo> <ano inicial> <ano final>` | mede um universo ano a ano pelo próprio histórico, só leitura; `compare` mostra a diferença entre dois relatórios | limites dos alarmes são provisórios; só avisam |
 
-**Medido com `market-lab`, 10 temporadas, com e sem mercado:** o talento se espalha mais entre os clubes e a folha sobe de 3 a 8 pontos percentuais da receita. É um universo pequeno e sem o motor real; serve para comparar regras, não para prever o jogo.
+**Medido com `market-lab`, 10 temporadas, com e sem mercado, antes do acordo de dívida e da copa:** o talento se espalha mais entre os clubes e a folha sobe de 3 a 8 pontos percentuais da receita. É um universo pequeno e sem o motor real; serve para comparar regras, não para prever o jogo.
 
 **Falta medir:** 25, 50 e 100 temporadas no universo padrão com o motor real, e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.

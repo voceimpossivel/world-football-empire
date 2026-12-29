@@ -144,7 +144,7 @@ test('duas pessoas jogam ao vivo uma partida do calendário, o servidor cai no m
   await pace(db, u);
   // O prazo e os horários estão na API antes de abrir.
   const before = (await getLineup(db, users[0]!, teams[0])).deadline!;
-  assert.deepEqual([before.day, (await club(db, clubs[0])).pace!.lineups, (await universes(db)).universes[0]!.pace!.speed], [day, before, 8]);
+  assert.deepEqual([before.day, (await club(db, users[0]!, clubs[0])).pace!.lineups, (await universes(db)).universes[0]!.pace!.speed], [day, before, 8]);
   const xi = pickLineup((await candidates(db, [teams[0]], day)).get(teams[0])!, 7)!.map((c) => c.playerId);
   // Um titular de 16 anos: a estreia dele é notícia certa, seja qual for o placar.
   await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE players.player SET birth_date = $2::date - interval '16 years 1 month' WHERE id = $1`, [xi[8], day]); });
@@ -154,12 +154,12 @@ test('duas pessoas jogam ao vivo uma partida do calendário, o servidor cai no m
   // Depois do fechamento, a troca vale só para o dia seguinte, e a API diz isso.
   const after = (await choice(1, 11)).deadline!;
   assert.equal(after.day, new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10));
-  assert.equal(Date.parse(after.closeAt!) > Date.parse((await club(db, clubs[0])).pace!.nextCloseAt!), true);
+  assert.equal(Date.parse(after.closeAt!) > Date.parse((await club(db, users[0]!, clubs[0])).pace!.nextCloseAt!), true);
   assert.equal(await one<number>(db, 'SELECT a FROM matches.command WHERE match_id = $1 AND side = 0 AND seq = 1', [m]), 77);
-  const shown = (await fixtures(db, clubs[1], { from: day, to: day, teamId: teams[1], limit: 5 } as never)).fixtures[0]!.match!;
+  const shown = (await fixtures(db, users[1]!, clubs[1], { from: day, to: day, teamId: teams[1], limit: 5 } as never)).fixtures[0]!.match!;
   assert.deepEqual([shown.id, shown.status, shown.kickoffAt], [m, 'live', (await match(db, users[1]!, m)).kickoffAt]);
 
-  for (const [schema, body] of [[v1.Fixtures, await fixtures(db, clubs[1], { limit: 50 } as never)], [v1.Match, await match(db, users[1]!, m)], [v1.Universes, await universes(db)], [v1.Club, await club(db, clubs[0])], [v1.Lineup, await getLineup(db, users[0]!, teams[0])]] as const) schema.parse(body);
+  for (const [schema, body] of [[v1.Fixtures, await fixtures(db, users[1]!, clubs[1], { limit: 50 } as never)], [v1.Match, await match(db, users[1]!, m)], [v1.Universes, await universes(db)], [v1.Club, await club(db, users[0]!, clubs[0])], [v1.Lineup, await getLineup(db, users[0]!, teams[0])]] as const) schema.parse(body);
 
   // O primeiro servidor manda ordens do mandante, confirma algumas e morre.
   const w = spawn(process.execPath, [new URL('./live-worker.ts', import.meta.url).pathname, users[0]!], { env: { ...process.env, WFE_DATABASE_URL: (db.options as { connectionString: string }).connectionString }, stdio: ['ignore', 'pipe', 'inherit'] });

@@ -258,7 +258,7 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   assert.deepEqual((await get('/v1/me/clubs', winner)).body['clubs'].map((c: any) => [c.id, c.roles]), [[free, ['owner']]]);
   await fails(claim(winner, other), 409, 'already_has_club');
   await fails(claim('coach', other), 409, 'already_has_club'); // já trabalha em um clube deste universo
-  await fails(claim(loser!, priv), 409, 'club_not_claimable');
+  await fails(claim(loser!, priv), 404, 'club_not_found');
   await fails(claim(loser!, '999999'), 404, 'club_not_found');
   await assert.rejects(db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.users[1], free]), /one_owner_per_club/);
   await assert.rejects(db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) SELECT user_id, $2, 'owner' FROM permissions.club_role WHERE club_id = $1`, [free, other]), /one_owned_club_per_universe/);

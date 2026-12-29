@@ -4,7 +4,7 @@
     "world":          { "spec": 0,  "schema": "world",        "dependsOn": [], "publishes": ["world.day_advanced", "world.season_ended"], "listensTo": [] },
     "identity":       { "spec": 1,  "schema": "identity",     "dependsOn": [], "publishes": ["identity.user_created", "identity.user_deleted"], "listensTo": [] },
     "clubs":          { "spec": 3,  "schema": "clubs",        "dependsOn": ["world"], "publishes": ["clubs.club_created"], "listensTo": [] },
-    "permissions":    { "spec": 2,  "schema": "permissions",  "dependsOn": ["identity", "clubs"], "publishes": ["permissions.role_changed"], "listensTo": ["identity.user_deleted"] },
+    "permissions":    { "spec": 2,  "schema": "permissions",  "dependsOn": ["world", "identity", "clubs"], "publishes": ["permissions.role_changed"], "listensTo": ["identity.user_deleted"] },
     "players":        { "spec": 4,  "schema": "players",      "dependsOn": ["world"], "publishes": ["players.player_created"], "listensTo": [] },
     "competitions":   { "spec": 5,  "schema": "competitions", "dependsOn": ["world", "clubs"], "publishes": ["competitions.club_promoted", "competitions.club_relegated", "competitions.title_won"], "listensTo": [] },
     "calendar":       { "spec": 6,  "schema": "calendar",     "dependsOn": ["world", "clubs", "competitions"], "publishes": ["calendar.fixture_scheduled"], "listensTo": ["world.day_advanced", "matches.match_completed"] },

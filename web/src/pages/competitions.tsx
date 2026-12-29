@@ -5,6 +5,7 @@ import { useQuery } from '../app/data.ts';
 import { roundKey } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { Score } from './fixtures.tsx';
 import { Empty, Loaded, Notice, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 
 type Standings = Routes['getStandings']['response'];
@@ -96,12 +97,11 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
 type Tie = NonNullable<Standings['bracket']>[number];
 function TieGames({ x }: { x: Tie }) {
   const { i18n } = useUi();
-  const { t } = i18n;
   const name = (teamId: string) => (x.away?.teamId === teamId ? x.away : x.home).name;
   return x.games.map((g) => (
     <span key={g.fixtureId} className="hint">{i18n.day(g.day)}{g.match?.score
       ? <>: <Link to={href.match(g.match.id)}>{`${name(g.homeTeamId)} ${g.match.score.home}–${g.match.score.away} ${name(g.homeTeamId === x.home.teamId ? x.away!.teamId : x.home.teamId)}`}</Link></>
-      : g.match ? <>: <Link to={href.match(g.match.id)}>{t(`match.status.${g.match.status}`)}</Link></> : `: ${t('match.notPlayed')}`}</span>
+      : <>: <Score match={g.match} /></>}</span>
   ));
 }
 

@@ -47,6 +47,7 @@ export interface World {
 
 export interface Outcome { athlete: Athlete; retired: boolean; club: Club | null; category: Category | null; deal: Deal | null; decisions: Decision[] }
 export interface Decision { club: Club; kind: Kind; reason: Reason; from: Category | null; to: Category | null; deal: Deal | null; cut: string | null }
+/** Quase sempre do sub-17: só entra em outra categoria quem o clube criou por não haver ninguém para completar a equipe. */
 export interface Newborn { club: Club; draft: Draft; deal: Deal; growthSeed: number }
 export interface SeasonPlan { outcomes: Outcome[]; newborns: Newborn[] }
 
@@ -132,7 +133,7 @@ export function planSeason(w: World): SeasonPlan {
     return d.get(p) ?? 0;
   };
   const wageOf = (s: Squads, c: Category, m: { level: number; age: number; mood: number }): number =>
-    Math.max(WAGE_FLOOR[c] * 100, Math.round(s.rate[c] * wageWeight(m.level, m.age) * (1 + .05 * m.mood) / 1000) * 1000);
+    Math.min(1e10, Math.max(WAGE_FLOOR[c] * 100, Math.round(s.rate[c] * wageWeight(m.level, m.age) * (1 + .05 * m.mood) / 1000) * 1000)); // o teto é o do banco
   const affordable = (s: Squads, wage: number): boolean =>
     s.roster.men_first.reduce((n, m) => n + (m.deal?.wage ?? m.wage), wage) <= s.club.budget.men_first * TASTE[s.club.profile].payroll;
   const offer = (s: Squads, c: Category, m: Member): Deal => {
@@ -261,13 +262,35 @@ export function planSeason(w: World): SeasonPlan {
       && (free.get('GK')!.size > 0 || count(s.roster.men_u20, 'GK') > SQUAD.men_u20.keepers)) fill(s, c, 'GK');
   }
 
-  // 5. Nova geração: 14 a 16 anos, do país do clube. A safra de cada clube varia de um ano para o outro.
+  // O mundo inteiro pode não ter mais ninguém que sirva: o clube completa a equipe com gente criada na própria base, da idade mais velha que ela aceita. Sem isto, a falta de um goleiro pararia o universo.
   const newborns: Newborn[] = [];
+  const poolOf = (club: Club): NamePool => {
+    const names = w.names.get(club.country);
+    if (!names) throw new Error(`sem nomes para gerar atletas do país do clube ${club.name}`);
+    return names;
+  };
+  const born = (s: Squads, c: Category, r: Rng, draft: Draft, years: number): Newborn => ({
+    club: s.club, draft, growthSeed: seedOf(seed, 'growth', `${draft.fullName}|${draft.birthDate}`),
+    deal: { until: `${nextYear + years}-01-01`, wage: wageOf(s, c, { level: draft.level, age: draft.age, mood: r.gauss() }) },
+  });
+  for (const c of ['men_first', 'men_u20'] as const) for (const s of squads) if (has(s, c)) {
+    const l = s.roster[c], { min, max, keepers } = SQUAD[c], goalkeepers = Math.max(0, keepers - count(l, 'GK')), missing = Math.max(goalkeepers, min - l.length);
+    if (!missing) continue;
+    while (l.length + missing > max) leave(best(s, l.filter((m) => m.position !== 'GK')).at(-1)!, 'squad_limit');
+    const r = rngOf(seed, `emergency-${nextYear}`, `${s.club.name}:${c}`), age = c === 'men_first' ? 19 : 18, made: Position[] = [];
+    const lack = (p: Position): number => need(c, min, p) - count(l, p) - made.filter((x) => x === p).length;
+    while (made.length < missing) {
+      const position = made.length < goalkeepers ? 'GK' : POSITIONS.filter((p) => p !== 'GK').sort((a, b) => lack(b) - lack(a))[0]!;
+      made.push(position);
+      const level = rookieLevel(s.aim, 17) + (age - 17) * 3 + 3 * r.gauss();
+      newborns.push(born(s, c, r, draftPlayer(r, { country: 0, club: 0, category: c, position, age, level, academy: academyBonus(s.club.profile) }, nextYear, poolOf(s.club), w.usedNames), 1));
+    }
+  }
+
+  // 5. Nova geração: 14 a 16 anos, do país do clube. A safra de cada clube varia de um ano para o outro.
   for (const s of squads) if (has(s, 'men_u17')) {
     const r = rngOf(seed, `intake-${nextYear}`, s.club.name), l = s.roster.men_u17, { min, max, keepers } = SQUAD.men_u17;
     const target = Math.min(max, Math.max(min, TASTE[s.club.profile].base + r.int(-1, 1))), crop = 1.5 * r.gauss(), academy = academyBonus(s.club.profile);
-    const names = w.names.get(s.club.country);
-    if (!names) throw new Error(`sem nomes para gerar atletas do país do clube ${s.club.name}`);
     const mine: Newborn[] = [], have = (p: Position): number => count(l, p) + mine.reduce((n, x) => n + (x.draft.position === p ? 1 : 0), 0);
     for (;;) {
       const goalkeepers = have('GK');
@@ -276,11 +299,8 @@ export function planSeason(w: World): SeasonPlan {
       const position = goalkeepers < keepers ? 'GK' : [...POSITIONS].sort((a, b) => need('men_u17', target, b) - have(b) - (need('men_u17', target, a) - have(a)))[0]!;
       const age = r.weighted([[14, 3], [15, 4], [16, 3]] as const);
       const level = rookieLevel(s.aim, age) + academy + crop + 5.5 * r.gauss();
-      const draft = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level, academy }, nextYear, names, w.usedNames);
-      mine.push({
-        club: s.club, draft, growthSeed: seedOf(seed, 'growth', `${draft.fullName}|${draft.birthDate}`),
-        deal: { until: `${nextYear + r.int(2, 3)}-01-01`, wage: wageOf(s, 'men_u17', { level, age, mood: r.gauss() }) },
-      });
+      const draft = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level, academy }, nextYear, poolOf(s.club), w.usedNames);
+      mine.push(born(s, 'men_u17', r, draft, r.int(2, 3)));
     }
     newborns.push(...mine);
   }

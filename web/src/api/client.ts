@@ -82,9 +82,13 @@ export async function watchMatch(o: { matchId: string; token: string | null; sin
   } finally { clearTimeout(timer); }
 }
 
+/** O servidor desfez ou nem começou: repetir é seguro e quase sempre resolve. Espera longa volta para a pessoa decidir. */
+const RETRIES = 2, LONGEST_WAIT = 2;
+const againIn = (e: ApiError): number | null => (e.code === 'conflict' ? 150 + Math.random() * 350 : e.code === 'rate_limited' && (e.retryAfter ?? 1) <= LONGEST_WAIT ? (e.retryAfter ?? 1) * 1000 : null);
+
 export function createClient(o: { token: () => string | null; onUnauthenticated: (token: string) => void; fetch?: typeof fetch; base?: string }): Call {
   const send = o.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  return async (name, args) => {
+  const once: Call = async (name, args) => {
     const r = routes[name];
     const params = (args.params ?? {}) as Record<string, string>;
     const path = r.path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(params[k]!));
@@ -108,5 +112,16 @@ export function createClient(o: { token: () => string | null; onUnauthenticated:
     const e = failureOf(res, out);
     if (e.code === 'unauthenticated' && token) o.onUnauthenticated(token);
     throw e;
+  };
+  return async (name, args) => {
+    for (let left = RETRIES; ; left--) {
+      try { return await once(name, args); }
+      catch (e) {
+        const wait = left && e instanceof ApiError ? againIn(e) : null;
+        if (wait === null) throw e;
+        await new Promise((ok) => setTimeout(ok, wait));
+        if (args.signal?.aborted) throw e;
+      }
+    }
   };
 }

@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { rolesOf } from '../permissions/contract.ts';
+import { rolesOf, seesUniverse } from '../permissions/contract.ts';
 import type { MatchRow } from './service.ts';
 
 export const SIDES = ['home', 'away'] as const;
@@ -19,7 +19,8 @@ export async function viewer(tx: Tx, matchId: string, userId: string): Promise<V
   if (!r) throw new AppError('match_not_found');
   const roles = new Set((await rolesOf(tx, userId)).map((x) => x.clubId));
   const mine: [boolean, boolean] = [roles.has(r.home_club), roles.has(r.away_club)];
-  if (r.edition_id === null && !mine[0] && !mine[1]) throw new AppError('match_not_found');
+  // Em universo particular, só quem tem cargo nele.
+  if ((r.edition_id === null && !mine[0] && !mine[1]) || !(await seesUniverse(tx, userId, r.universe_id))) throw new AppError('match_not_found');
   return { m: r, clubs: [r.home_club, r.away_club], teams: [r.home_team_id, r.away_team_id], mine };
 }
 

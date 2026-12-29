@@ -98,7 +98,7 @@ export function Notice({ kind, children }: { kind: 'error' | 'info'; children: R
 }
 
 export function useErrorText(): (e: unknown) => string {
-  const { i18n: { t, code, money } } = useUi();
+  const { i18n: { t, code, money, day } } = useUi();
   return (e) => {
     const text = t(e instanceof LoginError ? `login.error.${e.code}` : e instanceof ApiError ? `error.${e.code}` : 'error.bad_response');
     // Nestes dois, o motivo exato vem nos campos.
@@ -109,6 +109,12 @@ export function useErrorText(): (e: unknown) => string {
       const min = limit('minimum'), max = limit('maximum');
       // Mínimo de um centavo é o mesmo que não ter mínimo.
       if (max) why.push(min && min !== '1' ? t('error.why.between', { min: money(min), max: money(max) }) : t('error.why.upTo', { max: money(max) }));
+    }
+    if (e instanceof ApiError) {
+      const field = (k: string) => e.fields.find((f) => f.startsWith(`${k}:`))?.slice(k.length + 1), again = field('retry_on'), most = field('maximum');
+      if (again) why.push(t('error.why.retryOn', { day: day(again) }));
+      if (e.code === 'wage_limit' && most) why.push(t('error.why.upTo', { max: money(most) }));
+      if (e.code === 'pair_limit' && most) why.push(t('error.why.pairs', { n: Number(most) }));
     }
     return [text, ...why].join(' ');
   };

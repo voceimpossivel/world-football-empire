@@ -1,7 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
-import { negotiation } from './read.ts';
+import { clubNegotiations, negotiation } from './read.ts';
 
 /** Só compra e venda definitivas, à vista. Empréstimo, cláusula, agente e parcela não existem aqui. */
 export type Side = 'buyer' | 'seller' | 'player' | 'system';
@@ -18,24 +18,24 @@ export const TERMS_REASONS = ['fee_too_low', 'fee_too_high', 'key_player', 'squa
   'wage', 'club_level', 'deadline', 'window_closed', 'player_gone', 'human_decision'] as const;
 export type Reason = (typeof TERMS_REASONS)[number];
 export type Move =
-  | { kind: 'counter'; side: 'buyer' | 'seller'; control: Control; terms: Terms }
-  | { kind: 'accept'; side: 'buyer' | 'seller'; control: Control }
-  | { kind: 'reject'; side: 'buyer' | 'seller'; control: Control; reason: Reason }
-  | { kind: 'withdraw'; side: 'buyer'; control: Control }
+  | { kind: 'counter'; side: 'buyer' | 'seller'; control: Control; actor?: string; terms: Terms }
+  | { kind: 'accept'; side: 'buyer' | 'seller'; control: Control; actor?: string }
+  | { kind: 'reject'; side: 'buyer' | 'seller'; control: Control; actor?: string; reason: Reason }
+  | { kind: 'withdraw'; side: 'buyer'; control: Control; actor?: string }
   /** O aceite do atleta conclui; na recusa, wageCentsMonth é o que ele aceitaria. */
   | { kind: 'accept'; side: 'player' }
   | { kind: 'reject'; side: 'player'; reason: Reason; wageCentsMonth: bigint }
   | { kind: 'expire' | 'cancel'; side: 'system'; reason: Reason };
-export type NewNegotiation = Terms & Pick<Negotiation, 'universeId' | 'playerId' | 'sellerClubId' | 'buyerClubId' | 'windowCode' | 'openedOn' | 'expiresOn' | 'toCategory'> & { control: Control };
+export type NewNegotiation = Terms & Pick<Negotiation, 'universeId' | 'playerId' | 'sellerClubId' | 'buyerClubId' | 'windowCode' | 'openedOn' | 'expiresOn' | 'toCategory'> & { control: Control; /** A pessoa que propôs; ausente na IA. */ actor?: string };
 
 /** Janelas que se repetem todo ano, no formato MM-DD. Universo sem janelas não tem mercado. Repetir não tem efeito. */
 export async function openWindows(tx: Tx, universeId: string, windows: readonly { code: string; opens: string; closes: string }[]): Promise<void> {
   for (const w of windows) await tx.query('INSERT INTO transfers.season_window VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [universeId, w.code, w.opens, w.closes]);
 }
 
-const writeMove = (tx: Tx, id: string, seq: number, day: string, m: { side: Side; kind: string; control?: Control; reason?: Reason }, t: Terms) =>
-  tx.query('INSERT INTO transfers.move VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
-    [id, seq, day, m.side, m.control ?? null, m.kind, t.feeCents, t.wageCentsMonth, t.contractUntil, m.reason ?? null]);
+const writeMove = (tx: Tx, id: string, seq: number, day: string, m: { side: Side; kind: string; control?: Control; reason?: Reason; actor?: string }, t: Terms) =>
+  tx.query('INSERT INTO transfers.move (negotiation_id, seq, made_on, side, control, kind, fee_cents, wage_cents_month, contract_until, reason, actor_user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+    [id, seq, day, m.side, m.control ?? null, m.kind, t.feeCents, t.wageCentsMonth, t.contractUntil, m.reason ?? null, m.actor ?? null]);
 
 /** Primeira proposta. Quem chama confere o que depende de outros módulos: elenco, caixa e situação do atleta. */
 export async function propose(tx: Tx, n: NewNegotiation): Promise<Negotiation> {
@@ -44,7 +44,7 @@ export async function propose(tx: Tx, n: NewNegotiation): Promise<Negotiation> {
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'seller') ON CONFLICT DO NOTHING RETURNING id`,
     [n.universeId, n.playerId, n.sellerClubId, n.buyerClubId, n.windowCode, n.openedOn, n.expiresOn, n.toCategory, n.feeCents, n.wageCentsMonth, n.contractUntil]);
   if (!rows[0]) throw new AppError('already_negotiating');
-  await writeMove(tx, rows[0].id, 1, n.openedOn, { side: 'buyer', kind: 'offer', control: n.control }, n);
+  await writeMove(tx, rows[0].id, 1, n.openedOn, { side: 'buyer', kind: 'offer', control: n.control, ...(n.actor ? { actor: n.actor } : {}) }, n);
   return (await negotiation(tx, rows[0].id))!;
 }
 
@@ -66,8 +66,15 @@ export async function advance(tx: Tx, n: Negotiation, day: string, m: Move): Pro
     [n.id, n.version, terms.feeCents, terms.wageCentsMonth, terms.contractUntil, state, awaiting, open ? null : day, open ? null : reason ?? state]);
   if (!r.rowCount) throw new AppError('version_conflict');
   const shown = m.kind === 'reject' && m.side === 'player' ? { ...terms, wageCentsMonth: m.wageCentsMonth } : terms;
-  await writeMove(tx, n.id, n.version + 1, day, { side: m.side, kind: m.kind, ...('control' in m ? { control: m.control } : {}), ...(reason ? { reason } : {}) }, shown);
+  await writeMove(tx, n.id, n.version + 1, day, { side: m.side, kind: m.kind, ...('control' in m ? { control: m.control } : {}), ...('actor' in m && m.actor ? { actor: m.actor } : {}), ...(reason ? { reason } : {}) }, shown);
   return { ...n, ...terms, state, awaiting, version: n.version + 1, closedOn: open ? null : day, closeReason: open ? null : reason ?? state };
+}
+
+/** O clube ficou sem ninguém que decida: o que ele conversava acaba, em vez de esperar quem o assumir. Quem chama segura o universo. */
+export async function dropNegotiations(tx: Tx, clubId: string, day: string): Promise<number> {
+  const open = await clubNegotiations(tx, clubId, { open: true, limit: 1000 });
+  for (const n of open) await advance(tx, n, day, { kind: 'cancel', side: 'system', reason: 'human_decision' });
+  return open.length;
 }
 
 export interface NewTransfer { fromCategory: string; oldWageCentsMonth: string; oldUntil: string; saleTransactionId: string; purchaseTransactionId: string }

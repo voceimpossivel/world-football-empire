@@ -209,7 +209,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.deepEqual(x.logged, []);
   });
 
-  await t.test('clube da IA responde a uma pessoa no fim do dia; largado o clube, a IA assume as conversas', async () => {
+  await t.test('clube da IA responde a uma pessoa no fim do dia; largado o clube, as conversas dele acabam', async () => {
     // O atleta mais dispensável do vendedor, por muito dinheiro.
     const now = await photo(db, u), seller = [...now.clubs.values()].find((c) => c.control === 'ai' && now.squads.get(c.id)!.filter((p) => p.category === 'men_first').length > 22)!;
     const p = now.squads.get(seller.id)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && !y.moved && y.age > 20).sort((a, b) => a.level - b.level)[0]!;
@@ -220,8 +220,8 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const waiting = (await listNegotiations(db, user, mine, { state: 'open', limit: 50 })).negotiations.filter((y) => y.awaiting === 'seller' && y.role === 'seller');
     assert.ok(waiting.length > 0);
     await releaseClub(db, user, mine);
+    for (const w of waiting) { const y = (await negotiation(db, w.id))!; assert.deepEqual([y.state, y.closeReason, y.version], ['cancelled', 'human_decision', w.version + 1]); }
     await live(db, u);
-    for (const w of waiting) assert.notEqual((await negotiation(db, w.id))!.version, w.version);
   });
 
   await t.test('fora da janela ninguém propõe nem responde, nem direto no banco', async () => {

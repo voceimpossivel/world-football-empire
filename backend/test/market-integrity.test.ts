@@ -69,9 +69,11 @@ test('duas pessoas combinadas não passam dinheiro nem atletas de um clube ao ou
   });
 
   await t.test('a folha do comprador não passa do que o clube sustenta; o vendedor não fica sabendo do salário', async () => {
-    const [, , , p, q, r] = of(theirs), health = await inTx(db, async (tx) => (await financialHealth(tx, [mine])).get(mine)!);
-    const cap = [health.suggestedPayrollCents, health.projectedRevenueCents * 85n / 1200n].reduce((a, b) => (a > b ? a : b)), room = cap - BigInt(m.squads.get(mine)!.reduce((n, y) => n + y.wage, 0));
-    assert.ok(room > 0n, String(room));
+    const [p, q, r] = of(theirs).slice(3).sort((y, z) => y.wage - z.wage), health = await inTx(db, async (tx) => (await financialHealth(tx, [mine])).get(mine)!);
+    const cap = [health.suggestedPayrollCents, health.projectedRevenueCents * 85n / 1200n].reduce((a, b) => (a > b ? a : b)), all = cap - BigInt(m.squads.get(mine)!.reduce((n, y) => n + y.wage, 0)), extra = (all - 400_000_000n) / 4n, room = all - extra * 4n;
+    assert.ok(extra > 0n, String(all));
+    // Salários antigos deixam pouca folga: assim quem para a proposta é a folha, e não o teto por salário.
+    await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE contracts.contract SET wage_cents_month = wage_cents_month + $2 WHERE player_id = ANY($1)', [m.squads.get(mine)!.slice(0, 4).map((y) => y.id), extra]); });
     await assert.rejects(proposeTransfer(db, me.id, mine, offer(p!, { wageCentsMonth: String(room + 1n) })), is('payroll_limit', 'wageCentsMonth'));
     await assert.rejects(proposeTransfer(db, me.id, mine, offer(of(ai)[0]!, { wageCentsMonth: '9000000000000' })), is('payroll_limit', 'wageCentsMonth'), 'vale também contra a IA');
     // Duas propostas que cabem sozinhas e não juntas: a segunda não se conclui, mesmo no mesmo dia.

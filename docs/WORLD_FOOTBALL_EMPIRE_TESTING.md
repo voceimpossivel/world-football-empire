@@ -12,7 +12,7 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 253 testes, todos passam |
+| Backend com PostgreSQL 16 | 290 testes, todos passam |
 | Interface, unidade | 19 de 19 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 30 de 30 testes |
 
@@ -43,11 +43,16 @@
 - **Universo gerado:** mesma semente, mesmo mundo; elencos, contratos e finanças coerentes; nomes longe dos reais.
 - **Competições:** tabela, descanso, desempates um a um, copa com jogo extra e sorteio, dois jogos no mesmo dia recusados também em corrida.
 - **Relógio do mundo:** um ano com mais de 200 quedas provocadas, em todas as fases, conta a mesma história de um ano sem quedas; dois processos no mesmo dia avançam um só.
+- **Ritmo do mundo:** um dia por vez, sem recuperar atraso; dois servidores disputando; universo com defeito não para os outros; história igual com ritmo e por comando; processo do mundo morto e substituído.
+- **Partida do calendário ao vivo:** duas pessoas simuladas jogam, o servidor cai no meio e o placar chega ao mundo; partida abandonada é concluída no prazo.
+- **Copa:** todo país possível cabe no ano; 96 clubes com todos os confrontos no sorteio; copa inacabada não segura a virada; soma dos prêmios.
+- **Imprensa:** um ano de notícias conferido contra os fatos: nenhuma falsa, nenhuma faltando, nada secreto; os três idiomas usam os mesmos parâmetros.
 - **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.
 - **Evolução:** a semana repetida não muda nada; gerações com promessas que falham e estrelas tardias; perfil oculto não sai do módulo.
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
-- **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação.
-- **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, e transferência pela metade recusada pelo banco.
+- **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação; acordo aberto, rompido, refeito sem desconto e quitado; cinquenta anos de reputação sem inflar nem achatar.
+- **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, transferência pela metade recusada pelo banco, e duas pessoas combinadas que não conseguem passar dinheiro nem atletas.
+- **Contratos da pessoa:** renovar, dispensar, mover, disputar um livre, e a prévia igual ao que a virada faz.
 - **Cargos e gestão:** matriz de permissões, convites, corridas, versão da escalação e cargo perdido durante a gravação.
 - **Equilíbrio:** mundo pequeno com números conhecidos; o equilibrado não dispara alarme e cada desequilíbrio dispara o seu.
 - Dois processos disputando a mesma partida, rollback, ausência com relógio controlado e supervisor em tempo acelerado.

@@ -85,6 +85,10 @@
       "status": 409,
       "retry": false
     },
+    "club_cooldown": {
+      "status": 409,
+      "retry": false
+    },
     "role_already_held": {
       "status": 409,
       "retry": false
@@ -145,6 +149,14 @@
       "status": 409,
       "retry": false
     },
+    "both_sides": {
+      "status": 409,
+      "retry": false
+    },
+    "pair_limit": {
+      "status": 409,
+      "retry": false
+    },
     "insufficient_funds": {
       "status": 409,
       "retry": false
@@ -154,6 +166,10 @@
       "retry": false
     },
     "payroll_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "wage_limit": {
       "status": 409,
       "retry": false
     },
@@ -223,7 +239,8 @@
           "loginToken": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 8192
+            "maxLength": 8192,
+            "pattern": "^[\\x21-\\x7e]+$"
           },
           "device": {
             "type": "string",
@@ -5093,12 +5110,25 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "kickoffAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
                                   "id",
                                   "status",
-                                  "score"
+                                  "score",
+                                  "kickoffAt"
                                 ],
                                 "additionalProperties": false
                               },
