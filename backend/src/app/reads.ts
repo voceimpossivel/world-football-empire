@@ -2,6 +2,8 @@ import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
 import { clubCards, clubDetail, clubHeads, clubProfile, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
+import { candidates } from './world/lineup.ts';
+import { moraleOn } from './world/morale.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
@@ -63,9 +65,10 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
   const ids = await squadOn(tx, teamId, team.currentDay);
   const deals = new Map((await contractsOn(tx, team.clubId, ids, team.currentDay)).map((c) => [c.playerId, c]));
   const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, team.currentDay), cards = await cardsOn(tx, ids);
+  const fit = await candidates(tx, [teamId], team.currentDay), morale = await moraleOn(tx, fit, team.currentDay), available = new Set(fit.get(teamId)!.map((c) => c.playerId));
   const players = (await playersOn(tx, ids, team.currentDay)).map((p) => {
     const d = deals.get(p.id);
-    return { ...p, condition: condition.get(p.id) ?? null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
+    return { ...p, condition: condition.get(p.id) ?? null, morale: available.has(p.id) ? morale(teamId, p.id) : null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
   });
   return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
 });
@@ -118,6 +121,12 @@ async function cupRun(tx: Tx, e: EditionHead, teamId: string) {
   return { round: last.round, stage, rounds: (await cupCalendar(tx, editionId)).rounds, status };
 }
 
+/** A tabela do último grupo que a equipe disputa ou disputou num torneio em fases. Sem jogos, ninguém tem posição. */
+async function groupOf(tx: Tx, editionId: string, teamId: string): Promise<TableRow[]> {
+  const group = (await stagedProgress(tx, editionId)).stages.flatMap((s) => s.groups).filter((g) => g.some((r) => r.teamId === teamId)).at(-1) ?? [];
+  return group.some((r) => r.played > 0) ? group : group.map((r) => ({ ...r, position: null }));
+}
+
 /** Sem temporada, a mais recente de cada equipe. */
 export const clubCompetitions = (db: Db, userId: string, clubId: string, season?: string) => snapshot(db, async (tx) => {
   await requireClub(tx, userId, clubId);
@@ -127,7 +136,7 @@ export const clubCompetitions = (db: Db, userId: string, clubId: string, season?
   const competitions = [];
   for (const { teamId, category, editionId } of mine) {
     const e = editions.get(editionId)!, league = e.competition.format === 'league';
-    const row = league ? (await tableOf(tx, e)).find((r) => r.teamId === teamId)! : null;
+    const table = league ? await tableOf(tx, e) : e.competition.format === 'staged' ? await groupOf(tx, editionId, teamId) : [], row = table.find((r) => r.teamId === teamId) ?? null;
     competitions.push({
       teamId, category, edition: publicEdition(e), champion: e.championTeamId === null ? null : champions.get(e.championTeamId)!, matchesWithoutScore: scoreless.get(editionId) ?? 0,
       league: row && { position: row.position, played: row.played, points: row.points },

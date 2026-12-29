@@ -6,6 +6,7 @@ import { createGrowthProfiles, openClock } from '../../modules/academy/contract.
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
 import { appointCoaches } from './coaches.ts';
+import { openCupSeason, openStagedSeason } from './divisions.ts';
 import { openCup } from './cup.ts';
 import { measureMarkets } from './finance.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
@@ -21,7 +22,13 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     await openClock(tx, u.universeId);
     await appointCoaches(tx, u.universeId, plan.seed, plan.names);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
-    for (const l of u.leagues) {
+    for (const [i, l] of u.leagues.entries()) {
+      const { regulation } = plan.leagues[i]!;
+      if (regulation) {
+        const e = (await tx.query<{ rule: string }>('SELECT rule_set_id rule FROM competitions.edition WHERE id = $1', [l.editionId])).rows[0]!;
+        await openStagedSeason(tx, { competitionId: l.competitionId, season: plan.season, ruleSetId: e.rule, regulation, pools: { clubes: l.teamIds }, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[u.countryIds.indexOf(l.countryId)]!.code, l.category, l.tier)) });
+        continue;
+      }
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));
       // Uma vaga a cada sete equipes, com mínimo de uma: duas numa divisão de 14.
       const slots = l.slots ?? Math.max(1, Math.floor(l.teamIds.length / 7)), [up, down] = [l.tier > 1 ? slots : 0, l.tier < last ? slots : 0];
@@ -32,8 +39,18 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     }
     // Depois de todas as ligas: a copa ocupa as folgas que elas deixam.
     for (const [i, countryId] of u.countryIds.entries()) {
+      const cups = (plan.cups ?? []).filter((c) => c.country === i), code = plan.countries[i]!.code;
+      if (cups.length) {
+        const wanted = [...new Set(cups.flatMap((c) => Object.values(c.pools).flat()))].map((c) => u.clubIds[c]!);
+        const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
+        for (const c of cups) await openCupSeason(tx, {
+          universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
+          pools: Object.fromEntries(Object.entries(c.pools).map(([k, list]) => [k, list.map((x) => teamOf.get(u.clubIds[x]!)!)])),
+        });
+        continue;
+      }
       const teamIds = u.leagues.filter((l) => l.countryId === countryId && l.category === 'men_first').sort((a, b) => a.tier - b.tier).flatMap((l) => l.teamIds);
-      await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, teamIds, ...(plan.cupName ? { name: plan.cupName } : {}), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[i]!.code, 'men_first', 'cup')) });
+      await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, teamIds, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[i]!.code, 'men_first', 'cup')) });
     }
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
