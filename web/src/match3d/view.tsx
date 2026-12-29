@@ -40,13 +40,14 @@ function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v:
 
 /** O quadro da imagem com o placar. O que está escrito aqui também está em texto na página, então o leitor de tela ouve só o nome da cena. */
 function Stage({ match, view, events, speed, badge, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; controls: ReactNode }) {
-  const { i18n } = useUi();
+  const { i18n, prefs, setPrefs } = useUi();
   const { t } = i18n;
   const box = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<CameraMode>('tv'), [light, setLight] = useState<(typeof LIGHTS)[number]>('auto'), [full, setFull] = useState(false);
   const { viewer, status: { tick, score, waiting, still, again } } = view;
   useEffect(() => { if (viewer) { viewer.camera = camera; viewer.cut(); } }, [viewer, camera]);
   useEffect(() => { if (viewer) viewer.night = light === 'auto' ? darkAt(match.kickoffAt) : light === 'night'; }, [viewer, light, match.kickoffAt]);
+  useEffect(() => { if (viewer) viewer.sound = prefs.sound; }, [viewer, prefs.sound]);
   useEffect(() => { if (viewer) viewer.events = events; }, [viewer, events]);
   useEffect(() => {
     const on = () => setFull(document.fullscreenElement === box.current);
@@ -76,6 +77,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
         {controls}
         <Select label={t('pitch.camera')} value={camera} options={CAMERAS.map((c) => [c, t(`pitch.camera.${c}`)])} onChange={setCamera} />
         <Select label={t('pitch.light')} value={light} options={LIGHTS.map((c) => [c, t(`pitch.light.${c}`)])} onChange={setLight} />
+        <Button onClick={() => setPrefs({ sound: !prefs.sound })}>{t(prefs.sound ? 'pitch.mute' : 'pitch.sound')}</Button>
         {document.fullscreenEnabled && <Button onClick={() => void (full ? document.exitFullscreen() : box.current!.requestFullscreen()).catch(() => {})}>{t(full ? 'pitch.exitFull' : 'pitch.full')}</Button>}
       </div>
     </div>

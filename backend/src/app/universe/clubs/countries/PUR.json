@@ -1,0 +1,20 @@
+{
+  "country": "PUR",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://es.wikipedia.org/w/index.php?oldid=176407639"
+  ],
+  "competitions": [
+    {"competition": "Liga Puerto Rico", "season": 2025, "tier": 1, "entries": {"clubes": ["pur-academia-quintana", "pur-mayaguez-fc", "pur-edsoccer", "pur-ponce-fc", "pur-san-juan-fc", "pur-taurinos-fc", "pur-caguas-sporting-fc", "pur-metropolitan-fa"]}}
+  ],
+  "clubs": [
+    {"id": "pur-academia-quintana", "name": "Academia Quintana", "short": "ACA", "region": "PR", "city": "San Juan", "founded": 1969, "stadium": "Complejo Deportivo Residencial Juan C. Cordero Dávila", "capacity": 18000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q4671088"},
+    {"id": "pur-mayaguez-fc", "name": "Mayagüez FC", "short": "MAY", "region": "PR", "city": "Mayagüez", "founded": 2004, "stadium": "Estadio Centroamericano de Mayagüez", "capacity": 12175, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q4117750"},
+    {"id": "pur-edsoccer", "name": "Edsoccer", "short": "EDS", "region": "PR", "city": "Aguadilla", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "pur-ponce-fc", "name": "Ponce FC", "short": "PON", "region": "PR", "city": "Ponce", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "pur-san-juan-fc", "name": "San Juan FC", "short": "SAN", "region": "PR", "city": "San Juan", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "pur-taurinos-fc", "name": "Taurinos FC", "short": "TAU", "region": "PR", "city": "Cayey", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "pur-caguas-sporting-fc", "name": "Caguas Sporting FC", "short": "CSF", "region": "PR", "city": "Caguas", "founded": 2016, "stadium": "Parque Villa del Rey", "capacity": 1200, "colours": ["#FFFFFF", "#BB0000"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q24890454"},
+    {"id": "pur-metropolitan-fa", "name": "Metropolitan FA", "short": "MET", "region": "PR", "city": "San Juan", "founded": 2012, "stadium": "Parque Reparto Metropolitano", "capacity": 1000, "colours": ["#80FF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q24890564"}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "country": "MWI",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568319"
+  ],
+  "competitions": [
+    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mwi-mighty-wanderers-fc", "mwi-nyasa-big-bullets-fc", "mwi-chitipa-united-fc", "mwi-kamuzu-barracks-fc", "mwi-karonga-united-fc", "mwi-civo-united", "mwi-moyale-barracks-fc", "mwi-silver-strikers", "mwi-blue-eagles-fc", "mwi-creck-sc", "mwi-dedza-dynamos-fc", "mwi-ekhaya-fc", "mwi-masters-security-fc", "mwi-mitundu-baptist-fc", "mwi-red-lions-zomba", "mwi-mafc-fc"]}}
+  ],
+  "clubs": [
+    {"id": "mwi-mighty-wanderers-fc", "name": "Mighty Wanderers FC", "short": "MWF", "region": null, "city": "Blantyre", "founded": 1962, "stadium": "Kamuzu Stadium", "capacity": 50000, "colours": ["#F25B00", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q3273240"},
+    {"id": "mwi-nyasa-big-bullets-fc", "name": "Nyasa Big Bullets FC", "short": "NBB", "region": null, "city": "Blantyre", "founded": 1966, "stadium": "Kamuzu Stadium", "capacity": 50000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2434616"},
+    {"id": "mwi-chitipa-united-fc", "name": "Chitipa United FC", "short": "CUF", "region": null, "city": "Chitipa", "founded": null, "stadium": "Karonga Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mwi-kamuzu-barracks-fc", "name": "Kamuzu Barracks FC", "short": "KBF", "region": "C", "city": "Lilongué", "founded": null, "stadium": "Civo Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mwi-karonga-united-fc", "name": "Karonga United FC", "short": "KUF", "region": "N", "city": "Karonga", "founded": null, "stadium": "Karonga Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mwi-civo-united", "name": "CIVO United", "short": "CIV", "region": null, "city": "Lilongué", "founded": null, "stadium": "Silver Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2931558"},
+    {"id": "mwi-moyale-barracks-fc", "name": "Moyale Barracks FC", "short": "MBF", "region": null, "city": "Mzuzu", "founded": 1967, "stadium": "Mzuzu Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q15844885"},
+    {"id": "mwi-silver-strikers", "name": "Silver Strikers", "short": "SIL", "region": "C", "city": "Lilongué", "founded": 1977, "stadium": "Silver Stadium", "capacity": 10000, "colours": ["#FFFFFF", "#000080"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q3484007"},
+    {"id": "mwi-blue-eagles-fc", "name": "Blue Eagles FC", "short": "BEF", "region": null, "city": "Lilongué", "founded": 1988, "stadium": "Nankhaka Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q25422997"},
+    {"id": "mwi-creck-sc", "name": "Creck SC", "short": "CRE", "region": "C", "city": "Lilongué", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "mwi-dedza-dynamos-fc", "name": "Dedza Dynamos FC", "short": "DDF", "region": "C", "city": "Dedza", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "mwi-ekhaya-fc", "name": "Ekhaya FC", "short": "EKH", "region": "S", "city": "Blantyre", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "mwi-masters-security-fc", "name": "Masters Security FC", "short": "MSF", "region": "C", "city": "Lilongué", "founded": null, "stadium": "Dedza Stadium", "capacity": 6000, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "mwi-mitundu-baptist-fc", "name": "Mitundu Baptist FC", "short": "MIT", "region": null, "city": "Mitundu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "mwi-red-lions-zomba", "name": "Red Lions Zomba", "short": "RED", "region": null, "city": "Zomba", "founded": 1976, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q7304536"},
+    {"id": "mwi-mafc-fc", "name": "MAFC FC", "short": "MAF", "region": "C", "city": "Salima", "founded": null, "stadium": "Chitowe Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null}
+  ]
+}

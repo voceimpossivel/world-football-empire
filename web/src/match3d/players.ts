@@ -237,6 +237,7 @@ export class Figure {
   readonly #bones: Bone[];
   readonly #mesh: SkinnedMesh;
   readonly #hips: number;
+  readonly #hem: number;
   readonly #geometry: Record<Detail, BufferGeometry>;
   readonly #position: BufferAttribute;
   readonly #normal: BufferAttribute;
@@ -245,7 +246,7 @@ export class Figure {
   readonly #u: Record<string, IUniform>;
   constructor(cast: Cast) {
     const { asset, inverse, roof } = cast;
-    this.#cast = cast; this.#hips = asset.bones[0]!.at[1];
+    this.#cast = cast; this.#hips = asset.bones[0]!.at[1]; this.#hem = asset.hem;
     this.#position = new BufferAttribute(asset.position.slice(), 3); this.#normal = new BufferAttribute(asset.normal.slice(), 3, true);
     this.#geometry = cast.meshes(this.#position, this.#normal); cast.index(this.#geometry, true, true);
     this.#bones = asset.bones.map((b) => { const o = new Bone(); o.name = b.name; return o; });
@@ -296,6 +297,10 @@ export class Figure {
     this.#bones[0]!.position.set(m.hips[0]!, this.#hips + m.hips[1]!, m.hips[2]!);
     for (let i = 0; i < this.#bones.length; i++) this.#bones[i]!.quaternion.fromArray(m.quat, i * 4);
   }
+  /** Calça comprida no lugar do meião. O calção e o meião precisam ser da mesma cor. */
+  trousers(): void { this.#u['uSock']!.value = this.#hem + 0.06; }
+  /** Prende um objeto na mão direita: cartão, bandeira. */
+  carry(o: Object3D): void { this.#bones.find((b) => b.name === 'handR')!.add(o); }
   /** Meio das duas mãos, no campo. */
   hands(out: Vector3): Vector3 {
     this.root.updateMatrixWorld();

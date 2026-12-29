@@ -1,0 +1,22 @@
+{
+  "country": "MRI",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568327"
+  ],
+  "competitions": [
+    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mri-as-riviere-du-rempart", "mri-pamplemousses-sc", "mri-chebel-citizen", "mri-as-vacoas-phoenix", "mri-cercle-de-joachim-sc", "mri-petite-riviere-noire-fc", "mri-grse-wanderers-sc", "mri-as-port-louis-2000", "mri-bolton-city-yc", "mri-la-cure-waves-sc"]}}
+  ],
+  "clubs": [
+    {"id": "mri-as-riviere-du-rempart", "name": "AS Rivière du Rempart", "short": "ARD", "region": null, "city": "Rivière du Rempart", "founded": 2000, "stadium": "Stade Anjalay", "capacity": 15000, "colours": ["#006400", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q2867310"},
+    {"id": "mri-pamplemousses-sc", "name": "Pamplemousses SC", "short": "PAM", "region": null, "city": "Belle Vue Maurel", "founded": 2000, "stadium": "Stade Anjalay", "capacity": 15000, "colours": ["#FE3A00", "#244288"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q761493"},
+    {"id": "mri-chebel-citizen", "name": "Chebel Citizen", "short": "CHE", "region": "PW", "city": "Beau Bassin-Rose Hill", "founded": null, "stadium": "Stade Sir Gaëtan Duval", "capacity": 6500, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "mri-as-vacoas-phoenix", "name": "AS Vacoas-Phoenix", "short": "AVP", "region": null, "city": "Vacoas-Phoenix", "founded": 2000, "stadium": "Stade George-V", "capacity": 6200, "colours": ["#FFD100", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q2636222"},
+    {"id": "mri-cercle-de-joachim-sc", "name": "Cercle de Joachim SC", "short": "CDJ", "region": null, "city": "Curepipe", "founded": 2004, "stadium": "Stade George-V", "capacity": 6200, "colours": ["#FFC0CB", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q15402946"},
+    {"id": "mri-petite-riviere-noire-fc", "name": "Petite Rivière Noire FC", "short": "PRN", "region": null, "city": "Tamarin", "founded": 1998, "stadium": "Stade Germain-Comarmond", "capacity": 5000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q938264"},
+    {"id": "mri-grse-wanderers-sc", "name": "GRSE Wanderers SC", "short": "GWS", "region": null, "city": "Flacq", "founded": null, "stadium": "Stade Auguste Volaire", "capacity": 4000, "colours": ["#FFD100", "#111111"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q25429288"},
+    {"id": "mri-as-port-louis-2000", "name": "AS Port-Louis 2000", "short": "APL", "region": "PL", "city": "Port Louis", "founded": 2000, "stadium": "Stade Saint-François-Xavier", "capacity": 2500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q2270340"},
+    {"id": "mri-bolton-city-yc", "name": "Bolton City YC", "short": "BCY", "region": null, "city": "Port-Louis", "founded": null, "stadium": "Stade Saint-François-Xavier", "capacity": 2500, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mri-la-cure-waves-sc", "name": "La Cure Waves SC", "short": "LCW", "region": "PL", "city": "Port Louis", "founded": null, "stadium": "Stade Saint-François-Xavier", "capacity": 2500, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null}
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "country": "EQG",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242594986"
+  ],
+  "competitions": [
+    {"competition": "Liga Nacional", "season": 2026, "tier": 1, "entries": {"clubes": ["eqg-fundacion-bata-sa", "eqg-cd-ela-nguema", "eqg-leones-vegetarianos-fc", "eqg-fc-15-de-agosto", "eqg-ad-abuela-mercedes", "eqg-akonangui-fc", "eqg-akurenam-fc", "eqg-bata-city-sport", "eqg-cano-sa", "eqg-cd-evinayong", "eqg-csd-ebenezer", "eqg-deportivo-unidad", "eqg-dr-niefang", "eqg-dragon-fc", "eqg-equatorial-dreams-sa", "eqg-malabo-united-fc", "eqg-real-sociedad", "eqg-real-teka-cf", "eqg-san-francisco-cf", "eqg-sporting-ge", "eqg-the-panthers-fc", "eqg-ud-santa-maria", "eqg-union-vesper", "eqg-deportivo-mongomo"]}}
+  ],
+  "clubs": [
+    {"id": "eqg-fundacion-bata-sa", "name": "Fundación Bata SA", "short": "FBS", "region": "C", "city": "Bata", "founded": null, "stadium": "Stade Nkoantoma", "capacity": 40000, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "eqg-cd-ela-nguema", "name": "CD Elá Nguema", "short": "CEN", "region": null, "city": "Malabo", "founded": 1976, "stadium": "Nuevo Estadio de Malabo", "capacity": 15250, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1023181"},
+    {"id": "eqg-leones-vegetarianos-fc", "name": "Leones Vegetarianos FC", "short": "LVF", "region": "I", "city": "Malabo", "founded": null, "stadium": "Nuevo Estadio de Malabo", "capacity": 15250, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
+    {"id": "eqg-fc-15-de-agosto", "name": "FC 15 de Agosto", "short": "FDA", "region": "C", "city": "Aconibe", "founded": null, "stadium": "Nuevo Estadio de Ebebiyín", "capacity": 8000, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "eqg-ad-abuela-mercedes", "name": "AD Abuela Mercedes", "short": "AAM", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-akonangui-fc", "name": "Akonangui FC", "short": "AKO", "region": "C", "city": "Ebebiyín", "founded": 1979, "stadium": "Estadio de Mosom", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q420508"},
+    {"id": "eqg-akurenam-fc", "name": "Akurenam FC", "short": "AKU", "region": "C", "city": "Acurenam", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-bata-city-sport", "name": "Bata City Sport", "short": "BCS", "region": "C", "city": "Bata", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-cano-sa", "name": "Cano SA", "short": "CAN", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-cd-evinayong", "name": "CD Evinayong", "short": "CDE", "region": "C", "city": "Evinayong", "founded": null, "stadium": "Estadio Ignacio Milam Tang", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-csd-ebenezer", "name": "CSD Ebenezer", "short": "CSD", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-deportivo-unidad", "name": "Deportivo Unidad", "short": "DEU", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-dr-niefang", "name": "DR Niefang", "short": "DRN", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-dragon-fc", "name": "Dragón FC", "short": "DRA", "region": "C", "city": "Bata", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-equatorial-dreams-sa", "name": "Equatorial Dreams SA", "short": "EDS", "region": "C", "city": "Bata", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-malabo-united-fc", "name": "Malabo United FC", "short": "MUF", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-real-sociedad", "name": "Real Sociedad", "short": "REA", "region": "C", "city": "Bata", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-real-teka-cf", "name": "Real Teka CF", "short": "RTC", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-san-francisco-cf", "name": "San Francisco CF", "short": "SAN", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-sporting-ge", "name": "Sporting GE", "short": "SPO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-the-panthers-fc", "name": "The Panthers FC", "short": "THE", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-ud-santa-maria", "name": "UD Santa María", "short": "USM", "region": "I", "city": "Malabo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-union-vesper", "name": "Unión Vesper", "short": "UNI", "region": "C", "city": "Bata", "founded": null, "stadium": "Estadio La Libertad de Bata", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "eqg-deportivo-mongomo", "name": "Deportivo Mongomo", "short": "DEP", "region": "C", "city": "Mongomo", "founded": null, "stadium": "Estadio La Libertad", "capacity": 4000, "colours": ["#008800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q1191670"}
+  ]
+}
