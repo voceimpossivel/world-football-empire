@@ -1,0 +1,73 @@
+{
+  "warning": "Linhas inventadas, só para dar tamanho. Não são temporadas simuladas. Vale para esta máquina.",
+  "at": "2026-12-29T08:23:57.429Z",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryGb": 16
+  },
+  "levels": [
+    {
+      "seasons": 10,
+      "clubs": 100,
+      "matches": 19000,
+      "players": 5100,
+      "lineups": 684000,
+      "events": 1900000,
+      "databaseMb": 393,
+      "integrity": {
+        "seconds": 0.1,
+        "nodeMb": 90
+      },
+      "export": {
+        "seconds": 35.2,
+        "nodeMb": 312
+      },
+      "exportMb": 520,
+      "import": {
+        "seconds": 108.4,
+        "nodeMb": 326
+      },
+      "backup": {
+        "seconds": 4.7,
+        "nodeMb": 103
+      },
+      "backupMb": 13,
+      "restore": {
+        "seconds": 6.9,
+        "nodeMb": 102
+      }
+    },
+    {
+      "seasons": 50,
+      "clubs": 100,
+      "matches": 95000,
+      "players": 17100,
+      "lineups": 3420000,
+      "events": 9500000,
+      "databaseMb": 1891,
+      "integrity": {
+        "seconds": 0.6,
+        "nodeMb": 87
+      },
+      "export": {
+        "seconds": 201.2,
+        "nodeMb": 313
+      },
+      "exportMb": 2605,
+      "import": {
+        "seconds": 541.6,
+        "nodeMb": 310
+      },
+      "backup": {
+        "seconds": 17.6,
+        "nodeMb": 115
+      },
+      "backupMb": 63,
+      "restore": {
+        "seconds": 29.5,
+        "nodeMb": 108
+      }
+    }
+  ]
+}

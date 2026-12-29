@@ -16,7 +16,8 @@ export interface Summary {
   pending: { consumer: string; pending: number; oldestSeconds: number }[];
   /** Só de partidas concluídas: a recusa do motor entra no banco com a súmula. */
   refusedOrders: { matchId: string; side: 'home' | 'away'; reason: string; count: number }[];
-  rollbacks: { matchId: string; fromTick: number; toTick: number; reason: string; note: string; actorUserId: string; voided: number; at: Date }[];
+  /** voided nulo: partida em andamento. O número denunciaria a um treinador quantas ordens o rival deu. */
+  rollbacks: { matchId: string; fromTick: number; toTick: number; reason: string; note: string; actorUserId: string; voided: number | null; at: Date }[];
   /** ended: partidas concluídas com o lado ainda no automático. Indício para investigar, não prova de abuso. */
   autopilot: { clubId: string; club: string; matches: number; switches: number; ended: number }[];
 }
@@ -28,7 +29,7 @@ export function summary(db: Db, days = 7): Promise<Summary> {
     const recent = `> now() - $1 * interval '1 day'`;
     return {
       days,
-      live: await all('live', `SELECT match_id "matchId", server, owner IS NOT NULL "hasOwner", recoveries, horizon::int tick, started_at "startedAt",
+      live: await all('live', `SELECT match_id "matchId", server, owner IS NOT NULL "hasOwner", greatest(recoveries, 0) recoveries, horizon::int tick, started_at "startedAt",
           greatest(0, extract(epoch FROM clock_timestamp() - lease_until))::float8 "overdueSeconds" FROM matches.live ORDER BY "overdueSeconds" DESC, match_id`),
       failures: await all('failures', `SELECT match_id "matchId", EXISTS (SELECT 1 FROM matches.live l WHERE l.match_id = f.match_id) "stillLive", count(*)::int count,
           count(*) FILTER (WHERE at > now() - interval '1 hour')::int "lastHour", array_agg(DISTINCT server) servers, max(at) "lastAt",
@@ -39,7 +40,7 @@ export function summary(db: Db, days = 7): Promise<Summary> {
           FROM matches.match_event e JOIN matches.match m ON m.id = e.match_id WHERE e.type = 'command_rejected' AND m.completed_at ${recent}
           GROUP BY e.match_id, e.side, e.detail ORDER BY count DESC, e.match_id, e.side, e.detail`),
       rollbacks: await all('rollbacks', `SELECT match_id "matchId", from_tick::int "fromTick", to_tick::int "toTick", reason, note, actor_user_id "actorUserId", at,
-          (SELECT count(*)::int FROM matches.command_void v WHERE v.rollback_id = r.id) voided FROM matches.rollback r WHERE at ${recent} ORDER BY id DESC`),
+          CASE WHEN EXISTS (SELECT 1 FROM matches.match m WHERE m.id = r.match_id AND m.status = 'live') THEN NULL ELSE (SELECT count(*)::int FROM matches.command_void v WHERE v.rollback_id = r.id) END voided FROM matches.rollback r WHERE at ${recent} ORDER BY id DESC`),
       autopilot: await all('autopilot', `WITH c AS (SELECT x.id, x.match_id, x.side, x.control, x.id = max(x.id) OVER (PARTITION BY x.match_id, x.side) last FROM matches.control_change x WHERE at ${recent})
           SELECT b.id "clubId", b.name club, count(DISTINCT c.match_id)::int matches, count(*)::int switches, count(*) FILTER (WHERE c.last AND m.status = 'completed')::int ended
           FROM c JOIN matches.match m ON m.id = c.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
@@ -68,7 +69,7 @@ function print(s: Summary): string {
     part(`Partidas com falha em ${s.days} dias`, s.failures, (r) => `partida ${r.matchId}${r.stillLive ? ' (ainda ao vivo)' : ''}: ${r.count} falhas, ${r.lastHour} na última hora, em ${r.servers.join(', ')}; a última às ${at(r.lastAt)} ${r.lastPhase === 'open' ? 'ao abrir' : `no tick ${r.lastTick}`}: ${r.lastMessage}`),
     part('Eventos por consumidor', s.pending, (r) => `${r.consumer}: ${r.pending} pendentes${r.pending ? `, o mais antigo há ${r.oldestSeconds.toFixed(0)} s` : ''}`),
     part(`Ordens recusadas pelo motor em ${s.days} dias, só partidas concluídas`, s.refusedOrders, (r) => `partida ${r.matchId}, ${r.side === 'home' ? 'mandante' : 'visitante'}: ${r.count} × ${r.reason}`),
-    part(`Rollbacks em ${s.days} dias`, s.rollbacks, (r) => `partida ${r.matchId}: tick ${r.fromTick} → ${r.toTick}, ${r.voided} ordens anuladas, ${r.reason}, usuário ${r.actorUserId}, ${at(r.at)}: ${r.note}`),
+    part(`Rollbacks em ${s.days} dias`, s.rollbacks, (r) => `partida ${r.matchId}: tick ${r.fromTick} → ${r.toTick}, ${r.voided === null ? 'partida em andamento' : `${r.voided} ordens anuladas`}, ${r.reason}, usuário ${r.actorUserId}, ${at(r.at)}: ${r.note}`),
     part(`Trocas para o automático em ${s.days} dias`, s.autopilot, (r) => `${r.club} (${r.clubId}): ${r.switches} trocas em ${r.matches} partidas, ${r.ended} concluídas sem o treinador`),
   ].join('\n');
 }
