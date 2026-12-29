@@ -2,7 +2,7 @@ import type { Db, Tx } from '../../platform/db.ts';
 import { FORMATIONS } from '../matches/contract.ts';
 import type { MatchPlan, Reason, Style } from './plan.ts';
 
-export interface NewCoach { clubId: string; name: string; style: Style; reputation: number }
+export interface NewCoach { clubId: string; name: string; style: Style; reputation: number; /** Pessoa de verdade: só o nome dela é informação. */ real?: boolean }
 export interface Coach extends NewCoach { id: string }
 
 export async function clubsWithoutCoach(tx: Tx, universeId: string): Promise<{ id: string; name: string; countryId: string; reputation: number }[]> {
@@ -11,8 +11,8 @@ export async function clubsWithoutCoach(tx: Tx, universeId: string): Promise<{ i
 }
 export async function hireCoaches(tx: Tx, universeId: string, coaches: readonly NewCoach[]): Promise<void> {
   if (coaches.length) await tx.query(
-    `INSERT INTO staff.coach (universe_id, club_id, name, style, reputation) SELECT $1, c, n, s, r FROM unnest($2::bigint[], $3::text[], $4::text[], $5::int[]) WITH ORDINALITY x (c, n, s, r, i) ORDER BY i`,
-    [universeId, coaches.map((c) => c.clubId), coaches.map((c) => c.name), coaches.map((c) => c.style), coaches.map((c) => c.reputation)]);
+    `INSERT INTO staff.coach (universe_id, club_id, name, style, reputation, content_origin) SELECT $1, c, n, s, r, o FROM unnest($2::bigint[], $3::text[], $4::text[], $5::int[], $6::text[]) WITH ORDINALITY x (c, n, s, r, o, i) ORDER BY i`,
+    [universeId, coaches.map((c) => c.clubId), coaches.map((c) => c.name), coaches.map((c) => c.style), coaches.map((c) => c.reputation), coaches.map((c) => (c.real ? 'public' : 'procedural'))]);
 }
 /** Por clube. Universo antigo que ainda não abriu um dia não tem nenhum. */
 export async function coachesOf(db: Db | Tx, clubIds: readonly string[]): Promise<Map<string, Coach>> {

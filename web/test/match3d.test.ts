@@ -5,10 +5,15 @@ import { ApiError } from '../src/api/client.ts';
 import { Actions } from '../src/match3d/actions.ts';
 import { readPlayer } from '../src/match3d/asset.ts';
 import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
-import { Clock, emptyMoment, Track } from '../src/match3d/frames.ts';
-import { openingOf, seatsOf } from '../src/match3d/stadium.ts';
+import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
+import { Motion } from '../src/match3d/motion.ts';
+import { benchSeats, openingOf, seatsOf } from '../src/match3d/stadium.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
+import { darkAt } from '../src/match3d/daylight.ts';
+import { GoalShow } from '../src/match3d/goalshow.ts';
+import { cuesBetween, tension } from '../src/match3d/sound.ts';
+import { lineOf, Officials } from '../src/match3d/officials.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
@@ -78,6 +83,75 @@ test('relógio ao vivo fica logo atrás da transmissão e salta quando ela volta
   assert.equal(c.tick, 130, 'a repetição para no que já chegou');
 });
 
+test('gol na tela: segura, revê em câmera lenta e segue adiante, uma vez só', () => {
+  for (const replay of [true, false]) {
+    const show = new GoalShow(), log: string[] = [];
+    show.goals = [500, 900];
+    let tick = 480, seconds = 0;
+    // O mesmo passo da cena: ou a comemoração anda, ou o relógio.
+    for (; tick < 1000 && seconds < 60; seconds += 1 / 60) {
+      const before = tick, held = show.hold !== null, was = show.hold?.again ?? null, out = held ? show.step(1 / 60, replay ? () => true : null) : null;
+      if (out && out !== 'cut') { tick = out.tick; log.push(`segue ${tick}`); } else if (!held) tick += TICKS / 60;
+      const stop = show.meet(before, tick);
+      if (stop !== null) { tick = stop; log.push(`para ${stop}`); }
+      if (was === null && show.hold?.again) log.push(`revê ${show.hold.again}`);
+    }
+    const goal = (g: number) => [`para ${g - 2}`, ...(replay ? [`revê ${g - 160}`] : []), `segue ${g}`];
+    assert.deepEqual(log, [...goal(500), ...goal(900)]);
+    assert.ok(seconds < 40, `presa por ${seconds} s`);
+  }
+  const show = new GoalShow(); show.goals = [500];
+  assert.equal(show.meet(0, 2000), null, 'salto na barra não é passar pelo gol');
+  assert.equal(show.meet(499, 501), 498);
+  show.clear(); assert.equal(show.meet(499, 501), 498, 'quem volta na barra vê o gol outra vez');
+});
+
+test('som: apito, chute e trave na hora certa, sem repetir nem disparar tudo em um salto', () => {
+  const e = (tick: number, type: string) => ({ tick, type, side: 'home' as const, detail: '' }), k = (tick: number, power: number) => ({ tick, player: 3, kind: 'foot' as const, power, dx: 1, dy: 0 });
+  const events = [e(100, 'foul'), e(200, 'woodwork'), e(300, 'full_time'), e(301, 'throw_in')], strikes = [k(100, 8), k(102, 20)];
+  assert.deepEqual(cuesBetween(events, strikes, 98, 102).map((c) => c.kind), ['whistle', 'kick']);
+  assert.equal(cuesBetween(events, strikes, 98, 102).find((c) => c.kind === 'kick')?.power, 20);
+  assert.deepEqual(cuesBetween(events, strikes, 102, 104), []);
+  assert.deepEqual(cuesBetween(events, strikes, 199, 201).map((c) => c.kind), ['post', 'gasp']);
+  assert.deepEqual(cuesBetween(events, strikes, 299, 301), [{ kind: 'whistle', times: 3 }]);
+  assert.deepEqual(cuesBetween(events, strikes, 0, 400), []); assert.deepEqual(cuesBetween(events, strikes, 150, 90), []);
+  const m = emptyMoment(); assert.equal(tension(m, 52.5), 0); m.ball.x = 48; m.ball.vx = 20; assert.ok(tension(m, 52.5) > 0.6);
+});
+
+test('arbitragem: acompanha a jogada sem correr demais, assistentes na linha da defesa, cartão e bandeira na hora', () => {
+  const m = emptyMoment(), o = new Officials(), [L, W] = [52.5, 34], ev = (type: string) => [{ tick: 100, type, side: 'home' as const, detail: '' }];
+  m.players.forEach((p, i) => { const home = i < 11; p.x = (home ? -1 : 1) * (i % 11 === 0 ? 50 : 30 - (i % 11)); p.y = (i % 11) * 5 - 25; });
+  assert.equal(lineOf(m, 1), 29); assert.equal(lineOf(m, -1), 29);
+  m.tick = 50; m.ball.x = 40; o.step(m, [], 0.02, L, W);
+  assert.deepEqual([o.men[1].x, o.men[2].x], [40, -29], 'a bola além da defesa puxa o assistente');
+  const does = (i: 0 | 1 | 2) => o.men[i].action?.kind;
+  let fastest = 0;
+  for (let i = 0; i < 600; i++) { m.ball.x = 40 * Math.cos(i / 90); m.ball.y = 25 * Math.sin(i / 60); const was = { ...o.men[0] }; o.step(m, [], 0.04, L, W); fastest = Math.max(fastest, Math.hypot(o.men[0].x - was.x, o.men[0].y - was.y) / 0.04); }
+  assert.ok(fastest > 2 && fastest < 7.3, `${fastest} m/s`);
+  assert.ok(Math.abs(o.men[1].y) > W && Math.abs(o.men[2].y) > W, 'assistentes fora do campo');
+  m.ball.x = 20; m.tick = 130;
+  o.step(m, [...ev('foul'), ...ev('yellow_card')], 0.04, L, W); assert.equal(o.men[0].holds, 'yellow'); assert.equal(does(0), 'raise'); assert.equal(does(1), undefined);
+  o.step(m, ev('offside'), 0.04, L, W); assert.ok(!o.men[0].holds); assert.equal(does(1), 'raise'); assert.equal(does(2), undefined);
+  m.tick = 400; o.step(m, ev('offside'), 0.04, L, W); assert.equal(does(1), undefined);
+});
+
+test('banco: oito pessoas de cada time atrás da linha lateral, e quem senta dobra os joelhos', () => {
+  const seats = benchSeats({ length: 105, width: 68 });
+  assert.deepEqual([seats.filter((s) => !s.away).length, seats.filter((s) => s.away).length], [8, 8]);
+  assert.ok(seats.every((s) => s.z < -35 && (s.x > 0) === s.away));
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer), m = new Motion(a);
+  m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: 0, by: -1, keeper: false, action: { kind: 'sit', at: 0 }, aim: null });
+  const x = (n: string) => m.quat[a.bones.findIndex((k) => k.name === n) * 4]!;
+  for (const s of ['L', 'R']) { assert.ok(x(`thigh${s}`) < -0.6); assert.ok(x(`shin${s}`) > 0.6); }
+  assert.ok(m.hips[1]! < -0.3);
+  for (let i = 0; i < m.quat.length; i += 4) assert.ok(Math.abs(Math.hypot(...m.quat.slice(i, i + 4)) - 1) < 1e-3);
+});
+
+test('luz: noite das 18h às 6h, na hora do jogo', () => {
+  const at = (h: number) => { const d = new Date(2026, 5, 1, h); return d.toISOString(); };
+  assert.deepEqual([null, at(16), at(18), at(21), at(3), at(9)].map(darkAt), [false, false, true, true, true, false]);
+});
+
 test('transmissão: guarda os quadros e recomeça quando o servidor manda', () => {
   const feed = new LiveFeed(), state = (tick: number, reset: boolean) => ({ event: 'state', data: { tick, reset, speed: 8, pitch: { length: 105, width: 68, surface: 'dry_grass' }, frame: base64(frame(tick)) } }) as never;
   feed.push(state(100, true));
@@ -143,6 +217,7 @@ test('uniformes: os dois times e os goleiros nunca se confundem', () => {
     if (h === a) continue;
     const k = kitsFor(h, a);
     assert.ok(apart(k.home.shirt, k.away.shirt) > 90, `${h.name} x ${a.name}: ${k.home.shirt} ${k.away.shirt}`);
+    assert.ok(Math.min(apart(k.referee.shirt, k.home.shirt), apart(k.referee.shirt, k.away.shirt)) > 90, `árbitro em ${h.name} x ${a.name}`);
     for (const g of [k.homeKeeper, k.awayKeeper]) for (const s of [k.home, k.away]) assert.ok(apart(g.shirt, s.shirt) > 60, `goleiro em ${h.name} x ${a.name}`);
   }
 });

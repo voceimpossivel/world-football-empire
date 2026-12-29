@@ -13,11 +13,13 @@ const TERM = `id, club_id "clubId", idol_id "idolId", idol_name name, post, lowe
 export async function termsOf(db: Db | Tx, clubId: string, day: string): Promise<Term[]> {
   return (await db.query<Term>(`SELECT ${TERM} FROM staff.post_term WHERE club_id = $1 AND (upper(period) IS NULL OR upper(period) > $2) ORDER BY post, lower(period)`, [clubId, day])).rows;
 }
-/** Dos nomes dados, quem tem cargo em algum clube do universo no dia ou depois dele, e até quando (nulo: sem data). */
+/** Dos nomes dados, quem tem cargo ou é treinador em algum clube do universo no dia ou depois dele, e até quando (nulo: sem data). */
 export async function busyPeople(db: Db | Tx, universeId: string, names: readonly string[], from: string): Promise<Map<string, string | null>> {
   const { rows } = await db.query<{ name: string; until: string | null }>(
-    `SELECT DISTINCT ON (idol_name) idol_name name, (upper(period) - 1)::text until FROM staff.post_term
-     WHERE universe_id = $1 AND idol_name = ANY($2) AND (upper(period) IS NULL OR upper(period) > $3) ORDER BY idol_name, upper(period) DESC NULLS FIRST`, [universeId, names, from]);
+    `SELECT DISTINCT ON (name) name, (ends - 1)::text until FROM (
+       SELECT idol_name name, upper(period) ends FROM staff.post_term WHERE universe_id = $1 AND (upper(period) IS NULL OR upper(period) > $3)
+       UNION ALL SELECT name, NULL FROM staff.coach WHERE universe_id = $1 AND content_origin = 'public') x
+     WHERE name = ANY($2) ORDER BY name, ends DESC NULLS FIRST`, [universeId, names, from]);
   return new Map(rows.map((r) => [r.name, r.until]));
 }
 export async function appointTerm(tx: Tx, t: { universeId: string; clubId: string; idolId: string; post: Post; startsOn: string; wageCentsMonth: bigint }): Promise<Term> {

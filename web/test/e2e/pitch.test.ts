@@ -6,6 +6,8 @@ import { audit, stack, visible } from './stack.ts';
 
 /** O campo está desenhado e em movimento: a imagem tem gramado e muda com o tempo. */
 async function moving(page: Page): Promise<void> {
+  // O aviso de carga só some de verdade depois que a tela do campo existe.
+  await page.locator('.pitch3d canvas').waitFor({ timeout: 30_000 });
   await page.locator('.pitch3d .wait').waitFor({ state: 'detached', timeout: 30_000 });
   // Sem placa de vídeo e com outros testes ao lado, um quadro pode levar segundos: o prazo comum não basta.
   const shot = () => page.locator('.pitch3d canvas').screenshot({ type: 'png', timeout: 30_000 }).then((b) => b.toString('base64'));
@@ -25,8 +27,9 @@ async function moving(page: Page): Promise<void> {
 
 test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) => {
   assert.ok(process.env['WFE_MATCH_RUNNER'], 'compile o motor: scripts/check.sh interface');
+  // Partida de 80 segundos no relógio da parede: em 30, ela acabava antes das conferências numa máquina lenta, e o campo ao vivo saía da tela.
   let live!: LiveMatches;
-  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 4, checkpointEvery: 250 })));
+  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 1.5, checkpointEvery: 250 })));
   t.after(() => live.stop());
   const page = await s.signedIn('coach0');
   await page.getByRole('link', { name: 'Ir para a partida' }).click();
@@ -37,6 +40,11 @@ test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) 
   await moving(page);
   assert.match(await page.locator('.pitch3d .board').innerText(), /0–0|\d+–\d+/);
   const found = await audit(page, 'campo ao vivo');
+  // À noite o campo continua claro e a partida segue.
+  await page.getByLabel('Luz').selectOption('night');
+  await moving(page);
+  await page.getByRole('button', { name: 'Ligar o som' }).click();
+  await page.getByRole('button', { name: 'Desligar o som' }).waitFor();
   await page.getByLabel('Câmera').selectOption('tactical');
   await page.setViewportSize({ width: 320, height: 700 });
   found.push(...await audit(page, 'campo ao vivo, 320 px'));
@@ -48,7 +56,7 @@ test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) 
   await page.setViewportSize({ width: 1280, height: 800 });
 
   // Encerrada: a repetição só é pedida ao servidor quando a pessoa quer.
-  await page.getByText(/Encerrado/).waitFor({ timeout: 90_000 });
+  await page.getByText(/Encerrado/).waitFor({ timeout: 120_000 });
   const asked: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/replay')) asked.push(r.url()); });
   await page.waitForTimeout(300);

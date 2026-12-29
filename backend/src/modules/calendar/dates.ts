@@ -12,11 +12,16 @@ export interface Slate {
   targets: number[];
   /** Diferença mínima, em dias, entre dois jogos da mesma equipe: 3 permite sábado e terça. */
   rest: number;
+  /** Quanto uma rodada inteira pode se afastar do dia ideal antes de cada jogo passar a procurar o seu. Sem o campo, não há limite. */
+  drift?: number;
 }
 
 /** Dia de cada jogo, ou null se a janela não comporta. */
 export function placeRounds(s: Slate): number[][] | null {
-  return wholeRounds(s) ?? gameByGame(s, true) ?? gameByGame(s, false);
+  const whole = wholeRounds(s), { drift } = s;
+  // Um só clube ocupado não deve tirar a rodada de todos da data-base.
+  if (whole && (drift === undefined || whole.every((r, i) => r.every((d) => Math.abs(d - Math.max(s.first, s.targets[i]!)) <= drift)))) return whole;
+  return (whole && gameByGame(s, true)) ?? whole ?? gameByGame(s, true) ?? gameByGame(s, false);
 }
 
 /** Cada rodada inteira em um dia, com a menor soma de distâncias aos dias ideais. */
