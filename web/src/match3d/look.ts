@@ -1,7 +1,7 @@
 /** A aparência de cada jogador: medidas do corpo e do rosto, pele, cabelo, barba e olhos. */
 
 /** Corte de cabelo, em metros de comprimento a partir do couro cabeludo. */
-export interface Cut { top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number }
+export interface Cut { top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number; /** Metros que o cabelo desce pela nuca. */ drop?: number; /** Metros do coque. */ bun?: number; /** Trançado rente, em fileiras da testa para trás. */ rows?: boolean }
 export interface Beard { /** 0 a 1. */ density: number; /** Metros. */ length: number; /** Só em volta da boca. */ goatee: boolean; moustache: number }
 export interface Look {
   skin: string; hair: string; eyes: string; boots: string;
@@ -17,6 +17,8 @@ const cut = (top: number, side: number, back: number, curl: number, fade: number
 export const CUTS = {
   bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.001, 0.001, 0.001, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.013, 0.004, 0.004, 0.15, 0.6), quiff: cut(0.021, 0.006, 0.007, 0.05, 0.35),
   full: cut(0.022, 0.014, 0.018, 0.15, 0), curlyTop: cut(0.027, 0.003, 0.004, 0.9, 0.75), afroShort: cut(0.016, 0.011, 0.011, 0.8, 0.05), afro: cut(0.045, 0.036, 0.036, 0.85, 0), receding: cut(0.004, 0.005, 0.006, 0.1, 0.1, 0.02, 0.85),
+  long: { ...cut(0.014, 0.012, 0.016, 0.1, 0), drop: 0.1 }, bun: { ...cut(0.004, 0.003, 0.004, 0.05, 0), bun: 0.04 }, topKnot: { ...cut(0.006, 0.002, 0.002, 0.1, 0.8), bun: 0.036 },
+  cornrows: { ...cut(0.006, 0.005, 0.005, 0.7, 0), rows: true }, dreads: { ...cut(0.013, 0.012, 0.015, 0.8, 0), rows: true, drop: 0.085 },
 } as const satisfies Record<string, Cut>;
 export type CutName = keyof typeof CUTS;
 export const BEARDS = {
@@ -43,7 +45,7 @@ export function lookOf(playerId: string): Look {
   const roll = drawer(playerId), of = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)]!;
   const skin = Math.floor(roll() * SKINS.length), shape: Record<string, number> = {};
   for (const [name, most] of Object.entries(RANGE)) shape[name] = Math.max(-1, Math.min(1, (roll() + roll() - 1) * most * 1.45));
-  const dark = skin > 2, cuts: CutName[] = dark ? ['buzz', 'buzz', 'crop', 'curlyTop', 'afroShort', 'short', 'shaved', 'bald', 'curlyTop', 'afro'] : ['short', 'short', 'crop', 'quiff', 'full', 'buzz', 'receding', 'quiff', 'curlyTop', 'shaved'];
+  const dark = skin > 2, cuts: CutName[] = dark ? ['buzz', 'buzz', 'crop', 'curlyTop', 'afroShort', 'short', 'shaved', 'bald', 'curlyTop', 'afro', 'cornrows', 'dreads', 'topKnot'] : ['short', 'short', 'crop', 'quiff', 'full', 'buzz', 'receding', 'quiff', 'curlyTop', 'shaved', 'long', 'bun'];
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
     skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,

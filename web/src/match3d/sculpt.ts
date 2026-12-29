@@ -12,12 +12,17 @@ function noise(x: number, y: number, z: number): number {
   return sum * 2 - 1;
 }
 
+/** Onde o coque nasce, na cabeça em repouso. */
+const KNOT = [0, 1.775, -0.015] as const;
+
 export class Sculptor {
   readonly #asset: PlayerAsset;
   readonly #measures: Readonly<Record<string, Measure>>;
   /** Pontos no mesmo lugar, separados só pela textura, dividem a mesma direção: sem isso a costura aparece. */
   readonly #seam: Uint16Array;
   readonly #sum: Float32Array;
+  /** Pontos perto da emenda do pescoço, quanto cada um cede e os vizinhos dos dois lados que dão a direção comum. */
+  readonly #neck: { i: number; give: number; near: number[]; share: number[] }[];
   constructor(asset: PlayerAsset, measures: Readonly<Record<string, Measure>>) {
     this.#asset = asset; this.#measures = measures; this.#sum = new Float32Array(asset.vertices * 3);
     const first = new Map<string, number>(), part = new Uint8Array(asset.vertices);
@@ -27,6 +32,7 @@ export class Sculptor {
       if (old === undefined) first.set(key, i);
       return old ?? i;
     });
+    this.#neck = neckOf(asset);
   }
   get names(): string[] { return Object.keys(this.#measures); }
   /** Escreve posições e direções da superfície. */
@@ -40,7 +46,9 @@ export class Sculptor {
       for (let i = 0; i < m.points.length; i++) { const p = m.points[i]! * 3; position[p]! += m.steps[i * 3]! * k; position[p + 1]! += m.steps[i * 3 + 1]! * k; position[p + 2]! += m.steps[i * 3 + 2]! * k; }
     }
     this.#shade(position, normal, Object.keys(parts));
+    this.#join(normal);
     this.#grow(tufts.hair, position, normal, (x, y, z, up, grown) => hairAt(look, x, y, z, up, grown));
+    this.#fall(tufts.hair, position, look);
     this.#grow(tufts.beard, position, normal, (x, y, z, _up, grown) => beardAt(look, x, y, z, grown));
     this.#shade(position, normal, ['hair', 'beard']);
   }
@@ -50,6 +58,25 @@ export class Sculptor {
       const p = i * 3, x = rest[p]!, y = rest[p + 1]!, z = rest[p + 2]!, grown = this.#asset.grow[from === first ? i - first : count + i - from]! / 255 - 0.5, l = length(x, y, z, normal[p + 1]! / 127, grown);
       for (let k = 0; k < 3; k++) position[p + k]! += (normal[p + k]! / 127) * l;
       if (from === first) { position[p + 1]! += l * 0.18; position[p + 2]! += l * 0.12 * smooth(0.1, 0.16, z); }
+    }
+  }
+  /** Corpo e cabeça são duas malhas: na emenda, as duas olham para o mesmo lado, e a luz não marca a linha. */
+  #join(normal: Int8Array): void {
+    const out = this.#neck.map(({ i, give, near, share }) => {
+      const n = [0, 0, 0];
+      near.forEach((j, a) => { for (let k = 0; k < 3; k++) n[k]! += normal[j * 3 + k]! * share[a]!; });
+      const l = Math.hypot(...n) || 1, mixed = n.map((v, k) => (v / l) * give + (normal[i * 3 + k]! / 127) * (1 - give)), m = Math.hypot(...mixed) || 1;
+      return mixed.map((v) => (v / m) * 127);
+    });
+    this.#neck.forEach(({ i }, a) => { for (let k = 0; k < 3; k++) normal[i * 3 + k] = Math.round(out[a]![k]!); });
+  }
+  /** Cabelo comprido desce pela nuca, em volta do pescoço; o coque é um volume no alto, atrás. */
+  #fall([from, to]: [number, number], position: Float32Array, { cut }: Look): void {
+    const rest = this.#asset.position, drop = cut.drop ?? 0, bun = cut.bun ?? 0;
+    if (drop || bun) for (let i = from; i < to; i++) {
+      const p = i * 3, x = rest[p]!, y = rest[p + 1]!, z = rest[p + 2]!;
+      if (drop) { const low = smooth(1.72, 1.61, y) * smooth(0.075, 0.035, z); position[p]! -= x * low * 0.12; position[p + 1]! -= drop * low * (1 + 0.12 * noise(x * 140, 3, z * 140)); position[p + 2]! -= 0.012 * low; }
+      if (bun) { const dx = x - KNOT[0], dy = y - KNOT[1], dz = z - KNOT[2], d = Math.hypot(dx, dy, dz), k = Math.sqrt(Math.max(0, 1 - (d / 0.036) ** 2)), wide = 0.45 * Math.sin(Math.PI * Math.min(1, d / 0.036)); position[p]! += dx * wide; position[p + 1]! += dy * wide + k * bun * 0.6; position[p + 2]! += dz * wide - k * bun * 0.8; }
     }
   }
   #shade(position: Float32Array, normal: Int8Array, names: readonly string[]): void {
@@ -80,4 +107,16 @@ function beardAt({ beard }: Look, x: number, y: number, z: number, grown: number
   const inside = grown / 20, jaw = smooth(0.045, 0.075, z), chin = smooth(0.034, 0.024, Math.abs(x)) * smooth(0.1, 0.12, z), lip = smooth(1.618, 1.622, y) * smooth(0.034, 0.03, Math.abs(x));
   const full = beard.goatee ? chin : 0.65 + 0.35 * chin, length = beard.length * (full * (1 - lip) + lip * beard.moustache * 0.5) * (1 + 0.3 * noise(x * 160, y * 160, z * 160));
   return length * jaw * smooth(0, 0.007, inside) - 0.0015 * smooth(0.003, -0.001, inside);
+}
+
+function neckOf(asset: PlayerAsset): { i: number; give: number; near: number[]; share: number[] }[] {
+  const { position: p, index, parts, region } = asset, apart = (i: number, j: number) => Math.hypot(p[i * 3]! - p[j * 3]!, p[i * 3 + 1]! - p[j * 3 + 1]!, p[i * 3 + 2]! - p[j * 3 + 2]!);
+  const around = (name: string) => { const [from, n] = parts[name]!; return [...new Set(index.subarray(from, from + n))].filter((i) => p[i * 3 + 1]! > 1.5 && p[i * 3 + 1]! < 1.66 && Math.abs(p[i * 3]!) < 0.1 && (region[i]! === 0 || region[i]! === 240)); };
+  const body = around('body'), face = around('face'), seam = face.filter((i) => p[i * 3 + 1]! < 1.63 && p[i * 3 + 2]! < 0.115 && body.some((j) => apart(i, j) < 0.006)), both = [...body, ...face];
+  return both.flatMap((i) => {
+    const far = seam.reduce((d, j) => Math.min(d, apart(i, j)), Infinity), give = smooth(0.026, 0.008, far);
+    if (!give) return [];
+    const near = both.filter((j) => apart(i, j) < 0.028);
+    return [{ i, give, near, share: near.map((j) => (1 - apart(i, j) / 0.028) ** 2) }];
+  });
 }

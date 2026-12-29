@@ -198,8 +198,8 @@ def shaped():
     # Cabeça: a do corpo leve serve de longe; de perto entra a do modelo inteiro, com dez vezes mais pontos. As duas acabam na mesma costura da textura, no pescoço.
     onhead = once('onhead', lambda: on_head(body['pos'][body['quad']], body['uv'][body['quv']]))
     far = keep(copy.copy(body), onhead); body = keep(copy.copy(body), ~onhead)
-    # Uma volta da cabeça leve, dois milímetros para dentro, tapa as frestas da costura quando a cabeça inteira está em cena.
-    joined = once('joined', lambda: np.isin(far['quad'], np.unique(body['quad'])).any(1)); skirt = keep(dict(copy.copy(far), pos=far['pos'] - normals(dict(far, quad=np.concatenate([far['quad'], body['quad']]))) * .002), joined)
+    # Uma volta da cabeça leve, cinco milímetros para dentro, tapa as frestas da costura quando a cabeça inteira está em cena.
+    joined = once('joined', lambda: np.isin(far['quad'], np.unique(body['quad'])).any(1)); skirt = keep(dict(copy.copy(far), pos=far['pos'] - normals(dict(far, quad=np.concatenate([far['quad'], body['quad']]))) * .005), joined)
     fine = once('fine', lambda: whole_head(fix(base)))
     face = dict(pos=fix(base), w=W, quad=fine[0], quv=fine[1], uv=BASE['texco'].astype(float))
     return dict(body=body, eyes=eyes, shirt=shirt, shorts=shorts, boots=boots, far=far, skirt=skirt, face=face), HEAD, SOCK, HEM
