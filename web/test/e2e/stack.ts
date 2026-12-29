@@ -78,7 +78,7 @@ export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeo
   const open = async (path = '/', o: BrowserContextOptions = {}): Promise<Page> => {
     const ctx = await browser.newContext({ locale: 'pt-BR', viewport: { width: 1280, height: 800 }, ...o });
     // Sem placa de vídeo o campo em 3D toma o processador: só pitch.test.ts o liga, pelo botão da tela.
-    await ctx.addInitScript(() => { if (!localStorage.getItem('wfe.prefs')) localStorage.setItem('wfe.prefs', '{"pitch":false}'); });
+    await ctx.addInitScript(() => { if (location.protocol === 'http:' && !localStorage.getItem('wfe.prefs')) localStorage.setItem('wfe.prefs', '{"pitch":false}'); });
     ctx.setDefaultTimeout(8000);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => problems.push(String(e)));
