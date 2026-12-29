@@ -14,8 +14,8 @@ const cleanups: (() => unknown)[] = [], ctx = { after: (f: () => unknown) => { c
 try {
   const db = await freshDb(ctx), u = (await foundUniverse(db, 'real', seed)).universeId;
   const teams = (await db.query<{ id: string; name: string; reputation: number }>(`SELECT t.id, c.name, c.reputation FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN calendar.fixture f ON f.home_team_id = t.id JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition k ON k.id = e.competition_id
-    WHERE t.universe_id = $1 AND t.category = 'men_first' AND k.name ILIKE '%Série A%' GROUP BY 1, 2, 3 ORDER BY 1`, [u])).rows;
-  if (teams.length !== 20) throw new Error(`primeira divisão com ${teams.length} times`);
+    WHERE t.universe_id = $1 AND t.category = 'men_first' AND k.name = 'Série A do Brasil' GROUP BY 1, 2, 3 ORDER BY 1`, [u])).rows;
+if (teams.length !== 20) throw new Error(`primeira divisão com ${teams.length} times: ${teams.map((t) => t.name).join(', ')}`);
   const squads = await candidates(db, teams.map((t) => t.id), day), coach = await benches(db as never, teams.map((t) => t.id), day);
   for (const s of squads.values()) for (const c of s) c.condition = 1;
   const strength = (id: string): number => FORMATION_SLOTS['4-4-2'].reduce((n, s) => n + Math.max(...squads.get(id)!.map((c) => rating(c, s))), 0) / 11;

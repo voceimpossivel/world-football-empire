@@ -54,6 +54,7 @@ static std::vector<Point> referencePoints(bool brief = false) {
     Match m(s.cfg, s.sheets);
     for (const Command& c : s.commands) CHECK(m.submit(c));
     m.run();
+    if (s.name == "knockout") CHECK(m.period() == 4 && m.shootoutKicks(0) > 0);  // se deixar de chegar aos pênaltis, trocar a semente
     // A cada minuto basta no arquivo; a trilha completa tem um ponto a cada 10 s.
     for (std::size_t i = 0; i < m.track().size(); i += 6) out.push_back({s.name, static_cast<std::int64_t>(i) * kTrackPeriod, m.track()[i]});
     out.push_back({s.name, m.tick(), m.hash()});
