@@ -81,6 +81,10 @@
       "status": 409,
       "retry": false
     },
+    "replay_unavailable": {
+      "status": 409,
+      "retry": false
+    },
     "match_over": {
       "status": 409,
       "retry": false
@@ -106,6 +110,10 @@
       "retry": true
     },
     "match_server_unavailable": {
+      "status": 503,
+      "retry": true
+    },
+    "replay_busy": {
       "status": 503,
       "retry": true
     }
@@ -932,6 +940,27 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "position": {
+                  "type": "string"
+                },
+                "secondaryPositions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "condition": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "attributes": {
                   "anyOf": [
                     {
@@ -1060,6 +1089,9 @@
                 "age",
                 "preferredFoot",
                 "heightCm",
+                "position",
+                "secondaryPositions",
+                "condition",
                 "attributes",
                 "contract"
               ],
@@ -4094,6 +4126,412 @@
         "required": [
           "seq",
           "replayed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "attendMatch": {
+      "method": "PUT",
+      "path": "/v1/matches/{matchId}/attendance",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "matchId"
+        ],
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "home",
+              "away"
+            ]
+          }
+        },
+        "required": [
+          "side"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "human",
+              "autopilot"
+            ]
+          },
+          "lastSeq": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "snapshot": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "tick",
+          "control",
+          "lastSeq",
+          "snapshot"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getReplay": {
+      "method": "GET",
+      "path": "/v1/matches/{matchId}/replay",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "matchId"
+        ],
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": null,
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "tickRate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalTicks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "hash": {
+            "type": "string"
+          },
+          "engineVersion": {
+            "type": "string"
+          },
+          "pitch": {
+            "type": "object",
+            "properties": {
+              "length": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "surface": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "length",
+              "width",
+              "surface"
+            ],
+            "additionalProperties": false
+          },
+          "teams": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "object",
+                "properties": {
+                  "clubId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "teamId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "players": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    }
+                  }
+                },
+                "required": [
+                  "clubId",
+                  "teamId",
+                  "players"
+                ],
+                "additionalProperties": false
+              },
+              "away": {
+                "type": "object",
+                "properties": {
+                  "clubId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "teamId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "players": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    }
+                  }
+                },
+                "required": [
+                  "clubId",
+                  "teamId",
+                  "players"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "additionalProperties": false
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string"
+                },
+                "side": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "home",
+                        "away"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "clip": {
+                  "type": "object",
+                  "properties": {
+                    "fromTick": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "toTick": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "fromTick",
+                    "toTick"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "tick",
+                "type",
+                "side",
+                "detail",
+                "clip"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "side": {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "away"
+                  ]
+                },
+                "undone": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "a": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "b": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "tick",
+                "side",
+                "undone",
+                "type",
+                "a",
+                "b"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "matchId",
+          "tickRate",
+          "totalTicks",
+          "hash",
+          "engineVersion",
+          "pitch",
+          "teams",
+          "events",
+          "orders"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getReplayFrames": {
+      "method": "GET",
+      "path": "/v1/matches/{matchId}/replay/{fromTick}/{toTick}",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "fromTick": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,6})$"
+          },
+          "toTick": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,6})$"
+          }
+        },
+        "required": [
+          "matchId",
+          "fromTick",
+          "toTick"
+        ],
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": null,
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "fromTick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "every": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "frameBytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "frames": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromTick",
+          "every",
+          "frameBytes",
+          "count",
+          "frames"
         ],
         "additionalProperties": false
       }

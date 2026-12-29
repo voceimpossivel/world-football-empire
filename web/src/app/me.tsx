@@ -13,5 +13,7 @@ export const WORLD_REFRESH = 60_000;
 
 export function MeProvider({ children }: { children: ReactNode }) {
   const me = useQuery('getMe', {}), mine = useQuery('getMyClubs', {}, WORLD_REFRESH);
-  return <Loaded query={me}>{(profile) => <Loaded query={mine}>{({ clubs }) => <MeContext value={{ profile, clubs, reload: me.reload, reloadClubs: mine.reload }}>{children}</MeContext>}</Loaded>}</Loaded>;
+  // As duas leituras contam como uma: um erro só e um botão só.
+  const both = { ...(me.data ? mine : me), data: me.data && mine.data && { profile: me.data, clubs: mine.data.clubs }, error: me.error ?? mine.error, reload: async () => { await Promise.all([me.reload(), mine.reload()]); } };
+  return <Loaded query={both}>{(d) => <MeContext value={{ ...d, reload: me.reload, reloadClubs: mine.reload }}>{children}</MeContext>}</Loaded>;
 }

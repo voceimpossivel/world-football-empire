@@ -459,6 +459,8 @@ export const ptBR = {
   'player.range': 'Faixa',
   'player.between': '{low} a {high}',
   'player.confidence': 'Confiança',
+  'error.replay_busy': 'Muitas repetições sendo preparadas agora. Tente de novo em instantes.',
+  'error.replay_unavailable': 'A repetição desta partida não está disponível.',
   'error.club_not_found': 'Clube não encontrado.',
   'error.team_not_found': 'Equipe não encontrada.',
   'error.player_not_found': 'Atleta não encontrado.',

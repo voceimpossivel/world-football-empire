@@ -460,6 +460,8 @@ export const es: Messages = {
   'player.range': 'Rango',
   'player.between': '{low} a {high}',
   'player.confidence': 'Confianza',
+  'error.replay_busy': 'Se están preparando muchas repeticiones ahora. Inténtalo de nuevo en un momento.',
+  'error.replay_unavailable': 'La repetición de este partido no está disponible.',
   'error.club_not_found': 'Club no encontrado.',
   'error.team_not_found': 'Equipo no encontrado.',
   'error.player_not_found': 'Jugador no encontrado.',

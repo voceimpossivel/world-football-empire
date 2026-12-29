@@ -1,4 +1,6 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
+import { createUniverse } from '../../modules/world/contract.ts';
+import { UNIVERSE_STEPS } from '../universe-version.ts';
 import { openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { ATTRIBUTES, CATEGORIES, type Category, type UniversePlan } from './generate.ts';
 
@@ -33,9 +35,7 @@ export const saveUniverse = (db: Db, plan: UniversePlan, as?: SaveOptions): Prom
 export interface SaveOptions { name?: string; kind?: 'official' | 'custom' | 'competitive' }
 export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions = {}): Promise<SavedUniverse> {
   const day = plan.config.startDay;
-  const [u] = await reserve(tx, 'world.universe', 1);
-  const universe_id = u!;
-  await insert(tx, 'world.universe', [{ id: u, name: as.name ?? `Universo ${plan.seed}`, kind: as.kind ?? 'official', current_day: day, seed: plan.seed }]);
+  const universe_id = await createUniverse(tx, { name: as.name ?? `Universo ${plan.seed}`, kind: as.kind ?? 'official', currentDay: day, seed: plan.seed }, UNIVERSE_STEPS);
   const confederations = await reserve(tx, 'world.confederation', plan.confederations.length);
   await insert(tx, 'world.confederation', plan.confederations.map((c, i) => ({ id: confederations[i], universe_id, name: c.name })));
   const countryIds = await reserve(tx, 'world.country', plan.countries.length);

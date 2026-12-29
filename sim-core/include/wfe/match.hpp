@@ -80,6 +80,14 @@ class Match {
  public:
   Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets);
 
+  // Retoma de um checkpoint feito com a mesma configuração e os mesmos elencos. Lança
+  // std::invalid_argument se estiver corrompido, for de outra partida ou de outra versão.
+  // Quem chama reenvia do registro todo comando com receivedTick >= tick() - kDecisionPeriod;
+  // os anteriores já estão no estado. events() e track() recomeçam vazios.
+  static Match restore(MatchConfig cfg, std::array<TeamSheet, 2> sheets, const std::vector<std::uint8_t>& checkpoint);
+  // Estado completo e verificável. Só em ponto seguro (tick múltiplo de kDecisionPeriod).
+  std::vector<std::uint8_t> checkpoint() const;
+
   // Aceita um comando já autenticado. false se repetido, atrasado ou equipe inválida.
   bool submit(const Command& c);
   void step();
@@ -111,7 +119,7 @@ class Match {
   void movePlayers();
   void sealSafePoint();
   // Única lista do que é estado: hash, bytes e inspeção percorrem esta mesma função.
-  template <class V> void visitState(V&& v) const;
+  template <class Self, class V> static void visitState(Self& self, V&& v);
   template <class V> void visitSetup(V&& v) const;
 
   MatchConfig cfg_;
@@ -126,6 +134,8 @@ class Match {
   Ball ball_{};
   Rng rng_;
   std::int64_t tick_{0};
+  std::int64_t acceptFrom_{0};  // menor receivedTick que ainda pode ser aplicado na hora certa
+  std::uint64_t setupHash_{0};
   std::uint64_t hash_{0};
   std::size_t sealedEvents_{0};
   std::vector<std::uint64_t> track_;

@@ -128,7 +128,7 @@ export function PageTitle({ children, sub }: { children: string; sub?: ReactNode
 /** Cabeçalho de coluna que ordena. */
 export function SortHead<K extends string>({ by, sort, onSort, children, title }: { by: K; sort: { by: K; down: boolean }; onSort: (s: { by: K; down: boolean }) => void; children: ReactNode; title?: string }) {
   const on = sort.by === by;
-  return <th scope="col" aria-sort={on ? (sort.down ? 'descending' : 'ascending') : undefined}><button type="button" className="sort" title={title} aria-label={title} onClick={() => onSort({ by, down: on ? !sort.down : sort.down })}>{children}<span aria-hidden="true">{on ? (sort.down ? '↓' : '↑') : ''}</span></button></th>;
+  return <th scope="col" aria-sort={on ? (sort.down ? 'descending' : 'ascending') : undefined}><button type="button" className="sort" title={title} onClick={() => onSort({ by, down: on ? !sort.down : sort.down })}>{children}{title && <span className="sr">, {title}</span>}<span aria-hidden="true">{on ? (sort.down ? '↓' : '↑') : ''}</span></button></th>;
 }
 
 /** Barra de 0 a 100 ao lado do número, que sempre aparece: a barra só ajuda a comparar. */

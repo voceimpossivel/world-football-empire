@@ -2,7 +2,13 @@ import type { AddressInfo } from 'node:net';
 import { connect, migrate } from '../platform/db.ts';
 import { oidcVerifier } from '../modules/identity/contract.ts';
 import { createApi } from '../api/server.ts';
+import { LiveMatches, purgeReplays } from '../modules/matches/contract.ts';
 import { runConsumers } from './consumers.ts';
+import { pendingEvents } from '../platform/events.ts';
+import { gauge, internalErrors, metricsServer, processMetrics, within } from '../platform/metrics.ts';
+import { AlertLog, evaluate } from './alerts.ts';
+import { CONSUMERS, notReady, summary } from './ops.ts';
+import { upgradeAll } from './universe-version.ts';
 
 const need = (k: string): string => {
   const v = process.env[k];
@@ -11,22 +17,53 @@ const need = (k: string): string => {
 };
 
 const db = connect(need('WFE_DATABASE_URL'));
-db.on('error', (e) => console.error('banco', e.message));
+const defect = (where: string) => (e: unknown): void => { internalErrors.inc({ where }); console.error(where, e); };
+db.on('error', (e) => { internalErrors.inc({ where: 'database' }); console.error('banco', e.message); });
+const live = new LiveMatches(db, { log: (m, e) => console.error(m, e ?? '') });
 const api = createApi({
   db,
   verifyLogin: oidcVerifier({ issuer: need('WFE_OIDC_ISSUER'), audience: need('WFE_OIDC_AUDIENCE'), jwksUrl: need('WFE_OIDC_JWKS_URL') }),
-  currentTick: async () => null, // servidor de partida ao vivo: etapa 28
+  live,
   trustProxy: process.env['WFE_TRUST_PROXY'] === '1',
 });
+// Sobe antes das migrações: /readyz só responde 200 quando elas terminam.
+const metricsPort = process.env['WFE_METRICS_PORT'];
+const metrics = metricsPort ? metricsServer(() => within(2000, notReady(db))) : undefined;
+if (metrics) {
+  processMetrics();
+  gauge('wfe_live_matches', 'Partidas simuladas por este processo.', () => live.running.size);
+  gauge('wfe_simulation_lag_seconds', 'Maior atraso da simulação em relação ao relógio, entre as partidas deste processo.', () => live.lagSeconds());
+  gauge('wfe_db_pool_connections', 'Conexões com o banco.', () => [[{ state: 'busy' }, db.totalCount - db.idleCount], [{ state: 'idle' }, db.idleCount]]);
+  gauge('wfe_db_pool_waiting', 'Pedidos na fila por uma conexão.', () => db.waitingCount);
+  // Coletas seguidas com o banco lento dividem a mesma consulta em vez de ocupar o pool.
+  let query: Promise<[Record<string, string>, number][]> | undefined;
+  gauge('wfe_events_pending', 'Eventos ainda não entregues, por consumidor. Some se o banco não responder.', () =>
+    within(2000, query ??= pendingEvents(db, CONSUMERS).then((r) => r.map((p) => [{ consumer: p.consumer }, p.pending] as [Record<string, string>, number])).finally(() => { query = undefined; })));
+  metrics.listen(Number(metricsPort), process.env['WFE_METRICS_HOST'] ?? '127.0.0.1');
+}
 await migrate(db);
+// Universo com problema fica como estava, e os outros seguem.
+for (const r of await upgradeAll(db)) if ('error' in r) defect('universe_upgrade')(`universo ${r.universeId}: ${r.error}`);
+live.start();
 
 let running: Promise<unknown> = Promise.resolve();
-const timer = setInterval(() => { running = running.then(() => runConsumers(db)).catch((e: unknown) => console.error('consumidores', e)); }, 1000);
+const timer = setInterval(() => { running = running.then(() => runConsumers(db)).catch(defect('consumers')); }, 1000);
+const alerts = new AlertLog((l) => console.log(l));
+let checking: Promise<unknown> = Promise.resolve();
+const alertTimer = setInterval(() => { checking = checking.then(async () => alerts.update(evaluate(await summary(db)))).catch(defect('alerts')); }, 60_000);
+const purge = () => void purgeReplays(db).catch(defect('replay_purge'));
+purge();
+const purgeTimer = setInterval(purge, 86_400_000);
 const port = Number(process.env['PORT'] ?? 8080);
 api.listen(port, process.env['HOST'] ?? '127.0.0.1', () => console.log(`api na porta ${(api.address() as AddressInfo).port}`));
 
 for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   clearInterval(timer);
-  api.close(() => void running.then(() => db.end()));
+  clearInterval(alertTimer);
+  clearInterval(purgeTimer);
+  metrics?.close();
+  metrics?.closeAllConnections();
+  const released = live.stop();
+  api.close(() => void Promise.all([running, checking, released]).then(() => db.end()));
   api.closeIdleConnections();
 });

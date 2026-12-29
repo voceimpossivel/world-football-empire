@@ -26,7 +26,7 @@ export function sorted(players: readonly SquadPlayer[], { by, down }: { by: stri
   const way = (down ? -1 : 1) * (by === 'age' ? -1 : 1);
   return players.map((p) => [p, sortValue(p, by)] as const).sort(([p, a], [q, b]) => {
     if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
-    return way * (typeof a === 'string' ? a.localeCompare(b as string, locale) : a < b ? -1 : a > b ? 1 : 0) || p.name.localeCompare(q.name, locale);
+    return way * (typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b, locale) : a < b ? -1 : a > b ? 1 : 0) || p.name.localeCompare(q.name, locale);
   }).map(([p]) => p);
 }
 

@@ -35,6 +35,9 @@ function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: Lineu
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [draft, set] = useState<Draft>(() => drafts.get(teamId) ?? draftOf(saved));
+  // Uma escalação mais nova chegou: sem mudanças pendentes, a tela passa para ela; com mudanças, vira conflito.
+  const [seen, setSeen] = useState(saved.version);
+  if (seen !== saved.version) { setSeen(saved.version); if (!drafts.has(teamId)) set(draftOf(saved)); }
   const [problems, setProblems] = useState<Map<string, string>>(new Map());
   const { busy, error, run, clear } = useAction();
   const dirty = JSON.stringify({ ...draft, version: 0 }) !== JSON.stringify({ ...draftOf(saved), version: 0 });
@@ -49,7 +52,7 @@ function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: Lineu
   const change = (next: Draft) => { set(next); setProblems(new Map()); clear(); };
   const reset = (to: LineupData) => { change(draftOf(to)); drafts.delete(teamId); };
   const missing = draft.starters.filter((p) => p === null).length;
-  const conflict = draft.version !== saved.version || (error instanceof ApiError && error.code === 'version_conflict');
+  const conflict = draft.version < saved.version || (error instanceof ApiError && error.code === 'version_conflict');
   // Sem nada mudado, valem os avisos do que está salvo; mudou, valem os da última tentativa de salvar.
   const why = (group: 'starters' | 'bench', i: number) => problems.get(`${group}.${i}`) ?? (dirty ? undefined : saved[group][i]?.problem ?? undefined);
 

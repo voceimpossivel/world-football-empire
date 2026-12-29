@@ -1,5 +1,7 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { connect } from '../src/platform/db.ts';
+import { LiveMatches } from '../src/modules/matches/contract.ts';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Deps } from '../src/api/server.ts';
@@ -54,7 +56,7 @@ test('cada erro tem código estável', async (t) => {
 });
 
 test('defeito interno não vaza detalhe e fica registrado', async (t) => {
-  const { send, logged } = await setup(t, { currentTick: async () => { throw new Error('senha=segredo'); } });
+  const { send, logged } = await setup(t, { live: { submit: async () => { throw new Error('senha=segredo'); }, attend: async () => { throw new Error(); } } });
   const r = await send(line());
   assert.equal(r.status, 500);
   assert.ok(!JSON.stringify(r.body).includes('segredo'));
@@ -62,7 +64,7 @@ test('defeito interno não vaza detalhe e fica registrado', async (t) => {
 });
 
 test('sem servidor de partida, o cliente pode tentar de novo', async (t) => {
-  const { send } = await setup(t, { currentTick: async () => null });
+  const { send } = await setup(t, { live: new LiveMatches(connect('postgresql://nao-usado')) }); // nenhuma partida neste processo
   const r = await send(line());
   assert.deepEqual([r.status, r.body['code'], r.body['retry']], [503, 'match_server_unavailable', true]);
   assert.equal(toProblem({ code: '40001' }, 'x').code, 'conflict');

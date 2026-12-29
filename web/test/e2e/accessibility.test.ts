@@ -1,16 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
-import { audit, stack } from './stack.ts';
+import { audit, world } from './stack.ts';
 
 test('acessibilidade: todas as telas, temas, contraste, idiomas, celular e texto a 200%', async (t) => {
-  const s = await stack(t);
+  const s = await world(t, '2027-02-04');
+  const club = s.u.clubIds[0]!;
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  const player = await s.one(`SELECT m.player_id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u17' ORDER BY 1 LIMIT 1`, [club]);
+  const match = await s.one(`SELECT m.id v FROM matches.match m WHERE status = 'completed' AND home_score > 0 ORDER BY 1 LIMIT 1`);
+  const edition = await s.one(`SELECT edition_id v FROM competitions.entry e JOIN clubs.team t ON t.id = e.team_id WHERE t.club_id = $1 ORDER BY 1 LIMIT 1`, [club]);
+  const paths = ['/', '/universes', `/club/${s.u.clubIds[1]}`, ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/finance'].map((x) => `/club/${club}${x}`), `/player/${player}`, `/match/${match}`, `/edition/${edition}`, '/account', '/preferences', '/nada'];
   const found: string[] = [];
   const visit = async (page: Page, where: string) => {
-    for (const path of ['/', `/club/${s.s.clubs[0]}`, '/account', '/preferences', '/nada']) {
+    for (const path of paths) {
       await page.evaluate((p) => { history.pushState(null, '', p); dispatchEvent(new Event('wfe:navigate')); }, path);
       await page.locator('main h1').waitFor();
-      await page.locator('.loading').waitFor({ state: 'detached' });
+      await page.waitForFunction(() => !document.querySelector('.loading'));
       found.push(...await audit(page, `${where} ${path}`));
     }
   };

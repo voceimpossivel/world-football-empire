@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { standings } from '../../modules/competitions/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, type Posting } from '../../modules/finance/contract.ts';
-import { recordAttendance, type Attendance } from '../../modules/matches/contract.ts';
+import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 import {
   academyCost, attendance, cents, closeBooks, creditLimit, draw, form, leagueContext, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES,
@@ -69,7 +69,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.attendance x WHERE x.match_id = m.id) ORDER BY m.id`, [universeId, day]);
   if (!games.length) return none;
   const seed = await seedOf(tx, universeId), { clubs } = await economy(tx, universeId, day, true);
-  const crowds: Attendance[] = [], postings: Posting[] = [];
+  const crowds: Crowd[] = [], postings: Posting[] = [];
   for (const g of games) {
     const home = clubs.get(g.home)!, away = clubs.get(g.away)!;
     if (!home.capacity) continue;
@@ -140,10 +140,10 @@ const fullYear = (first: string | null, day: string): boolean => first !== null 
 
 /** Prêmios de ligas profissionais encerradas e ainda não pagos. A temporada anterior entra para o caso de uma liga que terminou atrasada. */
 async function leaguePrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, { key: string; cents: bigint }[]>> {
-  const { rows } = await tx.query<{ e: string; team: string; tier: number }>(
-    `SELECT e.id e, s.team_id team, c.tier FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.final_standing s ON s.edition_id = e.id
+  const { rows } = await tx.query<{ e: string; team: string; tier: number; k: string }>(
+    `SELECT e.id e, e.season || ':' || c.name k, s.team_id team, c.tier FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.final_standing s ON s.edition_id = e.id
      WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.state = 'finished' AND e.category = 'men_first' AND c.tier IS NOT NULL ORDER BY e.id, s.position`, [universeId, [String(year - 1), String(year)]]);
-  const key = (editionId: string): string => `prize:${editionId}`, editions = [...new Set(rows.map((r) => r.e))];
+  const key = (editionId: string): string => `prize:${rows.find((r) => r.e === editionId)!.k}`, editions = [...new Set(rows.map((r) => r.e))];
   const paid = await postedKeys(tx, [...clubs.keys()], editions.map(key));
   const out = new Map<string, { key: string; cents: bigint }[]>();
   for (const e of editions.filter((x) => !paid.has(key(x)))) {

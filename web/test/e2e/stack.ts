@@ -9,8 +9,12 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
 import { createApi } from '../../../backend/src/api/server.ts';
+import { AppError } from '../../../backend/src/platform/errors.ts';
 import { RateLimiter } from '../../../backend/src/platform/rate-limit.ts';
 import { freshDb, seed } from '../../../backend/test/support.ts';
+import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { advanceDay } from '../../../backend/src/app/world/clock.ts';
+import { foundUniverse } from '../../../backend/src/app/world/found.ts';
 import { oidcVerifier } from '../../../backend/src/modules/identity/contract.ts';
 
 const DIST = resolve(import.meta.dirname, '../../dist');
@@ -51,6 +55,18 @@ function loginService() {
   return { users, discarded, recovered, issue, handle };
 }
 
+/** Universo gerado de verdade, andado dia a dia pelo relógio do mundo. O placar vem do motor falso do backend, só nos testes. */
+export async function world(t: TestContext, until: string) {
+  const s = await stack(t);
+  const real = process.env['WFE_MATCH_RUNNER'];
+  process.env['WFE_MATCH_RUNNER'] = new URL('../../../backend/test/fake-engine.mjs', import.meta.url).pathname;
+  t.after(() => { if (real === undefined) delete process.env['WFE_MATCH_RUNNER']; else process.env['WFE_MATCH_RUNNER'] = real; });
+  const u = await foundUniverse(s.db, smallUniverse, 7, { name: 'Mundo de teste' });
+  for (let day = smallUniverse.startDay; day < until; day = (await advanceDay(s.db, u.universeId)).day);
+  const one = async (sql: string, args: unknown[] = []) => (await s.db.query<{ v: string }>(sql, args)).rows[0]!.v;
+  return { ...s, u, one };
+}
+
 export async function stack(t: TestContext) {
   const login = loginService();
   for (const c of ['coach0', 'coach1']) login.users.set(`${c}@teste.local`, { sub: c, password: PASSWORD });
@@ -75,8 +91,9 @@ export async function stack(t: TestContext) {
   const s = await seed(db);
   for (const [i, u] of s.users.entries()) await db.query('INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ($1,$2,$3)', ['test', `coach${i}`, u]);
   const logged: unknown[] = [];
+  const noMatch = async (): Promise<never> => { throw new AppError('match_server_unavailable'); };
   const api = createApi({
-    db, currentTick: async () => null, logError: (_, e) => logged.push(e), loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000),
+    db, live: { submit: noMatch, attend: noMatch }, logError: (_, e) => logged.push(e), loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000),
     verifyLogin: oidcVerifier({ issuer: 'test', audience: 'authenticated', jwksUrl: `${origin}/login/auth/v1/.well-known/jwks.json` }),
   });
   await new Promise<void>((ok) => api.listen(0, '127.0.0.1', ok));

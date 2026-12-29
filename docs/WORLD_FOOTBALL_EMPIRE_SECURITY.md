@@ -10,11 +10,15 @@
 | Trocar dados da partida depois | registros imutáveis; o replay confere hash, trilha e súmula e aponta a janela alterada | testado |
 | Ver a tática do rival | snapshots só com o visível | planejado, etapa 28 |
 | Injeção SQL | consultas parametrizadas | adotado |
-| Token de login forjado, vencido ou repetido | assinatura assimétrica, emissor, público, idade máxima de 10 min, uso único | testado |
+| Token de login forjado, vencido ou repetido | assinatura assimétrica, emissor, público, idade máxima de 10 min, uso único pelo conteúdo assinado | testado |
 | Alterar partida encerrada | gatilhos no banco, também contra `TRUNCATE` | testado |
 | Vazamento do banco | só o SHA-256 do token de sessão é guardado | testado |
 | Script de terceiros na interface | política de conteúdo só aceita script próprio; nenhum HTML montado com dados | adotado; os testes falham se houver violação |
-| Excesso de tentativas | limite por endereço no login e por usuário nas demais rotas | testado, só para um processo |
+| Excesso de tentativas | limite por endereço no login e em sessões inválidas, por usuário nas demais rotas; IPv6 conta pelo bloco /64 | testado, só para um processo |
+| Conexão lenta de propósito | 5 s para os cabeçalhos, 10 s para o pedido inteiro | testado |
+| Mandar ordens depois de perder o cargo | cargo conferido a cada ordem e a cada sinal de presença | testado |
+| Estranho segurando a simulação com ordens | cargo conferido antes de reservar o tick | testado |
+| Mudança de cargo escondida | gatilho no banco grava toda mudança em `platform.audit` | testado |
 | Conta falsa, conluio, automação | análise de comportamento com revisão humana | etapas 46 e 59 |
 | Roubo de conta | lista de aparelhos e revogação testadas; MFA fica no provedor | parcial |
 
@@ -23,6 +27,33 @@
 O provedor confirma quem é a pessoa; nós trocamos o token dele por uma sessão própria, aleatória, que pode ser encerrada na hora. A sessão vence após 30 dias sem uso ou 180 dias no total. Não guardamos senha nem e-mail.
 
 **Não exponha à internet ainda:** faltam HTTPS, provedor real e revisão de segurança. `WFE_TRUST_PROXY=1` só pode ser ligado atrás de um proxy próprio.
+
+## Mudança de cargo
+
+Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role_permission` entra na auditoria, inclusive a feita à mão no banco. Quem escrever a tela de cargos deve informar o autor na mesma transação com `set_config('wfe.actor_user_id', id, true)`; sem isso, só o usuário do banco fica registrado. Quem é superusuário do banco ainda consegue desligar gatilhos: contra isso só servem permissões separadas no banco e cópia da auditoria em outro lugar, que não existem.
+
+## Operação
+
+| Comando, em `backend/` | Para quê |
+|---|---|
+| `node src/app/ops.ts [--json] [--days=7]` | partidas ao vivo e seu servidor, falhas, eventos pendentes, ordens recusadas, rollbacks, ausências por clube |
+| `node src/app/integrity.ts [--json] [--sample=20]` | procura adulteração; sai com 1 se achar e 2 se não puder conferir |
+| `node src/app/alerts.ts` | uma linha JSON por alerta ativo; sai com 1 se houver algum |
+
+- **Métricas:** com `WFE_METRICS_PORT`, o servidor atende `/metrics`, `/healthz` e `/readyz` em `127.0.0.1` (ou `WFE_METRICS_HOST`). Não há senha: nunca publique essa porta. Sem a variável, fica desligado. Nenhum rótulo leva usuário, partida ou token.
+- **`WFE_SERVER_NAME`** identifica o servidor nos registros de falha; sem ela, vale o nome da máquina.
+- **Alertas:** o processo principal avalia as regras a cada minuto e escreve no log quando um alerta surge e quando passa. Com vários processos, cada um escreve o seu. Ninguém é avisado: falta ligar o log a um serviço. Os limiares, em `src/app/alerts.ts`, são **provisórios**.
+- **Ausência não é prova de abuso.** O resumo aponta clubes para investigar; internet ruim produz os mesmos números.
+- **Limites da conferência:** o replay é por amostra, e partida de outra versão do motor aparece como não julgada. Quem alterar partida, registro, evento e trilha de forma coerente não é detectado, porque o hash não é assinatura.
+
+## Pendências conhecidas
+
+- Não há tempo limite para consulta ao banco nem para esperar uma conexão: banco travado prende as requisições.
+- Os limites de uso são por processo e somem ao reiniciar.
+- Um treinador pode dar até 10 ordens por segundo durante toda a partida; falta um limite próprio para ordens.
+- Um evento que sempre falhe trava a fila do seu consumidor e as seguintes. Há alerta, mas não há desvio automático.
+- Sessões vencidas ou encerradas não são apagadas do banco.
+- O usuário do banco é um só, com todos os poderes.
 
 ## LGPD
 

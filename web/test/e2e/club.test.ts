@@ -6,8 +6,8 @@ test('presença: o colega aparece como está de verdade', async (t) => {
   const s = await stack(t);
   await s.db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'finance_director')`, [s.s.users[1], s.s.clubs[0]]);
   const a = await s.signedIn('coach0');
-  await a.locator('main').getByRole('link').click();
-  const other = a.getByRole('row', { name: new RegExp(`Usuário ${s.s.users[1]}`) });
+  await a.locator('main').getByRole('link', { name: /Atlético Farol/ }).click();
+  const other = a.getByRole('row', { name: /coach1/ });
   await other.getByText('Desconectado').waitFor();
   await a.getByRole('row', { name: /coach0 \(você\)/ }).getByText('Disponível').waitFor();
   const b = await s.signedIn('coach1');
@@ -20,6 +20,8 @@ test('presença: o colega aparece como está de verdade', async (t) => {
   await a.clock.runFor(21_000);
   await other.getByText('Desconectado').waitFor();
   await a.goto(`${s.origin}/club/999`);
+  await visible(a, 'Clube não encontrado.');
+  await a.goto(`${s.origin}/club/${s.s.clubs[1]}/squad`);
   await visible(a, 'Você não tem cargo neste clube.');
   assert.deepEqual(s.problems, []);
 });
@@ -30,7 +32,7 @@ test('servidor fora do ar: avisa, mantém o dado com horário e volta sozinho', 
   await page.clock.install();
   await page.reload();
   await s.enter(page, 'coach0');
-  await page.locator('main').getByRole('link', { name: /Clube/ }).click();
+  await page.locator('main').getByRole('link', { name: /Atlético Farol/ }).click();
   await page.getByRole('row', { name: /coach0/ }).waitFor();
   s.setDown(true);
   await page.clock.runFor(21_000);

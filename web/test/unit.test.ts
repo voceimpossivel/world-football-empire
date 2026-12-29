@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { ApiError, createClient } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
+import { addDays, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, parseGoal, place, sum, type Draft } from '../src/app/game.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -29,7 +30,7 @@ test('todo código de erro do servidor tem texto', () => {
 
 test('nenhum texto fixo nas telas', () => {
   // Texto entre tags que não venha de uma expressão, ou atributo visível escrito à mão.
-  for (const f of ['pages/login', 'pages/home', 'pages/club', 'pages/account', 'pages/preferences', 'app/shell', 'ui/kit', 'main']) {
+  for (const f of [...readdirSync(new URL('../src/pages', import.meta.url)).map((f) => `pages/${f.replace('.tsx', '')}`), 'app/shell', 'ui/kit', 'main']) {
     const src = readFileSync(new URL(`../src/${f}.tsx`, import.meta.url), 'utf8');
     for (const [all] of src.matchAll(/(?:aria-label|title|placeholder|alt|label|hint)="[^"]*\p{L}[^"]*"/gu)) assert.fail(`${f}: ${all}`);
     for (const [, text] of src.matchAll(/<\/?[a-zA-Z][^<>{}=]*>([^<>{}()=;]*\p{L}{3}[^<>{}()=;]*)</gu)) assert.fail(`${f}: ${text}`);
@@ -43,12 +44,14 @@ test('escolha de idioma e formatos', () => {
   const now = Date.parse('2026-12-29T12:00:00Z');
   assert.equal(createI18n('pt-BR').ago('2026-12-29T09:00:00Z', now), 'há 3 horas');
   assert.equal(createI18n('en').ago('2026-12-29T12:00:09Z', now), 'now'); // relógio do servidor adiantado
-  assert.equal(createI18n('es').t('home.club', { id: '7' }), 'Club 7');
+  assert.equal(createI18n('es').t('claim.title', { club: 'X' }), 'Tomar X');
 });
 
 test('rotas, preferências e nome do aparelho', () => {
-  assert.deepEqual(matchPath('/club/12/'), { page: 'club', clubId: '12' });
-  for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
+  assert.deepEqual(matchPath('/club/12/'), { page: 'club', clubId: '12', section: 'overview', teamId: null });
+  assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
+  assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
+  for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
   const d = { theme: 'system', contrast: false, scale: 100, motion: false, keys: true };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
@@ -96,4 +99,40 @@ test('link do e-mail: só a troca de senha usa o token', () => {
   assert.deepEqual(readEmailReturn('#access_token=t&type=recovery'), { kind: 'reset', token: 't' });
   assert.deepEqual(readEmailReturn('#access_token=t&type=signup'), { kind: 'confirmed' });
   assert.deepEqual(readEmailReturn('#error=access_denied&error_code=otp_expired'), { kind: 'expired' });
+});
+
+test('dinheiro: centavos exatos acima do limite do número comum', () => {
+  assert.deepEqual(['0', '5', '-5', '-1234', '900719925474099312'].map(decimal), ['0.00', '0.05', '-0.05', '-12.34', '9007199254740993.12']);
+  assert.equal(createI18n('pt-BR').money('900719925474099312'), '9.007.199.254.740.993,12');
+  assert.equal(createI18n('en').money('-1234'), '-12.34');
+  assert.equal(sum(['900719925474099312', '1', '-3']), '900719925474099310');
+  assert.deepEqual([natural('revenue', '-500'), natural('liability', '0'), natural('expense', '500'), natural('asset', '-1')], ['500', '0', '500', '-1']);
+});
+
+test('dias do mundo não dependem do fuso de quem vê', () => {
+  assert.equal(addDays('2027-02-28', 1), '2027-03-01');
+  assert.deepEqual([monthStart('2027-01-31'), monthStart('2027-12-15', 1), monthStart('2027-01-10', -1)], ['2027-01-01', '2028-01-01', '2026-12-01']);
+  assert.match(createI18n('pt-BR').day('2027-01-10'), /^10 de jan/);
+});
+
+test('súmula: minuto e detalhe do gol', () => {
+  assert.deepEqual([0, 1, 3000, 3001, 45 * 3000, 45 * 3000 + 1, 90 * 3000].map(matchMinute), [1, 1, 1, 2, 45, 46, 90]);
+  assert.deepEqual(parseGoal('player=9 x=1.5 y=2 assist=7'), { player: 9, assist: 7, own: false });
+  assert.deepEqual(parseGoal('player=2 x=1 y=2 own=1'), { player: 2, assist: null, own: true });
+  for (const other of ['', '7', 'player=x', 'autor 9']) assert.equal(parseGoal(other), null, other);
+});
+
+test('escalação: trocar, completar e localizar problemas', () => {
+  const orders = { formation: null, line: null, width: null, intensity: null };
+  const d: Draft = { version: 0, starters: ['1', '2', ...Array<null>(9).fill(null)], bench: ['3', ...Array<null>(6).fill(null)], orders };
+  assert.deepEqual(place(d, 'starters', 0, '2').starters.slice(0, 2), ['2', '1'], 'troca entre titulares');
+  const swap = place(d, 'starters', 0, '3');
+  assert.deepEqual([swap.starters[0], swap.bench[0]], ['3', '1'], 'troca com a reserva');
+  assert.equal(place(d, 'starters', 1, null).starters[1], null);
+  assert.deepEqual(d.starters.slice(0, 2), ['1', '2'], 'o original não muda');
+  const p = (id: string, position: string, condition: number | null) => ({ id, position, condition });
+  const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
+  assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
+  assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
+  assert.deepEqual([...lineupProblems(['starters.3.over_age', 'bench.0.repeated', 'version'])], [['starters.3', 'over_age'], ['bench.0', 'repeated']]);
 });
