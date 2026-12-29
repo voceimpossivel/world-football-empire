@@ -117,3 +117,23 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
   assert.equal(await s.one(`SELECT count(*)::text v FROM contracts.contract c JOIN players.player p ON p.id = c.player_id WHERE p.full_name = $1 AND c.club_id = $2 AND c.period @> '2028-01-09'::date`, [name, club]), '1');
   assert.deepEqual(s.problems, []);
 });
+
+test('contratos acabando: o início avisa, com nomes, quem sai sem custo na virada, e só perto dela', async (t) => {
+  const s = await world(t, '2027-11-20', CONFIG), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  for (const [i, role] of ['owner', 'finance_director'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
+  const page = await s.signedIn('coach0'), notice = page.locator('.notice', { hasText: 'saem sem custo em 31 de dez. de 2027' });
+  await notice.waitFor();
+  const text = (await notice.textContent())!;
+  // Todo nome citado tem mesmo contrato que acaba na virada e nenhum contrato seguinte.
+  const ending = (await s.db.query<{ name: string }>(`SELECT p.full_name name FROM contracts.contract c JOIN players.player p ON p.id = c.player_id WHERE c.club_id = $1 GROUP BY p.id, p.full_name HAVING max(upper(c.period)) = '2028-01-01'`, [club])).rows.map((r) => r.name);
+  const named = ending.filter((n) => text.includes(n));
+  assert.ok(named.length > 0, text);
+  assert.equal(text.split(/2027: /)[1]!.split(/, | e /).filter((x) => !/^mais \d/.test(x)).length, named.length, text);
+  await notice.getByRole('link', { name: 'Ver contratos' }).click();
+  await visible(page, 'Contratos do clube');
+  // Quem não pode renovar não recebe o aviso.
+  const reader = await s.signedIn('coach1');
+  await reader.locator('.pulse').first().waitFor();
+  assert.equal(await reader.getByText('saem sem custo').count(), 0);
+});
