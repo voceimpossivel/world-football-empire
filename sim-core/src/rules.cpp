@@ -49,6 +49,7 @@ void Match::checkBounds() {
 
 void Match::award(int team, bool ownGoal, Id s) {
   ++score_[team];
+  if (watch_ && !watch_->empty()) resolveDecision(watch_->back().team == team ? "goal" : "conceded", -1);
   std::string detail = who(s.team, s.i);
   if (ownGoal) {
     detail += " own=1";
@@ -139,6 +140,7 @@ int Match::pickTaker(Restart r, int team, Vec3 spot) const {
 
 void Match::beginRestart(Restart r, int team, Vec3 spot, double seconds) {
   endPass(-1, -1);
+  if (watch_ && !watch_->empty()) resolveDecision(watch_->back().team == team ? "restart_for" : "restart_against", -1);
   makeSubstitutions();
   ball_ = Ball{};
   ball_.pos = {spot.x, spot.y, kBallRadius};

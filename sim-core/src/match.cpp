@@ -455,11 +455,13 @@ void Match::step() {
 #endif
   if (tick_ == totalTicks() / 2) {
     endPass(-1, -1);
+    resolveDecision("end", -1);
     emit("half_time", -1, "");
     startHalf(1 - play_.firstKickOff);
   }
   if (finished()) {
     endPass(-1, -1);
+    resolveDecision("end", -1);
     emit("full_time", -1, "");
   }
   // O último tick é sempre ponto seguro: a duração é múltipla de um segundo.

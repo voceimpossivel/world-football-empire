@@ -76,7 +76,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; faltam painel e papel de administrador
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
 - [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
-- [ ] Fase F: pronto o medidor de equilíbrio; faltam temporadas simuladas e a auditoria de decisões da IA
+- [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); faltam temporadas simuladas e as decisões de treinador e dirigentes
 
 ## Registro
 

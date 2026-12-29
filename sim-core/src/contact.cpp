@@ -122,6 +122,11 @@ void Match::noteTouch(int t, int i, bool deliberate, bool foot) {
     play_.shotTeam = play_.shotPlayer = -1;
   }
   if (deliberate) ++stat(t, i).touches;
+  if (deliberate && watch_ && !watch_->empty()) {
+    const Decision& d = watch_->back();
+    const int who = field_[t][i].roster;
+    resolveDecision(t != d.team ? "rival" : who == d.player ? "self" : "teammate", who);
+  }
   // Desvio do rival não apaga a posição de impedimento; toque deliberado dele, sim.
   if (deliberate)
     for (auto& team : field_)

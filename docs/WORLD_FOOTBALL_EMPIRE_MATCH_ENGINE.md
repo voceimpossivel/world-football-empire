@@ -91,6 +91,22 @@ Em conjunto, sim. Com 0,2 a mais em todos os atributos, o mandante passou de 38,
 
 **Um de cada vez, ainda não.** Com 0,2 a mais em um só atributo, nenhum teve efeito que se separe do acaso em 96 partidas; passe e força até saíram piores. Cada número traz erro de cerca de 0,2 gol, então falta uma amostra maior e, provavelmente, dar mais peso a cada atributo. Vale antes de treino e mercado, que mexem em atributos isolados.
 
+## Por que o jogador fez isso?
+
+`Match::watch` anota cada decisão com a bola: o que o jogador viu, as jogadas avaliadas, a chance e o valor de cada uma, o erro de avaliação, a escolhida e o que aconteceu. O registro não é estado: não entra no hash, no checkpoint nem no sorteio, e um teste compara a partida observada com a não observada. Nada fica gravado no banco: a explicação sai da partida refeita e conferida, como o replay.
+
+```
+node src/app/decisions.ts <partida>               resumo e as cinco decisões mais estranhas
+node src/app/decisions.ts <partida> 12:30         os 10 segundos em volta
+node src/app/decisions.ts <partida> 12:30 13:10   o trecho
+build/wfe_audit 40                                 esperado contra acontecido, em 40 partidas
+```
+
+- **Uso interno.** Mostra a leitura dos dois times, então não há rota pública.
+- **"Funcionou"** quer dizer: passe tocado por um companheiro, condução que segue com o mesmo jogador, finalização que vira gol. Falta sofrida conta como não funcionou. Chutão não é julgado.
+- **Os avisos** (chance baixa, escolha bem abaixo da melhor, chutão sem pressão, finalização dispensada) usam limites provisórios. Servem para achar o que olhar, não provam erro.
+- **Fora do registro:** movimento sem a bola, goleiro e desarme. Decisões de clube na virada de temporada têm registro próprio, em `contracts.season_decision`. Treinador, agente e dirigente de IA ainda não existem.
+
 ## Parâmetros iniciais
 
 Arrasto derivado de Cd 0,25, raio 0,11 m e massa 0,43 kg. Restituição, atrito e efeito são **estimativas de projeto**, não medições. Os números de técnica, alcance e decisão também: foram ajustados para o conjunto se aproximar da tabela acima.

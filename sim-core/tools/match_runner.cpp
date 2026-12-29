@@ -12,9 +12,12 @@
 //   ADVANCE tick                              -> {"tick":...,"hash":...,"finished":...,"snapshot":hex,"events":[...]}
 //   PLAY tick                                 -> {"tick":...,"hash":...,"from":...,"every":2,"frames":[hex,...]}: um quadro no tick
 //                                                atual e em cada tick par seguinte, até o pedido
+//   DECIDE tick                               -> {"decisions":[...],"tick":...,"hash":...}: joga até o tick e conta cada decisão com a
+//                                                bola: o que foi visto, as melhores alternativas, a escolhida e o que aconteceu
 //   CHECKPOINT                                -> {"checkpoint":hex,"tick":...,"hash":...}
 //   Fim da entrada encerra o processo.
 // "track" traz o hash encadeado nos ticks 0, trackPeriod, 2*trackPeriod..., 16 dígitos cada.
+#include <algorithm>
 #include <iostream>
 #include <optional>
 #include <sstream>
@@ -77,6 +80,33 @@ static void printOutcome(const Match& m) {
   }
   std::cout << "]";
 }
+// Até seis alternativas, da maior nota final para a menor, sempre com a melhor pelos critérios antes do erro de avaliação.
+static void printDecision(const Decision& d) {
+  std::vector<std::size_t> rank(d.options.size());
+  for (std::size_t i = 0; i < rank.size(); ++i) rank[i] = i;
+  const auto score = [&](std::size_t i) { return d.options[i].value + d.options[i].noise; };
+  std::stable_sort(rank.begin(), rank.end(), [&](std::size_t a, std::size_t b) { return score(a) > score(b); });
+  std::size_t merit = 0;
+  for (std::size_t i = 1; i < rank.size(); ++i) if (d.options[i].value > d.options[merit].value) merit = i;
+  if (rank.size() > 6) {
+    if (std::find(rank.begin(), rank.begin() + 6, merit) == rank.begin() + 6) rank[5] = merit;
+    rank.resize(6);
+  }
+  std::cout << "{\"tick\":" << d.tick << ",\"team\":" << d.team << ",\"player\":" << d.player << ",\"restart\":" << d.restart << ",\"ball\":[" << d.ball.x << "," << d.ball.y
+            << "," << d.ball.z << "],\"pressure\":" << d.pressure << ",\"difficulty\":" << d.difficulty << ",\"considered\":" << d.options.size() << ",\"options\":[";
+  const char* comma = "";
+  for (std::size_t i : rank) {
+    const Alternative& a = d.options[i];
+    std::cout << comma << "{\"kind\":\"" << a.kind << "\",\"x\":" << a.target.x << ",\"y\":" << a.target.y << ",\"mate\":" << a.mate << ",\"ok\":" << a.ok << ",\"win\":" << a.win
+              << ",\"lose\":" << a.lose << ",\"value\":" << a.value << ",\"noise\":" << a.noise << ",\"chosen\":" << (static_cast<int>(i) == d.chosen ? "true" : "false")
+              << ",\"best\":" << (i == merit ? "true" : "false") << "}";
+    comma = ",";
+  }
+  std::cout << "],\"offside\":[";
+  comma = "";
+  for (int p : d.offside) { std::cout << comma << p; comma = ","; }
+  std::cout << "],\"done\":\"" << d.done << "\",\"outcome\":\"" << d.outcome << "\",\"outcomeTick\":" << d.outcomeTick << ",\"outcomePlayer\":" << d.outcomePlayer << "}";
+}
 static Command parseCommand(std::istream& in) {
   Command c;
   int type = -1;
@@ -120,6 +150,17 @@ static int live(Match m) {
         m.step();
         if (m.tick() % kSnapshotPeriod == 0) std::cout << ",\"" << hexBytes(m.snapshot()) << "\"";
       }
+      std::cout << "],\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\"}" << std::endl;
+    } else if (op == "DECIDE") {
+      std::int64_t to = -1;
+      in >> to;
+      if (!in || to < m.tick() || to > m.totalTicks() || to % kDecisionPeriod) throw std::invalid_argument("bad decide");
+      std::vector<Decision> log;
+      m.watch(&log);
+      while (m.tick() < to) m.step();
+      m.watch(nullptr);
+      std::cout << "{\"decisions\":[";
+      for (std::size_t i = 0; i < log.size(); ++i) { if (i) std::cout << ","; printDecision(log[i]); }
       std::cout << "],\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\"}" << std::endl;
     } else if (op == "CHECKPOINT") {
       std::cout << "{\"checkpoint\":\"" << hexBytes(m.checkpoint()) << "\",\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\"}" << std::endl;
