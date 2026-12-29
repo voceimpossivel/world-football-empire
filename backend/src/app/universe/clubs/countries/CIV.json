@@ -1,0 +1,28 @@
+{
+  "country": "CIV",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242567881"
+  ],
+  "competitions": [
+    {"competition": "Ligue 1", "season": 2027, "tier": 1, "entries": {"clubes": ["civ-asec-mimosas", "civ-afad-djekanou", "civ-bouake-fc", "civ-fc-san-pedro", "civ-soa", "civ-stade-d-abidjan", "civ-yamoussoukro-fc", "civ-sc-adjame", "civ-sofc-abobo", "civ-es-agboville", "civ-fc-mouna", "civ-inova-sca", "civ-ofc-adiake", "civ-us-tchologo", "civ-zoman-fc", "civ-co-korhogo"]}}
+  ],
+  "clubs": [
+    {"id": "civ-asec-mimosas", "name": "ASEC Mimosas", "short": "ASE", "region": "AB", "city": "Abidjan", "founded": 1948, "stadium": "Stade Félix-Houphouët-Boigny", "capacity": 45000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 48, "wikidata": "Q852266"},
+    {"id": "civ-afad-djekanou", "name": "AFAD Djékanou", "short": "AFA", "region": "AB", "city": "Abidjan", "founded": 2005, "stadium": "Stade municipal d'Abidjan", "capacity": 20000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q337485"},
+    {"id": "civ-bouake-fc", "name": "Bouaké FC", "short": "BOU", "region": "VB", "city": "Bouaké", "founded": 2007, "stadium": "Stade de la Paix de Bouaké", "capacity": 20000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q17175068"},
+    {"id": "civ-fc-san-pedro", "name": "FC San-Pédro", "short": "FSP", "region": "09", "city": "San-Pédro", "founded": 2004, "stadium": "Stade Laurent Pokou", "capacity": 20000, "colours": ["#FF5500", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q60736585"},
+    {"id": "civ-soa", "name": "SOA", "short": "SOA", "region": "YM", "city": "Yamoussoukro", "founded": 1932, "stadium": "Stade Charles-Konan-Banny", "capacity": 20000, "colours": ["#FF8800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q3487594"},
+    {"id": "civ-stade-d-abidjan", "name": "Stade d'Abidjan", "short": "SDA", "region": "AB", "city": "Abidjan", "founded": 1936, "stadium": "Stade municipal d'Abidjan", "capacity": 20000, "colours": ["#FF0000", "#0000FF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q1653415"},
+    {"id": "civ-yamoussoukro-fc", "name": "Yamoussoukro FC", "short": "YAM", "region": "YM", "city": "Yamoussoukro", "founded": 2019, "stadium": "Stade Charles-Konan-Banny", "capacity": 20000, "colours": ["#222F66", "#E75C1B"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q17638032"},
+    {"id": "civ-sc-adjame", "name": "SC Adjamé", "short": "SCA", "region": "AB", "city": "Abidjan", "founded": 1953, "stadium": "Stade Robert-Champroux", "capacity": 10000, "colours": ["#008633", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q1897533"},
+    {"id": "civ-sofc-abobo", "name": "SOFC Abobo", "short": "SOF", "region": null, "city": "Abobo", "founded": 2006, "stadium": "Stade Robert-Champroux", "capacity": 10000, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q118952756"},
+    {"id": "civ-es-agboville", "name": "ES Agboville", "short": "ESA", "region": "16", "city": "Agboville", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": null},
+    {"id": "civ-fc-mouna", "name": "FC Mouna", "short": "FCM", "region": "LG", "city": "Akoupé", "founded": 2011, "stadium": "Complexe sportif de Yopougon", "capacity": null, "colours": ["#FFFF77", "#000000"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q122898493"},
+    {"id": "civ-inova-sca", "name": "Inova SCA", "short": "INO", "region": "AB", "city": "Abidjan", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": null},
+    {"id": "civ-ofc-adiake", "name": "OFC Adiaké", "short": "OFC", "region": "CM", "city": "Adiaké", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": null},
+    {"id": "civ-us-tchologo", "name": "US Tchologo", "short": "UST", "region": "SV", "city": "Ferquessedugu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": null},
+    {"id": "civ-zoman-fc", "name": "Zoman FC", "short": "ZOM", "region": "AB", "city": "Abidjan", "founded": 2011, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#6EB9E4"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q122881122"},
+    {"id": "civ-co-korhogo", "name": "CO Korhogo", "short": "COK", "region": "03", "city": "Korhogo", "founded": 1988, "stadium": "Stade municipal de Korhogo", "capacity": 3000, "colours": ["#DC143C", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q2980246"}
+  ]
+}
