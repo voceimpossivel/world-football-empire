@@ -1,0 +1,6 @@
+// Os fatores de crescimento são ocultos: nada exportado aqui os devolve.
+export {
+  createGrowthProfiles, setTrainingPlan, recordMinutes, processDay, processWeek, updateEstimates, conditionsOf,
+  type NewAthlete, type TrainingPlan, type PlayedMinutes, type WeekModifiers, type WeekResult,
+} from './service.ts';
+export type { Focus } from './growth.ts';
