@@ -88,7 +88,12 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 
-Os pedidos feitos ao backend até 29/12/2026 (países, código do lançamento, filtro de jogos por equipe e cargos) foram atendidos e estão em uso. Nenhum está aberto.
+Os pedidos feitos ao backend até 29/12/2026 (países, código do lançamento, filtro de jogos por equipe e cargos) foram atendidos e estão em uso. Abertos:
+
+| Pedido | Hoje |
+|---|---|
+| partida de clube humano ao vivo no relógio do mundo | `advanceDay` completa tudo na hora; a tela ao vivo só recebe partida aberta por teste |
+| edições anteriores e títulos em `GET /v1/clubs/{clubId}/competitions` | só vem a temporada atual; a edição encerrada mostra o campeão, mas só abre por endereço |
 
 ## Quatro relógios
 

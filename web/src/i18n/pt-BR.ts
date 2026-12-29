@@ -880,7 +880,7 @@ export const ptBR = {
   'transfers.finalHint': 'A negociação termina aqui.',
   'transfers.answered': 'Resposta enviada.',
   'transfers.ended': '{state}: {reason}.',
-  'transfers.pending': '{club}: {n} proposta(s) esperando a sua resposta. A primeira vence em {day}.',
+  'transfers.pending': '{club}: {n} propostas esperando a sua resposta. A primeira vence em {day}.',
   'transfers.see': 'Ver propostas',
   'ops.action.clubs.transfer': 'Transferiu um clube',
   'ops.action.permissions.role_invite_added': 'Convidou para um cargo',
@@ -897,6 +897,8 @@ export const ptBR = {
   'prefs.notify': 'Avisar quando a partida do meu time começar',
   'prefs.notifyHint': 'Mostra um aviso do navegador enquanto esta aba estiver aberta, mesmo escondida. Pode demorar até um minuto.',
   'prefs.notifyRefused': 'O navegador não permitiu avisos deste site. Libere nas configurações dele e tente de novo.',
+  'transfers.pendingOne': '{club}: uma proposta esperando a sua resposta até {day}.',
+  'competitions.champion': 'Campeão',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

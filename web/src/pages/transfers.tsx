@@ -198,14 +198,20 @@ export function PendingOffers({ clubId, club }: { clubId: string; club: string }
   const waiting = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH).data?.negotiations.filter(mine) ?? [];
   if (!waiting.length) return null;
   const first = waiting.map((n) => n.expiresOn).sort()[0]!;
-  return <Notice kind="info"><p>{t('transfers.pending', { club, n: waiting.length, day: i18n.day(first) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>;
+  return <Notice kind="info"><p>{t(waiting.length === 1 ? 'transfers.pendingOne' : 'transfers.pending', { club, n: waiting.length, day: i18n.day(first) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>;
 }
 
-/** Na ficha de um atleta de outro clube do mesmo universo, para quem pode negociar. */
+/** Na ficha de um atleta de outro clube do mesmo universo, para quem pode negociar. Fora da janela diz quando abre. */
 export function ProposeFor({ target, universeId, clubId }: { target: Target; universeId: string; clubId: string }) {
-  const { i18n: { t } } = useUi();
   const club = useMe().clubs.find((c) => c.universeId === universeId && c.id !== clubId && c.permissions.includes('transfers.negotiate'));
+  return club ? <ProposeFrom clubId={club.id} target={target} /> : null;
+}
+
+function ProposeFrom({ clubId, target }: { clubId: string; target: Target }) {
+  const { i18n: { t } } = useUi();
+  const market = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '1' } }, WORLD_REFRESH).data;
   const [asking, ask] = useState(false);
-  if (!club) return null;
-  return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <Propose clubId={club.id} target={target} onClose={() => ask(false)} onDone={() => ask(false)} />}</>;
+  if (!market) return null;
+  if (!market.window?.open) return <Window market={market} />;
+  return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <Propose clubId={clubId} target={target} onClose={() => ask(false)} onDone={() => ask(false)} />}</>;
 }

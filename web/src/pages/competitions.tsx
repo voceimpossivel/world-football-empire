@@ -60,6 +60,14 @@ function Bracket({ ties }: { ties: NonNullable<Standings['bracket']> }) {
   ))}</div>;
 }
 
+/** Quem ganhou uma edição encerrada; o servidor diz só a equipe. */
+function Champion({ d }: { d: Standings }) {
+  const { i18n: { t } } = useUi();
+  const teams = [...(d.table ?? []).map((r) => r.team), ...(d.bracket ?? []).flatMap((x) => [x.home, x.away])];
+  const team = teams.find((x) => x && x.teamId === d.edition.championTeamId);
+  return team ? <p>{t('competitions.champion')}: <strong><Link to={href.club(team.clubId)}>{team.name}</Link></strong></p> : null;
+}
+
 export function EditionPage({ editionId }: { editionId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -69,6 +77,7 @@ export function EditionPage({ editionId }: { editionId: string }) {
     <Loaded query={query}>{(d) => (
       <>
         <PageTitle sub={<p className="lede">{i18n.code('category', d.edition.competition.category)}, {d.edition.season}, {t(`competitions.state.${d.edition.state}`)}</p>}>{d.edition.competition.name}</PageTitle>
+        {d.edition.championTeamId && <Champion d={d} />}
         {d.matchesWithoutScore > 0 && <Notice kind="info"><p>{t('competitions.withoutScore', { n: d.matchesWithoutScore })}</p></Notice>}
         {d.table?.every((r) => r.position === null) && <p className="hint">{t('competitions.alphabetical')}</p>}
         {d.table && <LeagueTable rows={d.table} mine={mine} />}

@@ -881,7 +881,7 @@ export const es: Messages = {
   'transfers.finalHint': 'La negociación termina aquí.',
   'transfers.answered': 'Respuesta enviada.',
   'transfers.ended': '{state}: {reason}.',
-  'transfers.pending': '{club}: {n} oferta(s) esperando tu respuesta. La primera vence el {day}.',
+  'transfers.pending': '{club}: {n} ofertas esperando tu respuesta. La primera vence el {day}.',
   'transfers.see': 'Ver ofertas',
   'ops.action.clubs.transfer': 'Transfirió un club',
   'ops.action.permissions.role_invite_added': 'Invitó a un cargo',
@@ -898,4 +898,6 @@ export const es: Messages = {
   'prefs.notify': 'Avisarme cuando empiece el partido de mi equipo',
   'prefs.notifyHint': 'Muestra un aviso del navegador mientras esta pestaña esté abierta, aunque esté oculta. Puede tardar hasta un minuto.',
   'prefs.notifyRefused': 'El navegador no permitió avisos de este sitio. Permítelos en su configuración e inténtalo de nuevo.',
+  'transfers.pendingOne': '{club}: una oferta esperando tu respuesta hasta el {day}.',
+  'competitions.champion': 'Campeón',
 };

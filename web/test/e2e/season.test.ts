@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { audit, visible, world } from './stack.ts';
+
+test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas as telas nos três idiomas', async (t) => {
+  const s = await world(t, '2028-02-03', { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } }), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  const old = (await s.db.query<{ id: string; champion: string }>(`SELECT e.id, c.name champion FROM competitions.edition e JOIN clubs.team w ON w.id = e.champion_team_id JOIN clubs.club c ON c.id = w.club_id
+    JOIN competitions.entry x ON x.edition_id = e.id JOIN clubs.team m ON m.id = x.team_id AND m.club_id = $1 AND m.category = 'men_first' WHERE e.state = 'finished' ORDER BY e.id LIMIT 1`, [club])).rows[0]!;
+  const retired = await s.one('SELECT id v FROM players.player WHERE retired_on IS NOT NULL ORDER BY id LIMIT 1');
+  const rival = await s.one(`SELECT m.player_id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id WHERE c.universe_id = $1 AND c.id <> $2 AND m.period @> '2028-02-03'::date ORDER BY 1 LIMIT 1`, [s.u.universeId, club]);
+  const page = await s.signedIn('coach0'), looks: string[] = [];
+  const paths = ['/', ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/finance'].map((x) => `/club/${club}${x}`), `/player/${retired}`, `/player/${rival}`, `/edition/${old.id}`];
+  for (const locale of ['pt-BR', 'en', 'es']) {
+    if (locale !== 'pt-BR') { await page.goto(`${s.origin}/preferences`); await page.locator('main select').first().selectOption(locale); await page.waitForFunction((l) => document.documentElement.lang === l, locale); }
+    for (const path of paths) {
+      await page.goto(s.origin + path);
+      await page.locator('main h1').waitFor();
+      await page.waitForFunction(() => !document.querySelector('.loading'));
+      looks.push(...await audit(page, `${locale} ${path}`));
+      // Código do servidor sem tradução ou chave crua apareceria assim.
+      const raw = (await page.locator('main').innerText()).match(/\b[a-z]+(_[a-z]+)+\b|\{\w+\}|undefined|NaN/g);
+      if (raw) looks.push(`${locale} ${path}: ${[...new Set(raw)].join(', ')}`);
+    }
+    if (locale !== 'pt-BR') continue;
+    await visible(page, `Campeão: ${old.champion}`);
+    await page.goto(`${s.origin}/player/${retired}`);
+    await visible(page, /aposentado/);
+    await page.goto(`${s.origin}/player/${rival}`);
+    await visible(page, /O mercado está fechado/);
+    assert.equal(await page.getByRole('button', { name: 'Fazer proposta' }).count(), 0);
+  }
+  assert.deepEqual(looks, []);
+  assert.deepEqual([s.problems, s.logged], [[], []]);
+});
