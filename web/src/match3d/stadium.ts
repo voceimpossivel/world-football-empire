@@ -1,42 +1,15 @@
 /** Campo com as medidas da simulação, traves, rede e um estádio genérico. Nada aqui representa um estádio de verdade. */
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, type CanvasTexture, type IUniform, type Material, type Texture } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, type IUniform, type Material, type Texture } from 'three';
 import { contrast } from '../app/identity.ts';
 import type { Seat } from './crowd.ts';
 import { apart } from './kit.ts';
 import { underRoof, type Opening } from './light.ts';
 import { canvasOf, dice, type Pitch } from './paint.ts';
-import { chalk } from './turf.ts';
 
 /** Letra branca, ou escura quando o fundo é claro. */
 const inkOn = (hex: string): string => (contrast(hex, '#ffffff') >= 3 ? '#ffffff' : '#10131a');
 /** Medidas da regra 1, as mesmas de sim-core/include/wfe/match.hpp. */
-const GOAL = { half: 3.66, height: 2.44, post: 0.06, depth: 2 }, BOX = { depth: 16.5, half: 20.16 }, SMALL = { depth: 5.5, half: 9.16 }, SPOT = 11, CIRCLE = 9.15;
-
-/** LINE: largura da cal. Com poucos pontos na tela, a medida da regra some de longe e a linha sai tracejada: aí ela é desenhada mais larga. */
-export function lines(p: Pitch, roof: Opening, leaf: CanvasTexture, LINE = 0.12): Mesh {
-  const at: number[] = [], L = p.length / 2, W = p.width / 2, y = 0.012;
-  const quad = (a: number[], b: number[], c: number[], d: number[]) => at.push(a[0]!, y, a[1]!, b[0]!, y, b[1]!, c[0]!, y, c[1]!, a[0]!, y, a[1]!, c[0]!, y, c[1]!, d[0]!, y, d[1]!);
-  const bar = (x1: number, z1: number, x2: number, z2: number) => { const [a, b, c, d] = [Math.min(x1, x2), Math.max(x1, x2), Math.min(z1, z2), Math.max(z1, z2)]; quad([a, d], [b, d], [b, c], [a, c]); };
-  const across = (x: number, half: number) => bar(x - LINE / 2, -half, x + LINE / 2, half), along = (x1: number, x2: number, z: number) => bar(x1, z - LINE / 2, x2, z + LINE / 2);
-  const arc = (cx: number, cz: number, r: number, from: number, to: number) => {
-    const n = Math.max(4, Math.ceil(Math.abs(to - from) * r * 1.5)), e = (k: number, d: number) => { const t = from + ((to - from) * k) / n; return [cx + Math.cos(t) * (r + d), cz - Math.sin(t) * (r + d)]; };
-    for (let i = 0; i < n; i++) quad(e(i, -LINE / 2), e(i, LINE / 2), e(i + 1, LINE / 2), e(i + 1, -LINE / 2));
-  };
-  for (const s of [-1, 1]) {
-    across(s * (L - LINE / 2), W); along(-L, L, s * (W - LINE / 2));
-    for (const b of [BOX, SMALL]) { across(s * (L - b.depth), b.half); for (const z of [-1, 1]) along(s * (L - b.depth), s * L, z * b.half); }
-    arc(s * (L - SPOT), 0, 0.06, 0, 2 * Math.PI);
-    const open = Math.acos((BOX.depth - SPOT) / CIRCLE), face = s > 0 ? Math.PI : 0;
-    arc(s * (L - SPOT), 0, CIRCLE, face - open, face + open);
-    for (const z of [-1, 1]) { const start = s > 0 ? (z > 0 ? Math.PI / 2 : Math.PI) : z > 0 ? 0 : -Math.PI / 2; arc(s * L, z * W, 1, start, start + Math.PI / 2); }
-  }
-  across(0, W); arc(0, 0, CIRCLE, 0, 2 * Math.PI); arc(0, 0, 0.1, 0, 2 * Math.PI);
-  const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
-  g.computeVertexNormals();
-  const mesh = new Mesh(g, chalk(roof, leaf));
-  mesh.receiveShadow = true;
-  return mesh;
-}
+const GOAL = { half: 3.66, height: 2.44, post: 0.06, depth: 2 };
 
 export function goal(pitch: Pitch, side: 1 | -1, roof: Opening): Group {
   const g = new Group(), white = underRoof(new MeshStandardMaterial({ color: '#f7f7f5', roughness: 0.3 }), roof), { half, height, post, depth } = GOAL;
