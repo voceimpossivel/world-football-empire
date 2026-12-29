@@ -3,11 +3,14 @@
 /** Corte de cabelo, em metros de comprimento a partir do couro cabeludo. */
 export interface Cut { top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number; /** Metros que o cabelo desce pela nuca. */ drop?: number; /** Metros do coque. */ bun?: number; /** Trançado rente, em fileiras da testa para trás. */ rows?: boolean }
 export interface Beard { /** 0 a 1. */ density: number; /** Metros. */ length: number; /** Só em volta da boca. */ goatee: boolean; moustache: number }
+/** Ajuste fino do rosto pela foto: alças na metade direita do rosto (x, y, z) e quanto cada uma anda para o lado e para cima, em décimos de milímetro. A outra metade é o espelho. */
+export interface Mould { at: readonly number[]; by: readonly number[] }
 export interface Look {
   skin: string; hair: string; eyes: string; boots: string;
   /** Escala do boneco, que mede 1,80 m. */ height: number;
   /** Força de cada medida de faces.bin; 0 é o rosto médio. */ shape: Readonly<Record<string, number>>;
   /** 0 a 1: manchas, pintas e a diferença entre os dois lados do rosto. */ seed: number; /** 0 a 1: linhas da pele. */ age: number;
+  mould?: Mould;
   cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number; /** Cor da sobrancelha, quando não é a do cabelo. */ brows?: string;
 }
 export const MODEL_HEIGHT = 1.8;
@@ -56,11 +59,11 @@ export function lookOf(playerId: string): Look {
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; skin: string; hair: string; eyes?: string; brows?: string; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>;
+  /** Clube na data da coleta: separa homônimos. */ club: string; skin: string; hair: string; eyes?: string; brows?: string; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
 export interface Build { club: string; kg: number; cm: number }
-export interface Portraits { enabled: boolean; /** Peso e altura publicados. */ builds?: Readonly<Record<string, readonly Build[]>>; players: Readonly<Record<string, readonly Portrait[]>> }
+export interface Portraits { enabled: boolean; /** `at` de `Mould`, igual para todos. */ handles?: readonly number[]; /** Peso e altura publicados. */ builds?: Readonly<Record<string, readonly Build[]>>; players: Readonly<Record<string, readonly Portrait[]>> }
 export const NO_PORTRAITS: Portraits = { enabled: false, players: {} };
 export interface Person { playerId: string; name: string; heightCm?: number }
 /** Medidas do rosto, que a foto manda; as do corpo continuam sorteadas. */
@@ -79,6 +82,7 @@ export function lookFor(p: Person, club: string, known: Portraits): Look {
   const cut = CUTS[real.cut];
   return {
     ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, brows: real.brows ?? real.hair, cut: { ...cut, curl: real.curl ?? cut.curl }, beard: BEARDS[real.beard],
+    ...(real.mould && known.handles ? { mould: { at: known.handles, by: real.mould } } : {}),
     shape: { ...Object.fromEntries(Object.entries(base.shape).filter(([k]) => BODY.has(k))), ...real.shape },
   };
 }

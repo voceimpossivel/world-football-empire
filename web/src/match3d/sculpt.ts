@@ -1,6 +1,6 @@
 /** Dá a cada jogador o próprio corpo e o próprio rosto: move os pontos do boneco comum uma vez, na hora de vestir. Depois disso não custa nada por quadro. */
 import type { Measure, PlayerAsset } from './asset.ts';
-import type { Look } from './look.ts';
+import type { Look, Mould } from './look.ts';
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x: number, y: number, z: number): number => { const h = Math.imul(Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32; };
@@ -15,6 +15,9 @@ function noise(x: number, y: number, z: number): number {
 /** Onde o coque nasce, na cabeça em repouso. */
 const KNOT = [0, 1.775, -0.015] as const;
 
+/** Até onde uma alça do rosto puxa, em metros. */
+const REACH = 0.009;
+
 export class Sculptor {
   readonly #asset: PlayerAsset;
   readonly #measures: Readonly<Record<string, Measure>>;
@@ -23,6 +26,8 @@ export class Sculptor {
   readonly #sum: Float32Array;
   /** Pontos perto da emenda do pescoço, quanto cada um cede e os vizinhos dos dois lados que dão a direção comum. */
   readonly #neck: { i: number; give: number; near: number[]; share: number[] }[];
+  /** Quanto cada alça do rosto puxa cada ponto; depende só do boneco, então se calcula uma vez. */
+  #pull: { at: readonly number[]; points: number[]; shares: Float32Array } | null = null;
   constructor(asset: PlayerAsset, measures: Readonly<Record<string, Measure>>) {
     this.#asset = asset; this.#measures = measures; this.#sum = new Float32Array(asset.vertices * 3);
     const first = new Map<string, number>(), part = new Uint8Array(asset.vertices);
@@ -46,6 +51,7 @@ export class Sculptor {
       // Ninguém tem os dois lados do rosto iguais: cada medida pesa um pouco mais de um lado.
       for (let i = 0; i < m.points.length; i++) { const p = m.points[i]! * 3, k = whole * (1 + tilt * Math.max(-1, Math.min(1, this.#asset.position[p]! / 0.03))); position[p]! += m.steps[i * 3]! * k; position[p + 1]! += m.steps[i * 3 + 1]! * k; position[p + 2]! += m.steps[i * 3 + 2]! * k; }
     }
+    if (look.mould) this.#mould(look.mould, position);
     this.#shade(position, normal, Object.keys(parts));
     this.#join(normal);
     root?.set(position);
@@ -53,6 +59,28 @@ export class Sculptor {
     this.#fall(tufts.hair, position, look);
     this.#grow(tufts.beard, position, normal, (x, y, z, _up, grown) => beardAt(look, x, y, z, grown));
     this.#shade(position, normal, ['hair', 'beard']);
+  }
+  #mould({ at, by }: Mould, position: Float32Array): void {
+    const n = at.length / 3, rest = this.#asset.position;
+    if (this.#pull?.at !== at) {
+      const points: number[] = [], shares: number[] = [];
+      for (let i = 0; i < this.#asset.vertices; i++) {
+        const x = rest[i * 3]!, y = rest[i * 3 + 1]!, z = rest[i * 3 + 2]!;
+        if (y < 1.54 || z < 0.02 || Math.abs(x) > 0.11) continue;
+        // Primeiro as alças do lado do ponto, depois as mesmas no espelho.
+        const near = Array.from({ length: n * 2 }, (_, k) => { const h = (k % n) * 3, dx = x - (k < n ? at[h]! : -at[h]!) / 1e4, dy = y - at[h + 1]! / 1e4, dz = z - at[h + 2]! / 1e4; return Math.exp(-(dx * dx + dy * dy + dz * dz) / (2 * REACH * REACH)); });
+        const all = near.reduce((a, b) => a + b, 0);
+        if (all < 0.02) continue;
+        points.push(i); for (const w of near) shares.push(w / Math.max(all, 0.5));
+      }
+      this.#pull = { at, points, shares: Float32Array.from(shares) };
+    }
+    const { points, shares } = this.#pull;
+    points.forEach((i, a) => {
+      let x = 0, y = 0;
+      for (let k = 0; k < n; k++) { const l = shares[a * n * 2 + k]!, r = shares[a * n * 2 + n + k]!; x += (l - r) * by[k * 2]!; y += (l + r) * by[k * 2 + 1]!; }
+      position[i * 3]! += x / 1e4; position[i * 3 + 1]! += y / 1e4;
+    });
   }
   #grow([from, to]: [number, number], position: Float32Array, normal: Int8Array, length: (x: number, y: number, z: number, up: number, grown: number) => number): void {
     const rest = this.#asset.position, first = this.#asset.tufts.hair[0], count = this.#asset.tufts.hair[1] - first;

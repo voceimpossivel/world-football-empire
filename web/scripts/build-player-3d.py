@@ -21,6 +21,7 @@ from scipy.spatial.transform import Rotation as R, Slerp
 
 MH, H5, XML, OUT = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4]); MOVES = H5 != '-'
 HEIGHT = 1.80
+SHOULDER = .188  # metros do meio do corpo à articulação do ombro
 
 # ----- esqueleto: nome, pai, articulações do MakeHuman (ponta de baixo), ossos de lá que somam peso aqui, corpo no mocap -----
 SIDE = lambda s, m: [
@@ -46,9 +47,9 @@ def target(name):
     d = np.zeros_like(base); d[targets[f'targets/{name}.index']] = targets[f'targets/{name}.vector'].reshape(-1, 3) * 1e-3; return d
 def morph(name, k): base[:] += k * target(f'macrodetails/{name}')
 for race in ('caucasian', 'african', 'asian'): morph(f'{race}-male-young', 1 / 3)
-morph('universal-male-young-averagemuscle-averageweight', .45)
-morph('universal-male-young-maxmuscle-averageweight', .55)
-morph('proportions/male-young-averagemuscle-averageweight-idealproportions', .6)
+morph('universal-male-young-averagemuscle-averageweight', .85)
+morph('universal-male-young-maxmuscle-averageweight', .15)
+morph('proportions/male-young-averagemuscle-averageweight-idealproportions', .15)
 rig = json.loads((MH / 'rigs/cmu_mb.mhskel').read_text())
 source = json.loads((MH / 'rigs/default_weights.mhw').read_text())['weights']
 W = np.zeros((len(base), len(BONES)))
@@ -63,6 +64,32 @@ for ref, pairs in source.items():  # o que o esqueleto do mocap não tem: rosto 
         elif ref.startswith('breast'): W[v, AT['chest']] += w
 W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
 joint = lambda n: base[rig['joints'][n]].mean(0)
+
+# Mão solta: o modelo vem com os dedos esticados e abertos. Dobra cada junta para a palma e encolhe um pouco a mão.
+full_rig = json.loads((MH / 'rigs/default.mhskel').read_text())
+def relax():
+    at = lambda n, end='head': base[full_rig['joints'][f'{n}____{end}']].mean(0)
+    for s in 'LR':
+        wrist = at(f'wrist.{s}'); along = at(f'finger3-1.{s}') - wrist; across = at(f'finger2-1.{s}') - at(f'finger5-1.{s}'); palm = np.cross(across, along); palm /= np.linalg.norm(palm); palm *= np.sign(palm @ (at(f'finger1-3.{s}', 'tail') - wrist))
+        share = lambda names: np.bincount(np.array([v for n in names for v, _ in source.get(n, [])], int), np.array([w for n in names for _, w in source.get(n, [])]), len(base))
+        for f, turn in ((2, (12, 18, 10)), (3, (17, 22, 12)), (4, (21, 25, 14)), (5, (24, 27, 15)), (1, (2, 8, 8))):
+            for k in (3, 2, 1):
+                here = at(f'finger{f}-{k}.{s}'); way = at(f'finger{f}-{k}.{s}', 'tail') - here; axis = np.cross(way, palm); axis /= np.linalg.norm(axis); w = np.clip(share([f'finger{f}-{j}.{s}' for j in range(k, 4)]), 0, 1)[:, None]
+                base[:] += w * (R.from_rotvec(axis * np.radians(turn[k - 1])).apply(base - here) + here - base)
+        w = np.clip(share([f'finger{f}-{k}.{s}' for f in range(1, 6) for k in (1, 2, 3)] + [f'metacarpal{k}.{s}' for k in range(1, 5)]), 0, 1)[:, None]; base[:] += w * (base - wrist) * -.02
+# Proporção medida em atletas: braço mais comprido, canela um pouco menor, punho e panturrilha mais fortes.
+for m, k in (('lowerleg-scale-vert-decr', .35), ('upperleg-scale-vert-decr', .1), ('lowerarm-scale-horiz-incr', .3), ('lowerarm-scale-depth-incr', .3)):
+    for s_ in 'lr': base[:] += k * target(f'armslegs/{s_}-{m}')
+for m, k in (('scale-horiz-decr', .12),): base[:] += k * target(f'torso/torso-{m}')
+relax()
+def stretch(upper, lower):
+    """Comprimento do braço e do antebraço, ao longo do próprio osso, sem engrossar nem afinar."""
+    known_ = np.flatnonzero(W.sum(1) > .5); near_ = known_[cKDTree(base[known_]).query(base)[1]]; w_ = W[near_]
+    for m, s in (('Left', 'L'), ('Right', 'R')):
+        a, e, h = (joint(f'{m}{n}_head') for n in ('Arm', 'ForeArm', 'Hand')); mine = w_[:, [AT[f'{n}{s}'] for n in ('arm', 'forearm', 'hand')]].sum(1)[:, None]
+        t, u = (np.clip(((base - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1)[:, None] for p, q in ((a, e), (e, h)))
+        base[:] += mine * (t * (e - a) * (upper - 1) + u * (h - e) * (lower - 1))
+stretch(1.10, .885)
 
 def fitted(folder, name, ext='mhclo'):
     """Peça de roupa ajustada ao corpo, do jeito do MakeHuman: cada ponto segue três do corpo mais um afastamento."""
@@ -128,7 +155,12 @@ def shaped():
     floor = once('floor', lambda: boots['pos'][:, 1].min()); K = once('K', lambda: HEIGHT / (body['pos'][:, 1].max() - floor))
     fix = lambda p: (p - [0, floor, 0]) * K
     for part in (body, cloth, boots, eyes): part['pos'] = fix(part['pos'])
-    HEAD = once('HEAD', lambda: np.array([fix(joint(b[2])) for b in BONES]))
+    def skeleton():
+        at = np.array([fix(joint(b[2])) for b in BONES])
+        # O ombro gira no meio da cabeça do úmero, e não na beirada do deltoide, onde o esqueleto do MakeHuman o põe: era isso que estufava a camisa e alargava o jogador.
+        for s in 'LR': at[AT[f'arm{s}'], 0] *= SHOULDER / abs(at[AT[f'arm{s}'], 0])
+        return at
+    HEAD = once('HEAD', skeleton)
 
     # Camiseta e calça vêm juntas: a calça é o pedaço que chega ao tornozelo. Cortada acima do joelho, vira calção.
     ids = pieces(cloth); low = np.array([cloth['pos'][ids == i, 1].min() if (ids == i).any() else 9 for i in range(ids.max() + 1)])
@@ -149,6 +181,22 @@ def shaped():
     # Camisa de jogo é mais larga que camiseta.
     n = normals(shirt); loose = np.clip((1.45 - shirt['pos'][:, 1]) / .25, 0, 1)[:, None]
     shirt['pos'] += n * (.004 + .007 * loose)
+
+    # Camisa de jogo cai solta: cobre o alto do calção, não segue a cintura, e a manga chega perto do cotovelo.
+    p = shirt['pos']; hip, top_ = HEAD[AT['hips']], 1.30; sleeve = np.clip((shirt['w'][:, [AT[a + b] for a in ('arm', 'forearm') for b in 'LR']].sum(1) - .25) / .5, 0, 1); trunk_ = 1 - sleeve
+    end = once('hem', lambda: p[np.unique(shirt['quad'])][:, 1].min()); down = np.clip((top_ - p[:, 1]) / (top_ - end), 0, 1) * trunk_
+    chest_ = once('chest', lambda: (np.abs(p[(np.abs(p[:, 1] - 1.30) < .03) & (trunk_ > .9), 0]).max()))
+    mid = np.stack([0 * p[:, 0], p[:, 1], hip[2] + .012 + 0 * p[:, 0]], 1); away = p - mid; far_ = np.linalg.norm(away[:, [0, 2]] / [1, .66], axis=1)
+    want = np.maximum(far_ + .024 * down, chest_ * (.97 - .02 * down)); p += away * [1, 0, 1] * ((want / np.maximum(far_, 1e-6) - 1) * np.clip(down * 2.2, 0, 1))[:, None]
+    p[:, 1] -= .085 * down ** 1.2
+    for s in 'LR':
+        a, b = HEAD[AT[f'arm{s}']], HEAD[AT[f'forearm{s}']]; way = (b - a) / np.linalg.norm(b - a); mine = sleeve * (np.sign(p[:, 0]) == np.sign(a[0])); t = np.clip((p - a) @ way, 0, None); p += way * (t * .30 * mine)[:, None]
+    shirt['pos'] = p
+    # A barra acompanha um pouco as coxas, como o calção embaixo dela.
+    legs_ = cKDTree(shorts['pos'][np.unique(shorts['quad'])]); sw = shorts['w'][np.unique(shorts['quad'])][legs_.query(p)[1]]; k_ = np.clip((hip[1] + .09 - p[:, 1]) / .13, 0, .92) * trunk_; shirt['w'] = shirt['w'] * (1 - k_[:, None]) + sw * k_[:, None]
+
+    # O calção que fica por baixo da camisa sai: só sobra a beirada, para nunca furar o pano.
+    hem_ = once('hem_', lambda: p[np.unique(shirt['quad'])][:, 1].min()); under_ = once('under', lambda: (shorts['pos'][shorts['quad']][:, :, 1] > hem_ + .045).all(1)); shorts = keep(shorts, ~under_)
 
     # Na axila o osso de cada ponto muda de uma vez, e o pano rasgaria com o braço erguido: espalha os pesos pelos vizinhos.
     q_ = shirt['quad']; to = np.vstack([q_[:, [k, (k + 1) % 4]] for k in range(4)]); to = np.vstack([to, to[:, ::-1]])
@@ -405,6 +453,17 @@ Image.fromarray(np.clip(fields * 255, 0, 255).astype('u1')).resize((FW // 2, FH 
 Image.open(MH / 'clothes/male_casualsuit06/male_casualsuit06_normal.png').convert('RGB').resize((1024, 1024), Image.LANCZOS).save(OUT / 'cloth.webp', quality=88, method=6)
 
 # ----- movimentos -----
+def feet(q, hips, HEAD=HEAD):
+    """Altura da sola mais baixa e o avanço de cada pé, para pôr o corpo no chão e acertar o passo."""
+    G = [None] * len(BONES); P = [None] * len(BONES)
+    for i in range(len(BONES)):
+        l = R.from_quat(q[:, i])
+        if PARENT[i] < 0: G[i] = l; P[i] = HEAD[0] + hips
+        else: G[i] = G[PARENT[i]] * l; P[i] = P[PARENT[i]] + G[PARENT[i]].apply(HEAD[i] - HEAD[PARENT[i]])
+    # O que toca o chão: a sola, na altura que as articulações do pé têm em repouso, ou, caído, o resto do corpo com sua grossura.
+    thick = dict(hips=.12, chest=.13, head=.07, **{f'{n}{s}': r for s in 'LR' for n, r in dict(shin=.06, forearm=.05, hand=.03, arm=.07).items()}, **{f'{n}{s}': HEAD[AT[f'{n}{s}'], 1] for s in 'LR' for n in ('foot', 'toe')})
+    sole = np.min([P[AT[n]][:, 1] - r for n, r in thick.items()], 0)
+    return sole, P[AT['footL']][:, 2] - P[AT['footR']][:, 2]
 if MOVES:
     import h5py, mujoco
     model = mujoco.MjModel.from_xml_path(XML); data = mujoco.MjData(model); data.qpos[:] = 0; mujoco.mj_forward(model, data)
@@ -451,17 +510,6 @@ if MOVES:
     def resample(q, x, n, closed):
         t = np.linspace(0, len(q) - 1, n + 1 if closed else n); t = t[:n]
         return np.stack([Slerp(np.arange(len(q)), R.from_quat(q[:, j]))(t).as_quat() for j in range(q.shape[1])], 1), np.stack([np.interp(t, np.arange(len(x)), x[:, k]) for k in range(x.shape[1])], 1)
-    def feet(q, hips):
-        """Altura da sola mais baixa e o avanço de cada pé, para pôr o corpo no chão e acertar o passo."""
-        G = [None] * len(BONES); P = [None] * len(BONES)
-        for i in range(len(BONES)):
-            l = R.from_quat(q[:, i])
-            if PARENT[i] < 0: G[i] = l; P[i] = HEAD[0] + hips
-            else: G[i] = G[PARENT[i]] * l; P[i] = P[PARENT[i]] + G[PARENT[i]].apply(HEAD[i] - HEAD[PARENT[i]])
-        # O que toca o chão: a sola, na altura que as articulações do pé têm em repouso, ou, caído, o resto do corpo com sua grossura.
-        thick = dict(hips=.12, chest=.13, head=.07, **{f'{n}{s}': r for s in 'LR' for n, r in dict(shin=.06, forearm=.05, hand=.03, arm=.07).items()}, **{f'{n}{s}': HEAD[AT[f'{n}{s}'], 1] for s in 'LR' for n in ('foot', 'toe')})
-        sole = np.min([P[AT[n]][:, 1] - r for n, r in thick.items()], 0)
-        return sole, P[AT['footL']][:, 2] - P[AT['footR']][:, 2]
     CLIPS, QUATS, HIPS = [], [], []
     SCALE = HIP0 / 1.02  # altura do quadril do mocap em pé
     def cycle(name, clip, a=None, b=None, least=.5, most=1.5, side=None):
@@ -511,7 +559,24 @@ if MOVES:
 else:
     old = (OUT / 'player.bin').read_bytes(); n_ = int(np.frombuffer(old, '<u4', 1)[0]); was = json.loads(old[4:4 + n_]); CLIPS = was['clips']
     kept = {k: np.frombuffer(old, '<i2', was['arrays'][k][1], 4 + n_ + was['arrays'][k][0]) for k in ('quat', 'hips')}
-    assert [b['name'] for b in was['bones']] == NAME and np.abs(np.array([b['at'] for b in was['bones']]) - HEAD).max() < 1e-4, 'o esqueleto mudou: refaça os movimentos'
+    assert [b['name'] for b in was['bones']] == NAME; OLD = np.array([b['at'] for b in was['bones']])
+    if np.abs(OLD - HEAD).max() > 1e-4:
+        # O esqueleto mudou: cada osso gira o que falta para apontar para onde apontava no movimento gravado, e o pé volta ao chão.
+        def swing(a, b):
+            a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); c = np.cross(a, b); n = np.linalg.norm(c); return R.identity() if n < 1e-9 else R.from_rotvec(c / n * np.arctan2(n, a @ b))
+        fit = []; NEXT = {'thigh': 'shin', 'shin': 'foot', 'arm': 'forearm', 'forearm': 'hand'}
+        for i, b in enumerate(BONES):
+            kind, s = b[0][:-1], b[0][-1]; up = fit[PARENT[i]] if PARENT[i] >= 0 else R.identity()
+            if kind in NEXT and s in 'LR':
+                c = AT[NEXT[kind] + s]; g = up if kind in ('shin', 'forearm') else R.identity(); fit.append(swing(g.apply(HEAD[c] - HEAD[i]), OLD[c] - OLD[i]) * g)
+            else: fit.append(up if kind in ('foot', 'toe', 'hand') else R.identity())
+        q = kept['quat'].reshape(-1, len(BONES), 4) / 32767.; hips = kept['hips'].reshape(-1, 3) / 10000.; before, _ = feet(q, hips, OLD)
+        q = np.stack([((fit[PARENT[i]].inv() if PARENT[i] >= 0 else R.identity()) * R.from_quat(q[:, i]) * fit[i]).as_quat() for i in range(len(BONES))], 1); hips = hips * (HEAD[0, 1] / OLD[0, 1])
+        after, _ = feet(q, hips); hips[:, 1] += before - after; first = 0
+        for c in CLIPS:
+            for t in range(c.get('from', first) + 1, c.get('from', first) + c['frames']): q[t] *= np.where((q[t] * q[t - 1]).sum(-1, keepdims=True) < 0, -1, 1)
+            first += c['frames']
+        kept = dict(quat=np.round(q * 32767).astype('<i2').ravel(), hips=np.round(hips * 10000).astype('<i2').ravel()); print('movimentos passados para o esqueleto novo')
 
 # ----- arquivo: uint32 tamanho do cabeçalho, cabeçalho JSON, e os vetores em seguida, cada um alinhado em 4 bytes -----
 def shut_mouth(tris):

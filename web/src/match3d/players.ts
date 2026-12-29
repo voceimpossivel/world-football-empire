@@ -137,7 +137,7 @@ if (part == 6 || part == 4) {
   float glove = uKeeper * step(0.4, abs(vRest.x)) * edge(dot(vec3(abs(vRest.x), vRest.yz) - vec3(0.518, 1.112, 0.214), vec3(0.502, -0.480, 0.716)) + 0.035);
   tone = mix(mix(tone, sock, leg), uGlove * mix(0.6, 1.1, shade), glove); rough = mix(rough, 0.9, leg);
 } else if (part == 1) {
-  tone = mix(shirt(vRest), uTrim, edge(vRegion - 1.14)) * mix(1.0, shade, 0.9);
+  tone = mix(shirt(vRest), uTrim, edge(vRegion - 1.14)) * mix(1.0, shade, 0.45);
   // Nome e número nas costas.
   vec2 at = vec2(0.5 - vRest.x / 0.36, (vRest.y - 1.08) / 0.33);
   if (vRestN.z < -0.15 && at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) { vec4 n = texture2D(uNames, uName.xy + at * uName.zw); tone = mix(tone, mix(uEdge, uInk, n.r), n.a); }
@@ -174,7 +174,7 @@ diffuseColor.rgb = tone;`;
 /** Dobras do tecido. O lado da textura sai das derivadas na tela: a malha não guarda tangente. */
 const FOLDS = /* glsl */ `#include <normal_fragment_maps>
 if (part == 1 || part == 2) {
-  vec2 at = (vAtlas - vec2(0.5)) / vec2(0.25, 0.5); vec3 n = texture2D(uCloth, at).xyz * 2.0 - 1.0; n.xy *= 1.5;
+  vec2 at = (vAtlas - vec2(0.5)) / vec2(0.25, 0.5); vec3 n = texture2D(uCloth, at).xyz * 2.0 - 1.0; n.xy *= 0.9;
   vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), a = cross(py, normal), b = cross(normal, px); vec2 tx = dFdx(at), ty = dFdy(at);
   vec3 T = a * tx.x + b * ty.x, B = a * tx.y + b * ty.y; float k = max(dot(T, T), dot(B, B));
   if (k > 0.0) { k = inversesqrt(k) * -sign(dot(cross(px, py), normal)); normal = normalize(T * (n.x * k) + B * (n.y * k) + normal * n.z); }

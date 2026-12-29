@@ -243,6 +243,14 @@ test('arquivo do jogador: completo, com todos os movimentos e pesos que somam um
 });
 
 const file = (name: string): ArrayBuffer => { const b = readFileSync(new URL(`../public/match3d/${name}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+test('corpo: proporção de atleta adulto, conferida em números', () => {
+  const p = readPlayer(file('player.bin')), at = (n: string) => p.bones.find((b) => b.name === n)!.at, far = (a: string, b: string) => Math.hypot(...[0, 1, 2].map((k) => at(a)[k]! - at(b)[k]!));
+  const near = (what: string, got: number, want: number, give: number) => assert.ok(Math.abs(got - want) <= give, `${what}: ${got.toFixed(3)} m, o certo é ${want} ± ${give}`);
+  near('entre os ombros', at('armL')[0]! - at('armR')[0]!, 0.375, 0.02); near('braço', far('armL', 'forearmL'), 0.305, 0.02); near('antebraço', far('forearmL', 'handL'), 0.265, 0.015);
+  near('coxa', far('thighL', 'shinL'), 0.44, 0.025); near('canela', far('shinL', 'footL'), 0.435, 0.025); near('altura do quadril', at('thighL')[1]!, 0.93, 0.03);
+  // Mão esticada: 19 cm. A envergadura de um adulto fica perto da altura.
+  near('envergadura', at('armL')[0]! - at('armR')[0]! + 2 * (far('armL', 'forearmL') + far('forearmL', 'handL') + 0.19), 1.86, 0.05);
+});
 test('aparência: a inventada é sempre a mesma, a real vale pelo nome e pelo clube, e um só botão desliga todas', () => {
   assert.deepEqual(lookOf('a1'), lookOf('a1'));
   assert.notDeepEqual(lookOf('a1').shape, lookOf('a2').shape);
