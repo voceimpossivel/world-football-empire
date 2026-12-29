@@ -1,3 +1,4 @@
+import type { regulations } from '../../modules/competitions/contract.ts';
 import { Rng } from './rng.ts';
 import { CULTURES, freshWord, namePool, personName, plain, shortCode, type Culture, type NamePool } from './names.ts';
 
@@ -36,8 +37,11 @@ export interface PlayerPlan {
   origin?: 'public';
 }
 export interface ClubPlan {
-  country: number; name: string; shortName: string; city: string; foundedYear: number; reputation: number; profile: Profile;
-  primaryColor: string; secondaryColor: string; stadium: string; capacity: number;
+  country: number; name: string; shortName: string; reputation: number; profile: Profile; primaryColor: string; secondaryColor: string;
+  /** Nulo só em clube real, quando nenhuma fonte diz. */
+  city: string | null; foundedYear: number | null; stadium: string | null; capacity: number | null;
+  /** Equipes que o clube tem; sem isto, todas. */
+  categories?: readonly Category[];
   opening: { account: string; cents: bigint }[];
   origin?: 'public';
   /** Só em clube real. */
@@ -45,14 +49,15 @@ export interface ClubPlan {
 }
 /** Ex-atleta de verdade. fromYear e toYear só quando uma fonte os confirma. */
 export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean; /** Item da Wikidata que confirma quem é. */ wikidata?: string }
-export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number }
+export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number; /** Divisão disputada em fases, com regulamento próprio. */ regulation?: regulations.Published }
 export interface RuleSetPlan { category: Category; name: string; version: number; halfSeconds: number; maxSubstitutions: number; length: number; width: number }
 export interface UniversePlan {
   generator: 1; seed: string; config: UniverseConfig; season: string;
   confederations: { name: string }[];
   countries: { confederation: number; code: string; name: string }[];
   clubs: ClubPlan[]; players: PlayerPlan[]; leagues: LeaguePlan[]; ruleSets: RuleSetPlan[];
-  cupName?: string;
+  /** Copas nacionais em fases, com regulamento próprio e os clubes de cada caminho de entrada, no lugar da copa do jogo. */
+  cups?: { country: number; name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
   /** De onde saem os nomes dos treinadores; sem isto, da cultura de cada país. */
   names?: NamePool;
 }
@@ -192,7 +197,7 @@ export function sign(r: Rng, players: (Draft & Pick<PlayerPlan, 'origin'>)[], cl
 // ===== clube =====
 const COLORS = ['#C8102E', '#0B3D91', '#FFFFFF', '#111111', '#0A7D3B', '#F2C400', '#6A1B9A', '#E8641B', '#7B1E2B', '#5BB3E4', '#00786B', '#5A3A22', '#D94F8A', '#8A9096'];
 
-function profileOf(r: Rng, reputation: number, tier: number, founded: number, year: number): Profile {
+export function profileOf(r: Rng, reputation: number, tier: number, founded: number, year: number): Profile {
   const old = year - founded;
   return r.weighted([
     ['developer', 14], ['seller', reputation < 60 ? 14 : 6], ['buyer', reputation > 58 ? 16 : 3], ['investor', old < 70 ? 14 : 4],

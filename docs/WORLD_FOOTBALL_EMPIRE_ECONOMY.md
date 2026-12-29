@@ -130,3 +130,17 @@ Medido em `c420085` (PR 18), com as mesmas sementes e o mesmo motor. Dados em `d
 - **O que se sabe da queda:** em D, o peso salarial do elenco sobe 19% até o 5º ano, e o que se paga por unidade de peso cai 27%. Falta explicar por que os contratos novos saem tão abaixo da folha de referência.
 
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
+
+## Séries A a D no primeiro ano
+
+Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
+
+| Divisão | Clubes | Em aperto |
+|---|---|---|
+| Série A | 20 | 2 |
+| Série B | 20 | 1 |
+| Série C | 24 | 3 |
+| Série D | 96 | 5 |
+| Sem divisão | 14 | 11 |
+
+Os 14 sem divisão só jogam a copa: pagam folha e estrutura o ano inteiro quase sem bilheteria nem TV. Na vida real eles vivem do estadual, que ainda não existe no jogo. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.

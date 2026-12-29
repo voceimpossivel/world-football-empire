@@ -1,0 +1,142 @@
+import type { Tx } from '../../platform/db.ts';
+import { seedOf } from '../../platform/seed.ts';
+import { createRegulation, createStagedEdition, regulations } from '../../modules/competitions/contract.ts';
+import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts';
+
+type Published = regulations.Published;
+const DAY = 86_400_000, time = (iso: string): number => Date.parse(`${iso}T00:00:00Z`), iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
+const weekly = (first: string, n: number): string[] => Array.from({ length: n }, (_, i) => iso(time(first) + i * 7 * DAY));
+/**
+ * Datas-base da CBF para a Copa do Brasil. A 1ª fase é de 5 a 7 de janeiro; o mundo começa no dia 10, então ela vai para a semana seguinte.
+ * Onde a CBF reserva quatro datas para uma fase de ida e volta, o jogo usa duas.
+ */
+const COPA_DATES = {
+  fase1: ['2027-01-13'], fase2: ['2027-01-27'], fase3: ['2027-02-03'], fase4: ['2027-02-10'], fase5: ['2027-02-24', '2027-03-17'], oitavas: ['2027-05-12', '2027-06-02'],
+  quartas: ['2027-08-22', '2027-08-29'], semifinal: ['2027-10-31', '2027-11-07'], final: ['2027-12-05'],
+};
+/** Dias que as ligas deixam livres: os da Copa desde que a Série A entra nela, com o descanso de três dias em volta. */
+const forCopa = (t: number): boolean => [...COPA_DATES.fase5, ...COPA_DATES.oitavas, ...COPA_DATES.quartas, ...COPA_DATES.semifinal].some((d) => Math.abs(time(d) - t) < 3 * DAY);
+/** n datas espalhadas por igual pelos dias dos intervalos que a Copa do Brasil não usa. */
+function spread(n: number, ...spans: readonly (readonly [string, string])[]): string[] {
+  const days = spans.flatMap(([a, b]) => Array.from({ length: (time(b) - time(a)) / DAY + 1 }, (_, i) => time(a) + i * DAY)).filter((t) => !forCopa(t)).map(iso);
+  return Array.from({ length: n }, (_, i) => days[Math.round(i * (days.length - 1) / (n - 1))]!);
+}
+
+/**
+ * Calendário de 2027 da CBF para cada divisão: começo, fim, pausa do meio do ano e, na Série A, as datas FIFA. Dentro desses limites as
+ * rodadas são espalhadas por igual, porque a tabela real não é usada.
+ */
+const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<string, string[]>>> = {
+  'Série A': () => ({ liga: [
+    ...spread(19, ['2027-01-27', '2027-03-21'], ['2027-03-31', '2027-06-06'], ['2027-06-16', '2027-06-16']),
+    ...spread(19, ['2027-07-29', '2027-09-19'], ['2027-10-06', '2027-11-07'], ['2027-11-17', '2027-12-01']),
+  ] }),
+  'Série B': () => ({ liga: spread(38, ['2027-03-20', '2027-06-14'], ['2027-07-28', '2027-11-20']), playoff: ['2027-11-23', '2027-11-27'] }),
+  'Série C': (clubs) => ({ liga: spread(clubs! - 1, ['2027-04-04', '2027-06-18'], ['2027-07-11', '2027-08-29']), quadrangular: weekly('2027-09-05', 6), final: ['2027-10-24', '2027-10-31'] }),
+  'Série D': () => ({
+    grupos: weekly('2027-04-04', 10), fase2: weekly('2027-06-13', 2), fase3: weekly('2027-06-27', 2), oitavas: weekly('2027-07-11', 2), quartas: weekly('2027-07-25', 2),
+    acesso: weekly('2027-08-08', 2), semifinal: weekly('2027-08-22', 2), final: weekly('2027-09-05', 2),
+  }),
+  'Copa do Brasil': () => COPA_DATES,
+  'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
+};
+
+/** As mesmas semanas em outro ano, no mesmo dia da semana. */
+export function windowOf(reg: Published, season: string): Window {
+  const dates = DATES[reg.name];
+  if (!dates) throw new Error(`${reg.name}: sem calendário`);
+  const shift = Math.round((time(`${season}-01-01`) - time('2027-01-01')) / (7 * DAY)) * 7 * DAY;
+  const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();
+  return { from: all[0]!, to: all.at(-1)!, minRestDays: 3, stages };
+}
+
+export interface StagedSeason { competitionId: string; season: string; ruleSetId: string; regulation: Published; drawSeed: bigint; /** Equipes de cada caminho de entrada, da mais forte à mais fraca. */ pools: Readonly<Record<string, readonly string[]>> }
+/** Inscreve, sorteia e marca um campeonato nacional disputado em fases. */
+export async function openStagedSeason(tx: Tx, d: StagedSeason): Promise<{ editionId: string; created: boolean }> {
+  const regulationId = await createRegulation(tx, d.regulation);
+  const teams = Object.values(d.pools).flat(), { rows } = await tx.query<{ teamId: string; country: string; region: string | null }>(
+    `SELECT t.id "teamId", k.code country, c.region FROM unnest($1::bigint[]) WITH ORDINALITY x(id, n) JOIN clubs.team t ON t.id = x.id JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id ORDER BY x.n`, [teams]);
+  const placeOf = new Map(rows.map((r) => [r.teamId, r]));
+  const made = await createStagedEdition(tx, { competitionId: d.competitionId, season: d.season, ruleSetId: d.ruleSetId, regulationId, drawSeed: d.drawSeed, pools: Object.fromEntries(Object.entries(d.pools).map(([k, ids]) => [k, ids.map((t) => placeOf.get(t)!)])) });
+  await scheduleEdition(tx, made.editionId, windowOf(d.regulation, d.season));
+  return made;
+}
+
+/** O regulamento de uma divisão para um número de clubes: a versão mais nova que já vale na temporada. */
+function regulationFor(name: string, clubs: number, season: string): Published {
+  const found = regulations.REGULATIONS.filter((r) => r.name === name && r.pools['clubes'] === clubs && r.version <= Number(season)).sort((a, b) => b.version - a.version)[0];
+  if (!found) throw new Error(`${name} ${season}: nenhum regulamento para ${clubs} clubes`);
+  return found;
+}
+
+/**
+ * Temporada seguinte das divisões em fases de um país, com acesso e queda. O tamanho de cada divisão muda com as vagas do ano anterior;
+ * a última é completada, por reputação, com clubes que não estão em nenhuma. Devolve quantas edições criou; país sem divisões em fases: nulo.
+ */
+export async function openNextDivisions(tx: Tx, n: { universeId: string; countryId: string; code: string; season: string; nextSeason: string; seed: string }): Promise<number | null> {
+  const past = (await tx.query<{ id: string; competition: string; rules: string; tier: number; name: string; clubs: number }>(
+    `SELECT e.id, e.competition_id competition, e.rule_set_id rules, c.tier, r.name, (r.body->'pools'->>'clubes')::int clubs FROM competitions.edition e
+     JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
+     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'staged' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier`, [n.universeId, n.countryId, n.season])).rows;
+  if (!past.length) return null;
+  const { rows } = await tx.query<{ e: string; team: string; outcome: 'promoted' | 'relegated' | null }>(
+    'SELECT edition_id e, team_id team, outcome FROM competitions.final_standing WHERE edition_id = ANY($1) ORDER BY edition_id, position', [past.map((p) => p.id)]);
+  const from = (tier: number, outcome: string | null): string[] => rows.filter((r) => r.e === past.find((p) => p.tier === tier)?.id && r.outcome === outcome).map((r) => r.team);
+  let made = 0;
+  for (const p of past) {
+    const teamIds = [...from(p.tier - 1, 'relegated'), ...from(p.tier, null), ...from(p.tier + 1, 'promoted')];
+    if (p === past.at(-1) && teamIds.length < p.clubs) teamIds.push(...(await tx.query<{ id: string }>(
+      `SELECT t.id FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE c.universe_id = $1 AND c.country_id = $2 AND t.category = 'men_first' AND t.id <> ALL($3) ORDER BY c.reputation DESC, c.name LIMIT $4`,
+      [n.universeId, n.countryId, rows.map((r) => r.team), p.clubs - teamIds.length])).rows.map((r) => r.id));
+    const e = await openStagedSeason(tx, {
+      competitionId: p.competition, season: n.nextSeason, ruleSetId: p.rules, regulation: regulationFor(p.name, teamIds.length, n.nextSeason), pools: { clubes: teamIds },
+      drawSeed: BigInt(seedOf(n.seed, 'competitions', `${n.code}:men_first:${n.nextSeason}:${p.tier}`)),
+    });
+    if (e.created) made++;
+  }
+  return made;
+}
+
+/** Nome da competição no banco é também o do regulamento e o do catálogo. */
+const COPA = regulations.COPA_DO_BRASIL, SUPERCOPA = regulations.SUPERCOPA;
+
+/** Cria a competição, se o país ainda não a tem. As regras de campo são as da divisão principal da temporada. */
+export async function openCupSeason(tx: Tx, c: { universeId: string; countryId: string; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint }): Promise<boolean> {
+  const { rows } = await tx.query<{ id: string }>(`SELECT id FROM competitions.competition WHERE universe_id = $1 AND country_id = $2 AND name = $3 AND category = 'men_first' AND format = 'staged'`, [c.universeId, c.countryId, c.name]);
+  const competitionId = rows[0]?.id ?? (await tx.query<{ id: string }>(
+    `INSERT INTO competitions.competition (universe_id, country_id, name, category, format) VALUES ($1, $2, $3, 'men_first', 'staged') RETURNING id`, [c.universeId, c.countryId, c.name])).rows[0]!.id;
+  const ruleSetId = (await tx.query<{ r: string }>(
+    `SELECT e.rule_set_id r FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3`, [c.universeId, c.countryId, c.season])).rows[0]!.r;
+  return (await openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools })).created;
+}
+
+/**
+ * Copas da temporada seguinte num país que já as tem. Chamar depois das divisões dela.
+ * Copa do Brasil: a Série A entra na 5ª fase, e os outros 108 lugares são de quem está melhor nas divisões do ano novo. Na vida real, a maioria
+ * vem dos estaduais e regionais. Supercopa: o campeão da principal contra o da copa; o vice da principal, se for o mesmo ou se a copa não acabou.
+ */
+export async function openNextCups(tx: Tx, n: { universeId: string; countryId: string; code: string; season: string; nextSeason: string; seed: string }): Promise<number> {
+  const has = (await tx.query<{ name: string; champion: string | null }>(
+    `SELECT c.name, e.champion_team_id champion FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $3
+     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'staged' AND c.tier IS NULL`, [n.universeId, n.countryId, n.season])).rows;
+  const open = (name: string, regulation: Published, pools: StagedSeason['pools']) =>
+    openCupSeason(tx, { ...n, name, season: n.nextSeason, regulation, pools, drawSeed: BigInt(seedOf(n.seed, 'competitions', `${n.code}:${name}:${n.nextSeason}`)) });
+  let made = 0;
+  const copa = has.find((c) => c.name === COPA.name);
+  if (copa) {
+    const teams = (await tx.query<{ id: string; tier: number }>(
+      `SELECT x.team_id id, c.tier FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier, x.seed`, [n.universeId, n.countryId, n.nextSeason])).rows.map((r) => r.id);
+    let from = 0;
+    if (await open(COPA.name, COPA, Object.fromEntries(Object.entries(COPA.pools).map(([pool, size]) => [pool, teams.slice(from, from += size)])))) made++;
+  }
+  if (has.some((c) => c.name === SUPERCOPA.name)) {
+    const league = (await tx.query<{ t: string }>(
+      `SELECT s.team_id t FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3 ORDER BY s.position LIMIT 2`, [n.universeId, n.countryId, n.season])).rows.map((r) => r.t);
+    const rival = copa?.champion && copa.champion !== league[0] ? copa.champion : league[1]!;
+    if (await open(SUPERCOPA.name, SUPERCOPA, { campeoes: [league[0]!, rival] })) made++;
+  }
+  return made;
+}
