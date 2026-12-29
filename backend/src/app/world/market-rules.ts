@@ -18,6 +18,8 @@ export const MARKET = {
   openPerBuyer: 2, openPerHumanSeller: 3,
   /** Anos civis de contrato, contando o atual. Menor de 18: no máximo três. */
   maxSeasons: 5, maxSeasonsMinor: 3,
+  /** Quanto a mais os clubes procuram, em pontos de interesse, quem precisa vender por causa de um acordo de dívida. */
+  recoveringAppeal: 4,
 } as const;
 
 /**
@@ -34,6 +36,8 @@ export const STYLE: Record<Profile, { drive: number; spend: number; reserve: num
 export interface MarketClub {
   id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null;
   teams: ReadonlyMap<Category, string>;
+  /** Em acordo de dívida: não compra, e vende quem interessar. É público. */
+  recovering?: boolean;
 }
 export interface MarketPlayer {
   id: string;
@@ -123,9 +127,9 @@ export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buy
 export interface Buyer { club: MarketClub; squad: readonly MarketPlayer[]; money: Money; rate: number; seed: string; year: number }
 export interface Interest { player: MarketPlayer; /** Até quanto paga, em centavos. */ max: number; wage: number; score: number }
 
-/** O que o clube arrisca em um atleta hoje. Quem tem conta em atraso ou deve mais do que tem em caixa não compra. */
+/** O que o clube arrisca em um atleta hoje. Quem tem acordo de dívida ou conta em atraso, ou deve mais do que tem em caixa não compra. */
 export function purse({ club, money }: Buyer): number {
-  if (money.payables > 0 || money.loans > money.cash) return 0;
+  if (club.recovering || money.payables > 0 || money.loans > money.cash) return 0;
   const s = STYLE[club.profile];
   return Math.max(0, money.cash - s.reserve * money.payroll) * s.spend;
 }
@@ -155,7 +159,7 @@ export function appraiser(b: Buyer): (p: MarketPlayer, seller: MarketClub) => In
     const wage = Math.max(WAGE_FLOOR.men_first * 100, Math.round(own * wageWeight(seen, p.seasonAge) * mood.range(.97, 1.12) / 1000) * 1000);
     if (wage > room) return null;
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2;
-    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) - far - 6 * max / cash + 2 * mood.gauss() };
+    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : 0) - far - 6 * max / cash + 2 * mood.gauss() };
   };
 }
 
@@ -175,7 +179,7 @@ export function askingPrice(s: Seller, p: MarketPlayer): number {
   const years = (Date.parse(p.until) - Date.parse(s.day)) / 31_557_600_000;
   const contract = clamp(.35 + .3 * years, .4, 1.1), role = order < 0 ? 1 : order < Math.ceil(n / 2) ? 1.2 : order < n ? .95 : .7;
   const star = p.level > clubLevel(club.reputation, club.profile) + 8 ? 1.25 : 1;
-  const pressure = money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
+  const pressure = club.recovering || money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
   const mood = new Rng(`${s.seed}/ask/${s.year}/${club.name}/${p.key}`).range(.9, 1.1);
   return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood);
 }
@@ -183,8 +187,8 @@ export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } |
 /** final: o vendedor já fez a sua contraproposta e agora só diz sim ou não. */
 export function answerOffer(s: Seller, p: MarketPlayer, fee: number, final: boolean): SaleAnswer {
   const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
-  // Ficar sem cobertura na posição só por uma oferta fora do comum.
-  if (p.category === 'men_first' && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
+  // Ficar sem cobertura na posição só por uma oferta fora do comum, ou para pagar um acordo de dívida.
+  if (p.category === 'men_first' && !s.club.recovering && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
   if (fee >= ask * (final ? .95 : 1)) return { kind: 'accept' };
   return final || fee < .5 * ask ? { kind: 'reject', reason: 'fee_too_low' } : { kind: 'counter', fee: ask };
 }

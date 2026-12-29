@@ -136,7 +136,23 @@ export const Fixtures = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 export const FinanceQuery = z.strictObject({ cursor: id.optional(), limit });
+/**
+ * Aperto: contas em atraso, que pagam juros de interestBp ao ano; se durarem até agreementFrom e passarem de agreementAboveCents, começa um acordo.
+ * Acordo: empréstimos e atrasos em uma dívida só. No mês em que overdueCents passa de breaksAboveCents, ele se rompe e o que falta volta a ser atraso.
+ */
+const FinanceHealth = z.strictObject({
+  status: z.enum(['normal', 'distress', 'agreement']), wagesCentsMonth: cents,
+  // Folha que o clube sustenta pagando o resto. Estimativa das regras, não limite nem promessa.
+  sustainableWagesCentsMonth: cents,
+  distress: z.strictObject({ since: day, arrearsCents: cents, interestBp: z.int(), agreementFrom: day.nullable(), agreementAboveCents: cents }).nullable(),
+  agreement: z.strictObject({
+    startedOn: day, endsOn: day, loansCents: cents, arrearsCents: cents, discountCents: cents, totalCents: cents, graceMonths: z.int(), installments: z.int(), installmentCents: cents, interestBp: z.int(),
+    remainingCents: cents, dueNextCents: cents, overdueCents: cents, breaksAboveCents: cents, canBuyPlayers: z.boolean(), canBorrow: z.boolean(),
+  }).nullable(),
+  pastAgreements: z.array(z.strictObject({ startedOn: day, endedOn: day, outcome: z.enum(['completed', 'broken']), discountCents: cents })),
+});
 export const Finance = z.strictObject({
+  health: FinanceHealth,
   accounts: z.array(z.strictObject({ code: z.string(), kind: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']), balanceCents: cents })),
   transactions: z.array(z.strictObject({
     // code: tipo do lançamento, para traduzir e agrupar (gate, prize, wages, opening_balance...). Podem surgir novos; other é o sem tipo.

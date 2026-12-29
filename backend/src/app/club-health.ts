@@ -1,0 +1,29 @@
+import type { Tx } from '../platform/db.ts';
+import { recoveries } from '../modules/finance/contract.ts';
+import { monthsBetween, recoveryDay, recoveryThreshold } from './world/debts.ts';
+import { RECOVERY, RULES, scheduled } from './world/economy.ts';
+import { financialHealth } from './world/finance.ts';
+
+/** Situação financeira do clube, com o plano em curso ou o aviso do que vem. As contas são as mesmas do fechamento do mês. */
+export async function clubHealth(tx: Tx, clubId: string, today: string) {
+  const all = await recoveries(tx, [clubId]), h = (await financialHealth(tx, [clubId])).get(clubId)!, deal = h.recovery;
+  const pastAgreements = all.filter((r) => r.endedOn).reverse().map((r) => ({ startedOn: r.since, endedOn: r.endedOn!, outcome: r.outcome!, discountCents: String(r.discount) }));
+  // O mês corrente ainda não fechou: a última parcela que venceu é a do mês passado.
+  const closed = deal ? Math.max(0, monthsBetween(deal.since, today) - 1) : 0, max = (a: bigint, b: bigint) => (a > b ? a : b);
+  return {
+    status: deal ? 'agreement' as const : h.distressSince ? 'distress' as const : 'normal' as const,
+    wagesCentsMonth: String(h.payrollCents), sustainableWagesCentsMonth: String(h.suggestedPayrollCents),
+    distress: h.distressSince ? {
+      since: h.distressSince, arrearsCents: String(h.payablesCents), interestBp: Number(RULES.arrearsBp),
+      agreementFrom: deal ? null : recoveryDay(h.distressSince, all), agreementAboveCents: String(recoveryThreshold(h.baseCents)),
+    } : null,
+    agreement: deal ? {
+      startedOn: deal.since, endsOn: deal.dueOn, loansCents: String(deal.loans), arrearsCents: String(deal.arrears), discountCents: String(deal.discount), totalCents: String(deal.total),
+      graceMonths: deal.graceMonths, installments: deal.months, installmentCents: String(deal.total / BigInt(deal.months)), interestBp: Number(deal.interestBp),
+      remainingCents: String(h.settlementCents), dueNextCents: String(max(0n, h.settlementCents - scheduled(deal, closed + 1))),
+      overdueCents: String(max(0n, h.settlementCents - scheduled(deal, closed))), breaksAboveCents: String(BigInt(RECOVERY.tolerance) * deal.total / BigInt(deal.months)),
+      canBuyPlayers: false, canBorrow: false,
+    } : null,
+    pastAgreements,
+  };
+}

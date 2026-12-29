@@ -69,6 +69,7 @@ async function act<T>(db: Db, userId: string, clubId: string, work: (tx: Tx, m: 
 /** O obstáculo como erro para quem tentou. */
 function refuse(o: Obstacle): never {
   if (o === 'no_cash') throw new AppError('insufficient_funds');
+  if (o === 'recovering') throw new AppError('insufficient_funds', ['debt_agreement']);
   if (o.includes('.')) throw new AppError('squad_limit', [o]);
   throw new AppError('player_not_transferable', [o]);
 }
@@ -129,7 +130,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
       };
       // O que a própria pessoa pode consertar volta como erro, com a conversa ainda aberta; o que é do outro lado, settle resolve.
       const blocked = await obstacle(tx, m, { ...n, ...terms });
-      if (blocked && (blocked === 'no_cash' ? side === 'buyer' : blocked.startsWith(`${side}.`))) refuse(blocked);
+      if (blocked && (blocked === 'no_cash' || blocked === 'recovering' ? side === 'buyer' : blocked.startsWith(`${side}.`))) refuse(blocked);
       if (a.action === 'counter') await askPerson(tx, m, after = await advance(tx, n, m.day, { kind: 'counter', ...by, terms }));
       else after = await settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
     }

@@ -43,6 +43,7 @@ export const ERRORS = {
   already_negotiating: { status: 409, retry: false },
   negotiation_closed: { status: 409, retry: false },
   not_your_turn: { status: 409, retry: false },
+  /** Em fields, debt_agreement: o clube tem dinheiro, mas está em acordo de dívida e não pode comprar. */
   insufficient_funds: { status: 409, retry: false },
   /** O motivo vem em fields: seller.minimum, seller.goalkeepers, buyer.maximum, buyer.over_age. */
   squad_limit: { status: 409, retry: false },
