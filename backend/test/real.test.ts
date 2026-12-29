@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts';
+import { plain } from '../src/app/universe/names.ts';
+import { placeSquad, REAL, realUniverse } from '../src/app/universe/real.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { freshDb } from './support.ts';
+import { fakeEngine, runTo } from './world-support.ts';
+
+const plan = realUniverse(7);
+const pros = (i: number, p = plan) => p.players.filter((x) => x.club === i && x.category === 'men_first');
+
+test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valor impossível', () => {
+  assert.deepEqual([1, 2].map((t) => REAL.clubs.filter((c) => c.tier === t).length), [20, 20]);
+  for (const key of ['name', 'short'] as const) assert.equal(new Set(REAL.clubs.map((c) => plain(c[key]))).size, 40, key);
+  const countries = new Set(REAL.countries.map((c) => c.code));
+  for (const c of REAL.clubs) {
+    assert.match(c.short, /^[A-Z]{3}$/);
+    assert.ok(c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
+    assert.ok((PROFILES as readonly string[]).includes(c.profile) && c.founded >= 1890 && c.founded < 2027 && c.capacity >= 1000, c.name);
+    assert.ok(c.players.length >= 18, `${c.name}: ${c.players.length}`);
+    assert.equal(new Set(c.players.map((p) => plain(p.name))).size, c.players.length, `${c.name}: nome repetido`);
+    for (const p of c.players) {
+      assert.ok([...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
+      assert.ok(p.name === p.name.trim() && p.name.length > 1);
+      const year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess;
+      assert.ok(year === undefined || year >= 1980 && year <= 2009, `${p.name}: ${year}`);
+      assert.ok(p.height === undefined || p.height >= 155 && p.height <= 206, p.name);
+    }
+  }
+  // Mesmo nome e mesmo nascimento em dois clubes seria a mesma pessoa em dois elencos.
+  const known = REAL.clubs.flatMap((c) => c.players.filter((p) => p.birth).map((p) => `${p.name}|${p.birth}`));
+  assert.equal(new Set(known).size, known.length);
+});
+
+test('o plano usa os nomes, as cores e as datas do arquivo, e só inventa a base e quem falta', () => {
+  for (const [i, c] of REAL.clubs.entries()) {
+    const club = plan.clubs[i]!, squad = pros(i), real = squad.filter((p) => p.origin === 'public');
+    assert.deepEqual([club.name, club.shortName, club.primaryColor, club.secondaryColor, club.origin], [c.name, c.short, ...c.colours, 'public']);
+    assert.deepEqual(real.map((p) => p.fullName), c.players.map((p) => p.name));
+    for (const [n, p] of c.players.entries()) {
+      if (p.birth) assert.equal(real[n]!.birthDate, p.birth);
+      else if (p.yearGuess) assert.equal(real[n]!.birthDate.slice(0, 4), String(p.yearGuess));
+      if (p.height) assert.equal(real[n]!.heightCm, p.height);
+    }
+    assert.ok(squad.length >= 20 && squad.filter((p) => p.position === 'GK').length >= 2, c.name);
+    assert.ok(squad.length === real.length || squad.length === 20 || real.filter((p) => p.position === 'GK').length < 2, 'só completa o que falta');
+    for (const line of [['RB', 'LB'], ['CB'], ['DM', 'CM', 'AM'], ['RW', 'LW', 'ST']]) assert.ok(squad.filter((x) => line.includes(x.position)).length >= 2, `${c.name} sem ${line}`);
+  }
+  // Nenhum menor de verdade: a base é toda inventada, e nenhum inventado repete o nome de um profissional real.
+  const youth = plan.players.filter((p) => p.category !== 'men_first'), names = new Set(REAL.clubs.flatMap((c) => c.players.map((p) => plain(p.name))));
+  assert.ok(youth.length === 40 * 40 && youth.every((p) => p.origin === undefined));
+  assert.ok(plan.players.every((p) => p.origin === 'public' || !names.has(plain(p.fullName))));
+  assert.equal(new Set(plan.players.map((p) => `${p.fullName}|${p.birthDate}`)).size, plan.players.length, 'a chave dos sorteios é única');
+  assert.ok(plan.players.every((p) => ATTRIBUTES.every((a) => p.attributes[a] >= 1 && p.attributes[a] <= 99)));
+  for (const c of plan.clubs) assert.equal(c.opening.reduce((n, e) => n + e.cents, 0n), 0n);
+});
+
+test('mesma semente, mesmo mundo; outra semente muda as estimativas, nunca os clubes nem os nomes', () => {
+  assert.deepEqual(realUniverse('07'), plan);
+  const other = realUniverse(8), people = (p: typeof plan) => p.players.filter((x) => x.origin).map((x) => x.fullName);
+  assert.deepEqual(people(other), people(plan));
+  assert.deepEqual(other.clubs.map((c) => c.name), plan.clubs.map((c) => c.name));
+  assert.notDeepEqual(other.players.map((p) => p.attributes), plan.players.map((p) => p.attributes));
+  for (const s of [-1, 1.5, 'abc', '']) assert.throws(() => realUniverse(s), RangeError);
+});
+
+test('setor sem posição exata vai para onde falta gente; quem tem posição não muda', () => {
+  const p = (pos: string) => ({ name: pos, pos });
+  assert.deepEqual(placeSquad([p('DF'), p('CB'), p('RB'), p('DF'), p('GK')]), ['LB', 'CB', 'RB', 'CB', 'GK']);
+  assert.deepEqual(placeSquad([p('?'), p('FW')]), ['GK', 'RW']);
+});
+
+test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treinadores e primeira rodada', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
+  assert.deepEqual([u.totals.clubs, u.totals.leagues], [40, 4]);
+  assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
+  assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), REAL.clubs.reduce((n, c) => n + c.players.length, 0));
+  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-17 do Brasil', 'Copa Nacional do Brasil']);
+  assert.deepEqual(await one(`SELECT DISTINCT r.promotion_slots || '/' || r.relegation_slots n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.table_rule r ON r.id = e.table_rule_id
+    WHERE c.category = 'men_first' ORDER BY 1`), ['0/4', '4/0']);
+  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '40');
+  await runTo(db, u.universeId, '2027-02-03');
+  assert.ok(Number((await one(`SELECT count(*) n FROM matches.match WHERE status = 'completed'`))[0]) >= 10);
+});

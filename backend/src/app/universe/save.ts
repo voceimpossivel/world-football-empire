@@ -7,7 +7,7 @@ import { openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { ATTRIBUTES, CATEGORIES, type Category, type UniversePlan } from './generate.ts';
 
 export interface SavedLeague {
-  competitionId: string; editionId: string; countryId: string; name: string; category: Category; tier: number;
+  competitionId: string; editionId: string; countryId: string; name: string; category: Category; tier: number; slots?: number;
   /** Equipes da categoria, da de clube com maior reputação para a menor: serve de ordem de cabeças de chave. */
   teamIds: string[];
 }
@@ -45,7 +45,7 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
 
   const clubIds = await reserve(tx, 'clubs.club', plan.clubs.length);
   await insert(tx, 'clubs.club', plan.clubs.map((c, i) => ({
-    id: clubIds[i], universe_id, country_id: countryIds[c.country], name: c.name, short_name: c.shortName, control: 'ai', content_origin: 'procedural',
+    id: clubIds[i], universe_id, country_id: countryIds[c.country], name: c.name, short_name: c.shortName, control: 'ai', content_origin: c.origin ?? 'procedural',
     reputation: c.reputation, profile: c.profile, primary_color: c.primaryColor, secondary_color: c.secondaryColor, city: c.city, founded_year: c.foundedYear,
     stadium_name: c.stadium, stadium_capacity: c.capacity,
   })));
@@ -56,7 +56,7 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
   const playerIds = await reserve(tx, 'players.player', plan.players.length);
   await insert(tx, 'players.player', plan.players.map((p, i) => ({
     id: playerIds[i], universe_id, country_id: countryIds[p.country], full_name: p.fullName, birth_date: p.birthDate, gender: 'men', preferred_foot: p.foot,
-    height_cm: p.heightCm, content_origin: 'procedural', position: p.position, secondary_positions: p.secondary,
+    height_cm: p.heightCm, content_origin: p.origin ?? 'procedural', position: p.position, secondary_positions: p.secondary,
   })));
   await insert(tx, 'players.attribute_history', plan.players.map((p, i) => ({ player_id: playerIds[i], effective_on: day, ...Object.fromEntries(ATTRIBUTES.map((a) => [a, p.attributes[a]])) })));
   const contractIds = await reserve(tx, 'contracts.contract', plan.players.length);
@@ -90,7 +90,7 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
   return {
     universeId: universe_id, countryIds, clubIds, playerIds,
     leagues: plan.leagues.map((l, i) => ({
-      competitionId: competitionIds[i]!, editionId: editionIds[i]!, countryId: countryIds[l.country]!, name: l.name, category: l.category, tier: l.tier,
+      competitionId: competitionIds[i]!, editionId: editionIds[i]!, countryId: countryIds[l.country]!, name: l.name, category: l.category, tier: l.tier, ...(l.slots === undefined ? {} : { slots: l.slots }),
       teamIds: l.clubs.map((c) => team(c, l.category)),
     })),
     totals: {

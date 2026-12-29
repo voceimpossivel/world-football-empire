@@ -2,21 +2,21 @@ import type { Tx } from '../../platform/db.ts';
 import { openingOrders, type NewMatch } from '../../modules/matches/contract.ts';
 import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planSwaps, STYLES, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
 import { geography } from '../universe/generate.ts';
-import { namePool } from '../universe/names.ts';
+import { namePool, personName, type NamePool } from '../universe/names.ts';
 import { FORMATION_SLOTS, pickLineup, rating, toEngine, type Candidate } from './lineup.ts';
 
 /**
  * Dá treinador a todo clube que ainda não tem. Vale para a fundação e para universo antigo ou importado: o sorteio só depende da semente
  * do universo, do nome do clube e da ordem do país; a reputação parte da que o clube tem agora.
  */
-export async function appointCoaches(tx: Tx, universeId: string, seed: string): Promise<void> {
+export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool): Promise<void> {
   const clubs = await clubsWithoutCoach(tx, universeId);
   if (!clubs.length) return;
   const countries = (await tx.query<{ id: string }>('SELECT id FROM world.country WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((c) => c.id);
-  const { root, cultures } = geography(seed);
+  const { root, cultures } = geography(seed), used = new Set<string>();
   await hireCoaches(tx, universeId, clubs.map((c) => {
-    const r = root.fork(`coach/${c.name}`), n = namePool(r, cultures[countries.indexOf(c.countryId) % cultures.length]!, 1, 1);
-    return { clubId: c.id, name: `${n.given[0]} ${n.family[0]}`, style: r.pick(STYLES), reputation: Math.min(100, Math.max(1, Math.round(c.reputation + 6 * r.gauss()))) };
+    const r = root.fork(`coach/${c.name}`), n = pool ? null : namePool(r, cultures[countries.indexOf(c.countryId) % cultures.length]!, 1, 1);
+    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, pool!, used), style: r.pick(STYLES), reputation: Math.min(100, Math.max(1, Math.round(c.reputation + 6 * r.gauss()))) };
   }));
 }
 
