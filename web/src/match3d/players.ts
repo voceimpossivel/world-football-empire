@@ -1,5 +1,5 @@
 /** Os 22 jogadores em campo: uma malha só, com a cor de cada parte decidida no desenho, e o corpo e o rosto de cada um esculpidos na hora de vestir. */
-import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
 import type { Measure, PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
 import { underRoof, type Opening } from './light.ts';
@@ -10,8 +10,10 @@ import { Sculptor } from './sculpt.ts';
 const VERTEX = /* glsl */ `
 attribute float region; attribute vec3 rest;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;`;
+/** Camadas de fios, só de perto. */
+const LAYERS = 24;
 const FRAGMENT = /* glsl */ `
-uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge;
+uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge, uLong;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;
 float grain(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
@@ -54,10 +56,21 @@ if (part == 6 || part == 4) {
   float chin = (1.0 - smoothstep(0.78, 1.12, length(vec2(vRest.x / 0.027, (vRest.y - 1.588) / 0.027)) + 0.12 * (noise(vRest * 300.0) - 0.5))) * smoothstep(0.1, 0.12, vRest.z), lip = smoothstep(1.617, 1.622, vRest.y) * (1.0 - smoothstep(0.03, 0.036, abs(vRest.x)));
   float rough_ = smoothstep(-0.002, uBeard.y > 0.001 ? 0.006 : 0.016, beard) * mix(uBeard.x * mix(1.0, chin, uBeard.z), uBeard.w, lip);
   if (part == 4) {
-    bool jaw = vRegion > 4.2; float there = jaw ? rough_ : much, fray = noise(vRest * (jaw ? 1500.0 : 1100.0));
+    bool jaw = vRegion > 4.2;
+#ifdef FUR
+    // Camadas da pele até a ponta: em cada uma sobram menos fios, e os de dentro ficam na sombra dos de fora.
+    float there = jaw ? rough_ : much;
+    // Penteado: o fio nasce num ponto e a ponta cai mais atrás e mais embaixo; crespo cresce reto.
+    vec3 lean = jaw ? vec3(0.0, -0.004, 0.0) : vec3(sign(vRest.x) * 0.10, -0.45, -1.0) * uLong * 1.5 * (1.0 - 0.85 * uCut.w), q = vRest - lean * vLayer;
+    float wild = mix(noise(vec3(q.x * 1700.0, q.y * 260.0, q.z * 330.0)) * 0.6 + noise(vec3(q.x * 640.0, q.y * 100.0, q.z * 130.0)) * 0.4, noise(q * 1350.0) * 0.6 + noise(q * 480.0) * 0.4, jaw ? max(0.55, uCut.w) : uCut.w);
+    if (wild < mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) + (1.0 - smoothstep(0.2, 0.9, there)) * 1.2 || (jaw && uBeard.y < 0.001)) discard;
+    tone = uHair * mix(0.30, 1.25, vLayer) * (0.30 + 1.35 * wild); rough = 0.82; bump = wild * 1.6;
+#else
+    float there = jaw ? rough_ : much, fray = noise(vRest * (jaw ? 1500.0 : 1100.0));
     if (there < 0.32 + 0.5 * fray || (jaw && uBeard.y < 0.001)) discard;
     // Fundo dos fios mais escuro que a ponta.
     tone = uHair * (0.45 + 1.05 * thread); rough = 0.7; bump = thread;
+#endif
     // Entre uma trança e outra aparece o couro cabeludo; na nuca, onde ela pende, só sombra.
     if (!jaw) tone = mix(tone, mix(uHair * 0.25, uSkin * 0.45, smoothstep(1.68, 1.71, vRest.y)), uRows * (1.0 - smoothstep(0.02, 0.09, abs(fract(atan(vRest.x, vRest.y - 1.69) * 4.6) - 0.5))));
   } else {
@@ -184,6 +197,7 @@ const REACH = new Sphere(new Vector3(0, 0.9, 0), 1.7);
 
 /** De perto, com o rosto inteiro; na partida, com o rosto simples; e de longe, com um terço dos triângulos. */
 type Detail = 'close' | 'play' | 'far';
+const DETAILS = ['close', 'play', 'far'] as const;
 /** O que os 22 têm em comum: textura, esqueleto e a lista de triângulos de cada distância. Só posição e direção dos pontos são de cada um. */
 class Cast {
   readonly asset: PlayerAsset;
@@ -193,6 +207,7 @@ class Cast {
   readonly roof: Opening;
   readonly #shared: [string, BufferAttribute][];
   readonly #index = new Map<string, BufferAttribute>();
+  #wisps: BufferAttribute | null = null;
   readonly #thin: Record<'play' | 'far', (from: number, n: number) => Uint16Array>;
   constructor(asset: PlayerAsset, measures: Readonly<Record<string, Measure>>, maps: Cast['maps'], roof: Opening) {
     this.asset = asset; this.sculptor = new Sculptor(asset, measures); this.maps = maps; this.roof = roof;
@@ -204,7 +219,7 @@ class Cast {
     const key = `${detail},${hair},${beard}`, old = this.#index.get(key);
     if (old) return old;
     const all = (name: string) => { const [from, n] = this.asset.parts[name]!; return [from, n] as const; }, whole = (name: string) => { const [from, n] = all(name); return this.asset.index.subarray(from, from + n); };
-    const lists = detail === 'close' ? ['body', 'face', ...(hair ? ['hair'] : []), ...(beard ? ['beard'] : [])].map(whole)
+    const lists = detail === 'close' ? ['body', 'face'].map(whole)
       : detail === 'play' ? [whole('body'), whole('far'), ...(hair ? [this.#thin.play(...all('hair'))] : [])] : ['body', 'far', ...(hair ? ['hair'] : [])].map((name) => this.#thin.far(...all(name)));
     const index = new Uint16Array(lists.reduce((n, l) => n + l.length, 0));
     let at = 0;
@@ -218,7 +233,17 @@ class Cast {
     const one = (): BufferGeometry => { const g = new BufferGeometry(); g.setAttribute('position', position).setAttribute('normal', normal); for (const [k, a] of this.#shared) g.setAttribute(k, a); g.boundingSphere = REACH; return g; };
     return { close: one(), play: one(), far: one() };
   }
-  index(g: Record<Detail, BufferGeometry>, hair: boolean, beard: boolean): void { for (const d of ['close', 'play', 'far'] as const) g[d].setIndex(this.#triangles(d, hair, beard)); }
+  index(g: Record<Detail, BufferGeometry>, hair: boolean, beard: boolean): void { for (const d of DETAILS) g[d].setIndex(this.#triangles(d, hair, beard)); }
+  /** Os mesmos pontos do cabelo e da barba, repetidos em camadas entre a pele e a ponta dos fios. */
+  fur(position: BufferAttribute, normal: BufferAttribute, root: BufferAttribute): InstancedBufferGeometry {
+    const g = new InstancedBufferGeometry(); g.instanceCount = LAYERS;
+    g.setAttribute('position', position).setAttribute('normal', normal).setAttribute('root', root).setAttribute('layer', new InstancedBufferAttribute(Float32Array.from({ length: LAYERS }, (_, i) => (i + 1) / LAYERS), 1));
+    for (const [k, a] of this.#shared) g.setAttribute(k, a);
+    const [from] = this.asset.parts['hair']!, [at, n] = this.asset.parts['beard']!;
+    this.#wisps ??= new BufferAttribute(this.asset.index.slice(from, at + n), 1);
+    g.setIndex(this.#wisps); g.boundingSphere = REACH;
+    return g;
+  }
 }
 
 export interface PlayerMaps { atlas: Texture; cloth: Texture; face: Texture; fields: Texture; lines: Texture }
@@ -242,12 +267,17 @@ export class Figure {
   readonly #position: BufferAttribute;
   readonly #normal: BufferAttribute;
   readonly #cast: Cast;
+  /** Cabelo em fios, feito na primeira vez que a câmera chega perto. */
+  #fur: SkinnedMesh | null = null;
+  readonly #root: BufferAttribute;
+  #hairy = true;
   shown: Detail = 'play';
   readonly #u: Record<string, IUniform>;
   constructor(cast: Cast) {
     const { asset, inverse, roof } = cast;
     this.#cast = cast; this.#hips = asset.bones[0]!.at[1]; this.#hem = asset.hem;
     this.#position = new BufferAttribute(asset.position.slice(), 3); this.#normal = new BufferAttribute(asset.normal.slice(), 3, true);
+    this.#root = new BufferAttribute(asset.position.slice(), 3);
     this.#geometry = cast.meshes(this.#position, this.#normal); cast.index(this.#geometry, true, true);
     this.#bones = asset.bones.map((b) => { const o = new Bone(); o.name = b.name; return o; });
     asset.bones.forEach((b, i) => {
@@ -256,15 +286,8 @@ export class Figure {
       if (up) this.#bones[b.parent]!.add(o);
     });
     const colour = () => ({ value: new Color() });
-    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
-    const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0, side: DoubleSide, shadowSide: FrontSide }); // o avesso da manga aparece com o braço erguido
-    material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.#u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 atlas;${VERTEX}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest; vRestN = normal; vRegion = region / 40.0; vAtlas = atlas;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAGMENT}`).replace('#include <color_fragment>', `#include <color_fragment>\n${COLOUR}`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;').replace('#include <normal_fragment_maps>', FOLDS).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FLESH}`);
-    };
-    material.customProgramCacheKey = () => 'player'; underRoof(material, roof);
+    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uLong: { value: 0.01 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
+    const material = this.#material(roof, false);
     this.#mesh = new SkinnedMesh(this.#geometry.play, material);
     this.#mesh.boundingSphere = REACH;
     this.#mesh.add(this.#bones[0]!);
@@ -273,21 +296,40 @@ export class Figure {
     this.root.add(this.#mesh);
     this.root.rotation.order = 'YXZ';
   }
+  #material(roof: Opening, fur: boolean): MeshStandardMaterial {
+    const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0, side: fur ? FrontSide : DoubleSide, shadowSide: FrontSide }); // o avesso da manga aparece com o braço erguido
+    material.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, this.#u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 atlas;${VERTEX}${fur ? '\nattribute vec3 root; attribute float layer; varying float vLayer;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest; vRestN = normal; vRegion = region / 40.0; vAtlas = atlas;' + (fur ? '\nvLayer = layer; transformed = mix(root, position, layer * 1.1);' : ''));
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${fur ? '#define FUR\nvarying float vLayer;' : ''}${FRAGMENT}`).replace('#include <color_fragment>', `#include <color_fragment>\n${COLOUR}`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;').replace('#include <normal_fragment_maps>', FOLDS).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FLESH}`);
+    };
+    material.customProgramCacheKey = () => fur ? 'fur' : 'player'; underRoof(material, roof);
+    return material;
+  }
   dress(kit: Kit, look: Look, names: Texture, cell: [number, number, number, number], keeper = false): void {
     const u = this.#u, set = (k: string, hex: string) => (u[k]!.value as Color).set(hex);
     set('uSkin', look.skin); set('uHair', look.hair); set('uBoots', look.boots); set('uShirt', kit.shirt); set('uTrim', kit.trim); set('uInk', kit.ink); set('uEdge', kit.edge); set('uShorts', kit.shorts); set('uSocks', kit.socks);
     u['uPattern']!.value = kit.pattern; u['uNames']!.value = names; (u['uName']!.value as Vector4).set(...cell);
     set('uGlove', GLOVES); u['uKeeper']!.value = keeper ? 1 : 0; 
     set('uEye', look.eyes); set('uBrows', look.brows ?? look.hair); const { cut, beard } = look, tone = luminance(u['uSkin']!.value as Color);
-    u['uDark']!.value = 0.8 * Math.min(1, Math.max(0, (PALE - tone) / (PALE - DEEP))) ** 2; u['uBrow']!.value = look.brow; u['uRows']!.value = cut.rows ? 1 : 0; u['uSeed']!.value = look.seed; u['uAge']!.value = look.age;
+    u['uDark']!.value = 0.8 * Math.min(1, Math.max(0, (PALE - tone) / (PALE - DEEP))) ** 2; u['uBrow']!.value = look.brow; u['uRows']!.value = cut.rows ? 1 : 0; u['uSeed']!.value = look.seed; u['uAge']!.value = look.age; u['uLong']!.value = Math.min(0.022, cut.top);
     (u['uCut']!.value as Vector4).set(cut.recede, cut.fade, cut.cover, cut.curl); (u['uBeard']!.value as Vector4).set(beard.density, beard.length, beard.goatee ? 1 : 0, beard.moustache);
-    this.#cast.sculptor.carve(look, this.#position.array as Float32Array, this.#normal.array as Int8Array); this.#position.needsUpdate = this.#normal.needsUpdate = true;
+    this.#cast.sculptor.carve(look, this.#position.array as Float32Array, this.#normal.array as Int8Array, this.#root.array as Float32Array); this.#root.needsUpdate = true; this.#position.needsUpdate = this.#normal.needsUpdate = true;
     // Cabelo de até 1,5 mm é só cor na pele.
+    this.#hairy = Math.max(cut.top, cut.side) > 0.0015 || beard.length > 0.001; this.detail(this.shown);
     this.#cast.index(this.#geometry, Math.max(cut.top, cut.side) > 0.0015, beard.length > 0.001);
-    this.#mesh.scale.setScalar(look.height);
+    this.#mesh.scale.setScalar(look.height); this.#fur?.scale.setScalar(look.height);
   }
   /** Quanto detalhe desenhar: o rosto inteiro só quando a câmera chega perto. */
-  detail(d: Detail): void { this.shown = d; this.#mesh.geometry = this.#geometry[d]; }
+  detail(d: Detail): void { this.shown = d; this.#mesh.geometry = this.#geometry[d];
+    const on = d === 'close' && this.#hairy;
+    if (on && !this.#fur) {
+      const f = this.#fur = new SkinnedMesh(this.#cast.fur(this.#position, this.#normal, this.#root), this.#material(this.#cast.roof, true));
+      f.boundingSphere = REACH; f.bind(this.#mesh.skeleton, new Matrix4()); f.receiveShadow = true; this.root.add(f);
+    }
+    if (this.#fur) { this.#fur.visible = on; this.#fur.scale.copy(this.#mesh.scale); }
+  }
   pose(m: Motion, x: number, y: number): void {
     const lean = Math.sin(m.roll);
     // Deitado, o tronco fica onde a simulação diz que o jogador está, e não os pés.
@@ -308,7 +350,7 @@ export class Figure {
     const a = new Vector3().setFromMatrixPosition(by('handL').matrixWorld);
     return out.setFromMatrixPosition(by('handR').matrixWorld).add(a).multiplyScalar(0.5);
   }
-  dispose(): void { for (const g of Object.values(this.#geometry)) g.dispose(); (this.#mesh.material as MeshStandardMaterial).dispose(); this.#mesh.skeleton.dispose(); }
+  dispose(): void { for (const g of Object.values(this.#geometry)) g.dispose(); (this.#mesh.material as MeshStandardMaterial).dispose(); if (this.#fur) { this.#fur.geometry.dispose(); (this.#fur.material as MeshStandardMaterial).dispose(); } this.#mesh.skeleton.dispose(); }
 }
 
 /** O que vai nas costas de cada um. O número é o da escalação, de 1 em diante: o jogo não guarda o número real de ninguém. */

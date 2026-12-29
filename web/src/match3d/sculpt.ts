@@ -36,7 +36,7 @@ export class Sculptor {
   }
   get names(): string[] { return Object.keys(this.#measures); }
   /** Escreve posições e direções da superfície. */
-  carve(look: Look, position: Float32Array, normal: Int8Array): void {
+  carve(look: Look, position: Float32Array, normal: Int8Array, /** Recebe a pele antes do cabelo: é onde cada fio nasce. */ root?: Float32Array): void {
     const { tufts, parts } = this.#asset;
     position.set(this.#asset.position);
     for (const [name, force] of Object.entries(look.shape)) {
@@ -48,6 +48,7 @@ export class Sculptor {
     }
     this.#shade(position, normal, Object.keys(parts));
     this.#join(normal);
+    root?.set(position);
     this.#grow(tufts.hair, position, normal, (x, y, z, up, grown) => hairAt(look, x, y, z, up, grown));
     this.#fall(tufts.hair, position, look);
     this.#grow(tufts.beard, position, normal, (x, y, z, _up, grown) => beardAt(look, x, y, z, grown));
