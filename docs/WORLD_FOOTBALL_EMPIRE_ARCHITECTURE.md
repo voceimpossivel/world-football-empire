@@ -91,6 +91,8 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Contratos acabando:** a partir de meio ano antes da virada, o início e a visão geral avisam, com nomes, quem da equipe principal sai sem custo se ninguém renovar. A lista é a de `getSeasonPreview`, e só aparece a quem pode decidir contratos.
 - **Escalação no celular:** o campo fica em pé. As linhas da formação dividem a largura por igual (`spotsOf`), porque as distâncias reais não cabem; com o texto muito ampliado, os onze viram cartões.
 - **Pedidos ao backend em 29/12/2026:** zonas da classificação em `getStandings` (título, vagas continentais, acesso, rebaixamento); a ordem que cada `command_applied` cumpriu em `getMatch`; e uma rota com a escalação que a comissão sugere, porque "Preencher vagas vazias" olha só posição e descanso.
+- **Campeonatos:** o confronto ou o grupo de quem comanda vem primeiro e marcado. No mata-mata, as duas fases mais recentes ficam abertas e as antigas recolhidas, com a soma dos gols de ida e volta ao lado de cada clube.
+- **Moral:** a API manda de -1 a 1; a tela mostra cinco faixas com nome e uma seta (`ui/morale.tsx`). Na escalação, só aparece quem está fora do normal.
 - **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 

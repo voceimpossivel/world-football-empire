@@ -6,6 +6,7 @@ import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
 import { FORMATIONS, SLOTS, draftOf, fillByPosition, lineupProblems, meanCondition, place, spotsOf, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
+import { Morale, moraleBand } from '../ui/morale.tsx';
 import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
 /** Vem do clube, que relê sozinho: a escalação não relê enquanto a pessoa edita. */
@@ -23,7 +24,7 @@ function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick
   const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);
-  const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.injury ? `, ${t('injury.injured')}` : ''}`;
+  const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}`;
   return (
     <div className="slot" style={at ? { '--x': at.x, '--y': at.y, '--across': at.across, '--up': at.up } as object : undefined} data-empty={value === null || undefined} data-problem={problem ? true : undefined}>
       <label htmlFor={id} className="sr">{label}</label>
@@ -35,7 +36,7 @@ function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick
       <div className="slot-card" aria-hidden="true">
         <Shirt club={club} keeper={(now?.position ?? slot) === 'GK'} />
         <span className="slot-name">{now ? shirtName(now.name) : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
-        <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}</span>
+        <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
         {now?.condition != null && <Bar value={now.condition * 100} />}
       </div>
       {problem && <p className="field-error" id={`${id}-p`}>{i18n.code('lineup.problem', problem)}</p>}

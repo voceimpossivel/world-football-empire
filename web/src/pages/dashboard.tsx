@@ -7,6 +7,7 @@ import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName } from '../ui/club.tsx';
 import { Notice, Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
+import { Morale, moraleBand } from '../ui/morale.tsx';
 import type { Fixture } from './fixtures.tsx';
 
 /** O mínimo que a tela inicial e a do clube têm em comum. */
@@ -40,10 +41,11 @@ function SquadTile({ clubId, teamId }: { clubId: string; teamId: string }) {
   const { t } = i18n;
   const d = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH).data;
   if (!d) return null;
-  const mean = meanCondition(d.players), hurt = d.players.filter((p) => p.injury).length, banned = d.players.filter((p) => p.cards.some((c) => c.suspended.length)).length;
+  const mean = meanCondition(d.players), spirits = d.players.flatMap((p) => (p.morale === null ? [] : [p.morale])), spirit = spirits.length ? spirits.reduce((n, m) => n + m, 0) / spirits.length : null, sad = spirits.filter((m) => /low|down/.test(moraleBand(m))).length, hurt = d.players.filter((p) => p.injury).length, banned = d.players.filter((p) => p.cards.some((c) => c.suspended.length)).length;
   return (
     <>
       <div><dt>{t('teams.condition')}</dt><dd>{mean === null ? '–' : <Link to={href.team(clubId, 'training', teamId)}>{i18n.percent(mean)}</Link>}</dd><dd className="hint">{t('dash.players', { n: d.players.length })}</dd></div>
+      {spirit !== null && <div><dt>{t('squad.morale')}</dt><dd className="spirit"><Morale value={spirit} /></dd><dd className="hint">{t('dash.sad', { n: sad })}</dd></div>}
       <div><dt>{t('dash.out')}</dt><dd><Link to={href.team(clubId, 'squad', teamId)}>{d.players.filter((p) => p.injury || p.cards.some((c) => c.suspended.length)).length}</Link></dd><dd className="hint">{t('dash.outOf', { hurt, banned })}</dd></div>
     </>
   );

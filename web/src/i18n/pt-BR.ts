@@ -1261,6 +1261,9 @@ export const ptBR = {
   'dash.ending': '{club}: se ninguém renovar, saem sem custo em {day}: {names}.',
   'dash.more': 'mais {n}',
   'dash.endingSee': 'Ver contratos',
+  'dash.sad': 'Em baixa ou abatidos: {n}.',
+  'competitions.table': 'Classificação',
+  'competitions.ties': 'Confrontos: {n}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

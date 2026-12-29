@@ -1262,4 +1262,7 @@ export const es: Messages = {
   'dash.ending': '{club}: si nadie renueva, se van gratis el {day}: {names}.',
   'dash.more': '{n} más',
   'dash.endingSee': 'Ver contratos',
+  'dash.sad': 'En baja o abatidos: {n}.',
+  'competitions.table': 'Clasificación',
+  'competitions.ties': 'Eliminatorias: {n}',
 };
