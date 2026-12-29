@@ -14,7 +14,7 @@ export interface CommandInput {
 export interface MatchRow {
   id: string; fixture_id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
   pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string; edition_id: string | null;
-  state_format: number | null; engine_version: string | null; crowd: number | null; var: boolean;
+  state_format: number | null; engine_version: string | null; crowd: number; var: boolean;
 }
 
 export async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
@@ -73,7 +73,7 @@ export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
        AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);
   return {
     rules: m.engine_rules_version, seed: m.seed, pitchLength: m.pitch_length_m, pitchWidth: m.pitch_width_m, halfSeconds: m.half_seconds,
-    maxSubs: m.max_substitutions, surface: m.surface, ...(m.engine_rules_version >= 3 && m.crowd !== null ? { crowd: m.crowd } : {}), ...(m.engine_rules_version >= 3 && m.var ? { var: true } : {}), rosters, commands: cmd.rows,
+    maxSubs: m.max_substitutions, surface: m.surface, ...(m.engine_rules_version >= 3 ? { crowd: m.crowd } : {}), ...(m.engine_rules_version >= 3 && m.var ? { var: true } : {}), rosters, commands: cmd.rows,
   };
 }
 

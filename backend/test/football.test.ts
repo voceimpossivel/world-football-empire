@@ -50,7 +50,7 @@ test('moral, fôlego e torcida gravados na partida chegam ao motor', async (t) =
   await set(`UPDATE matches.lineup SET strength = .6, passing = .6, dribbling = .6, finishing = .6, tackling = .6, positioning = .6, goalkeeping = .6, composure = .6, height_m = 1.8`);
   const read = () => inTx(db, async (tx) => engineInput(tx, await lockMatch(tx, s.match)));
   const plain = await read();
-  assert.equal(plain.crowd, undefined);
+  assert.equal(plain.crowd, 0);
   await set('UPDATE matches.lineup SET morale = -.5, condition = .7 WHERE side = 1');
   await set('UPDATE matches.match SET crowd = 1');
   const told = await read();
