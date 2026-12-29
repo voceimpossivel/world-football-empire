@@ -45,3 +45,11 @@ export async function matchView(db: Db | Tx, matchId: string, viewerId: string):
   const lineup = (s: 0 | 1) => line.rows.filter((l) => l.side === s).map(({ side: _, ...l }) => l);
   return { ...rest, completedAt: at?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0) }, away: { ...m.away, lineup: lineup(1) }, events: events.rows };
 }
+
+/** Partidas concluídas sem placar, por edição: existem enquanto o motor em uso não produz gols. */
+export async function scorelessByEdition(db: Db | Tx, editionIds: readonly string[]): Promise<Map<string, number>> {
+  const { rows } = await db.query<{ e: string; n: number }>(
+    `SELECT f.edition_id e, count(*)::int n FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id
+     WHERE f.edition_id = ANY($1) AND m.status = 'completed' AND m.home_score IS NULL GROUP BY 1`, [editionIds]);
+  return new Map(rows.map((r) => [r.e, r.n]));
+}

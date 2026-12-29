@@ -9,3 +9,10 @@ export async function contractsOn(db: Db | Tx, clubId: string, playerIds: string
      FROM contracts.contract WHERE club_id = $1 AND player_id = ANY($2) AND period @> $3::date ORDER BY player_id`, [clubId, playerIds, day]);
   return rows;
 }
+
+/** Clube com que cada atleta tem contrato no dia. Sem contrato, fica fora do resultado. */
+export async function employersOn(db: Db | Tx, playerIds: readonly string[], day: string): Promise<Map<string, string>> {
+  const { rows } = await db.query<{ p: string; c: string }>(
+    'SELECT player_id p, club_id c FROM contracts.contract WHERE player_id = ANY($1) AND period @> $2::date ORDER BY player_id', [playerIds, day]);
+  return new Map(rows.map((r) => [r.p, r.c]));
+}

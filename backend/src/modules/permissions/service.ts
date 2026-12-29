@@ -1,4 +1,5 @@
 import type { Db, Tx } from '../../platform/db.ts';
+import { publish } from '../../platform/events.ts';
 
 export async function userCan(tx: Tx, userId: string, clubId: string, permission: string): Promise<boolean> {
   const { rowCount } = await tx.query(
@@ -35,4 +36,37 @@ export async function permissionsOf(db: Db | Tx, userId: string, clubId: string)
 
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
   await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1', [userId]);
+}
+
+/**
+ * change: quem muda de mãos o clube. use: quem decide pelo clube; a decisão termina antes da troca, ou já vê o papel perdido.
+ * Trava à parte da linha do clube, que o relógio do mundo pode estar atualizando.
+ */
+export async function lockClubRoles(tx: Tx, clubId: string, mode: 'use' | 'change'): Promise<void> {
+  await tx.query(`SELECT pg_advisory_xact_lock${mode === 'use' ? '_shared' : ''}(hashtextextended($1, 0))`, [`club-roles:${clubId}`]);
+}
+
+export async function rolesInUniverse(tx: Tx, userId: string, universeId: string): Promise<{ clubId: string; role: string }[]> {
+  const { rows } = await tx.query<{ clubId: string; role: string }>(
+    'SELECT club_id "clubId", role FROM permissions.club_role WHERE user_id = $1 AND universe_id = $2 ORDER BY club_id, role', [userId, universeId]);
+  return rows;
+}
+
+export const ownedClubs = async (tx: Tx, userId: string): Promise<string[]> =>
+  (await rolesOf(tx, userId)).filter((r) => r.role === 'owner').map((r) => r.clubId);
+
+const changed = (tx: Tx, universeId: string, clubId: string, userId: string, role: string, granted: boolean) =>
+  publish(tx, { type: 'permissions.role_changed', version: 1, source: 'permissions', universeId, data: { clubId, userId, role, granted } });
+
+export async function grantOwner(tx: Tx, universeId: string, clubId: string, userId: string): Promise<void> {
+  await tx.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [userId, clubId]);
+  await changed(tx, universeId, clubId, userId, 'owner', true);
+}
+
+/** Tira todos do clube e devolve quem saiu. */
+export async function dropRoles(tx: Tx, universeId: string, clubId: string): Promise<{ userId: string; role: string }[]> {
+  const { rows } = await tx.query<{ userId: string; role: string }>(
+    `WITH d AS (DELETE FROM permissions.club_role WHERE club_id = $1 RETURNING user_id, role) SELECT user_id "userId", role FROM d ORDER BY user_id, role`, [clubId]);
+  for (const r of rows) await changed(tx, universeId, clubId, r.userId, r.role, false);
+  return rows;
 }

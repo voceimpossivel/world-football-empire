@@ -1,1 +1,4 @@
-export { clubHeads, clubDetail, teamHead, type ClubHead, type ClubDetail, type TeamHead } from './read.ts';
+export {
+  clubHeads, clubDetail, clubCards, clubControl, setControl, teamHead, teamHeads, teamLabels,
+  type ClubCard, type ClubHead, type ClubDetail, type Control, type TeamHead, type TeamLabel,
+} from './read.ts';

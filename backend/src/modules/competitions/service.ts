@@ -37,7 +37,7 @@ async function edition(tx: Tx, id: string, lock = false): Promise<EditionRow> {
   return rows[0];
 }
 
-const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
+export const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
   (await tx.query<{ teamId: string; seed: number }>('SELECT team_id "teamId", seed FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [editionId])).rows;
 
 /** Mesmo nome e versão com o mesmo conteúdo devolve o regulamento existente; com outro conteúdo, é recusado. */
