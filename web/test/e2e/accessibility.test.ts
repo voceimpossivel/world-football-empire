@@ -17,6 +17,7 @@ test('acessibilidade: todas as telas, temas, contraste, idiomas, celular e texto
       await page.evaluate((p) => { history.pushState(null, '', p); dispatchEvent(new Event('wfe:navigate')); }, path);
       await page.locator('main h1').waitFor();
       await page.waitForFunction(() => !document.querySelector('.loading'));
+      if (path.endsWith('/squad')) for (const n of [0, 1]) await page.locator('.panel:has(select) select').nth(n).selectOption({ index: 1 });
       found.push(...await audit(page, `${where} ${path}`));
     }
   };

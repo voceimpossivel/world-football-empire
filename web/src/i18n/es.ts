@@ -507,4 +507,10 @@ export const es: Messages = {
   'finance.historyHint': 'Solo con los movimientos cargados abajo. Muestra más para retroceder.',
   'player.evolution': 'Evolución',
   'player.evolutionTable': 'Ver en tabla',
+  'compare.title': 'Comparar jugadores',
+  'compare.first': 'Primer jugador',
+  'compare.second': 'Segundo jugador',
+  'compare.choose': 'Elige',
+  'compare.difference': 'Diferencia',
+  'compare.hint': 'Elige dos jugadores para ver sus atributos lado a lado.',
 };

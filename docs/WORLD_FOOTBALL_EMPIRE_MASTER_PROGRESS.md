@@ -67,7 +67,8 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Finanças pelo razão do clube, com o caixa ao longo do tempo
 - [x] Gráfico de evolução de cada atributo do atleta
 - [ ] Dar e tirar cargos, transferências e contratos (faltam rotas)
-- [ ] Comparação entre atletas, painéis configuráveis e visões por cargo
+- [x] Comparação de dois atletas do elenco lado a lado
+- [ ] Comparação com atletas de outros clubes, painéis configuráveis e visões por cargo
 - [ ] Controle de jogo, paletas para daltonismo, controles remapeáveis e legendas (seção 34)
 - [ ] Teste com leitor de tela por uma pessoa e revisão dos textos em inglês e espanhol por nativos
 

@@ -4,7 +4,7 @@ import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Empty, Field, Loaded, Select, SortHead } from '../ui/kit.tsx';
+import { Bar, Empty, Field, Loaded, Panel, Select, SortHead } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts';
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -28,6 +28,36 @@ export function sorted(players: readonly SquadPlayer[], { by, down }: { by: stri
     if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
     return way * (typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b, locale) : a < b ? -1 : a > b ? 1 : 0) || p.name.localeCompare(q.name, locale);
   }).map(([p]) => p);
+}
+
+/** Dois atletas lado a lado. A diferença é do primeiro para o segundo. */
+function Compare({ players }: { players: readonly SquadPlayer[] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [ids, setIds] = useState<readonly [string, string]>(['', '']);
+  const known = sorted(players.filter((p) => p.attributes), { by: 'name', down: false }, i18n.locale);
+  if (known.length < 2) return null;
+  const [a, b] = ids.map((id) => known.find((p) => p.id === id));
+  const choose = (i: 0 | 1) => (
+    <Select label={t(i ? 'compare.second' : 'compare.first')} value={ids[i] && known.some((p) => p.id === ids[i]) ? ids[i] : ''} onChange={(id) => setIds(i ? [ids[0], id] : [id, ids[1]])}
+      options={[['', t('compare.choose')], ...known.filter((p) => p.id !== ids[i ? 0 : 1]).map((p) => [p.id, `${p.name}, ${i18n.code('position.short', p.position)}`] as const)]} />
+  );
+  const cell = (v: number, share = v) => <td className="with-bar"><span className="num">{share === v ? v : i18n.percent(v)}</span><Bar value={share} /></td>;
+  return (
+    <Panel title={t('compare.title')}>
+      <div className="filters">{choose(0)}{choose(1)}</div>
+      {a?.attributes && b?.attributes ? (
+        <div className="table-wrap"><table className="compare">
+          <thead><tr><th scope="col">{t('player.attribute')}</th>{[a, b].map((p) => <th key={p.id} scope="col"><Link to={href.player(p.id)}>{p.name}</Link></th>)}<th scope="col" className="num">{t('compare.difference')}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">{t('squad.age')}</th><td className="with-bar"><span className="num">{a.age}</span></td><td className="with-bar"><span className="num">{b.age}</span></td><td className="num">{i18n.signed(a.age - b.age)}</td></tr>
+            {a.condition !== null && b.condition !== null && <tr><th scope="row">{t('squad.condition')}</th>{cell(a.condition, a.condition * 100)}{cell(b.condition, b.condition * 100)}<td className="num">{i18n.signed(Math.round(a.condition * 100) - Math.round(b.condition * 100))}</td></tr>}
+            {ATTRIBUTES.map((k) => <tr key={k}><th scope="row">{t(`attribute.${k}`)}</th>{cell(a.attributes![k])}{cell(b.attributes![k])}<td className="num">{i18n.signed(a.attributes![k] - b.attributes![k])}</td></tr>)}
+          </tbody>
+        </table></div>
+      ) : <p className="hint">{t('compare.hint')}</p>}
+    </Panel>
+  );
 }
 
 export function SquadSection({ teamId }: { teamId: string }) {
@@ -70,6 +100,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
               </tr>
             ))}</tbody>
           </table></div>
+          <Compare players={players} />
         </>
       );
     }}</Loaded>

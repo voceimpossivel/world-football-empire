@@ -60,6 +60,16 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await visible(page, '1 de 18 atletas');
   await page.getByRole('navigation', { name: 'Equipes' }).getByRole('link', { name: 'Sub-17 masculino' }).click();
   await visible(page, '16 de 16 atletas');
+  // Comparação: a diferença mostrada é a do banco.
+  const pair = (await s.db.query<{ id: string; passing: number }>(`SELECT p.id, a.passing FROM academy.squad_member m JOIN players.player p ON p.id = m.player_id JOIN clubs.team t ON t.id = m.team_id
+    JOIN LATERAL (SELECT passing FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= '2027-03-02' ORDER BY effective_on DESC LIMIT 1) a ON true WHERE t.club_id = $1 AND t.category = 'men_u17' AND m.period @> '2027-03-02'::date ORDER BY a.passing DESC, p.id`, [clubId])).rows;
+  const [best, worst] = [pair[0]!, pair.at(-1)!];
+  await page.getByLabel('Primeiro atleta').selectOption(best.id);
+  await page.getByLabel('Segundo atleta').selectOption(worst.id);
+  const passing = page.locator('.compare tbody tr', { has: page.getByRole('rowheader', { name: 'Passe', exact: true }) });
+  const [one, two] = await passing.locator('.bar').evaluateAll((bars) => bars.map((x) => x.getBoundingClientRect().width));
+  assert.ok(Math.abs(one! - two!) < 1, `barras na mesma escala: ${one} e ${two}`);
+  assert.equal(await passing.locator('td').last().textContent(), i18n.signed(best.passing - worst.passing));
   await page.locator('.squad tbody a').first().click();
   await visible(page, 'Potencial estimado');
   await visible(page, 'Frieza');

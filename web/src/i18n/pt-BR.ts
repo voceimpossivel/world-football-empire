@@ -506,6 +506,12 @@ export const ptBR = {
   'finance.historyHint': 'Só com as movimentações carregadas abaixo. Mostre mais para voltar no tempo.',
   'player.evolution': 'Evolução',
   'player.evolutionTable': 'Ver em tabela',
+  'compare.title': 'Comparar atletas',
+  'compare.first': 'Primeiro atleta',
+  'compare.second': 'Segundo atleta',
+  'compare.choose': 'Escolha',
+  'compare.difference': 'Diferença',
+  'compare.hint': 'Escolha dois atletas para ver os atributos lado a lado.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

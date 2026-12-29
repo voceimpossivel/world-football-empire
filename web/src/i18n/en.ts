@@ -507,4 +507,10 @@ export const en: Messages = {
   'finance.historyHint': 'Only the transactions loaded below. Show more to go further back.',
   'player.evolution': 'Progress',
   'player.evolutionTable': 'View as table',
+  'compare.title': 'Compare players',
+  'compare.first': 'First player',
+  'compare.second': 'Second player',
+  'compare.choose': 'Choose',
+  'compare.difference': 'Difference',
+  'compare.hint': 'Choose two players to see their attributes side by side.',
 };
