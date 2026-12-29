@@ -37,6 +37,8 @@ struct MatchTest {
     m.play_.lastDeliberate = deliberate; m.play_.lastByFoot = foot;
     m.play_.phase = Phase::Play;
   }
+  static const PlayerSpec& now(const Match& m, int t, int i) { return m.spec(t, i); }
+  void score(int team) { m.award(team, false, {team, 9}); }
   void shot(int team, int player) { m.play_.shotTeam = team; m.play_.shotPlayer = player; m.play_.shotTick = m.tick_; }
   // Só a bola e os contatos, sem decisão de ninguém.
   void fly(int ticks) { for (int k = 0; k < ticks && m.play_.phase == Phase::Play; ++k) { m.moveBall(); ++m.tick_; } }
@@ -56,8 +58,20 @@ struct MatchTest {
     }
     return m.score_[0] > 0;
   }
+  using Look = Match::Look;
+  void video() { m.cfg_.var = true; }
+  void judge(int t, int i, int victim, Look seen, Look truth) { m.judge(t, i, {1 - t, victim}, seen, truth); }
+  void award(int t, int i) { m.award(t, false, {t, i}); }
+  // O bandeirinha deixou passar, ou esperou, um impedimento de verdade (ou por pouco).
+  void doubtful(int t, int i, bool flagged, bool real) {
+    Runner& r = m.field_[t][i];
+    r.offside = flagged; r.offsideReal = real; r.offsideClose = true; r.offsideX = r.pos.x;
+    m.play_.offsideLine = r.pos.x + (real ? -0.3 : 0.3); m.play_.offsideTick = m.tick_;
+  }
+  bool reviewing() const { return m.play_.phase == Phase::Review; }
+  void decide() { while (reviewing()) { m.updateRestart(); ++m.tick_; } }
   void second() { m.tick_ = m.totalTicks() / 2; }
-  bool offside(int t, int i) const { return m.field_[t][i].offside; }
+  bool offside(int t, int i) const { return m.field_[t][i].offsideReal; }
   int count(const std::string& type) const { int n = 0; for (const Event& e : m.events_) n += e.type == type; return n; }
   const Event& last(const std::string& type) const { for (std::size_t k = m.events_.size(); k-- > 0;) if (m.events_[k].type == type) return m.events_[k]; throw std::runtime_error("no " + type); }
   bool restart(Restart r, int team) const { return m.play_.phase == Phase::Restart && m.play_.restart == r && m.play_.team == team; }
@@ -447,6 +461,186 @@ static void wholeMatch() {
   CHECK(goals > 0);
 }
 
+// Moral, torcida, cansaço e o dia mudam o que cada um rende, e nada além disso.
+static void conditions() {
+  const auto game = [](double crowd, double morale, double condition) {
+    MatchConfig c = MatchTest::config(11);
+    c.halfSeconds = 300;
+    c.crowd = crowd;
+    TeamSheet home = squad(1, 0.6);
+    for (PlayerSpec& p : home.roster) p.morale = morale, p.condition = condition;
+    return Match(c, {home, squad(2, 0.6)});
+  };
+  const Match plain = game(0, 0, 1), full = game(1, 0, 1), down = game(0, -1, 1), tired = game(0, 0, 0.5);
+  CHECK(MatchTest::now(full, 0, 5).composure > MatchTest::now(plain, 0, 5).composure && MatchTest::now(full, 1, 5).composure < MatchTest::now(plain, 1, 5).composure);
+  CHECK(MatchTest::now(down, 0, 5).composure < MatchTest::now(plain, 0, 5).composure && MatchTest::now(down, 0, 5).passing < MatchTest::now(plain, 0, 5).passing);
+  CHECK(MatchTest::now(down, 0, 5).maxSpeed == MatchTest::now(plain, 0, 5).maxSpeed);
+  CHECK(tired.player(0, 3).energy == 0.5 && tired.player(1, 3).energy == 1.0);
+  // O dia sai da semente: igual na repetição, outro em outra partida, e não depende do que se informou.
+  CHECK(plain.day(0) == down.day(0) && plain.day(0) != plain.day(1));
+  // Quem entra traz o próprio fôlego.
+  {
+    Match m = game(0, 0, 0.7);
+    CHECK(m.submit({0, 0, 1, CommandType::Substitute, 9, 13}));
+    while (m.player(0, 9).roster != 13 && !m.finished()) m.step();
+    CHECK(m.player(0, 9).roster == 13 && m.player(0, 9).energy > 0.69);
+  }
+  // O gol anima um lado, abate o outro, e o efeito passa.
+  MatchTest g;
+  g.score(0);
+  const double up = g.m.mood(0), low = g.m.mood(1);
+  CHECK(up > 0 && low < 0);
+  for (int i = 0; i < 3000; ++i) g.m.step();
+  CHECK(g.m.mood(0) < up && g.m.mood(1) > low && g.m.mood(0) > 0);
+  // Fora da faixa é recusado.
+  const auto refused = [&](double crowd, double morale, double condition) { try { game(crowd, morale, condition); } catch (const std::invalid_argument&) { return true; } return false; };
+  CHECK(refused(1.1, 0, 1) && refused(0, -1.1, 1) && refused(0, 0, 1.1) && refused(0, 0, -0.1) && refused(std::nan(""), 0, 1) && refused(0, std::nan(""), 1));
+}
+
+static void videoReferee() {
+  // Atacante 9 da equipe 0 e zagueiro 3 da equipe 1, com cobertura, dentro ou fora da área do 1.
+  const auto scene = [](bool var, double x) {
+    MatchTest a;
+    a.put(0, 9, x, 5); a.put(0, 6, 0, 0); a.put(1, 0, 51, 0); a.put(1, 3, x - 0.5, 5); a.put(1, 2, 48, 0);
+    a.ball({x, 5, 0}, {}, 0, 9);
+    if (var) a.video();
+    return a;
+  };
+  const Vec3 in{42, 5, 0}, out{34, 5, 0};
+  {  // gol impedido que o bandeirinha não viu: sem VAR vale, com VAR não
+    MatchTest a = scene(false, 40);
+    a.doubtful(0, 9, false, true);
+    a.touch(0, 9);
+    a.award(0, 9);
+    CHECK(a.m.score(0) == 1 && has(a.last("goal").detail, "wrong=offside"));
+  }
+  {
+    MatchTest a = scene(true, 40);
+    a.doubtful(0, 9, false, true);
+    a.touch(0, 9);
+    CHECK(a.count("offside") == 0);
+    a.award(0, 9);
+    CHECK(a.reviewing() && a.count("goal") == 0 && a.m.score(0) == 0 && has(a.last("var_check").detail, "reason=goal") && a.last("var_check").team == 0);
+    a.decide();
+    CHECK(has(a.last("var_decision").detail, "result=overturned") && a.count("goal") == 0 && a.m.score(0) == 0 && a.m.stats(0)[9].goals == 0);
+    CHECK(a.count("offside") == 1 && has(a.last("offside").detail, "player=9 x=4000 ") && has(a.last("offside").detail, " line=3970") && a.restart(Restart::IndirectFreeKick, 1));
+  }
+  {  // por pouco, mas legal: confirmado, e o gol só sai depois da decisão
+    MatchTest a = scene(true, 40);
+    a.doubtful(0, 9, true, false);
+    a.touch(0, 9);
+    CHECK(!a.restart(Restart::IndirectFreeKick, 1));
+    a.award(0, 9);
+    a.decide();
+    CHECK(has(a.last("var_decision").detail, "result=confirmed") && a.count("goal") == 1 && a.m.score(0) == 1 && a.last("goal").tick >= a.last("var_check").tick + 45 * kTickHz && a.restart(Restart::KickOff, 1));
+  }
+  {  // a bandeira que esperou sobe quando a bola sai
+    MatchTest a = scene(true, 40);
+    a.doubtful(0, 9, true, true);
+    a.touch(0, 9);
+    a.ball({52, 20, 0}, {30, 0, 0}, 1, 3, false);
+    a.fly(20);
+    CHECK(a.count("corner") == 0 && a.count("offside") == 1 && a.restart(Restart::IndirectFreeKick, 1));
+  }
+  {  // o rival jogou a bola: o ataque acabou e o próximo gol não volta àquele lance
+    MatchTest a = scene(true, 40);
+    a.doubtful(0, 9, false, true);
+    a.touch(0, 9);
+    a.ball({39.5, 5, 0}, {}, 0, 9);
+    a.touch(1, 3);
+    a.award(0, 9);
+    CHECK(!a.reviewing() && a.m.score(0) == 1);
+  }
+  {  // falta fora vista dentro: sem VAR é pênalti errado; com VAR, falta na entrada da área
+    MatchTest a = scene(false, 34);
+    a.judge(1, 3, 9, {0.5, 0.2, in}, {0.5, 0.2, out});
+    CHECK(a.restart(Restart::Penalty, 0) && has(a.last("penalty").detail, "wrong=1"));
+    MatchTest b = scene(true, 34);
+    b.judge(1, 3, 9, {0.5, 0.2, in}, {0.5, 0.2, out});
+    CHECK(b.reviewing() && b.count("penalty") == 0 && b.last("var_check").team == 0);
+    b.decide();
+    CHECK(has(b.last("var_decision").detail, "result=overturned") && b.count("penalty") == 0 && b.restart(Restart::DirectFreeKick, 0));
+  }
+  {  // pênalti que ninguém marcou
+    MatchTest a = scene(true, 42);
+    a.judge(1, 3, 9, {0.95, 0.2, in}, {0.7, 0.2, in});
+    a.decide();
+    CHECK(has(a.last("var_decision").detail, "result=overturned") && a.count("foul") == 1 && a.restart(Restart::Penalty, 0));
+  }
+  {  // pênalti sem contato: bola ao chão com o goleiro, sem falta nem cartão
+    MatchTest a = scene(true, 42);
+    a.judge(1, 3, 9, {0.8, 1.2, in}, {1.0, 0.2, in});
+    a.decide();
+    CHECK(a.count("foul") == 0 && a.count("yellow_card") == 0 && a.m.stats(1)[3].fouls == 0 && a.m.play().phase == Phase::KeeperHolds && a.m.play().team == 1);
+  }
+  {  // dúvida de milímetros: fica a decisão do campo
+    MatchTest a = scene(true, 42);
+    a.judge(1, 3, 9, {0.85, 0.2, in}, {0.87, 0.2, in});
+    a.decide();
+    CHECK(has(a.last("var_decision").detail, "result=confirmed") && a.restart(Restart::Penalty, 0));
+  }
+  {  // vermelho exagerado vira amarelo; entrada violenta que passou por amarelo vira vermelho
+    MatchTest a = scene(true, 0);
+    a.judge(1, 3, 9, {0.5, 1.8, {}}, {0.5, 1.2, {}});
+    CHECK(a.last("var_check").team == 1 && a.count("red_card") == 0);
+    a.decide();
+    CHECK(a.count("red_card") == 0 && a.count("yellow_card") == 1 && a.m.player(1, 3).active);
+    MatchTest b = scene(true, 0);
+    b.judge(1, 3, 9, {0.5, 1.6, {}}, {0.5, 1.9, {}});
+    b.decide();
+    CHECK(b.count("red_card") == 1 && !b.m.player(1, 3).active);
+  }
+  {  // segundo amarelo que não existiu é retirado; um que faltou não é dado
+    MatchTest a = scene(true, 0);
+    Runner& r = a.put(1, 3, -0.5, 5);
+    r.yellows = 1;
+    a.judge(1, 3, 9, {0.5, 1.2, {}}, {0.5, 0.2, {}});
+    a.decide();
+    CHECK(a.count("yellow_card") == 0 && a.count("red_card") == 0 && a.m.player(1, 3).active && a.count("foul") == 1);
+    a.judge(1, 3, 9, {0.5, 0.2, {}}, {0.5, 1.2, {}});
+    CHECK(!a.reviewing() && a.count("yellow_card") == 0);
+  }
+  {  // o tempo não acaba com um lance por decidir
+    MatchTest a = scene(true, 40);
+    a.second();
+    a.doubtful(0, 9, false, false);
+    a.touch(0, 9);
+    a.award(0, 9);
+    CHECK(a.reviewing());
+    while (!a.m.finished()) a.m.step();
+    CHECK(a.count("goal") >= 1 && a.count("var_check") == a.count("var_decision"));
+  }
+  // Partidas inteiras: toda revisão se decide, e retomar no meio dela não muda nada.
+  int checks = 0, resumed = 0;
+  std::array<int, 4> kinds{};
+  for (std::uint64_t seed = 1; seed <= 24; ++seed) {
+    MatchConfig c = MatchTest::config(seed);
+    c.var = true;
+    const std::array<TeamSheet, 2> sheets{squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)};
+    Match m(c, sheets);
+    std::vector<std::uint8_t> saved;
+    int goals = 0, open = 0;
+    while (!m.finished()) {
+      m.step();
+      if (saved.empty() && m.play().phase == Phase::Review && m.tick() % kDecisionPeriod == 0) saved = m.checkpoint();
+    }
+    for (const Event& e : m.events()) {
+      goals += e.type == "goal";
+      if (e.type == "var_check") ++open, ++checks;
+      if (e.type == "var_decision") --open;
+      CHECK(open == 0 || open == 1);
+    }
+    CHECK(open == 0 && goals == m.score(0) + m.score(1));
+    if (saved.empty()) continue;
+    Match again = Match::restore(c, sheets, saved);
+    ++kinds[static_cast<std::size_t>(again.play().review.kind)];
+    again.run();
+    CHECK(again.hash() == m.hash());
+    ++resumed;
+  }
+  CHECK(checks >= 8 && resumed >= 6 && kinds[2] > 0);
+}
+
 static void statistics() {
   const Setup even = [](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>&) {};
   const Totals s = season(48, 1, even);
@@ -479,6 +673,13 @@ static void statistics() {
   within("time melhor: vitórias a mais", strong.wins[0] - strong.wins[1], 0.2, 1.0);
   within("time melhor: gols a mais", strong.goals[0] - strong.goals[1], 0.5, 6.0);
 
+  // Mesmos atributos: um time descansado e confiante contra um cansado e abatido.
+  const Totals fresh = season(48, 900, [](std::uint64_t, TeamSheet& home, TeamSheet& away, std::vector<Command>&) {
+    for (PlayerSpec& p : home.roster) p.morale = 0.8;
+    for (PlayerSpec& p : away.roster) p.morale = -0.8, p.condition = 0.6;
+  });
+  within("time descansado e confiante: gols a mais", fresh.goals[0] - fresh.goals[1], 0.3, 4.0);
+
   // Quem lê o jogo sai antes para o passe do rival: só o posicionamento já decide.
   const Totals readers = season(48, 500, [](std::uint64_t, TeamSheet& home, TeamSheet& away, std::vector<Command>&) {
     for (PlayerSpec& p : home.roster) p.positioning = 0.9;
@@ -507,5 +708,7 @@ void footballTests(bool withStatistics) {
   restartsAndSubstitutions();
   watchedDecisions();
   wholeMatch();
+  conditions();
+  videoReferee();
   if (withStatistics) statistics();
 }

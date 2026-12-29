@@ -1,5 +1,6 @@
 // Laboratório: joga muitas partidas e mostra médias por jogo, para comparar com o futebol real.
 //   wfe_lab [partidas] [semente inicial] [vantagem do mandante] [atributo ou -] [formação do mandante] [do visitante]
+// Também aceita como atributo: morale (-1 a 1), condition (0 a 1, somada a 1) e crowd (torcida do mandante; a vantagem é o valor).
 // Formação: 0 é 4-4-2, 1 é 4-3-3, 2 é 3-5-2.
 // A vantagem soma ao atributo pedido, ou a todos, e mostra se ele muda o jogo.
 #include <algorithm>
@@ -32,6 +33,9 @@ static TeamSheet better(TeamSheet t, double edge, const std::string& skill) {
   for (PlayerSpec& p : t.roster)
     for (const auto& [name, field] : kSkills)
       if (skill.empty() || skill == name) p.*field = clamp(p.*field + edge, 0.0, 1.0);
+  if (skill == "crowd") return t;
+  if (skill == "morale") for (PlayerSpec& p : t.roster) p.morale = clamp(edge, -1, 1);
+  if (skill == "condition") for (PlayerSpec& p : t.roster) p.condition = clamp(1 + edge, 0, 1);
   if (skill == "maxSpeed") for (PlayerSpec& p : t.roster) p.maxSpeed += edge;
   return t;
 }
@@ -42,7 +46,7 @@ int main(int argc, char** argv) {
   const double edge = argc > 3 ? std::atof(argv[3]) : 0.0;
   const std::string skill = argc > 4 && std::string(argv[4]) != "-" ? argv[4] : "";
   const int shape[2] = {argc > 5 ? std::atoi(argv[5]) : 0, argc > 6 ? std::atoi(argv[6]) : 0};
-  if (!skill.empty() && skill != "maxSpeed" && !kSkills.count(skill)) return std::cerr << "atributo desconhecido\n", 2;
+  if (!skill.empty() && skill != "maxSpeed" && skill != "morale" && skill != "condition" && skill != "crowd" && !kSkills.count(skill)) return std::cerr << "atributo desconhecido\n", 2;
   const unsigned workers = std::max(1u, std::thread::hardware_concurrency());
   std::vector<std::map<std::string, double>> parts(workers);
   std::vector<std::thread> pool;
@@ -52,6 +56,8 @@ int main(int argc, char** argv) {
       for (int k = static_cast<int>(w); k < n; k += static_cast<int>(workers)) {
         MatchConfig cfg;
         cfg.seed = first + static_cast<std::uint64_t>(k);
+        if (skill == "crowd") cfg.crowd = edge;
+        cfg.var = std::getenv("WFE_VAR") != nullptr;
         Match m(cfg, {better(squad(cfg.seed * 2, 0.6), edge, skill), squad(cfg.seed * 2 + 1, 0.6)});
         for (int t = 0; t < 2; ++t)
           if (shape[t]) m.submit({0, t, 1, CommandType::SetFormation, shape[t], 0});

@@ -82,6 +82,12 @@ Match::Reach Match::reachBall(int t, int i) const {
 
 void Match::decideMovement() {
   if (play_.phase == Phase::Restart) return restartShape();
+  if (play_.phase == Phase::Review) {  // todos esperam a decisão onde estão
+    for (int t = 0; t < 2; ++t)
+      for (int i = 0; i < kOnPitch; ++i)
+        if (field_[t][i].active) order(t, i, inField(field_[t][i].pos), 0.2);
+    return;
+  }
   if (play_.phase == Phase::KeeperHolds) {
     order(play_.team, play_.taker, field_[play_.team][play_.taker].pos, 0.3);
     attackShape(play_.team);

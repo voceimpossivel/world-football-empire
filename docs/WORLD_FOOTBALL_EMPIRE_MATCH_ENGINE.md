@@ -9,7 +9,7 @@ Uma partida inteira de 11 contra 11, a 50 Hz, sem gráficos. O placar só muda q
 | Bola e jogador | alcance por altura e velocidade da bola, domínio com erro, desvio no corpo, traves, desarme em que o pé encontra a bola, o rival ou nada | `contact.cpp` |
 | Quem tem a bola | lista passes (no pé, no espaço, pelo alto), finalizações, conduções em oito direções e chutão; estima cada um e executa o melhor, com erro | `decide.cpp` |
 | Quem está sem ela | antecipa a bola, apoia, marca, pressiona e cobre; o goleiro fecha o ângulo, lê o chute com erro e se lança | `move.cpp` |
-| Árbitro | saída de bola, lateral, tiro de meta, escanteio, impedimento, falta, pênalti, amarelo, vermelho, recuo ao goleiro e toque duplo de quem reinicia | `rules.cpp` |
+| Árbitro | saída de bola, lateral, tiro de meta, escanteio, impedimento, falta, pênalti, amarelo, vermelho, recuo ao goleiro, toque duplo de quem reinicia, erros de percepção e VAR | `rules.cpp` |
 | Partida | comandos, trocas só com a bola parada, intervalo, súmula, estatísticas, checkpoint | `match.cpp` |
 
 Os 11 atributos têm os mesmos nomes de `players.attribute_history`, mais a altura.
@@ -37,9 +37,9 @@ Acréscimos, vantagem, barreira escolhida pelo treinador, prorrogação, pênalt
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.4.0 |
-| `kRulesVersion` | a mesma entrada passa a dar outra partida | 2 |
-| `kStateFormat` | o hash passa a cobrir outra coisa | 3 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.5.0 |
+| `kRulesVersion` | a mesma entrada passa a dar outra partida | 3 |
+| `kStateFormat` | o hash passa a cobrir outra coisa | 4 |
 
 ### Investigar uma divergência
 
@@ -83,7 +83,7 @@ Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
 | Gols | 2,98 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 37%, 22%, 41% | há vantagem do mandante, que o motor não tem | |
+| Vitória do mandante, empate, visitante | 37%, 22%, 41% | sem torcida; com casa cheia, 46%, 21% e 33% | |
 | Finalizações | 23,0 | cerca de 25 | sem fonte conferida |
 | No alvo | 32% | cerca de um terço | sem fonte conferida |
 | Passes | 803 | 849 a 941 | [2] |
@@ -118,6 +118,57 @@ Sim, em conjunto. Com 0,2 a mais em todos, o mandante faz 3,91 gols contra 0,76,
 | Nenhum (referência) | -0,08 | -0,01 | 38% e 40% |
 
 A vantagem somada é grande: 0,2 em tudo é a distância entre um time de ponta e um fraco, e quase não há zebra.
+
+## Moral, cansaço, torcida e o dia
+
+Nada disso mexe no placar. Muda o quanto cada um rende: precisão do passe, do chute e do desarme, leitura do jogo e calma. A partir daí o jogo segue pelas mesmas regras.
+
+| Condição | De onde vem | O que muda |
+|---|---|---|
+| Moral do atleta, de -1 a 1 | mundo (`matches.lineup.morale`; nulo vale 0) | calma, leitura e fôlego, e um pouco da execução |
+| Ânimo da equipe | o próprio jogo: gol feito anima, gol sofrido e expulsão abatem; passa em cerca de 10 minutos | soma à moral de todos |
+| Fôlego de entrada, de 0 a 1 | mundo (`matches.lineup.condition`), pelo cansaço acumulado | o atleta começa com esse fôlego: corre menos, domina e passa pior |
+| Torcida, de -1 a 1 | `matches.match.crowd`: 1 é casa cheia, 0 é campo neutro | ajuda um lado e pesa no outro |
+| O dia | semente da partida: parte da equipe toda, parte de cada um. É sorteado antes do jogo e sai na súmula (`day`) | tudo, para cima ou para baixo |
+| Goleada | placar | quem vence por dois ou mais administra |
+
+**Medido** (`wfe_lab 240 5000 1 crowd` e afins). A casa cheia dá 46% de vitórias ao mandante e 33% ao visitante. A média histórica da Premier League é 45,8%, e 37,9% na temporada sem público ([The Analyst](https://theanalyst.com/articles/premier-league-home-wins-covid-levels)). Moral máxima contra normal: 49% e 27%, em 160 partidas. Entrar com 0,6 de fôlego contra 1,0: 23% e 56%.
+
+**Zebra.** Em 160 partidas por linha, um time 0,2 pior em todos os atributos, distância entre a ponta e o fundo de uma liga:
+
+| Situação | Fraco vence | Empate | Forte vence |
+|---|---|---|---|
+| Campo neutro, todos normais | 7% | 14% | 79% |
+| Em casa, confiante, contra rival abatido e com 0,7 de fôlego | 22% | 18% | 60% |
+| Igual à anterior, mas 0,3 pior | 4% | 9% | 87% |
+
+Não achamos fonte para a frequência real de zebras por diferença de nível; os tamanhos dos efeitos são escolha de projeto. **Falta:** a moral ainda chega nula do mundo; todo jogo do mundo vale casa cheia, sem campo neutro nem público real.
+
+## Árbitro que erra e VAR
+
+O motor sabe a verdade de cada lance; o árbitro e o bandeirinha só veem com erro. O impedimento engana quando é por menos de 1 m (desvio de 0,28 m), o contato por 4 cm, o lugar da falta por 0,35 m e a força da entrada por 0,10. Sem VAR, o erro vale, e a súmula conta a verdade com `wrong=`.
+
+`matches.match.var` (padrão: sem VAR) liga a revisão, e o regulamento de cada competição deve decidir. Ela segue os quatro casos do protocolo, inclusive o segundo amarelo indevido, [novo em 2026/27](https://thevarverdict.com/var-changes-2026-27-explained/):
+
+| Caso | O que é conferido |
+|---|---|
+| Gol | impedimento, ou falta não marcada de quem atacava, no mesmo ataque |
+| Pênalti | marcado ou não: houve contato, e foi dentro da área? |
+| Vermelho | direto que faltou ou sobrou; segundo amarelo que não existiu |
+
+Impedimento e lugar são exatos no vídeo. Contato e força só mudam em erro claro (2 cm e 0,07). Em lance por pouco perto do gol, o bandeirinha espera o ataque terminar.
+
+O jogo para na fase 3 e nada é dado antes da decisão, então placar e cartão nunca são desfeitos:
+
+| Lance | Detalhe |
+|---|---|
+| `var_check` | `reason=goal\|penalty\|red_card of=<tick> player=`. Equipe: a que marcou, a que ataca no pênalti, a do acusado no vermelho |
+| `var_decision` | o mesmo, mais `result=confirmed\|overturned`; depois vem o que passou a valer |
+| `offside` | `player= x= y= pass=<tick do passe> line=`: `x` do atleta e da linha no instante do passe, em centímetros, e `wrong=1` se não houve |
+
+**Medido** em 160 partidas iguais, com VAR: 0,80 revisão por jogo e 0,10 decisão mudada. Sem VAR: 0,13 impedimento e 0,03 pênalti errados por jogo.
+
+**Simplificações:** o pênalti não marcado é revisto na hora, sem esperar a bola parar; o jogador errado (identidade trocada) e o escanteio mal dado não são revistos; não há ida ao monitor; todo árbitro erra igual; e, sem acréscimos, a revisão consome o tempo de jogo.
 
 ## Por que o jogador fez isso?
 

@@ -194,7 +194,7 @@ test('importado no meio de um dia da temporada, com outros ids, o mundo conta a 
   await Promise.all([runTo(a, ua, '2028-02-03'), runTo(b, ub, '2028-02-03')]);
   const told = await story(a, ua);
   assert.deepEqual(await story(b, ub), told);
-  assert.match(told['jogos']!, /^63:/);
+  assert.match(told['jogos']!, /^64:/);
   for (const db of [a, b]) {
     assert.deepEqual((await checkIntegrity(db, 4)).flatMap((c) => c.problems), []);
     assert.deepEqual(await balanceDrift(db), []);

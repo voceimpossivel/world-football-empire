@@ -66,6 +66,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
 | 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046) |
+| 0070 | o que pesa na partida: moral e fôlego na escalação, torcida e VAR na partida |
 
 A copa não tem tabela própria: usa as de `competitions`. Universo anterior a ela ganha a sua na virada seguinte.
 

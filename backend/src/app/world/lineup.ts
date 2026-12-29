@@ -111,7 +111,7 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
 
 /** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. */
 export const toEngine = (c: Candidate) => ({
-  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100 * (.6 + .4 * c.condition),
+  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100, condition: c.condition,
   skills: {
     strength: c.skills.strength / 100, passing: c.skills.passing / 100, dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
     tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100, goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100, height: c.heightCm / 100,

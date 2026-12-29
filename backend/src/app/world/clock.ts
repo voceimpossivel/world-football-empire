@@ -95,6 +95,9 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
   });
 }
 
+/** Todo jogo tem mandante, com a casa a favor. Campo neutro e público real de cada jogo ainda não chegam ao motor. */
+const HOME_CROWD = 1;
+
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number }>(
     `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width,
@@ -125,7 +128,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, sides = [await side(f.home, f.away, true, rules), await side(f.away, f.home, false, rules)] as const;
     for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
-    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders] });
+    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, crowd: HOME_CROWD, lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders] });
   }
   const ids = await createMatches(tx, matches);
   await recordPlans(tx, plans.map(({ fixtureId, ...p }) => ({ ...p, matchId: ids.get(fixtureId)! })));

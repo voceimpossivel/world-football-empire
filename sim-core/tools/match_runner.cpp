@@ -1,7 +1,10 @@
 // Processo de partida. Lê o protocolo de texto v1 no stdin e escreve JSON por linha.
-//   MATCH seed length width halfSeconds maxSubs surface
-//   PLAYER team maxSpeed accel stamina [strength passing dribbling finishing tackling positioning goalkeeping composure height]
-//                                             na ordem do elenco; o trecho entre colchetes vem inteiro ou não vem
+//   MATCH seed length width halfSeconds maxSubs surface [crowd [var]]
+//                                             crowd: 1 casa cheia do mandante, 0 campo neutro (padrão), -1 torcida toda do visitante
+//                                             var: 1 com árbitro de vídeo, 0 sem (padrão)
+//   PLAYER team maxSpeed accel stamina [strength passing dribbling finishing tackling positioning goalkeeping composure height [morale condition]]
+//                                             na ordem do elenco; cada trecho entre colchetes vem inteiro ou não vem
+//                                             morale: -1 a 1 (padrão 0); condition: fôlego com que entra, 0 a 1 (padrão 1)
 //   CMD receivedTick team seq type a b
 //   DUMP fromTick toTick                      (opcional: estado exato, campo a campo, nesses ticks)
 //   RUN
@@ -19,6 +22,7 @@
 //   Fim da entrada encerra o processo.
 // "track" traz o hash encadeado nos ticks 0, trackPeriod, 2*trackPeriod..., 16 dígitos cada.
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <optional>
 #include <sstream>
@@ -70,11 +74,12 @@ static void printOutcome(const Match& m) {
   for (int t = 0; t < 2; ++t) {
     std::cout << (t ? ",[" : "[");
     const char* comma = "";
+    std::size_t k = 0;
     for (const PlayerStats& s : m.stats(t)) {
       std::cout << comma << "{\"goals\":" << s.goals << ",\"assists\":" << s.assists << ",\"shots\":" << s.shots << ",\"onTarget\":" << s.onTarget
                 << ",\"passes\":" << s.passes << ",\"completed\":" << s.completed << ",\"tackles\":" << s.tackles << ",\"tacklesWon\":" << s.tacklesWon
                 << ",\"interceptions\":" << s.interceptions << ",\"fouls\":" << s.fouls << ",\"saves\":" << s.saves << ",\"touches\":" << s.touches
-                << ",\"distance\":" << static_cast<std::int64_t>(s.distance) << "}";
+                << ",\"distance\":" << static_cast<std::int64_t>(s.distance) << ",\"day\":" << std::llround(m.day(t)[k++] * 1000) << "}";
       comma = ",";
     }
     std::cout << "]";
@@ -201,6 +206,10 @@ int main() try {
       else if (surface == "wet_grass") cfg.surface = kWetGrass;
       else if (surface == "synthetic") cfg.surface = kSynthetic;
       else throw std::invalid_argument("unknown surface");
+      const auto more = [&] { return in && !in.eof() && !(in >> std::ws).eof(); };
+      if (more()) in >> cfg.crowd;
+      if (more()) in >> cfg.var;
+      if (in.eof()) in.clear();
       haveMatch = true;
     } else if (op == "PLAYER") {
       int team = -1;
@@ -210,6 +219,10 @@ int main() try {
       if (!in.eof() && !(in >> std::ws).eof()) {
         in >> p.strength >> p.passing >> p.dribbling >> p.finishing >> p.tackling >> p.positioning >> p.goalkeeping >> p.composure >> p.height;
         if (!in) throw std::invalid_argument("bad player");
+        if (!in.eof() && !(in >> std::ws).eof()) {
+          in >> p.morale >> p.condition;
+          if (!in) throw std::invalid_argument("bad player");
+        }
       }
       in.clear();
       sheets[static_cast<std::size_t>(team)].roster.push_back(p);
