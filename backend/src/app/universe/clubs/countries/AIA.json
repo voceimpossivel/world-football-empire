@@ -1,0 +1,22 @@
+{
+  "country": "AIA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tablesa/anguilla2026.html"
+  ],
+  "competitions": [
+    {"competition": "AFA Football League", "season": 2026, "tier": 1, "entries": {"clubes": ["aia-attackers-fc", "aia-roaring-lions-fc", "aia-doc-s-united-fc", "aia-lymers", "aia-uprising-fc", "aia-alhcs-spartans-int-l-fc", "aia-diamond-fc", "aia-east-enders-fc", "aia-eagle-claw-fc", "aia-west-end-predators"]}}
+  ],
+  "clubs": [
+    {"id": "aia-attackers-fc", "name": "Attackers FC", "short": "ATT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aia-roaring-lions-fc", "name": "Roaring Lions FC", "short": "RLF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aia-doc-s-united-fc", "name": "Doc's United FC", "short": "DOC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aia-lymers", "name": "Lymers", "short": "LYM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "aia-uprising-fc", "name": "Uprising FC", "short": "UPR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "aia-alhcs-spartans-int-l-fc", "name": "ALHCS Spartans Int'l FC", "short": "ASI", "region": null, "city": "The Valley", "founded": null, "stadium": "Ronald Webster Park", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q25420391"},
+    {"id": "aia-diamond-fc", "name": "Diamond FC", "short": "DIA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "aia-east-enders-fc", "name": "East Enders FC", "short": "EEF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "aia-eagle-claw-fc", "name": "Eagle Claw FC", "short": "ECF", "region": null, "city": "The Valley", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q126964119"},
+    {"id": "aia-west-end-predators", "name": "West End Predators", "short": "WEP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 16, "wikidata": null}
+  ]
+}
