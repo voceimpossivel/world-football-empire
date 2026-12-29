@@ -30,18 +30,24 @@ test('aviso de partida: título da aba, permissão do navegador e aviso único c
   assert.ok(await box.isChecked(), 'a escolha fica neste aparelho');
   assert.equal(await page.title(), 'Preferências · World Football Empire');
 
+  // Uma releitura pula a vez se a anterior ainda não respondeu; a seguinte a alcança.
+  const titled = async (title: string) => {
+    for (let i = 0; i < 4; i++) {
+      await page.clock.runFor(10_500);
+      if (await page.waitForFunction((x) => document.title === x, title, { timeout: 2000 }).then(() => true, () => false)) return;
+    }
+    assert.equal(await page.title(), title);
+  };
   await page.evaluate(() => { (window as unknown as { hide: boolean }).hide = true; });
   const match = (await s.db.query<{ id: string }>(`WITH f AS (INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day)
       SELECT f.universe_id, f.home_team_id, f.away_team_id, f.world_day + 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE m.id = $1 RETURNING id)
     INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
       SELECT f.id, m.engine_rules_version, m.seed, m.half_seconds, m.max_substitutions, m.pitch_length_m, m.pitch_width_m, m.surface FROM matches.match m, f WHERE m.id = $1 RETURNING id`, [s.s.match])).rows[0]!.id;
-  await page.clock.runFor(10_500);
-  await page.waitForFunction(() => document.title === '(ao vivo) Preferências · World Football Empire');
+  await titled('(ao vivo) Preferências · World Football Empire');
   await page.clock.runFor(10_500);
   await visible(page, /a partida está em andamento/);
   assert.deepEqual(await page.evaluate(() => (window as unknown as { shown: string[] }).shown), [`wfe-match-${match} Atlético Farol x Porto Bravo: a partida está em andamento.`], 'uma vez por partida');
   await close(match);
-  await page.clock.runFor(10_500);
-  await page.waitForFunction(() => document.title === 'Preferências · World Football Empire');
+  await titled('Preferências · World Football Empire');
   assert.deepEqual(s.problems, []);
 });
