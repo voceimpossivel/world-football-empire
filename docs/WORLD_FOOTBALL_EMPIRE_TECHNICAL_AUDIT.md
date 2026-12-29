@@ -23,8 +23,8 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **B. Reconexão e ausência** | parcial: política, sinal de vida e servidor com relógio | sem WebSocket; "automático" só mantém as últimas ordens | médio | etapas 28 a 30; treinador de IA |
 | **C. Replay reconstruído** | era parcial | **resolvido**: qualquer trecho, com permissões, conferido contra o resultado oficial | médio | tela de replay |
 | **C. Lances e câmeras** | parcial: cada evento já traz o trecho do lance | motor ainda sem gol, cartão ou lesão nesta versão; sem cliente 3D | médio | etapas 11 a 25 |
-| **D. Laboratório de carga** | ausente; só um medidor de uma partida | sem concorrência, rede ou persistência | alto | 1 a 100 partidas agora como linha de base; capacidade só com motor completo |
-| **D. Gravação da partida** | parcial | eventos inseridos um a um e a transação do banco fica aberta durante a simulação | alto em escala | medir no laboratório e então gravar em lote |
+| **D. Laboratório de carga** | parcial: automatizado, com linha de base de 1 a 4.000 partidas do núcleo sem IA | sem rede, espectadores nem motor completo | alto | repetir quando o futebol entrar; ver ARCHITECTURE |
+| **D. Gravação da partida** | medida: 100 partidas encerradas juntas em 2 s | o motor completo gera muito mais eventos, inseridos um a um | médio | gravar em lote se a nova medida pedir |
 | **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; testar com temporadas reais |
 | **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
@@ -50,7 +50,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | A | entregue; ver TESTING | |
 | B | entregue; ver MULTIPLAYER | reconexão por WebSocket (28) |
 | C | entregue; ver MULTIPLAYER | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
-| D | laboratório de 1 a 100 partidas, como linha de base | números de capacidade: motor completo |
+| D | entregue como linha de base; ver ARCHITECTURE | números de capacidade: motor completo |
 | E | entregue; ver DATABASE | volumes de 100 temporadas: mundo simulado (09, 45) |
 | F | formato do registro de decisão | IA (21) e economia (39 a 45) |
 | G | entregue no que não depende de tela; ver SECURITY e DEPLOYMENT | painel: interface administrativa (10) |

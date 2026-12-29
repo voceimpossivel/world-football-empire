@@ -63,10 +63,12 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [x] Fase E: soma das migrações, versão por universo, exportação e importação conferidas
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; faltam painel e papel de administrador
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
-- [ ] Fases D e F
+- [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
+- [ ] Fase F
 
 ## Registro
 
+- 29/12/2026: fase D, linha de base do laboratório de carga.
 - 29/12/2026: fase C (replay com navegação e permissões, sem câmeras).
 - 29/12/2026: fases E (longevidade) e G (operação e segurança, sem painel).
 - 29/12/2026: fase B (continuidade das partidas) e servidor de partida com relógio real.

@@ -86,9 +86,8 @@ export class LiveMatches {
   }
 
   /** Maior atraso, em segundos de jogo, entre o relógio e o último quadro simulado. O tempo de uma queda não conta: ali o relógio para. */
-  lagSeconds(): number {
-    return Math.max(0, ...[...this.#due].map(([l, due]) => (Math.min(due(), l.totalTicks) - (l.last?.tick ?? l.head)) * TICK_MS / 1000));
-  }
+  lagSeconds(): number { return Math.max(0, ...this.lags()); }
+  lags(): number[] { return [...this.#due].map(([l, due]) => (Math.min(due(), l.totalTicks) - (l.last?.tick ?? l.head)) * TICK_MS / 1000); }
 
   /** Sem `tick`, a partida nem chegou a abrir. */
   async #failed(id: string, message: string, e: unknown, tick?: number): Promise<void> {
