@@ -88,7 +88,7 @@ Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão
 | `node src/app/world/economy-lab.ts` | muitas temporadas em memória, com as regras do jogo; `--payroll world` é o modo mais próximo do mundo, `--no-cup` tira a copa e `--set regra=valor` testa uma mudança | placar sorteado pela reputação, sem mercado |
 | `node bench/market-lab.ts` | universo de 24 clubes no relógio de verdade, com e sem mercado | placar do motor de teste: mede dinheiro e elenco, não futebol |
 | `node bench/health-lab.ts` | dívida, acordos e reputação ano a ano, clube a clube, no relógio de verdade | mesmo motor de teste |
-| `node bench/seasons.ts --seed=1 --seasons=25 --out=x.json` | temporadas inteiras com relógio, mercado e motor de futebol real; `--countries` e `--clubs` mudam o tamanho | cerca de 45 min por 25 temporadas de 16 clubes, um núcleo por universo; precisa de `WFE_MATCH_RUNNER` |
+| `node bench/seasons.ts --seed=1 --seasons=25 --out=x.json` | temporadas inteiras com relógio, mercado e motor de futebol real; `--countries` e `--clubs` mudam o tamanho, e `--full-squads` começa com elencos de 24 | cerca de 45 min por 25 temporadas de 16 clubes, um núcleo por universo; precisa de `WFE_MATCH_RUNNER` |
 | `node bench/market-cost.ts` | tempo do mercado por dia no universo padrão | só essa parte do dia |
 | `node src/app/balance.ts <universo> <ano inicial> <ano final>` | mede um universo ano a ano pelo próprio histórico, só leitura; `compare` mostra a diferença entre dois relatórios | limites dos alarmes são provisórios; só avisam |
 
@@ -113,4 +113,34 @@ Regras do `main` em `da18c51`, 14.448 partidas, nenhum universo parou. Dados em 
 - **Um clube domina, e não é só pelo tamanho da divisão:** com 8 clubes, o maior campeão ainda leva 19 de 25.
 - **Cuidado:** são quatro universos pequenos. Servem para achar tendência, não para prever o universo padrão de 168 clubes.
 
+### Depois da correção dos craques
+
+Medido em `c420085` (PR 18), com as mesmas sementes e o mesmo motor. Dados em `docs/load/temporadas-25-c420085.json`.
+
+| No 25º ano, antes → depois | A | B | C | D |
+|---|---|---|---|---|
+| Melhor atleta do mundo | 86 → 90 | 81 → 88 | 90 → 91 | 82 → 95 |
+| Corte dos 5% melhores (72 a 72,5 no 1º ano) | 67 → 71 | 69 → 72 | 69 → 75 | 68 → 71 |
+| Caixa de todos os clubes, em % da receita do ano | 110 → 96 | 113 → 112 | 107 → 93 | 141 → 131 |
+| Títulos do maior campeão de cada primeira divisão, em 25 | 23 e 23 → 16 e 23 | 12 e 23 → 11 e 23 | 19 e 23 → 24 e 20 | 19 → 18 |
+
+- **Os craques voltam.** Atletas de 23 a 30 anos com nível 80 ou mais: de 5 a 10 no 1º ano e de 7 a 11 no 25º. Entre o 9º e o 13º ano há um vale, de 0 a 6: a base que nasce com o mundo não tem os jovens acima da safra. Em C, o corte dos 5% melhores passou do inicial e ainda subia; só 50 temporadas dizem se para.
+- **O caixa quase não muda, e a folha cai do mesmo jeito.** Perder craques não era a causa.
+- **Também não é efeito do elenco pequeno do teste.** Com elencos iniciais de 24, em A, B e C, a folha cai mais devagar, até 51% a 59% da receita, e o caixa chega a 87%, 75% e 70% no 12º ano; com 18, chega a 87%, 99% e 61%.
+- **O que se sabe da queda:** em D, o peso salarial do elenco sobe 19% até o 5º ano, e o que se paga por unidade de peso cai 27%. Falta explicar por que os contratos novos saem tão abaixo da folha de referência.
+
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
+
+## Séries A a D no primeiro ano
+
+Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
+
+| Divisão | Clubes | Em aperto |
+|---|---|---|
+| Série A | 20 | 2 |
+| Série B | 20 | 1 |
+| Série C | 24 | 3 |
+| Série D | 96 | 5 |
+| Sem divisão | 14 | 11 |
+
+Os 14 sem divisão só jogam a copa: pagam folha e estrutura o ano inteiro quase sem bilheteria nem TV. Na vida real eles vivem do estadual, que ainda não existe no jogo. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.

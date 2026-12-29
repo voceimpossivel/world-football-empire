@@ -1,0 +1,28 @@
+{
+  "country": "KGZ",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393722741"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["kgz-alga-bishkek", "kgz-asiagoal-bishkek", "kgz-bishkek-city", "kgz-dordoi-bishkek", "kgz-alay-osh", "kgz-fc-asia-talas", "kgz-kyrgyzaltyn", "kgz-muras-united", "kgz-neftchi", "kgz-abdysh-ata", "kgz-bars-issyk-kul", "kgz-oshsu-aldier", "kgz-toktogul", "kgz-uzgen", "kgz-ilbirs-bishkek", "kgz-talant"]}}
+  ],
+  "clubs": [
+    {"id": "kgz-alga-bishkek", "name": "Alga Bishkek", "short": "ALG", "region": "GB", "city": "Bishkek", "founded": 1947, "stadium": "Dolen Omurzakov Stadium", "capacity": 23000, "colours": ["#DC343B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q582393"},
+    {"id": "kgz-asiagoal-bishkek", "name": "Asiagoal Bishkek", "short": "ASI", "region": "GB", "city": "Bishkek", "founded": 2024, "stadium": "Dolen Omurzakov Stadium", "capacity": 23000, "colours": ["#009F6B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q133521556"},
+    {"id": "kgz-bishkek-city", "name": "Bishkek City", "short": "BIS", "region": "GB", "city": "Bishkek", "founded": 2025, "stadium": "Dolen Omurzakov Stadium", "capacity": 23000, "colours": ["#008022", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q132573343"},
+    {"id": "kgz-dordoi-bishkek", "name": "Dordoi Bishkek", "short": "DOR", "region": "GB", "city": "Bishkek", "founded": 1997, "stadium": "Dolen Omurzakov Stadium", "capacity": 23000, "colours": ["#F8E100", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q38395"},
+    {"id": "kgz-alay-osh", "name": "Alay Osh", "short": "ALA", "region": "GO", "city": "Osh", "founded": 1960, "stadium": "Suyumbayev Stadion", "capacity": 11200, "colours": ["#FEDF00", "#000000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q2594277"},
+    {"id": "kgz-fc-asia-talas", "name": "FC Asia Talas", "short": "FAT", "region": "T", "city": "Talas", "founded": 2025, "stadium": "Talas Central Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q138648174"},
+    {"id": "kgz-kyrgyzaltyn", "name": "Kyrgyzaltyn", "short": "KYR", "region": "C", "city": "Kara-Balta", "founded": 1952, "stadium": "Stadion Manas Kara-Balta", "capacity": null, "colours": ["#FFD300", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2356277"},
+    {"id": "kgz-muras-united", "name": "Muras United", "short": "MUR", "region": "J", "city": "Jalal-Abad", "founded": 2023, "stadium": "Kurmanbek Stadium", "capacity": 4500, "colours": ["#4D4DFF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q117317506"},
+    {"id": "kgz-neftchi", "name": "Neftchi", "short": "NEF", "region": "N", "city": "Kochkor-Ata", "founded": 1960, "stadium": "Stadion Neftyannik Kochkor-Ata", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2579592"},
+    {"id": "kgz-abdysh-ata", "name": "Abdysh-Ata", "short": "ABD", "region": "C", "city": "Kant", "founded": 2000, "stadium": "Stadion Sportkompleks Abdysh-Ata", "capacity": 3000, "colours": ["#00FFFF", "#0FFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q308224"},
+    {"id": "kgz-bars-issyk-kul", "name": "Bars Issyk-Kul", "short": "BIK", "region": "Y", "city": "Karakol", "founded": 2024, "stadium": "Yntymak Arena", "capacity": 3380, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q132353980"},
+    {"id": "kgz-oshsu-aldier", "name": "OshSU Aldier", "short": "OSH", "region": "GO", "city": "Osh", "founded": 2022, "stadium": "Suyumbayev Stadion", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q117317505"},
+    {"id": "kgz-toktogul", "name": "Toktogul", "short": "TOK", "region": "J", "city": "Toktogul", "founded": 2010, "stadium": "Ergesh Ormonov Stadium", "capacity": 3450, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q141814198"},
+    {"id": "kgz-uzgen", "name": "Uzgen", "short": "UZG", "region": "O", "city": "Özgön", "founded": 2001, "stadium": "Red Petroleum Arena", "capacity": 2240, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q5424898"},
+    {"id": "kgz-ilbirs-bishkek", "name": "Ilbirs Bishkek", "short": "ILB", "region": "GB", "city": "Bishkek", "founded": 2018, "stadium": "Stadium FC FFKR", "capacity": 1000, "colours": ["#318CE7", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q57614283"},
+    {"id": "kgz-talant", "name": "Talant", "short": "TAL", "region": "C", "city": "Besh-Küngöy", "founded": 2020, "stadium": "Sport City Stadion", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q111165334"}
+  ]
+}

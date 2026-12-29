@@ -1,0 +1,30 @@
+{
+  "country": "GHA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393845358"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["gha-asante-kotoko", "gha-medeama", "gha-hearts-of-oak", "gha-aduana-fc", "gha-ashanti-gold-sc-04", "gha-bibiani-goldstars", "gha-debibi-united", "gha-samartex", "gha-all-black", "gha-basake-holy-stars", "gha-bechem-united", "gha-berekum-chelsea", "gha-dreams", "gha-heart-of-lions", "gha-port-city-fc", "gha-vision-fc", "gha-karela-united", "gha-young-apostles-fc"]}}
+  ],
+  "clubs": [
+    {"id": "gha-asante-kotoko", "name": "Asante Kotoko", "short": "ASA", "region": "AH", "city": "Kumasi", "founded": 1935, "stadium": "Baba Yara Stadium", "capacity": 40528, "colours": ["#FF2400", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q578491"},
+    {"id": "gha-medeama", "name": "Medeama", "short": "MED", "region": "WP", "city": "Tarkwa", "founded": 2002, "stadium": "TNA Park", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q672815"},
+    {"id": "gha-hearts-of-oak", "name": "Hearts of Oak", "short": "HOO", "region": "AA", "city": "Accra", "founded": 1911, "stadium": "Legon Sports Stadium", "capacity": 11000, "colours": ["#FFEE00", "#FF0000"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q339560"},
+    {"id": "gha-aduana-fc", "name": "Aduana FC", "short": "ADU", "region": "BO", "city": "Dormaa", "founded": 1985, "stadium": "Agyeman Badu Stadium", "capacity": 7000, "colours": ["#228B22", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q378797"},
+    {"id": "gha-ashanti-gold-sc-04", "name": "Ashanti Gold SC 04", "short": "AGS", "region": "AH", "city": "Obuasi", "founded": 1978, "stadium": "Len Clay Stadium", "capacity": 7000, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q511902"},
+    {"id": "gha-bibiani-goldstars", "name": "Bibiani Goldstars", "short": "BIB", "region": "WN", "city": "Bibiani", "founded": 1998, "stadium": "Dun's Park", "capacity": 7000, "colours": ["#00A452", "#FFF200"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16733604"},
+    {"id": "gha-debibi-united", "name": "Debibi United", "short": "DEB", "region": "AH", "city": "Obuasi", "founded": null, "stadium": "Len Clay Stadium", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},
+    {"id": "gha-samartex", "name": "Samartex", "short": "SAM", "region": null, "city": "Samreboi", "founded": 1996, "stadium": "Nsenkyire Sports Arena", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16734063"},
+    {"id": "gha-all-black", "name": "All Black", "short": "ALL", "region": "CP", "city": "Swedru", "founded": 1945, "stadium": "Swedru Sports Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q873237"},
+    {"id": "gha-basake-holy-stars", "name": "Basake Holy Stars", "short": "BHS", "region": null, "city": "Ainyinase", "founded": null, "stadium": "CAM Park", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": null},
+    {"id": "gha-bechem-united", "name": "Bechem United", "short": "BEC", "region": "AF", "city": "Bechem", "founded": 1966, "stadium": "Nana Gyeabour's Park", "capacity": 5000, "colours": ["#BFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q813584"},
+    {"id": "gha-berekum-chelsea", "name": "Berekum Chelsea", "short": "BER", "region": "BA", "city": "Berekum", "founded": 2004, "stadium": "Berekum Sports Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q818994"},
+    {"id": "gha-dreams", "name": "Dreams", "short": "DRE", "region": "EP", "city": "Dawu", "founded": 2009, "stadium": "Tuba AstroTurf Park", "capacity": 5000, "colours": ["#BFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q19577036"},
+    {"id": "gha-heart-of-lions", "name": "Heart of Lions", "short": "HOL", "region": "TV", "city": "Kpando", "founded": 2001, "stadium": "Kpando Stadium", "capacity": 5000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1592443"},
+    {"id": "gha-port-city-fc", "name": "Port City FC", "short": "PCF", "region": "WP", "city": "Takoradi", "founded": null, "stadium": "Essipong Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": null},
+    {"id": "gha-vision-fc", "name": "Vision FC", "short": "VIS", "region": "AA", "city": "Tema", "founded": 1999, "stadium": "Nii Adjei Kraku II Sports Complex", "capacity": 2500, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q18395548"},
+    {"id": "gha-karela-united", "name": "Karela United", "short": "KAR", "region": "NE", "city": "Nalerigu", "founded": 2013, "stadium": "Naa Sheriga Sports Complex", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q55615697"},
+    {"id": "gha-young-apostles-fc", "name": "Young Apostles FC", "short": "YAF", "region": "BO", "city": "Wenchi", "founded": null, "stadium": "Wenchi Sports Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null}
+  ]
+}
