@@ -46,6 +46,8 @@ int main(int argc, char** argv) {
   const double edge = argc > 3 ? std::atof(argv[3]) : 0.0;
   const std::string skill = argc > 4 && std::string(argv[4]) != "-" ? argv[4] : "";
   const int shape[2] = {argc > 5 ? std::atoi(argv[5]) : 0, argc > 6 ? std::atoi(argv[6]) : 0};
+  // WFE_LEVEL: nível médio dos dois elencos. O placar entre iguais não pode depender dele.
+  const double level = std::getenv("WFE_LEVEL") ? std::atof(std::getenv("WFE_LEVEL")) : 0.6;
   if (!skill.empty() && skill != "maxSpeed" && skill != "morale" && skill != "condition" && skill != "crowd" && !kSkills.count(skill)) return std::cerr << "atributo desconhecido\n", 2;
   const unsigned workers = std::max(1u, std::thread::hardware_concurrency());
   std::vector<std::map<std::string, double>> parts(workers);

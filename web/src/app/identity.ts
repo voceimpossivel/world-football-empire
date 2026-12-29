@@ -1,3 +1,5 @@
+import crests from './crests.json' with { type: 'json' };
+
 /**
  * Escudo e uniforme de cada clube: um desenho genérico feito a partir do nome, sempre o mesmo para o mesmo clube, em qualquer aparelho.
  * As cores são as que a API manda junto do clube; sem elas, também saem do nome.
@@ -8,6 +10,12 @@ export interface Identity { main: string; second: string; /** Cor das letras sob
 
 /** Qualquer clube que a API devolve serve. */
 export interface ClubLook { name: string; colours?: { main: string; second: string } | undefined }
+
+/** Só arquivos que o Wikimedia Commons lista em domínio público. Continuam sendo marca registrada de cada clube: a fonte e o aviso ficam em Preferências. */
+export const CRESTS: readonly { club: string; file: string; source: string }[] = crests;
+const crestFile = new Map(CRESTS.map((c) => [c.club, c.file]));
+/** Pelo nome: quem não está na lista fica com o desenho genérico. */
+export const crestOf = (name: string): string | null => { const file = crestFile.get(name); return file ? `/crests/${file}` : null; };
 
 /** Pares que se distinguem entre si também em tons de cinza. */
 const COLOURS = [

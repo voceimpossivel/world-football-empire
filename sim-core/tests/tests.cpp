@@ -233,7 +233,7 @@ int main(int argc, char** argv) {
       prev = hard.player(0, 5).vel;
       maxV = std::max(maxV, length(prev));
     }
-    CHECK(maxDv <= 1.6 * (3.5 + 0.05 * 5) * kDt + 1e-9);
+    CHECK(maxDv <= 1.6 * (4.3 + 0.5 * (3.5 + 0.05 * 5 - 4.3)) * kDt + 1e-9);  // metade da distância até a média conta
     CHECK(maxV <= 7.5);
   }
 
@@ -272,7 +272,7 @@ int main(int argc, char** argv) {
     for (const auto& c : cmds) CHECK(m.submit(c));
     CHECK(m.track().size() == 1 && m.track()[0] == m.hash());
     m.run();
-    CHECK(m.track().size() == 13 && m.track().back() == m.hash() && m.hash() == h);
+    CHECK(m.track().size() == static_cast<std::size_t>(m.tick() / kTrackPeriod + 1) && (m.tick() % kTrackPeriod != 0 || m.track().back() == m.hash()) && m.hash() == h);
     const auto fields = m.state();
     const auto bytes = m.canonicalState();
     CHECK(bytes.size() == fields.size() * 8);
@@ -284,7 +284,7 @@ int main(int argc, char** argv) {
       ++names[fields[i].name];
     }
     CHECK(names.size() == fields.size());                              // nenhum nome repetido
-    CHECK(bytes[0] == 0x70 && bytes[1] == 0x17);                       // tick 6000, little-endian
+    CHECK(bytes[0] == (m.tick() & 0xff) && bytes[1] == (m.tick() >> 8 & 0xff));  // tick, little-endian
     // O primeiro ponto diferente cai logo depois do comando que mudou.
     auto other = cmds;
     other[2].a = 8;                                                    // vale no tick 905

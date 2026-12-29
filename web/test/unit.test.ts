@@ -6,7 +6,7 @@ import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { FORMATIONS, addDays, clockAt, clockText, clocksOf, shootoutOf, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
-import { contrast, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
+import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -254,4 +254,15 @@ test('relógio: acréscimos, segundo tempo do 46, prorrogação e pênaltis', ()
   assert.equal(clockText(clockAt(live.tick, live.events, 2700)!), '46');
   const next = advance(live, { event: 'play', data: { tick: 145_010 + T + 1, count: 0, frames: '', control, orders: null, events: [] } });
   assert.equal(clockText(clockAt(next.tick, next.events, 2700)!), '47');
+});
+
+test('escudo: arquivo e fonte de cada um existem, e nada executável dentro', () => {
+  const dir = new URL('../public/crests/', import.meta.url);
+  assert.deepEqual(readdirSync(dir).sort(), CRESTS.map((c) => c.file).sort());
+  for (const c of CRESTS) {
+    assert.match(c.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    assert.equal(crestOf(c.club), `/crests/${c.file}`);
+    if (c.file.endsWith('.svg')) assert.doesNotMatch(readFileSync(new URL(c.file, dir), 'utf8'), /<script|\son\w+=|<foreignObject|<!ENTITY|javascript:/i, c.file);
+  }
+  assert.equal(crestOf('Corinthians'), null);
 });

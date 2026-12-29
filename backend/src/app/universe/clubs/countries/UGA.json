@@ -1,0 +1,30 @@
+{
+  "country": "UGA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391310523"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["uga-entebbe-uppc", "uga-express", "uga-kitara", "uga-updf", "uga-ura", "uga-vipers", "uga-blacks-power-fc", "uga-kataka-fc", "uga-kcca", "uga-nec", "uga-sc-villa", "uga-kigezi-homeboys", "uga-lugazi", "uga-maroons", "uga-ntugasaze-fc", "uga-bul-fc", "uga-police", "uga-mbarara-city"]}}
+  ],
+  "clubs": [
+    {"id": "uga-entebbe-uppc", "name": "Entebbe UPPC", "short": "ENT", "region": "C", "city": "Kampala", "founded": 2017, "stadium": "Hamz Stadium", "capacity": 35000, "colours": ["#00A650", "#FFF200"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q124314015"},
+    {"id": "uga-express", "name": "Express", "short": "EXP", "region": "C", "city": "Kampala", "founded": 1957, "stadium": "Hamz Stadium", "capacity": 15000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q960312"},
+    {"id": "uga-kitara", "name": "Kitara", "short": "KIT", "region": null, "city": null, "founded": 2010, "stadium": "The Royals Park Buteema", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q123046119"},
+    {"id": "uga-updf", "name": "UPDF", "short": "UPD", "region": "C", "city": "Lugazi", "founded": 1968, "stadium": "Bombo military stadium", "capacity": 15000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q982587"},
+    {"id": "uga-ura", "name": "URA", "short": "URA", "region": "C", "city": "Kampala", "founded": 1997, "stadium": "Nakivubo Stadium", "capacity": 15000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q672826"},
+    {"id": "uga-vipers", "name": "Vipers", "short": "VIP", "region": null, "city": "Kitende", "founded": null, "stadium": "St. Mary's Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "uga-blacks-power-fc", "name": "Blacks Power FC", "short": "BPF", "region": null, "city": null, "founded": 2006, "stadium": "Bukedea Comprehensive School Sports Complex", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q130314799"},
+    {"id": "uga-kataka-fc", "name": "Kataka FC", "short": "KAT", "region": "E", "city": "Bukedea", "founded": null, "stadium": "Bukedea Comprehensive Sports Complex", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "uga-kcca", "name": "KCCA", "short": "KCC", "region": "C", "city": "Kampala", "founded": 1963, "stadium": "MTN Omondi Stadium", "capacity": 10000, "colours": ["#FBCF08", "#03319F"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2311898"},
+    {"id": "uga-nec", "name": "NEC", "short": "NEC", "region": null, "city": null, "founded": 2017, "stadium": "MTN Omondi Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q123061462"},
+    {"id": "uga-sc-villa", "name": "SC Villa", "short": "SCV", "region": "C", "city": "Kampala", "founded": 1975, "stadium": "Kadiba Stadium", "capacity": 10000, "colours": ["#0044FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q659324"},
+    {"id": "uga-kigezi-homeboys", "name": "Kigezi Homeboys", "short": "KIG", "region": "W", "city": "Kamwenge", "founded": null, "stadium": "Rwamwanja Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "uga-lugazi", "name": "Lugazi", "short": "LUG", "region": "C", "city": "Lugazi", "founded": null, "stadium": "Lugazi FC Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "uga-maroons", "name": "Maroons", "short": "MAR", "region": "C", "city": "Kampala", "founded": 1965, "stadium": "Mutesa II Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q15979884"},
+    {"id": "uga-ntugasaze-fc", "name": "Ntugasaze FC", "short": "NTU", "region": "C", "city": "Kampala", "founded": null, "stadium": "Kira Road Police Arena", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "uga-bul-fc", "name": "BUL FC", "short": "BUL", "region": "C", "city": "Njeru", "founded": 2007, "stadium": "FUFA Technical Centre", "capacity": 3000, "colours": ["#FFFF00", "#008000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q16837082"},
+    {"id": "uga-police", "name": "Police", "short": "POL", "region": "E", "city": "Jinja", "founded": 1965, "stadium": "Star Times Stadium", "capacity": 3000, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1895698"},
+    {"id": "uga-mbarara-city", "name": "Mbarara City", "short": "MBA", "region": "W", "city": "Mbarara", "founded": 2016, "stadium": "Kakyeka Stadium", "capacity": 1500, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q28447659"}
+  ]
+}

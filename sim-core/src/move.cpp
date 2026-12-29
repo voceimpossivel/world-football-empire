@@ -161,7 +161,7 @@ void Match::tryTackles(int t) {
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.34 : 0.0) - (d.yellows ? 0.30 : 0.0);
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.56 : 0.0) - (d.yellows ? 0.30 : 0.0);
     if (exposed < 0.48) continue;
     tackle(t, i);
     return;

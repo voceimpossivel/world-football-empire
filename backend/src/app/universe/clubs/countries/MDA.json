@@ -1,0 +1,34 @@
+{
+  "country": "MDA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391309519",
+    "https://en.wikipedia.org/w/index.php?oldid=1393454141"
+  ],
+  "competitions": [
+    {"competition": "Super Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["mda-sheriff-tiraspol", "mda-zimbru-chisinau", "mda-balti", "mda-dacia-buiucani", "mda-real-sireti", "mda-milsami-orhei", "mda-politehnica-utm", "mda-petrocub-hincesti"]}},
+    {"competition": "Liga 1", "season": 2027, "tier": 2, "entries": {"clubes": ["mda-balti", "mda-real-sireti", "mda-oguz", "mda-univer", "mda-202627-moldovan-liga", "mda-falesti", "mda-fcm-ungheni", "mda-iskra", "mda-national", "mda-spartanii-sportul", "mda-stauceni", "mda-victoria", "mda-vulturii-cutezatori", "mda-zimbru-2"]}}
+  ],
+  "clubs": [
+    {"id": "mda-sheriff-tiraspol", "name": "Sheriff Tiraspol", "short": "SHE", "region": null, "city": "Tiraspol", "founded": 1997, "stadium": "Sheriff Arena", "capacity": 12746, "colours": ["#FFEF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q210768"},
+    {"id": "mda-zimbru-chisinau", "name": "Zimbru Chișinău", "short": "ZIM", "region": "CU", "city": "Chișinău", "founded": 1947, "stadium": "Zimbru Stadium", "capacity": 10104, "colours": ["#FFF200", "#008000"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q203513"},
+    {"id": "mda-balti", "name": "Bălți", "short": "BAL", "region": "BA", "city": "Bălți", "founded": 1984, "stadium": "Stadionul Municipal Bălți", "capacity": 5200, "colours": ["#FFFFFF", "#0042FF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q782989"},
+    {"id": "mda-dacia-buiucani", "name": "Dacia Buiucani", "short": "DAC", "region": "CU", "city": "Chișinău", "founded": 1997, "stadium": "Nisporeni Central Stadium", "capacity": 5200, "colours": ["#0038A8", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q5424880"},
+    {"id": "mda-real-sireti", "name": "Real Sireți", "short": "REA", "region": "ST", "city": "Sireți", "founded": 2023, "stadium": "Nisporeni Central Stadium", "capacity": 5200, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q141167520"},
+    {"id": "mda-milsami-orhei", "name": "Milsami Orhei", "short": "MIL", "region": "OR", "city": "Orhei", "founded": 2005, "stadium": "CSR Orhei", "capacity": 3000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q423115"},
+    {"id": "mda-politehnica-utm", "name": "Politehnica UTM", "short": "POL", "region": null, "city": null, "founded": 1964, "stadium": "UTM Stadium", "capacity": 2000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q3063142"},
+    {"id": "mda-petrocub-hincesti", "name": "Petrocub Hîncești", "short": "PET", "region": "HI", "city": "Sărata-Galbenă", "founded": 1999, "stadium": "Municipal Stadium", "capacity": 1633, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q3063100"},
+    {"id": "mda-oguz", "name": "Oguz", "short": "OGU", "region": "GA", "city": "Comrat", "founded": null, "stadium": "Victor Mumjiev", "capacity": 4430, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "mda-univer", "name": "Univer", "short": "UNI", "region": "GA", "city": "Comrat", "founded": 1996, "stadium": "Victor Mumjiev", "capacity": 4430, "colours": ["#FFFFFF", "#C0A771"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2445419"},
+    {"id": "mda-202627-moldovan-liga", "name": "2026–27 Moldovan Liga", "short": "MOL", "region": null, "city": "2 relegated teams from 2026–27 Moldovan Liga", "founded": null, "stadium": "2 relegated teams from 2026–27 Moldovan Liga", "capacity": 2026, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q140053159"},
+    {"id": "mda-falesti", "name": "Fălești", "short": "FAL", "region": "FA", "city": "Fălești", "founded": 1991, "stadium": "Fălești Stadium", "capacity": 2500, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q6932884"},
+    {"id": "mda-fcm-ungheni", "name": "FCM Ungheni", "short": "FCM", "region": "UN", "city": "Ungheni", "founded": 2000, "stadium": "Ungheni Stadium", "capacity": 350, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q2870109"},
+    {"id": "mda-iskra", "name": "Iskra", "short": "ISK", "region": "SN", "city": "Rîbnița", "founded": 2013, "stadium": "Real Succes", "capacity": 150, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q25394291"},
+    {"id": "mda-national", "name": "Național", "short": "NAT", "region": "IA", "city": "Ialoveni", "founded": null, "stadium": "Ialoveni Stadium", "capacity": 500, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "mda-spartanii-sportul", "name": "Spartanii Sportul", "short": "SPA", "region": "CM", "city": "Selemet", "founded": 2011, "stadium": "Real Succes", "capacity": 150, "colours": ["#FF0000", "#FFFF00"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q93147456"},
+    {"id": "mda-stauceni", "name": "Stăuceni", "short": "STA", "region": "CU", "city": "Stăuceni", "founded": 2020, "stadium": "Olimp Stadium", "capacity": 750, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q125843692"},
+    {"id": "mda-victoria", "name": "Victoria", "short": "VIC", "region": "IA", "city": "Ialoveni", "founded": 1995, "stadium": "Ialoveni Stadium", "capacity": 500, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q7926577"},
+    {"id": "mda-vulturii-cutezatori", "name": "Vulturii Cutezători", "short": "VUL", "region": "SI", "city": "Sîngerei", "founded": 2022, "stadium": "Sîngerei Stadium", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q127923053"},
+    {"id": "mda-zimbru-2", "name": "Zimbru-2", "short": "ZIB", "region": "CU", "city": "Chișinău", "founded": null, "stadium": "CPTF Stadium", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true}
+  ]
+}

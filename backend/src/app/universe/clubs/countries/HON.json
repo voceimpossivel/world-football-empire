@@ -1,0 +1,24 @@
+{
+  "country": "HON",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1392646121"
+  ],
+  "competitions": [
+    {"competition": "Liga Nacional", "season": 2027, "tier": 1, "entries": {"clubes": ["hon-motagua", "hon-olimpia", "hon-juticalpa", "hon-marathon", "hon-olancho", "hon-real-espana", "hon-atletico-independiente", "hon-platense", "hon-upnfm", "hon-choloma", "hon-estrella-roja", "hon-policia-nacional"]}}
+  ],
+  "clubs": [
+    {"id": "hon-motagua", "name": "Motagua", "short": "MOT", "region": "FM", "city": "Tegucigalpa", "founded": 1928, "stadium": "Estadio Nacional Chelato Uclés", "capacity": 35000, "colours": ["#0D1E3E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q1023205"},
+    {"id": "hon-olimpia", "name": "Olimpia", "short": "OLI", "region": "FM", "city": "Tegucigalpa", "founded": 1912, "stadium": "Estadio Nacional Chelato Uclés", "capacity": 35000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q1023208"},
+    {"id": "hon-juticalpa", "name": "Juticalpa", "short": "JUT", "region": "OL", "city": "Juticalpa", "founded": 2004, "stadium": "Estadio Juan Ramón Brevé Vargas", "capacity": 20000, "colours": ["#0F4F41", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q12177559"},
+    {"id": "hon-marathon", "name": "Marathón", "short": "MAR", "region": "CR", "city": "San Pedro Sula", "founded": 1925, "stadium": "Estadio Yankel Rosenthal", "capacity": 15000, "colours": ["#25471F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q1023201"},
+    {"id": "hon-olancho", "name": "Olancho", "short": "OLA", "region": "OL", "city": "Juticalpa", "founded": 2010, "stadium": "Estadio Juan Ramón Brevé Vargas", "capacity": 20000, "colours": ["#BCE13C", "#182C9C"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q16827227"},
+    {"id": "hon-real-espana", "name": "Real España", "short": "REA", "region": "CR", "city": "San Pedro Sula", "founded": 1929, "stadium": "Estadio General Francisco Morazán", "capacity": 20000, "colours": ["#FFDD00", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q1579411"},
+    {"id": "hon-atletico-independiente", "name": "Atlético Independiente", "short": "ATL", "region": "CM", "city": "Siguatepeque", "founded": 1960, "stadium": "Estadio Roberto Martínez Ávila", "capacity": 7000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q4816976"},
+    {"id": "hon-platense", "name": "Platense", "short": "PLA", "region": "CR", "city": "Puerto Cortés", "founded": 1960, "stadium": "Estadio Excelsior", "capacity": 7500, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1208841"},
+    {"id": "hon-upnfm", "name": "UPNFM", "short": "UPN", "region": "CH", "city": "Choluteca", "founded": 2010, "stadium": "Estadio Emilio Williams Agasse", "capacity": 8000, "colours": ["#FF5A13", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q6122920"},
+    {"id": "hon-choloma", "name": "Choloma", "short": "CHO", "region": null, "city": null, "founded": 1999, "stadium": "Estadio Rubén Deras", "capacity": 5500, "colours": ["#FF2400", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q4816962"},
+    {"id": "hon-estrella-roja", "name": "Estrella Roja", "short": "EST", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": null},
+    {"id": "hon-policia-nacional", "name": "Policía Nacional", "short": "POL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": null}
+  ]
+}

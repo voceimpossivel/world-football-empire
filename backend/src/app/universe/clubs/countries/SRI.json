@@ -1,0 +1,22 @@
+{
+  "country": "SRI",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242112303"
+  ],
+  "competitions": [
+    {"competition": "Super League", "season": 2026, "tier": 1, "entries": {"clubes": ["sri-ratnam-sc", "sri-renown-sc", "sri-blue-star-sc", "sri-blue-eagles-sc", "sri-defenders-fc", "sri-navy-sea-hawks-fc", "sri-new-youngs-sc", "sri-red-stars-sc", "sri-up-country-lions-sc", "sri-colombo-fc"]}}
+  ],
+  "clubs": [
+    {"id": "sri-ratnam-sc", "name": "Ratnam SC", "short": "RAT", "region": "1", "city": "Colombo", "founded": 1950, "stadium": "Sugathadasa Stadium", "capacity": 25000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q1294169"},
+    {"id": "sri-renown-sc", "name": "Renown SC", "short": "REN", "region": "1", "city": "Colombo", "founded": 1981, "stadium": "Sugathadasa Stadium", "capacity": 25000, "colours": ["#7EC0EE", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q7313457"},
+    {"id": "sri-blue-star-sc", "name": "Blue Star SC", "short": "BSS", "region": "1", "city": "Kalutara", "founded": 1978, "stadium": "Kalutara Stadium", "capacity": 15000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q737234"},
+    {"id": "sri-blue-eagles-sc", "name": "Blue Eagles SC", "short": "BES", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "sri-defenders-fc", "name": "Defenders FC", "short": "DEF", "region": "9", "city": "Homagama", "founded": 1963, "stadium": "Homagama Ground", "capacity": 5000, "colours": ["#FFDD00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q4794242"},
+    {"id": "sri-navy-sea-hawks-fc", "name": "Navy Sea Hawks FC", "short": "NSH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "sri-new-youngs-sc", "name": "New Youngs SC", "short": "NEW", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "sri-red-stars-sc", "name": "Red Stars SC", "short": "RED", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "sri-up-country-lions-sc", "name": "Up Country Lions SC", "short": "UCL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "sri-colombo-fc", "name": "Colombo FC", "short": "COL", "region": "1", "city": "Colombo", "founded": 2008, "stadium": "Sugathadasa Stadium", "capacity": 2500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q5148020"}
+  ]
+}

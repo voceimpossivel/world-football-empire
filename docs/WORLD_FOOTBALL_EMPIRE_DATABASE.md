@@ -65,7 +65,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0001 a 0005 | base: modelo, contas, determinismo, integridade, continuidade da partida |
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
-| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), torneios em fases (0048; a 0047 é dos clubes reais) |
+| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), divisão nacional em fases (0051), torneios em fases (0048; a 0047 é dos clubes reais) |
 | 0070 | o que pesa na partida: moral e fôlego na escalação, torcida e VAR na partida |
 | 0071 | mata-mata: prorrogação, pênaltis e gols da ida; placar dos 90 minutos e da disputa |
 

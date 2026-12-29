@@ -1,0 +1,23 @@
+{
+  "country": "LAO",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393473675"
+  ],
+  "competitions": [
+    {"competition": "League 1", "season": 2027, "tier": 1, "entries": {"clubes": ["lao-savannakhet-zelos", "lao-champasak-hagl-avenir", "lao-luang-prabang", "lao-oudomxay-entremets", "lao-pinkeo-2010-chanthabouly-pakse", "lao-mazda-gb", "lao-salavan-united", "lao-army", "lao-bis", "lao-ezra", "lao-namtha-united"]}}
+  ],
+  "clubs": [
+    {"id": "lao-savannakhet-zelos", "name": "Savannakhet Zelos", "short": "SAV", "region": "SV", "city": "Savannakhet", "founded": 1993, "stadium": "Savannakhet Stadium", "capacity": 10000, "colours": ["#00008B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q7427904"},
+    {"id": "lao-champasak-hagl-avenir", "name": "Champasak HAGL Avenir", "short": "CHA", "region": "CH", "city": "Pakse", "founded": 2015, "stadium": "Champasak Stadium", "capacity": 8000, "colours": ["#333399", "#000000"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q20720595"},
+    {"id": "lao-luang-prabang", "name": "Luang Prabang", "short": "LUA", "region": "LP", "city": "Luang Prabang", "founded": 2022, "stadium": "Luang Prabang Stadium", "capacity": 7000, "colours": ["#1155AA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q111647252"},
+    {"id": "lao-oudomxay-entremets", "name": "Oudomxay Entremets", "short": "OUD", "region": "OU", "city": "Muang Xay", "founded": null, "stadium": "Oudomxay Province Stadium", "capacity": 8000, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "lao-pinkeo-2010-chanthabouly-pakse", "name": "Pinkeo 2010 Chanthabouly Pakse", "short": "PCP", "region": "CH", "city": "Pakse", "founded": 2013, "stadium": "Champasak Stadium", "capacity": 8000, "colours": ["#ED2939", "#ED0707"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q16843014"},
+    {"id": "lao-mazda-gb", "name": "Mazda GB", "short": "MAZ", "region": "VT", "city": "Vientiane", "founded": 2018, "stadium": "Chao Anouvong Stadium", "capacity": 3000, "colours": ["#EB0000", "#000000"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q138993691"},
+    {"id": "lao-salavan-united", "name": "Salavan United", "short": "SAL", "region": "SL", "city": "Salavan", "founded": 2025, "stadium": "Salavan Province Stadium", "capacity": 3000, "colours": ["#FF3C00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q140128742"},
+    {"id": "lao-army", "name": "Army", "short": "ARM", "region": "VT", "city": "Vientiane", "founded": 2002, "stadium": "Army Stadium Km5", "capacity": 1500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q6487757"},
+    {"id": "lao-bis", "name": "BIS", "short": "BIS", "region": "VT", "city": "Vientiane", "founded": 2025, "stadium": "New Laos National Stadium", "capacity": 500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q71833830"},
+    {"id": "lao-ezra", "name": "Ezra", "short": "EZR", "region": "VT", "city": "Vientiane", "founded": 2003, "stadium": "New Laos National Stadium", "capacity": 500, "colours": ["#FEDF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q5423350"},
+    {"id": "lao-namtha-united", "name": "Namtha United", "short": "NAM", "region": "LM", "city": "Luang Namtha", "founded": null, "stadium": "Luang Namtha Province Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null}
+  ]
+}

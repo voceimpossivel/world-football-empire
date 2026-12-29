@@ -1,0 +1,36 @@
+{
+  "country": "MAD",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568298"
+  ],
+  "competitions": [
+    {"competition": "Pro League", "season": 2027, "tier": 1, "entries": {"clubes": ["mad-uscua-football", "mad-ajsa-inter-arrondissement", "mad-cosfap-antananarivo", "mad-fosa-juniors-fc", "mad-afca-sava", "mad-antimo-record-fc", "mad-as-justice", "mad-as-tam", "mad-avenir-sainte-anne", "mad-cff-andoharanofotsy", "mad-cftfc-trois-fy", "mad-co-police-nationale", "mad-co-police-nationale-5", "mad-dignitas-dfc", "mad-disciples-fc", "mad-elgeco-plus-fc", "mad-fc-clinique-zanatany", "mad-gendarmerie-nationale-fc", "mad-inate-fc-rouge", "mad-mama-fca", "mad-racing-cf", "mad-tgbc-academie-football", "mad-tsaramandroso-formation", "mad-wagner-fc"]}}
+  ],
+  "clubs": [
+    {"id": "mad-uscua-football", "name": "USCUA Football", "short": "USC", "region": null, "city": "Antananarivo", "founded": null, "stadium": "Mahamasina Stadium", "capacity": 24000, "colours": ["#1450A0", "#FFD100"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q493144"},
+    {"id": "mad-ajsa-inter-arrondissement", "name": "AJSA Inter-arrondissement", "short": "AIA", "region": null, "city": "Antananarivo", "founded": 1998, "stadium": "Stade Mahamasina", "capacity": 22000, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q978779"},
+    {"id": "mad-cosfap-antananarivo", "name": "COSFAP Antananarivo", "short": "COS", "region": null, "city": "Antananarivo", "founded": null, "stadium": "Stade Mahamasina", "capacity": 22000, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "mad-fosa-juniors-fc", "name": "Fosa Juniors FC", "short": "FJF", "region": null, "city": "Mahajanga", "founded": 2016, "stadium": "Stade Rabemananjara", "capacity": 7000, "colours": ["#FF7000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q48812870"},
+    {"id": "mad-afca-sava", "name": "AFCA Sava", "short": "AFC", "region": null, "city": "Antalaha", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-antimo-record-fc", "name": "Antimo Record FC", "short": "ARF", "region": null, "city": "Toliara", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-as-justice", "name": "AS Justice", "short": "ASJ", "region": null, "city": "Mampikony", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-as-tam", "name": "AS TAM", "short": "AST", "region": null, "city": "Andilamena", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-avenir-sainte-anne", "name": "Avenir Sainte-Anne", "short": "ASA", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-cff-andoharanofotsy", "name": "CFF Andoharanofotsy", "short": "CFF", "region": null, "city": "Andoharanofotsy", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q109282993"},
+    {"id": "mad-cftfc-trois-fy", "name": "CFTFC Trois Fy", "short": "CTF", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-co-police-nationale", "name": "CO Police Nationale", "short": "CPN", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-co-police-nationale-5", "name": "CO Police Nationale 5", "short": "COP", "region": null, "city": "Imerintsiatosika", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-dignitas-dfc", "name": "Dignitas DFC", "short": "DIG", "region": null, "city": "Alasora", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-disciples-fc", "name": "Disciples FC", "short": "DIS", "region": null, "city": "Miarinarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-elgeco-plus-fc", "name": "Elgeco Plus FC", "short": "EPF", "region": null, "city": "Antananarivo", "founded": 1948, "stadium": "Elgeco Plus Stadium", "capacity": null, "colours": ["#F47A1F", "#111111"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q15727370"},
+    {"id": "mad-fc-clinique-zanatany", "name": "FC Clinique Zanatany", "short": "FCZ", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-gendarmerie-nationale-fc", "name": "Gendarmerie Nationale FC", "short": "GNF", "region": null, "city": "Toliara", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-inate-fc-rouge", "name": "Inate FC Rouge", "short": "IFR", "region": null, "city": "Antsirabe", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-mama-fca", "name": "Mama FCA", "short": "MAM", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-racing-cf", "name": "Racing CF", "short": "RAC", "region": null, "city": "Mahajanga", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-tgbc-academie-football", "name": "TGBC Académie Football", "short": "TAF", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-tsaramandroso-formation", "name": "Tsaramandroso Formation", "short": "TSA", "region": null, "city": "Tsaramandroso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "mad-wagner-fc", "name": "Wagner FC", "short": "WAG", "region": null, "city": "Ambovombe", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null}
+  ]
+}

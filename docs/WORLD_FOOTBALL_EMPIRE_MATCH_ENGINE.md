@@ -125,7 +125,7 @@ Nada disso mexe no placar. Muda o quanto cada um rende: precisão do passe, do c
 
 | Condição | De onde vem | O que muda |
 |---|---|---|
-| Moral do atleta, de -1 a 1 | mundo (`matches.lineup.morale`; nulo vale 0) | calma, leitura e fôlego, e um pouco da execução |
+| Moral do atleta, de -1 a 1 | mundo (`src/app/world/morale.ts`, congelada em `matches.lineup.morale`; nulo vale 0) | calma, leitura e fôlego, e um pouco da execução |
 | Ânimo da equipe | o próprio jogo: gol feito anima, gol sofrido e expulsão abatem; passa em cerca de 10 minutos | soma à moral de todos |
 | Fôlego de entrada, de 0 a 1 | mundo (`matches.lineup.condition`), pelo cansaço acumulado | o atleta começa com esse fôlego: corre menos, domina e passa pior |
 | Torcida, de -1 a 1 | `matches.match.crowd`: 1 é casa cheia, 0 é campo neutro | ajuda um lado e pesa no outro |
@@ -133,6 +133,8 @@ Nada disso mexe no placar. Muda o quanto cada um rende: precisão do passe, do c
 | Goleada | placar | quem vence por dois ou mais administra |
 
 **Medido** (`wfe_lab 240 5000 1 crowd` e afins). A casa cheia dá 46% de vitórias ao mandante e 33% ao visitante. A média histórica da Premier League é 45,8%, e 37,9% na temporada sem público ([The Analyst](https://theanalyst.com/articles/premier-league-home-wins-covid-levels)). Moral máxima contra normal: 49% e 27%, em 160 partidas. Entrar com 0,6 de fôlego contra 1,0: 23% e 56%.
+
+**Moral no mundo.** Sai dos últimos seis jogos em 45 dias, comparados com o esperado pela reputação e pelo mando, com mais peso para mata-mata e quase nenhum para amistoso, e dos minutos de cada um frente ao lugar no elenco. O favorito que só cumpre o papel ganha pouco, de propósito: se a moral seguisse os pontos, os fortes ficariam cada vez mais fortes. Medido com o motor real em quatro universos de um país, 150 dias (`bench/morale-lab.ts`, 75 jogos adultos): média zero, desvio de 0,16 entre equipes, extremos de -0,72 e 0,72, e correlação de -0,16 com a reputação. A amostra é pequena para dizer quanto isso muda a frequência de zebras.
 
 **Zebra.** Em 160 partidas por linha, um time 0,2 pior em todos os atributos, distância entre a ponta e o fundo de uma liga:
 
@@ -142,7 +144,7 @@ Nada disso mexe no placar. Muda o quanto cada um rende: precisão do passe, do c
 | Em casa, confiante, contra rival abatido e com 0,7 de fôlego | 22% | 18% | 60% |
 | Igual à anterior, mas 0,3 pior | 4% | 9% | 87% |
 
-Não achamos fonte para a frequência real de zebras por diferença de nível; os tamanhos dos efeitos são escolha de projeto. **Falta:** a moral ainda chega nula do mundo; todo jogo do mundo vale casa cheia, sem campo neutro nem público real.
+Não achamos fonte para a frequência real de zebras por diferença de nível; os tamanhos dos efeitos são escolha de projeto. **Falta:** o público real do jogo, contado só depois dele; toda casa vale casa cheia.
 
 ## Árbitro que erra e VAR
 

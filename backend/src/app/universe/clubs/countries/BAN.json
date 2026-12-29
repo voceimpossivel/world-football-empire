@@ -1,0 +1,25 @@
+{
+  "country": "BAN",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393398789"
+  ],
+  "competitions": [
+    {"competition": "Football League", "season": 2027, "tier": 1, "entries": {"clubes": ["ban-dhaka-abahani", "ban-mohammedan-sc", "ban-chattogram-city", "ban-dhaka-wanderers", "ban-fakirerpool-ymc", "ban-rahmatganj-mfs", "ban-arambagh-ks", "ban-bangladesh-police", "ban-bashundhara-kings", "ban-brothers-union", "ban-city-club", "ban-fortis", "ban-pwd-sports-club"]}}
+  ],
+  "clubs": [
+    {"id": "ban-dhaka-abahani", "name": "Dhaka Abahani", "short": "DHA", "region": "C", "city": "Dhaka", "founded": 1972, "stadium": "Shaheed Dhirendranath Datta Stadium, Cumilla", "capacity": 18000, "colours": ["#4BC2EC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q304792"},
+    {"id": "ban-mohammedan-sc", "name": "Mohammedan SC", "short": "MOH", "region": "C", "city": "Dhaka", "founded": 1936, "stadium": "Shaheed Dhirendranath Datta Stadium, Cumilla", "capacity": 18000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q532236"},
+    {"id": "ban-chattogram-city", "name": "Chattogram City", "short": "CHA", "region": "B", "city": "Chattogram", "founded": 2010, "stadium": "Munshiganj Stadium, Munshiganj", "capacity": 10000, "colours": ["#0A9FF0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q138135927"},
+    {"id": "ban-dhaka-wanderers", "name": "Dhaka Wanderers", "short": "DHW", "region": "C", "city": "Dhaka", "founded": 1937, "stadium": "Chandpur Stadium, Chandpur", "capacity": 10000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q96376314"},
+    {"id": "ban-fakirerpool-ymc", "name": "Fakirerpool YMC", "short": "FAK", "region": "C", "city": "Dhaka", "founded": 1960, "stadium": "Chandpur Stadium, Chandpur", "capacity": 10000, "colours": ["#65C5E6", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q85760385"},
+    {"id": "ban-rahmatganj-mfs", "name": "Rahmatganj MFS", "short": "RAH", "region": "C", "city": "Dhaka", "founded": 1933, "stadium": "Munshiganj Stadium, Munshiganj", "capacity": 10000, "colours": ["#3B7543", "#F2CD07"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q7283530"},
+    {"id": "ban-arambagh-ks", "name": "Arambagh KS", "short": "ARA", "region": "C", "city": "Dhaka", "founded": 1958, "stadium": "Gopalganj Old Stadium, Gopalganj", "capacity": 5000, "colours": ["#929296", "#000000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q4783997"},
+    {"id": "ban-bangladesh-police", "name": "Bangladesh Police", "short": "BAN", "region": "C", "city": "Dhaka", "founded": null, "stadium": "Shaheed Barkat Stadium, Gazipur", "capacity": 5000, "colours": ["#00008B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q27962503"},
+    {"id": "ban-bashundhara-kings", "name": "Bashundhara Kings", "short": "BAS", "region": "C", "city": "Dhaka", "founded": 2013, "stadium": "Bashundhara Kings Arena, Dhaka", "capacity": 6000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q30115963"},
+    {"id": "ban-brothers-union", "name": "Brothers Union", "short": "BRO", "region": "C", "city": "Dhaka", "founded": 1949, "stadium": "Gopalganj Old Stadium, Gopalganj", "capacity": 5000, "colours": ["#FF4F00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q990835"},
+    {"id": "ban-city-club", "name": "City Club", "short": "CIT", "region": "C", "city": "Dhaka", "founded": 1972, "stadium": "Shaheed Barkat Stadium, Gazipur", "capacity": 5000, "colours": ["#FFFF00", "#5BBA7E"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q122955570"},
+    {"id": "ban-fortis", "name": "Fortis", "short": "FOR", "region": "C", "city": "Dhaka", "founded": 2020, "stadium": "Bashundhara Kings Arena, Dhaka", "capacity": 6000, "colours": ["#03449E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q105580777"},
+    {"id": "ban-pwd-sports-club", "name": "PWD Sports Club", "short": "PWD", "region": "C", "city": "Dhaka", "founded": 1954, "stadium": "Shaheed Miraj–Tapan Stadium, Manikganj", "capacity": 5000, "colours": ["#800040", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q124683140"}
+  ]
+}

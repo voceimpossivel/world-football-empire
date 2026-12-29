@@ -1,9 +1,9 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
-import { clubOf, edition, finish, lockCalendar, type EditionRow } from './edition.ts';
+import { clubOf, edition, finish, lockCalendar, saveStandings, type EditionRow } from './edition.ts';
 import type { Draw, Game, GameResult } from './service.ts';
-import { progress, roundsOf, shootout, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from './tournament.ts';
+import { finalTable, progress, roundsOf, shootout, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from './tournament.ts';
 
 /** Quem ocupa uma vaga. Região: estado, no Brasil; confederação, entre seleções. */
 export interface Place { teamId: string; country: string; region?: string | null }
@@ -46,12 +46,14 @@ export async function createStagedEdition(tx: Tx, n: NewStagedEdition): Promise<
   const old = (await tx.query<{ id: string; same: boolean }>(
     `SELECT id, (rule_set_id, regulation_id, draw_seed) = ($3::bigint, $4::bigint, $5::bigint) same FROM competitions.edition WHERE competition_id = $1 AND season = $2`,
     [n.competitionId, n.season, n.ruleSetId, n.regulationId, String(n.drawSeed)])).rows[0];
-  if (old) {
+  // Edição só anunciada, como em createEdition: recebe agora o regulamento, a semente e as inscrições.
+  const blank = old && !old.same && (await tx.query('SELECT 1 FROM competitions.edition WHERE id = $1 AND regulation_id IS NULL AND draw_seed IS NULL AND rule_set_id = $2', [old.id, n.ruleSetId])).rowCount ? old.id : null;
+  if (old && !blank) {
     const now = await entrants(tx, old.id);
     if (!old.same || Object.entries(n.pools).some(([p, l]) => now.filter((x) => x.pool === p).map((x) => x.teamId).join() !== l.map((x) => x.teamId).join())) throw new AppError('invalid_request', ['season']);
     return { editionId: old.id, created: false };
   }
-  const { rows } = await tx.query<{ id: string }>(
+  const { rows } = blank ? await tx.query<{ id: string }>('UPDATE competitions.edition SET regulation_id = $2, draw_seed = $3 WHERE id = $1 RETURNING id', [blank, n.regulationId, String(n.drawSeed)]) : await tx.query<{ id: string }>(
     `INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id, regulation_id, draw_seed) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
     [c.universe_id, n.competitionId, c.category, n.season, n.ruleSetId, n.regulationId, String(n.drawSeed)]);
   const editionId = rows[0]!.id;
@@ -138,7 +140,10 @@ async function settle(tx: Tx, e: EditionRow, before: Progress, after: Progress):
     const to = (await tx.query<{ id: string; pool: string }>('SELECT to_edition_id id, pool FROM competitions.feed WHERE (edition_id, award) = ($1,$2)', [e.id, award])).rows[0];
     if (to) out.push(...(await receive(tx, to.id, to.pool, teams, e.id)));
   }
-  if (after.championTeamId) await finish(tx, e, after.championTeamId);
+  if (after.championTeamId) {
+    if (e.tier !== null) await saveStandings(tx, e, finalTable(after));
+    await finish(tx, e, after.championTeamId);
+  }
   return out;
 }
 

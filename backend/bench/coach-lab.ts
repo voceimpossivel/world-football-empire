@@ -49,7 +49,7 @@ try {
       const strength = (id: string) => FORMATION_SLOTS['4-4-2'].reduce((n, s) => n + Math.max(...squads.get(id)!.map((c) => rating(c, s))), 0) / 11;
       const side = (me: typeof g.h, it: typeof g.h, style: Style, home: boolean) => coachSide({ id: '1', clubId: '1', name: '-', style, reputation: 50 }, squads.get(me.id)!, 7, { reputation: me.reputation, home }, { reputation: it.reputation, points: 0, games: 0 }, rules)!;
       const s = [side(g.h, g.a, g.styles[0], true), side(g.a, g.h, g.styles[1], false)] as const;
-      const input: EngineInput = { seed: String(1000 + g.i), pitchLength: 105, pitchWidth: 68, halfSeconds: rules.halfSeconds, maxSubs: rules.maxSubstitutions, surface: 'dry_grass', rosters: [s[0].xi.map(toEngine), s[1].xi.map(toEngine)],
+      const input: EngineInput = { seed: String(1000 + g.i), pitchLength: 105, pitchWidth: 68, halfSeconds: rules.halfSeconds, maxSubs: rules.maxSubstitutions, surface: 'dry_grass', rosters: [s[0].xi.map((c) => toEngine(c)), s[1].xi.map((c) => toEngine(c))],
         commands: s.flatMap((x, team) => x.commands.map((c, n) => ({ receivedTick: String(c.tick ?? 0), team: team as 0 | 1, seq: n + 1, type: c.type, a: c.a, b: c.b, when: c.when ?? 0 })).filter((c) => !c.when || g.i % 3 === 0 || team === g.i % 3 - 1)) };
       const [x, y] = (await simulate(input)).score!, gap = strength(g.h.id) - strength(g.a.id), pts = (p: number, q: number) => (p > q ? 3 : p === q ? 1 : 0);
       rows.push({ style: g.styles[0], other: g.styles[1], home: 1, gap, points: pts(x, y), game: g.i }, { style: g.styles[1], other: g.styles[0], home: 0, gap: -gap, points: pts(y, x), game: g.i });
