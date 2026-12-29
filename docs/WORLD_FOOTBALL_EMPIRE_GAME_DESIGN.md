@@ -41,7 +41,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 2. Toda decisão tem custo ou renúncia visível.
 3. Incerteza é mostrada como incerteza: potencial é faixa, volta de lesão é previsão, nível de atleta alheio é aproximado.
 4. A partida é explicável: o jogador consegue descobrir por que sofreu o gol.
-5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, fotos, uniformes e marcas oficiais não entram. Nada licenciado é presumido.
+5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
 6. Sem vantagem paga.
 
 ## Perguntas que a fatia precisa responder
