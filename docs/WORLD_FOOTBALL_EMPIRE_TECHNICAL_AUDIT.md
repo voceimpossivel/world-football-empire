@@ -34,8 +34,8 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | nenhuma sequência de temporadas simulada; sem mercado nem economia | médio | rodar 5, 10, 25, 50 e 100 temporadas quando o mundo avançar sozinho; ver ECONOMY |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
 | **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
-| **G. Auditoria administrativa** | parcial: contas, cargos, rollback e importação auditados | sem painel nem papel de administrador | médio | junto da interface administrativa |
-| **G. Observabilidade** | parcial: métricas, prontidão, resumo operacional e alertas em log | sem painel, sem envio de alerta; limiares provisórios | médio | definir quem recebe os alertas ao publicar |
+| **G. Auditoria administrativa** | parcial: contas, cargos, rollback e importação auditados; papel de operador e rotas de investigação | sem tela | baixo | junto da interface administrativa |
+| **G. Observabilidade** | parcial: métricas, prontidão, resumo operacional e alertas, em log e pela API | sem tela, sem envio de alerta; limiares provisórios | médio | definir quem recebe os alertas ao publicar |
 
 ## Dependências e incompatibilidades
 

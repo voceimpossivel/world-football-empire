@@ -7,7 +7,7 @@ import type { Tx } from '../platform/db.ts';
 const SKIP: Record<string, string> = {
   'identity.app_user': 'dado pessoal', 'identity.external_identity': 'dado pessoal', 'identity.session': 'dado pessoal', 'identity.used_login_token': 'da instalação de origem',
   'permissions.club_role': 'liga pessoas a clubes; no destino, os cargos são dados de novo',
-  'permissions.role_permission': 'vem das migrações', 'clubs.team_category': 'vem das migrações',
+  'permissions.operator': 'papel da instalação de origem', 'permissions.role_permission': 'vem das migrações', 'clubs.team_category': 'vem das migrações',
   'multiplayer.presence': 'descartável e pessoal',
   'matches.preferred_lineup': 'escolha de uma pessoa; sem dono no destino, vale a mesma regra de quando o clube é largado', 'matches.preferred_player': 'idem',
   'matches.live': 'só existe com partida em andamento', 'matches.checkpoint': 'só existe com partida em andamento', 'matches.live_event': 'só existe com partida em andamento',

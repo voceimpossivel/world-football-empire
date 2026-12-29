@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
 import { AppError, toProblem } from '../platform/errors.ts';
-import { counter, histogram, internalErrors, LATENCY } from '../platform/metrics.ts';
+import { counter, histogram, internalErrors, LATENCY, SERVER_NAME } from '../platform/metrics.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
 import { rolesOf } from '../modules/permissions/contract.ts';
@@ -12,6 +12,7 @@ import { getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watch
 import * as reads from '../app/reads.ts';
 import * as management from '../app/management.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
+import { investigate, overview, recentAudit } from '../app/investigate.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -22,6 +23,9 @@ export interface Deps {
     submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }>;
     attend(matchId: string, userId: string, side: 0 | 1): Promise<Attendance>;
     watch(matchId: string, userId: string, since: string | undefined, w: Watcher): Promise<() => void>;
+    running: { size: number };
+    watchers(): number;
+    lagSeconds(): number;
     /** Muda quando muda o que a pessoa pode ver. Lança erro se não pode mais. */
     mayWatch(matchId: string, userId: string): Promise<string>;
   };
@@ -41,6 +45,10 @@ export interface Deps {
 }
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
 type Handlers = { [K in Exclude<keyof Routes, 'watchMatch'>]: (c: { params: z.infer<Routes[K]['params']>; query: z.infer<Routes[K]['query']>; body: Out<Routes[K]['body']>; auth: identity.Session }) => Promise<Out<Routes[K]['response']>> };
+
+/** Datas do banco viram texto, como saem no JSON. */
+type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T extends object ? { [K in keyof T]: Wire<T[K]> } : T;
+const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -132,6 +140,12 @@ export function createApi(deps: Deps): Server {
       deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),
     attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
     getReplay: async ({ auth, params }) => { const r = await getReplay(db, params.matchId, auth.userId); return { ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }; },
+    getOperations: async ({ auth }) => wire({
+      ...await overview(db, auth.userId),
+      server: { name: SERVER_NAME, uptimeSeconds: Math.floor(process.uptime()), memoryMb: Math.round(process.memoryUsage.rss() / 2 ** 20), liveMatches: deps.live.running.size, watchers: deps.live.watchers(), lagSeconds: deps.live.lagSeconds() },
+    }),
+    getOperationsMatch: async ({ auth, params }) => { const r = await investigate(db, auth.userId, params.matchId); return wire({ ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }); },
+    getOperationsAudit: async ({ auth }) => wire({ entries: await recentAudit(db, auth.userId) }),
     getReplayFrames: ({ auth, params }) => replays.frames(params.matchId, auth.userId, Number(params.fromTick), Number(params.toTick)),
   };
 

@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import type { Deps } from '../src/api/server.ts';
 import { document } from '../src/api/v1.ts';
 import { toProblem } from '../src/platform/errors.ts';
-import { start } from './api-support.ts';
+import { idle, start } from './api-support.ts';
 
 async function setup(t: TestContext, over: Partial<Deps> = {}) {
   const x = await start(t, over);
@@ -56,7 +56,7 @@ test('cada erro tem código estável', async (t) => {
 });
 
 test('defeito interno não vaza detalhe e fica registrado', async (t) => {
-  const { send, logged } = await setup(t, { live: { submit: async () => { throw new Error('senha=segredo'); }, attend: async () => { throw new Error(); }, watch: async () => { throw new Error(); }, mayWatch: async () => { throw new Error(); } } });
+  const { send, logged } = await setup(t, { live: { submit: async () => { throw new Error('senha=segredo'); }, attend: async () => { throw new Error(); }, watch: async () => { throw new Error(); }, mayWatch: async () => { throw new Error(); }, ...idle } });
   const r = await send(line());
   assert.equal(r.status, 500);
   assert.ok(!JSON.stringify(r.body).includes('segredo'));

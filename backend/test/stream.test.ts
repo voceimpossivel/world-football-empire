@@ -8,6 +8,7 @@ import { inTx, type Db } from '../src/platform/db.ts';
 import { decodeFrame, EngineSession } from '../src/modules/engine/contract.ts';
 import { kickOff, LiveMatches, rollback } from '../src/modules/matches/contract.ts';
 import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
+import { idle } from './api-support.ts';
 import { freshDb, seed } from './support.ts';
 
 type Msg = { id?: string; event: 'state' | 'play' | 'end'; data: any };
@@ -180,7 +181,7 @@ test('quem abre e não lê é desligado, sem crescer na memória', async (t) => 
   let sent = 0, left = false;
   const x = await setup(t);
   const api = createApi({ db: x.db, verifyLogin: async (k) => ({ issuer: 'test', subject: k.split('.')[0]! }), live: {
-    submit: async () => { throw new Error(); }, attend: async () => { throw new Error(); }, mayWatch: async () => '',
+    submit: async () => { throw new Error(); }, attend: async () => { throw new Error(); }, mayWatch: async () => '', ...idle,
     watch: async (_m, _u, _s, w) => {
       const timer = setInterval(() => { for (let i = 0; i < 16; i++) { w.send(Buffer.alloc(65_536, 32)); sent += 65_536; } }, 1);
       return () => { left = true; clearInterval(timer); };

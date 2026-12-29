@@ -1,1 +1,1 @@
-export { actingAs, userCan, clubMembers, rolesOf, administered, permissionsOf, removeUser, lockClubRoles, rolesInUniverse, ownedClubs, grantOwner, dropRoles } from './service.ts';
+export { actingAs, userCan, clubMembers, rolesOf, isOperator, administered, permissionsOf, removeUser, lockClubRoles, rolesInUniverse, ownedClubs, grantOwner, dropRoles } from './service.ts';

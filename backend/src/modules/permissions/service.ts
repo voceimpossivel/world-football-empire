@@ -39,9 +39,15 @@ export async function actingAs(tx: Tx, userId: string, reason: string): Promise<
   await tx.query(`SELECT set_config('wfe.actor_user_id', $1, true), set_config('wfe.reason', $2, true)`, [userId, reason]);
 }
 
+/** Papel de operação do jogo, sem relação com cargos em clubes. */
+export async function isOperator(db: Db | Tx, userId: string): Promise<boolean> {
+  return (await db.query('SELECT 1 FROM permissions.operator WHERE user_id = $1', [userId])).rowCount === 1;
+}
+
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
   await actingAs(tx, userId, 'account_deleted');
   await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1', [userId]);
+  await tx.query('DELETE FROM permissions.operator WHERE user_id = $1', [userId]);
 }
 
 /**
