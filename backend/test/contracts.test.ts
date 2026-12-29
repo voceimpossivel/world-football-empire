@@ -234,7 +234,7 @@ test('temporadas passadas e histórico do clube saem do que está gravado', asyn
   // O ano sem jogar partidas: placares gravados direto na competição, encerramento, reputação e virada de verdade.
   await walkTo(db, u, '2027-12-31');
   await inTx(db, async (tx) => {
-    const games = (await tx.query<{ e: string; round: number; slot: number; h: string; a: string }>('SELECT edition_id e, round, slot, home_team_id h, away_team_id a FROM calendar.fixture WHERE edition_id IN (SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'league') AND universe_id = $1 AND edition_id IS NOT NULL ORDER BY edition_id, round, slot', [u])).rows;
+    const games = (await tx.query<{ e: string; round: number; slot: number; h: string; a: string }>(`SELECT edition_id e, round, slot, home_team_id h, away_team_id a FROM calendar.fixture WHERE edition_id IN (SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'league') AND universe_id = $1 AND edition_id IS NOT NULL ORDER BY edition_id, round, slot`, [u])).rows;
     for (const [i, g] of games.entries()) await recordResult(tx, { editionId: g.e, round: g.round, slot: g.slot, attempt: 1, homeTeamId: g.h, awayTeamId: g.a, homeScore: i * 7 % 5, awayScore: i * 3 % 4 });
     for (const e of new Set(games.map((g) => g.e))) assert.equal((await closeEdition(tx, e)).closed, true);
     await turnReputation(tx, u, '2027-12-31');
