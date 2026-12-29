@@ -400,8 +400,7 @@ void Match::takeRestart() {
   play_.barredPlayer = i;
   play_.phase = Phase::Play;
   // Lateral, tiro de meta e escanteio não têm impedimento.
-  if (kind == Restart::ThrowIn || kind == Restart::GoalKick || kind == Restart::Corner)
-    for (Runner& r : field_[t]) r.offside = false;
+  if (kind == Restart::ThrowIn || kind == Restart::GoalKick || kind == Restart::Corner) clearOffside(t);
 }
 
 }  // namespace wfe

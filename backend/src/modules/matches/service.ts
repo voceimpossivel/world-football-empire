@@ -14,7 +14,7 @@ export interface CommandInput {
 export interface MatchRow {
   id: string; fixture_id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
   pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string; edition_id: string | null;
-  state_format: number | null; engine_version: string | null;
+  state_format: number | null; engine_version: string | null; crowd: number | null; var: boolean;
 }
 
 export async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
@@ -63,16 +63,17 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number, own
 }
 
 export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
-  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number; skills: EnginePlayer['skills'] | null }>(
-    `SELECT side, max_speed, accel, stamina, CASE WHEN strength IS NOT NULL THEN json_build_object('strength', strength, 'passing', passing, 'dribbling', dribbling, 'finishing', finishing, 'tackling', tackling, 'positioning', positioning, 'goalkeeping', goalkeeping, 'composure', composure, 'height', height_m) END skills FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index`, [m.id]);
+  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number; morale: number | null; condition: number | null; skills: EnginePlayer['skills'] | null }>(
+    `SELECT side, max_speed, accel, stamina, morale, condition, CASE WHEN strength IS NOT NULL THEN json_build_object('strength', strength, 'passing', passing, 'dribbling', dribbling, 'finishing', finishing, 'tackling', tackling, 'positioning', positioning, 'goalkeeping', goalkeeping, 'composure', composure, 'height', height_m) END skills FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index`, [m.id]);
   const rosters: [EnginePlayer[], EnginePlayer[]] = [[], []];
-  for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina, ...(m.engine_rules_version >= 2 && p.skills ? { skills: p.skills } : {}) });
+  for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina, ...(m.engine_rules_version >= 2 && p.skills ? { skills: p.skills } : {}),
+    ...(m.engine_rules_version >= 3 && p.morale !== null ? { morale: p.morale } : {}), ...(m.engine_rules_version >= 3 && p.condition !== null ? { condition: p.condition } : {}) });
   const cmd = await tx.query<EngineInput['commands'][number]>(
     `SELECT received_tick "receivedTick", side team, seq, type, a, b FROM matches.command c WHERE match_id = $1
        AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);
   return {
     rules: m.engine_rules_version, seed: m.seed, pitchLength: m.pitch_length_m, pitchWidth: m.pitch_width_m, halfSeconds: m.half_seconds,
-    maxSubs: m.max_substitutions, surface: m.surface, rosters, commands: cmd.rows,
+    maxSubs: m.max_substitutions, surface: m.surface, ...(m.engine_rules_version >= 3 && m.crowd !== null ? { crowd: m.crowd } : {}), ...(m.engine_rules_version >= 3 && m.var ? { var: true } : {}), rosters, commands: cmd.rows,
   };
 }
 

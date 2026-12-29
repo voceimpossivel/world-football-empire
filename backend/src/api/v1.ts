@@ -133,6 +133,8 @@ export const Squad = z.strictObject({
     position: z.string(), secondaryPositions: z.array(z.string()),
     // Descansado é 1; nula se o atleta ainda não é acompanhado pela academia.
     condition: z.number().min(0).max(1).nullable(),
+    // De -1 a 1, com 0 no normal: resultados acima ou abaixo do esperado e minutos jogados. Nula para quem não pode jogar hoje.
+    morale: z.number().min(-1).max(1).nullable(),
     // Nula: disponível. Com lesão, está fora do dia: não joga nem treina.
     injury: z.strictObject(injury).nullable(),
     // Campeonatos em andamento em que tem amarelo na série atual ou suspensão por cumprir. A suspensão vale só no campeonato dela, um jogo por item.
