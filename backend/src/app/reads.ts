@@ -1,7 +1,7 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
-import { AppError } from '../platform/errors.ts';
-import { administered, permissionsOf } from '../modules/permissions/contract.ts';
-import { clubCards, clubDetail, clubHeads, reputationHistory, teamHead, teamLabels } from '../modules/clubs/contract.ts';
+import { AppError, type ErrorCode } from '../platform/errors.ts';
+import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
+import { clubCards, clubDetail, clubHeads, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
@@ -22,8 +22,15 @@ export const snapshot = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> =>
   return work(tx);
 });
 
-async function requireClub(tx: Tx, clubId: string): Promise<void> {
-  if (!(await clubHeads(tx, [clubId])).length) throw new AppError('club_not_found');
+/** Universo particular não é de quem passa: a resposta é a mesma de algo que não existe. */
+export async function mustSee(db: Db | Tx, userId: string, universeId: string, missing: ErrorCode): Promise<void> {
+  if (!(await seesUniverse(db, userId, universeId))) throw new AppError(missing);
+}
+async function requireClub(db: Db | Tx, userId: string, clubId: string): Promise<ClubHead> {
+  const c = (await clubHeads(db, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  await mustSee(db, userId, c.universeId, 'club_not_found');
+  return c;
 }
 
 export const myClubs = (db: Db, userId: string) => snapshot(db, async (tx) => {
@@ -32,10 +39,10 @@ export const myClubs = (db: Db, userId: string) => snapshot(db, async (tx) => {
   return { clubs: mine.map(({ clubId, ...access }) => ({ ...heads.get(clubId)!, ...access })) };
 });
 
-export async function club(db: Db, clubId: string) {
+export async function club(db: Db, userId: string, clubId: string) {
   return snapshot(db, async (tx) => {
-    const c = await clubDetail(tx, clubId);
-    if (!c) throw new AppError('club_not_found');
+    await requireClub(tx, userId, clubId);
+    const c = (await clubDetail(tx, clubId))!;
     return { ...c, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
   });
 }
@@ -43,6 +50,7 @@ export async function club(db: Db, clubId: string) {
 export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
   const team = await teamHead(tx, teamId);
   if (!team) throw new AppError('team_not_found');
+  await mustSee(tx, userId, team.universeId, 'team_not_found');
   const can = await permissionsOf(tx, userId, team.clubId);
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   const ids = await squadOn(tx, teamId, team.currentDay);
@@ -55,8 +63,8 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
   return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
 });
 
-export const fixtures = (db: Db, clubId: string, page: FixturePage) => snapshot(db, async (tx) => {
-  await requireClub(tx, clubId);
+export const fixtures = (db: Db, userId: string, clubId: string, page: FixturePage) => snapshot(db, async (tx) => {
+  await requireClub(tx, userId, clubId);
   if (page.teamId && (await teamHead(tx, page.teamId))?.clubId !== clubId) throw new AppError('team_not_found');
   const rows = await clubFixtures(tx, clubId, { ...page, limit: page.limit + 1 }); // um a mais só para saber se há próxima página
   const list = rows.slice(0, page.limit), last = list.at(-1);
@@ -65,8 +73,7 @@ export const fixtures = (db: Db, clubId: string, page: FixturePage) => snapshot(
 });
 
 export const finance = (db: Db, userId: string, clubId: string, before: string | undefined, limit: number) => snapshot(db, async (tx) => {
-  const head = (await clubHeads(tx, [clubId]))[0];
-  if (!head) throw new AppError('club_not_found');
+  const head = await requireClub(tx, userId, clubId);
   if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
   const rows = await transactions(tx, clubId, before, limit + 1);
   const list = rows.slice(0, limit);
@@ -74,7 +81,7 @@ export const finance = (db: Db, userId: string, clubId: string, before: string |
 });
 
 export async function presence(db: Db, userId: string, clubId: string) {
-  if (!(await clubHeads(db, [clubId])).length) throw new AppError('club_not_found');
+  await requireClub(db, userId, clubId);
   return { members: await clubPresence(db, userId, clubId) };
 }
 
@@ -85,14 +92,14 @@ export const universes = (db: Db) => snapshot(db, async (tx) => {
   return { universes: list.map((u) => ({ ...u, pace: paces.get(u.id) ?? null })) };
 });
 
-export const universeClubs = (db: Db, universeId: string, page: { country?: string | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
-  if (!(await officialUniverses(tx)).some((u) => u.id === universeId)) throw new AppError('universe_not_found');
+export const universeClubs = (db: Db, userId: string, universeId: string, page: { country?: string | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
+  await mustSee(tx, userId, universeId, 'universe_not_found');
   const rows = await clubCards(tx, universeId, { country: page.country, after: page.cursor, limit: page.limit + 1 });
   const list = rows.slice(0, page.limit), divisions = await divisionsOf(tx, list.map((c) => c.id));
   return { clubs: list.map((c) => ({ ...c, division: divisions.get(c.id) ?? null })), nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
 });
 
-const publicEdition = ({ ranked: _, ...e }: EditionHead) => e;
+const publicEdition = ({ ranked: _, universeId: __, ...e }: EditionHead) => e;
 
 /** Situação da equipe na copa pelo último confronto dela. */
 async function cupRun(tx: Tx, editionId: string, teamId: string, champion: string | null) {
@@ -103,8 +110,8 @@ async function cupRun(tx: Tx, editionId: string, teamId: string, champion: strin
 }
 
 /** Sem temporada, a mais recente de cada equipe. */
-export const clubCompetitions = (db: Db, clubId: string, season?: string) => snapshot(db, async (tx) => {
-  await requireClub(tx, clubId);
+export const clubCompetitions = (db: Db, userId: string, clubId: string, season?: string) => snapshot(db, async (tx) => {
+  await requireClub(tx, userId, clubId);
   const mine = await currentEntries(tx, clubId, season ?? null), ids = [...new Set(mine.map((m) => m.editionId))];
   const editions = new Map((await editionHeads(tx, ids)).map((e) => [e.id, e])), scoreless = await scorelessByEdition(tx, ids);
   const champions = await teamLabels(tx, [...editions.values()].flatMap((e) => e.championTeamId ?? []));
@@ -127,7 +134,7 @@ const shown = (hundredths: number): number => Math.floor((hundredths + 50) / 100
  * reputação inclui o aperto financeiro, que é segredo do clube: só quem vê as finanças a recebe.
  */
 export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
-  await requireClub(tx, clubId);
+  await requireClub(tx, userId, clubId);
   const past = await pastEditions(tx, clubId), changes = new Map((await reputationHistory(tx, clubId)).map((r) => [String(r.season), r]));
   const inside = (await permissionsOf(tx, userId, clubId)).includes('finance.view'), first = past.filter((p) => p.category.endsWith('_first'));
   return {
@@ -143,9 +150,10 @@ export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(
   };
 });
 
-export const editionStandings = (db: Db, editionId: string) => snapshot(db, async (tx) => {
+export const editionStandings = (db: Db, userId: string, editionId: string) => snapshot(db, async (tx) => {
   const e = (await editionHeads(tx, [editionId]))[0];
   if (!e) throw new AppError('edition_not_found');
+  await mustSee(tx, userId, e.universeId, 'edition_not_found');
   const league = e.competition.format === 'league';
   const rows: TableRow[] = league ? await tableOf(tx, e) : [], ties = league ? [] : await bracket(tx, editionId);
   const cup = league ? null : await cupCalendar(tx, editionId);
@@ -168,6 +176,7 @@ export const editionStandings = (db: Db, editionId: string) => snapshot(db, asyn
 export const player = (db: Db, userId: string, playerId: string) => snapshot(db, async (tx) => {
   const card = await playerCard(tx, playerId);
   if (!card) throw new AppError('player_not_found');
+  await mustSee(tx, userId, card.universeId, 'player_not_found');
   const { currentDay } = card, current = await teamOn(tx, playerId, currentDay);
   const clubId = (await employersOn(tx, [playerId], currentDay)).get(playerId) ?? current?.clubId;
   const c = clubId ? (await clubHeads(tx, [clubId]))[0]! : null;
@@ -186,8 +195,8 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
 export interface NewsFilter { locale?: Locale | undefined; minImportance: number; cursor?: string | undefined; limit: number }
 /** Sem idioma no pedido, vale o do perfil; nada aqui depende de quem lê além disso. */
 export const news = (db: Db, userId: string, of: { universeId: string } | { clubId: string }, f: NewsFilter) => snapshot(db, async (tx) => {
-  if ('clubId' in of) await requireClub(tx, of.clubId);
-  else if (!(await officialUniverses(tx)).some((u) => u.id === of.universeId)) throw new AppError('universe_not_found');
+  if ('clubId' in of) await requireClub(tx, userId, of.clubId);
+  else await mustSee(tx, userId, of.universeId, 'universe_not_found');
   const mine = f.locale ?? (await getProfile(tx, userId)).locale, locale = LOCALES.find((l) => l === mine) ?? 'pt-BR';
   const rows = await newsOf(tx, of, { minImportance: f.minImportance, before: f.cursor, limit: f.limit + 1 }), list = rows.slice(0, f.limit);
   return { locale, news: list.map((n) => ({ ...n, ...render(locale, n.code, n.params) })), nextCursor: rows.length > list.length ? list.at(-1)!.id : null };

@@ -198,9 +198,9 @@ async function store(tx: Tx, universeId: string, season: number, next: string, p
     height_cm: d.heightCm, content_origin: 'procedural', position: d.position, secondary_positions: d.secondary,
   })));
   await insert(tx, 'players.attribute_history', newborns.map(({ draft }, i) => ({ player_id: ids[i], effective_on: next, ...draft.attributes })));
-  await insert(tx, 'academy.potential_estimate', newborns.map(({ club, draft }, i) => ({ player_id: ids[i], club_id: club.id, estimated_on: next, ...draft.estimate })));
+  await insert(tx, 'academy.potential_estimate', newborns.flatMap(({ club, draft }, i) => (draft.estimate ? [{ player_id: ids[i], club_id: club.id, estimated_on: next, ...draft.estimate }] : [])));
   await createGrowthProfiles(tx, universeId, next, newborns.map((n, i) => ({ playerId: ids[i]!, seed: n.growthSeed, goalkeeper: n.draft.position === 'GK' })));
-  await insert(tx, 'academy.squad_member', [...joins, ...newborns.map((n, i) => ({ player_id: ids[i]!, team_id: teams.get(`${n.club.id}/men_u17`)! }))].map((m) => ({ universe_id: universeId, ...m, period: `[${next},)` })));
+  await insert(tx, 'academy.squad_member', [...joins, ...newborns.map((n, i) => ({ player_id: ids[i]!, team_id: teams.get(`${n.club.id}/${n.draft.category}`)! }))].map((m) => ({ universe_id: universeId, ...m, period: `[${next},)` })));
 
   const signed = [
     ...outcomes.flatMap((o) => (o.deal ? [{ club_id: o.club!.id, player_id: o.athlete.id, deal: o.deal }] : [])),
@@ -215,7 +215,7 @@ async function store(tx: Tx, universeId: string, season: number, next: string, p
   });
   await insert(tx, 'contracts.season_decision', [
     ...outcomes.flatMap((o) => o.decisions.map((d) => row(d, o.athlete.id))),
-    ...newborns.map((n, i) => row({ club: n.club, kind: 'recruited', reason: 'new_generation', from: null, to: 'men_u17', deal: n.deal, cut: null }, ids[i]!)),
+    ...newborns.map((n, i) => row({ club: n.club, kind: 'recruited', reason: n.draft.category === 'men_u17' ? 'new_generation' : 'minimum_squad', from: null, to: n.draft.category, deal: n.deal, cut: null }, ids[i]!)),
   ]);
 }
 

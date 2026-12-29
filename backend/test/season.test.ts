@@ -166,7 +166,7 @@ test('competições: base acompanha a divisão do profissional, e a edição que
   assert.equal((await clubs('2029', stuck.countryId, 'men_u17', 1)).length, 4);
 });
 
-test('a virada recusa dia errado, universo sem semente e equipe impossível, sem deixar rastro', async (t) => {
+test('a virada recusa dia errado e universo sem semente, não deixa rastro quando falha, e completa a equipe impossível', async (t) => {
   const db = await freshDb(t), s = await seed(db);
   await assert.rejects(turn(db, s.universe, '2027-12-30'), /invalid_request/);
   await walkTo(db, s.universe, '2027-12-30');
@@ -175,13 +175,18 @@ test('a virada recusa dia errado, universo sem semente e equipe impossível, sem
   await walkTo(db, s.universe, '2027-12-31');
   const before = await state(db);
   // 32 atletas de linha para duas equipes profissionais: não há goleiro no mundo.
-  await assert.rejects(turn(db, s.universe, '2027-12-31'), /Atlético Farol, men_first: .*0 goleiros \(mínimo 2\)/);
+  await db.query(`CREATE FUNCTION public.fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'queda no fim da virada'; END $$; CREATE TRIGGER fail BEFORE INSERT ON world.season_turn FOR EACH ROW EXECUTE FUNCTION public.fail()`);
+  await assert.rejects(turn(db, s.universe, '2027-12-31'), /queda no fim da virada/);
+  await db.query('DROP FUNCTION public.fail() CASCADE');
   assert.deepEqual(compare(before, await state(db)), []);
   await db.query(`INSERT INTO world.universe (name, kind, current_day) VALUES ('Antigo','custom','2027-12-31')`);
   await assert.rejects(turn(db, (await db.query<{ id: string }>(`SELECT id FROM world.universe WHERE name = 'Antigo'`)).rows[0]!.id, '2027-12-31'), /has no seed/);
   await assert.rejects(db.query(`INSERT INTO world.season_turn VALUES ($1, 2026, '2026-12-31', '{}')`, [s.universe]), /not ending today/);
   await assert.rejects(db.query(`INSERT INTO world.season_turn VALUES ($1, 2027, '2028-12-31', '{}')`, [s.universe]), /not ending today/);
-  await db.query(`INSERT INTO world.season_turn VALUES ($1, 2027, '2027-12-31', '{}')`, [s.universe]);
+  await turn(db, s.universe, '2027-12-31');
+  const keepers = await db.query(`SELECT t.id FROM clubs.team t LEFT JOIN academy.squad_member m ON m.team_id = t.id AND m.period @> '2028-01-01'::date LEFT JOIN players.player p ON p.id = m.player_id AND p.position = 'GK'
+    WHERE t.universe_id = $1 GROUP BY t.id HAVING count(p.id) < 2`, [s.universe]);
+  assert.deepEqual(keepers.rows, [], 'toda equipe tem dois goleiros');
   await assert.rejects(db.query('DELETE FROM world.season_turn'), /append-only/);
 });
 

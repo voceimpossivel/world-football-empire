@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
 import { AppError, toProblem } from '../platform/errors.ts';
 import { counter, histogram, internalErrors, LATENCY, SERVER_NAME } from '../platform/metrics.ts';
+import { Gate } from '../platform/gate.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
 import { invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
@@ -41,6 +42,8 @@ export interface Deps {
   strangerLimit?: RateLimiter;
   /** Busca de pessoas e convites, por usuário: o que daria para usar para descobrir contas ou incomodar gente. */
   peopleLimit?: RateLimiter;
+  /** Pedidos que leem ou travam um universo inteiro: quantos de cada vez neste processo e por pessoa. */
+  heavy?: Gate;
   /** Transmissões abertas neste processo e por pessoa. */
   maxStreams?: number;
   maxStreamsPerUser?: number;
@@ -56,6 +59,9 @@ type Handlers = { [K in Exclude<keyof Routes, 'watchMatch'>]: (c: { params: z.in
 /** Datas do banco viram texto, como saem no JSON. */
 type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T extends object ? { [K in keyof T]: Wire<T[K]> } : T;
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
+
+/** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
+const HEAVY = new Set<keyof Routes>(['proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'claimClub', 'releaseClub']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -111,6 +117,8 @@ export function createApi(deps: Deps): Server {
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
   const peopleLimit = deps.peopleLimit ?? new RateLimiter(20, 20 / 60);
 
+  const heavy = deps.heavy ?? new Gate();
+
   /** Só decide qual limite cobrar; quem autentica é sempre o banco. */
   const known = new Map<string, string>();
 
@@ -128,18 +136,18 @@ export function createApi(deps: Deps): Server {
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
     getClubPresence: async ({ auth, params }) => await reads.presence(db, auth.userId, params.clubId) as Out<Routes['getClubPresence']['response']>,
     getMyClubs: ({ auth }) => reads.myClubs(db, auth.userId),
-    getClub: async ({ params }) => await reads.club(db, params.clubId) as Out<Routes['getClub']['response']>,
+    getClub: async ({ auth, params }) => await reads.club(db, auth.userId, params.clubId) as Out<Routes['getClub']['response']>,
     getSquad: async ({ auth, params }) => await reads.squad(db, auth.userId, params.teamId) as Out<Routes['getSquad']['response']>,
-    getClubFixtures: ({ params, query: { cursor, ...q } }) => {
+    getClubFixtures: ({ auth, params, query: { cursor, ...q } }) => {
       const [day, id] = cursor?.split('_') ?? [];
-      return reads.fixtures(db, params.clubId, { ...q, after: day && id ? { day, id } : undefined });
+      return reads.fixtures(db, auth.userId, params.clubId, { ...q, after: day && id ? { day, id } : undefined });
     },
     getClubFinance: async ({ auth, params, query }) => await reads.finance(db, auth.userId, params.clubId, query.cursor, query.limit) as Out<Routes['getClubFinance']['response']>,
     getLineup: ({ auth, params }) => management.getLineup(db, auth.userId, params.teamId),
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
-    getClubCompetitions: ({ params, query }) => reads.clubCompetitions(db, params.clubId, query.season),
+    getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
     getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,
@@ -151,7 +159,7 @@ export function createApi(deps: Deps): Server {
       return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
     },
     signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
-    getStandings: ({ params }) => reads.editionStandings(db, params.editionId),
+    getStandings: ({ auth, params }) => reads.editionStandings(db, auth.userId, params.editionId),
     getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,
     claimClub: ({ auth, params }) => claimClub(db, auth.userId, params.clubId),
     releaseClub: ({ auth, params }) => releaseClub(db, auth.userId, params.clubId),
@@ -164,7 +172,7 @@ export function createApi(deps: Deps): Server {
     acceptInvite: ({ auth, params }) => clubRoles.acceptInvite(db, auth.userId, params.inviteId),
     declineInvite: ({ auth, params }) => clubRoles.declineInvite(db, auth.userId, params.inviteId),
     getUniverses: () => reads.universes(db),
-    getUniverseClubs: ({ params, query }) => reads.universeClubs(db, params.universeId, query),
+    getUniverseClubs: ({ auth, params, query }) => reads.universeClubs(db, auth.userId, params.universeId, query),
     getTransfers: async ({ auth, params, query }) => await transfers.listNegotiations(db, auth.userId, params.clubId, query) as Out<Routes['getTransfers']['response']>,
     proposeTransfer: async ({ auth, params, body }) => await transfers.proposeTransfer(db, auth.userId, params.clubId, body) as Out<Routes['proposeTransfer']['response']>,
     answerTransfer: async ({ auth, params, body }) => await transfers.answerTransfer(db, auth.userId, params.clubId, params.negotiationId, body) as Out<Routes['answerTransfer']['response']>,
@@ -276,7 +284,8 @@ export function createApi(deps: Deps): Server {
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;
       if (name === 'watchMatch') { await stream(req, res, (params as { matchId: string }).matchId, auth, /^Bearer (\S+)$/.exec(req.headers.authorization!)![1]!, requestId); return null; }
       // Os tipos de cada rota são conferidos em Handlers; aqui o nome é dinâmico.
-      const out = await (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const answer = (): Promise<unknown> => (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const out = await (HEAVY.has(name) ? heavy.run(auth.userId, answer) : answer());
       return { status: r.status, body: r.response ? r.response.parse(out) : undefined };
     }
     throw new AppError('route_not_found');

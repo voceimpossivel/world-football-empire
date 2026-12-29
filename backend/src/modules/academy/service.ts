@@ -35,9 +35,14 @@ function weekNumber(weekStart: string): number {
   return n;
 }
 
+/** O relógio da academia de um universo novo. Repetir não tem efeito. */
+export async function openClock(tx: Tx, universeId: string): Promise<void> {
+  await tx.query('INSERT INTO academy.clock (universe_id) VALUES ($1) ON CONFLICT DO NOTHING', [universeId]);
+}
+
 /** Tranca o relógio do universo: dia, semana, minutos e planos entram um de cada vez. */
 async function lockClock(tx: Tx, universeId: string): Promise<{ last_day: string | null; last_week: string | null }> {
-  await tx.query('INSERT INTO academy.clock (universe_id) VALUES ($1) ON CONFLICT DO NOTHING', [universeId]);
+  await openClock(tx, universeId);
   const { rows } = await tx.query<{ last_day: string | null; last_week: string | null }>(
     'SELECT last_day::text, last_week::text FROM academy.clock WHERE universe_id = $1 FOR UPDATE', [universeId]);
   return rows[0]!;
@@ -72,6 +77,8 @@ export async function setTrainingPlan(tx: Tx, p: TrainingPlan): Promise<void> {
   if (!Number.isInteger(p.intensity) || p.intensity < 0 || p.intensity > 100) throw new AppError('invalid_request', ['intensity']);
   const team = (await tx.query<{ universe_id: string }>('SELECT universe_id FROM clubs.team WHERE id = $1', [p.teamId])).rows[0];
   if (!team) throw new AppError('invalid_request', ['teamId']);
+  // Universo antes da academia, a ordem de quem fecha o dia: ao contrário, um esperaria pelo outro para sempre.
+  await tx.query('SELECT 1 FROM world.universe WHERE id = $1 FOR KEY SHARE', [team.universe_id]);
   const clock = await lockClock(tx, team.universe_id);
   if (clock.last_day !== null && clock.last_day >= p.weekStart) throw new AppError('invalid_request', ['weekStart']);
   await tx.query(

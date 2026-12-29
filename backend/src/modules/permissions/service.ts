@@ -44,8 +44,24 @@ export async function actingAs(tx: Tx, userId: string, reason: string): Promise<
   await tx.query(`SELECT set_config('wfe.actor_user_id', $1, true), set_config('wfe.reason', $2, true)`, [userId, reason]);
 }
 
+/** Anota que a pessoa largou o clube por vontade própria, se nada mais a liga ao universo. */
+export async function recordDeparture(tx: Tx, userId: string, universeId: string, clubId: string): Promise<void> {
+  await tx.query(`INSERT INTO permissions.departure (user_id, universe_id, club_id, left_on) SELECT $1, id, $3, current_day FROM world.universe
+    WHERE id = $2 AND NOT EXISTS (SELECT 1 FROM permissions.club_role WHERE user_id = $1 AND universe_id = $2) ON CONFLICT (user_id, club_id) DO UPDATE SET left_on = excluded.left_on`, [userId, universeId, clubId]);
+}
+/** Dia do mundo em que a pessoa pode assumir este clube; nulo se já pode. O prazo é o do banco, que confere de novo ao gravar o cargo. */
+export async function waitsUntil(tx: Tx, userId: string, clubId: string): Promise<string | null> {
+  return (await tx.query<{ d: string }>(`SELECT f::text d FROM permissions.free_on($1, $2) f JOIN clubs.club c ON c.id = $2 JOIN world.universe u ON u.id = c.universe_id WHERE f > u.current_day`, [userId, clubId])).rows[0]?.d ?? null;
+}
+
+/** Universo oficial é de todos; os outros, só de quem tem cargo neles. */
+export async function seesUniverse(db: Db | Tx, userId: string, universeId: string): Promise<boolean> {
+  return (await db.query(`SELECT 1 FROM world.universe u WHERE id = $2 AND (kind = 'official' OR EXISTS (SELECT 1 FROM permissions.club_role r WHERE r.user_id = $1 AND r.universe_id = u.id))`, [userId, universeId])).rowCount === 1;
+}
+
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
   await actingAs(tx, userId, 'account_deleted');
+  await tx.query('DELETE FROM permissions.departure WHERE user_id = $1', [userId]);
   await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1', [userId]);
   await tx.query('DELETE FROM permissions.operator WHERE user_id = $1', [userId]);
   await tx.query(`UPDATE permissions.role_invite SET state = 'cancelled' WHERE state = 'pending' AND (user_id = $1 OR invited_by = $1)`, [userId]);

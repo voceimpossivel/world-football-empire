@@ -219,9 +219,10 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
 
     assert.deepEqual((await get(`/v1/universes/${s.universe}/news`)).body['news'], [], 'outro universo não vê nada deste');
     await db.query(`UPDATE world.universe SET kind = 'custom' WHERE id = $1`, [s.universe]);
+    const outsider = await login('de-fora');
     for (const [path, status, code] of [[`universes/${s.universe}/news`, 404, 'universe_not_found'], ['clubs/999999/news', 404, 'club_not_found'], [`universes/${u}/news?minImportance=4`, 400, 'invalid_request'],
       [`universes/${u}/news?locale=fr`, 400, 'invalid_request'], [`universes/${u}/news?cursor=x`, 400, 'invalid_request']] as const) {
-      const r = await get(`/v1/${path}`);
+      const r = await call('GET', `/v1/${path}`, { token: outsider });
       assert.deepEqual([r.status, r.body['code']], [status, code], path);
     }
   });

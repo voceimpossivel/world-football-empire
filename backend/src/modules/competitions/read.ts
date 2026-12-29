@@ -6,11 +6,11 @@ export interface EditionHead {
   id: string; season: string; state: 'scheduled' | 'running' | 'finished'; championTeamId: string | null;
   competition: { id: string; name: string; format: 'league' | 'cup'; category: string; tier: number | null };
   /** Tem regulamento e semente: dá para classificar. */
-  ranked: boolean;
+  ranked: boolean; universeId: string;
 }
 export async function editionHeads(db: Db | Tx, ids: readonly string[]): Promise<EditionHead[]> {
   const { rows } = await db.query<EditionHead>(
-    `SELECT e.id, e.season, e.state, e.champion_team_id "championTeamId", e.table_rule_id IS NOT NULL AND e.draw_seed IS NOT NULL ranked,
+    `SELECT e.id, e.season, e.state, e.champion_team_id "championTeamId", e.table_rule_id IS NOT NULL AND e.draw_seed IS NOT NULL ranked, e.universe_id "universeId",
        json_build_object('id', c.id::text, 'name', c.name, 'format', c.format, 'category', c.category, 'tier', c.tier) competition
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.id = ANY($1) ORDER BY e.id`, [ids]);
   return rows;

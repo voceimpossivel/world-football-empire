@@ -1,4 +1,4 @@
-import { inTx, type Db, type Tx } from '../platform/db.ts';
+import { inShortTx, type Db, type Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { publish } from '../platform/events.ts';
@@ -13,11 +13,11 @@ import { playersOn } from '../modules/players/contract.ts';
 import { currentWindow } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
-import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling } from './world/market.ts';
+import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, wageCeiling } from './world/market.ts';
 import { answerDeal, DEALS, limit, MARKET, observe, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason } from './world/season-plan.ts';
 import { load } from './world/season.ts';
-import { snapshot } from './reads.ts';
+import { mustSee, snapshot } from './reads.ts';
 
 /**
  * Contratos e elencos decididos por uma pessoa. Tudo o que se decide hoje vale a partir de amanhã, como nas transferências: as partidas de hoje já
@@ -33,18 +33,31 @@ interface Desk {
   /** Quem é do clube amanhã, com o que já se decidiu hoje. */
   squad: MarketPlayer[];
 }
-/** Trava, nesta ordem, os cargos do clube e o universo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio, e um clube de cada vez. */
-const act = <T>(db: Db, userId: string, clubId: string, allowed: (can: string[]) => boolean, work: (d: Desk) => Promise<T>): Promise<T> => inTx(db, async (tx) => {
-  await lockClubRoles(tx, clubId, 'use');
-  const c = await clubControl(tx, clubId);
-  if (!c) throw new AppError('club_not_found');
-  const can = await permissionsOf(tx, userId, clubId);
-  if (!allowed(can)) throw new AppError('forbidden');
-  const u = await lockUniverse(tx, c.universeId);
-  if (u.day.endsWith('-12-31')) throw new AppError('window_closed', ['season_turn']);
-  const clubs = await marketClubs(tx, u.id, false);
-  return work({ tx, universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: yearOf(u.day), club: clubs.get(clubId)!, clubs, can, squad: await marketPlayers(tx, u.id, u.day, null, null, clubId) });
-});
+/**
+ * Clube, cargo, dia e atleta são conferidos antes de travar qualquer coisa. Depois trava, nesta ordem, os cargos do clube e o universo, e confere de
+ * novo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio, e um clube de cada vez.
+ */
+const act = async <T>(db: Db, userId: string, clubId: string, playerId: string, allowed: (can: string[]) => boolean, work: (d: Desk) => Promise<T>): Promise<T> => {
+  await snapshot(db, async (tx) => {
+    const c = (await clubHeads(tx, [clubId]))[0];
+    if (!c) throw new AppError('club_not_found');
+    await mustSee(tx, userId, c.universeId, 'club_not_found');
+    if (!allowed(await permissionsOf(tx, userId, clubId))) throw new AppError('forbidden');
+    if (c.currentDay.endsWith('-12-31')) throw new AppError('window_closed', ['season_turn']);
+    if (!(await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [playerId, c.universeId])).rowCount) throw new AppError('player_not_found');
+  });
+  return inShortTx(db, async (tx) => {
+    await lockClubRoles(tx, clubId, 'use');
+    const c = await clubControl(tx, clubId);
+    if (!c) throw new AppError('club_not_found');
+    const can = await permissionsOf(tx, userId, clubId);
+    if (!allowed(can)) throw new AppError('forbidden');
+    const u = await lockUniverse(tx, c.universeId);
+    if (u.day.endsWith('-12-31')) throw new AppError('window_closed', ['season_turn']);
+    const clubs = await marketClubs(tx, u.id, false);
+    return work({ tx, universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: yearOf(u.day), club: clubs.get(clubId)!, clubs, can, squad: await marketPlayers(tx, u.id, u.day, null, null, clubId) });
+  });
+};
 const manages = (can: string[]): boolean => can.includes('contracts.manage');
 
 const PLACES: Record<Limit, string> = { 'seller.minimum': 'from.minimum', 'seller.goalkeepers': 'from.goalkeepers', 'buyer.maximum': 'to.maximum', 'buyer.over_age': 'to.over_age' };
@@ -79,6 +92,8 @@ async function affordable(d: Desk, before: bigint, after: bigint): Promise<void>
   if (after <= before) return;
   const total = (await monthlyWages(d.tx, [d.club.id], d.tomorrow)).get(d.club.id) ?? 0n;
   if (total - before + after > (await payrollCeiling(d.tx, d.club.id))) throw new AppError('payroll_limit', ['wageCentsMonth']);
+  const most = await wageCeiling(d.tx, d.universeId, d.day);
+  if (after > most) throw new AppError('wage_limit', ['wageCentsMonth', `maximum:${most}`]);
 }
 const nextMonth = (day: string): string => `${shift(`${day.slice(0, 7)}-28`, 4).slice(0, 7)}-01`;
 
@@ -102,7 +117,7 @@ async function answer(d: Desk, userId: string, o: Draft, past: readonly Offer[],
 }
 
 /** Contrato novo no lugar do atual, a partir de amanhã. Precisa ir além do que ele já tem. */
-export const renewContract = (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => act(db, userId, clubId, manages, async (d) => {
+export const renewContract = (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => act(db, userId, clubId, playerId, manages, async (d) => {
   const draft = { playerId, kind: 'renewal' as const, contractId: r.contractId, wageCentsMonth: r.wageCentsMonth, contractUntil: contractEnd(d.year, r.seasons) };
   const known = (await offersOf(d.tx, clubId, [playerId], d.day)).find((x) => x.kind === 'renewal' && x.outcome === 'accepted' && x.contractId === r.contractId);
   if (known) {
@@ -123,7 +138,7 @@ export const renewContract = (db: Db, userId: string, clubId: string, playerId: 
 });
 
 /** Contrata quem está sem clube, na janela aberta. Dois clubes ao mesmo tempo: o universo é travado, e o segundo já o encontra com contrato. */
-export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTerms & { playerId: string; category: Category }): Promise<OfferView> => act(db, userId, clubId, manages, async (d) => {
+export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTerms & { playerId: string; category: Category }): Promise<OfferView> => act(db, userId, clubId, s.playerId, manages, async (d) => {
   const o: Draft = { playerId: s.playerId, kind: 'free_agent', contractId: null, category: s.category, oldWageCentsMonth: '0', wageCentsMonth: s.wageCentsMonth, contractUntil: contractEnd(d.year, s.seasons) };
   const { past, same } = await repeated(d, o), deal = await dealOn(d.tx, s.playerId, d.tomorrow);
   if (same && (same.outcome === 'refused' || deal?.clubId === clubId)) return offerView(same, same.outcome === 'accepted' ? deal!.id : null, true);
@@ -158,6 +173,7 @@ export interface FreeAgentFilter { position: Position; minAge?: number | undefin
 export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentFilter) => snapshot(db, async (tx) => {
   const c = (await clubHeads(tx, [clubId]))[0];
   if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('transfers.view')) throw new AppError('forbidden');
   const day = c.currentDay, year = yearOf(day), seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
@@ -182,7 +198,7 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
 // ===== dispensa =====
 const cost = (d: { tomorrow: string }, deal: Deal, injured: boolean): bigint => severance(BigInt(deal.wageCentsMonth), daysBetween(d.tomorrow, deal.until), injured);
 /** Dispensa a partir de amanhã, com a multa paga hoje. severanceCents é a que a pessoa viu: se o atleta se machucou nesse meio-tempo, ela decide de novo. */
-export const dismissPlayer = (db: Db, userId: string, clubId: string, playerId: string, r: { contractId: string; severanceCents: string }) => act(db, userId, clubId, manages, async (d) => {
+export const dismissPlayer = (db: Db, userId: string, clubId: string, playerId: string, r: { contractId: string; severanceCents: string }) => act(db, userId, clubId, playerId, manages, async (d) => {
   const done = await releaseOf(d.tx, r.contractId);
   const view = (x: { releasedOn: string; severanceCents: string; injured: boolean }, replayed: boolean) => ({ playerId, contractId: r.contractId, releasedOn: x.releasedOn, severanceCents: x.severanceCents, injured: x.injured, replayed });
   if (done && done.clubId === clubId && done.playerId === playerId) return view(done, true);
@@ -207,7 +223,7 @@ export const dismissPlayer = (db: Db, userId: string, clubId: string, playerId: 
 // ===== elencos =====
 /** Muda o atleta de equipe a partir de amanhã, com o mesmo contrato. fromTeamId é onde a pessoa o viu. O coordenador da base só mexe entre equipes de base. */
 export const reassignPlayer = (db: Db, userId: string, clubId: string, playerId: string, m: { fromTeamId: string; toTeamId: string }) =>
-  act(db, userId, clubId, (can) => can.includes('squad.move') || can.includes('squad.move_youth'), async (d) => {
+  act(db, userId, clubId, playerId, (can) => can.includes('squad.move') || can.includes('squad.move_youth'), async (d) => {
     if (m.fromTeamId === m.toTeamId) throw new AppError('invalid_request', ['toTeamId']);
     const from = await teamHead(d.tx, m.fromTeamId), to = await teamHead(d.tx, m.toTeamId);
     if (from?.clubId !== clubId || to?.clubId !== clubId) throw new AppError('team_not_found');
@@ -232,6 +248,7 @@ export const reassignPlayer = (db: Db, userId: string, clubId: string, playerId:
 async function reader(tx: Tx, userId: string, clubId: string) {
   const c = (await clubHeads(tx, [clubId]))[0];
   if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('contracts.view')) throw new AppError('forbidden');
   return { universeId: c.universeId, day: c.currentDay, tomorrow: shift(c.currentDay, 1), year: yearOf(c.currentDay), canManage: can.includes('contracts.manage') };

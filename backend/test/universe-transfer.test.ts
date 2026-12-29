@@ -97,7 +97,7 @@ async function rich(t: TestContext, db: Db) {
   await debt('2028-01-02', 'd3', 400n);
   // Um acordo aberto, com desconto: o aperto dele começou em maio.
   await inTx(db, async (tx) => {
-    const clubId = clubIds[2]!, loans = -(await balance(tx, clubId, 'loans'));
+    const clubId = clubIds[3]!, loans = -(await balance(tx, clubId, 'loans'));
     await postTransaction(tx, { clubId, worldDay: '2027-05-31', description: 'Dívida', idempotencyKey: 'd4', entries: [{ account: 'payables', cents: -9000n }, { account: 'operations', cents: 9000n }] });
     await startRecovery(tx, { universeId: u, clubId, distressSince: '2027-05-31', on: '2028-01-02', loans, arrears: 9000n, discount: 100n, total: loans + 8900n, graceMonths: 1, months: 36, interestBp: 500n });
   });

@@ -1,4 +1,4 @@
-import { inTx, type Db, type Tx } from '../../platform/db.ts';
+import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
@@ -45,7 +45,7 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
 
 /** Primeira fase: cria as partidas do dia, com as escalações de agora. `also` roda na mesma transação. */
 export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseClock) => Promise<void>): Promise<UniverseClock> {
-  return inTx(db, async (tx) => {
+  return inTxAgain(db, async (tx) => {
     const clock = await lockUniverse(tx, universeId);
     await prepareMatches(tx, clock);
     await also?.(tx, clock);
@@ -71,7 +71,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
   const stuck = await runConsumers(db).then(() => null, (e: unknown) => e);
   await o.checkpoint?.('consumed');
 
-  return inTx(db, async (tx) => {
+  return inTxAgain(db, async (tx) => {
     if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
     const games = await closeMatches(tx, u, stuck);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
