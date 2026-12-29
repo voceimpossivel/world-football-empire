@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão usa os 40 clubes das Séries A e B do Brasil de 2027 e os elencos profissionais de fim de 2026: 1.210 atletas. O arquivo é `backend/src/app/universe/real-2027.json`; quem monta o mundo é `real.ts`, ao lado. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
+O universo padrão usa os 40 clubes das Séries A e B do Brasil de 2027 e os elencos profissionais de fim de 2026: 1.205 atletas. O arquivo é `backend/src/app/universe/real-2027.json`; quem monta o mundo é `real.ts`, ao lado. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
 Não há escudo, foto, uniforme nem logotipo oficial, e nenhum clube, atleta ou liga autorizou ou patrocina o projeto. Nomes de pessoas e de clubes têm direitos próprios. **Antes de publicar ou vender o jogo, isto precisa de licença ou de parecer jurídico.**
 
@@ -12,17 +12,19 @@ Não há escudo, foto, uniforme nem logotipo oficial, e nenhum clube, atleta ou 
 | Elenco, setor (defesa, meio, ataque) e nacionalidade | página de cada clube na Wikipédia em inglês (texto CC BY-SA 4.0; daqui saem só os fatos). `squadAsOf` diz a data do elenco na página | boa; alguns têm meses e não trazem as últimas contratações |
 | Elenco do São Bernardo | página do clube na [CBF](https://www.cbf.com.br/futebol-brasileiro/times/campeonato-brasileiro/serie-b/2026/31790), mais uma contratação noticiada | nomes sim; posição de quase todos é desconhecida (`?`) |
 | Nascimento (213 atletas) e altura | [openfootball/players](https://github.com/openfootball/players), domínio público (CC0), e a lista da Copa de 2026 na Wikipédia | boa; ligação feita pelo nome, com os ambíguos descartados |
-| Nascimento de outros 393 atletas, e a correção de dois | [Wikidata](https://www.wikidata.org), domínio público (CC0), lida em 29/12/2026. `wikidata` guarda o item de cada um | ver abaixo |
-| Posição exata, ano aproximado (`yearGuess`, 48 atletas), destaque (`star`), cores, fundação e nome tradicional de alguns estádios | conhecimento do assistente que montou o arquivo | **sem fonte conferida** |
+| Nascimento dos demais, 919 atletas com data ao todo | [Wikidata](https://www.wikidata.org), domínio público (CC0), e, em cerca de 20 casos, a página do atleta ou da temporada na Wikipédia. Lidas em 29/12/2026. `wikidata` guarda o item de cada um | ver abaixo |
+| Posição exata, ano aproximado (`yearGuess`, 2 atletas), destaque (`star`), cores, fundação e nome tradicional de alguns estádios | conhecimento do assistente que montou o arquivo | **sem fonte conferida** |
 | Estado (UF), fundação e história curta | texto próprio, escrito a partir da página de cada clube na Wikipédia (o endereço vai em `source`), em `real-history.json` | boa; as cópias lidas são de 2025 e 2026, e o texto evita números que mudam, como total de títulos |
 | Ídolos (207, sendo 58 falecidos) | escolha do assistente; ligação com o clube, anos e morte conferidos na [Wikidata](https://www.wikidata.org) (CC0) em 29/12/2026, com o item em `wikidata`. Jaconi, Gildo, Dimas Filgueiras e Léo Briglia estão ligados ao clube só pela Wikipédia | boa; homônimos foram separados pelo ano de nascimento. Falta de data de morte **não prova** que a pessoa esteja viva. Quem não se confirmou ficou de fora |
 | Reputação e perfil do clube (endividado, comprador...) | decisão de equilíbrio do jogo | não é afirmação sobre o clube |
 
-**Quanto confiar no nascimento vindo da Wikidata.** Aceitamos a ligação quando o nome bate e há mais uma prova: a mesma data já conhecida, o clube atual ou o ano aproximado. Sem isso, só um nome completo e único entre os atletas daquela nacionalidade, com posição compatível; esses levam `byName`, assim como os que tinham homônimos e foram separados pelo ano, e são 218. Para medir o critério, escondemos as datas já conhecidas e o aplicamos: 122 de 127 vieram iguais (entre os ligados só pelo nome, 65 de 69). Das cinco diferentes, uma era outra pessoa, uma ficou sem conclusão e três diferiam em poucos dias ou um mês. A amostra é de atletas mais famosos que os 218, então o erro neles pode ser maior.
+**Quanto confiar no nascimento.** Quase todos foram ligados à Wikidata pelo artigo que a página do clube ou da temporada na Wikipédia aponta para aquele atleta, ou por um atleta com o mesmo nome entre os citados nessas páginas. Os 23 com `byName` só têm o nome como prova forte: podem ser homônimos. Para medir, comparamos a ligação pelo artigo com datas que já vinham do openfootball: 190 de 196 iguais. Das seis diferentes, uma era de outro ano e cinco divergiam em dias ou meses. Quando a Wikidata traz duas datas, vale a que a Wikipédia confirma; sem confirmação, a idade não muda.
 
-**Menores.** Nenhum atleta com nascimento conhecido tinha menos de 18 anos em 29/12/2026, e um teste confere isso. Quatro atletas dos elencos profissionais saíram do arquivo porque são ou podem ser menores. Entre os 604 sem data confirmada ainda pode haver algum.
+**Por que não são todos.** Os 284 sem data não têm artigo ou item com nascimento que se possa ligar a eles com segurança. São sobretudo atletas da Série B e jovens recém-promovidos. O site da CBF proíbe nos termos de uso copiar seus dados, e por isso não foi usado para as datas.
 
-O resto é sorteado pela semente e **não é informação sobre a pessoa**: atributos, salário, contrato, pé, e a idade e a altura de quem não as tem no arquivo. São 556 atletas com idade inteiramente sorteada. O caixa e as dívidas dos clubes também são do jogo.
+**Menores.** Nenhum atleta com nascimento conhecido tinha menos de 18 anos em 29/12/2026, e um teste confere isso. Cinco atletas dos elencos profissionais saíram do arquivo porque são ou podem ser menores. Entre os 286 sem data confirmada ainda pode haver algum. Outros quatro saíram porque eram a mesma pessoa em dois elencos: ficou o da página mais recente.
+
+O resto é sorteado pela semente e **não é informação sobre a pessoa**: atributos, salário, contrato, pé, e a idade e a altura de quem não as tem no arquivo. São 284 atletas com idade inteiramente sorteada. O caixa e as dívidas dos clubes também são do jogo.
 
 Continuam inventados: os treinadores, os atletas das bases (de propósito, para não usar nomes de menores) e dois atletas que completam o elenco do Ceará, cuja página lista só 18 aproveitáveis. O banco distingue: `content_origin` é `public` para quem é real e `procedural` para quem é inventado.
 
