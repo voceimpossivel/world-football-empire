@@ -9,7 +9,7 @@
   "competitions": [
     {"competition": "Veikkausliiga", "season": 2026, "tier": 1, "entries": {"clubes": ["fin-kups", "fin-hjk", "fin-fc-inter", "fin-fc-lahti", "fin-ilves", "fin-tps", "fin-ac-oulu", "fin-sjk", "fin-vps", "fin-ff-jaro", "fin-if-gnistan", "fin-ifk-mariehamn"]}},
     {"competition": "Ykkösliiga", "season": 2026, "tier": 2, "entries": {"clubes": ["fin-mp", "fin-ktp", "fin-sjk-akatemia", "fin-haka", "fin-japs", "fin-klubi-04", "fin-pk-35", "fin-eif", "fin-jippo", "fin-kapa"]}},
-    {"competition": "Ykkönen", "season": 2026, "tier": 3, "entries": {"clubes": ["fin-kups", "fin-tampere-united", "fin-jazz", "fin-jjk-jyvaskyla", "fin-vjs", "fin-kpv", "fin-rops", "fin-ols", "fin-pkku", "fin-inter-turku-ii", "fin-salpa", "fin-tpv"]}}
+    {"competition": "Ykkönen", "season": 2026, "tier": 3, "entries": {"clubes": ["fin-kups-akatemia", "fin-tampere-united", "fin-jazz", "fin-jjk-jyvaskyla", "fin-vjs", "fin-kpv", "fin-rops", "fin-ols", "fin-pkku", "fin-inter-turku-ii", "fin-salpa", "fin-tpv"]}}
   ],
   "clubs": [
     {"id": "fin-kups", "name": "KuPS", "short": "KUP", "region": "15", "city": "Kuopio", "founded": 1923, "stadium": "Väre Areena", "capacity": 5000, "colours": ["#FFDD00", "#000000"], "tier": 1, "ranking": null, "reputation": 54, "wikidata": "Q382324"},
@@ -44,6 +44,7 @@
     {"id": "fin-pkku", "name": "PKKU", "short": "PKK", "region": "18", "city": "Tuusula", "founded": 2005, "stadium": "Kalevan Urheilupuisto", "capacity": 2500, "colours": ["#FF2000", "#000000"], "tier": 3, "ranking": null, "reputation": 17, "wikidata": "Q7127938"},
     {"id": "fin-inter-turku-ii", "name": "Inter Turku II", "short": "ITI", "region": "19", "city": "Turku", "founded": null, "stadium": "Veritas Stadion", "capacity": 9372, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
     {"id": "fin-salpa", "name": "SalPa", "short": "SAL", "region": "19", "city": "Salo", "founded": 1956, "stadium": "Salon Urheilupuisto", "capacity": 1000, "colours": ["#FFFFFF", "#0000FF"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q7405675"},
-    {"id": "fin-tpv", "name": "TPV", "short": "TPV", "region": "11", "city": "Tampere", "founded": 1930, "stadium": "Kauppi 3", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q1633948"}
+    {"id": "fin-tpv", "name": "TPV", "short": "TPV", "region": "11", "city": "Tampere", "founded": 1930, "stadium": "Kauppi 3", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q1633948"},
+    {"id": "fin-kups-akatemia", "name": "KuPS Akatemia", "short": "KUA", "region": "15", "city": "Kuopio", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFDD00", "#000000"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true}
   ]
 }

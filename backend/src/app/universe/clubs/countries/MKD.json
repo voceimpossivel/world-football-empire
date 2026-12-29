@@ -11,7 +11,7 @@
   ],
   "clubs": [
     {"id": "mkd-vardar", "name": "Vardar", "short": "VAR", "region": "85", "city": "Skopje", "founded": 1947, "stadium": "National Arena Todor Proeski", "capacity": 33011, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q335190"},
-    {"id": "mkd-bregalnica", "name": "Bregalnica", "short": "BRE", "region": "211", "city": "Štip Municipality", "founded": 1921, "stadium": "City Stadium Štip", "capacity": 8000, "colours": ["#0044FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2001956"},
+    {"id": "mkd-bregalnica", "name": "Bregalnica", "short": "BRE", "region": "211", "city": "Štip", "founded": 1921, "stadium": "City Stadium Štip", "capacity": 8000, "colours": ["#0044FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2001956"},
     {"id": "mkd-tikvesh", "name": "Tikvesh", "short": "TIK", "region": "104", "city": "Kavadarci", "founded": 1930, "stadium": "Kavadarci City Stadium", "capacity": 7500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2412557"},
     {"id": "mkd-shkendija-77", "name": "Shkëndija 77", "short": "SHE", "region": "85", "city": "Skopje", "founded": 1977, "stadium": "Meadow Stadium", "capacity": 4500, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q12911263"},
     {"id": "mkd-arsimi", "name": "Arsimi", "short": "ARS", "region": null, "city": null, "founded": 1973, "stadium": "City Stadium Gostivar", "capacity": 4000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q17070649"},

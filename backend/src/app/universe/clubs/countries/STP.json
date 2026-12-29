@@ -36,7 +36,7 @@
     {"id": "stp-cd-oque-d-el-rei", "name": "CD Oque d'El Rei", "short": "COD", "region": null, "city": "Oque d'El Rei", "founded": null, "stadium": "Campo de Santo Amaro", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q16846913"},
     {"id": "stp-desportivo-de-ototo", "name": "Desportivo de Otótó", "short": "DDO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "stp-maritimo-de-micolo", "name": "Marítimo de Micoló", "short": "MDM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "stp-cd-guadalupe", "name": "CD Guadalupe", "short": "CDG", "region": null, "city": "Lobata District", "founded": 1964, "stadium": "Campo dos Lobatos", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q2204321"},
+    {"id": "stp-cd-guadalupe", "name": "CD Guadalupe", "short": "CDG", "region": null, "city": "Guadalupe", "founded": 1964, "stadium": "Campo dos Lobatos", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q2204321"},
     {"id": "stp-cd-conde", "name": "CD Conde", "short": "CDC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null}
   ]
 }
