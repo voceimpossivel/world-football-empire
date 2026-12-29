@@ -75,6 +75,19 @@ export interface Regulation {
   awards?: Readonly<Record<string, readonly Source[]>>;
   /** Sem o campo, vale DEFAULT_CONDUCT. */
   conduct?: Conduct;
+  /** Sem o campo, qualquer atleta do clube joga a qualquer momento. */
+  registration?: Registration;
+}
+export interface Registration {
+  /** Depois da véspera desta rodada da fase (1, sem o campo), ninguém novo entra. Sem o campo, não há prazo. */
+  until?: { stage: string; round?: number };
+  /** Por quantos clubes o atleta pode jogar a mesma edição. Sem o campo, não há limite. */
+  maxClubs?: number;
+}
+/** Prazo e limite de uma edição. Liga sem regulamento fecha perto de três quartos do turno e aceita dois clubes por atleta; copa, só um, sem prazo. */
+export function registrationOf(r: Regulation | null, format: string, rounds: number | null): { stage: string | null; round: number | null; maxClubs: number | null } {
+  if (r) return { stage: r.registration?.until?.stage ?? null, round: r.registration?.until ? r.registration.until.round ?? 1 : null, maxClubs: r.registration?.maxClubs ?? null };
+  return format === 'cup' ? { stage: null, round: null, maxClubs: 1 } : { stage: null, round: rounds === null ? null : Math.ceil(rounds * .78), maxClubs: 2 };
 }
 /** Regra das ligas e copas sem regulamento próprio. */
 export const DEFAULT_CONDUCT: Conduct = { yellows: 3, bench: 7 };
@@ -136,6 +149,8 @@ export function stageSizes(reg: Regulation): Map<string, number> {
   const c = reg.conduct;
   if (c && (![c.yellows, c.bench].every((n) => Number.isInteger(n) && n > 0) || !Number.isInteger(c.foreigners ?? 0) || (c.foreigners ?? 0) < 0)) fail('conduta inválida');
   for (const k of [...(c?.clearBefore ?? []), ...(c?.varFrom === undefined ? [] : [c.varFrom])]) if (!reg.stages.some((s) => s.key === k)) fail(`fase ${k} não existe`);
+  const g = reg.registration, last = g?.until && reg.stages.find((s) => s.key === g.until!.stage);
+  if (g && (!Number.isInteger(g.maxClubs ?? 1) || (g.maxClubs ?? 1) < 1 || (g.until && (!last || !Number.isInteger(g.until.round ?? 1) || (g.until.round ?? 1) < 1)))) fail('inscrição inválida');
   const used = new Set<string>();
   for (const s of reg.stages) {
     if (size.has(s.key)) fail(`fase ${s.key} repetida`);
@@ -146,6 +161,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     for (const x of s.from) if ('stage' in x && reg.stages.find((y) => y.key === x.stage)?.beside) fail(`${s.key} depende de uma fase paralela`);
     if (s.kind === 'knockout' && s.pairing === 'inside' && !(s.from.length === 1 && 'from' in s.from[0]! && (s.from[0].to - s.from[0].from) % 2 === 1)) fail(`${s.key} não vem de grupos inteiros`);
     if (s.kind === 'knockout' && !['merit', 'penalties'].includes(s.tie.at(-1) ?? '')) fail(`${s.key} pode terminar empatada`);
+    if (g?.until?.stage === s.key && (g.until.round ?? 1) > datesOf(s, n)) fail('o prazo de inscrição passa do fim da fase');
     size.set(s.key, n);
   }
   for (const p of Object.keys(reg.pools)) if (!used.has(p)) fail(`caminho ${p} não leva a nenhuma fase`);

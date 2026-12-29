@@ -37,20 +37,23 @@ export const COPA_DO_BRASIL: Published = {
     { key: 'final', from: [winners('semifinal')], ...one, pairing: 'open', host: 'draw', neutral: true },
   ],
   conduct: { ...CBF, clearBefore: ['fase5', 'semifinal'], varFrom: 'fase5' },
+  registration: { until: { stage: 'semifinal' }, maxClubs: 2 },
   champion: winners('final'),
   sources: [RGC, 'https://www.band.com.br/esportes/var-copa-do-brasil-2026-quando-arbitro-video-entra-202603181730', 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf', 'https://cartolanews.com.br/copa-do-brasil-2027-classificados/', 'https://bahia.ba/esporte/cbf-muda-regulamento-da-copa-do-brasil-veja-o-que-muda/'],
-  simplified: ['o limite de estrangeiros de 2027 só foi confirmado na Série A', 'a regionalização de até 800 km não é aplicada; só a proibição de confronto entre clubes do mesmo estado', 'na 2ª fase, clubes da Série B ainda podem se enfrentar', 'a proibição de clubes do mesmo estado também é aplicada na 4ª fase', 'a final é em campo neutro; no regulamento a CBF escolhe o local', 'o árbitro de vídeo a partir da 5ª fase segue o regulamento de 2026', PENALTIES],
+  simplified: ['a inscrição até o jogo de ida de cada fase, o limite de cinco vindos de clubes da competição e a proibição de trocar depois da 7ª fase não são aplicados', 'o limite de estrangeiros de 2027 só foi confirmado na Série A', 'a regionalização de até 800 km não é aplicada; só a proibição de confronto entre clubes do mesmo estado', 'na 2ª fase, clubes da Série B ainda podem se enfrentar', 'a proibição de clubes do mesmo estado também é aplicada na 4ª fase', 'a final é em campo neutro; no regulamento a CBF escolhe o local', 'o árbitro de vídeo a partir da 5ª fase segue o regulamento de 2026', PENALTIES],
 };
 export const SUPERCOPA: Published = {
-  name: 'Supercopa Rei', version: 2027, pools: { campeoes: 2 }, stages: [{ key: 'final', from: [{ pool: 'campeoes' }], ...one, pairing: 'open', host: 'draw', neutral: true }], conduct: { ...CBF, varFrom: 'final' }, champion: winners('final'),
-  sources: [RGC, 'https://www.gazetaesportiva.com/campeonatos/brasileiro-serie-a/calendario-futebol-brasileiro-2027-cbf-datas-mudancas/'], simplified: [...CBF_GAPS, 'o árbitro de vídeo é suposição: não foi achada fonte para esta final', PENALTIES],
+  name: 'Supercopa Rei', version: 2027, pools: { campeoes: 2 }, stages: [{ key: 'final', from: [{ pool: 'campeoes' }], ...one, pairing: 'open', host: 'draw', neutral: true }], conduct: { ...CBF, varFrom: 'final' }, registration: { maxClubs: 2 },
+  champion: winners('final'),
+  sources: [RGC, 'https://www.gazetaesportiva.com/campeonatos/brasileiro-serie-a/calendario-futebol-brasileiro-2027-cbf-datas-mudancas/'], simplified: ['o prazo de inscrição não foi achado, e por isso não há; dois clubes por atleta segue a Série A', ...CBF_GAPS, 'o árbitro de vídeo é suposição: não foi achada fonte para esta final', PENALTIES],
 };
 export const SERIE_A: Published = {
   name: 'Série A', version: 2027, pools: { clubes: 20 }, stages: [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs: 2, table: BRAZIL }],
   conduct: { ...CBF, foreigners: 8, varFrom: 'liga' },
+  registration: { until: { stage: 'liga', round: 30 }, maxClubs: 2 },
   champion: at('liga', 1), awards: { libertadores_grupos: [at('liga', 1, 4)], libertadores_previa: [at('liga', 5)], relegated: [at('liga', 17, 20)] },
   sources: [RGC, 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf'],
-  simplified: [NO_CARDS, 'as vagas da Copa do Brasil e da Sul-Americana, que dependem de quem já se classificou, são decididas fora do torneio'],
+  simplified: ['as listas A e B, o teto de 50 inscritos e as oito trocas até a rodada 32 não são aplicados', NO_CARDS, 'as vagas da Copa do Brasil e da Sul-Americana, que dependem de quem já se classificou, são decididas fora do torneio'],
 };
 export const SERIE_B: Published = {
   name: 'Série B', version: 2027, pools: { clubes: 20 },
@@ -60,8 +63,9 @@ export const SERIE_B: Published = {
     { key: 'playoff', kind: 'knockout', from: [at('liga', 3, 6)], legs: 2, tie: ['merit'], pairing: 'ranked', host: 'merit' },
   ],
   conduct: { ...CBF, varFrom: 'liga' },
+  registration: { maxClubs: 2 },
   champion: at('liga', 1), awards: { promoted: [at('liga', 1, 2), winners('playoff')], relegated: [at('liga', 17, 20)] },
-  sources: [RGC, VAR_CD, 'https://www.itatiaia.com.br/esportes/futebol/futebol-nacional/brasileirao-serie-b/ida-e-volta-penaltis-o-regulamento-dos-playoffs-de-acesso-da-serie-b/'], simplified: [...CBF_GAPS, 'o árbitro de vídeo em todos os jogos segue 2026', NO_CARDS],
+  sources: [RGC, VAR_CD, 'https://www.itatiaia.com.br/esportes/futebol/futebol-nacional/brasileirao-serie-b/ida-e-volta-penaltis-o-regulamento-dos-playoffs-de-acesso-da-serie-b/'], simplified: ['o prazo de inscrição não foi achado, e por isso não há; dois clubes por atleta segue a Série A', ...CBF_GAPS, 'o árbitro de vídeo em todos os jogos segue 2026', NO_CARDS],
 };
 export const SERIE_C: Published = {
   name: 'Série C', version: 2027, pools: { clubes: 24 },
@@ -71,9 +75,10 @@ export const SERIE_C: Published = {
     { key: 'final', from: [at('quadrangular', 1)], ...two, pairing: 'ranked', host: 'merit' },
   ],
   conduct: { ...CBF, varFrom: 'quadrangular' },
+  registration: { maxClubs: 2 },
   champion: winners('final'), awards: { promoted: [at('quadrangular', 1, 2)], relegated: [at('liga', 23, 24)] },
   sources: [RGC, VAR_CD, 'https://dol.com.br/esporte/esporte-brasil/965274/serie-c-de-2027-tera-mais-clubes-e-jogos-veja-todos-os-detalhes'],
-  simplified: [...CBF_GAPS, 'o árbitro de vídeo a partir do quadrangular segue 2026', 'a divisão dos dois quadrangulares é sorteada por potes', NO_CARDS, PENALTIES],
+  simplified: ['o prazo de inscrição não foi achado, e por isso não há; dois clubes por atleta segue a Série A', ...CBF_GAPS, 'o árbitro de vídeo a partir do quadrangular segue 2026', 'a divisão dos dois quadrangulares é sorteada por potes', NO_CARDS, PENALTIES],
 };
 
 /** Com seis vindos da Série D e só dois rebaixados em 2027, a Série C passa a 28 clubes. */
@@ -100,9 +105,10 @@ export const LIBERTADORES: Published = {
     { key: 'final', from: [winners('semifinal')], ...one, pairing: 'bracket', host: 'merit', neutral: true },
   ],
   conduct: { ...CONMEBOL_CARDS, varFrom: 'fase1' },
+  registration: { until: { stage: 'semifinal' } },
   champion: winners('final'), awards: { sudamericana_grupos: [{ stage: 'fase3', take: 'losers' }], sudamericana_playoff: [at('grupos', 3)] },
   sources: ['https://libero.pe/futbol-internacional/2022/10/11/conmebol-confirmo-var-se-usara-fase-1-copa-libertadores-sudamericana-recopa-83665', 'https://en.wikipedia.org/wiki/2027_Copa_Libertadores', 'https://en.wikipedia.org/wiki/2026_Copa_Libertadores', 'http://www.eldestapeweb.com/centroatras/futbol/16-cambios-conmebol-reglamento-copa-libertadores-2027-20261217144718'],
-  simplified: [CONMEBOL_GAP, FINAL90, 'quem vem da fase 3 também evita rival do mesmo país nos grupos, quando dá; no regulamento pode cair com ele', PENALTIES],
+  simplified: ['antes da semifinal, as trocas na lista não têm limite: no regulamento são sete nas oitavas e quatro nas quartas', 'não foi achado o limite de clubes por atleta', CONMEBOL_GAP, FINAL90, 'quem vem da fase 3 também evita rival do mesmo país nos grupos, quando dá; no regulamento pode cair com ele', PENALTIES],
 };
 export const SUDAMERICANA: Published = {
   name: 'Copa Sul-Americana', version: 2027, pools: { grupos: 12, libertadores_fase3: 4, fase1: 32, libertadores_terceiros: 8 },
@@ -116,8 +122,9 @@ export const SUDAMERICANA: Published = {
     { key: 'final', from: [winners('semifinal')], ...one, pairing: 'bracket', host: 'merit', neutral: true },
   ],
   conduct: { ...CONMEBOL_CARDS, varFrom: 'fase1' },
+  registration: { until: { stage: 'semifinal' } },
   champion: winners('final'),
-  sources: ['https://libero.pe/futbol-internacional/2022/10/11/conmebol-confirmo-var-se-usara-fase-1-copa-libertadores-sudamericana-recopa-83665', 'https://canalshowsport.com.ar/como-se-jugara-la-copa-sudamericana-2027-el-nuevo-formato-y-las-claves-del-torneo/'], simplified: [CONMEBOL_GAP, FINAL90, 'os potes seguem o caminho de entrada, e não o ranking da Conmebol', PENALTIES],
+  sources: ['https://libero.pe/futbol-internacional/2022/10/11/conmebol-confirmo-var-se-usara-fase-1-copa-libertadores-sudamericana-recopa-83665', 'https://canalshowsport.com.ar/como-se-jugara-la-copa-sudamericana-2027-el-nuevo-formato-y-las-claves-del-torneo/'], simplified: ['antes da semifinal, as trocas na lista não têm limite: no regulamento são sete nas oitavas e quatro nas quartas', 'não foi achado o limite de clubes por atleta', CONMEBOL_GAP, FINAL90, 'os potes seguem o caminho de entrada, e não o ranking da Conmebol', PENALTIES],
 };
 
 /** Estados do Norte ao Sul, para formar grupos regionais. É uma vizinhança aproximada, não distância. */
@@ -136,9 +143,10 @@ export const SERIE_D: Published = {
     { key: 'final', from: [winners('semifinal')], ...two, pairing: 'ranked', host: 'merit' },
   ],
   conduct: { ...CBF, varFrom: 'quartas' },
+  registration: { maxClubs: 2 },
   champion: winners('final'), awards: { promoted: [winners('quartas'), winners('acesso')] },
   sources: [RGC, 'https://www.agazeta.com.br/colunas/wallace-valente/cbf-age-e-enfim-amplia-a-ferramenta-do-var-em-todas-as-divisoes-do-brasil-0721', 'https://www.tnh1.com.br/noticia/nid/serie-d-tudo-o-que-voce-precisa-saber-sobre-as-quartas-de-final-e-os-playoffs/'],
-  simplified: [...CBF_GAPS, 'o árbitro de vídeo a partir das quartas segue a última regra achada, de 2021', 'quartas, acesso e desempates seguem o regulamento de 2026: o de 2027 não foi encontrado', 'a campanha é a da fase de grupos, e não a soma de todas as fases', 'os confrontos da 2ª fase são sorteados, e não fixos entre grupos vizinhos',
+  simplified: ['o prazo de inscrição não foi achado, e por isso não há; dois clubes por atleta segue a Série A', ...CBF_GAPS, 'o árbitro de vídeo a partir das quartas segue a última regra achada, de 2021', 'quartas, acesso e desempates seguem o regulamento de 2026: o de 2027 não foi encontrado', 'a campanha é a da fase de grupos, e não a soma de todas as fases', 'os confrontos da 2ª fase são sorteados, e não fixos entre grupos vizinhos',
     'os grupos seguem uma ordem de estados do Norte ao Sul, e não a distância', NO_CARDS, PENALTIES],
 };
 
@@ -150,7 +158,7 @@ const WORLD48 = (entry: string) => [
   { key: 'quartas', from: [winners('oitavas')], ...one, pairing: 'bracket', host: 'merit', neutral: true },
   { key: 'semifinal', from: [winners('quartas')], ...one, pairing: 'bracket', host: 'merit', neutral: true },
 ] as const;
-const WORLD48_GAPS = ['o banco de 15 não foi confirmado em fonte', 'os confrontos da fase de 32 são sorteados entre melhores e piores campanhas, e não pela tabela fixa da FIFA', 'o mata-mata vai direto aos pênaltis: o motor ainda não joga prorrogação', 'os países-sede também jogam em campo neutro', FIFA_ORDER, PENALTIES];
+const WORLD48_GAPS = ['a lista de convocados e o prazo dela não são aplicados', 'o banco de 15 não foi confirmado em fonte', 'os confrontos da fase de 32 são sorteados entre melhores e piores campanhas, e não pela tabela fixa da FIFA', 'o mata-mata vai direto aos pênaltis: o motor ainda não joga prorrogação', 'os países-sede também jogam em campo neutro', FIFA_ORDER, PENALTIES];
 /** A edição de 2030 ainda pode mudar; este é o formato disputado em 2026. */
 export const WORLD_CUP: Published = {
   name: 'Copa do Mundo', version: 2026, pools: { selecoes: 48 },
