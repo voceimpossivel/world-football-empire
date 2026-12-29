@@ -33,7 +33,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
     const buying = n.buyerClubId === clubId, c = clubs.get(other(n))!, p = people.get(n.playerId)!;
     return {
       id: n.id, version: n.version, role: buying ? 'buyer' as const : 'seller' as const, player: { id: p.id, name: p.name, position: p.position, age: p.age },
-      counterpart: { clubId: c.id, name: c.name, shortName: c.shortName }, state: n.state, awaiting: n.awaiting, feeCents: String(n.feeCents),
+      counterpart: { clubId: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, state: n.state, awaiting: n.awaiting, feeCents: String(n.feeCents),
       wageCentsMonth: buying ? String(n.wageCentsMonth) : null, contractEndsOn: buying ? shift(n.contractUntil, -1) : null, category: n.toCategory,
       openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,
       history: moves.filter((m) => m.negotiationId === n.id).map((m) => ({
@@ -182,7 +182,7 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     players: page.map(({ p, low, high, sum }) => {
       const c = heads.get(p.clubId)!;
       return {
-        id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName }, level: { low, high },
+        id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
         // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
         guideFeeCents: String(Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7),
       };

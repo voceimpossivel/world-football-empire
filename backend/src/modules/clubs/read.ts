@@ -1,6 +1,8 @@
 import type { Db, Tx } from '../../platform/db.ts';
 
-export interface ClubHead { id: string; name: string; shortName: string; universeId: string; currentDay: string }
+/** As duas cores principais, em #RRGGBB. */
+export interface Colours { main: string; second: string }
+export interface ClubHead { id: string; name: string; shortName: string; colours: Colours; universeId: string; currentDay: string }
 export interface ClubDetail extends ClubHead {
   control: string; country: { id: string; code: string; name: string }; teams: { id: string; category: string }[];
 }
@@ -10,7 +12,8 @@ export interface TeamHead {
   maxAge: number | null;
 }
 
-const HEAD = `c.id, c.name, c.short_name "shortName", c.universe_id "universeId", u.current_day::text "currentDay"`;
+const COLOURS = `json_build_object('main', c.primary_color, 'second', c.secondary_color) colours`;
+const HEAD = `c.id, c.name, c.short_name "shortName", ${COLOURS}, c.universe_id "universeId", u.current_day::text "currentDay"`;
 
 /** Em ordem de id. Clube inexistente simplesmente não aparece. */
 export async function clubHeads(db: Db | Tx, ids: string[]): Promise<ClubHead[]> {
@@ -36,19 +39,19 @@ export async function teamHeads(db: Db | Tx, ids: readonly string[]): Promise<Te
 }
 export const teamHead = async (db: Db | Tx, id: string): Promise<TeamHead | null> => (await teamHeads(db, [id]))[0] ?? null;
 
-export interface TeamLabel { teamId: string; clubId: string; name: string; shortName: string }
+export interface TeamLabel { teamId: string; clubId: string; name: string; shortName: string; colours: Colours }
 export async function teamLabels(db: Db | Tx, teamIds: readonly string[]): Promise<Map<string, TeamLabel>> {
   const { rows } = await db.query<TeamLabel>(
-    `SELECT t.id "teamId", c.id "clubId", c.name, c.short_name "shortName" FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1) ORDER BY t.id`, [teamIds]);
+    `SELECT t.id "teamId", c.id "clubId", c.name, c.short_name "shortName", ${COLOURS} FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1) ORDER BY t.id`, [teamIds]);
   return new Map(rows.map((r) => [r.teamId, r]));
 }
 
 export type Control = 'human' | 'ai';
-export interface ClubCard { id: string; name: string; shortName: string; country: { id: string; code: string; name: string }; reputation: number; control: Control }
+export interface ClubCard { id: string; name: string; shortName: string; colours: Colours; country: { id: string; code: string; name: string }; reputation: number; control: Control }
 /** Clubes do universo em ordem de id, depois de `after`. */
 export async function clubCards(db: Db | Tx, universeId: string, p: { country?: string | undefined; after?: string | undefined; limit: number }): Promise<ClubCard[]> {
   const { rows } = await db.query<ClubCard>(
-    `SELECT c.id, c.name, c.short_name "shortName", json_build_object('id', k.id::text, 'code', k.code, 'name', k.name) country, c.reputation, c.control
+    `SELECT c.id, c.name, c.short_name "shortName", ${COLOURS}, json_build_object('id', k.id::text, 'code', k.code, 'name', k.name) country, c.reputation, c.control
      FROM clubs.club c JOIN world.country k ON k.id = c.country_id
      WHERE c.universe_id = $1 AND c.id > $2 AND ($3::bigint IS NULL OR c.country_id = $3) ORDER BY c.id LIMIT $4`, [universeId, p.after ?? '0', p.country ?? null, p.limit]);
   return rows;
