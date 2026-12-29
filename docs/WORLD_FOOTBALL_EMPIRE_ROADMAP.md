@@ -36,10 +36,9 @@ Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e as
 
 ## Próximos passos
 
-1. **Defeitos conhecidos:** fechar os cinco listados em SECURITY.
-2. **Ritmo oficial:** escolher minutos por dia, horários e velocidade, com pessoas jogando.
-3. **Mundo com o motor real:** jogar anos do universo padrão e medir futebol, lesões, mercado, dívidas e copa juntos.
-4. **Futebol (F2):** aproximar escanteios, impedimentos e passes do real, dar vantagem de mandante e peso aos atributos que ainda não decidem.
-5. **Entrada real:** juntar a interface, com telas de contratos, copa, notícias e prazos, testar o login com o Supabase Auth e publicar com HTTPS.
+1. **Ritmo oficial:** escolher minutos por dia, horários e velocidade, com pessoas jogando.
+2. **Mundo com o motor real:** jogar anos do universo padrão e medir futebol, lesões, mercado, dívidas e copa juntos.
+3. **Futebol (F2):** aproximar escanteios, impedimentos e passes do real, dar vantagem de mandante e peso aos atributos que ainda não decidem.
+4. **Entrada real:** juntar a interface, com telas de contratos, copa, notícias e prazos, testar o login com o Supabase Auth e publicar com HTTPS.
 
 Continua pendente a revisão deste desenho pelo dono do projeto.

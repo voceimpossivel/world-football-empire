@@ -64,7 +64,7 @@ export const LiveStream = z.strictObject({
 
 const time = z.iso.datetime();
 const handle = z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u);
-export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
+export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192).regex(/^[\x21-\x7e]+$/), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
 export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
 const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
 export const SessionList = z.strictObject({ currentId: z.uuid(), sessions: z.array(SessionInfo) });
@@ -251,7 +251,7 @@ export const Standings = z.strictObject({
     round: z.int().positive(), slot: z.int().positive(), home: teamLabel, away: teamLabel.nullable(), winnerTeamId: id.nullable(),
     decidedBy: z.enum(['bye', 'match', 'replay', 'lot']).nullable(),
     // Vazio: folga. Dois: houve empate e jogo extra, com o mando invertido. score segue homeTeamId do próprio jogo.
-    games: z.array(z.strictObject({ fixtureId: id, day, homeTeamId: id, match: z.strictObject({ id, status: matchStatus, score }).nullable() })),
+    games: z.array(z.strictObject({ fixtureId: id, day, homeTeamId: id, match: z.strictObject({ id, status: matchStatus, score, kickoffAt: time.nullable() }).nullable() })),
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });

@@ -50,7 +50,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 06 Clubes | identidade, reputação que muda com os resultados, perfil, estádio, três equipes, finanças, cargos e histórico | departamentos, estrutura do clube e outras categorias |
 | 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
 | 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia | elegibilidade além de idade e gênero; suspensão por cartão |
-| 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; corrigir a virada que pode parar; anos do universo padrão com o motor real |
+| 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em outra branch, ainda não juntada | juntar; telas de contratos, copa, notícias e prazos |
 | 11 a 14 Unreal, estádios, jogadores 3D, locomoção | nada | tudo; antes, conferir a máquina Windows |
 | 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles, acréscimos, vantagem, VAR; 3D |
@@ -73,7 +73,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 40 Infraestrutura e comercial | bilheteria, patrocínio e manutenção por regra | obras, departamentos e contratos comerciais |
 | 41 IA dos clubes | escalação, renovações, promoções e mercado por perfil; folha que acompanha porte e dívidas | treino, estrutura e planos de longo prazo; efeito medido por anos com o motor real |
 | 42 IA de treinadores e dirigentes | nada | tudo |
-| 43 Mercado global | compra e venda definitivas, janelas, contrapropostas, sigilo, faixa de preço, teto de folha, livres | fechar a brecha de uma conta nos dois lados |
+| 43 Mercado global | compra e venda definitivas, janelas, contrapropostas, sigilo, faixa de preço, teto de folha, livres | empréstimo, cláusulas, agentes e parcelas |
 | 44 Agentes e empréstimos | nada | tudo, com cláusulas e parcelas |
 | 45 Economia | receitas, salários e juros com regras e laboratório | inflação e cenário que muda; longo prazo com o motor real |
 | 46 Multiplayer competitivo | partida oficial ao vivo entre clubes de pessoas, no servidor | ligas e copas de pessoas, rankings, pareamento; rede real |
@@ -87,7 +87,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 56 Governança e economia avançada | nada | tudo |
 | 57 IA contextual | nada; as notícias usam modelos fixos | tudo |
 | 58 Editor e comunidade | exportar e importar universo por comando | editor, conteúdo da comunidade e permissões |
-| 59 Otimização, segurança e testes | carga medida em uma máquina, revisões internas, alertas | rede e máquina reais, revisão por terceiros; os defeitos de SECURITY |
+| 59 Otimização, segurança e testes | carga medida em uma máquina, revisões internas, alertas | rede e máquina reais, revisão por terceiros; as pendências de SECURITY |
 | 60 Lançamento | nada | tudo |
 
 Rotas em `docs/api/v1.json`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.

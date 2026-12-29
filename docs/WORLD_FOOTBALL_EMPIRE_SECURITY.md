@@ -27,7 +27,7 @@
 | Contratar sem poder pagar | teto de folha para pessoas; clube em acordo de dívida não compra nem contrata | testado |
 | Descobrir pela imprensa uma lesão, um valor ou um aperto do rival | a notícia de ausência sai só das escalações, que são públicas, igual para lesionado e preterido, e não dá motivo; menores de 18 ficam fora; valor de transferência e aperto financeiro nunca viram notícia | testado |
 | Descobrir o nível de um atleta pelos erros | os limites de preço e o salário pedido por um livre usam a visão de um observador neutro, não o nível real | implementado |
-| Conta falsa, conluio, automação | análise de comportamento com revisão humana | etapas 46 e 59 |
+| Conta falsa, conluio, automação | faixa de preço, teto de salário, carência e limite de negócios por par; falta análise de comportamento com revisão humana | etapas 46 e 59 |
 | Roubo de conta | lista de aparelhos e revogação testadas; MFA fica no provedor | parcial |
 
 ## Contas e sessões
@@ -62,18 +62,19 @@ Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role
 - **Ausência não é prova de abuso.** O resumo aponta clubes para investigar; internet ruim produz os mesmos números.
 - **Limites da conferência:** o replay é por amostra, e partida de outra versão do motor aparece como não julgada. Quem alterar partida, registro, evento e trilha de forma coerente não é detectado, porque o hash não é assinatura.
 
-## Defeitos conhecidos, em correção
+## Defeitos achados e corrigidos em 29/12/2026
 
-Achados em 29/12/2026. Outra frente está corrigindo; saem daqui quando a correção entrar com teste.
+Duas revisões independentes; cada correção tem teste. Migração 0045.
 
-- **Virada que pode parar:** em sementes raras, a virada de temporada falha e o universo fica parado em 31/12. O alerta `world_failing` avisa.
-- **Uma conta nos dois lados:** a mesma pessoa pode chegar a negociar pelos dois clubes. A faixa de preço limita o ganho, mas não impede.
-- **Réguas de salário:** as contas de referência usadas para salário e preço têm defeito.
-- **Pedidos pesados** podem segurar a API para todos.
-- **Universo particular legível:** quem não faz parte dele consegue ler dados dele.
+- **Virada que parava** em sementes raras por falta de goleiro: o plano agora cria atleta de base em último caso. 8 sementes por 25 anos rodaram sem parar.
+- **Uma conta nos dois lados** de uma negociação: largar o clube cancela as conversas dele, cada passo guarda quem falou, e há carência de 7 dias do mundo para assumir outro clube. Cada par de clubes de pessoas fecha no máximo 3 negócios por janela.
+- **Salário** tem teto absoluto (15 vezes o percentil 90 do profissional), e um contrato não distorce mais a régua de preços.
+- **Pedidos pesados** conferem antes de travar, esperam no máximo 1,5 s e têm limite por processo e por pessoa. Com 12 pedidos e o universo travado, uma leitura simples caiu de 4,1 s para 6 a 10 ms.
+- **Universo particular** responde a estranhos como se não existisse.
 
 ## Pendências conhecidas
 
+- Uma segunda conta da mesma pessoa contorna a carência e a regra dos dois lados; detectar isso é da etapa 59.
 - Os limites de uso são por processo e somem ao reiniciar.
 - Um evento que sempre falhe trava a fila do seu consumidor, só no universo dele; os outros universos seguem. Há alerta, mas não há desvio automático.
 - O usuário do banco é um só, com todos os poderes.
