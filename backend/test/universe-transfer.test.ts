@@ -14,7 +14,8 @@ import { openMarket, settle } from '../src/app/world/market.ts';
 import { advance, currentWindow, propose } from '../src/modules/transfers/contract.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
 import { setTrainingPlan } from '../src/modules/academy/contract.ts';
-import { createEdition } from '../src/modules/competitions/contract.ts';
+import { createEdition, createRegulation, createStagedEdition, linkAward, type Regulation, type Source } from '../src/modules/competitions/contract.ts';
+import { scheduleEdition } from '../src/modules/calendar/contract.ts';
 import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { universeTables } from '../src/app/universe-catalog.ts';
@@ -53,6 +54,20 @@ async function rich(t: TestContext, db: Db) {
   await inTx(db, async (tx) => {
     // Nunca começa: segura a base do ano seguinte e deixa um país citado no resumo da virada.
     await createEdition(tx, { competitionId: open, season: '2027', ruleSetId: rules, tableRuleId: table, drawSeed: 6n, teamIds: leagues.filter((l) => l.category === 'men_u17').flatMap((l) => l.teamIds) });
+    // Dois torneios em fases, jogados pelo relógio do mundo: quem cai na semifinal do primeiro decide o segundo.
+    const ko = (key: string, from: Source[]) => ({ key, kind: 'knockout' as const, from, legs: 1 as const, tie: ['penalties' as const], pairing: 'open' as const, host: 'merit' as const });
+    const regs: Regulation[] = [
+      { name: 'Teste maior', version: 1, pools: { todos: 4 }, stages: [ko('semifinal', [{ pool: 'todos' }]), ko('final', [{ stage: 'semifinal', take: 'winners' }])], champion: { stage: 'final', take: 'winners' }, awards: { caidos: [{ stage: 'semifinal', take: 'losers' }] } },
+      { name: 'Teste menor', version: 1, pools: { vindos: 2 }, stages: [ko('final', [{ pool: 'vindos' }])], champion: { stage: 'final', take: 'winners' } }];
+    const staged: string[] = [];
+    for (const [i, reg] of regs.entries()) {
+      const competitionId = (await tx.query<{ id: string }>(`INSERT INTO competitions.competition (universe_id, name, category, format) VALUES ($1,$2,'men_first','staged') RETURNING id`, [u, reg.name])).rows[0]!.id;
+      const pools: Record<string, { teamId: string; country: string }[]> = i ? {} : { todos: leagues.filter((l) => l.category === 'men_first').flatMap((l) => l.teamIds).slice(0, 4).map((teamId) => ({ teamId, country: 'AAA' })) };
+      const { editionId } = await createStagedEdition(tx, { competitionId, season: '2027', ruleSetId: rules, regulationId: await createRegulation(tx, reg), drawSeed: 8n, pools });
+      await scheduleEdition(tx, editionId, { from: '2027-03-01', to: '2027-10-01', stages: i ? { final: ['2027-06-01'] } : { semifinal: ['2027-03-10'], final: ['2027-05-10'] } });
+      staged.push(editionId);
+    }
+    await linkAward(tx, staged[0]!, 'caidos', staged[1]!, 'vindos');
     await setTrainingPlan(tx, { teamId: game.team, weekStart: '2027-01-18', focus: 'physical', intensity: 70 });
     const best = pickLineup((await candidates(tx, [game.team], '2027-01-10')).get(game.team)!, 7)!;
     await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
@@ -105,6 +120,7 @@ async function rich(t: TestContext, db: Db) {
     await postTransaction(tx, { clubId, worldDay: '2027-05-31', description: 'Dívida', idempotencyKey: 'd4', entries: [{ account: 'payables', cents: -9000n }, { account: 'operations', cents: 9000n }] });
     await startRecovery(tx, { universeId: u, clubId, distressSince: '2027-05-31', on: '2028-01-02', loans, arrears: 9000n, discount: 100n, total: loans + 8900n, graceMonths: 1, months: 36, interestBp: 500n });
   });
+  assert.equal((await db.query(`SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'staged' AND e.state = 'finished'`)).rowCount, 2);
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
   return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }

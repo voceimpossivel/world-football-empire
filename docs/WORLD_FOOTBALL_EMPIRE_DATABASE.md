@@ -21,7 +21,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | finance | account, transaction, entry | partidas dobradas, idempotentes e imutáveis; saldo mantido pelo banco; caixa nunca negativo |
 | finance | closing, market, distress | um fechamento por mês; tamanho fixo do mercado do país; períodos de aperto |
 | finance | recovery | acordo de dívida, no máximo um aberto por clube, sempre igual ao razão; clube em acordo não compra |
-| competitions | rule_set, table_rule, competition, edition, entry, tie, result, final_standing, season_hold | regulamento versionado e imutável; inscrição, chave, resultado contado uma vez e classificação final |
+| competitions | rule_set, table_rule, regulation, competition, edition, entry, tie, result, final_standing, award, feed, season_hold | regulamento versionado e imutável; inscrição, chave, resultado contado uma vez e classificação final |
 | calendar | fixture, team_day, edition_window | no máximo um jogo por equipe por dia |
 | matches | live, checkpoint, live_event (provisórias); rollback, command_void, control_change, failure | continuidade da partida ao vivo |
 | matches | kickoff | hora, velocidade e prazo da partida ao vivo do calendário; imutável |
@@ -65,7 +65,9 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0001 a 0005 | base: modelo, contas, determinismo, integridade, continuidade da partida |
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
-| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046) |
+| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), torneios em fases (0048; a 0047 é dos clubes reais) |
+
+Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
 
 A copa não tem tabela própria: usa as de `competitions`. Universo anterior a ela ganha a sua na virada seguinte.
 
