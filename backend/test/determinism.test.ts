@@ -70,7 +70,7 @@ test('verificação de replay: versões registradas, janela da adulteração e s
   assert.deepEqual(state.window, { afterTick: 2500, byTick: 3000 });
 
   // Atualizar o motor não pode acusar de fraude uma partida antiga.
-  await db.query('UPDATE matches.match SET state_format = 1');
+  await db.query('ALTER TABLE matches.match DISABLE TRIGGER protect_match; UPDATE matches.match SET state_format = 1');
   const old = await verifyReplay(db, s.match);
   assert.equal(old.ok === false && old.reason, 'wrong_engine');
 });
@@ -79,7 +79,7 @@ test('partida concluída antes da migração 0003 é preservada e não é acusad
   const db = await freshDb(t);
   const s = await seed(db);
   // Volta o banco ao esquema anterior, com uma partida já concluída pelo motor 0.1.0.
-  await db.query(`DROP TABLE matches.state_track; ALTER TABLE matches.match DROP COLUMN state_format, DROP COLUMN engine_version, DROP COLUMN engine_build;
+  await db.query(`ALTER TABLE matches.match DISABLE TRIGGER protect_match; DROP TABLE matches.state_track; ALTER TABLE matches.match DROP COLUMN state_format, DROP COLUMN engine_version, DROP COLUMN engine_build;
     DELETE FROM public.schema_migration WHERE name = '0003_match_determinism.sql';
     UPDATE matches.match SET status = 'completed', final_hash = 'e494473f7e6b0c1', final_tick = 6000, completed_at = now()`);
   assert.deepEqual(await migrate(db), ['0003_match_determinism.sql']);

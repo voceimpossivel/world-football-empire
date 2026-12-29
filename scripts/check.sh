@@ -26,6 +26,8 @@ if [ -z "${WFE_TEST_DATABASE_URL:-}" ]; then
   export WFE_TEST_DATABASE_URL="postgresql://wfe@127.0.0.1:54329/postgres"
 fi
 cd backend
+# Ferramentas do PostgreSQL da mesma versão do servidor ou mais novas.
+export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
 [ -d node_modules ] || npm ci
 echo "== tipos"; npm run -s typecheck
 echo "== backend"; npm test -s

@@ -15,6 +15,15 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 
 `npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`.
 
+## Cópias de segurança
+
+Os comandos existem e são testados, mas **nenhuma cópia automática está agendada**, porque não há ambiente publicado. Antes do primeiro usuário real:
+
+- agendar cópias, guardar fora do servidor do banco, com criptografia, e definir por quanto tempo;
+- ligar a recuperação para um instante no banco gerenciado; só com cópias periódicas, perde-se o que veio depois da última;
+- ensaiar a restauração periodicamente;
+- **LGPD:** restaurar uma cópia antiga traz de volta contas apagadas depois dela. As exclusões precisam ser reaplicadas antes de reabrir o jogo; esse passo ainda não está automatizado.
+
 ## Regras
 
 - Migrações só avançam e são compatíveis com a versão anterior do código durante a troca.
