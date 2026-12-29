@@ -24,12 +24,13 @@ test('no mundo: quem jogou a copa por um clube não a joga por outro, e quem che
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, { ...smallUniverse, countries: 2, confederations: 1 }, 4);
   await runTo(db, u.universeId, '2027-06-15');
-  // Uma troca feita à mão, porque o mercado pode não oferecer uma: quem já atuou na copa vai para outro clube que ainda está nela.
+  // Uma troca feita à mão, porque o mercado pode não oferecer uma: o melhor atacante que já atuou na copa, para jogar também no clube novo, vai para outro que ainda está nela.
   const swap = (await db.query<{ player: string; to: string; club: string }>(
     `SELECT l.player_id player, o.id "to", o.club_id club FROM matches.lineup l JOIN academy.match_minutes n ON n.match_id = l.match_id AND n.player_id = l.player_id AND n.minutes > 0 JOIN matches.match m ON m.id = l.match_id
      JOIN calendar.fixture f ON f.id = m.fixture_id JOIN competitions.edition e ON e.id = f.edition_id AND e.state = 'running' JOIN competitions.competition k ON k.id = e.competition_id AND k.format = 'cup'
      JOIN players.player p ON p.id = l.player_id AND p.position = 'ST' JOIN clubs.team g ON g.id = CASE l.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END JOIN contracts.contract c ON c.player_id = p.id AND c.club_id = g.club_id
-     JOIN calendar.fixture x ON x.edition_id = e.id AND x.world_day > '2027-06-15' JOIN clubs.team o ON o.id IN (x.home_team_id, x.away_team_id) AND o.id <> g.id ORDER BY l.player_id, o.id LIMIT 1`)).rows[0];
+     JOIN calendar.fixture x ON x.edition_id = e.id AND x.world_day > '2027-06-15' JOIN clubs.team o ON o.id IN (x.home_team_id, x.away_team_id) AND o.id <> g.id
+     ORDER BY (SELECT h.finishing FROM players.attribute_history h WHERE h.player_id = p.id ORDER BY h.effective_on DESC LIMIT 1) DESC, l.player_id, o.id LIMIT 1`)).rows[0];
   if (!swap) return assert.fail('nenhum atleta da copa para trocar');
   await rewrite(db, async (tx) => {
     await tx.query(`UPDATE contracts.contract SET club_id = $2, period = '[2027-06-15,2029-01-01)' WHERE player_id = $1`, [swap.player, swap.club]);

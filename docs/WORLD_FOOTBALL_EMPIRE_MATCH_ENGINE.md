@@ -16,7 +16,7 @@ Os 11 atributos têm os mesmos nomes de `players.attribute_history`, mais a altu
 
 ## O que não existe
 
-Acréscimos, vantagem, barreira escolhida pelo treinador, prorrogação, pênaltis de desempate, lesão, pé preferido, campo de visão, personalidade, clima além do gramado, treinador de IA que troca ou muda a tática, e árbitro com perfil próprio. O pênalti marcado no último instante não estende o tempo. Só três formações (4-4-2, 4-3-3, 3-5-2), e o titular ocupa a posição da ordem na lista.
+Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade, clima além do gramado, treinador de IA que lê o jogo além do placar e das expulsões, e árbitro com perfil próprio. Só três formações (4-4-2, 4-3-3, 3-5-2), e o titular ocupa a posição da ordem na lista.
 
 ## Determinismo
 
@@ -37,9 +37,9 @@ Acréscimos, vantagem, barreira escolhida pelo treinador, prorrogação, pênalt
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.5.0 |
-| `kRulesVersion` | a mesma entrada passa a dar outra partida | 3 |
-| `kStateFormat` | o hash passa a cobrir outra coisa | 4 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.6.0 |
+| `kRulesVersion` | a mesma entrada passa a dar outra partida | 4 |
+| `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
 ### Investigar uma divergência
 
@@ -55,7 +55,7 @@ Plataformas verificadas: ver TESTING.
 
 `wfe_match_runner` devolve `score` (mandante, visitante), `possession` (ticks de bola em jogo) e `players` (13 números por atleta, na ordem do elenco). Eventos do jogo têm `seq` 0 e o detalhe em texto, por exemplo `player=9 x=5251 y=120 assist=7`, em índice do elenco e centímetros. Em gol contra, a equipe é a que pontuou e `own=1` diz que o atleta é do outro elenco.
 
-Tipos: `goal`, `shot`, `save`, `shot_blocked`, `woodwork`, `corner`, `goal_kick`, `throw_in`, `offside`, `foul`, `yellow_card`, `red_card`, `penalty`, `substitution`, `outfield_goalkeeper`, `half_time`, `full_time`.
+Tipos: `goal`, `shot`, `save`, `shot_blocked`, `woodwork`, `corner`, `goal_kick`, `throw_in`, `offside`, `foul`, `yellow_card`, `red_card`, `penalty`, `substitution`, `outfield_goalkeeper`, `injury`, `withdrawn`, `command_skipped`, `half_time`, `full_time`.
 
 ## Quanto vale ter a bola
 
@@ -63,7 +63,7 @@ A decisão compara opções em uma só moeda, gols. O valor de cada ponto do cam
 
 **Ajuste por disputa.** As constantes da decisão são ajustadas pondo a variante só no mandante, contra a versão atual, em 160 a 500 partidas (`wfe_lab` mostra gols e perigo criado, uma medida pelo lugar das finalizações, que oscila menos). Assim apareceu que os jogadores conduziam demais: tirar o prêmio de conduzir deu 1,51 de perigo contra 1,01. Também apareceu que as versões mais espertas de todas soltam a bola tão rápido que quase não há desarme nem falta; ficou a que mais se aproxima do futebol real, não a que mais vence.
 
-**Pênalti.** Tem dispersão própria, de bola parada: 73% viram gol em 1.200 cobranças. Falta em cima da linha da área, ou além dela, é cobrada sobre a linha e vale como pênalti.
+**Pênalti.** Tem dispersão própria, de bola parada, e o goleiro só sai da linha depois do toque: de 74% a 81% viram gol, conforme o nível, em 1.500 cobranças por nível. Falta em cima da linha da área, ou além dela, é cobrada sobre a linha e vale como pênalti.
 
 **Leitura do passe.** O defensor só reage ao passe do rival depois de lê-lo: 0,08 s mais até 1 s, conforme o posicionamento. Antes todos reagiam na mesma hora, o posicionamento não valia nada e se interceptava demais.
 
@@ -78,46 +78,55 @@ Não existe ordem de treinador que peça esse jogo, mas isso precisa ser resolvi
 
 ## Comparação com o futebol real
 
-Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5000`), somando as duas equipes:
+Turno e returno da Série A com os elencos reais e as ordens dos treinadores da IA, sem torcida e com todos descansados: 380 partidas (`backend/bench/league-lab.ts`). As linhas com * vêm de 240 partidas entre elencos fictícios iguais, sem ordens (`wfe_lab 240 5000`).
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,98 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 37%, 22%, 41% | sem torcida; com casa cheia, 46%, 21% e 33% | |
-| Finalizações | 23,0 | cerca de 25 | sem fonte conferida |
-| No alvo | 32% | cerca de um terço | sem fonte conferida |
-| Passes | 803 | 849 a 941 | [2] |
-| Acerto de passe | 74% | 78% a 85% | sem fonte conferida |
-| Faltas | 24,2 | 25,9 na La Liga | [1] |
-| Amarelos | 3,2 | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,29 | menos | sem fonte conferida |
-| Escanteios | 6,8 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 1,1 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 49,2 min | cerca de 55 min | [1] |
-| Distância por jogador de linha | 8,9 km | 9,6 a 10,3 km | [4] |
+| Gols | 2,53 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 36%, 26%, 38% | sem torcida nesta medida | |
+| Finalizações | 22,1 | cerca de 25 | sem fonte conferida |
+| No alvo | 26% * | cerca de um terço | sem fonte conferida |
+| Passes | 767 * | 849 a 941 | [2] |
+| Acerto de passe | 70% * | 78% a 85% | sem fonte conferida |
+| Faltas | 23,8 | 25,9 na La Liga | [1] |
+| Amarelos | 3,5 | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,31 | menos | sem fonte conferida |
+| Escanteios | 6,1 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 1,5 | 3 a 4 | sem fonte conferida |
+| Bola em jogo | 48,9 min * | cerca de 55 min | [1] |
+| Distância por jogador de linha | 9,3 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
-**Fora do real, a corrigir:** impedimentos e escanteios de menos, pênaltis de mais (0,5 por jogo), passes errados demais, bola em jogo e distância um pouco abaixo, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
+**Fora do real, a corrigir:** impedimentos e escanteios de menos, pênaltis de mais (0,4 por jogo), passes errados demais e chutes para fora demais, bola em jogo e distância um pouco abaixo, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
+
+## O nível dos elencos e a diferença entre eles
+
+Até as regras 3, a calibração usava times iguais de um nível só, e escondia dois erros. O ataque ganhava mais com o nível do que a defesa e o goleiro, e a diferença de velocidade contava inteira. Com os elencos reais a Série A saía com 4,6 a 5,2 gols por jogo.
+
+Agora cada atributo é lido contra o nível de uma primeira divisão (0,70), e 55% da diferença chega ao campo; na velocidade e na aceleração, metade. O goleiro parte de um valor mais alto. O defensor também se segura mais dentro da área.
+
+| Série A real, 380 partidas | Antes | Depois |
+|---|---|---|
+| Gols por jogo | 4,75 | 2,53 |
+| Cinco ou mais de diferença | 13,4% | 1,3% |
+| Campeão e lanterna, em pontos | 87 e 16 | 75 e 25 |
+| Vitória de quem tem 6 ou mais de força a menos | 15% | 19% |
+
+Outro turno e returno, com outro universo e já com o main de 29/12, deu 2,72 gols, 2,1% de goleadas por cinco ou mais, campeão com 80 e lanterna com 29. "Antes" já traz as lesões e as ordens novas, mas não esta correção nem a de pênaltis.
+
+| Times iguais, 200 partidas por nível | 0,45 | 0,60 | 0,70 | 0,80 |
+|---|---|---|---|---|
+| Gols | 1,8 | 1,9 | 2,2 | 2,5 |
+| Finalizações | 12,6 | 16,9 | 21,0 | 24,9 |
+
+Sem as ordens dos treinadores saem menos gols que no mundo. Ainda há alguma subida com o nível.
 
 ## Os atributos decidem?
 
-Sim, em conjunto. Com 0,2 a mais em todos, o mandante faz 3,91 gols contra 0,76, vence 87% e perde 6% (200 partidas). A tabela um a um foi medida antes da correção das posições e do começo de cada tempo: todos ficavam acima da referência, mas o drible perto do acaso. Médias de 320 partidas por linha, mesmas sementes (`wfe_lab 320 9000 0.2 <atributo>`); o erro do saldo de gols é de cerca de 0,1, e o da diferença para a referência, 0,14:
+Em conjunto, sim: com 0,2 a mais em todos, o mandante vence 53% e perde 19% (240 partidas; 1,46 gol contra 0,75). Antes eram 87% e 6%, sem espaço para zebra.
 
-| Só este atributo, +0,2 | Saldo de gols | Saldo de perigo criado | Vitórias e derrotas |
-|---|---|---|---|
-| Finalização | +0,57 | +0,06 | 52% e 28% |
-| Calma | +0,57 | +0,59 | 50% e 26% |
-| Goleiro | +0,35 | +0,08 | 47% e 27% |
-| Passe | +0,33 | +0,34 | 45% e 33% |
-| Posicionamento | +0,28 | +0,31 | 43% e 37% |
-| Força | +0,27 | +0,16 | 46% e 34% |
-| Desarme | +0,26 | +0,16 | 42% e 34% |
-| Fôlego | +0,23 | +0,15 | 41% e 36% |
-| Drible | +0,15 | +0,12 | 44% e 36% |
-| Nenhum (referência) | -0,08 | -0,01 | 38% e 40% |
-
-A vantagem somada é grande: 0,2 em tudo é a distância entre um time de ponta e um fraco, e quase não há zebra.
+**Um a um, quase não se vê mais.** Com 0,2 a mais em um só atributo, o saldo de gols em 320 partidas ficou entre -0,10 e +0,20, contra +0,05 sem mudança nenhuma e erro de cerca de 0,1. Só calma (+0,20), posicionamento (+0,15) e drible (+0,13) saem acima da referência, e nem eles com folga; finalização, passe, força, desarme, fôlego e goleiro ficaram dentro do ruído. É a próxima coisa a corrigir: o especialista precisa voltar a fazer diferença sem trazer as goleadas de volta.
 
 ## Moral, cansaço, torcida e o dia
 
@@ -136,13 +145,7 @@ Nada disso mexe no placar. Muda o quanto cada um rende: precisão do passe, do c
 
 **Moral no mundo.** Sai dos últimos seis jogos em 45 dias, comparados com o esperado pela reputação e pelo mando, com mais peso para mata-mata e quase nenhum para amistoso, e dos minutos de cada um frente ao lugar no elenco. O favorito que só cumpre o papel ganha pouco, de propósito: se a moral seguisse os pontos, os fortes ficariam cada vez mais fortes. Medido com o motor real em quatro universos de um país, 150 dias (`bench/morale-lab.ts`, 75 jogos adultos): média zero, desvio de 0,16 entre equipes, extremos de -0,72 e 0,72, e correlação de -0,16 com a reputação. A amostra é pequena para dizer quanto isso muda a frequência de zebras.
 
-**Zebra.** Em 160 partidas por linha, um time 0,2 pior em todos os atributos, distância entre a ponta e o fundo de uma liga:
-
-| Situação | Fraco vence | Empate | Forte vence |
-|---|---|---|---|
-| Campo neutro, todos normais | 7% | 14% | 79% |
-| Em casa, confiante, contra rival abatido e com 0,7 de fôlego | 22% | 18% | 60% |
-| Igual à anterior, mas 0,3 pior | 4% | 9% | 87% |
+**Zebra.** Na Série A real, sem torcida nem moral, quem tem força 6 pontos menor ou mais vence 19% das vezes. A medida antiga, com 0,2 a menos em tudo, dava 7%. Falta repetir a combinação de casa cheia, confiança e rival cansado com a escala nova.
 
 Não achamos fonte para a frequência real de zebras por diferença de nível; os tamanhos dos efeitos são escolha de projeto. **Falta:** o público real do jogo, contado só depois dele; toda casa vale casa cheia.
 
@@ -170,7 +173,33 @@ O jogo para na fase 3 e nada é dado antes da decisão, então placar e cartão 
 
 **Medido** em 160 partidas iguais, com VAR: 0,80 revisão por jogo e 0,10 decisão mudada. Sem VAR: 0,13 impedimento e 0,03 pênalti errados por jogo.
 
-**Simplificações:** o pênalti não marcado é revisto na hora, sem esperar a bola parar; o jogador errado (identidade trocada) e o escanteio mal dado não são revistos; não há ida ao monitor; todo árbitro erra igual; e, sem acréscimos, a revisão consome o tempo de jogo.
+**Simplificações:** o pênalti não marcado é revisto na hora, sem esperar a bola parar; o jogador errado (identidade trocada) e o escanteio mal dado não são revistos; não há ida ao monitor; e todo árbitro erra igual.
+
+## Tempo de jogo, vantagem e mata-mata
+
+**Acréscimos.** O motor soma o tempo perdido com gols (40 s), trocas (15 s), cartões (10 s, e mais 20 s na expulsão), pênaltis (20 s) e revisões (a duração delas). Um minuto antes do fim de cada tempo sai `stoppage_time seconds=`, em minutos inteiros e até um quarto do tempo. O tempo não acaba com chute no ar, pênalti por cobrar ou revisão aberta. Com o elenco sem trocas, são cerca de 2 minutos no primeiro tempo e 1,6 no segundo.
+
+**Vantagem.** Se quem sofreu a falta chega antes à bola no campo de ataque, o jogo segue (`advantage`). Se o rival fica com ela em até 3 s, o árbitro volta à falta. O amarelo devido sai na parada seguinte. Pênalti e vermelho param sempre.
+
+**Prorrogação e pênaltis.** `extra_time`, `shootout` e `aggregate_home`/`aggregate_away` (gols da ida) vêm da partida. Com empate no total, jogam-se dois tempos de um terço do normal, com uma troca a mais, e depois a disputa. Cada cobrança é um pênalti jogado: atributos do cobrador e do goleiro, sem sorteio de resultado. Cobram primeiro os de melhor finalização e calma, e quem tem mais atletas em campo deixa os excedentes de fora.
+
+| Lance | Quando |
+|---|---|
+| `half_time`, `extra_time`, `extra_half_time` | começa o tempo seguinte |
+| `shootout_started`, `shootout_goal`, `shootout_miss` | disputa, com `player=` e a equipe que cobra |
+| `full_time` | fim; `penalties=4-3`, mandante e visitante, se houve disputa |
+
+`home_score` soma a prorrogação; `home_regular_score` é o dos 90 minutos; `home_penalties` fica sempre à parte, fora do placar e das estatísticas. A duração é `final_tick`, nunca `half_seconds * 2`; ao vivo ela cresce e não diminui. Os minutos de cada atleta incluem os acréscimos.
+
+**Medido** em 200 partidas de mata-mata entre times iguais: 18% vão à prorrogação e 10% aos pênaltis, medidos antes da correção do pênalti, quando 65% das cobranças entravam.
+
+**Simplificações:** a escolha do gol e de quem começa é um sorteio de moeda; o goleiro não é advertido por sair da linha; não há gol fora; e o rebote de um pênalti cobrado no último instante ainda vale por até 2 s.
+
+## Lesões e ordens que dependem do placar
+
+**Lesão.** Nasce do jogo: a entrada faltosa, conforme a força, ou o esforço de quem corre no limite já cansado. Sai `injury player= kind=contact|strain`. O atleta manca até a bola parar e então sai na troca automática pelo reserva mais parecido; sem trocas, sai `withdrawn` e o time segue com um a menos. São 0,5 a 0,6 por jogo. O departamento médico do mundo registra a lesão no mesmo dia e sorteia só o diagnóstico; o risco de lesão "depois do jogo" caiu pela metade para não contar duas vezes. **Não achamos fonte** para a frequência real por partida.
+
+**Ordens condicionais.** `CMD` aceita uma condição no fim: perdendo, empatando, vencendo, perdendo ou vencendo por dois, com jogador a menos ou a mais. Ela é conferida na hora da ordem; se não vale, sai `command_skipped`, que não aparece para as pessoas. O treinador da IA usa isso para avançar quando perde (minutos 60 e 75), administrar quando vence e recuar com um a menos (`planReactions`). Ele combina tudo antes do apito: ainda não lê o jogo.
 
 ## Por que o jogador fez isso?
 
@@ -211,4 +240,16 @@ Saldo de pontos por jogo entre elencos iguais, 240 partidas por linha (`wfe_lab 
 | 3-5-2 contra 4-4-2 | +0,05 |
 | 4-3-3 contra 3-5-2 | +0,50 |
 
-Nenhuma vence as outras duas. Antes, o 4-3-3 rendia +0,33 sobre o 4-4-2 em uma triagem de 1.500 partidas, e os estilos dos treinadores da IA foram ajustados para aquele motor (`backend/bench/coach-lab.ts`): falta repetir o ajuste.
+Nenhuma vence as outras duas.
+
+**Estilos dos treinadores da IA**, medidos antes da correção do nível e a repetir, em 2.000 partidas com estilos sorteados (`backend/bench/coach-lab.ts`), em pontos por jogo descontados mando e força:
+
+| Estilo | Antes do ajuste | Depois | IC95 |
+|---|---|---|---|
+| Equilibrado | +0,02 | +0,07 | 0,00 a 0,14 |
+| Posse | -0,08 | -0,01 | -0,08 a 0,05 |
+| Pressão | -0,04 | -0,02 | -0,09 a 0,05 |
+| Contra-ataque | +0,14 | 0,00 | -0,07 a 0,06 |
+| Pelos lados | -0,05 | -0,03 | -0,09 a 0,03 |
+
+O que desequilibrava eram a linha e a intensidade, não a formação: linha baixa e estreita rendia demais, parte da fraqueza do jogo direto. O 4-4-2 segue um pouco acima dos outros.

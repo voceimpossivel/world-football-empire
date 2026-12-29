@@ -51,8 +51,7 @@ static void read(const std::vector<Decision>& log, Audit& a) {
   }
 }
 // Quanto vale ter a bola em cada lugar: chance de gol das finalizações próprias menos as do rival nos 20 s seguintes.
-static void valueField(const std::vector<Decision>& log, const MatchConfig& cfg, Audit& a) {
-  const std::int64_t half = static_cast<std::int64_t>(cfg.halfSeconds) * kTickHz;
+static void valueField(const std::vector<Decision>& log, const MatchConfig& cfg, std::int64_t half, Audit& a) {
   for (std::size_t i = 0; i < log.size(); ++i) {
     const Decision& d = log[i];
     if (d.restart >= 0) continue;
@@ -81,7 +80,9 @@ int main(int argc, char** argv) {
         m.watch(&log);
         m.run();
         read(log, part[static_cast<std::size_t>(w)]);
-        valueField(log, c, part[static_cast<std::size_t>(w)]);
+        std::int64_t half = 0;
+        for (const Event& e : m.events()) if (e.type == "half_time") half = e.tick;
+        valueField(log, c, half, part[static_cast<std::size_t>(w)]);
       }
     });
   for (auto& t : pool) t.join();
