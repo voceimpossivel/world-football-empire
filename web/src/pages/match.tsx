@@ -1,22 +1,27 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason } from '../app/game.ts';
-import { WORLD_REFRESH } from '../app/me.tsx';
+import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Check, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
+import { Orders } from './orders.tsx';
+import { scoreOf, type Live } from '../app/broadcast.ts';
+import { useLive } from '../app/live.ts';
+import { Check, Empty, Loaded, Notice, PageTitle, Panel } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
+type Event = Omit<Match['events'][number], 'commandSeq'>;
 
 const other = (s: 'home' | 'away') => (s === 'home' ? 'away' : 'home');
 /** Quem participou, em texto. Lance ou detalhe desconhecido fica só com o nome da equipe. */
-function useWho(match: Match): (e: Match['events'][number]) => string {
+function useWho(match: Match): (e: Event) => string {
   const { i18n } = useUi();
   const { t } = i18n;
   const name = (side: 'home' | 'away', i: number) => match[side].lineup.find((p) => p.rosterIndex === i)?.name ?? String(i);
   return ({ type, side, detail }) => {
     if (!side) return '';
+    if (type === 'command_rejected') return i18n.code('refused', detail);
     const d = parseDetail(detail), player = d('player'), own = d('own') === 1;
     if (type === 'substitution' && d('out') !== null && d('in') !== null) return t('match.swap', { in: name(side, d('in')!), out: name(side, d('out')!) });
     if (player === null) return '';
@@ -32,23 +37,28 @@ function useWho(match: Match): (e: Match['events'][number]) => string {
   };
 }
 
-function Report({ match }: { match: Match }) {
+/** Lances e números de uma partida, encerrada ou não. Ao vivo, o mais novo vem primeiro. */
+function Report({ match, events, live = false }: { match: Match; events: readonly Event[]; live?: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const who = useWho(match);
   const [all, setAll] = useState(false);
-  const key = match.events.filter((e) => KEY_EVENTS.has(e.type)), numbers = countEvents(match.events);
-  if (!match.events.length) return <Panel title={t('match.events')}><Empty title={t('match.noEvents')}><p>{t('match.noEventsHint')}</p></Empty></Panel>;
+  const key = events.filter((e) => KEY_EVENTS.has(e.type)), numbers = countEvents(events);
+  if (!events.length) return <Panel title={t('match.events')}><Empty title={t('match.noEvents')}><p>{t(live ? 'live.noEvents' : 'match.noEventsHint')}</p></Empty></Panel>;
+  const line = (e: Event) => `${i18n.code('event', e.type)}${e.side ? ` (${match[e.side].name})` : ''}`;
+  const shown = (all ? events : key).map((e, i) => [e, i] as const);
+  const last = key.at(-1);
   return (
     <>
       <Panel title={t('match.events')}>
-        {key.length < match.events.length && <Check label={t('match.allEvents', { n: match.events.length })} checked={all} onChange={setAll} />}
-        <ol className="events">{(all ? match.events : key).map((e, i) => (
+        {key.length < events.length && <Check label={t('match.allEvents', { n: events.length })} checked={all} onChange={setAll} />}
+        <ol className="events">{(live ? shown.reverse() : shown).map(([e, i]) => (
           <li key={i} className={e.type === 'goal' ? 'goal' : undefined}>
             <span className="num">{t('match.minute', { n: matchMinute(e.tick) })}</span>
             <span><strong>{i18n.code('event', e.type)}</strong>{e.side && ` (${match[e.side].name})`}{who(e) && `: ${who(e)}`}</span>
           </li>
         ))}</ol>
+        {live && <p className="sr" role="status">{last && `${t('match.minute', { n: matchMinute(last.tick) })} ${line(last)} ${who(last)}`}</p>}
       </Panel>
       {numbers.length > 0 && (
         <Panel title={t('match.numbers')}>
@@ -62,6 +72,47 @@ function Report({ match }: { match: Match }) {
   );
 }
 
+function Result({ match: m, score, children }: { match: Match; score: Match['score']; children?: ReactNode }) {
+  const { i18n: { t } } = useUi();
+  return (
+    <div className="result">
+      <p><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
+      <div className="middle">
+        <p className="big">{score ? <><span className="sr">{t('match.scoreSpoken', { home: score.home, away: score.away })}</span><span aria-hidden="true">{score.home}–{score.away}</span></> : <span className="no-score">{t('match.noScore')}</span>}</p>
+        {children}
+      </div>
+      <p><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
+    </div>
+  );
+}
+
+/** Tudo aqui vem da transmissão do servidor, a mesma partida que será oficializada. */
+function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const live = useLive(match.id, reload);
+  const { clubs } = useMe();
+  const mine = (['home', 'away'] as const).filter((s) => clubs.some((c) => c.id === match[s].clubId && c.permissions.includes('match.command')));
+  const started = live.control !== null;
+  const pilots = started ? (['home', 'away'] as const).filter((s) => live.control![s] === 'autopilot') : [];
+  return (
+    <>
+      <Result match={match} score={started ? scoreOf(live.events) : null}>{started && <p className="clock">{t('live.minute', { n: live.minute })}</p>}</Result>
+      <Phase live={live} />
+      {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
+      {started && live.phase !== 'ended' && mine.map((s) => <Orders key={s} match={match} side={s} live={live} />)}
+      {started && <Report match={match} events={live.events} live />}
+    </>
+  );
+}
+function Phase({ live }: { live: Live }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  if (live.phase === 'live') return null;
+  const why = live.error && live.error.code !== 'match_server_unavailable' && live.phase !== 'ended' ? ` ${i18n.code('error', live.error.code)}` : '';
+  return <Notice kind={live.phase === 'lost' ? 'error' : 'info'}><p>{t(`live.${live.phase}`)}{why}</p></Notice>;
+}
+
 export function MatchPage({ matchId }: { matchId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -70,13 +121,13 @@ export function MatchPage({ matchId }: { matchId: string }) {
     <Loaded query={query}>{(m) => (
       <>
         <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
-        <div className="result">
-          <p><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
-          <p className="big">{m.score ? <><span className="sr">{t('match.scoreSpoken', { home: m.score.home, away: m.score.away })}</span><span aria-hidden="true">{m.score.home}–{m.score.away}</span></> : <span className="no-score">{t('match.noScore')}</span>}</p>
-          <p><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
-        </div>
-        {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
-        <Report match={m} />
+        {m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
+          <>
+            <Result match={m} score={m.score} />
+            {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
+            <Report match={m} events={m.events} />
+          </>
+        )}
         <div className="columns">{(['home', 'away'] as const).map((s) => (
           <Panel key={s} title={m[s].name}>
             {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><Link to={href.player(p.playerId)}>{p.name}</Link>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}

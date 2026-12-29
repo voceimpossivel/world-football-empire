@@ -65,6 +65,8 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Escalação, reservas e ordens iniciais, com conflito de versão e motivo da recusa em cada vaga
 - [x] Plano de treino da próxima semana e condição física
 - [x] Jogos por mês, súmula com lances e números, competições e classificação; partida sem placar aparece como sem placar
+- [x] Partida ao vivo: placar, minuto e lances pela transmissão do servidor, com retomada depois de queda
+- [x] Ordens durante a partida: formação, defesa, largura, intensidade e substituição, para quem tem o cargo
 - [x] Finanças pelo razão do clube, com o caixa ao longo do tempo
 - [x] Gráfico de evolução de cada atributo do atleta
 - [ ] Dar e tirar cargos, transferências e contratos (faltam rotas)

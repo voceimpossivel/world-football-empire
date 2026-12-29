@@ -42,6 +42,12 @@ echo "== tipos"; wait "$types"
 cd ..
 fi
 [ "$part" != servidor ] || exit 0
+# A partida ao vivo é testada com o motor de verdade.
+if [ -z "${WFE_MATCH_RUNNER:-}" ]; then
+  cmake -S sim-core -B build-interface >/dev/null
+  cmake --build build-interface --target wfe_match_runner -j2 >/dev/null
+  export WFE_MATCH_RUNNER="$PWD/build-interface/wfe_match_runner"
+fi
 [ -d backend/node_modules ] || (cd backend && npm ci)
 cd web
 [ -d node_modules ] || npm ci

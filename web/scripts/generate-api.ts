@@ -30,7 +30,7 @@ export function toType(s: Schema): string {
   }
 }
 
-interface Doc { version: number; errors: Record<string, { status: number; retry: boolean }>; routes: Record<string, { method: string; path: string; status: number; auth: boolean; params: Schema; query: Schema; body: Schema | null; response: Schema | null }> }
+interface Doc { version: number; errors: Record<string, { status: number; retry: boolean }>; routes: Record<string, { method: string; path: string; status: number; auth: boolean; params: Schema; query: Schema; body: Schema | null; response: Schema | null; stream?: Schema }> }
 
 export function generate(json: string): string {
   const d = JSON.parse(json) as Doc;
@@ -39,7 +39,7 @@ export function generate(json: string): string {
     '// Gerado por scripts/generate-api.ts a partir de docs/api/v1.json. Não edite.',
     `export type ErrorCode = ${Object.keys(d.errors).map((e) => `'${e}'`).join(' | ')};`,
     'export interface Routes {',
-    ...routes.map(([n, r]) => `  ${n}: { params: ${toType(r.params)}; query: ${toType(r.query)}; body: ${r.body ? toType(r.body) : 'undefined'}; response: ${r.response ? toType(r.response) : 'undefined'} };`),
+    ...routes.map(([n, r]) => `  ${n}: { params: ${toType(r.params)}; query: ${toType(r.query)}; body: ${r.body ? toType(r.body) : 'undefined'}; response: ${r.response ? toType(r.response) : 'undefined'}${r.stream ? `; stream: ${toType(r.stream)}` : ''} };`),
     '}',
     'export const routes: { [K in keyof Routes]: { method: string; path: string; auth: boolean } } = {',
     ...routes.map(([n, r]) => `  ${n}: { method: '${r.method}', path: '${r.path}', auth: ${r.auth} },`),

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { CONTRACT, toType } from '../scripts/generate-api.ts';
-import { ApiError, createClient } from '../src/api/client.ts';
+import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
+import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { addDays, cashHistory, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -160,4 +161,29 @@ test('resumo das equipes e motivo do vermelho', () => {
   assert.equal(lineupState({ version: 2, starters: [slot('no_contract')], bench: [slot('no_contract')] }), 2);
   assert.equal(redReason('player=3 reason=second_yellow'), 'second_yellow');
   assert.equal(redReason('player=3'), null);
+});
+
+test('transmissão: pedaços cortados, estado, lances e fim', () => {
+  const parse = sseParser();
+  assert.deepEqual(parse('retry: 1000\n\nid: 1.0.2\nevent: pl'), []);
+  assert.deepEqual(parse('ay\ndata: {"a":"x: y"}\n\nevent: end\ndata: {}\n'), [{ id: '1.0.2', event: 'play', data: '{"a":"x: y"}' }]);
+  assert.deepEqual(parse('\n'), [{ id: null, event: 'end', data: '{}' }]);
+
+  const control = { home: 'human', away: 'human' } as const, goal = (side: 'home' | 'away') => ({ tick: 10, type: 'goal', side, detail: '' });
+  const play = (tick: number, events: ReturnType<typeof goal>[] = [], c: { home: 'human' | 'autopilot'; away: 'human' } = control): LiveMessage => ({ event: 'play', data: { tick, count: 0, frames: '', control: { ...c }, events } });
+  const state = (reset: boolean, events: ReturnType<typeof goal>[]): LiveMessage => ({ event: 'state', data: { matchId: '1', tickRate: 50, totalTicks: 6000, tick: 5, pitch: { length: 105, width: 68, surface: '' }, teams: { home: { clubId: '1', teamId: '1', players: [] }, away: { clubId: '2', teamId: '2', players: [] } }, frame: '', control, reset, events } });
+  let live = advance(START, state(false, [goal('home')]));
+  assert.equal(advance(live, play(7)), live, 'nada visível mudou: não redesenha');
+  live = advance(live, play(3001, [goal('away')]));
+  assert.deepEqual([live.minute, scoreOf(live.events)], [2, { home: 1, away: 1 }]);
+  assert.equal(advance(live, play(3002, [], { home: 'autopilot', away: 'human' })).control?.home, 'autopilot');
+  assert.equal(advance({ ...live, phase: 'lost' }, state(false, [goal('away')])).events.length, 3, 'retomada só soma o que faltava');
+  assert.equal(advance(live, state(true, [])).events.length, 0, 'partida voltou no tempo: descarta');
+  assert.equal(advance(live, { event: 'end', data: { status: 'completed', hash: null } }).phase, 'ended');
+});
+
+test('quem está em campo segue trocas e expulsões do próprio lado', () => {
+  const roster = Array.from({ length: 14 }, (_, i) => i), e = (type: string, side: 'home' | 'away', detail: string) => ({ tick: 1, type, side, detail });
+  const now = onPitch([e('substitution', 'home', 'out=4 in=12'), e('red_card', 'home', 'player=2 reason=second_yellow'), e('substitution', 'away', 'out=5 in=11'), e('yellow_card', 'home', 'player=3')], 'home', roster);
+  assert.deepEqual(now, { playing: [0, 1, 3, 5, 6, 7, 8, 9, 10, 12], waiting: [11, 13] });
 });

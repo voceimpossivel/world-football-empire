@@ -15,6 +15,7 @@ import { freshDb, seed } from '../../../backend/test/support.ts';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
 import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { foundUniverse } from '../../../backend/src/app/world/found.ts';
+import type { LiveMatches } from '../../../backend/src/modules/matches/contract.ts';
 import { oidcVerifier } from '../../../backend/src/modules/identity/contract.ts';
 
 const DIST = resolve(import.meta.dirname, '../../dist');
@@ -67,17 +68,20 @@ export async function world(t: TestContext, until: string) {
   return { ...s, u, one };
 }
 
-export async function stack(t: TestContext) {
+export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeof freshDb>>) => LiveMatches) {
   const login = loginService();
   for (const c of ['coach0', 'coach1']) login.users.set(`${c}@teste.local`, { sub: c, password: PASSWORD });
   let apiPort = 0, down = false;
+  const flowing = new Set<ServerResponse>();
   const web = createServer((req, res) => {
     const url = new URL(req.url!, 'http://x');
     if (url.pathname.startsWith('/login/auth/v1')) return void login.handle(req, res, url.pathname.slice('/login/auth/v1'.length));
     if (url.pathname.startsWith('/v1/')) {
       if (down) return void res.writeHead(502, { 'content-type': 'text/html' }).end('<h1>502</h1>');
-      const up = request({ port: apiPort, host: '127.0.0.1', method: req.method, path: req.url, headers: req.headers }, (r) => { res.writeHead(r.statusCode!, r.headers); r.pipe(res); });
-      up.on('error', () => res.writeHead(502).end());
+      const up = request({ port: apiPort, host: '127.0.0.1', method: req.method, path: req.url, headers: req.headers }, (r) => { res.writeHead(r.statusCode!, r.headers); r.on('error', () => res.destroy()); r.pipe(res); });
+      flowing.add(res);
+      res.on('close', () => { flowing.delete(res); up.destroy(); });
+      up.on('error', () => { if (res.headersSent) res.destroy(); else res.writeHead(502).end(); });
       return void req.pipe(up);
     }
     if (url.pathname === '/config.json') return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ login: { kind: 'supabase', url: `${origin}/login`, publishableKey: 'chave-publica' } }));
@@ -93,7 +97,7 @@ export async function stack(t: TestContext) {
   const logged: unknown[] = [];
   const noMatch = async (): Promise<never> => { throw new AppError('match_server_unavailable'); };
   const api = createApi({
-    db, live: { submit: noMatch, attend: noMatch }, logError: (_, e) => logged.push(e), loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000),
+    db, live: live?.(db) ?? { submit: noMatch, attend: noMatch, watch: noMatch, mayWatch: noMatch }, logError: (_, e) => logged.push(e), loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000),
     verifyLogin: oidcVerifier({ issuer: 'test', audience: 'authenticated', jwksUrl: `${origin}/login/auth/v1/.well-known/jwks.json` }),
   });
   await new Promise<void>((ok) => api.listen(0, '127.0.0.1', ok));
@@ -126,7 +130,7 @@ export async function stack(t: TestContext) {
     await page.getByRole('heading', { level: 1, name: 'Seus clubes' }).waitFor();
     return page;
   };
-  return { db, s, logged, login, origin, open, enter, signedIn, problems, setDown: (v: boolean) => { down = v; } };
+  return { db, s, logged, login, origin, open, enter, signedIn, problems, setDown: (v: boolean) => { down = v; if (v) for (const r of flowing) r.destroy(); } };
 }
 
 export const visible = (page: Page, text: string | RegExp) => page.getByText(text).first().waitFor();

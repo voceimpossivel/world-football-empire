@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from 'react';
-import { createClient, type Call } from '../api/client.ts';
+import { createClient, watchMatch, type Call, type LiveMessage } from '../api/client.ts';
 import { createI18n, pickLocale, type I18n, type Locale } from '../i18n/index.ts';
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from './prefs.ts';
 import { deviceName, readToken, writeToken } from './token.ts';
@@ -60,7 +60,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
 // ----- sessão -----
 export type Notice = 'sessionEnded' | 'accountDeleted' | null;
-interface SessionState { call: Call; token: string | null; notice: Notice; signIn: (loginToken: string, remember: boolean) => Promise<void>; signOut: () => Promise<void>; forget: (n: Notice) => void }
+type Watch = (o: { matchId: string; since: string | null; signal: AbortSignal; onMessage: (m: LiveMessage, id: string | null) => void }) => Promise<void>;
+interface SessionState { call: Call; watch: Watch; token: string | null; notice: Notice; signIn: (loginToken: string, remember: boolean) => Promise<void>; signOut: () => Promise<void>; forget: (n: Notice) => void }
 const SessionContext = createContext<SessionState | null>(null);
 export function useSession(): SessionState { const c = use(SessionContext); if (!c) throw new Error('fora do SessionProvider'); return c; }
 
@@ -71,11 +72,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const current = useRef(token);
   const put = useCallback((t: string | null, remember: boolean, n: Notice) => { current.current = t; writeToken(t, remember); setToken(t); setNotice(n); }, []);
   const forget = useCallback((n: Notice) => put(null, false, n), [put]);
-  const call = useMemo(() => createClient({
-    token: () => current.current,
-    // Uma resposta atrasada da sessão anterior não pode derrubar a nova.
-    onUnauthenticated: (t) => { if (t === current.current) forget('sessionEnded'); },
-  }), [forget]);
+  // Uma resposta atrasada da sessão anterior não pode derrubar a nova.
+  const onUnauthenticated = useCallback((t: string) => { if (t === current.current) forget('sessionEnded'); }, [forget]);
+  const call = useMemo(() => createClient({ token: () => current.current, onUnauthenticated }), [onUnauthenticated]);
+  const watch = useCallback<Watch>((o) => watchMatch({ ...o, token: current.current, onUnauthenticated }), [onUnauthenticated]);
   useEffect(() => {
     // Sair ou entrar em outra aba com "continuar conectado" vale para todas.
     const on = (e: StorageEvent) => { if (e.storageArea === localStorage && e.key === 'wfe.session') { current.current = readToken(); setToken(current.current); } };
@@ -83,7 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener('storage', on);
   }, []);
   const value = useMemo<SessionState>(() => ({
-    call, token, notice, forget,
+    call, watch, token, notice, forget,
     async signIn(loginToken, remember) {
       const s = await call('createSession', { body: { loginToken, device: deviceName(navigator.userAgent) } });
       put(s.token, remember, null);
@@ -94,6 +94,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await call('listSessions', {}).then((l) => call('deleteSession', { params: { sessionId: l.currentId } })).catch(() => {});
       forget(null);
     },
-  }), [call, token, notice, forget, put, locale]);
+  }), [call, watch, token, notice, forget, put, locale]);
   return <SessionContext value={value}>{children}</SessionContext>;
 }
