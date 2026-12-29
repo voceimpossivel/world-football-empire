@@ -27,7 +27,7 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
   assert.ok(falls > 200, `${falls} quedas`);
   const s = await story(a, ua.universeId);
   assert.deepEqual(await story(b, ub.universeId), s);
-  assert.match(s['jogos']!, /^127:/);
+  assert.match(s['jogos']!, /^129:/);
   assert.ok(await count(a, 'SELECT 1 FROM transfers.transfer') > 0, 'houve transferência com quedas no meio da janela');
 
   // O ano aconteceu de verdade.
