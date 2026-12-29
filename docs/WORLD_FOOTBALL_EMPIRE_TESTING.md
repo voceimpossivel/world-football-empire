@@ -13,6 +13,8 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions) | 748 de 748, mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 43 de 43 testes |
+| Interface, unidade | 9 de 9 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 10 de 10 testes |
 
 ## O que é coberto
 
@@ -29,6 +31,8 @@
 - **Queda real:** o teste mata com `SIGKILL` ora o PostgreSQL, ora o servidor, cinco vezes, durante lançamentos e conclusão de partidas. Tudo que foi confirmado continua lá, o que ficou em dúvida é repetido sem duplicar, e cada partida está inteira ou intocada.
 - **Cópia e restauração:** com gravações em andamento, cópia corrompida, destino ocupado, divergência e falha no meio.
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
+- Interface, em navegador real: entrada, conta, aparelhos, presença, queda do servidor e uso só com teclado, conferindo o que ficou no banco. O provedor de login é local, com assinatura verdadeira.
+- Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto

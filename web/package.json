@@ -1,0 +1,30 @@
+{
+  "name": "wfe-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "npm run -s generate && vite",
+    "build": "npm run -s generate && vite build",
+    "generate": "node scripts/generate-api.ts",
+    "typecheck": "npm run -s generate && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "npm run -s generate && node --test test/*.test.ts",
+    "test:e2e": "npm run -s build && node --test --test-concurrency=3 test/e2e/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

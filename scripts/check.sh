@@ -31,3 +31,9 @@ export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | t
 [ -d node_modules ] || npm ci
 echo "== tipos"; npm run -s typecheck
 echo "== backend"; npm test -s
+cd ../web
+[ -d node_modules ] || npm ci
+echo "== interface: tipos"; npm run -s typecheck
+echo "== interface: unidade"; npm test -s
+# Navegador real, API real e o mesmo PostgreSQL. WFE_BROWSER aponta para um Chrome ou Chromium se não estiver no lugar padrão.
+echo "== interface: navegador"; npm run -s test:e2e

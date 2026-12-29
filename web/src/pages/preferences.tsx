@@ -1,0 +1,35 @@
+import { useAction } from '../app/data.ts';
+import { useUi } from '../app/context.tsx';
+import { useMe } from '../app/me.tsx';
+import { SCALES } from '../app/prefs.ts';
+import { LOCALES, localeCodes, type Locale } from '../i18n/index.ts';
+import { Check, Failure, PageTitle, Panel, Select } from '../ui/kit.tsx';
+
+export function PreferencesPage() {
+  const { i18n: { t, locale }, setLocale, prefs, setPrefs } = useUi();
+  const { reload } = useMe();
+  const { error, run } = useAction();
+  const change = (l: Locale) => {
+    const before = locale;
+    setLocale(l);
+    void run((call) => call('updateMe', { body: { locale: l } })).then((ok) => { if (ok) void reload(); else setLocale(before); });
+  };
+  return (
+    <>
+      <PageTitle>{t('prefs.title')}</PageTitle>
+      <Panel title={t('prefs.language')}>
+        <Failure error={error} />
+        <Select label={t('prefs.language')} hideLabel hint={t('prefs.languageHint')} value={locale} options={localeCodes.map((l) => [l, LOCALES[l].name])} onChange={change} />
+      </Panel>
+      <Panel title={t('prefs.display')} aside={<p className="hint">{t('prefs.displayHint')}</p>}>
+        <div className="stack">
+          <Select label={t('prefs.theme')} value={prefs.theme} options={[['system', t('prefs.theme.system')], ['light', t('prefs.theme.light')], ['dark', t('prefs.theme.dark')]]} onChange={(theme) => setPrefs({ theme })} />
+          <Select label={t('prefs.scale')} value={String(prefs.scale)} options={SCALES.map((s) => [String(s), `${s}%`])} onChange={(s) => setPrefs({ scale: Number(s) })} />
+          <Check label={t('prefs.contrast')} hint={t('prefs.contrastHint')} checked={prefs.contrast} onChange={(contrast) => setPrefs({ contrast })} />
+          <Check label={t('prefs.motion')} checked={prefs.motion} onChange={(motion) => setPrefs({ motion })} />
+          <Check label={t('prefs.keys')} hint={t('prefs.keysHint')} checked={prefs.keys} onChange={(keys) => setPrefs({ keys })} />
+        </div>
+      </Panel>
+    </>
+  );
+}

@@ -13,6 +13,7 @@
 | Token de login forjado, vencido ou repetido | assinatura assimétrica, emissor, público, idade máxima de 10 min, uso único | testado |
 | Alterar partida encerrada | gatilhos no banco, também contra `TRUNCATE` | testado |
 | Vazamento do banco | só o SHA-256 do token de sessão é guardado | testado |
+| Script de terceiros na interface | política de conteúdo só aceita script próprio; nenhum HTML montado com dados | adotado; os testes falham se houver violação |
 | Excesso de tentativas | limite por endereço no login e por usuário nas demais rotas | testado, só para um processo |
 | Conta falsa, conluio, automação | análise de comportamento com revisão humana | etapas 46 e 59 |
 | Roubo de conta | lista de aparelhos e revogação testadas; MFA fica no provedor | parcial |

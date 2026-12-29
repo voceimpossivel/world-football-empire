@@ -1,0 +1,128 @@
+/** Interface compilada + API real + PostgreSQL real. Só o provedor de login é local, com chaves e assinatura de verdade. */
+import type { TestContext } from 'node:test';
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
+import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { extname, join, resolve } from 'node:path';
+import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
+import { createApi } from '../../../backend/src/api/server.ts';
+import { RateLimiter } from '../../../backend/src/platform/rate-limit.ts';
+import { freshDb, seed } from '../../../backend/test/support.ts';
+import { oidcVerifier } from '../../../backend/src/modules/identity/contract.ts';
+
+const DIST = resolve(import.meta.dirname, '../../dist');
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
+export const PASSWORD = 'senha-de-teste';
+
+const body = async (req: IncomingMessage): Promise<Buffer> => { const c: Buffer[] = []; for await (const x of req) c.push(x as Buffer); return Buffer.concat(c); };
+
+/** Mesmas rotas e respostas do serviço de login do Supabase usadas pela interface. */
+function loginService() {
+  const keys = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const users = new Map<string, { sub: string; password: string }>();
+  const discarded: string[] = [], recovered: string[] = [];
+  const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  const issue = (sub: string): string => {
+    const now = Math.floor(Date.now() / 1000);
+    const head = `${b64({ alg: 'ES256', kid: 'k1' })}.${b64({ iss: 'test', aud: 'authenticated', sub, iat: now, exp: now + 3600, jti: randomUUID() })}`;
+    return `${head}.${sign('sha256', Buffer.from(head), { key: keys.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+  };
+  const subOf = (t: string) => (JSON.parse(Buffer.from(t.split('.')[1]!, 'base64url').toString()) as { sub: string }).sub;
+  const handle = async (req: IncomingMessage, res: ServerResponse, path: string) => {
+    const send = (status: number, v?: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(v === undefined ? '' : JSON.stringify(v));
+    if (path === '/.well-known/jwks.json') return send(200, { keys: [{ ...keys.publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256' }] });
+    if (req.headers['apikey'] !== 'chave-publica') return send(401, { error_code: 'no_authorization' });
+    const raw = (await body(req)).toString();
+    const b = (raw ? JSON.parse(raw) : {}) as { email?: string; password?: string };
+    const bearer = req.headers.authorization?.slice(7) ?? '';
+    const u = users.get(b.email ?? '');
+    switch (path) {
+      case '/token': return u && u.password === b.password ? send(200, { access_token: issue(u.sub) }) : send(400, { code: 400, error_code: 'invalid_credentials' });
+      case '/signup': if (!u) users.set(b.email!, { sub: `novo-${b.email}`, password: b.password! }); return send(200, { id: randomUUID() });
+      case '/recover': recovered.push(b.email!); return send(200, {});
+      case '/user': for (const x of users.values()) if (x.sub === subOf(bearer)) x.password = b.password!; return send(200, {});
+      case '/logout': discarded.push(bearer); return send(204);
+      default: return send(404, {});
+    }
+  };
+  return { users, discarded, recovered, issue, handle };
+}
+
+export async function stack(t: TestContext) {
+  const login = loginService();
+  for (const c of ['coach0', 'coach1']) login.users.set(`${c}@teste.local`, { sub: c, password: PASSWORD });
+  let apiPort = 0, down = false;
+  const web = createServer((req, res) => {
+    const url = new URL(req.url!, 'http://x');
+    if (url.pathname.startsWith('/login/auth/v1')) return void login.handle(req, res, url.pathname.slice('/login/auth/v1'.length));
+    if (url.pathname.startsWith('/v1/')) {
+      if (down) return void res.writeHead(502, { 'content-type': 'text/html' }).end('<h1>502</h1>');
+      const up = request({ port: apiPort, host: '127.0.0.1', method: req.method, path: req.url, headers: req.headers }, (r) => { res.writeHead(r.statusCode!, r.headers); r.pipe(res); });
+      up.on('error', () => res.writeHead(502).end());
+      return void req.pipe(up);
+    }
+    if (url.pathname === '/config.json') return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ login: { kind: 'supabase', url: `${origin}/login`, publishableKey: 'chave-publica' } }));
+    const file = join(DIST, url.pathname);
+    const real = extname(file) && existsSync(file) ? file : join(DIST, 'index.html');
+    void readFile(real).then((b) => res.writeHead(200, { 'content-type': MIME[extname(real)] ?? 'application/octet-stream' }).end(b));
+  });
+  await new Promise<void>((ok) => web.listen(0, '127.0.0.1', ok));
+  const origin = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
+  const db = await freshDb(t);
+  const s = await seed(db);
+  for (const [i, u] of s.users.entries()) await db.query('INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ($1,$2,$3)', ['test', `coach${i}`, u]);
+  const logged: unknown[] = [];
+  const api = createApi({
+    db, currentTick: async () => null, logError: (_, e) => logged.push(e), loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000),
+    verifyLogin: oidcVerifier({ issuer: 'test', audience: 'authenticated', jwksUrl: `${origin}/login/auth/v1/.well-known/jwks.json` }),
+  });
+  await new Promise<void>((ok) => api.listen(0, '127.0.0.1', ok));
+  t.after(() => { api.closeAllConnections(); api.close(); });
+  apiPort = (api.address() as AddressInfo).port;
+
+  const local = process.env['WFE_BROWSER'] ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
+  const browser: Browser = await chromium.launch(local ? { executablePath: local } : { channel: 'chrome' });
+  t.after(async () => { await browser.close(); web.closeAllConnections(); web.close(); });
+
+  const problems: string[] = [];
+  const open = async (path = '/', o: BrowserContextOptions = {}): Promise<Page> => {
+    const ctx = await browser.newContext({ locale: 'pt-BR', viewport: { width: 1280, height: 800 }, ...o });
+    ctx.setDefaultTimeout(8000);
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => problems.push(String(e)));
+    // Respostas de erro esperadas aparecem no console; violação de CSP e avisos do React não são esperados.
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(m.text()); });
+    await page.goto(origin + path);
+    return page;
+  };
+  const enter = async (page: Page, who: string, password = PASSWORD) => {
+    await page.getByLabel('E-mail', { exact: true }).fill(`${who}@teste.local`);
+    await page.getByLabel('Senha', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  };
+  const signedIn = async (who: string, o: BrowserContextOptions = {}): Promise<Page> => {
+    const page = await open('/', o);
+    await enter(page, who);
+    await page.getByRole('heading', { level: 1, name: 'Seus clubes' }).waitFor();
+    return page;
+  };
+  return { db, s, logged, login, origin, open, enter, signedIn, problems, setDown: (v: boolean) => { down = v; } };
+}
+
+export const visible = (page: Page, text: string | RegExp) => page.getByText(text).first().waitFor();
+export const toast = (page: Page) => page.locator('.toast');
+
+const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+/** Violações do axe-core, sem exceções de regra, e qualquer rolagem horizontal da página. */
+export async function audit(page: Page, where: string): Promise<string[]> {
+  await page.evaluate(axeSource);
+  const found = await page.evaluate(async () => {
+    const r = await (globalThis as unknown as { axe: { run: (o: object) => Promise<{ violations: { id: string; nodes: { target: string[]; failureSummary: string }[] }[] }> } }).axe.run({ resultTypes: ['violations'] });
+    return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} (${n.failureSummary})`).join('; ')}`);
+  });
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) found.push('rolagem horizontal');
+  return found.map((f) => `${where}: ${f}`);
+}

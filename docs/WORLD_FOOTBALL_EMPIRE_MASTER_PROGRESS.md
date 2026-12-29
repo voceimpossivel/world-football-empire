@@ -2,7 +2,7 @@
 
 Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da seção 46.
 
-**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto) 02, 03 e 04.**
+**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto), 02, 03, 04 e 10.**
 
 | Primeira missão (seção 50) | Estado |
 |---|---|
@@ -33,7 +33,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Limite de tentativas, em memória, para um processo
 - [x] Provedor escolhido: Supabase Auth, projeto criado em São Paulo no plano gratuito
 - [ ] Login de ponta a ponta com o provedor real; as chaves públicas dele ainda não foram conferidas
-- [ ] Entrada por um cliente real; não há tela de login
+- [x] Tela de entrada, criação de conta e recuperação de senha (testadas com provedor local, não com o Supabase real)
 - [ ] Ambiente publicado com HTTPS
 
 ## Etapa 03
@@ -50,6 +50,20 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [ ] Cópias automáticas e recuperação para um instante, no ambiente publicado
 - [ ] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
 
+## Etapa 10
+
+Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que a API já entrega.
+
+- [x] Design system: tema claro e escuro, alto contraste, texto de 90% a 200%, componentes de formulário, tabela, aviso e diálogo
+- [x] Navegação por endereço, menu, busca de telas e atalhos; tudo utilizável só com o teclado
+- [x] Português, inglês e espanhol, com o idioma gravado na conta
+- [x] Conta ligada à API: apelido, aparelhos, exportação e exclusão
+- [x] Clube: cargos e presença de quem administra
+- [ ] Painéis de elenco, jogos, base e finanças (dependem de rotas listadas na ARCHITECTURE)
+- [ ] Gráficos, filtros, painéis configuráveis e visões por cargo
+- [ ] Controle de jogo, paletas para daltonismo, controles remapeáveis e legendas (seção 34)
+- [ ] Teste com leitor de tela por uma pessoa e revisão dos textos em inglês e espanhol por nativos
+
 ## Código antecipado de etapas futuras
 
 Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de várias áreas (03, 05 a 08), eventos (04), voo da bola (15), ordem de comandos (29), lançamentos contábeis (39).
@@ -63,6 +77,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.
 - 29/12/2026: etapas 03 e 04: integridade do banco, cópia, restauração e testes de queda.
 - 29/12/2026: auditoria técnica e fase A (determinismo).
 - 29/12/2026: integração contínua ativa; contas, sessões e presença implementadas no backend.

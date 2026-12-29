@@ -46,7 +46,7 @@ Interface administrativa (React) ─ HTTPS ─┘        │
 - **Backend:** monólito modular em Node 22/TypeScript. Um processo, um banco, um schema por módulo.
 - **Servidor de partida:** um processo por partida, sem acesso ao banco. Recebe configuração e comandos; devolve eventos e hash.
 - **Cliente 3D:** desenha, toca som, envia comandos. Não calcula resultado.
-- **Interface administrativa:** React, a partir da etapa 10. As telas de gestão dentro do jogo ainda precisam de decisão (UMG ou navegador embutido), com protótipo na etapa 11.
+- **Interface de gestão:** React, em `web/` (ver seção própria). As telas de gestão dentro do jogo ainda precisam de decisão (UMG ou navegador embutido), com protótipo na etapa 11.
 
 Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, microsserviços. O outbox no PostgreSQL cobre os eventos. Cada um entra quando uma medição pedir.
 
@@ -69,6 +69,24 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
 - Erros seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
+
+## Interface de gestão (`web/`)
+
+Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e encaminha `/v1`. Por isso não há CORS. Regras de código em `web/README.md`.
+
+- **Login:** a interface obtém um token do provedor, troca por uma sessão nossa e encerra a do provedor. Só `web/src/api/login.ts` conhece o Supabase.
+- **Dependências:** React, a fonte Archivo (OFL, servida por nós) e, no desenvolvimento, Vite, TypeScript, Playwright e axe-core. Sem biblioteca de rotas, estado, tradução ou componentes: o uso atual cabe em poucas dezenas de linhas de cada.
+
+Pedidos ao backend, para telas que hoje mostram "Ainda sem dados":
+
+| Rota sugerida | Para quê |
+|---|---|
+| `GET /v1/me/clubs` | nome, sigla, papéis e permissões; hoje os papéis saem de `/v1/me/export`, sem o nome do clube |
+| `GET /v1/clubs/{clubId}` | equipes por categoria, país e dia do universo |
+| `GET /v1/teams/{teamId}/squad` | elenco, atributos vigentes e contratos |
+| `GET /v1/clubs/{clubId}/fixtures` | jogos, estado e placar |
+| `GET /v1/clubs/{clubId}/finance` | saldos e lançamentos |
+| apelido em `GET /v1/clubs/{clubId}/presence` | hoje vem só o número do usuário |
 
 ## Quatro relógios
 
@@ -96,6 +114,14 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 | 29/12/2026 | FNV-1a de 64 bits | detecta divergência e é barato; quem altera o banco é tratado por permissões e auditoria | SHA-256 a cada 100 ms, sem ganho para divergência |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
+
+Interface, decididas por Claude em 29/12/2026 e **à espera de revisão do dono do projeto**:
+
+| Decisão | Motivo | Alternativa recusada |
+|---|---|---|
+| Interface e API na mesma origem | sem CORS e com política de conteúdo restrita | domínios separados |
+| Token de sessão no armazenamento do navegador, só na aba por padrão | a API usa `Authorization`; a política de conteúdo bloqueia script de fora | cookie `HttpOnly`: resiste melhor a XSS, mas pede mudança no backend; reavaliar antes de abrir ao público |
+| Link de confirmação de e-mail não abre sessão sozinho | evita entrar sem perceber na conta de outra pessoa | entrar direto |
 
 ## Decisões em aberto
 
