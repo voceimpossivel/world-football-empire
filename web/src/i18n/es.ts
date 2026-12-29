@@ -353,6 +353,7 @@ export const es: Messages = {
   'match.notPlayed': 'Por jugar',
   'match.noScore': 'Sin marcador',
   'match.noScoreHint': 'El motor usado en este partido no registró goles. El partido se jugó, pero no cuenta en la clasificación.',
+  'match.scheduled': 'Programado',
   'match.status.live': 'En juego',
   'match.status.completed': 'Finalizado',
   'match.status.void': 'Anulado',

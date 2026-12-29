@@ -352,6 +352,7 @@ export const ptBR = {
   'match.notPlayed': 'A jogar',
   'match.noScore': 'Sem placar',
   'match.noScoreHint': 'O motor de partidas usado neste jogo não registrou gols. O jogo aconteceu, mas não conta na classificação.',
+  'match.scheduled': 'Marcado',
   'match.status.live': 'Em andamento',
   'match.status.completed': 'Encerrado',
   'match.status.void': 'Anulado',

@@ -127,7 +127,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
   return (
     <Loaded query={query}>{(m) => (
       <>
-        <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
+        <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {upcoming(m, now) ? t('match.scheduled') : t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
         {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
           <>
             <Result match={m} score={m.score} />
