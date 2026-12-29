@@ -55,7 +55,8 @@ const InForce = z.strictObject({ home: Tactics.nullable(), away: Tactics.nullabl
 const LiveEvents = z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string() }));
 export const LiveStream = z.strictObject({
   /** orders: ordens em vigor, só do lado em que a pessoa tem cargo. */
-  state: z.strictObject({ matchId: id, tickRate: z.int(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, orders: InForce, reset: z.boolean(), events: LiveEvents }),
+  // tickRate: ticks por segundo de jogo. speed: quantos segundos de jogo cabem em um segundo real.
+  state: z.strictObject({ matchId: id, tickRate: z.int(), speed: z.int().positive(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, orders: InForce, reset: z.boolean(), events: LiveEvents }),
   play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, /** nulo quando nada mudou */ orders: InForce.nullable(), events: LiveEvents }),
   /** replaced: a mesma pessoa abriu transmissões demais; não reconectar sozinho. */
   end: z.strictObject({ status: z.enum(['completed', 'void', 'replaced']), hash: z.string().nullable() }),
@@ -104,10 +105,20 @@ const injury = {
   expectedFrom: day, expectedTo: day,
 };
 
+/**
+ * Ritmo do mundo em tempo real; nulo: este universo só anda por comando. A escalação salva até lineups.closeAt vale para as partidas de
+ * lineups.day; daí em diante o prazo é o do dia seguinte. kickoffsAt: horários das partidas ao vivo do dia corrente. nextCloseAt: fechamento
+ * previsto do dia; uma partida ao vivo em andamento o segura. Pausado: nenhuma hora marcada. speed: vezes mais rápido que o tempo real.
+ */
+const Pace = z.strictObject({
+  paused: z.boolean(), speed: z.int().positive(), daySeconds: z.int().positive(), lineups: z.strictObject({ day, closeAt: time.nullable() }),
+  kickoffsAt: z.array(time), nextCloseAt: time.nullable(),
+}).nullable();
+
 export const MyClubs = z.strictObject({ clubs: z.array(z.strictObject({ ...clubHead, roles: z.array(z.string()), permissions: z.array(z.string()) })) });
 export const Club = z.strictObject({
   ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
-  teams: z.array(z.strictObject({ id, category: z.string() })),
+  teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
 });
 export const Squad = z.strictObject({
   ...teamRef, currentDay: day,
@@ -132,7 +143,8 @@ export const Fixtures = z.strictObject({
   fixtures: z.array(z.strictObject({
     id, day, teamId: id, category: z.string(), venue: side, opponent: z.strictObject({ clubId: id, name: z.string(), shortName: z.string() }),
     competition: z.strictObject({ id, name: z.string(), season: z.string() }).nullable(),
-    match: z.strictObject({ id, status: matchStatus, score }).nullable(),
+    // kickoffAt: hora da partida ao vivo; nula se ela é jogada na hora, sem transmissão. Antes dela, a partida ainda não aceita ordens nem plateia.
+    match: z.strictObject({ id, status: matchStatus, score, kickoffAt: time.nullable() }).nullable(),
   })),
   nextCursor: z.string().nullable(),
 });
@@ -166,7 +178,7 @@ const MatchSide = z.strictObject({
   lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string() })),
 });
 export const Match = z.strictObject({
-  id, fixtureId: id, day, status: matchStatus, score, halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
+  id, fixtureId: id, day, status: matchStatus, score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
   home: MatchSide, away: MatchSide,
   // A súmula só existe depois da partida concluída. Eventos command_* são só os do próprio lado.
   events: z.array(z.strictObject({ tick: z.int().min(0), type: z.string(), side: side.nullable(), commandSeq: z.int().positive().nullable(), detail: z.string() })),
@@ -182,6 +194,8 @@ export const Lineup = z.strictObject({
   ...teamHead, version: z.int().min(0), // 0: nenhuma escalação salva
   starters: z.array(z.strictObject({ position: z.enum(SLOTS), ...pick })), bench: z.array(z.strictObject(pick)), orders,
   updatedAt: time.nullable(), updatedBy: z.string().nullable(),
+  // Até quando esta escalação ainda vale, e para que dia. Nulo: universo sem ritmo.
+  deadline: z.strictObject({ day, closeAt: time.nullable() }).nullable(),
 });
 /** version: a última lida. Titulares na ordem GK, RB, CB, CB, LB, RW, CM, CM, LW, ST, ST. */
 export const NewLineup = z.strictObject({
@@ -231,7 +245,7 @@ export const Player = z.strictObject({
   potentialEstimates: z.array(z.strictObject({ clubId: id, estimatedOn: day, low: rating, high: rating, confidence: z.number().min(0).max(1) })),
 });
 export const Claim = z.strictObject({ clubId: id, replayed: z.boolean() });
-export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day, countries: z.array(country) })) });
+export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day, countries: z.array(country), pace: Pace })) });
 export const UniverseClubsQuery = z.strictObject({ country: id.optional(), cursor: id.optional(), limit });
 export const UniverseClubs = z.strictObject({
   clubs: z.array(z.strictObject({
@@ -326,6 +340,7 @@ export const Operations = z.strictObject({
   refusedOrders: z.array(z.strictObject({ matchId: id, side, reason: text, count: n })),
   rollbacks: z.array(z.strictObject({ matchId: id, fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, voided: n.nullable(), at: when })),
   autopilot: z.array(z.strictObject({ clubId: id, club: text, matches: n, switches: n, ended: n })),
+  worlds: z.array(z.strictObject({ universeId: id, name: text, day: text, paused: z.boolean(), lateSeconds: z.number(), failures: n, lastError: text.nullable() })),
 });
 /** Investigação de uma partida, com a prancheta dos dois lados. result: applied, o motivo da recusa, ou nulo antes do fim. */
 export const Investigation = z.strictObject({

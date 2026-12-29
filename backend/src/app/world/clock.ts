@@ -1,7 +1,7 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { lockUniverse, nextDay, type UniverseClock } from '../../modules/world/contract.ts';
+import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
 import { closeEdition } from '../../modules/competitions/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
@@ -36,26 +36,43 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
  * aproveita as partidas já jogadas e refaz só o que falta. O dia só vira na última transação, junto com seus efeitos.
  */
 export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {}): Promise<DayReport> {
-  const u = await inTx(db, async (tx) => {
+  const u = await openDay(db, universeId);
+  await o.checkpoint?.('created');
+  await playDay(db, u, o.parallel);
+  await o.checkpoint?.('played');
+  return closeDay(db, u, o);
+}
+
+/** Primeira fase: cria as partidas do dia, com as escalações de agora. `also` roda na mesma transação. */
+export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseClock) => Promise<void>): Promise<UniverseClock> {
+  return inTx(db, async (tx) => {
     const clock = await lockUniverse(tx, universeId);
     await prepareMatches(tx, clock);
+    await also?.(tx, clock);
     return clock;
   });
-  await o.checkpoint?.('created');
+}
 
+/** Segunda fase: joga na hora o que não tem hora marcada para ser jogado ao vivo. */
+export async function playDay(db: Db, u: UniverseClock, parallel = 4): Promise<number> {
   const pending = (await db.query<{ id: string }>(
-    `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live' ORDER BY m.id`, [u.id, u.day])).rows;
+    `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live'
+       AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id) ORDER BY m.id`, [u.id, u.day])).rows;
   const queue = [...pending];
-  await Promise.all(Array.from({ length: Math.min(o.parallel ?? 4, queue.length) }, async () => {
+  await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
     for (let m; (m = queue.shift());) await completeMatch(db, m.id);
   }));
-  await o.checkpoint?.('played');
+  return pending.length;
+}
+
+/** Última fase: com todas as partidas encerradas, entrega os resultados e fecha o dia em uma só transação. */
+export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): Promise<DayReport> {
   // Fila de contas, de presença ou de outro universo não segura este dia. Se faltar resultado daqui, closeMatches percebe, e o erro mostrado é o de origem.
   const stuck = await runConsumers(db).then(() => null, (e: unknown) => e);
   await o.checkpoint?.('consumed');
 
   return inTx(db, async (tx) => {
-    if ((await lockUniverse(tx, universeId)).day !== u.day) throw new AppError('conflict');
+    if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
     const games = await closeMatches(tx, u, stuck);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
     const { absent } = await processInjuries(tx, u);
@@ -69,7 +86,9 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
-    return { closedDay: u.day, day: await nextDay(tx, u.id, u.day), ...games };
+    const day = await nextDay(tx, u.id, u.day);
+    await startNextDay(tx, u.id); // só marca a hora do próximo, e só em universo com ritmo
+    return { closedDay: u.day, day, ...games };
   });
 }
 

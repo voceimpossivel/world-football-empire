@@ -9,7 +9,7 @@ import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, type FixturePage } from '../modules/calendar/contract.ts';
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
 import { bracket, currentEntries, divisionsOf, editionHeads, tableOf, type EditionHead, type TableRow, type Tie } from '../modules/competitions/contract.ts';
-import { officialUniverses } from '../modules/world/contract.ts';
+import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
 import { balances, transactions } from '../modules/finance/contract.ts';
@@ -33,9 +33,11 @@ export const myClubs = (db: Db, userId: string) => snapshot(db, async (tx) => {
 });
 
 export async function club(db: Db, clubId: string) {
-  const c = await clubDetail(db, clubId);
-  if (!c) throw new AppError('club_not_found');
-  return c;
+  return snapshot(db, async (tx) => {
+    const c = await clubDetail(tx, clubId);
+    if (!c) throw new AppError('club_not_found');
+    return { ...c, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
+  });
 }
 
 export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
@@ -78,7 +80,10 @@ export async function presence(db: Db, userId: string, clubId: string) {
 
 export const match = (db: Db, userId: string, matchId: string) => snapshot(db, (tx) => matchView(tx, matchId, userId));
 
-export const universes = async (db: Db) => ({ universes: await officialUniverses(db) });
+export const universes = (db: Db) => snapshot(db, async (tx) => {
+  const list = await officialUniverses(tx), paces = await paceOf(tx, list.map((u) => u.id));
+  return { universes: list.map((u) => ({ ...u, pace: paces.get(u.id) ?? null })) };
+});
 
 export const universeClubs = (db: Db, universeId: string, page: { country?: string | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
   if (!(await officialUniverses(tx)).some((u) => u.id === universeId)) throw new AppError('universe_not_found');

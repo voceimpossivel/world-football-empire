@@ -1,4 +1,4 @@
-export { submitCommand, completeMatch, verifyReplay, type CommandInput } from './service.ts';
+export { submitCommand, completeMatch, concludeOverdue, verifyReplay, type CommandInput } from './service.ts';
 export { recordAttendance, type Crowd } from './attendance.ts';
 export { matchView, matchesOfFixtures, scorelessByEdition, type MatchView, type MatchSummary } from './read.ts';
 export {
@@ -6,7 +6,7 @@ export {
   type LineupOrders, type PreferredLineup,
 } from './preferred.ts';
 export { createMatches, minutesPlayed, type NewMatch, type LineupPlayer } from './create.ts';
-export { kickOff, LiveMatch, LostMatch, rollback, type Attendance, type LiveOptions } from './live.ts';
+export { kickOff, scheduleKickOff, LiveMatch, LostMatch, rollback, type Attendance, type LiveOptions } from './live.ts';
 export { getReplay, purgeReplays, ReplayPlayer, KEYFRAME_TICKS, MAX_WINDOW, type Frames, type PlayedDecisions, type Replay } from './replay.ts';
 export { LiveMatches } from './supervisor.ts';
 export { endMessage, type Watcher } from './broadcast.ts';

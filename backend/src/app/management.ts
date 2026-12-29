@@ -5,6 +5,7 @@ import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts
 import { conditionsOf, plansOn, setTrainingPlan, squadOn, squadsOn, type Focus } from '../modules/academy/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { employersOn } from '../modules/contracts/contract.ts';
+import { paceOf } from '../modules/world/contract.ts';
 import { traitsOf, type PlayerTraits } from '../modules/players/contract.ts';
 import { handlesOf } from '../modules/identity/contract.ts';
 import { openingOrders, preferredLineups, savePreferred, type LineupOrders } from '../modules/matches/contract.ts';
@@ -58,7 +59,7 @@ async function checker(tx: Tx, teamIds: readonly string[], playerIds: readonly s
 const NO_ORDERS: LineupOrders = { formation: null, line: null, width: null, intensity: null };
 
 async function lineupView(tx: Tx, team: TeamHead, canEdit: boolean) {
-  const head = { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit };
+  const head = { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit, deadline: (await paceOf(tx, [team.universeId])).get(team.universeId)?.lineups ?? null };
   const saved = (await preferredLineups(tx, [team.id]))[0];
   if (!saved) return { ...head, version: 0, starters: [], bench: [], orders: NO_ORDERS, updatedAt: null, updatedBy: null };
   const { check, traits } = await checker(tx, [team.id], saved.playerIds, team.currentDay);

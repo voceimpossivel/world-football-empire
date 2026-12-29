@@ -56,7 +56,7 @@ test('escalação: papéis, sigilo, validação e versão', async (t) => {
   const squad = s.squads[0]!, first = `/v1/teams/${s.teams[0]}/lineup`, u20 = `/v1/teams/${await team(0, 'men_u20')}/lineup`;
   assert.deepEqual((await get(first)).body, {
     teamId: s.teams[0], clubId: s.clubs[0], category: 'men_first', currentDay: '2027-01-10', canEdit: true, version: 0, starters: [], bench: [],
-    orders: { formation: null, line: null, width: null, intensity: null }, updatedAt: null, updatedBy: null,
+    orders: { formation: null, line: null, width: null, intensity: null }, updatedAt: null, updatedBy: null, deadline: null,
   });
   for (const who of ['finance_director', 'rival', 'nobody']) await fails(get(first, who), 403, 'forbidden');
   for (const who of ['sporting_director', 'finance_director', 'youth_coordinator', 'rival', 'nobody']) await fails(send('PUT', first, who, pickOf(squad)), 403, 'forbidden');
@@ -286,7 +286,7 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   assert.deepEqual([await control(mine), (await db.query('SELECT 1 FROM permissions.club_role WHERE club_id = $1', [mine])).rowCount], ['ai', 0]);
 
   // Escolha do clube: só universos oficiais, em páginas, filtrados por país.
-  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora' }] }] });
+  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora' }], pace: null }] });
   await fails(get(`/v1/universes/${custom}/clubs`), 404, 'universe_not_found');
   const all = `/v1/universes/${s.universe}/clubs`, p1 = (await get(`${all}?limit=3`)).body, p2 = (await get(`${all}?limit=3&cursor=${p1['nextCursor']}`)).body;
   assert.deepEqual([...p1['clubs'], ...p2['clubs']].map((c: any) => c.id), [...s.clubs, free, other]);
