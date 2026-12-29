@@ -73,7 +73,8 @@ function ClubMenu({ club }: { club: MyClub }) {
 const WALL = 12;
 /** Primeiro acesso: os clubes à mostra, em vez de um aviso de tela vazia. */
 function Wall() {
-  const universe = useQuery('getUniverses', {}).data?.universes[0];
+  // O mundo com mais países é o do jogo; os demais costumam ser de teste.
+  const universe = useQuery('getUniverses', {}).data?.universes.toSorted((a, b) => b.countries.length - a.countries.length)[0];
   return universe ? <Free universeId={universe.id} /> : null;
 }
 function Free({ universeId }: { universeId: string }) {

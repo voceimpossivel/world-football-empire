@@ -1312,7 +1312,6 @@ export const ptBR = {
   'menu.label': 'Menu do clube',
   'menu.choose': 'Escolha o seu clube',
   'menu.strongest': 'Os clubes mais fortes ainda sem comando. Toque em um para conhecer e assumir.',
-  'menu.all': 'Ver todos os clubes',
   'menu.open': 'Aberto',
   'menu.closed': 'Fechado',
   'menu.opensOn': 'Abre em {day}',

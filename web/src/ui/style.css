@@ -327,7 +327,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 
 .next-up, .result { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem 2rem; padding: 1.75rem 1.5rem; border-radius: 12px; border: max(1px, var(--border)) solid var(--side-line); color: var(--side-ink); background: var(--side); }
 /* Cada lado leva a cor do seu clube; o texto fica sobre o escuro. */
-.duelling { background: linear-gradient(102deg, var(--a) 1rem, transparent calc(1rem + 1px)), linear-gradient(-78deg, var(--b) 1rem, transparent calc(1rem + 1px)), radial-gradient(60% 130% at 0 50%, color-mix(in oklab, var(--a) 34%, transparent), transparent), radial-gradient(60% 130% at 100% 50%, color-mix(in oklab, var(--b) 34%, transparent), transparent), var(--side); }
+.duelling { background: linear-gradient(102deg, var(--a) 1rem, transparent calc(1rem + 1px)), linear-gradient(-78deg, var(--b) 1rem, transparent calc(1rem + 1px)), radial-gradient(60% 130% at 0 50%, color-mix(in oklab, var(--a) 24%, transparent), transparent), radial-gradient(60% 130% at 100% 50%, color-mix(in oklab, var(--b) 24%, transparent), transparent), var(--side); }
 :root[data-contrast='high'] .duelling { background: var(--side); }
 .next-up > p, .result > p { display: grid; justify-items: center; gap: .75rem; text-align: center; font-size: 1.5rem; font-stretch: 82%; font-weight: 780; line-height: 1.15; }
 .next-up a, .result a { color: inherit; }
@@ -405,6 +405,7 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .comps li > :not(.comp-mark) { grid-column: 2; }
 .comps li > div { padding-top: 1.125rem; }
 .comps a { color: inherit; text-decoration-color: var(--control); } .comps a:hover { color: var(--pitch); }
+.comps li { background: linear-gradient(90deg, var(--side) 4.5rem, var(--surface) 4.5rem); }
 .comp-mark { grid-row: 1 / span 4; margin-bottom: -1.125rem; display: grid; place-items: center; background: var(--side); color: var(--flag-a); font-size: 2.5rem; font-stretch: 75%; font-weight: 850; font-variant-numeric: tabular-nums; }
 .comp-mark .icon { width: 2.25rem; height: 2.25rem; }
 .comp-now { display: grid; margin-top: .5rem; } .comp-now strong { font-size: 1.125rem; }
@@ -584,7 +585,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .form li { width: 1.5rem; height: 1.5rem; font-size: .875rem; }
   .filters .field { flex: 1 1 calc(50% - .5rem); } .tabs ul { flex-wrap: nowrap; overflow-x: auto; } .tabs a { white-space: nowrap; }
 }
-@container page (max-width: 20rem) { .doors, .wall { grid-template-columns: minmax(0, 1fr); } .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters .field { flex-basis: 100%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; } .stacked tr, .stacked.slim tbody tr, .stacked.deals tbody tr { grid-template-columns: minmax(0, 1fr); }
+@container page (max-width: 20rem) { .doors, .wall { grid-template-columns: minmax(0, 1fr); } .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters .field { flex-basis: 100%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); background: linear-gradient(90deg, var(--side) 3rem, var(--surface) 3rem); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; } .stacked tr, .stacked.slim tbody tr, .stacked.deals tbody tr { grid-template-columns: minmax(0, 1fr); }
  .next-up, .result { grid-template-columns: minmax(0, 1fr); } .hero { flex-wrap: wrap; } .clubs a { flex-direction: column; align-items: start; padding: 1rem; border-left-width: .5rem; } .stage .clubs .crest.xl { width: 4.5rem; height: 4.625rem; } }
 /* No celular, os atalhos ficam presos embaixo. */
 .tabbar { display: none; }

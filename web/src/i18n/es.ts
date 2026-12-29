@@ -1313,7 +1313,6 @@ export const es: Messages = {
   'menu.label': 'Menú del club',
   'menu.choose': 'Elige tu club',
   'menu.strongest': 'Los clubes más fuertes que nadie dirige todavía. Toca uno para conocerlo y asumirlo.',
-  'menu.all': 'Ver todos los clubes',
   'menu.open': 'Abierto',
   'menu.closed': 'Cerrado',
   'menu.opensOn': 'Abre el {day}',

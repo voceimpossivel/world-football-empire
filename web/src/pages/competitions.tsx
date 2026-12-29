@@ -25,7 +25,7 @@ function Campaign({ c }: { c: Entry }) {
   const round = useRound();
   if (c.cup) return c.cup.status === 'champion' ? t('competitions.cup.champion') : `${c.cup.stage ? i18n.code('stage', c.cup.stage) : round(c.cup.round, c.cup.rounds)}, ${t(`competitions.cup.${c.cup.status}`)}`;
   if (c.league) return c.league.position === null ? t('competitions.noResults') : t('competitions.position', { n: c.league.position });
-  return t('app.none');
+  return t('competitions.noResults');
 }
 
 /** Temporadas encerradas deste clube: títulos, acessos, quedas e reputação. */
