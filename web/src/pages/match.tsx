@@ -2,12 +2,13 @@ import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason, upcoming } from '../app/game.ts';
+import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason, upcoming, varKey, varSide } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
+import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Crest, Shirt } from '../ui/club.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
@@ -25,6 +26,8 @@ function useWho(match: Match): (e: Event) => string {
     if (type === 'command_rejected') return i18n.code('refused', detail);
     const d = parseDetail(detail), player = d('player'), own = d('own') === 1;
     if (type === 'substitution' && d('out') !== null && d('in') !== null) return t('match.swap', { in: name(side, d('in')!), out: name(side, d('out')!) });
+    const ruling = varKey(type, detail);
+    if (ruling) { const of = varSide(detail, side); return [t(ruling), ...(player === null || !of ? [] : [name(of, player)])].join(', '); }
     if (player === null) return '';
     // side é de quem o gol conta; no gol contra, o autor está do outro lado.
     const parts = [name(own ? other(side) : side, player)];
@@ -98,7 +101,7 @@ function Scheduled({ match, at, now }: { match: Match; at: string; now: number }
 function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const { live, resume, beats } = useLive(match.id, reload);
+  const { live, resume, beats, feed } = useLive(match.id, reload);
   const { clubs } = useMe();
   const mine = (['home', 'away'] as const).filter((s) => clubs.some((c) => c.id === match[s].clubId && c.permissions.includes('match.command')));
   const started = live.control !== null;
@@ -107,6 +110,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
     <>
       <Result match={match} score={started ? scoreOf(live.events) : null}>{started && <p className="clock">{t('live.minute', { n: live.minute })}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
+      {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} />}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
       {started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.map((s) => <Orders key={s} match={match} side={s} live={live} beats={beats} />)}
       {started && <Report match={match} events={live.events} live />}
@@ -133,6 +137,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
           <>
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
+            {m.status === 'completed' && <ReplayPitch match={m} />}
             <Report match={m} events={m.events} />
           </>
         )}
@@ -141,7 +146,6 @@ export function MatchPage({ matchId }: { matchId: string }) {
             {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><span className="with-shirt"><Shirt club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)}>{p.name}</Link></span>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}
           </Panel>
         ))}</div>
-        <p className="hint">{t('match.noVideo')}</p>
       </>
     )}</Loaded>
   );

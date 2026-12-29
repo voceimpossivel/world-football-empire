@@ -1,0 +1,151 @@
+/** Tela da partida em 3D: o campo, o placar por cima dele e os controles. */
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import type { Live } from '../app/broadcast.ts';
+import { useSession, useUi } from '../app/context.tsx';
+import { useQuery } from '../app/data.ts';
+import { matchMinute, parseDetail, varKey, varSide } from '../app/game.ts';
+import { Crest } from '../ui/club.tsx';
+import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
+import type { PlayEvent } from './actions.ts';
+import { callAt, clipAt, highlights, Reel, type LiveFeed, type PitchSize } from './feed.ts';
+import { TICKS, type Track } from './frames.ts';
+import { CAMERAS, Viewer, type CameraMode, type Status } from './viewer.ts';
+
+type Match = Routes['getMatch']['response'];
+type Replay = Routes['getReplay']['response'];
+const START: Status = { tick: 0, score: null, waiting: true, still: false };
+
+/** Cria a cena uma vez, com o canvas que está na tela, e a desfaz ao sair. */
+function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v: Viewer) => void }): { canvas: RefObject<HTMLCanvasElement | null>; label: RefObject<HTMLSpanElement | null>; viewer: Viewer | null; failed: boolean; status: Status } {
+  const canvas = useRef<HTMLCanvasElement>(null), label = useRef<HTMLSpanElement>(null), first = useRef(o);
+  const [viewer, set] = useState<Viewer | null>(null), [failed, fail] = useState(false), [status, tell] = useState(START);
+  useEffect(() => {
+    const { match, pitch, track, ready } = first.current, el = canvas.current!;
+    let gone = false, mine: Viewer | null = null;
+    // Placa de vídeo reiniciada ou memória tomada pelo sistema: avisa, em vez de deixar o campo congelado.
+    const lost = (e: Event) => { e.preventDefault(); fail(true); };
+    el.addEventListener('webglcontextlost', lost);
+    void Viewer.open(el, label.current!, { pitch, home: match.home, away: match.away, track, wanted: () => !gone }).then((v) => {
+      if (!v) return;
+      mine = v; v.onStatus = tell; ready(v); set(v);
+    }).catch(() => { if (!gone) fail(true); });
+    return () => { gone = true; el.removeEventListener('webglcontextlost', lost); mine?.dispose(); };
+  }, []);
+  return { canvas, label, viewer, failed, status };
+}
+
+/** O quadro da imagem com o placar. O que está escrito aqui também está em texto na página, então o leitor de tela ouve só o nome da cena. */
+function Stage({ match, view, events, speed, badge, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; controls: ReactNode }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const box = useRef<HTMLDivElement>(null);
+  const [camera, setCamera] = useState<CameraMode>('tv'), [full, setFull] = useState(false);
+  const { viewer, status: { tick, score, waiting, still } } = view;
+  useEffect(() => { if (viewer) { viewer.camera = camera; viewer.cut(); } }, [viewer, camera]);
+  useEffect(() => { if (viewer) viewer.events = events; }, [viewer, events]);
+  useEffect(() => {
+    const on = () => setFull(document.fullscreenElement === box.current);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  if (view.failed) return <Notice kind="error"><p>{t('pitch.failed')}</p></Notice>;
+  const call = callAt(events, tick, speed), side = call?.side, d = parseDetail(call?.detail ?? '');
+  // No gol contra, o autor está do outro lado.
+  const team = call && side ? (call.type.startsWith('var_') ? varSide(call.detail, side) : d('own') === 1 ? (side === 'home' ? 'away' : 'home') : side) : null;
+  const by = team && match[team].lineup.find((p) => p.rosterIndex === d('player'))?.name;
+  const ruling = call && varKey(call.type, call.detail);
+  return (
+    <div className="pitch3d" ref={box}>
+      <div className="scene">
+        <canvas ref={view.canvas} role="img" aria-label={t('pitch.scene', { home: match.home.name, away: match.away.name })} />
+        <div className="overlay" aria-hidden="true">
+          <span className="who" ref={view.label} hidden />
+          {score && <p className="board"><Crest club={match.home} size="s" /><span className="team">{match.home.name}</span><b>{score[0]}–{score[1]}</b><span className="team">{match.away.name}</span><Crest club={match.away} size="s" /><span className="time">{t('match.minute', { n: matchMinute(tick) })}</span></p>}
+          {badge && <p className="badge">{badge}</p>}
+          {call && side && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.startsWith('var_') ? <em>{t('var.mark')}</em> : call.type.endsWith('_card') ? <i /> : <Crest club={match[side]} size={call.type === 'goal' ? 'l' : 'm'} />}<span><strong>{ruling ? t(ruling) : i18n.code('event', call.type)}</strong>{by ?? match[side].name}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
+          {still && <p className="legend"><span><i data-line="last" />{t('pitch.line.last')}</span><span><i data-line="ahead" />{t('pitch.line.ahead')}</span></p>}
+          {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}
+        </div>
+      </div>
+      <div className="controls">
+        {controls}
+        <Select label={t('pitch.camera')} value={camera} options={CAMERAS.map((c) => [c, t(`pitch.camera.${c}`)])} onChange={setCamera} />
+        {document.fullscreenEnabled && <Button onClick={() => void (full ? document.exitFullscreen() : box.current!.requestFullscreen()).catch(() => {})}>{t(full ? 'pitch.exitFull' : 'pitch.full')}</Button>}
+      </div>
+    </div>
+  );
+}
+
+const BEFORE = 7 * TICKS, AFTER = 4 * TICKS;
+export function LiveView({ match, live, feed }: { match: Match; live: Live; feed: LiveFeed }) {
+  const { i18n: { t } } = useUi();
+  const view = useViewer({ match, pitch: feed.pitch!, track: feed.track, ready: (v) => { v.live = true; v.speed = feed.speed; } });
+  const { viewer, status } = view;
+  const [until, setUntil] = useState<number | null>(null);
+  const goal = live.events.findLast((e) => e.type === 'goal');
+  const back = useCallback(() => { if (viewer) { viewer.live = true; viewer.speed = feed.speed; viewer.cut(); } setUntil(null); }, [viewer, feed]);
+  useEffect(() => { if (viewer && until === null) viewer.speed = live.speed; }, [viewer, live.speed, until]);
+  // Visto o gol, volta sozinho para o que está acontecendo. Também se o servidor desfez esse trecho.
+  useEffect(() => { if (until !== null && (status.tick >= until || feed.track.reach(status.tick) === null)) back(); }, [until, status, feed, back]);
+  const seen = goal !== undefined && feed.track.first <= goal.tick - BEFORE / 2 && status.tick >= goal.tick;
+  const again = () => {
+    if (!viewer || !goal) return;
+    viewer.live = false; viewer.playing = true; viewer.speed = 1; viewer.seek(Math.max(feed.track.first, goal.tick - BEFORE));
+    setUntil(goal.tick + AFTER);
+  };
+  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} controls={
+    until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={again}>{t('pitch.again')}</Button>
+  } />;
+}
+
+export function ReplayView({ match }: { match: Match }) {
+  const query = useQuery('getReplay', { params: { matchId: match.id } });
+  return <Loaded query={query}>{(replay) => <Replayed match={match} replay={replay} />}</Loaded>;
+}
+
+const SPEEDS = ['1', '2', '4', '8'] as const;
+function Replayed({ match, replay }: { match: Match; replay: Replay }) {
+  const { i18n: { t } } = useUi();
+  const { call } = useSession();
+  const [error, setError] = useState<unknown>(null);
+  const [clips] = useState(() => highlights(replay.events)), [reel] = useState(() => new Reel(replay.totalTicks, (from, to) => call('getReplayFrames', { params: { matchId: replay.matchId, fromTick: String(from), toTick: String(to) } })));
+  const [mode, setMode] = useState<'best' | 'whole'>(clips.length ? 'best' : 'whole'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState<(typeof SPEEDS)[number]>('1');
+  const begin = clips[0]?.fromTick ?? 0;
+  const view = useViewer({ match, pitch: replay.pitch, track: reel.track, ready: (v) => v.seek(begin) });
+  const { viewer, status } = view, at = viewer ? viewer.clock.tick : begin, over = at >= replay.totalTicks - 2 || (mode === 'best' && clipAt(clips, at) === null);
+  useEffect(() => { reel.onError = setError; }, [reel]);
+  useEffect(() => { if (viewer) viewer.playing = playing && !over; }, [viewer, playing, over]);
+  useEffect(() => { if (viewer) viewer.speed = Number(speed); }, [viewer, speed]);
+  // A cada aviso da cena: pede o que falta e, nos melhores momentos, pula para o próximo.
+  useEffect(() => {
+    if (error) return;
+    const tick = viewer ? viewer.clock.tick : begin, clip = mode === 'best' ? clipAt(clips, tick) : null;
+    if (viewer && clip && tick < clip.fromTick - 1) viewer.seek(clip.fromTick);
+    reel.need(clip ? Math.max(tick, clip.fromTick) : tick, clip ? (clipAt(clips, clip.toTick)?.fromTick ?? null) : null);
+  }, [viewer, status, mode, clips, reel, begin, error]);
+  // A tela lê a hora na cena. Sem redesenhar já, a barra voltaria ao lugar antigo e o navegador avisaria essa volta como outra mudança.
+  const [, redraw] = useState(0);
+  const jump = (tick: number) => { viewer?.seek(tick); redraw((n) => n + 1); };
+  const go = (tick: number) => { jump(tick); setPlaying(true); };
+  const choose = (m: 'best' | 'whole') => { setMode(m); go(m === 'best' ? begin : 0); };
+  const seek = (tick: number) => { setMode('whole'); jump(tick); };
+  const goals = replay.events.filter((e) => e.type === 'goal' && e.side);
+  if (error) return <Failure error={error} />;
+  return (
+    <>
+      <Stage match={match} view={view} events={replay.events} speed={Number(speed)} badge={t('pitch.replay')} controls={
+        <>
+          <Button kind="primary" onClick={() => (over ? go(mode === 'best' ? begin : 0) : setPlaying(!playing))}>{t(over ? 'pitch.restart' : playing ? 'pitch.pause' : 'pitch.play')}</Button>
+          <div className="field seek">
+            <label htmlFor="pitch-seek">{t('pitch.moment')}</label>
+            <input id="pitch-seek" type="range" min={0} max={replay.totalTicks - 1} step={TICKS} value={Math.round(at)} aria-valuetext={t('match.minute', { n: matchMinute(at) })} onChange={(e) => seek(Number(e.target.value))} />
+          </div>
+          {clips.length > 0 && <Select label={t('pitch.mode')} value={mode} options={[['best', t('pitch.mode.best')], ['whole', t('pitch.mode.whole')]]} onChange={choose} />}
+          <Select label={t('pitch.speed')} value={speed} options={SPEEDS.map((s) => [s, t('pitch.times', { n: Number(s) })])} onChange={setSpeed} />
+        </>
+      } />
+      {goals.length > 0 && <div className="actions">{goals.map((e, i) => <Button key={i} onClick={() => { setMode('whole'); go(e.clip.fromTick); }}>{t('pitch.goalAt', { n: matchMinute(e.tick), club: match[e.side!].name })}</Button>)}</div>}
+    </>
+  );
+}

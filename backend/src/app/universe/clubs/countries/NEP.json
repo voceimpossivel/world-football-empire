@@ -1,0 +1,19 @@
+{
+  "country": "NEP",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391305719"
+  ],
+  "competitions": [
+    {"competition": "Super League", "season": 2025, "tier": 1, "entries": {"clubes": ["nep-kathmandu-rayzrs", "nep-pokhara-thunders", "nep-dhangadhi-fc", "nep-lalitpur-city", "nep-butwal-lumbini", "nep-jhapa-fc", "nep-fc-chitwan"]}}
+  ],
+  "clubs": [
+    {"id": "nep-kathmandu-rayzrs", "name": "Kathmandu Rayzrs", "short": "KAT", "region": "P3", "city": "Kathmandu", "founded": 2021, "stadium": "Dasharath Stadium", "capacity": 18500, "colours": ["#FFFFFF", "#00008B"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q106529037"},
+    {"id": "nep-pokhara-thunders", "name": "Pokhara Thunders", "short": "POK", "region": null, "city": "Pokhara", "founded": 2021, "stadium": "Pokhara Stadium", "capacity": 16500, "colours": ["#318CE7", "#333399"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q106529095"},
+    {"id": "nep-dhangadhi-fc", "name": "Dhangadhi FC", "short": "DHA", "region": "P7", "city": "Dhangadhi", "founded": 2021, "stadium": "Dhangadi Stadium", "capacity": 10000, "colours": ["#FFDB00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q107071664"},
+    {"id": "nep-lalitpur-city", "name": "Lalitpur City", "short": "LAL", "region": "P3", "city": "Lalitpur", "founded": 2021, "stadium": "Chyasal Stadium", "capacity": 10000, "colours": ["#DC343B", "#000000"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q106528916"},
+    {"id": "nep-butwal-lumbini", "name": "Butwal Lumbini", "short": "BUT", "region": "P5", "city": "Butwal", "founded": 2021, "stadium": "ANFA Technical Centre", "capacity": 5000, "colours": ["#550000", "#DC143C"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q107071659"},
+    {"id": "nep-jhapa-fc", "name": "Jhapa FC", "short": "JHA", "region": "P1", "city": "Jhapa", "founded": 2011, "stadium": "Domalal Rajbanshi Ground", "capacity": 5000, "colours": ["#1034A6", "#000000"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q111914219"},
+    {"id": "nep-fc-chitwan", "name": "FC Chitwan", "short": "FCC", "region": "P3", "city": "Bharatpur", "founded": 2021, "stadium": "Krishnapur Sports Stadium", "capacity": 3500, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q106529094"}
+  ]
+}

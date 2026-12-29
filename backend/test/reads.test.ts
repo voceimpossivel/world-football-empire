@@ -70,9 +70,9 @@ test('elenco: vigência, atributos do dia e salário só para quem pode', async 
   assert.deepEqual([full.body['clubId'], full.body['category'], full.body['currentDay']], [s.clubs[0], 'men_first', '2027-01-10']);
   const v = 41;
   assert.deepEqual(full.body['players'], [
-    { id: a, name: 'Jogador 0-0', birthDate: '2008-01-11', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, contract: { endsOn: '2027-01-10', wageCentsMonth: '9999999999' },
+    { id: a, name: 'Jogador 0-0', birthDate: '2008-01-11', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, cards: [], contract: { endsOn: '2027-01-10', wageCentsMonth: '9999999999' },
       attributes: { effectiveOn: '2027-01-10', pace: v, acceleration: v, stamina: v, strength: v, passing: v, dribbling: v, finishing: v, tackling: v, positioning: v, goalkeeping: v, composure: v } },
-    { id: b, name: 'Jogador 0-1', birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, contract: null, attributes: null },
+    { id: b, name: 'Jogador 0-1', birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, cards: [], contract: null, attributes: null },
   ]);
   assert.deepEqual((await get(path, 'sporting_director')).body, full.body);
   for (const who of ['coach', 'youth_coordinator']) assert.deepEqual((await get(path, who)).body['players'][0].contract, { endsOn: '2027-01-10', wageCentsMonth: null });
@@ -100,7 +100,7 @@ test('jogos: ordem, filtros, páginas sem falta nem repetição', async (t) => {
   assert.deepEqual(all.body['fixtures'].map((f: { id: string }) => f.id), [cup, s.fixture, inner, ...same]);
   const other = { clubId: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', colours: DEFAULT_COLOURS };
   assert.deepEqual(all.body['fixtures'].slice(0, 2), [
-    { id: cup, day: '2027-01-05', teamId: u20, category: 'men_u20', venue: 'away', opponent: other, competition: { id: comp, name: 'Copa Aurora sub-20', season: '2027', editionId: edition, format: 'league', round: 1, replay: false }, match: null },
+    { id: cup, day: '2027-01-05', teamId: u20, category: 'men_u20', venue: 'away', opponent: other, competition: { id: comp, name: 'Copa Aurora sub-20', season: '2027', editionId: edition, format: 'league', round: 1, replay: false, stage: null, leg: 1 }, match: null },
     { id: s.fixture, day: '2027-01-10', teamId: s.teams[0], category: 'men_first', venue: 'home', opponent: other, competition: null, match: { id: s.match, status: 'live', score: null, kickoffAt: null } },
   ]);
   const paged: string[] = [];

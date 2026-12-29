@@ -2,6 +2,8 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { coinToss, cupFirstRound, cupPair, cupRounds, doubleRoundRobin, hash64, shuffle } from './draw.ts';
+import { clubOf, edition, entries, finish, lockCalendar, type EditionRow } from './edition.ts';
+import { openStaged, recordStaged, type OpenedGames } from './staged.ts';
 import { rank, type Score, type Standing, type TableRule } from './standings.ts';
 
 export interface NewTableRule extends TableRule { name: string; version: number; promotionSlots: number; relegationSlots: number }
@@ -14,31 +16,9 @@ export interface NewEdition {
   teamIds: string[];
 }
 /** Jogo a marcar no calendário. */
-export interface Game { round: number; slot: number; attempt: 1 | 2; homeTeamId: string; awayTeamId: string }
-export interface Draw { format: 'league' | 'cup'; rounds: number; games: Game[] }
+export interface Game { round: number; slot: number; /** 2: desempate de copa ou, em torneio com fases, jogo de volta. */ attempt: 1 | 2; homeTeamId: string; awayTeamId: string; /** Só em torneio com fases. */ stage?: string | null }
+export interface Draw { format: 'league' | 'cup' | 'staged'; rounds: number; games: Game[] }
 export interface GameResult extends Game { editionId: string; homeScore: number; awayScore: number }
-
-interface EditionRow {
-  id: string; universe_id: string; competition_id: string; category: string; season: string; state: 'scheduled' | 'running' | 'finished';
-  rule_set_id: string; table_rule_id: string | null; draw_seed: string | null; entrants: number | null; champion_team_id: string | null;
-  country_id: string | null; tier: number | null; format: 'league' | 'cup';
-}
-
-/** Um universo por vez cria edições e marca jogos: dias livres e vagas entre divisões são lidos antes de gravar. */
-export async function lockCalendar(tx: Tx, universeId: string): Promise<void> {
-  await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`calendar:${universeId}`]);
-}
-
-async function edition(tx: Tx, id: string, lock = false): Promise<EditionRow> {
-  const { rows } = await tx.query<EditionRow>(
-    `SELECT e.*, c.country_id, c.tier, c.format FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
-     WHERE e.id = $1 ${lock ? 'FOR UPDATE OF e' : ''}`, [id]);
-  if (!rows[0]) throw new AppError('invalid_request', ['editionId']);
-  return rows[0];
-}
-
-export const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
-  (await tx.query<{ teamId: string; seed: number }>('SELECT team_id "teamId", seed FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [editionId])).rows;
 
 /** Mesmo nome e versão com o mesmo conteúdo devolve o regulamento existente; com outro conteúdo, é recusado. */
 export async function createTableRule(tx: Tx, r: NewTableRule): Promise<string> {
@@ -66,7 +46,7 @@ async function neighbours(tx: Tx, e: { universe_id: string; country_id: string |
 export async function createEdition(tx: Tx, n: NewEdition): Promise<{ editionId: string; created: boolean }> {
   const c = (await tx.query<{ universe_id: string; country_id: string | null; category: string; tier: number | null; format: string }>(
     'SELECT universe_id, country_id, category, tier, format FROM competitions.competition WHERE id = $1', [n.competitionId])).rows[0];
-  if (!c) throw new AppError('invalid_request', ['competitionId']);
+  if (!c || c.format === 'staged') throw new AppError('invalid_request', ['competitionId']);
   if ((c.format === 'league') !== (n.tableRuleId !== undefined)) throw new AppError('invalid_request', ['tableRuleId']);
   await lockCalendar(tx, c.universe_id);
   const old = (await tx.query<EditionRow>('SELECT * FROM competitions.edition WHERE competition_id = $1 AND season = $2', [n.competitionId, n.season])).rows[0];
@@ -103,6 +83,7 @@ export async function createEdition(tx: Tx, n: NewEdition): Promise<{ editionId:
 export async function drawEdition(tx: Tx, editionId: string): Promise<Draw> {
   const e = await edition(tx, editionId, true);
   if (e.entrants !== null || e.draw_seed === null) throw new AppError('invalid_request', ['editionId']);
+  if (e.format === 'staged') return openStaged(tx, e);
   const teams = (await entries(tx, editionId)).map((x) => x.teamId);
   if (teams.length < 2) throw new AppError('invalid_request', ['teamIds']);
   await tx.query('UPDATE competitions.edition SET entrants = $2 WHERE id = $1', [editionId, teams.length]);
@@ -128,17 +109,18 @@ async function openRound(tx: Tx, editionId: string, round: number, pairs: { home
 
 /**
  * Registra um resultado e avança a edição: encerra a liga completa, decide o confronto, abre a fase seguinte.
- * Devolve os jogos novos que o calendário precisa marcar. Repetir o mesmo jogo não tem efeito.
+ * Devolve os jogos novos que o calendário precisa marcar, desta edição e das que recebem vagas dela. Repetir o mesmo jogo não tem efeito.
  */
-export async function recordResult(tx: Tx, r: GameResult): Promise<Game[]> {
+export async function recordResult(tx: Tx, r: GameResult): Promise<OpenedGames[]> {
   const e = await edition(tx, r.editionId, true);
   // Jogo posto à mão numa edição não sorteada ou já encerrada: não conta, e não pode travar a fila de eventos.
   if (e.entrants === null || e.state === 'finished') return [];
   const old = await tx.query('SELECT 1 FROM competitions.result WHERE (edition_id, round, slot, attempt) = ($1,$2,$3,$4)', [r.editionId, r.round, r.slot, r.attempt]);
   if (old.rowCount) return [];
   if (e.state === 'scheduled') await tx.query(`UPDATE competitions.edition SET state = 'running' WHERE id = $1`, [e.id]);
+  if (e.format === 'staged') return recordStaged(tx, e, r);
   await tx.query('INSERT INTO competitions.result VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [r.editionId, r.round, r.slot, r.attempt, r.homeTeamId, r.awayTeamId, r.homeScore, r.awayScore]);
-  if (e.format === 'cup') return advanceCup(tx, e, r);
+  if (e.format === 'cup') { const games = await advanceCup(tx, e, r); return games.length ? [{ editionId: e.id, games }] : []; }
   await closeEdition(tx, e.id);
   return [];
 }
@@ -159,16 +141,6 @@ async function advanceCup(tx: Tx, e: EditionRow, r: GameResult): Promise<Game[]>
   return openRound(tx, e.id, r.round + 1, pairs);
 }
 
-async function finish(tx: Tx, e: EditionRow, champion: string): Promise<void> {
-  await tx.query(`UPDATE competitions.edition SET state = 'finished', champion_team_id = $2 WHERE id = $1`, [e.id, champion]);
-  await publish(tx, {
-    type: 'competitions.title_won', version: 1, source: 'competitions', universeId: e.universe_id, dedupeKey: `title-won:${e.id}`,
-    data: { editionId: e.id, competitionId: e.competition_id, season: e.season, teamId: champion, clubId: await clubOf(tx, champion) },
-  });
-}
-
-const clubOf = async (tx: Tx, teamId: string): Promise<string> => (await tx.query<{ c: string }>('SELECT club_id c FROM clubs.team WHERE id = $1', [teamId])).rows[0]!.c;
-
 /** Classificação de uma liga, só com jogos concluídos que têm placar. */
 export async function standings(tx: Tx, editionId: string): Promise<Standing[]> {
   const e = await edition(tx, editionId);
@@ -179,7 +151,7 @@ export async function standings(tx: Tx, editionId: string): Promise<Standing[]> 
   return rank(await entries(tx, editionId), scores, rule, BigInt(e.draw_seed));
 }
 
-export interface Tie { round: number; slot: number; homeTeamId: string; awayTeamId: string | null; winnerTeamId: string | null; decidedBy: 'bye' | 'match' | 'replay' | 'lot' | null }
+export interface Tie { round: number; slot: number; homeTeamId: string; awayTeamId: string | null; winnerTeamId: string | null; decidedBy: 'bye' | 'match' | 'replay' | 'lot' | 'aggregate' | 'away_goals' | 'merit' | 'penalties' | null }
 /** Chave da copa até a fase já sorteada. */
 export const bracket = async (tx: Tx, editionId: string): Promise<Tie[]> => (await tx.query<Tie>(
   `SELECT round, slot, home_team_id "homeTeamId", away_team_id "awayTeamId", winner_team_id "winnerTeamId", decided_by "decidedBy"
@@ -193,7 +165,7 @@ export async function closeEdition(tx: Tx, editionId: string): Promise<{ closed:
   const e = await edition(tx, editionId, true);
   if (e.state === 'finished') return { closed: true, championTeamId: e.champion_team_id };
   const played = (await tx.query<{ n: number }>('SELECT count(*)::int n FROM competitions.result WHERE edition_id = $1', [editionId])).rows[0]!.n;
-  if (e.format === 'cup' || e.entrants === null || played !== e.entrants * (e.entrants - 1)) return { closed: false, championTeamId: null };
+  if (e.format !== 'league' || e.entrants === null || played !== e.entrants * (e.entrants - 1)) return { closed: false, championTeamId: null };
 
   const table = await standings(tx, editionId);
   const slots = (await tx.query<{ p: number; r: number }>('SELECT promotion_slots p, relegation_slots r FROM competitions.table_rule WHERE id = $1', [e.table_rule_id])).rows[0]!;
@@ -236,7 +208,7 @@ export async function createNextSeason(tx: Tx, n: NextSeason): Promise<{ edition
   await lockCalendar(tx, n.universeId);
   const { rows: past } = await tx.query<EditionRow>(
     `SELECT e.*, c.country_id, c.tier, c.format FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
-     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = $3 AND e.season = $4 ORDER BY c.format DESC, c.tier NULLS LAST, c.id`,
+     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = $3 AND e.season = $4 AND c.format <> 'staged' ORDER BY c.format DESC, c.tier NULLS LAST, c.id`,
     [n.universeId, n.countryId, n.category, n.season]);
   if (!past.length) throw new AppError('invalid_request', ['season']);
   if (past.some((e) => e.format === 'league' && e.state !== 'finished')) throw new AppError('conflict', ['season']);

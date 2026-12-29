@@ -1,0 +1,22 @@
+{
+  "country": "NCA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393743953"
+  ],
+  "competitions": [
+    {"competition": "Primera División", "season": 2027, "tier": 1, "entries": {"clubes": ["nca-unan-managua", "nca-real-esteli", "nca-walter-ferretti", "nca-diriangen", "nca-managua", "nca-rancho-santana", "nca-matagalpa", "nca-san-marcos", "nca-club-sebaco", "nca-municipal-jalapa"]}}
+  ],
+  "clubs": [
+    {"id": "nca-unan-managua", "name": "UNAN Managua", "short": "UNA", "region": "MN", "city": "Managua", "founded": 1983, "stadium": "Nicaragua National Football Stadium", "capacity": 20000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q16958902"},
+    {"id": "nca-real-esteli", "name": "Real Estelí", "short": "REA", "region": "ES", "city": "Estelí", "founded": 1961, "stadium": "Estadio Independencia", "capacity": 11000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2419817"},
+    {"id": "nca-walter-ferretti", "name": "Walter Ferretti", "short": "WAL", "region": "MN", "city": "Managua", "founded": 1984, "stadium": "Estadio Olímpico del IND Managua", "capacity": 10000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2539720"},
+    {"id": "nca-diriangen", "name": "Diriangén", "short": "DIR", "region": "CA", "city": "Diriamba", "founded": 1917, "stadium": "Estadio Cacique Diriangén", "capacity": 7500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q2181225"},
+    {"id": "nca-managua", "name": "Managua", "short": "MAN", "region": "MN", "city": "Managua", "founded": 2006, "stadium": "Estadio Miguel Chocorrón Buitrago", "capacity": 9000, "colours": ["#0033FF", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q6746748"},
+    {"id": "nca-rancho-santana", "name": "Rancho Santana", "short": "RAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "nca-matagalpa", "name": "Matagalpa", "short": "MAT", "region": null, "city": "Nicaragua", "founded": 2011, "stadium": "Estadio Carlos Fonseca", "capacity": 2200, "colours": ["#FFFFFF", "#009000"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q16844721"},
+    {"id": "nca-san-marcos", "name": "San Marcos", "short": "SAN", "region": "CA", "city": "San Marcos", "founded": 1982, "stadium": "Estadio Leonardo G. Jara", "capacity": 2000, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q2042729"},
+    {"id": "nca-club-sebaco", "name": "Club Sébaco", "short": "CLU", "region": null, "city": "Nicaragua", "founded": 2018, "stadium": "Estadio Municipal El Colosal", "capacity": 1000, "colours": ["#009900", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q109424657"},
+    {"id": "nca-municipal-jalapa", "name": "Municipal Jalapa", "short": "MUN", "region": "NS", "city": "Jalapa", "founded": 2011, "stadium": "Estadio Alejandro Ramos", "capacity": 1000, "colours": ["#FFFF00", "#66F163"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q16833972"}
+  ]
+}

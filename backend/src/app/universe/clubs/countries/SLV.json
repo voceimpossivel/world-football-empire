@@ -1,0 +1,24 @@
+{
+  "country": "SLV",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393829828"
+  ],
+  "competitions": [
+    {"competition": "Primera División", "season": 2027, "tier": 1, "entries": {"clubes": ["slv-alianza", "slv-fas", "slv-aguila", "slv-inter-santa-tecla", "slv-isidro-metapan", "slv-luis-angel-firpo", "slv-platense", "slv-cacahuatique", "slv-fuerte-san-francisco", "slv-inca-aruba", "slv-municipal-limeno", "slv-atletico-balboa"]}}
+  ],
+  "clubs": [
+    {"id": "slv-alianza", "name": "Alianza", "short": "ALI", "region": "SS", "city": "San Salvador", "founded": 1958, "stadium": "Estadio Cuscatlán", "capacity": 53400, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q1969256"},
+    {"id": "slv-fas", "name": "FAS", "short": "FAS", "region": "SA", "city": "Santa Ana", "founded": 1947, "stadium": "Estadio Óscar Quiteño", "capacity": 17500, "colours": ["#08088A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2539734"},
+    {"id": "slv-aguila", "name": "Águila", "short": "AGU", "region": "SM", "city": "San Miguel", "founded": 1926, "stadium": "Estadio Juan Francisco Barraza", "capacity": 14000, "colours": ["#F09C6C", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q932563"},
+    {"id": "slv-inter-santa-tecla", "name": "Inter Santa Tecla", "short": "IST", "region": null, "city": null, "founded": 2025, "stadium": "Estadio Las Delicias", "capacity": 10000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q134890784"},
+    {"id": "slv-isidro-metapan", "name": "Isidro Metapán", "short": "ISI", "region": "SA", "city": "Metapán", "founded": 1950, "stadium": "Estadio Jorge Calero Suárez", "capacity": 10000, "colours": ["#0122EB", "#034FDF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q290865"},
+    {"id": "slv-luis-angel-firpo", "name": "Luis Ángel Firpo", "short": "LAF", "region": "US", "city": "Usulután", "founded": 1923, "stadium": "Estadio Sergio Torres", "capacity": 10000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q597883"},
+    {"id": "slv-platense", "name": "Platense", "short": "PLA", "region": "PA", "city": "Zacatecoluca", "founded": 1950, "stadium": "Estadio Antonio Toledo Valle", "capacity": 10000, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2979887"},
+    {"id": "slv-cacahuatique", "name": "Cacahuatique", "short": "CAC", "region": null, "city": null, "founded": 1968, "stadium": "Cancha C. Ecológico El Amaton", "capacity": 5000, "colours": ["#0000DD", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q60786481"},
+    {"id": "slv-fuerte-san-francisco", "name": "Fuerte San Francisco", "short": "FSF", "region": "MO", "city": "San Francisco Gotera", "founded": 1953, "stadium": "Estadio Correcaminos", "capacity": null, "colours": ["#0033FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2979866"},
+    {"id": "slv-inca-aruba", "name": "Inca Aruba", "short": "INC", "region": null, "city": null, "founded": 1959, "stadium": "Cancha Entre Rios", "capacity": null, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q3149809"},
+    {"id": "slv-municipal-limeno", "name": "Municipal Limeño", "short": "MUN", "region": "UN", "city": "Santa Rosa de Lima", "founded": 1949, "stadium": "Estadio Jose Ramon Flores", "capacity": null, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2979883"},
+    {"id": "slv-atletico-balboa", "name": "Atletico Balboa", "short": "ATL", "region": "UN", "city": "La Unión", "founded": 1950, "stadium": "Estadio Marcelino Imbers", "capacity": 4000, "colours": ["#CC0000", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2979858"}
+  ]
+}

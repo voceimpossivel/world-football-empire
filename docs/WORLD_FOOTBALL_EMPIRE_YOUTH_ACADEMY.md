@@ -32,6 +32,16 @@ O mundo decide, pela carga real do dia; o motor de partidas não simula lesão. 
 
 No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoções entre categorias, contratação de atletas livres, elencos mínimos e uma nova geração de 14 a 16 anos, do país do clube. Cada decisão fica em `contracts.season_decision`, com o motivo.
 
+**Nível da nova geração.** O ganho da evolução diminui perto de 100. Com a mesma distância do profissional em todo clube, os jovens dos clubes fortes paravam até 10 pontos abaixo dele, os clubes ficavam parecidos e os craques sumiam. Agora a distância encurta nos clubes acima de 60, e 8% dos jovens, em qualquer clube, nascem de 8 a 20 pontos acima da safra. Medido em 20 viradas com 16 clubes e 4 sementes, sem partidas nem mercado (`backend/bench/generations-lab.ts`):
+
+| Depois de 20 temporadas | Começo | Antes | Agora |
+|---|---|---|---|
+| Cinco melhores atletas | 79 a 81 | 72 a 74 | 78 a 81 |
+| Desvio entre atletas | 7,9 a 9,1 | 5,2 a 5,4 | 6,4 a 7,1 |
+| Desvio entre clubes | 5,8 a 6,9 | 3,1 a 3,5 | 4,6 a 5,3 |
+
+"Começo" e "Antes" têm 3 sementes. A média dos profissionais sobe de 2 a 3 pontos em 20 temporadas; antes subia até 1. Falta repetir com partidas e mercado reais: clubes mais diferentes podem concentrar ainda mais os títulos.
+
 **No clube de uma pessoa** é ela quem renova, dispensa e move atletas entre as equipes durante o ano, com idade e tamanho do elenco conferidos. `GET /v1/clubs/{clubId}/season-preview` mostra o que a virada faria com o elenco de hoje. O que ela não decidir, o jogo resolve renovando por um ano só o mínimo para jogar.
 
 ## Proteção de menores
