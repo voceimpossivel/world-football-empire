@@ -10,6 +10,8 @@ import { clubFixtures, type FixturePage } from '../modules/calendar/contract.ts'
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
 import { bracket, currentEntries, divisionsOf, editionHeads, tableOf, type EditionHead, type TableRow, type Tie } from '../modules/competitions/contract.ts';
 import { officialUniverses } from '../modules/world/contract.ts';
+import { getProfile } from '../modules/identity/contract.ts';
+import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
 import { balances, transactions } from '../modules/finance/contract.ts';
 import { clubPresence } from '../modules/multiplayer/contract.ts';
 
@@ -142,4 +144,14 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
     injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
     potentialEstimates: await estimatesBy(tx, playerId, viewer, currentDay, 24),
   };
+});
+
+export interface NewsFilter { locale?: Locale | undefined; minImportance: number; cursor?: string | undefined; limit: number }
+/** Sem idioma no pedido, vale o do perfil; nada aqui depende de quem lê além disso. */
+export const news = (db: Db, userId: string, of: { universeId: string } | { clubId: string }, f: NewsFilter) => snapshot(db, async (tx) => {
+  if ('clubId' in of) await requireClub(tx, of.clubId);
+  else if (!(await officialUniverses(tx)).some((u) => u.id === of.universeId)) throw new AppError('universe_not_found');
+  const mine = f.locale ?? (await getProfile(tx, userId)).locale, locale = LOCALES.find((l) => l === mine) ?? 'pt-BR';
+  const rows = await newsOf(tx, of, { minImportance: f.minImportance, before: f.cursor, limit: f.limit + 1 }), list = rows.slice(0, f.limit);
+  return { locale, news: list.map((n) => ({ ...n, ...render(locale, n.code, n.params) })), nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
 });
