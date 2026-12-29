@@ -501,4 +501,10 @@ export const es: Messages = {
   'fixtures.win': 'victoria',
   'fixtures.draw': 'empate',
   'fixtures.loss': 'derrota',
+  'timeline.summary': '{label}. El {from}: {first}. Hoy: {last}. Usa las flechas para recorrer.',
+  'timeline.today': 'hoy',
+  'finance.history': 'Caja a lo largo del tiempo',
+  'finance.historyHint': 'Solo con los movimientos cargados abajo. Muestra más para retroceder.',
+  'player.evolution': 'Evolución',
+  'player.evolutionTable': 'Ver en tabla',
 };

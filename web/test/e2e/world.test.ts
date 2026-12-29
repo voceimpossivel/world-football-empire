@@ -86,6 +86,11 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await go(page, 'Finanças');
   const cash = await s.one(`SELECT sum(e.amount_cents)::text v FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE a.club_id = $1 AND a.code = 'cash'`, [clubId]);
   assert.equal(await page.locator('.figure strong').textContent(), i18n.money(cash));
+  const chart = page.getByRole('img', { name: /Caixa ao longo do tempo/ });
+  await chart.press('Home');
+  await page.locator('.timeline-now').getByText('10 de jan. de 2027').waitFor();
+  const opening = await s.one(`SELECT sum(e.amount_cents)::text v FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id WHERE a.club_id = $1 AND a.code = 'cash' AND x.world_day = '2027-01-10'`, [clubId]);
+  assert.equal(await page.locator('.timeline-now strong').textContent(), i18n.money(opening), 'o saldo refeito para trás bate com o da abertura');
   await page.getByText('Folha salarial').first().click();
   await page.locator('details[open]').getByText(/^débito/).first().waitFor();
 

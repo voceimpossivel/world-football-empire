@@ -75,3 +75,23 @@ export function fillByPosition(d: Draft, squad: { id: string; position: string; 
   });
   return { ...d, starters };
 }
+
+export interface Point { day: string; value: number; cents?: string }
+/** Caixa no fim de cada dia com movimento, refeito para trás a partir do saldo atual. Só cobre os lançamentos já lidos. */
+export function cashHistory(balance: string, transactions: Routes['getClubFinance']['response']['transactions']): Point[] {
+  const byDay = new Map<string, bigint>(); // do mais novo ao mais antigo, como a rota entrega
+  for (const x of transactions) byDay.set(x.worldDay, (byDay.get(x.worldDay) ?? 0n) + BigInt(sum(x.entries.filter((e) => e.account === 'cash').map((e) => e.cents))));
+  let left = BigInt(balance);
+  const out: Point[] = [];
+  for (const [day, change] of [...byDay].sort(([a], [b]) => (a < b ? 1 : -1))) { out.push({ day, value: Number(left) / 100, cents: left.toString() }); left -= change; }
+  return out.reverse();
+}
+/** De três a sete marcas redondas que cobrem a faixa inteira. least: faixa mínima, para uma mudança pequena não parecer um salto. */
+export function niceTicks(min: number, max: number, least = 0): number[] {
+  const lack = (least - (max - min)) / 2;
+  if (lack > 0) return niceTicks(min - lack, max + lack);
+  const room = max - min || Math.abs(max) || 1, raw = room / 4, power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= raw)!;
+  const from = Math.floor(min / step), to = Math.max(from + 2, Math.ceil(max / step));
+  return Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step);
+}

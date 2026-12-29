@@ -501,4 +501,10 @@ export const en: Messages = {
   'fixtures.win': 'win',
   'fixtures.draw': 'draw',
   'fixtures.loss': 'loss',
+  'timeline.summary': '{label}. On {from}: {first}. Today: {last}. Use the arrow keys to move.',
+  'timeline.today': 'today',
+  'finance.history': 'Cash over time',
+  'finance.historyHint': 'Only the transactions loaded below. Show more to go further back.',
+  'player.evolution': 'Progress',
+  'player.evolutionTable': 'View as table',
 };

@@ -127,7 +127,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'competitions' && <CompetitionsSection clubId={clubId} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
-              {section === 'finance' && <FinanceSection clubId={clubId} />}
+              {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
               {(section === 'squad' || section === 'lineup' || section === 'training') && (!team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
                 <>
                   <TeamTabs club={club} section={section} teamId={team} />

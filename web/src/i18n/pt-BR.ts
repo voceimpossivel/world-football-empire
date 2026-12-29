@@ -500,6 +500,12 @@ export const ptBR = {
   'fixtures.win': 'vitória',
   'fixtures.draw': 'empate',
   'fixtures.loss': 'derrota',
+  'timeline.summary': '{label}. Em {from}: {first}. Hoje: {last}. Use as setas para percorrer.',
+  'timeline.today': 'hoje',
+  'finance.history': 'Caixa ao longo do tempo',
+  'finance.historyHint': 'Só com as movimentações carregadas abaixo. Mostre mais para voltar no tempo.',
+  'player.evolution': 'Evolução',
+  'player.evolutionTable': 'Ver em tabela',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

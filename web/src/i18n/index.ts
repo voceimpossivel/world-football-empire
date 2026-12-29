@@ -31,6 +31,7 @@ export function createI18n(locale: Locale) {
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 });
   const percent = new Intl.NumberFormat(locale, { style: 'percent' });
+  const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
   const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   return {
@@ -44,6 +45,7 @@ export function createI18n(locale: Locale) {
     /** Centavos em texto. O jogo não usa moeda real, por isso não há símbolo. */
     money: (cents: string) => money.format(decimal(cents) as Intl.StringNumericLiteral),
     percent: (n: number) => percent.format(n),
+    compact: (n: number) => compact.format(n),
     signed: (n: number) => signed.format(n),
     dateTime: (iso: string | number) => dateTime.format(new Date(iso)),
     date: (iso: string | number) => date.format(new Date(iso)),

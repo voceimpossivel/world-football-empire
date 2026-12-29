@@ -1,9 +1,30 @@
+import { useState } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { ATTRIBUTES } from '../app/game.ts';
+import { ATTRIBUTES, type Attribute } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Bar, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
+import { Timeline } from '../ui/timeline.tsx';
+import { Bar, Loaded, PageTitle, Panel, Select } from '../ui/kit.tsx';
+
+type History = NonNullable<Routes['getPlayer']['response']['attributeHistory']>;
+function Evolution({ history, today, position }: { history: History; today: string; position: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [attribute, pick] = useState<Attribute>(position === 'GK' ? 'goalkeeping' : 'passing');
+  const old = [...history].reverse(), points = old.map((h) => ({ day: h.effectiveOn, value: h[attribute] })).filter((p, i, all) => i === 0 || p.value !== all[i - 1]!.value);
+  return (
+    <Panel title={t('player.evolution')}>
+      <Select label={t('player.attribute')} value={attribute} options={ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const)} onChange={pick} />
+      <Timeline key={attribute} label={t(`attribute.${attribute}`)} points={points} until={today} text={(p) => String(p.value)} tick={i18n.compact} least={20} />
+      <details><summary>{t('player.evolutionTable')}</summary><div className="table-wrap"><table>
+        <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col" className="num">{t(`attribute.${attribute}`)}</th></tr></thead>
+        <tbody>{[...points].reverse().map((p) => <tr key={p.day}><th scope="row">{i18n.day(p.day)}</th><td className="num">{p.value}</td></tr>)}</tbody>
+      </table></div></details>
+    </Panel>
+  );
+}
 
 export function PlayerPage({ playerId }: { playerId: string }) {
   const { i18n } = useUi();
@@ -29,6 +50,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
               </table></div>
             )}
           </Panel>
+          {grew && <Evolution history={p.attributeHistory!} today={p.currentDay} position={p.position} />}
           {p.potentialEstimates.length > 0 && (
             <Panel title={t('player.potential')}>
               <p className="hint">{t('player.potentialHint')}</p>

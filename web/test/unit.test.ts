@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { ApiError, createClient } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { addDays, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { addDays, cashHistory, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -137,4 +137,16 @@ test('escalação: trocar, completar e localizar problemas', () => {
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
   assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
   assert.deepEqual([...lineupProblems(['starters.3.over_age', 'bench.0.repeated', 'version'])], [['starters.3', 'over_age'], ['bench.0', 'repeated']]);
+});
+
+test('caixa no tempo e marcas do gráfico', () => {
+  const tx = (worldDay: string, ...entries: [string, string][]) => ({ id: '1', worldDay, description: '', postedAt: '', entries: entries.map(([account, cents]) => ({ account, cents })) });
+  assert.deepEqual(cashHistory('700', [tx('2027-02-28', ['cash', '-300'], ['wages', '300']), tx('2027-02-28', ['cash', '100'], ['tickets', '-100']), tx('2027-02-10', ['loans', '5'], ['equity', '-5']), tx('2027-01-10', ['cash', '900'], ['equity', '-900'])]).map((p) => [p.day, p.cents]),
+    [['2027-01-10', '900'], ['2027-02-10', '900'], ['2027-02-28', '700']]);
+  assert.deepEqual(niceTicks(31, 32, 20), [20, 25, 30, 35, 40, 45], 'mudança de um ponto não vira um salto');
+  assert.deepEqual(niceTicks(56, 63), [56, 58, 60, 62, 64]);
+  for (const [a, b] of [[5, 5], [0, 0], [-3, 12], [4.1e7, 4.7e7], [99, 100]] as const) {
+    const k = niceTicks(a, b);
+    assert.ok(k[0]! <= a && k.at(-1)! >= b && k.length >= 3 && k.length <= 7, `${a} a ${b}: ${k}`);
+  }
 });
