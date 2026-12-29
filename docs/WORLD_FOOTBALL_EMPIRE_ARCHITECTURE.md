@@ -87,6 +87,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
 
 - **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado.
+- **Painel do clube** (`pages/dashboard.tsx`): cada número é uma leitura da API que já existe; o que não chegou, ou o cargo não pode ver, não aparece. Na partida, os onze ficam por setor da vaga, não pela formação jogada: a API não diz qual foi, e `formation` em `getMatch` permitiria desenhá-la.
 - **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 

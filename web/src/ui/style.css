@@ -512,6 +512,7 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .idols { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
 .idols > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .75rem; align-items: center; padding: .75rem; border: var(--border) solid var(--line); border-radius: var(--radius); }
 .idols .shirt { width: 3rem; height: 3rem; }
+.idols .num { text-align: left; }
 .idols strong { overflow-wrap: anywhere; }
 .posts { list-style: none; display: grid; gap: 1.25rem; }
 .posts > li { display: grid; gap: .5rem; }
