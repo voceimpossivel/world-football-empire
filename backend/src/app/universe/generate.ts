@@ -56,7 +56,8 @@ export interface UniversePlan {
   confederations: { name: string }[];
   countries: { confederation: number; code: string; name: string }[];
   clubs: ClubPlan[]; players: PlayerPlan[]; leagues: LeaguePlan[]; ruleSets: RuleSetPlan[];
-  cupName?: string;
+  /** Copas nacionais em fases, com regulamento próprio e os clubes de cada caminho de entrada, no lugar da copa do jogo. */
+  cups?: { country: number; name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
   /** De onde saem os nomes dos treinadores; sem isto, da cultura de cada país. */
   names?: NamePool;
 }
