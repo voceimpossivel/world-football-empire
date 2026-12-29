@@ -19,7 +19,7 @@ const HAIRS = ['#15110f', '#15110f', '#1f1712', '#2d2018', '#4a3320', '#7a5a34']
 const cut = (top: number, side: number, back: number, curl: number, fade: number, recede = 0, cover = 1): Cut => ({ top, side, back, curl, fade, recede, cover });
 /** Cortes comuns em campo. */
 export const CUTS = {
-  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.001, 0.001, 0.001, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.012, 0.0025, 0.0025, 0.15, 0.7), quiff: { ...cut(0.019, 0.004, 0.005, 0.05, 0.5), lift: 1 },
+  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.0032, 0.002, 0.002, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.012, 0.0025, 0.0025, 0.15, 0.7), quiff: { ...cut(0.019, 0.004, 0.005, 0.05, 0.5), lift: 1 },
   /** Lados raspados. */ fade: { ...cut(0.013, 0.0012, 0.0012, 0.1, 1), lift: 0.6 }, fringe: { ...cut(0.021, 0.008, 0.008, 0.1, 0.35), fringe: 1 }, curls: cut(0.0185, 0.007, 0.007, 0.75, 0.45),
   full: cut(0.022, 0.014, 0.018, 0.15, 0), curlyTop: cut(0.027, 0.003, 0.004, 0.9, 0.75), afroShort: cut(0.016, 0.011, 0.011, 0.8, 0.05), afro: cut(0.045, 0.036, 0.036, 0.85, 0), receding: cut(0.004, 0.005, 0.006, 0.1, 0.1, 0.02, 0.85),
   long: { ...cut(0.014, 0.012, 0.016, 0.1, 0), drop: 0.1 }, bun: { ...cut(0.004, 0.003, 0.004, 0.05, 0), bun: 0.04 }, topKnot: { ...cut(0.006, 0.002, 0.002, 0.1, 0.8), bun: 0.036 },
@@ -28,6 +28,7 @@ export const CUTS = {
 export type CutName = keyof typeof CUTS;
 export const BEARDS = {
   none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.003, goatee: false, moustache: 0.8 }, full: { density: 1, length: 0.008, goatee: false, moustache: 1 },
+  /** Aparada rente. */ trim: { density: 0.95, length: 0, goatee: false, moustache: 1 },
   goatee: { density: 0.85, length: 0.003, goatee: true, moustache: 0.8 }, moustache: { density: 0, length: 0, goatee: false, moustache: 0.9 },
 } as const satisfies Record<string, Beard>;
 export type BeardName = keyof typeof BEARDS;
@@ -54,7 +55,7 @@ export function lookOf(playerId: string): Look {
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
     skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,
-    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'none', 'stubble', 'stubble', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6,
+    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'none', 'stubble', 'stubble', 'stubble', 'stubble', 'trim', 'trim', 'short', 'full'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6,
   };
 }
 
