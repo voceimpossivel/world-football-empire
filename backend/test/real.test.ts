@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
-import { placeSquad, REAL, realUniverse } from '../src/app/universe/real.ts';
+import { placeSquad, REAL, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { clubProfile } from '../src/modules/clubs/contract.ts';
+import { idolsOf } from '../src/modules/staff/contract.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
@@ -36,6 +38,22 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
   assert.equal(new Set(known).size, known.length);
   const items = REAL.clubs.flatMap((c) => c.players.flatMap((p) => p.wikidata ?? []));
   assert.equal(new Set(items).size, items.length, 'mesmo item da Wikidata em dois atletas');
+});
+
+test('história: uma por clube, com a data de fundação do mesmo ano, fonte e ídolos conferidos', () => {
+  assert.deepEqual(STORIES.map((s) => s.club), REAL.clubs.map((c) => c.name));
+  for (const [i, s] of STORIES.entries()) {
+    assert.ok(s.history.length >= 100 && s.history.length <= 400 && /^https:\/\/(pt|en)\.wikipedia\.org\//.test(s.source), s.club);
+    if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), REAL.clubs[i]!.founded, s.club);
+    assert.equal(new Set(s.idols.map((p) => plain(p.name))).size, s.idols.length, s.club);
+    // Homônimo em outro clube é comum; no mesmo clube, a tela não saberia quem é quem.
+    const squad = new Set(REAL.clubs[i]!.players.map((p) => plain(p.name)));
+    for (const p of s.idols) {
+      assert.ok(!squad.has(plain(p.name)), `${s.club}: ${p.name} está no elenco`);
+      assert.ok(/^Q\d+$/.test(p.wikidata ?? '') || p.deceased, `${p.name}: só entra vivo quem foi conferido`);
+      assert.ok((p.fromYear === undefined) === (p.toYear === undefined) && (p.fromYear ?? 0) <= (p.toYear ?? 0), p.name);
+    }
+  }
 });
 
 test('o plano usa os nomes, as cores e as datas do arquivo, e só inventa a base e quem falta', () => {
@@ -86,6 +104,10 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   assert.deepEqual(await one(`SELECT DISTINCT r.promotion_slots || '/' || r.relegation_slots n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.table_rule r ON r.id = e.table_rule_id
     WHERE c.category = 'men_first' ORDER BY 1`), ['0/4', '4/0']);
   assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '40');
+  const fla = u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Flamengo')]!, about = (await clubProfile(db, fla))!;
+  assert.deepEqual([about.city, about.region, about.foundedOn, about.stadium?.name], ['Rio de Janeiro', 'RJ', '1895-11-17', 'Maracanã']);
+  assert.match(about.history!.text, /Zico/);
+  assert.deepEqual((await idolsOf(db, fla)).map((p) => p.name), STORIES.find((s) => s.club === 'Flamengo')!.idols.map((p) => p.name));
   await runTo(db, u.universeId, '2027-02-03');
   assert.ok(Number((await one(`SELECT count(*) n FROM matches.match WHERE status = 'completed'`))[0]) >= 10);
 });

@@ -14,6 +14,8 @@ Não há escudo, foto, uniforme nem logotipo oficial, e nenhum clube, atleta ou 
 | Nascimento (213 atletas) e altura | [openfootball/players](https://github.com/openfootball/players), domínio público (CC0), e a lista da Copa de 2026 na Wikipédia | boa; ligação feita pelo nome, com os ambíguos descartados |
 | Nascimento de outros 393 atletas, e a correção de dois | [Wikidata](https://www.wikidata.org), domínio público (CC0), lida em 29/12/2026. `wikidata` guarda o item de cada um | ver abaixo |
 | Posição exata, ano aproximado (`yearGuess`, 48 atletas), destaque (`star`), cores, fundação e nome tradicional de alguns estádios | conhecimento do assistente que montou o arquivo | **sem fonte conferida** |
+| Estado (UF), fundação e história curta | texto próprio, escrito a partir da página de cada clube na Wikipédia (o endereço vai em `source`), em `real-history.json` | boa; as cópias lidas são de 2025 e 2026, e o texto evita números que mudam, como total de títulos |
+| Ídolos (207, sendo 58 falecidos) | escolha do assistente; ligação com o clube, anos e morte conferidos na [Wikidata](https://www.wikidata.org) (CC0) em 29/12/2026, com o item em `wikidata`. Jaconi, Gildo, Dimas Filgueiras e Léo Briglia estão ligados ao clube só pela Wikipédia | boa; homônimos foram separados pelo ano de nascimento. Falta de data de morte **não prova** que a pessoa esteja viva. Quem não se confirmou ficou de fora |
 | Reputação e perfil do clube (endividado, comprador...) | decisão de equilíbrio do jogo | não é afirmação sobre o clube |
 
 **Quanto confiar no nascimento vindo da Wikidata.** Aceitamos a ligação quando o nome bate e há mais uma prova: a mesma data já conhecida, o clube atual ou o ano aproximado. Sem isso, só um nome completo e único entre os atletas daquela nacionalidade, com posição compatível; esses levam `byName`, assim como os que tinham homônimos e foram separados pelo ano, e são 218. Para medir o critério, escondemos as datas já conhecidas e o aplicamos: 122 de 127 vieram iguais (entre os ligados só pelo nome, 65 de 69). Das cinco diferentes, uma era outra pessoa, uma ficou sem conclusão e três diferiam em poucos dias ou um mês. A amostra é de atletas mais famosos que os 218, então o erro neles pode ser maior.
@@ -26,6 +28,8 @@ Continuam inventados: os treinadores, os atletas das bases (de propósito, para 
 
 ## Limites conhecidos
 
+- Oito clubes estão sem ídolos, porque nenhum nome se confirmou: Mirassol, Novorizontino, Athletic, CRB, Cuiabá, Maringá, Operário Ferroviário e São Bernardo.
+- Ídolos são pessoas reais, muitas vivas. O jogo guarda só fatos de carreira. Qualquer cargo que tenham no jogo é ficção, e nenhuma autorizou o uso do nome.
 - Só o Brasil tem clubes. Os outros 27 países existem apenas como nacionalidade.
 - Atleta que aparecia em dois clubes ficou no de página mais recente. Homônimos podem ter sido confundidos.
 - O equilíbrio com o motor real só foi conferido nas primeiras rodadas. Uma temporada inteira andou com o motor de mentira dos testes, o que prova que o mundo não trava, não que os resultados sejam plausíveis.
