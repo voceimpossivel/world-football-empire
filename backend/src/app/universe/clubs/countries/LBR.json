@@ -1,0 +1,30 @@
+{
+  "country": "LBR",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568260"
+  ],
+  "competitions": [
+    {"competition": "First Division", "season": 2027, "tier": 1, "entries": {"clubes": ["lbr-freeport-fc", "lbr-liberia-scrfc", "lbr-lprc-oilers", "lbr-bea-mountain-fc", "lbr-black-man-warrior-fc", "lbr-borough-fc", "lbr-discoveries-fc", "lbr-downtown-fc", "lbr-fc-fassell", "lbr-gardnersville-fc", "lbr-golden-dream-fc", "lbr-heaven-eleven-fc", "lbr-npa-anchors-fc", "lbr-paynesville-fc", "lbr-shaita-fc", "lbr-wologizi-fc", "lbr-watanga-fc", "lbr-district-17-academy"]}}
+  ],
+  "clubs": [
+    {"id": "lbr-freeport-fc", "name": "Freeport FC", "short": "FRE", "region": "MO", "city": "Monróvia", "founded": null, "stadium": "Antonette Tubman Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "lbr-liberia-scrfc", "name": "Liberia SCRFC", "short": "LIB", "region": "MO", "city": "Monróvia", "founded": 1995, "stadium": "Antonette Tubman Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q3136204"},
+    {"id": "lbr-lprc-oilers", "name": "LPRC Oilers", "short": "LPR", "region": "MO", "city": "Monróvia", "founded": 1960, "stadium": "Antonette Tubman Stadium", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q2129201"},
+    {"id": "lbr-bea-mountain-fc", "name": "BEA Mountain FC", "short": "BEA", "region": null, "city": "Kinjor Town", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-black-man-warrior-fc", "name": "Black Man Warrior FC", "short": "BMW", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-borough-fc", "name": "Borough FC", "short": "BOR", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-discoveries-fc", "name": "Discoveries FC", "short": "DIS", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-downtown-fc", "name": "Downtown FC", "short": "DOW", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-fc-fassell", "name": "FC Fassell", "short": "FCF", "region": "MG", "city": "Kakata", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-gardnersville-fc", "name": "Gardnersville FC", "short": "GAR", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-golden-dream-fc", "name": "Golden Dream FC", "short": "GDF", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-heaven-eleven-fc", "name": "Heaven Eleven FC", "short": "HEF", "region": "NI", "city": "Yekepa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-npa-anchors-fc", "name": "NPA Anchors FC", "short": "NPA", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-paynesville-fc", "name": "Paynesville FC", "short": "PAY", "region": null, "city": "Paynesville", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-shaita-fc", "name": "Shaita FC", "short": "SHA", "region": null, "city": "Careysburg City", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-wologizi-fc", "name": "Wologizi FC", "short": "WOL", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "lbr-watanga-fc", "name": "Watanga FC", "short": "WAT", "region": "MO", "city": "Monróvia", "founded": 1997, "stadium": "SKD Practice Pitch", "capacity": 1000, "colours": ["#FFDF00", "#000000"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q3920962"},
+    {"id": "lbr-district-17-academy", "name": "District 17 Academy", "short": "DIA", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null, "reserve": true}
+  ]
+}

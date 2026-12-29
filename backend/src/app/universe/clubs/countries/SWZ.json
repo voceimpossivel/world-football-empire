@@ -1,0 +1,28 @@
+{
+  "country": "SWZ",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568074"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["swz-mbabane-swallows-fc", "swz-royal-leopards-fc", "swz-young-buffaloes-fc", "swz-ezulwini-united-fc", "swz-green-mamba-fc", "swz-madlenya-fc", "swz-manzini-sea-birds-fc", "swz-manzini-wanderers-fc", "swz-mbabane-black-eagles-fc", "swz-mbabane-highlanders-fc", "swz-moneni-pirates-fc", "swz-piggs-peak-professionals-fc", "swz-rangers-fc", "swz-tabankulu-celtics", "swz-nsingizini-hotspurs-fc", "swz-ubombo-sugar-fc"]}}
+  ],
+  "clubs": [
+    {"id": "swz-mbabane-swallows-fc", "name": "Mbabane Swallows FC", "short": "MSF", "region": "HH", "city": "Mebabane", "founded": 1948, "stadium": "Somholo National Stadium", "capacity": 30000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2455870"},
+    {"id": "swz-royal-leopards-fc", "name": "Royal Leopards FC", "short": "RLF", "region": "LU", "city": "Simunye", "founded": 1979, "stadium": "Simunye Park", "capacity": 30000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2175918"},
+    {"id": "swz-young-buffaloes-fc", "name": "Young Buffaloes FC", "short": "YBF", "region": "HH", "city": "Mliba", "founded": 1982, "stadium": "Simunye Park", "capacity": 30000, "colours": ["#800000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2614480"},
+    {"id": "swz-ezulwini-united-fc", "name": "Ezulwini United FC", "short": "EUF", "region": "HH", "city": "Mebabane", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "swz-green-mamba-fc", "name": "Green Mamba FC", "short": "GMF", "region": "MA", "city": "Malkerns", "founded": 1987, "stadium": "Fair Trade Stadium", "capacity": 6000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3075279"},
+    {"id": "swz-madlenya-fc", "name": "Madlenya FC", "short": "MAD", "region": null, "city": "Madlenya", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "swz-manzini-sea-birds-fc", "name": "Manzini Sea Birds FC", "short": "MSB", "region": "MA", "city": "Manzini", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "swz-manzini-wanderers-fc", "name": "Manzini Wanderers FC", "short": "MWF", "region": "MA", "city": "Manzini", "founded": 1957, "stadium": "Fair Trade Stadium", "capacity": 6000, "colours": ["#783413", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q935596"},
+    {"id": "swz-mbabane-black-eagles-fc", "name": "Mbabane Black Eagles FC", "short": "MBE", "region": "HH", "city": "Mebabane", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "swz-mbabane-highlanders-fc", "name": "Mbabane Highlanders FC", "short": "MHF", "region": "HH", "city": "Mebabane", "founded": 1952, "stadium": "Prince of Wales Stadium", "capacity": null, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q45219"},
+    {"id": "swz-moneni-pirates-fc", "name": "Moneni Pirates FC", "short": "MPF", "region": "MA", "city": "Manzini", "founded": 1967, "stadium": "Fair Trade Stadium", "capacity": 6000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q15240465"},
+    {"id": "swz-piggs-peak-professionals-fc", "name": "Piggs Peak Professionals FC", "short": "PPP", "region": "HH", "city": "Piggs Peak", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "swz-rangers-fc", "name": "Rangers FC", "short": "RAN", "region": "SH", "city": "Nhlangano", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "swz-tabankulu-celtics", "name": "Tabankulu Celtics", "short": "TAB", "region": null, "city": "Tambankulu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "swz-nsingizini-hotspurs-fc", "name": "Nsingizini Hotspurs FC", "short": "NHF", "region": "SH", "city": "Nhlangano", "founded": 1984, "stadium": "King Sobhuza II Memorial Stadium", "capacity": 2000, "colours": ["#0A783D", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q130660431"},
+    {"id": "swz-ubombo-sugar-fc", "name": "Ubombo Sugar FC", "short": "USF", "region": "LU", "city": "Big Bend", "founded": null, "stadium": "Mayaluka Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null}
+  ]
+}

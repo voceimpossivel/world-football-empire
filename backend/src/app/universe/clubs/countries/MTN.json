@@ -1,0 +1,26 @@
+{
+  "country": "MTN",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242616413"
+  ],
+  "competitions": [
+    {"competition": "Super D1", "season": 2027, "tier": 1, "entries": {"clubes": ["mtn-fc-tevragh-zeina", "mtn-chemal-fc", "mtn-af-nouakchott", "mtn-as-douanes-nouakchott", "mtn-as-pompiers", "mtn-asc-armee", "mtn-asc-gendrim", "mtn-asc-snim", "mtn-ascc-police", "mtn-fc-nouadhibou", "mtn-fc-nzidane", "mtn-kaedi-fc", "mtn-nouakchott-king-s", "mtn-asc-kedia"]}}
+  ],
+  "clubs": [
+    {"id": "mtn-fc-tevragh-zeina", "name": "FC Tevragh Zeïna", "short": "FTZ", "region": "13", "city": "Nouakchott", "founded": 2005, "stadium": "Stade olympique de Nouakchott", "capacity": 10000, "colours": ["#FEFE14", "#008000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q297383"},
+    {"id": "mtn-chemal-fc", "name": "Chemal FC", "short": "CHE", "region": "13", "city": "Nouakchott", "founded": 2003, "stadium": "Stade Cheikha Ould Boïdiya", "capacity": 8200, "colours": ["#FFF000", "#008000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q16208417"},
+    {"id": "mtn-af-nouakchott", "name": "AF Nouakchott", "short": "AFN", "region": "13", "city": "Nouakchott", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-as-douanes-nouakchott", "name": "AS Douanes Nouakchott", "short": "ADN", "region": "13", "city": "Nouakchott", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-as-pompiers", "name": "AS Pompiers", "short": "ASP", "region": "13", "city": "Nouakchott", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-asc-armee", "name": "ASC Armée", "short": "ASA", "region": "09", "city": "Tidjikja", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-asc-gendrim", "name": "ASC Gendrim", "short": "ASG", "region": "13", "city": "Nouakchott", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-asc-snim", "name": "ASC SNIM", "short": "ASC", "region": "08", "city": "Nouadhibou", "founded": 1976, "stadium": "Stade Municipal de Nouadhibou", "capacity": 5000, "colours": ["#0000FF", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q930981"},
+    {"id": "mtn-ascc-police", "name": "ASCC Police", "short": "APO", "region": "13", "city": "Nouakchott", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-fc-nouadhibou", "name": "FC Nouadhibou", "short": "FCN", "region": "08", "city": "Nouadhibou", "founded": 1999, "stadium": "Stade Municipal de Nouadhibou", "capacity": 5000, "colours": ["#FF7629", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q3063135"},
+    {"id": "mtn-fc-nzidane", "name": "FC Nzidane", "short": "FNZ", "region": "07", "city": "Atar", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-kaedi-fc", "name": "Kaédi FC", "short": "KAE", "region": "04", "city": "Kaédi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "mtn-nouakchott-king-s", "name": "Nouakchott King's", "short": "NKS", "region": "14", "city": "Nouakchott", "founded": 1997, "stadium": "Stade Cheikha Boidiya", "capacity": 3000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q16834329"},
+    {"id": "mtn-asc-kedia", "name": "ASC Kédia", "short": "ASK", "region": "11", "city": "Zouérat", "founded": null, "stadium": "Stade municipal de Zouérate", "capacity": 1000, "colours": ["#FFFFFF", "#7F00FF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q16208407"}
+  ]
+}
