@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { cupRounds, standings } from '../../modules/competitions/contract.ts';
+import { cupRounds, stagedProgress, standings } from '../../modules/competitions/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
@@ -120,7 +120,7 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
 
   const place = new Map<string, number>(), byTeam = new Map([...clubs.values()].map((c) => [c.teamId, c]));
   for (const [editionId, l] of leagues) {
-    const table = (await playing(tx, editionId)) ? (await standings(tx, editionId)).map((s) => byTeam.get(s.teamId)!) : l.clubs;
+    const table = (await currentOrder(tx, editionId))?.map((team) => byTeam.get(team)!) ?? l.clubs;
     for (const [i, c] of table.entries()) place.set(c.id, i + 1);
   }
   const prizes = await leaguePrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam);
@@ -153,8 +153,14 @@ export async function postWages(tx: Tx, universeId: string, clubId: string, day:
 }
 
 const booksOf = (b: Position, deal: Recovery | undefined): Books => ({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents, settlement: b.settlementCents, deal: deal ?? null });
-const playing = async (tx: Tx, editionId: string): Promise<boolean> =>
-  (await tx.query(`SELECT 1 FROM competitions.edition WHERE id = $1 AND state <> 'scheduled' AND table_rule_id IS NOT NULL`, [editionId])).rowCount === 1;
+/** Equipes na ordem da tabela, se a divisão já começou e tem uma tabela só. Com vários grupos, não há ordem entre eles: nulo. */
+async function currentOrder(tx: Tx, editionId: string): Promise<string[] | null> {
+  const e = (await tx.query<{ staged: boolean }>(`SELECT regulation_id IS NOT NULL staged FROM competitions.edition WHERE id = $1 AND state <> 'scheduled' AND num_nonnulls(table_rule_id, regulation_id) = 1`, [editionId])).rows[0];
+  if (!e) return null;
+  if (!e.staged) return (await standings(tx, editionId)).map((s) => s.teamId);
+  const { groups } = (await stagedProgress(tx, editionId)).stages[0]!;
+  return groups.length === 1 ? groups[0]!.map((s) => s.teamId) : null;
+}
 /** Um ano inteiro de lançamentos até o dia. */
 const fullYear = (first: string | null, day: string): boolean => first !== null && Date.parse(day) - Date.parse(first) >= 364 * 86_400_000;
 

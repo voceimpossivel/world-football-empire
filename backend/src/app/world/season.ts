@@ -7,6 +7,7 @@ import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
+import { openNextDivisions } from './divisions.ts';
 import { openCup } from './cup.ts';
 import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
@@ -250,22 +251,25 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
 async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
   const nextSeason = String(nextYear), held: HeldCompetition[] = [];
   const { rows } = await tx.query<{ country: string; code: string; category: string; season: string; open: number }>(
-    `WITH e AS (SELECT c.country_id, c.category, c.format, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
+    `WITH e AS (SELECT c.country_id, c.category, c.tier, c.format, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
        FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id WHERE c.universe_id = $1 AND c.country_id IS NOT NULL AND x.season ~ '^[0-9]{4}$')
-     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND e.format = 'league')::int "open" FROM e JOIN world.country k ON k.id = e.country_id
+     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND (e.format = 'league' OR e.tier IS NOT NULL))::int "open" FROM e JOIN world.country k ON k.id = e.country_id
      WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
   let editions = 0;
   // men_first vem primeiro: a base depende de quem ficou em cada divisão.
   for (const g of rows.sort((a, b) => Number(b.category === 'men_first') - Number(a.category === 'men_first'))) {
     if (g.open > 0) { held.push({ countryId: g.country, category: g.category, waitingSeason: g.season, openEditions: g.open }); continue; }
+    const staged = g.category === 'men_first' ? await openNextDivisions(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed }) : null;
+    editions += staged ?? 0;
     const follow = new Map<number, string[]>();
     if (g.category === 'men_u20' || g.category === 'men_u17')
       for (const t of (await tx.query<{ tier: number; team: string }>(
         `SELECT c.tier, y.id team FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.entry n ON n.edition_id = x.id
          JOIN clubs.team t ON t.id = n.team_id JOIN clubs.team y ON y.club_id = t.club_id AND y.category = $4
-         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'league' AND c.tier IS NOT NULL AND x.season = $3 ORDER BY c.tier, n.seed`,
+         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND x.season = $3 ORDER BY c.tier, n.seed`,
         [universeId, g.country, nextSeason, g.category])).rows) follow.set(t.tier, [...(follow.get(t.tier) ?? []), t.team]);
-    const made = await openNextSeason(tx, {
+    // País com divisões em fases não tem liga profissional de pontos corridos, e a copa é aberta logo abaixo.
+    const made = staged !== null ? [] : await openNextSeason(tx, {
       universeId, countryId: g.country, category: g.category, season: g.season, nextSeason, follow,
       drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:${g.category}:${nextSeason}`)),
       from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}`, minRestDays: WINDOW.minRestDays,

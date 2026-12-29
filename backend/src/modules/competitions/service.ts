@@ -2,7 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { coinToss, cupFirstRound, cupPair, cupRounds, doubleRoundRobin, hash64, shuffle } from './draw.ts';
-import { clubOf, edition, entries, finish, lockCalendar, type EditionRow } from './edition.ts';
+import { edition, entries, finish, lockCalendar, neighbours, saveStandings, type EditionRow } from './edition.ts';
 import { openStaged, recordStaged, type OpenedGames } from './staged.ts';
 import { rank, type Score, type Standing, type TableRule } from './standings.ts';
 
@@ -29,17 +29,6 @@ export async function createTableRule(tx: Tx, r: NewTableRule): Promise<string> 
     AND points_draw = $4 AND tiebreakers = $5 AND promotion_slots = $6 AND relegation_slots = $7`, values);
   if (!rows[0]) throw new AppError('invalid_request', ['version']);
   return rows[0].id;
-}
-
-/** Divisões vizinhas da mesma temporada, país e categoria. */
-async function neighbours(tx: Tx, e: { universe_id: string; country_id: string | null; category: string; tier: number | null; season: string }) {
-  if (e.tier === null) return {};
-  const { rows } = await tx.query<{ tier: number; state: string; competition_id: string; promotion_slots: number; relegation_slots: number }>(
-    `SELECT c.tier, x.state, x.competition_id, r.promotion_slots, r.relegation_slots FROM competitions.edition x
-     JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.table_rule r ON r.id = x.table_rule_id
-     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = $3 AND x.season = $4 AND c.format = 'league' AND c.tier IN ($5::int - 1, $5::int + 1)`,
-    [e.universe_id, e.country_id, e.category, e.season, e.tier]);
-  return { above: rows.find((r) => r.tier === e.tier! - 1), below: rows.find((r) => r.tier === e.tier! + 1) };
 }
 
 /** Cria a edição com os inscritos. Repetir com os mesmos dados devolve a edição existente. */
@@ -169,21 +158,7 @@ export async function closeEdition(tx: Tx, editionId: string): Promise<{ closed:
 
   const table = await standings(tx, editionId);
   const slots = (await tx.query<{ p: number; r: number }>('SELECT promotion_slots p, relegation_slots r FROM competitions.table_rule WHERE id = $1', [e.table_rule_id])).rows[0]!;
-  const { above, below } = await neighbours(tx, e);
-  for (const s of table) {
-    // Sem divisão vizinha nesta temporada, a vaga não existe: ninguém sobe da primeira nem desce da última.
-    const to = above && s.position <= slots.p ? above : below && s.position > table.length - slots.r ? below : null;
-    const outcome = to ? (to === above ? 'promoted' : 'relegated') : null;
-    await tx.query('INSERT INTO competitions.final_standing VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
-      [editionId, s.position, s.teamId, s.played, s.won, s.drawn, s.lost, s.goalsFor, s.goalsAgainst, s.points, s.byLot, outcome]);
-    if (to) await publish(tx, {
-      type: `competitions.club_${outcome!}`, version: 1, source: 'competitions', universeId: e.universe_id, dedupeKey: `${outcome!}:${editionId}:${s.teamId}`,
-      data: {
-        editionId, season: e.season, teamId: s.teamId, clubId: await clubOf(tx, s.teamId),
-        fromCompetitionId: e.competition_id, toCompetitionId: to.competition_id, fromTier: e.tier, toTier: to.tier,
-      },
-    });
-  }
+  await saveStandings(tx, e, table.map((s) => ({ ...s, outcome: s.position <= slots.p ? 'promoted' : s.position > table.length - slots.r ? 'relegated' : null })));
   await finish(tx, e, table[0]!.teamId);
   return { closed: true, championTeamId: table[0]!.teamId };
 }

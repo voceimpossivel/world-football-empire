@@ -11,7 +11,7 @@ async function finals(tx: Tx, universeId: string, season: number): Promise<Map<s
   const { rows } = await tx.query<Season & { club: string }>(
     `SELECT t.club_id club, e.id league, c.tier, count(*) OVER (PARTITION BY e.id)::int clubs, s.position, s.outcome FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      JOIN competitions.final_standing s ON s.edition_id = e.id JOIN clubs.team t ON t.id = s.team_id
-     WHERE e.universe_id = $1 AND e.season = $2 AND e.category = 'men_first' AND e.state = 'finished' AND c.format = 'league' AND c.tier IS NOT NULL ORDER BY t.club_id, c.tier DESC`, [universeId, String(season)]);
+     WHERE e.universe_id = $1 AND e.season = $2 AND e.category = 'men_first' AND e.state = 'finished' AND c.tier IS NOT NULL ORDER BY t.club_id, c.tier DESC`, [universeId, String(season)]);
   return new Map(rows.map(({ club, ...s }) => [club, s]));
 }
 
