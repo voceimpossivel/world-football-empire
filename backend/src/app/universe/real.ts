@@ -1,11 +1,12 @@
 import data from './real-2027.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
 import {
-  CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, RULES, sign, squad,
+  CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
+import { entrants, isListed } from './clubs/index.ts';
 
 /**
  * O mundo com clubes e atletas reais: Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
@@ -90,7 +91,8 @@ function professionals(r: Rng, club: RealClub, mind: ClubMind, country: (code: s
 }
 
 /** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
-export function realUniverse(seed: number | bigint | string): UniversePlan {
+/** lower: também as Séries C e D, com elencos inteiramente inventados e sem equipes de base. */
+export function realUniverse(seed: number | bigint | string, scope: { lower?: boolean } = {}): UniversePlan {
   if (typeof seed === 'number' && !Number.isSafeInteger(seed) || !/^\d{1,19}$/.test(String(seed))) throw new RangeError('a semente deve ser um inteiro não negativo');
   const canonical = BigInt(seed).toString(), root = new Rng(`wfe-real-2027/${canonical}`);
   const confederations = [...new Set(REAL.countries.map((c) => c.confederation))];
@@ -127,7 +129,22 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       ...(story.foundedOn ? { foundedOn: story.foundedOn } : {}), history: { text: story.history, source: story.source }, idols: story.idols,
     });
   }
-  const at = (tier: number): number[] => clubs.map((_, i) => i).filter((i) => REAL.clubs[i]!.tier === tier).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
+  if (scope.lower) for (const [tier, competition] of [[3, 'Série C'], [4, 'Série D']] as const) for (const c of entrants(HOME, competition, SEASON)) {
+    if (!isListed(c)) throw new Error(`${c.name} está em duas divisões`);
+    const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, profile = profileOf(q, c.reputation, tier, founded, SEASON);
+    const mind: ClubMind = { index, country: home, profile, reputation: c.reputation, tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * .75 * q.range(.95, 1.05) };
+    // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
+    const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
+    const signed = sign(s, squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, origins, used).map((d) => ({ ...d, country: home })), mind, 'men_first', SEASON);
+    players.push(...signed);
+    const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
+    clubs.push({
+      country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: main!, secondaryColor: second!, categories: ['men_first'],
+      stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n)), origin: 'public',
+      ...(c.region ? { region: c.region } : {}),
+    });
+  }
+  const at = (tier: number): number[] => REAL.clubs.map((_, i) => i).filter((i) => REAL.clubs[i]!.tier === tier).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
   const league = (name: string, category: Category, tier: number, of: number): LeaguePlan => ({ country: home, name, category, tier, clubs: at(of), slots: 4 });
   return {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,

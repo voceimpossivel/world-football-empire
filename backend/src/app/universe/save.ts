@@ -51,9 +51,14 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
     stadium_name: c.stadium, stadium_capacity: c.capacity, region: c.region ?? null, founded_on: c.foundedOn ?? null, history: c.history?.text ?? null, history_source: c.history?.source ?? null,
   })));
   await saveIdols(tx, universe_id, plan.clubs.flatMap((c, i) => (c.idols ?? []).map((p) => ({ clubId: clubIds[i]!, name: p.name, line: p.line, fromYear: p.fromYear ?? null, toYear: p.toYear ?? null, deceased: p.deceased ?? false }))));
-  const teamIds = await reserve(tx, 'clubs.team', clubIds.length * CATEGORIES.length);
-  const team = (club: number, category: Category): string => teamIds[club * CATEGORIES.length + CATEGORIES.indexOf(category)]!;
-  await insert(tx, 'clubs.team', plan.clubs.flatMap((_, i) => CATEGORIES.map((category) => ({ id: team(i, category), universe_id, club_id: clubIds[i], category }))));
+  const teams = plan.clubs.flatMap((c, i) => (c.categories ?? CATEGORIES).map((category) => ({ club: i, category })));
+  const teamIds = await reserve(tx, 'clubs.team', teams.length), at = new Map(teams.map((t, i) => [`${t.club}/${t.category}`, teamIds[i]!]));
+  const team = (club: number, category: Category): string => {
+    const id = at.get(`${club}/${category}`);
+    if (!id) throw new Error(`o clube ${plan.clubs[club]?.name} não tem equipe ${category}`);
+    return id;
+  };
+  await insert(tx, 'clubs.team', teams.map((t, i) => ({ id: teamIds[i], universe_id, club_id: clubIds[t.club], category: t.category })));
 
   const playerIds = await reserve(tx, 'players.player', plan.players.length);
   await insert(tx, 'players.player', plan.players.map((p, i) => ({

@@ -36,8 +36,11 @@ export interface PlayerPlan {
   origin?: 'public';
 }
 export interface ClubPlan {
-  country: number; name: string; shortName: string; city: string; foundedYear: number; reputation: number; profile: Profile;
-  primaryColor: string; secondaryColor: string; stadium: string; capacity: number;
+  country: number; name: string; shortName: string; reputation: number; profile: Profile; primaryColor: string; secondaryColor: string;
+  /** Nulo só em clube real, quando nenhuma fonte diz. */
+  city: string | null; foundedYear: number | null; stadium: string | null; capacity: number | null;
+  /** Equipes que o clube tem; sem isto, todas. */
+  categories?: readonly Category[];
   opening: { account: string; cents: bigint }[];
   origin?: 'public';
   /** Só em clube real. */
@@ -192,7 +195,7 @@ export function sign(r: Rng, players: (Draft & Pick<PlayerPlan, 'origin'>)[], cl
 // ===== clube =====
 const COLORS = ['#C8102E', '#0B3D91', '#FFFFFF', '#111111', '#0A7D3B', '#F2C400', '#6A1B9A', '#E8641B', '#7B1E2B', '#5BB3E4', '#00786B', '#5A3A22', '#D94F8A', '#8A9096'];
 
-function profileOf(r: Rng, reputation: number, tier: number, founded: number, year: number): Profile {
+export function profileOf(r: Rng, reputation: number, tier: number, founded: number, year: number): Profile {
   const old = year - founded;
   return r.weighted([
     ['developer', 14], ['seller', reputation < 60 ? 14 : 6], ['buyer', reputation > 58 ? 16 : 3], ['investor', old < 70 ? 14 : 4],
