@@ -1,33 +1,56 @@
-import BRA from './BRA.json' with { type: 'json' };
+import { readdirSync, readFileSync } from 'node:fs';
 
 /** Clube real do catálogo. Fontes, estimativas e limites: docs/CLUBES_REAIS.md. */
 export interface CatalogClub {
-  /** Estável: não muda se o nome mudar. */ id: string;
+  /** Estável: não muda se o nome mudar. Começa pelo código do país. */ id: string;
   name: string;
-  /** Estado, província ou equivalente; no Brasil, a UF. */ region: string | null;
+  /** Estado, província ou equivalente (ISO 3166-2 sem o país); no Brasil, a UF. */ region: string | null;
   wikidata: string | null;
 }
 /** Clube cujos dados e elenco estão em real-2027.json: aqui só aparece para os campeonatos o citarem. */
 export interface DetailedClub extends CatalogClub { detailed: true }
 export interface ListedClub extends CatalogClub {
   /** Gerada, sem repetição no país; não é a sigla oficial. */ short: string;
-  city: string; founded: number | null; stadium: string | null; capacity: number | null;
-  /** Duas cores tiradas do uniforme principal; aproximação. */ colours: string[];
-  /** Divisão nacional; nulo para quem só disputa campeonato estadual ou regional. */ tier: number | null;
-  /** Posição no ranking oficial do país; nulo para quem não aparece nele. */ ranking: number | null;
-  /** Estimada a partir do ranking e da divisão. */ reputation: number;
+  city: string | null; founded: number | null; stadium: string | null; capacity: number | null;
+  /** Duas cores tiradas do uniforme principal; aproximação. */ colours: string[] | null;
+  /** Divisão nacional na lista mais recente; nulo para quem não está em nenhuma das listadas. */ tier: number | null;
+  /** Posição no ranking oficial, quando há um. */ ranking: number | null;
+  /** Estimada. */ reputation: number;
+  /** Equipe reserva de outro clube. */ reserve?: true;
 }
-/** Participantes por caminho de entrada, com as chaves de regulations.ts, do mais forte ao mais fraco pelo ranking. */
-export interface Entrants { competition: string; season: number; entries: Record<string, string[]> }
-export interface Catalog { country: string; readOn: string; sources: string[]; competitions: Entrants[]; clubs: (DetailedClub | ListedClub)[] }
+export type Club = DetailedClub | ListedClub;
+/** Participantes por caminho de entrada, com as chaves de regulations.ts, do mais forte ao mais fraco. Num país, a divisão usa a chave "clubes". */
+export interface Entrants { competition: string; season: number; tier?: number; entries: Record<string, string[]> }
+export interface Catalog { country: string; readOn: string; sources: string[]; competitions: Entrants[]; clubs: Club[] }
+/** Torneios entre países: só participantes, com os clubes nos arquivos de cada um. */
+export interface Continental { confederation: string; readOn: string; sources: string[]; competitions: Entrants[] }
 
-/** Um arquivo por país, com o código de três letras. */
-export const CATALOGS: readonly Catalog[] = [BRA as unknown as Catalog];
-export const isListed = (c: DetailedClub | ListedClub): c is ListedClub => 'short' in c;
+const folder = new URL('./', import.meta.url), cache = new Map<string, unknown>();
+/** Lê sob demanda: o mundo inteiro não precisa ficar na memória de quem usa um país. */
+function load(path: string): unknown {
+  if (!cache.has(path)) cache.set(path, JSON.parse(readFileSync(new URL(path, folder), 'utf8')));
+  return cache.get(path);
+}
+const codes = (path: string): string[] => readdirSync(new URL(path, folder)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
 
-/** Os clubes de um caminho de entrada, na ordem da lista. */
-export function entrants(country: string, competition: string, season: number, pool = 'clubes'): (DetailedClub | ListedClub)[] {
-  const catalog = CATALOGS.find((c) => c.country === country), ids = catalog?.competitions.find((c) => c.competition === competition && c.season === season)?.entries[pool];
-  if (!catalog || !ids) throw new Error(`sem participantes: ${country}, ${competition} ${season}, ${pool}`);
-  return ids.map((id) => catalog.clubs.find((c) => c.id === id)!);
+/** Países com catálogo, pelo código de três letras. */
+export const catalogCountries = (): string[] => codes('./countries/');
+export const catalogConfederations = (): string[] => codes('./continental/');
+export const catalog = (country: string): Catalog => load(`./countries/${country}.json`) as Catalog;
+export const continental = (confederation: string): Continental => load(`./continental/${confederation}.json`) as Continental;
+export const isListed = (c: Club): c is ListedClub => 'short' in c;
+
+/** O clube de um identificador, de qualquer país. */
+export function clubById(id: string): Club {
+  const club = catalog(id.slice(0, 3).toUpperCase()).clubs.find((c) => c.id === id);
+  if (!club) throw new Error(`clube desconhecido: ${id}`);
+  return club;
+}
+
+/** Os clubes de um caminho de entrada, na ordem da lista. `where` é um país (BRA) ou uma confederação (CONMEBOL). */
+export function entrants(where: string, competition: string, season: number, pool = 'clubes'): Club[] {
+  const source = catalogCountries().includes(where) ? catalog(where) : catalogConfederations().includes(where) ? continental(where) : null;
+  const ids = source?.competitions.find((c) => c.competition === competition && c.season === season)?.entries[pool];
+  if (!ids) throw new Error(`sem participantes: ${where}, ${competition} ${season}, ${pool}`);
+  return ids.map(clubById);
 }

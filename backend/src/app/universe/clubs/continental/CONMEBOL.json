@@ -1,0 +1,13 @@
+{
+  "confederation": "CONMEBOL",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1392162630",
+    "https://en.wikipedia.org/w/index.php?oldid=1392461942",
+    "https://pt.wikipedia.org/w/index.php?oldid=73798347"
+  ],
+  "competitions": [
+    {"competition": "Copa Libertadores", "season": 2027, "entries": {"grupos": ["bra-palmeiras", "bra-flamengo", "arg-boca-juniors", "arg-river-plate", "uru-penarol", "bra-fluminense", "ecu-independiente-del-valle", "par-olimpia", "bra-gremio", "bol-bolivar", "bra-cruzeiro", "chi-colo-colo", "per-universitario", "col-junior", "arg-rosario-central", "per-alianza-lima", "chi-universidad-de-chile", "col-santa-fe", "arg-argentinos-juniors", "bol-always-ready", "arg-platense", "bra-bahia", "ven-carabobo", "uru-liverpool", "par-nacional", "ecu-macara", "ven-metropolitanos", "arg-belgrano"], "fase2": ["bra-athletico-paranaense", "par-libertad", "bra-santos", "col-atletico-nacional", "col-america-de-cali", "bol-the-strongest", "ven-deportivo-tachira", "uru-montevideo-city-torque", "chi-coquimbo-unido", "arg-independiente-rivadavia", "ecu-aucas", "chi-everton", "per-sport-huancayo"], "fase1": ["uru-nacional", "per-melgar", "ecu-universidad-catolica", "ven-deportivo-la-guaira", "par-recoleta", "bol-real-potosi"]}},
+    {"competition": "Copa Sul-Americana", "season": 2027, "entries": {"grupos": ["arg-gimnasia-y-esgrima-lp", "arg-velez-sarsfield", "arg-instituto", "arg-lanus", "arg-estudiantes-lp", "arg-barracas-central", "bra-red-bull-bragantino", "bra-vasco-da-gama", "bra-atletico-mineiro", "bra-sao-paulo", "bra-corinthians", "bra-coritiba"], "fase1": ["bol-oriente-petrolero", "bol-aurora", "bol-nacional-potosi", "bol-guabira", "chi-deportes-limache", "chi-deportes-la-serena", "chi-nublense", "chi-universidad-catolica", "col-once-caldas", "col-atletico-bucaramanga", "col-independiente-medellin", "col-deportivo-cali", "ecu-ldu-quito", "ecu-barcelona", "ecu-libertad", "ecu-guayaquil-city", "par-cerro-porteno", "par-sportivo-trinidense", "par-guarani", "par-sportivo-ameliano", "per-deportivo-garcilaso", "per-sporting-cristal", "per-cusco", "per-cienciano", "uru-racing", "uru-deportivo-maldonado", "uru-montevideo-wanderers", "uru-albion", "ven-academia-puerto-cabello", "ven-portuguesa", "ven-universidad-central", "ven-estudiantes-de-merida"]}}
+  ]
+}

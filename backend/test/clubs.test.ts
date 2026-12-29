@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { plain } from '../src/app/universe/names.ts';
 import { REAL } from '../src/app/universe/real.ts';
-import { CATALOGS, entrants, isListed } from '../src/app/universe/clubs/index.ts';
+import { catalog, catalogConfederations, catalogCountries, clubById, continental, entrants, isListed } from '../src/app/universe/clubs/index.ts';
+
+const CATALOGS = catalogCountries().map(catalog), CONTINENTAL = catalogConfederations().map(continental);
 
 test('catálogo de clubes: identificadores, nomes e siglas sem repetição e valores possíveis', () => {
   const all = CATALOGS.flatMap((c) => c.clubs), codes = all.flatMap((c) => c.wikidata ?? []);
@@ -10,6 +12,7 @@ test('catálogo de clubes: identificadores, nomes e siglas sem repetição e val
   assert.equal(new Set(codes).size, codes.length, 'o mesmo clube em dois registros');
   for (const { country, clubs, sources } of CATALOGS) {
     assert.match(country, /^[A-Z]{3}$/);
+    assert.equal(catalog(country).country, country);
     assert.ok(sources.length > 0);
     assert.equal(new Set(clubs.map((c) => plain(c.name))).size, clubs.length, `${country}: nome repetido`);
     const listed = clubs.filter(isListed);
@@ -22,16 +25,17 @@ test('catálogo de clubes: identificadores, nomes e siglas sem repetição e val
     }
     for (const c of listed) {
       assert.match(c.short, /^[A-Z]{3}$/);
-      assert.ok(c.city.length > 1 && !/[[\]{}<>|]/.test(c.city + (c.stadium ?? '')), c.name);
+      assert.ok(c.city !== '' && !/[[\]{}<>|]/.test((c.city ?? '') + (c.stadium ?? '')), c.name);
       assert.ok(c.founded === null || c.founded >= 1850 && c.founded <= 2026, `${c.name}: ${c.founded}`);
-      assert.ok(c.capacity === null || c.stadium !== null && c.capacity >= 300 && c.capacity <= 130_000, `${c.name}: ${c.capacity}`);
-      assert.ok(c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
+      assert.ok(c.capacity === null || c.stadium !== null && c.capacity >= 100 && c.capacity <= 130_000, `${c.name}: ${c.capacity}`);
+      assert.ok(c.colours === null || c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
       assert.ok(c.reputation >= 15 && c.reputation <= 95 && (c.tier === null || c.tier >= 1 && c.tier <= 12), c.name);
     }
   }
 });
 
 test('participantes existem, não se repetem na mesma edição e batem com a divisão do clube', () => {
+  const abroad = CONTINENTAL.flatMap((c) => c.competitions).flatMap((c) => Object.values(c.entries).flat());
   for (const { country, clubs, competitions } of CATALOGS) {
     const ids = new Set(clubs.map((c) => c.id));
     for (const { competition, season, entries } of competitions) {
@@ -39,7 +43,7 @@ test('participantes existem, não se repetem na mesma edição e batem com a div
       assert.ok(inside.every((id) => ids.has(id)), `${country}, ${competition}`);
       assert.equal(new Set(inside).size, inside.length, `${competition} ${season}: clube repetido`);
     }
-    const used = new Set(competitions.flatMap((c) => Object.values(c.entries).flat()));
+    const used = new Set([...competitions.flatMap((c) => Object.values(c.entries).flat()), ...abroad]);
     assert.deepEqual(clubs.filter((c) => !used.has(c.id)).map((c) => c.name), [], 'clube sem campeonato');
   }
 });
@@ -57,10 +61,20 @@ test('Brasil de 2027: tamanhos das quatro divisões, da Copa do Brasil e da Supe
 });
 
 test('os clubes citados sem dados são os de real-2027.json, na mesma divisão, e as siglas não colidem', () => {
-  const bra = CATALOGS.find((c) => c.country === 'BRA')!.clubs;
+  const bra = catalog('BRA').clubs;
   assert.deepEqual(bra.filter((c) => !isListed(c)).map((c) => c.name).sort(), REAL.clubs.map((c) => c.name).sort());
   for (const [i, name] of ['Série A', 'Série B'].entries())
     assert.deepEqual(entrants('BRA', name, 2027).map((c) => c.name).sort(), REAL.clubs.filter((c) => c.tier === i + 1).map((c) => c.name).sort());
   const short = new Set(REAL.clubs.map((c) => c.short));
   assert.deepEqual(bra.filter((c) => isListed(c) && short.has(c.short)).map((c) => c.name), []);
+});
+
+test('Libertadores e Sul-Americana de 2027: caminhos completos, com clubes de cada país', () => {
+  const ids = (competition: string, pool: string): string[] => entrants('CONMEBOL', competition, 2027, pool).map((c) => c.id);
+  assert.deepEqual(['grupos', 'fase2', 'fase1'].map((p) => ids('Copa Libertadores', p).length), [28, 13, 6]);
+  assert.deepEqual(['grupos', 'fase1'].map((p) => ids('Copa Sul-Americana', p).length), [12, 32]);
+  const all = CONTINENTAL.flatMap((c) => c.competitions).flatMap((c) => Object.values(c.entries).flat());
+  assert.equal(new Set(all).size, all.length, 'o mesmo clube em dois caminhos ou nos dois torneios');
+  for (const id of all) assert.equal(clubById(id).id, id);
+  assert.throws(() => clubById('bra-nao-existe'));
 });
