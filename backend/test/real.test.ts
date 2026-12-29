@@ -25,12 +25,17 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
       assert.ok(p.name === p.name.trim() && p.name.length > 1);
       const year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess;
       assert.ok(year === undefined || year >= 1980 && year <= 2009, `${p.name}: ${year}`);
+      // Nenhum menor com nome verdadeiro: todo nascimento conhecido já dava 18 anos na data da coleta.
+      assert.ok(!p.birth || /^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth <= '2008-12-29', `${p.name}: ${p.birth}`);
+      assert.ok(!(p.birth && p.yearGuess) && (!p.wikidata || /^Q\d+$/.test(p.wikidata) && !!p.birth) && (!p.byName || !!p.wikidata), p.name);
       assert.ok(p.height === undefined || p.height >= 155 && p.height <= 206, p.name);
     }
   }
   // Mesmo nome e mesmo nascimento em dois clubes seria a mesma pessoa em dois elencos.
   const known = REAL.clubs.flatMap((c) => c.players.filter((p) => p.birth).map((p) => `${p.name}|${p.birth}`));
   assert.equal(new Set(known).size, known.length);
+  const items = REAL.clubs.flatMap((c) => c.players.flatMap((p) => p.wikidata ?? []));
+  assert.equal(new Set(items).size, items.length, 'mesmo item da Wikidata em dois atletas');
 });
 
 test('o plano usa os nomes, as cores e as datas do arquivo, e só inventa a base e quem falta', () => {
