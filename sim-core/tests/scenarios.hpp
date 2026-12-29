@@ -58,6 +58,21 @@ inline std::vector<Scenario> scenarios() {
     s.cfg.seed = 7;
     out.push_back(s);
   }
+  {  // moral, cansaço de entrada e casa cheia
+    Scenario s{"conditions_45", {}, {squad(5, 0.55), squad(6, 0.7)}, {{60000, 1, 1, C::Substitute, 9, 14}}};
+    s.cfg.seed = 31;
+    s.cfg.halfSeconds = 1350;
+    s.cfg.crowd = 0.9;
+    for (PlayerSpec& p : s.sheets[0].roster) p.morale = 0.7;
+    for (std::size_t i = 0; i < s.sheets[1].roster.size(); ++i) s.sheets[1].roster[i].morale = -0.45, s.sheets[1].roster[i].condition = 0.6 + 0.02 * static_cast<double>(i);
+    out.push_back(s);
+  }
+  {  // árbitro de vídeo, com revisões
+    Scenario s{"video_90", {}, {squad(18, 0.6), squad(19, 0.6)}, {}};
+    s.cfg.seed = 9;
+    s.cfg.var = true;
+    out.push_back(s);
+  }
   {  // sintético, duas trocas no apito inicial
     Scenario s{"synthetic_short", {}, {plain(8, 4, 0.6), plain(8, 4, 0.6)}, {{0, 0, 1, C::Substitute, 9, 12}, {0, 1, 1, C::Substitute, 9, 12}}};
     s.cfg.seed = 0;

@@ -69,6 +69,12 @@ struct LoadVisitor {
   }
   template <class T> void integer(const Name&, T& v) { v = static_cast<T>(r.word()); }
 };
+// Condições do jogo, na escala dos atributos (0 a 1). Uma equipe 0,1 melhor em tudo já é bem superior.
+constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equipe e do dia de cada um
+constexpr double kMorale = 0.04;   // moral máxima, sobre a cabeça
+constexpr double kCrowd = 0.015;   // casa cheia: ajuda o mandante e pesa no visitante
+constexpr double kEase = 0.015;    // por gol de vantagem além do primeiro
+constexpr double kMoodFade = 1.0 / (10 * 60 * 10);  // o ânimo de um lance passa em cerca de 10 minutos
 constexpr std::uint64_t kCheckpointMagic = 0x3154504b43454657ULL;  // "WFECKPT1"
 
 std::uint64_t checksum(const std::vector<std::uint8_t>& b, std::size_t n) {
@@ -90,7 +96,7 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
   for (double v : {cfg_.pitchLength, cfg_.pitchWidth, cfg_.surface.restitution, cfg_.surface.bounceFriction, cfg_.surface.rollDecel})
     if (!std::isfinite(v)) throw std::invalid_argument("invalid match config");
   // Menor que isto não comporta duas áreas e a meta.
-  if (cfg_.halfSeconds <= 0 || cfg_.pitchLength < 45 || cfg_.pitchWidth < 42 || cfg_.maxSubs < 0)
+  if (cfg_.halfSeconds <= 0 || cfg_.pitchLength < 45 || cfg_.pitchWidth < 42 || cfg_.maxSubs < 0 || !(cfg_.crowd >= -1 && cfg_.crowd <= 1))
     throw std::invalid_argument("invalid match config");
   for (int t = 0; t < 2; ++t) {
     if (sheets_[t].roster.size() < kOnPitch) throw std::invalid_argument("roster needs 11 players");
@@ -99,17 +105,29 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
       bool ok = std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.height >= 1.2 && p.height <= 2.3;
       for (double v : {p.stamina, p.strength, p.passing, p.dribbling, p.finishing, p.tackling, p.positioning, p.goalkeeping, p.composure})
         ok = ok && v >= 0 && v <= 1;  // NaN falha aqui
+      ok = ok && p.condition >= 0 && p.condition <= 1 && p.morale >= -1 && p.morale <= 1;
       if (!ok) throw std::invalid_argument("invalid player attributes");
     }
     used_[t].assign(sheets_[t].roster.size(), false);
     stats_[t].assign(sheets_[t].roster.size(), {});
     for (int i = 0; i < kOnPitch; ++i) {
       field_[t][i].roster = i;
+      field_[t][i].energy = sheets_[t].roster[static_cast<std::size_t>(i)].condition;
       used_[t][static_cast<std::size_t>(i)] = true;
     }
   }
   emit("match_started", -1, "");
   play_.firstKickOff = static_cast<int>(rng_.next() >> 63);  // a moeda do árbitro
+  // O dia de cada um: parte é da equipe toda, parte é só dele. Sorteio próprio, para não depender do que vem antes.
+  Rng luck(cfg_.seed ^ 0x9e3779b97f4a7c15ULL);
+  for (int t = 0; t < 2; ++t) {
+    const double team = kTeamDay * clamp(luck.gauss(), -2.5, 2.5);
+    for (std::size_t i = 0; i < sheets_[t].roster.size(); ++i) {
+      const double own = clamp(luck.gauss(), -2.5, 2.5);
+      day_[t].push_back(team + kPlayerDay * own);
+    }
+  }
+  updateLive();
   startHalf(play_.firstKickOff);
   Hash h;
   h.word(kStateFormat);
@@ -117,6 +135,34 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
   visitSetup(HashVisitor{h});
   hash_ = setupHash_ = h.value();
   sealSafePoint();
+}
+
+// O dia, a moral e a torcida não mexem no placar: mudam a precisão, a leitura e a calma com que cada um joga.
+void Match::updateLive() {
+  for (int t = 0; t < 2; ++t) {
+    const double crowd = (t == 0 ? 1.0 : -1.0) * cfg_.crowd;
+    const auto& base = sheets_[t].roster;
+    live_[t].resize(base.size());
+    // Quem já goleia administra o jogo.
+    const double ease = kEase * std::max(0, score_[t] - score_[1 - t] - 1);
+    for (std::size_t i = 0; i < base.size(); ++i) {
+      const PlayerSpec& b = base[i];
+      const double morale = clamp(b.morale + mood_[t], -1.0, 1.0);
+      const double head = kMorale * morale + kCrowd * crowd;  // cabeça: calma, leitura, vontade
+      const double hand = day_[t][i] + 0.6 * head - ease;     // execução
+      PlayerSpec& p = live_[t][i];
+      p = b;
+      const auto shift = [](double v, double by) { return clamp(v + by, 0.0, 1.0); };
+      p.passing = shift(b.passing, hand);
+      p.dribbling = shift(b.dribbling, hand);
+      p.finishing = shift(b.finishing, hand);
+      p.tackling = shift(b.tackling, hand);
+      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand) : b.goalkeeping;
+      p.positioning = shift(b.positioning, day_[t][i] + head - ease);
+      p.composure = shift(b.composure, day_[t][i] + 1.6 * head);
+      p.stamina = shift(b.stamina, head);
+    }
+  }
 }
 
 bool Match::submit(const Command& c) {
@@ -205,6 +251,7 @@ void Match::makeSubstitutions() {
       const int in = r.nextRoster;
       r = Runner{};
       r.roster = in;
+      r.energy = sheets_[t].roster[static_cast<std::size_t>(in)].condition;
       r.pos = r.target = {0, -halfW(), 0};  // entra pela lateral, no meio-campo
     }
 }
@@ -223,9 +270,8 @@ void Match::startHalf(int kickOffTeam) {
       if (!r.active) continue;
       r.vel = {};
       r.busyUntil = r.downUntil = tick_;
-      r.offside = false;
       if (tick_ > 0) r.energy = std::min(1.0, r.energy + 0.05);
-      Vec3 p = own(t, anchor(t, i, false));
+      Vec3 p = anchor(t, i, false);
       p.x = std::min(p.x, -1.0);
       r.pos = r.target = own(t, p);
       r.pos.z = r.target.z = 0;
@@ -243,6 +289,8 @@ void Match::visitSetup(V&& v) const {
   v.real({"surface", -1, -1, "restitution"}, cfg_.surface.restitution);
   v.real({"surface", -1, -1, "bounce_friction"}, cfg_.surface.bounceFriction);
   v.real({"surface", -1, -1, "roll_decel"}, cfg_.surface.rollDecel);
+  v.real({"crowd"}, cfg_.crowd);
+  v.integer({"var"}, cfg_.var);
   for (int t = 0; t < 2; ++t) {
     const auto& roster = sheets_[t].roster;
     v.integer({"roster", t, -1, "size"}, roster.size());
@@ -260,6 +308,8 @@ void Match::visitSetup(V&& v) const {
       v.real({"roster", t, i, "goalkeeping"}, p.goalkeeping);
       v.real({"roster", t, i, "composure"}, p.composure);
       v.real({"roster", t, i, "height"}, p.height);
+      v.real({"roster", t, i, "morale"}, p.morale);
+      v.real({"roster", t, i, "condition"}, p.condition);
     }
   }
 }
@@ -309,6 +359,32 @@ void Match::visitState(Self& self, V&& v) {
   v.integer({"play", -1, -1, "shot_tick"}, play.shotTick);
   v.real({"play", -1, -1, "shot_read"}, play.shotRead);
   v.integer({"play", -1, -1, "first_kick_off"}, play.firstKickOff);
+  v.integer({"play", -1, -1, "offside_tick"}, play.offsideTick);
+  v.real({"play", -1, -1, "offside_line"}, play.offsideLine);
+  auto& d = play.doubt;
+  v.integer({"doubt", -1, -1, "kind"}, d.kind);
+  v.integer({"doubt", -1, -1, "real"}, d.real);
+  v.integer({"doubt", -1, -1, "raised"}, d.raised);
+  v.integer({"doubt", -1, -1, "team"}, d.team);
+  v.integer({"doubt", -1, -1, "player"}, d.player);
+  v.integer({"doubt", -1, -1, "victim"}, d.victim);
+  v.integer({"doubt", -1, -1, "tick"}, d.tick);
+  vec("doubt", -1, -1, kSpot, d.spot);
+  v.real({"doubt", -1, -1, "x"}, d.x);
+  v.real({"doubt", -1, -1, "line"}, d.line);
+  auto& w = play.review;
+  v.integer({"review", -1, -1, "kind"}, w.kind);
+  v.integer({"review", -1, -1, "team"}, w.team);
+  v.integer({"review", -1, -1, "player"}, w.player);
+  v.integer({"review", -1, -1, "victim"}, w.victim);
+  v.integer({"review", -1, -1, "tick"}, w.tick);
+  v.integer({"review", -1, -1, "own_goal"}, w.ownGoal);
+  v.integer({"review", -1, -1, "changed"}, w.changed);
+  v.integer({"review", -1, -1, "foul"}, w.foul);
+  v.integer({"review", -1, -1, "penalty"}, w.penalty);
+  v.integer({"review", -1, -1, "card"}, w.card);
+  v.integer({"review", -1, -1, "reason"}, w.reason);
+  vec("review", -1, -1, kSpot, w.spot);
   for (int t = 0; t < 2; ++t) {
     auto& tac = self.tactics_[t];
     v.integer({"tactics", t, -1, "formation"}, tac.formation);
@@ -317,6 +393,7 @@ void Match::visitState(Self& self, V&& v) {
     v.integer({"tactics", t, -1, "intensity"}, tac.intensity);
     v.integer({"subs", t}, self.subs_[t]);
     v.integer({"score", t}, self.score_[t]);
+    v.real({"mood", t}, self.mood_[t]);
     v.integer({"possession_ticks", t}, self.possessionTicks_[t]);
     for (std::size_t i = 0; i < self.used_[t].size(); ++i) {
       std::uint64_t used = self.used_[t][i];
@@ -338,6 +415,9 @@ void Match::visitState(Self& self, V&& v) {
       v.integer({"player", t, i, "busy_until"}, r.busyUntil);
       v.integer({"player", t, i, "down_until"}, r.downUntil);
       v.integer({"player", t, i, "offside"}, r.offside);
+      v.integer({"player", t, i, "offside_real"}, r.offsideReal);
+      v.integer({"player", t, i, "offside_close"}, r.offsideClose);
+      v.real({"player", t, i, "offside_x"}, r.offsideX);
     }
     for (int i = 0; i < static_cast<int>(self.stats_[t].size()); ++i) {
       auto& s = self.stats_[t][static_cast<std::size_t>(i)];
@@ -414,10 +494,18 @@ Match Match::restore(MatchConfig cfg, std::array<TeamSheet, 2> sheets, const std
     const Play& p = m.play_;
     const auto within = [](int v, int lo, int hi) { return v >= lo && v <= hi; };
     const auto someone = [&](int team, int i) { return (team == -1 && i == -1) || (within(team, 0, 1) && within(i, 0, kOnPitch - 1)); };
-    need(within(static_cast<int>(p.phase), 0, 2) && within(static_cast<int>(p.restart), 0, 6) && within(p.team, 0, 1) && within(p.taker, 0, kOnPitch - 1) &&
+    need(within(static_cast<int>(p.phase), 0, 3) && within(static_cast<int>(p.restart), 0, 6) && within(p.team, 0, 1) && within(p.taker, 0, kOnPitch - 1) &&
          within(p.possession, 0, 1) && within(p.firstKickOff, 0, 1), "bad phase");
     need(someone(p.lastTeam, p.lastPlayer) && someone(p.barredTeam, p.barredPlayer) && someone(p.passTeam, p.passPlayer) &&
          someone(p.assistTeam, p.assistPlayer) && within(p.assistTo, -1, kOnPitch - 1) && someone(p.shotTeam, p.shotPlayer) && someone(p.parryTeam, p.parryPlayer), "bad reference");
+    const Doubt& d = p.doubt;
+    const Review& w = p.review;
+    need(within(static_cast<int>(d.kind), 0, 2) && someone(d.team, d.player) && (d.kind == DoubtKind::None) == (d.team == -1) && within(d.victim, -1, 255) &&
+         d.tick >= 0 && d.tick <= m.tick_ && p.offsideTick >= 0 && p.offsideTick <= m.tick_, "bad doubt");
+    need(within(static_cast<int>(w.kind), 0, 3) && someone(w.team, w.player) && (w.kind == ReviewKind::None) == (w.team == -1) && within(w.victim, -1, kOnPitch - 1) &&
+         (w.kind == ReviewKind::None) == (p.phase != Phase::Review) && ((w.kind == ReviewKind::Penalty || w.kind == ReviewKind::RedCard) == (w.victim >= 0)) &&
+         w.tick >= 0 && w.tick <= m.tick_ && within(w.card, 0, 2) && within(w.reason, 0, 1), "bad review");
+    need(w.kind != ReviewKind::Goal || !w.changed || d.kind != DoubtKind::None, "bad review");
   }
   need(std::equal(b.begin() + 40, b.end() - 8, m.canonicalState().begin()), "not canonical");
   for (const StateField& f : m.state()) need(!f.real || std::fabs(std::bit_cast<double>(f.bits)) < 1e6, "value out of range");
@@ -434,6 +522,8 @@ Match Match::restore(MatchConfig cfg, std::array<TeamSheet, 2> sheets, const std
   }
   need(m.play_.phase != Phase::Play || m.play_.lastTeam >= 0, "bad last touch");
   need(m.play_.phase != Phase::KeeperHolds || m.field_[m.play_.team][m.play_.taker].active, "bad holder");
+  for (double v : m.mood_) need(v >= -1 && v <= 1, "bad mood");
+  m.updateLive();
   m.acceptFrom_ = std::max<std::int64_t>(0, m.tick_ - kDecisionPeriod);
   m.events_.clear();
   m.sealedEvents_ = 0;
@@ -461,7 +551,11 @@ void Match::step() {
   // O programa hospedeiro pode trocar o modo da CPU no meio da partida.
   if (tick_ % kDecisionPeriod == 0) requireSoundFloatingPoint();
   applyDue();
-  if (tick_ % kDecisionPeriod == 0) decideMovement();
+  if (tick_ % kDecisionPeriod == 0) {
+    for (double& v : mood_) v -= v * kMoodFade;
+    updateLive();
+    decideMovement();
+  }
   movePlayers();
   if (play_.phase == Phase::Play) moveBall();
   else updateRestart();

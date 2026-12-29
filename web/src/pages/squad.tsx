@@ -16,6 +16,7 @@ function sortValue(p: SquadPlayer, by: string): string | number | bigint | null 
     case 'name': return p.name;
     case 'position': return POSITIONS.indexOf(p.position);
     case 'condition': return p.condition;
+    case 'morale': return p.morale;
     case 'age': return p.birthDate;
     case 'ends': return p.contract?.endsOn ?? null;
     case 'wage': return p.contract?.wageCentsMonth == null ? null : BigInt(p.contract.wageCentsMonth);
@@ -30,6 +31,9 @@ export function sorted(players: readonly SquadPlayer[], { by, down }: { by: stri
     return way * (typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b, locale) : a < b ? -1 : a > b ? 1 : 0) || p.name.localeCompare(q.name, locale);
   }).map(([p]) => p);
 }
+
+/** Faixas da moral, que vai de -1 a 1. O número exato não ajuda a decidir. */
+export const moraleBand = (m: number) => (m <= -.45 ? 'low' : m < -.15 ? 'down' : m <= .15 ? 'normal' : m < .45 ? 'up' : 'high');
 
 /** Dois atletas lado a lado. A diferença é do primeiro para o segundo. */
 function Compare({ players }: { players: readonly SquadPlayer[] }) {
@@ -85,7 +89,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
           <TableWrap><table className="squad">
             <thead><tr>
-              {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}
+              {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}
               {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
             </tr></thead>
             <tbody>{list.map((p) => (
@@ -94,6 +98,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
                 <td className="day"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td className="num">{p.age}</td>
                 <td className="num fresh">{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Bar value={p.condition * 100} /></>}</td>
+                <td>{p.morale === null ? '–' : t(`morale.${moraleBand(p.morale)}`)}</td>
                 {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} className="heat" style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td className="day">{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
                   <td className="num">{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
