@@ -1,0 +1,22 @@
+{
+  "country": "SEY",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391308180"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["sey-real-maldive", "sey-st-louis-suns-united", "sey-st-michel-united", "sey-anse-reunion", "sey-bazar-brothers", "sey-bel-air", "sey-foresters", "sey-cote-d-or", "sey-light-stars", "sey-revengers"]}}
+  ],
+  "clubs": [
+    {"id": "sey-real-maldive", "name": "Real Maldive", "short": "REA", "region": null, "city": null, "founded": null, "stadium": "Stade Linité", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q120756063"},
+    {"id": "sey-st-louis-suns-united", "name": "St Louis Suns United", "short": "SLS", "region": null, "city": "Victoria", "founded": 2007, "stadium": "Stade Linité", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q1961200"},
+    {"id": "sey-st-michel-united", "name": "St Michel United", "short": "SMU", "region": "01", "city": "Anse-aux-Pins", "founded": 1996, "stadium": "Stade Linité", "capacity": 10000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q2880650"},
+    {"id": "sey-anse-reunion", "name": "Anse Reunion", "short": "ANS", "region": null, "city": "Anse Réunion", "founded": 1957, "stadium": "La Digue Playing Fields", "capacity": null, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q1884136"},
+    {"id": "sey-bazar-brothers", "name": "Bazar Brothers", "short": "BAZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sey-bel-air", "name": "Bel Air", "short": "BEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sey-foresters", "name": "Foresters", "short": "FOR", "region": null, "city": "Seychelles", "founded": null, "stadium": "Mont Fleuri Playing Field", "capacity": 6000, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q3077183"},
+    {"id": "sey-cote-d-or", "name": "Cote d'Or", "short": "CDO", "region": null, "city": "Praslin", "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q15263612"},
+    {"id": "sey-light-stars", "name": "Light Stars", "short": "LIG", "region": null, "city": null, "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q3238456"},
+    {"id": "sey-revengers", "name": "Revengers", "short": "REV", "region": null, "city": null, "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q26262734"}
+  ]
+}

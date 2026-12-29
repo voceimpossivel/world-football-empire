@@ -9,7 +9,7 @@ export interface Live {
 }
 export const START: Live = { phase: 'waiting', minute: 1, speed: 1, events: [], control: null, orders: null, error: null };
 
-/** Aplica uma mensagem. Devolve o mesmo objeto quando nada visível mudou, para não redesenhar dez vezes por segundo. */
+/** Aplica uma mensagem. Devolve o mesmo objeto quando nada visível mudou, para não redesenhar dez vezes por segundo; as posições vão por fora, em match3d/feed.ts. */
 export function advance(live: Live, m: LiveMessage): Live {
   if (m.event === 'end') return { ...live, phase: m.data.status === 'replaced' ? 'replaced' : 'ended', error: null };
   const minute = matchMinute(m.data.tick), { control } = m.data;

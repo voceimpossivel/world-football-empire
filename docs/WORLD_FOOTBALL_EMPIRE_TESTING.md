@@ -49,11 +49,14 @@
 - **Relógio do mundo:** um ano com mais de 200 quedas provocadas, em todas as fases, conta a mesma história de um ano sem quedas; dois processos no mesmo dia avançam um só.
 - **Ritmo do mundo:** um dia por vez, sem recuperar atraso; dois servidores disputando; universo com defeito não para os outros; história igual com ritmo e por comando; processo do mundo morto e substituído.
 - **Partida do calendário ao vivo:** duas pessoas simuladas jogam, o servidor cai no meio e o placar chega ao mundo; partida abandonada é concluída no prazo.
+- **Torneios em fases:** os nove regulamentos fecham e têm o número real de clubes e jogos; doze sementes por torneio até o campeão; país, estado, grupo e confederação respeitados em 40 sorteios; ida e volta, melhor campanha e pênaltis; vaga que passa de um torneio a outro no banco; torneio exportado pela metade termina igual em outro banco.
 - **Copa:** todo país possível cabe no ano; 96 clubes com todos os confrontos no sorteio; copa inacabada não segura a virada; soma dos prêmios.
 - **Imprensa:** um ano de notícias conferido contra os fatos: nenhuma falsa, nenhuma faltando, nada secreto; os três idiomas usam os mesmos parâmetros.
 - **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.
+- **Gerações:** vinte viradas de temporada mantêm craques e diferença entre clubes; a calibração antiga não passa.
 - **Evolução:** a semana repetida não muda nada; gerações com promessas que falham e estrelas tardias; perfil oculto não sai do módulo.
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
+- **Cartões e suspensões:** meia temporada com cartões de sobra, conferida jogo a jogo por uma conta feita só com a súmula; série de amarelos que zera na fase do regulamento, dois amarelos que viram vermelho, terceiro amarelo com vermelho no mesmo jogo, e o banco que recusa escalar suspenso. Os cartões do teste vêm do motor de mentira.
 - **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação; acordo aberto, rompido, refeito sem desconto e quitado; cinquenta anos de reputação sem inflar nem achatar.
 - **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, transferência pela metade recusada pelo banco, e duas pessoas combinadas que não conseguem passar dinheiro nem atletas.
 - **Contratos da pessoa:** renovar, dispensar, mover, disputar um livre, e a prévia igual ao que a virada faz.
@@ -80,6 +83,7 @@
 - Defeitos da revisão independente: resposta de um intermediário no meio da transmissão, rede muda ao sair, duas contas no mesmo navegador, mudança durante o salvamento, plano alterado por outra pessoa e texto ampliado no celular.
 - `scripts/play.sh local`, do banco vazio a um dia que passa, com o ritmo ligado e parado, fechamento e reabertura. O modo com o Supabase só foi aberto até a tela de entrada, e o passo a passo do Windows não foi executado em um Windows.
 - Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
+- Partida em 3D: leitura e interpolação dos quadros, relógio ao vivo, pedidos da repetição, uniformes que não se confundem e o arquivo do jogador (unidade); ao vivo e repetição com o motor de verdade em navegador, pela imagem que aparece, e o aviso em aparelho sem WebGL. A nuvem não tem placa de vídeo: **fluidez em PC e celular reais não foi medida**.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto

@@ -1,0 +1,36 @@
+{
+  "country": "ALB",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393171071",
+    "https://en.wikipedia.org/w/index.php?oldid=1393404500"
+  ],
+  "competitions": [
+    {"competition": "Kategoria Superiore", "season": 2027, "tier": 1, "entries": {"clubes": ["alb-egnatia", "alb-vllaznia", "alb-dinamo-city", "alb-elbasani", "alb-teuta", "alb-tirana", "alb-skenderbeu", "alb-partizani", "alb-laci", "alb-vora"]}},
+    {"competition": "Kategoria e Parë", "season": 2027, "tier": 2, "entries": {"clubes": ["alb-pogradeci", "alb-flamurtari", "alb-besa", "alb-beselidhja", "alb-korabi", "alb-kukesi", "alb-burreli", "alb-sopoti", "alb-bylis", "alb-oriku", "alb-iliria", "alb-kastrioti"]}}
+  ],
+  "clubs": [
+    {"id": "alb-egnatia", "name": "Egnatia", "short": "EGN", "region": "11", "city": "Rrogozhinë", "founded": 1962, "stadium": "Egnatia Arena", "capacity": 4267, "colours": ["#00792B", "#000000"], "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q1302027"},
+    {"id": "alb-vllaznia", "name": "Vllaznia", "short": "VLL", "region": "10", "city": "Shkodër", "founded": 1919, "stadium": "Loro Boriçi Stadium", "capacity": 16022, "colours": ["#FF1900", "#000D4E"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q81566"},
+    {"id": "alb-dinamo-city", "name": "Dinamo City", "short": "DIN", "region": "11", "city": "Tirana", "founded": 1950, "stadium": "Elbasan Arena", "capacity": 12800, "colours": ["#88CDF7", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q34120"},
+    {"id": "alb-elbasani", "name": "Elbasani", "short": "ELB", "region": "03", "city": "Elbasan", "founded": 2021, "stadium": "Elbasan Arena", "capacity": 12800, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q112072621"},
+    {"id": "alb-teuta", "name": "Teuta", "short": "TEU", "region": "02", "city": "Durrës", "founded": 1920, "stadium": "Niko Dovana Stadium", "capacity": 12040, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q81635"},
+    {"id": "alb-tirana", "name": "Tirana", "short": "TIR", "region": "11", "city": "Tirana", "founded": 1920, "stadium": "Selman Stërmasi Stadium", "capacity": 7308, "colours": ["#FFFFFF", "#0042FF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q210170"},
+    {"id": "alb-skenderbeu", "name": "Skënderbeu", "short": "SKE", "region": "06", "city": "Korçë", "founded": 1926, "stadium": "Skënderbeu Stadium", "capacity": 5800, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q73996"},
+    {"id": "alb-partizani", "name": "Partizani", "short": "PAR", "region": "11", "city": "Tirana", "founded": 1946, "stadium": "Arena e Demave", "capacity": 3959, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q845772"},
+    {"id": "alb-laci", "name": "Laçi", "short": "LAC", "region": "08", "city": "Laç", "founded": 1960, "stadium": "Laçi Stadium", "capacity": 2271, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q60701"},
+    {"id": "alb-vora", "name": "Vora", "short": "VOR", "region": "11", "city": "Vorë", "founded": 1989, "stadium": "Vora Stadium", "capacity": 1436, "colours": ["#FE0000", "#87CEFA"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q13384986"},
+    {"id": "alb-pogradeci", "name": "Pogradeci", "short": "POG", "region": "06", "city": "Pogradec", "founded": 1932, "stadium": "Gjorgji Kyçyku Stadium", "capacity": 10700, "colours": ["#FFFF00", "#0B00DE"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q2330244"},
+    {"id": "alb-flamurtari", "name": "Flamurtari", "short": "FLA", "region": "12", "city": "Vlorë", "founded": 1923, "stadium": "Flamurtari Stadium", "capacity": 9500, "colours": ["#000000", "#FF0000"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q60495"},
+    {"id": "alb-besa", "name": "Besa", "short": "BES", "region": "11", "city": "Kavajë", "founded": 1925, "stadium": "Fusha e Akademisë KF Besa", "capacity": null, "colours": ["#FEDB41", "#000000"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q60695"},
+    {"id": "alb-beselidhja", "name": "Besëlidhja", "short": "BEE", "region": "08", "city": "Lezhë", "founded": 1930, "stadium": "Besëlidhja Stadium", "capacity": 5000, "colours": ["#1437FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q1349653"},
+    {"id": "alb-korabi", "name": "Korabi", "short": "KOR", "region": "09", "city": "Peshkopi", "founded": 1935, "stadium": "Korabi Stadium", "capacity": 6000, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q3198892"},
+    {"id": "alb-kukesi", "name": "Kukësi", "short": "KUK", "region": "07", "city": "Kukës", "founded": 1930, "stadium": "Kukës Arena", "capacity": 6322, "colours": ["#0042FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q73708"},
+    {"id": "alb-burreli", "name": "Burreli", "short": "BUR", "region": "09", "city": "Burrel", "founded": 1928, "stadium": "Liri Ballabani Stadium", "capacity": 3000, "colours": ["#FFFF00", "#000044"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q1382235"},
+    {"id": "alb-sopoti", "name": "Sopoti", "short": "SOP", "region": "03", "city": "Librazhd", "founded": 1948, "stadium": "Sopoti Stadium", "capacity": 3000, "colours": ["#0D7301", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q2699044"},
+    {"id": "alb-bylis", "name": "Bylis", "short": "BYL", "region": "04", "city": "Ballsh", "founded": 1972, "stadium": "Adush Muçaj Stadium", "capacity": 2464, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q511740"},
+    {"id": "alb-oriku", "name": "Oriku", "short": "ORI", "region": "12", "city": "Orikum", "founded": 1955, "stadium": "Orikum Stadium", "capacity": 2000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q16842644"},
+    {"id": "alb-iliria", "name": "Iliria", "short": "ILI", "region": "02", "city": "Fushë-Krujë", "founded": 1992, "stadium": "Redi Maloku Stadium", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q1550394"},
+    {"id": "alb-kastrioti", "name": "Kastrioti", "short": "KAS", "region": "02", "city": "Krujë", "founded": 1926, "stadium": "Redi Maloku Stadium", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q1334445"}
+  ]
+}

@@ -21,7 +21,7 @@ const SKIP: Record<string, string> = {
   'public.schema_migration': 'conferida pelo manifesto',
 };
 /** Catálogo comum a todos os universos: viaja só o que é usado e é reconhecido no destino por esta chave. */
-const SHARED: Record<string, string[]> = { 'competitions.rule_set': ['name', 'version'], 'competitions.table_rule': ['name', 'version'] };
+const SHARED: Record<string, string[]> = { 'competitions.rule_set': ['name', 'version'], 'competitions.table_rule': ['name', 'version'], 'competitions.regulation': ['name', 'version'] };
 /** Referência dentro de um jsonb: a lista `list` tem objetos cujo campo `field` é o id, em texto, de uma linha de `ref`. */
 export interface Inside { list: string; field: string; ref: string }
 /**
@@ -31,6 +31,7 @@ export interface Inside { list: string; field: string; ref: string }
 const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { inside: Inside } | { fixed: string }> = {
   'matches.rollback.actor_user_id': 'user', 'transfers.move.actor_user_id': 'user', 'world.universe_version_change.approved_by': 'user', 'finance.transaction.idempotency_key': 'key',
   'academy.match_minutes.match_id': { ref: 'matches.match' }, 'competitions.tie.winner_team_id': { ref: 'clubs.team' }, 'competitions.tie.decided_by': 'plain',
+  'competitions.regulation.body': 'plain', // regras; clubes e datas ficam na edição
   'press.news.params': 'plain', // só nomes e números; os ids da notícia estão nas colunas
   'staff.match_plan.reasons': 'plain', // só códigos e números; os índices são do elenco da própria partida
   'world.season_turn.summary': { inside: { list: 'held', field: 'countryId', ref: 'world.country' } },

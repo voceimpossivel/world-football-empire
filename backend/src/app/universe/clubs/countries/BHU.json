@@ -1,0 +1,22 @@
+{
+  "country": "BHU",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391306758"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2025, "tier": 1, "entries": {"clubes": ["bhu-bff-academy-u-19", "bhu-thimphu-city", "bhu-transport-united", "bhu-samtse", "bhu-paro", "bhu-royal-thimphu-college", "bhu-southern-city", "bhu-tensung", "bhu-tsirang", "bhu-ugyen-academy"]}}
+  ],
+  "clubs": [
+    {"id": "bhu-bff-academy-u-19", "name": "BFF Academy U-19", "short": "BFF", "region": "15", "city": "Thimphu", "founded": null, "stadium": "Changlimithang Stadium", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "bhu-thimphu-city", "name": "Thimphu City", "short": "THI", "region": "15", "city": "Thimphu", "founded": 2012, "stadium": "Changlimithang Stadium", "capacity": 15000, "colours": ["#CE1117", "#7C1838"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q8072111"},
+    {"id": "bhu-transport-united", "name": "Transport United", "short": "TRA", "region": "15", "city": "Thimphu", "founded": 2001, "stadium": "Changlimithang Stadium", "capacity": 15000, "colours": ["#C41E3A", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q1854982"},
+    {"id": "bhu-samtse", "name": "Samtse", "short": "SAM", "region": "14", "city": "Samtse", "founded": 2001, "stadium": "Samtse Dzongkhag Ground", "capacity": 2000, "colours": ["#FEDF00", "#1C1CF0"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q7410661"},
+    {"id": "bhu-paro", "name": "Paro", "short": "PAR", "region": "11", "city": "Paro", "founded": 2018, "stadium": "Woochu Sports Arena", "capacity": 1000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q16962745"},
+    {"id": "bhu-royal-thimphu-college", "name": "Royal Thimphu College", "short": "RTC", "region": "15", "city": "Thimphu", "founded": 2009, "stadium": "RTC Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q136717444"},
+    {"id": "bhu-southern-city", "name": "Southern City", "short": "SOU", "region": "31", "city": "Gelephu", "founded": null, "stadium": "Gelephu Public Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "bhu-tensung", "name": "Tensung", "short": "TEN", "region": "24", "city": "Wangdue Phodrang", "founded": 2016, "stadium": "MTC Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q30115811"},
+    {"id": "bhu-tsirang", "name": "Tsirang", "short": "TSI", "region": "21", "city": "Damphu", "founded": null, "stadium": "Tsirang Artificial Turf", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "bhu-ugyen-academy", "name": "Ugyen Academy", "short": "UGY", "region": "23", "city": "Punakha", "founded": null, "stadium": "Ugyen Academy Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true}
+  ]
+}

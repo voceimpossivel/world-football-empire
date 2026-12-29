@@ -1,0 +1,38 @@
+{
+  "country": "MKD",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393239079",
+    "https://en.wikipedia.org/w/index.php?oldid=1391704100"
+  ],
+  "competitions": [
+    {"competition": "Primeira Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["mkd-vardar", "mkd-bregalnica", "mkd-tikvesh", "mkd-shkendija-77", "mkd-arsimi", "mkd-bashkimi", "mkd-shkendija", "mkd-skopje", "mkd-struga", "mkd-sileks"]}},
+    {"competition": "Segunda Liga", "season": 2027, "tier": 2, "entries": {"clubes": ["mkd-rabotnichki", "mkd-pelister", "mkd-ap-brera", "mkd-belasica", "mkd-shkupi", "mkd-osogovo", "mkd-makedonija-g-p", "mkd-ohrid", "mkd-detonit-plachkovica", "mkd-teteks", "mkd-euromilk", "mkd-kamjani", "mkd-kozhuf", "mkd-novaci"]}}
+  ],
+  "clubs": [
+    {"id": "mkd-vardar", "name": "Vardar", "short": "VAR", "region": "85", "city": "Skopje", "founded": 1947, "stadium": "National Arena Todor Proeski", "capacity": 33011, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q335190"},
+    {"id": "mkd-bregalnica", "name": "Bregalnica", "short": "BRE", "region": "211", "city": "Štip Municipality", "founded": 1921, "stadium": "City Stadium Štip", "capacity": 8000, "colours": ["#0044FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2001956"},
+    {"id": "mkd-tikvesh", "name": "Tikvesh", "short": "TIK", "region": "104", "city": "Kavadarci", "founded": 1930, "stadium": "Kavadarci City Stadium", "capacity": 7500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2412557"},
+    {"id": "mkd-shkendija-77", "name": "Shkëndija 77", "short": "SHE", "region": "85", "city": "Skopje", "founded": 1977, "stadium": "Meadow Stadium", "capacity": 4500, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q12911263"},
+    {"id": "mkd-arsimi", "name": "Arsimi", "short": "ARS", "region": null, "city": null, "founded": 1973, "stadium": "City Stadium Gostivar", "capacity": 4000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q17070649"},
+    {"id": "mkd-bashkimi", "name": "Bashkimi", "short": "BAS", "region": null, "city": null, "founded": 2011, "stadium": "Kumanovo Ground", "capacity": 3500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q16826776"},
+    {"id": "mkd-shkendija", "name": "Shkëndija", "short": "SHK", "region": "609", "city": "Tetovo", "founded": 1979, "stadium": "City Stadium Gostivar", "capacity": 4000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q1129387"},
+    {"id": "mkd-skopje", "name": "Skopje", "short": "SKO", "region": "85", "city": "Skopje", "founded": 1921, "stadium": "FFM Training Centre", "capacity": 2500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q995132"},
+    {"id": "mkd-struga", "name": "Struga", "short": "STR", "region": "312", "city": "Struga", "founded": 2015, "stadium": "Gradska Plaža Stadium", "capacity": 2000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q30115933"},
+    {"id": "mkd-sileks", "name": "Sileks", "short": "SIL", "region": "701", "city": "Kratovo Municipality", "founded": 1965, "stadium": "Sileks Stadium", "capacity": 1800, "colours": ["#0000AA", "#CC0000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q933213"},
+    {"id": "mkd-rabotnichki", "name": "Rabotnichki", "short": "RAB", "region": "85", "city": "Skopje", "founded": 1937, "stadium": "National Arena Toshe Proeski", "capacity": 33011, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q208574"},
+    {"id": "mkd-pelister", "name": "Pelister", "short": "PEL", "region": "501", "city": "Bitola", "founded": 1945, "stadium": "Petar Miloshevski Stadium", "capacity": 10000, "colours": ["#008633", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q38124"},
+    {"id": "mkd-ap-brera", "name": "AP Brera", "short": "APB", "region": "410", "city": "Strumica", "founded": 2010, "stadium": "Stadion Blagoj Istatov", "capacity": 6500, "colours": ["#16603F", "#000000"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q24914473"},
+    {"id": "mkd-belasica", "name": "Belasica", "short": "BEL", "region": "410", "city": "Strumica", "founded": 1922, "stadium": "Stadion Blagoj Istatov", "capacity": 6500, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q1642914"},
+    {"id": "mkd-shkupi", "name": "Shkupi", "short": "SHU", "region": "85", "city": "Skopje", "founded": 1927, "stadium": "Chair Stadium", "capacity": 7500, "colours": ["#0000D0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q16839383"},
+    {"id": "mkd-osogovo", "name": "Osogovo", "short": "OSO", "region": "206", "city": "Kochani", "founded": 1924, "stadium": "Stadion Nikola Mantov", "capacity": 5000, "colours": ["#FFFF33", "#0077FF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q3400306"},
+    {"id": "mkd-makedonija-g-p", "name": "Makedonija G.P.", "short": "MGP", "region": "85", "city": "Skopje", "founded": 1932, "stadium": "Gjorče Petrov Stadium", "capacity": 3000, "colours": ["#FFFF00", "#FF0000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q402922"},
+    {"id": "mkd-ohrid", "name": "Ohrid", "short": "OHR", "region": "310", "city": "Ohrid", "founded": 1921, "stadium": "SRC Biljanini Izvori", "capacity": 3000, "colours": ["#0050BC", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q528485"},
+    {"id": "mkd-detonit-plachkovica", "name": "Detonit Plachkovica", "short": "DET", "region": "409", "city": "Radovish", "founded": 1942, "stadium": "Gradski stadion Radovish", "capacity": 2000, "colours": ["#318CE7", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 19, "wikidata": "Q5426314"},
+    {"id": "mkd-teteks", "name": "Teteks", "short": "TET", "region": "609", "city": "Tetovo", "founded": 1953, "stadium": "AMS Sportski Centar Tetovo", "capacity": 2000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 19, "wikidata": "Q218789"},
+    {"id": "mkd-euromilk", "name": "Euromilk", "short": "EUR", "region": "85", "city": "Skopje", "founded": 1960, "stadium": "Stadion Gorno Lisiche", "capacity": 500, "colours": ["#0077FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q5426144"},
+    {"id": "mkd-kamjani", "name": "Kamjani", "short": "KAM", "region": "601", "city": "Kamenjane", "founded": 1978, "stadium": "Stadion Kamjan", "capacity": 899, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q17070682"},
+    {"id": "mkd-kozhuf", "name": "Kozhuf", "short": "KOZ", "region": "405", "city": "Gevgelija", "founded": 1922, "stadium": "Gradski stadion Gevgelija", "capacity": 1400, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q2507730"},
+    {"id": "mkd-novaci", "name": "Novaci", "short": "NOV", "region": "507", "city": "Novaci", "founded": 1956, "stadium": "Stadion Novaci", "capacity": 500, "colours": ["#FFFF00", "#000080"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q2580193"}
+  ]
+}

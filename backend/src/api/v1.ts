@@ -151,6 +151,8 @@ export const Squad = z.strictObject({
     condition: z.number().min(0).max(1).nullable(),
     // Nula: disponível. Com lesão, está fora do dia: não joga nem treina.
     injury: z.strictObject(injury).nullable(),
+    // Campeonatos em andamento em que tem amarelo na série atual ou suspensão por cumprir. A suspensão vale só no campeonato dela, um jogo por item.
+    cards: z.array(z.strictObject({ competition: z.strictObject({ id, name: z.string() }), yellows: z.int(), limit: z.int(), suspended: z.array(z.enum(['yellows', 'red'])) })),
     attributes: attributes.nullable(),
     // endsOn: último dia de vigência. Salário nulo: falta a permissão contracts.view.
     contract: z.strictObject({ endsOn: day, wageCentsMonth: cents.nullable() }).nullable(),
@@ -165,7 +167,7 @@ export const Fixtures = z.strictObject({
   fixtures: z.array(z.strictObject({
     id, day, teamId: id, category: z.string(), venue: side, opponent: z.strictObject({ clubId: id, name: z.string(), shortName: z.string(), colours }),
     // round: rodada da liga ou fase da copa. replay: jogo extra de um confronto de copa empatado.
-    competition: z.strictObject({ id, name: z.string(), season: z.string(), editionId: id, format: z.enum(['league', 'cup']), round: z.int().positive(), replay: z.boolean() }).nullable(),
+    competition: z.strictObject({ id, name: z.string(), season: z.string(), editionId: id, format: z.enum(['league', 'cup', 'staged']), round: z.int().positive(), replay: z.boolean(), stage: z.string().nullable(), leg: z.union([z.literal(1), z.literal(2)]) }).nullable(),
     // kickoffAt: hora da partida ao vivo; nula se ela é jogada na hora, sem transmissão. Antes dela, a partida ainda não aceita ordens nem plateia.
     match: z.strictObject({ id, status: matchStatus, score, kickoffAt: time.nullable() }).nullable(),
   })),
@@ -234,7 +236,7 @@ export const Training = z.strictObject({
 export const NewTraining = z.strictObject({ weekStart: day, focus, intensity: pct });
 const edition = z.strictObject({
   id, season: z.string(), state: z.enum(['scheduled', 'running', 'finished']), championTeamId: id.nullable(),
-  competition: z.strictObject({ id, name: z.string(), format: z.enum(['league', 'cup']), category: z.string(), tier: z.int().nullable() }),
+  competition: z.strictObject({ id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), category: z.string(), tier: z.int().nullable() }),
 });
 const count = z.int().min(0);
 /** Partidas concluídas sem placar não entram na tabela. Posição nula: nenhum resultado ainda. */
@@ -248,7 +250,7 @@ export const ClubCompetitions = z.strictObject({
   competitions: z.array(z.strictObject({
     teamId: id, category: z.string(), edition, champion: teamLabel.nullable(), matchesWithoutScore: count, league: z.strictObject(table).nullable(),
     // rounds: total de fases, a final inclusive; round é a última que a equipe alcançou.
-    cup: z.strictObject({ round: z.int().positive(), rounds: z.int().positive().nullable(), status: z.enum(['alive', 'eliminated', 'champion']) }).nullable(),
+    cup: z.strictObject({ round: z.int().positive(), rounds: z.int().positive().nullable(), /** Só em torneio com fases. */ stage: z.string().nullable(), status: z.enum(['alive', 'eliminated', 'champion']) }).nullable(),
   })),
 });
 /** Só edições encerradas. Pontos de reputação de 1 a 100; parts, em centésimos, só para quem vê as finanças do clube. */
@@ -257,7 +259,7 @@ export const ClubHistory = z.strictObject({
   seasons: z.array(z.strictObject({
     season: z.string(),
     competitions: z.array(z.strictObject({
-      editionId: id, category: z.string(), competitionId: id, name: z.string(), format: z.enum(['league', 'cup']), tier: z.int().nullable(), champion: z.boolean(), teams: count,
+      editionId: id, category: z.string(), competitionId: id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), tier: z.int().nullable(), champion: z.boolean(), teams: count,
       position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(), lastRound: z.int().positive().nullable(),
     })),
     reputation: z.strictObject({
@@ -265,14 +267,19 @@ export const ClubHistory = z.strictObject({
     }).nullable(),
   })),
 });
+const tableRow = z.strictObject({ ...table, team: teamLabel, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count, byLot: z.boolean() });
 export const Standings = z.strictObject({
   edition, matchesWithoutScore: count,
-  table: z.array(z.strictObject({ ...table, team: teamLabel, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count, byLot: z.boolean() })).nullable(),
+  table: z.array(tableRow).nullable(),
+  /** Só em torneio com fases: as já abertas, em ordem. Os confrontos do mata-mata estão em bracket, a partir de firstRound. */
+  stages: z.array(z.strictObject({ key: z.string(), kind: z.enum(['groups', 'knockout']), firstRound: z.int().positive(), rounds: z.int().positive(), done: z.boolean(), groups: z.array(z.array(tableRow)) })).nullable(),
+  /** Fase que espera clubes vindos de outro torneio. */
+  waitingFor: z.string().nullable(),
   rounds: z.int().positive().nullable(), // total de fases da copa; a chave só traz as já sorteadas
   bracket: z.array(z.strictObject({
     round: z.int().positive(), slot: z.int().positive(), home: teamLabel, away: teamLabel.nullable(), winnerTeamId: id.nullable(),
-    decidedBy: z.enum(['bye', 'match', 'replay', 'lot']).nullable(),
-    // Vazio: folga. Dois: houve empate e jogo extra, com o mando invertido. score segue homeTeamId do próprio jogo.
+    decidedBy: z.enum(['bye', 'match', 'replay', 'lot', 'aggregate', 'away_goals', 'merit', 'penalties']).nullable(),
+    // Vazio: folga. Dois: ida e volta ou, em copa, empate e jogo extra, com o mando invertido. score segue homeTeamId do próprio jogo.
     games: z.array(z.strictObject({ fixtureId: id, day, homeTeamId: id, match: z.strictObject({ id, status: matchStatus, score, kickoffAt: time.nullable() }).nullable() })),
   })).nullable(),
 });
