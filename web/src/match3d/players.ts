@@ -94,7 +94,7 @@ if (part == 6 || part == 4) {
     float neck = (1.0 - smoothstep(1.628, 1.672, vRest.y)) * (1.0 - smoothstep(0.095, 0.125, vRest.z));
     // Sangue mais perto da pele nas bochechas, no nariz e nas orelhas; olheira; manchas largas, diferentes em cada um.
     float cheek = exp(-pow(length(vec2((ax - 0.043) / 0.024, (vRest.y - 1.655) / 0.02)), 2.0)) * smoothstep(0.08, 0.12, vRest.z), nose = exp(-pow(length(vec2(vRest.x / 0.016, (vRest.y - 1.65) / 0.014)), 2.0)) * smoothstep(0.155, 0.17, vRest.z), ear = smoothstep(0.074, 0.084, ax) * smoothstep(1.63, 1.65, vRest.y), under = exp(-pow(length(vec2((ax - 0.029) / 0.017, (vRest.y - 1.674) / 0.007)), 2.0)) * smoothstep(0.1, 0.13, vRest.z);
-    float patches = noise(vRest * 70.0 + uSeed * 37.0) * 0.6 + noise(vRest * 210.0 + uSeed * 11.0) * 0.4 - 0.5, red = (cheek * 0.8 + nose + ear * 0.8) * (0.6 + 0.8 * fract(uSeed * 7.0));
+    float patches = noise(vRest * 70.0 + uSeed * 37.0) * 0.6 + noise(vRest * 210.0 + uSeed * 11.0) * 0.4 - 0.5, red = (cheek * 0.6 + nose * 0.45 + ear * 0.7) * (0.6 + 0.8 * fract(uSeed * 7.0));
     vec3 skin = mix(d, vec3(0.94), neck);
     skin *= mix(vec3(1.0), mix(vec3(1.05, 0.82, 0.78), vec3(1.05, 0.9, 0.86), uDark), clamp(red, 0.0, 1.0) * 0.75) * mix(vec3(1.0), vec3(0.86, 0.80, 0.84), under * (0.35 + 0.65 * uAge));
     skin *= 1.0 + (patches * vec3(0.10, 0.16, 0.18) + fine * vec3(0.75, 0.95, 1.0) + pore * 0.045) * (1.0 - neck);
@@ -114,15 +114,17 @@ if (part == 6 || part == 4) {
     // Raiz do cabelo e da barba pintada na pele: fios soltos na borda, em vez de uma linha.
     float strand = noise(vec3(vRest.x * 1300.0, vRest.y * 260.0, vRest.z * 420.0)), root = noise(vRest * 1700.0), dots = 0.72 + 0.56 * root;
     float line_ = (f.r - 0.5) / 8.0 - uCut.x * smoothstep(0.09, 0.14, vRest.z), loose = smoothstep(-0.007, 0.003, line_) * smoothstep(0.35, 0.8, strand) * uCut.z * mix(1.0, smoothstep(1.672, 1.752, vRest.y), uCut.y) * 0.55;
+    // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
+    float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
     float shadow_ = smoothstep(-0.004, 0.012, beard) * (uBeard.x > 0.0 || uBeard.w > 0.0 ? 0.0 : 0.16);
-    float cover = clamp(max(max(much * 0.93 * smoothstep(0.75 - 1.1 * smoothstep(-0.002, 0.016, line_), 0.95 - 0.9 * smoothstep(-0.002, 0.016, line_), strand), loose), max(rough_ * 0.80 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : 0.55), shadow_)) * dots, 0.0, 1.0);
+    float cover = clamp(max(max(sides * 0.93 * smoothstep(0.75 - 1.1 * smoothstep(-0.002, 0.016, line_), 0.95 - 0.9 * smoothstep(-0.002, 0.016, line_), strand), loose), max(rough_ * 0.80 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : 0.55), shadow_)) * dots, 0.0, 1.0);
     // Bigode: fios que descem do nariz e abrem para os lados, ralos no meio e nas pontas.
     float whisk = noise(vec3((ax - (1.63 - vRest.y) * 0.7 * smoothstep(0.0, 0.012, ax)) * 2300.0, vRest.y * 260.0, 7.0)) * 0.7 + root * 0.3, styled = lip * (uBeard.x > 0.0 && uBeard.y < 0.001 ? 0.0 : 1.0), tash = lip * uBeard.w * smoothstep(0.13, 0.14, vRest.z) * smoothstep(1.6205, 1.6245, vRest.y - ax * -0.12) * (1.0 - smoothstep(1.632, 1.639, vRest.y + ax * 0.22)) * (1.0 - smoothstep(0.027, 0.037, ax)) * (0.85 + 0.15 * smoothstep(0.0, 0.005, ax));
     cover = mix(cover, max(smoothstep(0.55 - 0.60 * tash, 0.85 - 0.60 * tash, whisk), tash * 0.6) * smoothstep(0.0, 0.5, tash), styled);
     tone = mix(tone, uHair * mix(0.7 + 0.6 * thread, 0.5 + 0.7 * whisk, styled), cover);
     // Sobrancelha fio a fio, deitado para fora, mais rala nas pontas.
     float slant = vRest.y - (ax - 0.03) * 0.25, hairs = noise(vec3(ax * 420.0 + slant * 900.0, slant * 2300.0, 1.0)) * 0.65 + noise(vec3(ax * 900.0, slant * 3600.0, 5.0)) * 0.35;
-    float brow = smoothstep(0.42 - 0.36 * uBrow, 0.86 - 0.42 * uBrow, f.b + (hairs - 0.5) * 0.42) * smoothstep(0.02, 0.12, f.b);
+    float brow = smoothstep(0.34 - 0.36 * uBrow, 0.70 - 0.42 * uBrow, f.b + (hairs - 0.5) * 0.42) * smoothstep(0.02, 0.10, f.b);
     tone = mix(tone, uBrows * (0.6 + 0.7 * hairs), clamp(brow, 0.0, 0.9));
     // Testa, nariz e lábios brilham mais que a bochecha, e o brilho quebra nos poros.
     float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.62, 0.46, clamp(oily, 0.0, 1.0)) + pore * 0.16 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
