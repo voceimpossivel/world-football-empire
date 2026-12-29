@@ -2,23 +2,29 @@ import type { Tx } from '../../platform/db.ts';
 import { openingOrders, type NewMatch } from '../../modules/matches/contract.ts';
 import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planSwaps, STYLES, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
 import { geography } from '../universe/generate.ts';
-import { namePool, personName, type NamePool } from '../universe/names.ts';
+import { namePool, personName, plain, type NamePool } from '../universe/names.ts';
+import type { Rng } from '../universe/rng.ts';
 import { FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts';
 
 /**
  * Dá treinador a todo clube que ainda não tem. Vale para a fundação e para universo antigo ou importado: o sorteio só depende da semente
- * do universo, do nome do clube e da ordem do país; a reputação parte da que o clube tem agora.
+ * do universo, do nome do clube e da ordem do país; a reputação parte da que o clube tem agora. real: por clube, o nome de quem o treina de verdade.
  */
-export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool, abroad?: { names: NamePool; countries: readonly number[] }): Promise<void> {
+export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool, real: ReadonlyMap<string, string> = new Map(), abroad?: { names: NamePool; countries: readonly number[] }): Promise<void> {
   const clubs = await clubsWithoutCoach(tx, universeId);
   if (!clubs.length) return;
   const countries = (await tx.query<{ id: string }>('SELECT id FROM world.country WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((c) => c.id);
-  const { root, cultures } = geography(seed), used = new Set<string>();
+  const { root, cultures } = geography(seed), used = new Set([...real.values()].map(plain));
   await hireCoaches(tx, universeId, clubs.map((c) => {
     const r = root.fork(`coach/${c.name}`), n = pool ? null : namePool(r, cultures[countries.indexOf(c.countryId) % cultures.length]!, 1, 1);
-    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, abroad?.countries.includes(countries.indexOf(c.countryId)) ? abroad.names : pool!, used), style: r.pick(STYLES), reputation: Math.min(100, Math.max(1, Math.round(c.reputation + 6 * r.gauss()))) };
+    const known = real.get(c.name);
+    if (known) return { clubId: c.id, name: known, ...character(r, c.reputation), real: true };
+    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, abroad?.countries.includes(countries.indexOf(c.countryId)) ? abroad.names : pool!, used), ...character(r, c.reputation) };
   }));
 }
+
+/** Estilo e reputação são sorteados sempre, também para pessoa real: não são opinião sobre ela. */
+const character = (r: Rng, club: number) => ({ style: r.pick(STYLES), reputation: Math.min(100, Math.max(1, Math.round(club + 6 * r.gauss()))) });
 
 export interface Bench { clubId: string; ai: boolean; coach: Coach | undefined; public: Rival }
 /** O treinador de cada equipe e o que qualquer um sabe dela: a reputação do clube e os pontos dos cinco últimos jogos com placar. */

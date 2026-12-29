@@ -45,7 +45,7 @@ export interface ClubPlan {
   opening: { account: string; cents: bigint }[];
   origin?: 'public';
   /** Só em clube real. */
-  region?: string; foundedOn?: string; history?: { text: string; source: string }; idols?: IdolPlan[];
+  region?: string; foundedOn?: string; history?: { text: string; source: string }; idols?: IdolPlan[]; coach?: string;
 }
 /** Ex-atleta de verdade. fromYear e toYear só quando uma fonte os confirma. */
 export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean; /** Item da Wikidata que confirma quem é. */ wikidata?: string }

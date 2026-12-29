@@ -52,6 +52,13 @@ test('chamar e encerrar: quem pode, quem não pode ser chamado e o mês inteiro'
   await assert.rejects(clubPosts(db, stranger, mine), code('forbidden'));
   await assert.rejects(appointIdol(db, stranger, mine, { post: 'ambassador', idolId: a, wageCentsMonth: w['ambassador']! }), code('forbidden'));
 
+  // Quem treina um clube de verdade não acumula cargo; um treinador inventado de mesmo nome não atrapalha.
+  const rename = (origin: string) => db.query(`UPDATE staff.coach SET name = 'Bia', content_origin = $2 WHERE club_id = $1`, [theirs, origin]);
+  await rename('public');
+  await assert.rejects(call('ambassador', b), code('idol_unavailable', 'other_post'));
+  await rename('procedural');
+  assert.equal((await clubPosts(db, me, mine)).posts.length, 2);
+
   const r = await x.call('POST', `/v1/clubs/${mine}/posts`, { token, body: { post: 'ambassador', idolId: a, wageCentsMonth: w['ambassador'] } });
   assert.deepEqual([r.status, r.body['replayed'], r.body['term'].endsOn], [200, false, null]);
   const day = (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [u])).rows[0]!.d, first = r.body['term'];
