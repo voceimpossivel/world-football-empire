@@ -6,7 +6,7 @@ const CSP = `default-src 'none'; script-src 'self'; style-src 'self'; font-src '
 export default defineConfig({
   oxc: { jsx: { runtime: 'automatic' } },
   build: { target: 'es2023', assetsInlineLimit: 0 },
-  server: { proxy: { '/v1': process.env['WFE_API_URL'] ?? 'http://127.0.0.1:8080' } },
+  server: { proxy: { '/v1': process.env['WFE_API_URL'] ?? 'http://127.0.0.1:8080', ...(process.env['WFE_LOGIN_URL'] && { '/login/auth': process.env['WFE_LOGIN_URL'] }) } },
   plugins: [{
     name: 'csp',
     apply: 'build', // o servidor de desenvolvimento injeta scripts embutidos

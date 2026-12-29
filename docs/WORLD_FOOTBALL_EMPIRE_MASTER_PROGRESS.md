@@ -71,6 +71,8 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Gráfico de evolução de cada atributo do atleta
 - [x] Cargos e convites, mercado de transferências e lesões na interface
 - [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
+- [x] `scripts/play.sh`: abre banco, servidor, um mundo pequeno e a interface com um comando
+- [ ] Partida do mundo ao vivo: `advanceDay` completa todas na hora, inclusive as de clubes humanos; a tela ao vivo só recebe partidas abertas por teste
 - [ ] Renovação e rescisão de contrato (faltam rotas)
 - [x] Comparação de dois atletas do elenco lado a lado
 - [ ] Comparação com atletas de outros clubes, painéis configuráveis e visões por cargo
@@ -108,6 +110,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
 - 29/12/2026: mercado, cargos e lesões na interface (etapa 10).
 - 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.

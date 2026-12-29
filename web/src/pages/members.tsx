@@ -64,10 +64,12 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
   const me = removing?.userId === profile.id;
   const remove = async () => {
     const { userId, role } = removing!;
-    if (!await run(async (call) => { await call('removeRole', { params: { clubId, userId, role: role as Role } }); await (me ? reloadClubs() : query.reload()); })) return;
+    // Quem tem outro cargo no clube continua nele.
+    const gone = me && (query.data?.members.find((m) => m.userId === userId)?.roles.length ?? 1) < 2;
+    if (!await run(async (call) => { await call('removeRole', { params: { clubId, userId, role: role as Role } }); if (me) await reloadClubs(); if (!gone) await query.reload(); })) return;
     setRemoving(null);
     say(t(me ? 'members.left' : 'members.removed'));
-    if (me) navigate(href.home());
+    if (gone) navigate(href.home());
   };
   const cancel = (inviteId: string) => run(async (call) => { await call('cancelInvite', { params: { clubId, inviteId } }); await query.reload(); }).then((ok) => { if (ok) say(t('members.cancelled')); });
   const row = (m: Members['members'][number], grantable: string[]) => {
