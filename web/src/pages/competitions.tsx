@@ -8,6 +8,7 @@ import { href } from '../app/paths.ts';
 import { Score } from './fixtures.tsx';
 import { ClubName, Crest } from '../ui/club.tsx';
 import { Empty, Icon, Loaded, Notice, PageTitle, Panel, Select, StandingHeads, TableWrap } from '../ui/kit.tsx';
+import { Legend, useZones, type Zone } from '../ui/zones.tsx';
 
 type Standings = Routes['getStandings']['response'];
 
@@ -79,20 +80,21 @@ export function CompetitionsSection({ clubId }: { clubId: string }) {
   );
 }
 
-function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mine: Set<string> }) {
+function LeagueTable({ rows, mine, zones }: { zones: Zone[] | null; rows: NonNullable<Standings['table']>; mine: Set<string> }) {
   const { i18n: { t } } = useUi();
   const cols = ['played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst'] as const;
+  const { known, at } = useZones(zones);
   return (
-    <TableWrap><table className="league">
+    <><TableWrap><table className="league">
       <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['points', ...cols, 'difference']} /></tr></thead>
-      <tbody>{rows.map((r) => (
-        <tr key={r.team.teamId} className={mine.has(r.team.clubId) ? 'mine' : undefined}>
+      <tbody>{rows.map((r) => { const own = at(r.position); return (
+        <tr key={r.team.teamId} className={mine.has(r.team.clubId) ? 'mine' : undefined} data-tone={own[0]?.tone}>
           <td className="num">{r.position ?? '–'}{r.position !== null && r.byLot && <abbr title={t('table.byLot')}>*</abbr>}</td>
-          <th scope="row"><Link to={href.club(r.team.clubId)}><ClubName club={r.team} /></Link>{mine.has(r.team.clubId) && <span className="hint"> ({t('table.yours')})</span>}</th>
+          <th scope="row"><Link to={href.club(r.team.clubId)}><ClubName club={r.team} /></Link>{mine.has(r.team.clubId) && <span className="hint"> ({t('table.yours')})</span>}{own.length > 0 && <span className="sr">. {own.map((z) => z.name).join(', ')}</span>}</th>
           <td className="num strong">{r.points}</td>{cols.map((c) => <td key={c} className="num">{r[c]}</td>)}<td className="num">{r.goalsFor - r.goalsAgainst}</td>
         </tr>
-      ))}</tbody>
-    </table></TableWrap>
+      ); })}</tbody>
+    </table></TableWrap><Legend zones={known} /></>
   );
 }
 
@@ -147,7 +149,7 @@ function Groups({ stage: s, mine, only }: { stage: NonNullable<Standings['stages
   const groups = s.groups.map((rows, i) => ({ rows, n: i + 1, own: rows.some((r) => mine.has(r.team.clubId)) })).sort((a, b) => Number(b.own) - Number(a.own) || a.n - b.n);
   const many = groups.length > 1;
   return <div className={many ? 'groups' : 'stack'}>{groups.map(({ rows, n, own }) => (
-    <div key={n} className={own ? 'own' : undefined}><Panel title={many ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n })}` : only ? t('competitions.table') : i18n.code('stage', s.key)}><LeagueTable rows={rows} mine={mine} /></Panel></div>
+    <div key={n} className={own ? 'own' : undefined}><Panel title={many ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n })}` : only ? t('competitions.table') : i18n.code('stage', s.key)}><LeagueTable rows={rows} mine={mine} zones={s.zones} /></Panel></div>
   ))}</div>;
 }
 
@@ -171,10 +173,11 @@ export function EditionPage({ editionId }: { editionId: string }) {
         {d.edition.championTeamId && <Champion d={d} />}
         {d.matchesWithoutScore > 0 && <Notice kind="info"><p>{t('competitions.withoutScore', { n: d.matchesWithoutScore })}</p></Notice>}
         {d.table?.every((r) => r.position === null) && <p className="hint">{t('competitions.alphabetical')}</p>}
-        {d.table && <LeagueTable rows={d.table} mine={mine} />}
+        {d.table && <LeagueTable rows={d.table} mine={mine} zones={d.zones} />}
         {d.waitingFor && <Notice kind="info"><p>{t('competitions.waitingFor', { stage: i18n.code('stage', d.waitingFor) })}</p></Notice>}
         {d.stages?.filter((s) => s.kind === 'groups').map((s) => <Groups key={s.key} stage={s} mine={mine} only={d.stages!.length === 1} />)}
         {[...(d.table ?? []), ...(d.stages ?? []).flatMap((s) => s.groups.flat())].some((r) => r.position !== null && r.byLot) && <p className="hint">* {t('table.byLot')}</p>}
+        {d.annual && <Panel title={t('competitions.annual')}><LeagueTable rows={d.annual.table} mine={mine} zones={d.annual.zones} /></Panel>}
         {d.bracket && (d.bracket.length ? <Bracket mine={mine} ties={d.bracket} total={d.rounds} stages={d.stages} champion={d.edition.championTeamId} /> : d.stages ? null : <Empty title={t('competitions.noBracket')}><p>{t('competitions.noBracketHint')}</p></Empty>)}
       </>
     )}</Loaded>

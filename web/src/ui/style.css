@@ -465,6 +465,13 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .slot .field-error { justify-self: center; padding: .125rem .5rem; border-radius: 4px; background: var(--flag-a); color: #161200; text-align: center; }
 .bench { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr)); gap: .75rem; padding: 1rem; border-radius: 10px; background: var(--side); }
 
+/* Zonas da classificação: uma faixa na borda da linha, com a legenda embaixo e o destino dito ao leitor de tela. */
+[data-tone='title'] { --tone: #f5c518; } [data-tone='cup'] { --tone: #4c8dff; } [data-tone='early'] { --tone: #6fd3ff; } [data-tone='second'] { --tone: #ff9f43; } [data-tone='up'] { --tone: #35c46f; } [data-tone='next'] { --tone: #a88bff; } [data-tone='down'] { --tone: #f0524f; }
+.league tr[data-tone] > :first-child { box-shadow: inset .3125rem 0 0 var(--tone); }
+.league tr.mine:not([data-tone]) > :first-child { box-shadow: none; }
+.legend { display: grid; gap: .5rem; padding-block: .75rem .25rem; } .legend ul { display: flex; flex-wrap: wrap; gap: .375rem 1.5rem; }
+.legend li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .375rem; font-size: .9375rem; } .legend li::before { content: ''; width: .875rem; height: .875rem; border-radius: 3px; background: var(--tone); outline: 1px solid var(--control); }
+
 /* Momento do atleta: a seta diz o mesmo que a cor. */
 .morale { display: inline-flex; align-items: center; gap: .3125rem; white-space: nowrap; }
 .morale svg { flex: none; width: 1.125rem; height: 1.125rem; padding: .125rem; border-radius: 50%; background: #b9c4d4; fill: none; stroke: #101418; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }

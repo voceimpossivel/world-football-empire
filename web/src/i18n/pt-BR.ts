@@ -1323,6 +1323,18 @@ export const ptBR = {
   'menu.contracts': 'Renovar, mudar de equipe ou dispensar',
   'menu.players': 'Atletas no principal',
   'menu.news': 'O que se fala do clube e do mundo',
+  'zone.champion': 'Título',
+  'zone.promoted': 'Acesso',
+  'zone.relegated': 'Rebaixamento',
+  'zone.libertadores_grupos': 'Libertadores, fase de grupos',
+  'zone.libertadores_previa': 'Libertadores, fase prévia',
+  'zone.sudamericana': 'Sul-Americana',
+  'zones.title': 'O que cada colocação vale',
+  'zones.range': '{from}º a {to}º',
+  'zones.best': 'só os {n} melhores entre os grupos',
+  'zones.worst': 'só os {n} piores entre os grupos',
+  'zones.uncertain': 'A faixa pode mudar com o resultado de outros torneios.',
+  'competitions.annual': 'Soma dos turnos',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
