@@ -31,7 +31,7 @@ O provedor confirma quem é a pessoa; nós trocamos o token dele por uma sessão
 
 Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role_permission` entra na auditoria, inclusive a feita à mão no banco. Quem escrever a tela de cargos deve informar o autor na mesma transação com `set_config('wfe.actor_user_id', id, true)`; sem isso, só o usuário do banco fica registrado. Quem é superusuário do banco ainda consegue desligar gatilhos: contra isso só servem permissões separadas no banco e cópia da auditoria em outro lugar, que não existem.
 
-**Operador do jogo:** papel separado dos cargos de clube, em `permissions.operator`. Vê o resumo, os alertas, a auditoria recente e a investigação de qualquer partida, com as ordens dos dois lados e quem mandou cada uma. Não muda nada: rollback e passos de universo continuam só por comando no servidor. Conceder ou retirar é por `node src/app/operator.ts grant <id ou apelido> "<motivo>"` na máquina do servidor, porque a API não sabe criar operadores. Conceder, retirar e consultar uma partida ou a auditoria deixam rastro. Quem tem cargo em um dos dois clubes não abre a investigação enquanto a partida está em andamento.
+**Operador do jogo:** papel separado dos cargos de clube, em `permissions.operator`. Vê o resumo, os alertas, a auditoria recente e a investigação de qualquer partida, com as ordens dos dois lados e quem mandou cada uma. Não muda nada: rollback e passos de universo continuam só por comando no servidor. Conceder ou retirar é por `node src/app/operator.ts grant <id ou apelido> "<motivo>"` na máquina do servidor, porque a API não sabe criar operadores. Conceder, retirar e consultar uma partida ou a auditoria deixam rastro. A lista de auditoria é paginada e omite as consultas a ela mesma, que continuam gravadas. No comando, só dígitos é sempre número de conta, nunca apelido. Quem tem cargo em um dos dois clubes não abre a investigação enquanto a partida está em andamento.
 
 ## Operação
 
@@ -77,3 +77,20 @@ Dois revisores leram e atacaram o código das fases B a G. Em 8 rodadas de queda
 - motor morto pelo sistema não é mais chamado de adulteração, e falhas antigas não escondem as atuais nos alertas.
 
 **Fica como limite:** a importação de universo confere a elegibilidade com os dados atuais do atleta; se alguém corrigir uma data de nascimento direto no banco, a exportação funciona e a importação pode ser recusada. Se as regras do motor mudarem com partidas em andamento, elas não continuam: espere terminarem.
+
+**Transmissão e operador (revisão separada, no mesmo dia).** Um revisor achou 10 defeitos, corrigidos assim:
+
+| Defeito | Correção |
+|---|---|
+| quem caía durante a autenticação ocupava a vaga até o fim da partida; bastava isso para esgotar o servidor | a conexão é conferida de novo ao abrir |
+| um apelido só de números impedia a revogação de um operador, ou recebia o papel de outra conta | só dígitos é sempre número de conta |
+| a plateia usava as conexões de banco da simulação | usa as da API |
+| recarregar a auditoria empurrava as ações para fora da lista | lista paginada, sem as consultas a ela mesma |
+| cliente mudo segurava a conexão depois do fim | cortado após 10 s |
+| após um rollback, um operador que treina deduzia quantas ordens o rival deu | número oculto com a partida em andamento |
+| partida começada antes da migração `0024` perdia os lances antigos para quem assiste | refeita do início |
+| rollback e checkpoint podiam travar um ao outro | mesma ordem de travas |
+| banco instável podia adiar a saída de quem perdeu o acesso | cada conferência vale sozinha |
+| conexões velhas ou plateia barravam o próprio treinador | a nova substitui a antiga, e há vagas reservadas |
+
+Todos têm teste, menos três: as conexões de banco separadas, o corte após 10 s e a conferência com banco instável. Não verificado: rede real com perda, proxy, cliente Unreal e mistura de versões do servidor.

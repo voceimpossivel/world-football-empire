@@ -33,14 +33,14 @@ Ordens vão por HTTP comum. A partida vem por `GET /v1/matches/{id}/live`, em Se
 
 | Mensagem | Conteúdo |
 |---|---|
-| `state` | ao entrar: equipes, campo, tick, quadro atual, quem comanda cada lado e os lances até aqui |
-| `play` | a cada 100 ms: 2 ou 3 quadros (25 por segundo) e os lances novos |
-| `end` | resultado oficial gravado, ou partida encerrada sem resultado |
+| `state` | ao entrar: equipes, campo, tick, quadro atual, quem comanda cada lado, as ordens em vigor do próprio lado e os lances até aqui |
+| `play` | a cada 100 ms: 2 ou 3 quadros (25 por segundo), os lances novos e, se mudaram, as ordens em vigor do próprio lado |
+| `end` | `completed`: resultado oficial gravado; `void`: encerrada sem resultado; `replaced`: a mesma pessoa abriu outra transmissão além do limite, não reconectar sozinho |
 
-- **Reconexão:** o cliente manda o último `id` em `Last-Event-ID` e recebe só os lances que faltam, mesmo que a partida tenha trocado de servidor. Depois de um rollback vem `reset: true`: descartar tudo e recomeçar. Conexão que cai sem `end`: tentar de novo após 1 s.
+- **Reconexão:** o cliente manda o último `id` em `Last-Event-ID` e recebe só os lances que faltam, mesmo que a partida tenha trocado de servidor. Depois de um rollback vem `reset: true`: descartar tudo e recomeçar. Conexão que cai sem `end`: tentar de novo após 1 s. Quem volta depois do apito recebe 409 `match_over`: buscar o replay, que tem os lances finais.
 - **Nada mostrado é reescrito:** só sai o que já está dentro do horizonte gravado.
 - **Quem não acompanha é desligado** com 256 kB de atraso, cerca de 25 s, e retoma do último id. Ninguém atrasa os outros.
-- **Limites provisórios:** 3 transmissões por pessoa e 1.000 por processo. Sessão e cargo são conferidos de novo a cada minuto.
+- **Limites provisórios:** 3 transmissões por pessoa; a quarta toma o lugar da mais antiga. São 1.000 por processo, mais 100 só para quem tem cargo em um dos clubes. Sessão e cargo são conferidos de novo a cada minuto.
 
 TCP pode travar a fila em redes com perda; medir na etapa 30 antes de considerar UDP/QUIC.
 
