@@ -2,7 +2,7 @@
 
 Simulador global de futebol 3D com gestão, formação, economia e mundo persistente.
 
-**Estado real:** o servidor simula partidas inteiras e um mundo que anda sozinho, com ligas, copas, base, lesões, mercado, finanças e notícias; as partidas do clube de uma pessoa acontecem ao vivo, com hora marcada. Já dá para comandar um clube pelo navegador. Ainda não há jogo completo: falta o cliente 3D, nada está publicado e o login real nunca foi testado. Nenhuma das 60 etapas está concluída.
+**Estado real:** o servidor simula partidas inteiras e um mundo que anda sozinho, com ligas, copas, base, lesões, mercado, finanças e notícias; as partidas do clube de uma pessoa acontecem ao vivo, com hora marcada. Já dá para comandar um clube pelo navegador. Ainda não há jogo completo: a partida em 3D no navegador é a primeira versão, nada está publicado e o login real nunca foi testado. Nenhuma das 60 etapas está concluída.
 Veja [o progresso](docs/WORLD_FOOTBALL_EMPIRE_MASTER_PROGRESS.md) antes de qualquer outra coisa.
 
 | Pasta | Conteúdo |

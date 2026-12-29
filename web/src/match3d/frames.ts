@@ -1,0 +1,143 @@
+/**
+ * Quadros da partida, como o servidor manda: o formato está em backend/src/modules/engine/frame.ts.
+ * Aqui só se lê e se interpola entre dois quadros; nenhuma posição é decidida no navegador.
+ */
+export const PLAYERS = 22;
+const BASE = 16 + PLAYERS * 9;
+export const TICKS = 50;
+
+export const PHASE = { play: 0, restart: 1, keeperHolds: 2 } as const;
+export const RESTART = { kickOff: 0, throwIn: 1, goalKick: 2, corner: 3, indirect: 4, direct: 5, penalty: 6 } as const;
+
+export interface Body { on: boolean; roster: number; x: number; y: number; vx: number; vy: number }
+export interface Moment {
+  tick: number;
+  ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number };
+  /** Nulo em motor antigo, que não manda placar no quadro. */
+  score: [number, number] | null;
+  phase: number; restart: number;
+  /** Onze do mandante, onze do visitante. */
+  players: Body[];
+}
+export const emptyMoment = (): Moment => ({
+  tick: 0, ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }, score: null, phase: 0, restart: 0,
+  players: Array.from({ length: PLAYERS }, () => ({ on: true, roster: 0, x: 0, y: 0, vx: 0, vy: 0 })),
+});
+
+/** Batida na bola: a velocidade dela mudou de uma vez, com alguém perto. */
+export interface Strike { tick: number; player: number; kind: 'foot' | 'head'; /** Velocidade da bola depois, em m/s. */ power: number; /** Para onde a bola foi. */ dx: number; dy: number }
+const HIT = { change: 4, after: 5, reach: 1.7, head: 1.35 };
+
+export function bytesOf(base64: string): Uint8Array {
+  const s = atob(base64), out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+const cm = (v: DataView, at: number): number => v.getInt16(at, true) / 100;
+/** Mais que isto entre dois quadros vizinhos não é corrida: é reposição ou intervalo, e não se interpola. */
+const JUMP = 2, BALL_JUMP = 4, GAP = 10;
+
+/** Trechos da partida em ordem de tempo, sem repetir. */
+export class Track {
+  #frames: DataView[] = [];
+  #ticks: number[] = [];
+  #strikes: Strike[] = [];
+  readonly #most: number;
+  /** most: quantos quadros guardar; passou disso, saem os mais antigos. */
+  constructor(most = Infinity) { this.#most = most; }
+
+  get size(): number { return this.#ticks.length; }
+  get first(): number { return this.#ticks[0] ?? 0; }
+  get last(): number { return this.#ticks.at(-1) ?? 0; }
+  get strikes(): readonly Strike[] { return this.#strikes; }
+
+  /** Junta `count` quadros seguidos. replace: apaga o que houver a partir do primeiro deles, porque a partida ao vivo voltou no tempo. */
+  add(bytes: Uint8Array, count: number, replace = false): void {
+    if (!count || bytes.length % count) return;
+    const size = bytes.length / count;
+    if (size < BASE) return;
+    const frames = Array.from({ length: count }, (_, i) => new DataView(bytes.buffer, bytes.byteOffset + i * size, size)), ticks = frames.map((f) => f.getUint32(0, true));
+    const from = this.#find(ticks[0]!), to = replace ? this.#ticks.length : this.#find(ticks.at(-1)! + 1);
+    this.#frames.splice(from, to - from, ...frames);
+    this.#ticks.splice(from, to - from, ...ticks);
+    const start = ticks[0]!, end = replace ? Infinity : ticks.at(-1)!;
+    this.#strikes = [...this.#strikes.filter((s) => s.tick < start || s.tick > end), ...this.#look(Math.max(1, from), from + count)].sort((a, b) => a.tick - b.tick);
+    const extra = this.#ticks.length - this.#most;
+    if (extra > 0) { this.#frames.splice(0, extra); this.#ticks.splice(0, extra); this.#strikes = this.#strikes.filter((s) => s.tick >= this.first); }
+  }
+  clear(): void { this.#frames = []; this.#ticks = []; this.#strikes = []; }
+
+  /** Índice do primeiro quadro em `tick` ou depois. */
+  #find(tick: number): number {
+    let a = 0, b = this.#ticks.length;
+    while (a < b) { const m = (a + b) >> 1; if (this.#ticks[m]! < tick) a = m + 1; else b = m; }
+    return a;
+  }
+  /** Até onde dá para mostrar sem buraco, a partir de `tick`. Nulo se o próprio tick não está aqui. */
+  reach(tick: number): number | null {
+    let i = this.#find(tick);
+    if (i >= this.#ticks.length || (this.#ticks[i]! > tick && (i === 0 || this.#ticks[i]! - this.#ticks[i - 1]! > GAP))) return null;
+    while (i + 1 < this.#ticks.length && this.#ticks[i + 1]! - this.#ticks[i]! <= GAP) i++;
+    return this.#ticks[i]!;
+  }
+
+  #look(from: number, to: number): Strike[] {
+    const out: Strike[] = [];
+    for (let i = from; i < to; i++) {
+      const a = this.#frames[i - 1]!, b = this.#frames[i]!;
+      if (this.#ticks[i]! - this.#ticks[i - 1]! > GAP) continue;
+      const vx = cm(b, 10), vy = cm(b, 12), vz = cm(b, 14), power = Math.hypot(vx, vy, vz);
+      if (power < HIT.after || Math.hypot(vx - cm(a, 10), vy - cm(a, 12), vz - cm(a, 14)) < HIT.change) continue;
+      // Quem bateu estava junto da bola no quadro anterior.
+      const x = cm(a, 4), y = cm(a, 6), z = cm(a, 8), active = this.#active(a);
+      let who = -1, best = HIT.reach;
+      for (let p = 0; p < PLAYERS; p++) { const at = 16 + p * 9, d = Math.hypot(cm(a, at + 1) - x, cm(a, at + 3) - y); if ((active >> p) & 1 && d < best) { best = d; who = p; } }
+      if (who < 0) continue;
+      const flat = Math.hypot(vx, vy) || 1;
+      out.push({ tick: this.#ticks[i]!, player: who, kind: z > HIT.head ? 'head' : 'foot', power, dx: vx / flat, dy: vy / flat });
+    }
+    return out;
+  }
+  #active(f: DataView): number { return f.byteLength >= BASE + 7 ? f.getUint8(BASE + 4) | (f.getUint8(BASE + 5) << 8) | (f.getUint8(BASE + 6) << 16) : ~0; }
+
+  /** Escreve em `out` a situação em `tick`, que pode cair entre dois quadros. false: não há nada para mostrar. */
+  sample(tick: number, out: Moment): boolean {
+    const n = this.#ticks.length;
+    if (!n) return false;
+    const i = Math.min(n - 1, Math.max(0, this.#ticks[this.#find(tick)] === tick ? this.#find(tick) : this.#find(tick) - 1)), j = Math.min(n - 1, i + 1);
+    const a = this.#frames[i]!, ta = this.#ticks[i]!, tb = this.#ticks[j]!, near = tb > ta && tb - ta <= GAP, b = near ? this.#frames[j]! : a;
+    const k = near ? Math.min(1, Math.max(0, (tick - ta) / (tb - ta))) : 0;
+    const mix = (at: number, still = false): number => { const p = cm(a, at); return still ? p : p + (cm(b, at) - p) * k; };
+    const full = a.byteLength >= BASE + 7, active = this.#active(a);
+    out.tick = ta + (tb - ta) * k;
+    const jump = Math.hypot(cm(a, 4) - cm(b, 4), cm(a, 6) - cm(b, 6)) > BALL_JUMP;
+    Object.assign(out.ball, { x: mix(4, jump), y: mix(6, jump), z: Math.max(0, mix(8, jump)), vx: mix(10, jump), vy: mix(12, jump), vz: mix(14, jump) });
+    out.score = full ? [a.getUint8(BASE), a.getUint8(BASE + 1)] : null;
+    out.phase = full ? a.getUint8(BASE + 2) : 0;
+    out.restart = full ? a.getUint8(BASE + 3) : 0;
+    for (let p = 0; p < PLAYERS; p++) {
+      const at = 16 + p * 9, body = out.players[p]!;
+      body.on = ((active >> p) & 1) === 1;
+      body.roster = a.getUint8(at);
+      const far = Math.hypot(cm(a, at + 1) - cm(b, at + 1), cm(a, at + 3) - cm(b, at + 3)) > JUMP;
+      body.x = mix(at + 1, far); body.y = mix(at + 3, far); body.vx = mix(at + 5, far); body.vy = mix(at + 7, far);
+    }
+    return true;
+  }
+}
+
+/** Relógio de quem assiste. Ao vivo, anda um pouco atrás do último quadro, para haver sempre dois entre os quais interpolar. */
+export class Clock {
+  tick = 0;
+  /** Segundos de atraso ao vivo: a transmissão chega a cada 0,1 s. */
+  static readonly DELAY = 0.25;
+  follow(dt: number, speed: number, last: number): void {
+    const rate = speed * TICKS, delay = Clock.DELAY * rate, goal = last - delay, late = (goal - this.tick) / delay;
+    // Longe demais: a aba dormiu ou a partida voltou no tempo.
+    if (late > 8 || late < -4) { this.tick = Math.max(0, goal); return; }
+    this.tick = Math.min(last, this.tick + rate * dt * (1 + Math.min(1, Math.max(-0.8, late * 0.5))));
+  }
+  /** Repetição: para no fim do que já chegou. */
+  play(dt: number, speed: number, reach: number | null): void { if (reach !== null) this.tick = Math.min(reach, this.tick + speed * TICKS * dt); }
+}

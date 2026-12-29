@@ -1,0 +1,83 @@
+/** De onde vêm os quadros: da transmissão ao vivo ou da repetição de uma partida encerrada. Fora do estado do React, porque muda dez vezes por segundo. */
+import { ApiError, type LiveMessage } from '../api/client.ts';
+import type { Routes } from '../api/v1.gen.ts';
+import { bytesOf, TICKS, Track } from './frames.ts';
+
+export interface PitchSize { length: number; width: number }
+
+/** Guarda os últimos minutos da transmissão, para rever um gol sem pedir nada ao servidor. */
+export class LiveFeed {
+  readonly track = new Track(15_000);
+  pitch: PitchSize | null = null;
+  speed = 1;
+  push(m: LiveMessage): void {
+    if (m.event === 'state') {
+      if (m.data.reset) this.track.clear();
+      this.pitch = m.data.pitch; this.speed = m.data.speed;
+      this.track.add(bytesOf(m.data.frame), 1);
+    } else if (m.event === 'play') this.track.add(bytesOf(m.data.frames), m.data.count);
+  }
+}
+
+type Frames = Routes['getReplayFrames']['response'];
+/** O servidor aceita até 1.500 ticks por pedido: 30 segundos de jogo. */
+export const WINDOW = 1500;
+const AHEAD = 2;
+
+/** Baixa a repetição aos pedaços, um por vez, sempre o que falta mais perto de quem assiste. */
+export class Reel {
+  readonly track = new Track();
+  readonly total: number;
+  readonly #ask: (from: number, to: number) => Promise<Frames>;
+  readonly #have = new Set<number>();
+  readonly #wait: number;
+  #busy = false;
+  #pause = 0;
+  #failed = 0;
+  onError: (e: unknown) => void = () => {};
+  constructor(total: number, ask: (from: number, to: number) => Promise<Frames>, wait = 1000) { this.total = total; this.#ask = ask; this.#wait = wait; }
+  /** Pedaços que faltam a partir de um instante, na ordem em que serão vistos. */
+  #missing(ticks: readonly number[]): number | null {
+    for (const t of ticks) { const n = Math.min(Math.floor(t / WINDOW), Math.ceil(this.total / WINDOW) - 1); if (!this.#have.has(n)) return n; }
+    return null;
+  }
+  /** Chamado a toda hora por quem assiste. next: para onde vai pular depois, se já se sabe. */
+  need(tick: number, next: number | null = null): void {
+    if (this.#busy || Date.now() < this.#pause) return;
+    const last = this.total - 1, soon = Array.from({ length: AHEAD }, (_, i) => Math.min(last, tick + (i + 1) * WINDOW));
+    const n = this.#missing([tick, ...(next === null ? soon : [Math.min(soon[0]!, next), next, Math.min(last, next + WINDOW)])]);
+    if (n === null) return;
+    this.#busy = true;
+    void this.#ask(n * WINDOW, Math.min(this.total, (n + 1) * WINDOW)).then((r) => {
+      this.track.add(bytesOf(r.frames), r.count); this.#have.add(n); this.#failed = 0;
+    }).catch((e: unknown) => {
+      // Vaga ocupada ou rede: espera e pede de novo. O resto não se resolve sozinho.
+      const passing = e instanceof ApiError && ['replay_busy', 'rate_limited', 'offline', 'bad_response', 'internal'].includes(e.code);
+      if (passing && this.#failed++ < 8) this.#pause = Date.now() + Math.max((e.retryAfter ?? 0) * 1000, this.#wait * Math.min(8, 2 ** (this.#failed - 1))); else this.onError(e);
+    }).finally(() => { this.#busy = false; });
+  }
+}
+
+/** Decisões do árbitro que aparecem sobre o campo, da que mais importa para a que menos, e por quantos segundos. */
+const CALLS: Record<string, number> = { goal: 5, red_card: 5, penalty: 4, yellow_card: 4, offside: 3, foul: 2 };
+/** O aviso a mostrar em um instante. Na partida acelerada dura mais tempo de jogo, para dar tempo de ler. */
+export function callAt<E extends { tick: number; type: string; side: 'home' | 'away' | null }>(events: readonly E[], tick: number, speed: number): E | null {
+  const now = events.filter((e) => e.side && tick >= e.tick && tick - e.tick < (CALLS[e.type] ?? 0) * TICKS * Math.max(1, speed));
+  // Falta e cartão chegam juntos: vale o que pesa mais. Fora isso, vale o mais novo.
+  const last = now.at(-1)?.tick ?? 0;
+  return Object.keys(CALLS).map((type) => now.findLast((e) => e.type === type && last - e.tick < 2 * TICKS)).find((e) => e) ?? null;
+}
+
+export interface Clip { fromTick: number; toTick: number }
+const BEST = new Set(['goal', 'penalty', 'red_card', 'save', 'woodwork']);
+/** Melhores momentos: os trechos que o servidor recorta em volta de cada lance, juntando os que se sobrepõem. */
+export function highlights(events: readonly { type: string; clip: Clip }[]): Clip[] {
+  const out: Clip[] = [];
+  for (const { clip } of events.filter((e) => BEST.has(e.type)).sort((a, b) => a.clip.fromTick - b.clip.fromTick)) {
+    const last = out.at(-1);
+    if (last && clip.fromTick <= last.toTick + 2 * TICKS) last.toTick = Math.max(last.toTick, clip.toTick); else out.push({ ...clip });
+  }
+  return out;
+}
+/** Onde se está nos melhores momentos: o trecho atual ou, entre dois, o próximo. Nulo depois do último. */
+export const clipAt = (clips: readonly Clip[], tick: number): Clip | null => clips.find((c) => tick < c.toTick) ?? null;

@@ -45,7 +45,7 @@ Interface administrativa (React) ─ HTTPS ─┘        │
 
 - **Backend:** monólito modular em Node 22/TypeScript. Um processo, um banco, um schema por módulo.
 - **Servidor de partida:** um processo por partida, sem acesso ao banco. Recebe configuração e comandos; devolve eventos e hash.
-- **Cliente 3D:** desenha, toca som, envia comandos. Não calcula resultado.
+- **Cliente 3D:** hoje é o navegador (`web/src/match3d`, Three.js); a Unreal fica para depois, por decisão do dono do projeto em 29/12/2026. Desenha, toca som, envia comandos. Não calcula resultado.
 - **Interface de gestão:** React, em `web/` (ver seção própria). As telas de gestão dentro do jogo ainda precisam de decisão (UMG ou navegador embutido), com protótipo na etapa 11.
 
 Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, microsserviços. O outbox no PostgreSQL cobre os eventos. Cada um entra quando uma medição pedir.
@@ -79,7 +79,8 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 
 - **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, transferências, contratos, finanças, notícias), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
 - **Atualização:** releitura a cada 60 s, porque o dia do mundo muda sozinho, e a cada 20 s para a presença. A escalação não relê sozinha: quem edita só descobre outra versão ao salvar, pelo `version_conflict`, e escolhe carregar a atual.
-- **Partida ao vivo:** `web/src/app/live.ts` lê a transmissão com `fetch` e reconecta do último `id`, esperando até 5 s entre tentativas. O placar vem dos gols transmitidos. Quem tem `match.command` dá ordens e avisa que está presente a cada 10 s. As posições dos quadros **não são desenhadas**: ver o campo é função do cliente 3D. Mostrar um campo visto de cima é possível e depende de decisão do dono do projeto.
+- **Partida ao vivo:** `web/src/app/live.ts` lê a transmissão com `fetch` e reconecta do último `id`, esperando até 5 s entre tentativas. O placar vem dos gols transmitidos. Quem tem `match.command` dá ordens e avisa que está presente a cada 10 s. As posições seguem fora do estado do React, em `match3d/feed.ts`, até o campo em 3D.
+- **Campo em 3D:** `web/src/match3d`, baixado só quando alguém vai assistir (cerca de 150 KB comprimidos de código e 540 KB do jogador). Interpola os quadros de 25 por segundo que o servidor manda; não decide nada. Os gestos (chute, cabeceio, defesa, queda, comemoração) são escolhidos pelos lances e pela mudança de velocidade da bola, e servem só à imagem. No gol, a imagem para 2,6 s no último quadro antes da recolocação, porque o motor põe os times no lugar da saída no mesmo tick. Ao vivo, guarda cerca de dez minutos de jogo para rever o último gol. Partida encerrada usa `getReplay` e `getReplayFrames`, em trechos de 30 s, só a pedido. Aparelho lento perde nitidez e sombra antes de perder fluidez. Pele, cabelo e chuteira são genéricos, sorteados pelo código do atleta: o jogo não tem esses dados. Sem número na camisa, porque ainda não há numeração. Origem dos modelos em `web/public/match3d/CREDITS.md`.
 - **Aviso de partida em andamento:** aparece em qualquer tela para quem tem `match.command`, por releitura dos jogos a cada 10 s, porque 30 s sem sinal de vida entregam o time à inteligência artificial. O título da aba também muda. Com a aba escondida, quem ligar nas preferências recebe um aviso do navegador, uma vez por partida; o navegador pode atrasar a leitura em até um minuto. Com o jogo fechado não há aviso: isso pede um serviço de envio.
 - **Várias telas da mesma partida:** o servidor aceita três por pessoa. A que perde o lugar (`replaced`) para, esconde as ordens e só volta a pedido. Os controles de ordem seguem o que vale no motor até a pessoa mexer neles.
 - **Operação:** `/operations` mostra alertas, servidor, falhas e filas, e relê a cada 30 s. A investigação de uma partida e o registro de ações só releem a pedido, porque cada leitura vai para a auditoria. O menu só a mostra a operadores; quem decide é o servidor.
@@ -236,6 +237,7 @@ Interface, decididas por Claude em 29/12/2026 e **à espera de revisão do dono 
 |---|---|---|
 | Interface e API na mesma origem | sem CORS e com política de conteúdo restrita | domínios separados |
 | Token de sessão no armazenamento do navegador, só na aba por padrão | a API usa `Authorization`; a política de conteúdo bloqueia script de fora | cookie `HttpOnly`: resiste melhor a XSS, mas pede mudança no backend; reavaliar antes de abrir ao público |
+| Partida em 3D no navegador (Three.js) antes da Unreal | decisão do dono do projeto em 29/12/2026: roda no PC e no celular sem instalar e pode ser testada na nuvem | Unreal já: visual melhor, mas depende do PC Windows e não pode ser testada aqui |
 | Link de confirmação de e-mail não abre sessão sozinho | evita entrar sem perceber na conta de outra pessoa | entrar direto |
 
 ## Decisões em aberto

@@ -19,7 +19,7 @@ import type { LiveMatches } from '../../../backend/src/modules/matches/contract.
 import { oidcVerifier } from '../../../backend/src/modules/identity/contract.ts';
 
 const DIST = resolve(import.meta.dirname, '../../dist');
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 export const PASSWORD = 'senha-de-teste';
 
 /** Universo gerado de verdade, andado dia a dia pelo relógio do mundo. O placar vem do motor falso do backend, só nos testes. */
@@ -77,6 +77,8 @@ export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeo
   const problems: string[] = [];
   const open = async (path = '/', o: BrowserContextOptions = {}): Promise<Page> => {
     const ctx = await browser.newContext({ locale: 'pt-BR', viewport: { width: 1280, height: 800 }, ...o });
+    // Sem placa de vídeo o campo em 3D toma o processador: só pitch.test.ts o liga, pelo botão da tela.
+    await ctx.addInitScript(() => { if (!localStorage.getItem('wfe.prefs')) localStorage.setItem('wfe.prefs', '{"pitch":false}'); });
     ctx.setDefaultTimeout(8000);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => problems.push(String(e)));

@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Page } from 'playwright-core';
+import { kickOff, LiveMatches } from '../../../backend/src/modules/matches/contract.ts';
+import { audit, stack, visible } from './stack.ts';
+
+/** O campo está desenhado e em movimento: a imagem tem gramado e muda com o tempo. */
+async function moving(page: Page): Promise<void> {
+  await page.locator('.pitch3d .wait').waitFor({ state: 'detached', timeout: 30_000 });
+  const shot = () => page.locator('.pitch3d canvas').screenshot({ type: 'png' }).then((b) => b.toString('base64'));
+  // Conta de fora da página, pela imagem que a pessoa vê: a política de segurança não deixa ler o canvas de outro jeito.
+  const green = (png: string) => page.evaluate(async (src) => {
+    const img = new Image(); img.src = `data:image/png;base64,${src}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = 80; c.height = 60; const g = c.getContext('2d')!; g.drawImage(img, 0, 0, 80, 60);
+    const d = g.getImageData(0, 0, 80, 60).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 1]! > d[i]! + 15 && d[i + 1]! > d[i + 2]! + 15) n++;
+    return n / 4800;
+  }, png);
+  const first = await shot();
+  assert.ok(await green(first) > 0.3, `gramado em ${await green(first)} da imagem`);
+  await page.waitForTimeout(1500);
+  assert.notEqual(await shot(), first, 'a imagem não mudou');
+}
+
+test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) => {
+  assert.ok(process.env['WFE_MATCH_RUNNER'], 'compile o motor: scripts/check.sh interface');
+  let live!: LiveMatches;
+  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 4, checkpointEvery: 250 })));
+  t.after(() => live.stop());
+  const page = await s.signedIn('coach0');
+  await page.getByRole('link', { name: 'Ir para a partida' }).click();
+  await kickOff(s.db, s.s.match);
+  live.start(20);
+  await page.getByRole('button', { name: 'Mostrar o campo' }).click();
+  await page.getByRole('img', { name: /^Campo em 3D: / }).waitFor();
+  await moving(page);
+  assert.match(await page.locator('.pitch3d .board').innerText(), /0–0|\d+–\d+/);
+  const found = await audit(page, 'campo ao vivo');
+  await page.getByLabel('Câmera').selectOption('tactical');
+  await page.setViewportSize({ width: 320, height: 700 });
+  found.push(...await audit(page, 'campo ao vivo, 320 px'));
+  // Desligar vale para as próximas partidas neste aparelho.
+  await page.getByRole('button', { name: 'Esconder o campo' }).click();
+  await visible(page, 'O campo em 3D está desligado.');
+  assert.equal(await page.locator('canvas').count(), 0);
+  assert.equal(await page.evaluate(() => (JSON.parse(localStorage.getItem('wfe.prefs')!) as { pitch: boolean }).pitch), false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Encerrada: a repetição só é pedida ao servidor quando a pessoa quer.
+  await page.getByText(/Encerrado/).waitFor({ timeout: 90_000 });
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/replay')) asked.push(r.url()); });
+  await page.waitForTimeout(300);
+  assert.deepEqual(asked, []);
+  await page.getByRole('button', { name: 'Assistir em 3D' }).click();
+  await moving(page);
+  assert.ok(asked.length > 1);
+  await page.getByRole('button', { name: 'Pausar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).waitFor();
+  const moment = page.getByLabel('Momento da partida');
+  for (const v of ['1000', '3000', '500']) { await moment.fill(v); await page.waitForTimeout(400); assert.equal(await moment.inputValue(), v, 'parada, a barra fica onde a pessoa a deixou'); }
+  await moment.press('End');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Ver de novo' }).waitFor({ timeout: 30_000 });
+  const m = (await s.db.query<{ h: number; a: number }>('SELECT home_score h, away_score a FROM matches.match')).rows[0]!;
+  await page.locator('.pitch3d .board b').getByText(`${m.h}–${m.a}`).waitFor();
+  found.push(...await audit(page, 'repetição'));
+  await page.getByRole('button', { name: 'Ver de novo' }).click();
+  await page.getByRole('button', { name: 'Pausar' }).waitFor();
+  assert.deepEqual(found, []);
+  assert.deepEqual(s.problems, []);
+  assert.deepEqual(s.logged, []);
+});
+
+test('campo em 3D: aparelho sem WebGL avisa e o resto da tela continua', async (t) => {
+  let live!: LiveMatches;
+  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 4, checkpointEvery: 250 })));
+  t.after(() => live.stop());
+  const page = await s.signedIn('coach0');
+  await page.evaluate(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.getByRole('link', { name: 'Ir para a partida' }).click();
+  await kickOff(s.db, s.s.match);
+  live.start(20);
+  await page.getByRole('button', { name: 'Mostrar o campo' }).click();
+  await visible(page, /não conseguiu mostrar o campo em 3D/);
+  await visible(page, 'Início de jogo');
+  assert.deepEqual(s.problems.filter((p) => !p.includes('WebGL')), []);
+});

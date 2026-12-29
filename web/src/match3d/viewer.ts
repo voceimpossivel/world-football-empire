@@ -1,0 +1,225 @@
+/** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
+import { ACESFilmicToneMapping, DirectionalLight, Fog, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { shirtName, type ClubLook } from '../app/identity.ts';
+import { Actions, nearest, type PlayEvent } from './actions.ts';
+import { readPlayer, type PlayerAsset } from './asset.ts';
+import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
+import { kitsFor } from './kit.ts';
+import { Motion } from './motion.ts';
+import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
+import { ball as makeBall, disposeAll, goal, grass, lines, marker, sky, stadium, type Pitch } from './stadium.ts';
+
+export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
+export type CameraMode = (typeof CAMERAS)[number];
+export interface Entrant { rosterIndex: number; playerId: string; name: string }
+export interface ViewerSide extends ClubLook { lineup: readonly Entrant[] }
+export interface Status { tick: number; score: [number, number] | null; /** Falta quadro para continuar. */ waiting: boolean }
+
+/** Segundos parados no instante do gol: a simulação recoloca os times para a saída no mesmo tick, e sem a pausa ninguém veria a bola entrar. */
+const CHEER = 2.6, FRAME = 2;
+const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
+/** Do melhor ao mais leve: resolução máxima e sombra. */
+const LEVELS = [{ ratio: 2, shadow: true }, { ratio: 1.5, shadow: true }, { ratio: 1, shadow: true }, { ratio: 1, shadow: false }, { ratio: 0.7, shadow: false }, { ratio: 0.5, shadow: false }] as const;
+
+let assets: Promise<[PlayerAsset, Texture]> | null = null;
+/** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
+function load(): Promise<[PlayerAsset, Texture]> {
+  assets ??= Promise.all([
+    fetch('/match3d/player.bin').then(async (r) => { if (!r.ok) throw new Error('player.bin'); return readPlayer(await r.arrayBuffer()); }),
+    new TextureLoader().loadAsync('/match3d/player.webp'), document.fonts.load(`800 40px 'Archivo Variable'`),
+  ]).then(([a, t]) => [a, t] as [PlayerAsset, Texture]).catch((e: unknown) => { assets = null; throw e; });
+  return assets;
+}
+
+export class Viewer {
+  readonly track: Track;
+  readonly clock = new Clock();
+  camera: CameraMode = 'tv';
+  /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
+  live = false;
+  playing = true;
+  /** Segundos de jogo por segundo real. */
+  speed = 1;
+  onStatus: (s: Status) => void = () => {};
+  readonly #renderer: WebGLRenderer;
+  readonly #scene = new Scene();
+  readonly #view = new PerspectiveCamera(28, 16 / 9, 0.5, 900);
+  readonly #sun = new DirectionalLight('#fff3dc', 3.1);
+  readonly #ball: Object3D;
+  readonly #ring: Object3D;
+  readonly #squad: Squad;
+  readonly #men: { figure: Figure; motion: Motion; roster: number }[];
+  readonly #actions: Actions;
+  readonly #now = emptyMoment();
+  readonly #after = emptyMoment();
+  readonly #pitch: Pitch;
+  readonly #label: HTMLElement;
+  readonly #sides: [ViewerSide, ViewerSide];
+  readonly #dress: (i: number, roster: number) => void;
+  readonly #sheets: Texture[] = [];
+  readonly #eye = new Vector3();
+  readonly #look = new Vector3();
+  readonly #watch: ResizeObserver;
+  #fov = 28;
+  #end: 1 | -1 = 1;
+  #goals: number[] = [];
+  /** Gol em exibição: o tick dele e há quanto tempo a imagem está parada. */
+  #hold: { tick: number; for: number } | null = null;
+  #cut = true;
+  #last = 0;
+  #request = 0;
+  #told = 0;
+  #carrier = -1;
+  #held = 0;
+  #seen = true;
+  #level = 1;
+  #slow = 0;
+  #count = 0;
+  #begun = 0;
+  readonly #sight: IntersectionObserver;
+
+  static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
+    const [asset, atlas] = await load();
+    return !o.wanted() ? null : new Viewer(canvas, label, o, asset, atlas);
+  }
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, asset: PlayerAsset, atlas: Texture) {
+    this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
+    this.track = o.track; this.#actions = new Actions(this.track);
+    const r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
+    const mine = atlas.clone(); // a textura morre com a cena; a imagem fica guardada
+    mine.minFilter = LinearMipmapLinearFilter; mine.magFilter = LinearFilter; mine.anisotropy = 4; mine.needsUpdate = true;
+    const kits = kitsFor(o.home, o.away), s = this.#scene;
+    s.fog = new Fog('#c9d9e6', 140, 420);
+    this.#ball = makeBall(BALL * SEEN); this.#ring = marker();
+    s.add(sky(), new HemisphereLight('#dcebff', '#5f7a4a', 1.5), grass(o.pitch), lines(o.pitch), goal(o.pitch, 1), goal(o.pitch, -1), stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name]), this.#ball, this.#ring, this.#sun, this.#sun.target);
+    const sun = this.#sun;
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+    Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 36, bottom: -36, near: 10, far: 160 });
+    this.#squad = new Squad(asset, mine); s.add(this.#squad.root);
+    this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
+    const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => shirtName(p.name))); this.#sheets.push(sheet.texture); return { list, sheet }; });
+    this.#dress = (i, roster) => {
+      const home = i < 11, { list, sheet } = sheets[home ? 0 : 1]!, at = list.findIndex((p) => p.rosterIndex === roster), keeper = i % 11 === 0;
+      this.#men[i]!.figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookOf(list[at]?.playerId ?? `${i}`), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at));
+    };
+    this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
+    this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
+    this.#fit();
+    this.#request = requestAnimationFrame(this.#frame);
+  }
+  set events(list: readonly PlayEvent[]) { this.#actions.events = list; this.#goals = list.filter((e) => e.type === 'goal').map((e) => e.tick); }
+  /** Vai direto para um instante. */
+  seek(tick: number): void { this.#hold = null; this.clock.tick = tick; this.#jump(); }
+  /** Próximo quadro sem transição: câmera corta e ninguém desliza até o lugar. */
+  #jump(): void { this.#cut = true; for (const m of this.#men) m.motion.reset(); }
+
+  #fit(): void {
+    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow } = LEVELS[this.#level]!;
+    if (!w || !h) return;
+    this.#renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
+    this.#renderer.setSize(w, h, false);
+    this.#sun.castShadow = shadow;
+    this.#view.aspect = w / h;
+  }
+  /** Aparelho lento perde nitidez antes de perder fluidez. */
+  #pace(ms: number): void {
+    if (ms > 500) return;
+    this.#slow += ms; this.#count++;
+    if (this.#count < 45) return;
+    const mean = this.#slow / this.#count;
+    this.#slow = this.#count = 0;
+    if (mean > 30 && this.#level < LEVELS.length - 1) { this.#level++; this.#fit(); }
+    // Sobe só no começo, para não ficar trocando.
+    else if (mean < 17.5 && this.#level > 0 && this.#begun < 4) { this.#begun++; this.#level--; this.#fit(); }
+  }
+
+  readonly #frame = (at: number): void => {
+    this.#request = requestAnimationFrame(this.#frame);
+    const dt = Math.min(0.1, (at - this.#last) / 1000 || 0), before = this.clock.tick;
+    if (this.#last) this.#pace(at - this.#last);
+    this.#last = at;
+    const reach = this.live ? this.track.last : this.track.reach(this.clock.tick);
+    const hold = this.#hold;
+    if (hold) { if (this.live || this.playing) hold.for += dt; if (hold.for > CHEER) { this.#hold = null; this.clock.tick = hold.tick; this.#jump(); } }
+    else if (this.live) this.clock.follow(dt, this.speed, this.track.last); else if (this.playing) this.clock.play(dt, this.speed, reach);
+    // Passou por um gol agora: fica no último quadro antes da recolocação.
+    const scored = this.#hold || this.clock.tick - before > 10 * TICKS ? undefined : this.#goals.find((g) => g > before && g <= this.clock.tick);
+    if (scored !== undefined) { this.#hold = { tick: scored, for: 0 }; this.clock.tick = scored - FRAME; }
+    const tick = this.clock.tick, waiting = reach === null || (!this.live && this.playing && tick >= reach);
+    if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting }); }
+    if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
+    if (!this.#seen || reach === null || !this.track.sample(tick, this.#now)) return;
+    this.#draw(dt, Math.max(0, tick - before) / TICKS);
+  };
+
+  #draw(dt: number, game: number): void {
+    const m = this.#now, b = m.ball, still = this.#hold !== null, acts = this.#actions.read(m, Math.min(4, Math.max(1, this.speed / 1.5)), this.#hold);
+    const hold = nearest(m, 2.2), inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
+    m.players.forEach((p, i) => {
+      const man = this.#men[i]!;
+      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); this.#dress(i, p.roster); }
+      man.figure.root.visible = p.on;
+      if (!p.on) return;
+      man.motion.step({ dt, game, vx: still ? 0 : p.vx, vy: still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
+      man.figure.pose(man.motion, p.x, p.y);
+    });
+    const from = this.#ball.position.clone();
+    if (inHands && hold >= 0) this.#men[hold]!.figure.hands(this.#ball.position); else this.#ball.position.set(b.x, b.z + BALL * SEEN, -b.y);
+    const moved = this.#ball.position.clone().sub(from), far = moved.length();
+    if (far > 1e-4 && far < 5) this.#ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(moved.z, 0, -moved.x).normalize(), Math.min(1.2, far / BALL)));
+    this.#who(dt);
+    this.#shoot(dt);
+    this.#renderer.render(this.#scene, this.#view);
+    this.#tag();
+  }
+
+  /** Quem está com a bola. Só troca quando outro fica claramente com ela. */
+  #who(dt: number): void {
+    const m = this.#now, i = m.ball.z < 2.2 ? nearest(m, 1.8) : -1;
+    this.#held += dt;
+    if (i >= 0 && i !== this.#carrier && this.#held > 0.25) { this.#carrier = i; this.#held = 0; } else if (i === this.#carrier) this.#held = 0; else if (this.#held > 1.2) this.#carrier = -1;
+    const p = m.players[this.#carrier];
+    this.#ring.visible = p?.on === true;
+    if (p) { this.#ring.position.x = p.x; this.#ring.position.z = -p.y; }
+  }
+  #tag(): void {
+    const p = this.#now.players[this.#carrier], el = this.#label, home = this.#carrier < 11, name = p && this.#sides[home ? 0 : 1].lineup.find((e) => e.rosterIndex === p.roster)?.name;
+    if (!p?.on || !name) { el.hidden = true; return; }
+    const at = new Vector3(p.x, 2.15, -p.y).project(this.#view);
+    el.hidden = at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
+    if (el.textContent !== name) el.textContent = name;
+    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement;
+    el.style.transform = `translate(${(((at.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - at.y) / 2) * h).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+
+  #shoot(dt: number): void {
+    const { ball: b } = this.#now, L = this.#pitch.length / 2, W = this.#pitch.width / 2, v = this.#view, limit = (x: number, m: number) => Math.min(m, Math.max(-m, x));
+    // Um pouco à frente da bola, para onde a jogada vai.
+    const x = limit(b.x + limit(b.vx * 0.35, 7), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
+    let wide: number; // metros que cabem na largura da imagem
+    switch (this.camera) {
+      case 'tv': eye.set(x * 0.74, 17, W + 25); look.set(x * 0.97, 0.5, z * 0.8 - 1); wide = 37; break;
+      case 'near': eye.set(x * 0.94, 6.5, Math.min(W + 12, z + 24)); look.set(x, 1, z); wide = 19; break;
+      case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
+      case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
+    }
+    // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
+    const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan((wide * (0.45 + 0.55 * narrow)) / v.aspect / 2 / dist) * 180) / Math.PI);
+    const k = this.#cut ? 1 : 1 - Math.exp(-dt * (this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
+    this.#eye.lerp(eye, k); this.#look.lerp(look, k); this.#fov += (fov - this.#fov) * k;
+    this.#cut = false;
+    v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld();
+    // A sombra acompanha a jogada em passos inteiros, para a borda não tremer.
+    const sx = Math.round(limit(this.#look.x, L - 20) / 4) * 4, sz = Math.round((this.#look.z * 0.6) / 4) * 4;
+    this.#sun.target.position.set(sx, 0, sz); this.#sun.position.set(sx - 34, 62, sz + 30);
+  }
+  cut(): void { this.#cut = true; }
+
+  dispose(): void {
+    cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
+    for (const m of this.#men) m.figure.dispose();
+    this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
+    disposeAll(this.#scene); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
+  }
+}

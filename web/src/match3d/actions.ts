@@ -1,0 +1,89 @@
+/** Que gesto cada jogador faz em um instante. Tudo sai dos quadros e dos lances do servidor; aqui só se escolhe a animação. */
+import { parseDetail } from '../app/game.ts';
+import { emptyMoment, PHASE, PLAYERS, RESTART, TICKS, type Moment, type Strike, type Track } from './frames.ts';
+import { headingOf, turnBetween, type Action } from './motion.ts';
+
+export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' | null; detail: string }
+/** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
+interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean }
+
+const LONG = { kick: 0.6, cue: 3 };
+const slot = (m: Moment, home: boolean, roster: number): number => { const from = home ? 0 : 11; for (let i = from; i < from + 11; i++) if (m.players[i]!.roster === roster) return i; return -1; };
+
+export class Actions {
+  readonly #track: Track;
+  #cues: Cue[] = [];
+  #pending: PlayEvent[] = [];
+  readonly #now = emptyMoment();
+  readonly #before = emptyMoment();
+  constructor(track: Track) { this.#track = track; }
+
+  set events(list: readonly PlayEvent[]) { this.#cues = []; this.#pending = list.filter((e) => ['save', 'foul', 'goal'].includes(e.type)); }
+  /** Um lance só vira gesto quando os quadros dele chegam. */
+  #settle(tick: number): void {
+    this.#pending = this.#pending.filter((e) => {
+      if (e.tick > tick + 4 * TICKS || e.tick < tick - 32 * TICKS) return true;
+      if ((this.#track.reach(e.tick) ?? -1) < e.tick) return true;
+      this.#track.sample(e.tick, this.#now);
+      const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0) => { if (player >= 0) this.#cues.push({ tick: e.tick, kind, player, side, home }); };
+      if (e.type === 'foul') cue('fall', slot(this.#now, !home, d('victim') ?? -1));
+      else if (e.type === 'goal') cue('goal', d('own') === 1 ? -1 : slot(this.#now, home, d('player') ?? -1));
+      else {
+        // Defesa: mergulha se a bola foi longe de onde o goleiro estava meio segundo antes.
+        const i = slot(this.#now, home, d('player') ?? -1);
+        if (i >= 0) {
+          this.#track.sample(Math.max(this.#track.first, e.tick - TICKS / 2), this.#before);
+          const was = this.#before.players[i]!, away = this.#now.ball.y - was.y;
+          if (Math.abs(away) > 0.9 && Math.abs(this.#now.ball.x - was.x) < 6) cue('dive', i, Math.sign(away * -Math.sign(was.x || 1)));
+          else cue('catch', i);
+        }
+      }
+      return false;
+    });
+  }
+
+  /** stretch: na partida acelerada o gesto dura mais tempo de jogo, para o olho alcançar. goal: gol em exibição, com a imagem parada. */
+  read(m: Moment, stretch: number, goal: { tick: number; for: number } | null = null): { action: Action | null; aim: { x: number; y: number } | null }[] {
+    this.#settle(m.tick);
+    const out: { action: Action | null; aim: { x: number; y: number } | null }[] = Array.from({ length: PLAYERS }, () => ({ action: null, aim: null }));
+    const since = (tick: number) => (m.tick - tick) / TICKS;
+    for (const c of this.#cues) {
+      if (c.kind !== 'goal' || c.tick !== goal?.tick) continue;
+      for (let i = c.home ? 0 : 11, end = i + 11; i < end; i++) out[i]!.action = { kind: i === c.player ? 'wings' : 'cheer', at: goal.for };
+    }
+    if (goal) return out;
+    // Bola nas mãos: goleiro com ela, ou lateral por cobrar.
+    if (m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn)) {
+      const i = nearest(m, 2.2);
+      if (i >= 0) out[i] = { action: { kind: m.phase === PHASE.keeperHolds ? 'hold' : 'throw', at: 1 }, aim: null };
+    }
+    for (const s of this.#strikesNear(m.tick, LONG.kick * stretch * TICKS)) {
+      const o = out[s.player]!, at = since(s.tick) / stretch, body = m.players[s.player]!;
+      if (o.action?.kind === 'throw' && s.kind !== 'foot') continue;
+      if (s.kind === 'head') { o.action = { kind: 'head', at }; continue; }
+      // Pé do lado em que a bola está, visto de quem corre.
+      const run = headingOf(body.vx || s.dx, body.vy || s.dy), left = turnBetween(run, headingOf(s.dx, s.dy)) < 0;
+      o.action = { kind: 'kick', at, power: s.power, left };
+      if (at > -0.3 && at < 0.25) o.aim = { x: s.dx, y: s.dy };
+    }
+    for (const c of this.#cues) {
+      const at = since(c.tick);
+      if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;
+      if (c.kind === 'fall') { if (at >= 0) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
+      else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side }, aim: null };
+    }
+    return out;
+  }
+  #strikesNear(tick: number, reach: number): Strike[] {
+    const best = new Map<number, Strike>();
+    for (const s of this.#track.strikes) if (Math.abs(s.tick - tick) <= reach) { const o = best.get(s.player); if (!o || Math.abs(s.tick - tick) < Math.abs(o.tick - tick)) best.set(s.player, s); }
+    return [...best.values()];
+  }
+}
+
+/** Quem está mais perto da bola, a até `reach` metros; -1 se ninguém. */
+export function nearest(m: Moment, reach: number): number {
+  let who = -1, best = reach;
+  m.players.forEach((p, i) => { const d = Math.hypot(p.x - m.ball.x, p.y - m.ball.y); if (p.on && d < best) { best = d; who = i; } });
+  return who;
+}

@@ -1,6 +1,6 @@
 # Interface de gestão
 
-React e TypeScript. Mostra e altera dados do jogo pela API v1; não simula partidas e não substitui o cliente 3D.
+React e TypeScript. Mostra e altera dados do jogo pela API v1; não simula partidas. Em `src/match3d` está a partida em 3D, que desenha os quadros do servidor.
 
 | Comando | Para quê |
 |---|---|
@@ -13,11 +13,15 @@ React e TypeScript. Mostra e altera dados do jogo pela API v1; não simula parti
 1. **Sem dado inventado.** Rota que não existe vira estado vazio que diz isso. Partida sem placar é "sem placar", nunca 0 a 0.
 2. **Tipos vêm do contrato.** `scripts/generate-api.ts` lê `docs/api/v1.json` antes de cada comando. Não há tipo de resposta escrito à mão.
 3. **Nenhum texto na tela fora de `src/i18n/`.** Chave que falte em um idioma é erro de tipo. Código de erro novo no backend precisa de `error.<código>` nos três idiomas; um teste cobra.
-4. **Cor só por variável** de `src/ui/style.css`, para tema e alto contraste valerem em tudo. Cor nunca é o único sinal. Exceção: as cores do próprio clube, que saem de `src/app/identity.ts` e só aparecem em `src/ui/club.tsx`, nunca atrás de texto.
+4. **Cor só por variável** de `src/ui/style.css`, para tema e alto contraste valerem em tudo. Cor nunca é o único sinal. Exceção: as cores do próprio clube, que saem de `src/app/identity.ts` e só aparecem em `src/ui/club.tsx`, nunca atrás de texto. A cena em 3D também tem cores próprias; o que se escreve por cima dela segue a regra.
    Tamanho de peça larga se decide por `@container` em `rem`, não por `@media`: vale também para texto ampliado.
 5. **Leituras por `useQuery` + `Loaded`**, que tratam carga, erro e dado desatualizado do mesmo jeito. Alterações por `useAction`.
 6. **Nada de regra do jogo aqui.** `src/app/game.ts` só formata, conta e organiza o que o servidor manda.
 7. **Tela nova entra no teste de acessibilidade** (`test/e2e/accessibility.test.ts`).
+
+## Partida em 3D
+
+`src/match3d/panel.tsx` é a porta de entrada; o resto só é baixado quando alguém assiste. `viewer.ts` não conhece React. `public/match3d/player.bin` e `player.webp` saem de `scripts/build-player-3d.py`, que diz no topo do que precisa; origem e licenças em `public/match3d/CREDITS.md`. Nada de escudo, uniforme ou rosto oficial.
 
 ## Configuração
 

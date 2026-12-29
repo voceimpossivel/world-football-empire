@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ApiError } from '../src/api/client.ts';
+import { Actions } from '../src/match3d/actions.ts';
+import { readPlayer } from '../src/match3d/asset.ts';
+import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
+import { Clock, emptyMoment, Track } from '../src/match3d/frames.ts';
+import { apart, kitsFor } from '../src/match3d/kit.ts';
+
+/** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
+interface Shot { ball?: [number, number, number]; speed?: [number, number, number]; men?: Record<number, [number, number]>; score?: [number, number]; off?: number[] }
+function frame(tick: number, o: Shot = {}): Uint8Array {
+  const v = new DataView(new ArrayBuffer(221)), cm = (at: number, m: number) => v.setInt16(at, Math.round(m * 100), true);
+  v.setUint32(0, tick, true);
+  (o.ball ?? [0, 0, 0]).forEach((m, i) => cm(4 + i * 2, m)); (o.speed ?? [0, 0, 0]).forEach((m, i) => cm(10 + i * 2, m));
+  for (let p = 0; p < 22; p++) { const at = 16 + p * 9, [x, y] = o.men?.[p] ?? [p - 11, 30]; v.setUint8(at, p % 11); cm(at + 1, x); cm(at + 3, y); }
+  v.setUint8(214, o.score?.[0] ?? 0); v.setUint8(215, o.score?.[1] ?? 0);
+  let mask = 0x3fffff; for (const p of o.off ?? []) mask &= ~(1 << p);
+  for (const i of [0, 1, 2]) v.setUint8(218 + i, (mask >> (8 * i)) & 255);
+  return new Uint8Array(v.buffer);
+}
+const join = (...f: Uint8Array[]): Uint8Array => { const out = new Uint8Array(f.length * 221); f.forEach((b, i) => out.set(b, i * 221)); return out; };
+const base64 = (b: Uint8Array): string => Buffer.from(b).toString('base64');
+
+test('quadros: lê, interpola e não desliza quem foi reposicionado', () => {
+  const track = new Track(), m = emptyMoment();
+  assert.equal(track.sample(0, m), false);
+  track.add(join(frame(10, { ball: [0, 0, 0], men: { 0: [-50, 0], 5: [1, 1] }, off: [3] }), frame(12, { ball: [1, 2, 0.5], men: { 0: [-49, 0], 5: [20, 1] }, score: [1, 0] })), 2);
+  assert.ok(track.sample(11, m));
+  assert.deepEqual([m.ball.x, m.ball.y, m.ball.z], [0.5, 1, 0.25]);
+  assert.equal(m.players[0]!.x, -49.5);
+  assert.equal(m.players[5]!.x, 1, 'salto de 19 m em 0,04 s é reposição');
+  assert.deepEqual([m.players[3]!.on, m.players[4]!.on], [false, true]);
+  assert.deepEqual(m.score, [0, 0]);
+  track.sample(12, m);
+  assert.deepEqual(m.score, [1, 0]);
+});
+
+test('quadros: ordem, repetidos, buracos, limite e volta no tempo', () => {
+  const track = new Track(4);
+  track.add(join(frame(20), frame(22)), 2); track.add(join(frame(10), frame(12)), 2); track.add(frame(22), 1);
+  assert.deepEqual([track.size, track.first, track.last], [4, 10, 22]);
+  assert.deepEqual([track.reach(10), track.reach(30), track.reach(5)], [22, null, null]);
+  track.add(join(frame(100), frame(102)), 2);
+  assert.deepEqual([track.size, track.first], [4, 20], 'saem os mais antigos');
+  assert.deepEqual([track.reach(20), track.reach(50)], [22, null]);
+  track.add(frame(22, { score: [2, 0] }), 1, true);
+  assert.equal(track.last, 22, 'o que foi desfeito some');
+  track.add(new Uint8Array(7), 1);
+  assert.equal(track.size, 2, 'tamanho estranho é ignorado');
+});
+
+test('batida na bola vira chute de quem estava junto dela', () => {
+  const track = new Track(), men = { 9: [0.4, 0] as [number, number] };
+  track.add(join(frame(0, { men }), frame(2, { men, ball: [0.8, 0, 0], speed: [20, 0, 1] }), frame(4, { men, ball: [1.6, 0, 0], speed: [19.5, 0, 1] })), 3);
+  assert.deepEqual(track.strikes.map((s) => [s.tick, s.player, s.kind]), [[2, 9, 'foot']]);
+  const acts = new Actions(track), m = emptyMoment();
+  track.sample(2, m);
+  const did = acts.read(m, 1);
+  assert.equal(did[9]!.action?.kind, 'kick');
+  assert.equal(did.filter((a) => a.action).length, 1, 'ninguém mais se mexe por isso');
+});
+
+test('relógio ao vivo fica logo atrás da transmissão e salta quando ela volta ou some', () => {
+  const c = new Clock();
+  c.follow(0.02, 4, 5000);
+  assert.equal(c.tick, 4950);
+  let last = 5000;
+  for (let i = 0; i < 200; i++) { if (i % 5 === 0) last += 20; const before = c.tick; c.follow(0.02, 4, last); assert.ok(c.tick >= before && c.tick <= last); }
+  assert.ok(last - c.tick < 100, `atraso de ${last - c.tick}`);
+  c.follow(0.02, 4, 1000);
+  assert.equal(c.tick, 950);
+  c.tick = 100; c.play(10, 1, 130);
+  assert.equal(c.tick, 130, 'a repetição para no que já chegou');
+});
+
+test('transmissão: guarda os quadros e recomeça quando o servidor manda', () => {
+  const feed = new LiveFeed(), state = (tick: number, reset: boolean) => ({ event: 'state', data: { tick, reset, speed: 8, pitch: { length: 105, width: 68, surface: 'dry_grass' }, frame: base64(frame(tick)) } }) as never;
+  feed.push(state(100, true));
+  feed.push({ event: 'play', data: { tick: 104, count: 2, frames: base64(join(frame(102), frame(104))) } } as never);
+  assert.deepEqual([feed.track.size, feed.track.last, feed.speed, feed.pitch?.length], [3, 104, 8, 105]);
+  feed.push(state(50, true));
+  assert.deepEqual([feed.track.size, feed.track.last], [1, 50]);
+});
+
+test('repetição: um pedido por vez, o que falta primeiro, e insiste só no que passa', async () => {
+  const asked: number[] = [], errors: unknown[] = [];
+  let answer: 'ok' | 'replay_busy' | 'replay_unavailable' = 'ok';
+  const reel = new Reel(4000, async (from, to) => { asked.push(from, to); if (answer !== 'ok') throw new ApiError(answer); return { fromTick: from, every: 2, frameBytes: 221, count: 1, frames: base64(frame(from)) }; }, 1);
+  reel.onError = (e) => errors.push(e);
+  const rest = () => new Promise((ok) => setTimeout(ok, 5));
+  reel.need(1600); reel.need(1600);
+  assert.deepEqual(asked, [1500, 3000]);
+  await rest(); reel.need(1600); await rest();
+  assert.deepEqual(asked.slice(2), [3000, 4000], 'adianta o trecho seguinte');
+  reel.need(1600); await rest();
+  assert.equal(asked.length, 4, 'tudo que falta está depois do fim');
+  answer = 'replay_busy'; reel.need(0); await rest(); reel.need(0); await rest();
+  assert.equal(asked.length, 8); assert.deepEqual(errors, []);
+  answer = 'replay_unavailable'; await rest(); await rest(); reel.need(0); await rest();
+  assert.equal(errors.length, 1);
+});
+
+test('melhores momentos juntam trechos vizinhos; avisos do árbitro têm ordem de importância', () => {
+  const e = (tick: number, type: string) => ({ tick, type, side: 'home' as const, detail: '', clip: { fromTick: tick - 400, toTick: tick + 200 } });
+  const clips = highlights([e(5000, 'goal'), e(1000, 'save'), e(1300, 'woodwork'), e(9000, 'throw_in')]);
+  assert.deepEqual(clips, [{ fromTick: 600, toTick: 1500 }, { fromTick: 4600, toTick: 5200 }]);
+  assert.deepEqual([clipAt(clips, 0), clipAt(clips, 1500), clipAt(clips, 5200)], [clips[0], clips[1], null]);
+  const events = [e(100, 'foul'), e(101, 'yellow_card'), e(101, 'red_card'), e(900, 'offside'), e(950, 'throw_in')];
+  assert.equal(callAt(events, 99, 1), null);
+  assert.equal(callAt(events, 100, 1)?.type, 'foul');
+  assert.equal(callAt(events, 110, 1)?.type, 'red_card');
+  assert.equal(callAt(events, 960, 1)?.type, 'offside');
+  assert.equal(callAt(events, 1200, 1), null);
+  assert.equal(callAt(events, 1200, 8)?.type, 'offside');
+});
+
+test('uniformes: os dois times e os goleiros nunca se confundem', () => {
+  const names = ['Porto Verde', 'Atlético Serrano', 'Janmave Esporte', 'Náutico Cadave', 'Atlético Farol', 'União Bela'];
+  const looks = [...names.map((name) => ({ name })), { name: 'Rubro', colours: { main: '#c8102e', second: '#10131a' } }, { name: 'Colorado', colours: { main: '#c8102e', second: '#ffffff' } }];
+  for (const h of looks) for (const a of looks) {
+    if (h === a) continue;
+    const k = kitsFor(h, a);
+    assert.ok(apart(k.home.shirt, k.away.shirt) > 90, `${h.name} x ${a.name}: ${k.home.shirt} ${k.away.shirt}`);
+    for (const g of [k.homeKeeper, k.awayKeeper]) for (const s of [k.home, k.away]) assert.ok(apart(g.shirt, s.shirt) > 60, `goleiro em ${h.name} x ${a.name}`);
+  }
+});
+
+test('arquivo do jogador: completo, com todos os movimentos e pesos que somam um', () => {
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url));
+  const p = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  for (const name of ['walk', 'jog', 'run', 'sprint', 'back', 'left', 'right', 'idle', 'ready', 'kickR', 'kickL', 'jump', 'catch', 'reach', 'getup', 'wings']) assert.ok(JSON.stringify(p.clips).includes(`"${name}"`), name);
+  for (let i = 0; i < p.weight.length; i += 4) assert.equal(p.weight[i]! + p.weight[i + 1]! + p.weight[i + 2]! + p.weight[i + 3]!, 255);
+  assert.ok(p.index.every((i) => i < p.position.length / 3));
+  assert.ok(p.bone.every((i) => i < p.bones.length));
+});
