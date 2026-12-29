@@ -1,0 +1,24 @@
+{
+  "country": "CHA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568402"
+  ],
+  "competitions": [
+    {"competition": "Ligue 1", "season": 2027, "tier": 1, "entries": {"clubes": ["cha-as-psi", "cha-elect-sport-fc", "cha-aigle-fc", "cha-aiglons-fc-jamena", "cha-aiglons-fc-massakory", "cha-as-sante-d-abeche", "cha-cs-elan-de-derby", "cha-elephant-d-am-timan", "cha-espoir-fc", "cha-fc-onape", "cha-im-fc", "cha-udm-fc"]}}
+  ],
+  "clubs": [
+    {"id": "cha-as-psi", "name": "AS PSI", "short": "ASP", "region": "ND", "city": "Jamena", "founded": 2012, "stadium": "Stade omnisports Idriss-Mahamat-Ouya", "capacity": 20000, "colours": ["#FF0000", "#AAAAAA"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q130134725"},
+    {"id": "cha-elect-sport-fc", "name": "Elect-Sport FC", "short": "ESF", "region": "ND", "city": "Jamena", "founded": 1964, "stadium": "Stade omnisports Idriss-Mahamat-Ouya", "capacity": 20000, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q5354498"},
+    {"id": "cha-aigle-fc", "name": "Aigle FC", "short": "AIG", "region": "OD", "city": "Abéché", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-aiglons-fc-jamena", "name": "Aiglons FC (Jamena)", "short": "AFJ", "region": "ND", "city": "Jamena", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-aiglons-fc-massakory", "name": "Aiglons FC (Massakory)", "short": "AFM", "region": "HL", "city": "Massakory", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-as-sante-d-abeche", "name": "AS Santé d'Abéché", "short": "ASD", "region": "OD", "city": "Abéché", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-cs-elan-de-derby", "name": "CS Élan de Derby", "short": "CED", "region": "MO", "city": "Pala", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-elephant-d-am-timan", "name": "Éléphant d'Am Timan", "short": "EDA", "region": "SA", "city": "Am Timan", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-espoir-fc", "name": "Espoir FC", "short": "ESP", "region": "ME", "city": "Bongor", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-fc-onape", "name": "FC Onape", "short": "FCO", "region": "LR", "city": "Doba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-im-fc", "name": "IM FC", "short": "IMF", "region": "ND", "city": "Jamena", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cha-udm-fc", "name": "UDM FC", "short": "UDM", "region": "ND", "city": "Jamena", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null}
+  ]
+}

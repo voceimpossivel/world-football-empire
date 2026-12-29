@@ -1,0 +1,30 @@
+{
+  "country": "CGO",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242567923"
+  ],
+  "competitions": [
+    {"competition": "Ligue 1", "season": 2027, "tier": 1, "entries": {"clubes": ["cgo-as-vegas", "cgo-etoile-du-congo", "cgo-rc-brazzaville", "cgo-cara-brazzaville", "cgo-inter-club", "cgo-ac-leopards", "cgo-as-cheminots", "cgo-kouilou-fa", "cgo-vita-club-mokanda", "cgo-afc-nathalys", "cgo-as-bana-ng", "cgo-as-kondzo", "cgo-as-pontenegrine", "cgo-as-red-stars", "cgo-asju-kintele", "cgo-diables-noirs", "cgo-js-talangai", "cgo-as-otoho"]}}
+  ],
+  "clubs": [
+    {"id": "cgo-as-vegas", "name": "AS Vegas", "short": "ASV", "region": null, "city": "Brazavile", "founded": null, "stadium": "Stade Alphonse-Massamba-Débat", "capacity": 50000, "colours": null, "tier": 1, "ranking": null, "reputation": 40, "wikidata": null},
+    {"id": "cgo-etoile-du-congo", "name": "Étoile du Congo", "short": "EDC", "region": null, "city": "Brazavile", "founded": 1926, "stadium": "Stade Alphonse-Massamba-Débat", "capacity": 50000, "colours": ["#0A7A36", "#FFD100"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q290611"},
+    {"id": "cgo-rc-brazzaville", "name": "RC Brazzaville", "short": "RCB", "region": null, "city": "Brazavile", "founded": null, "stadium": "Stade Alphonse-Massamba-Débat", "capacity": 50000, "colours": null, "tier": 1, "ranking": null, "reputation": 40, "wikidata": null},
+    {"id": "cgo-cara-brazzaville", "name": "CARA Brazzaville", "short": "CAR", "region": null, "city": "Brazavile", "founded": 1935, "stadium": "Stade Alphonse Massemba-Débat", "capacity": 33037, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1022832"},
+    {"id": "cgo-inter-club", "name": "Inter Club", "short": "INT", "region": null, "city": "Brazavile", "founded": 1967, "stadium": "Stade d'Ornano", "capacity": 25000, "colours": ["#FFFF00", "#FF0022"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1665826"},
+    {"id": "cgo-ac-leopards", "name": "AC Léopards", "short": "ACL", "region": "9", "city": "Dolisie", "founded": 1953, "stadium": "Stade Paul Sayal Moukila", "capacity": 20000, "colours": ["#124220", "#008810"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q1810678"},
+    {"id": "cgo-as-cheminots", "name": "AS Cheminots", "short": "ASC", "region": null, "city": "Pointe-Noire", "founded": 1942, "stadium": "Stade Municipal", "capacity": 13594, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2868122"},
+    {"id": "cgo-kouilou-fa", "name": "Kouilou FA", "short": "KOU", "region": null, "city": "Pointe-Noire", "founded": null, "stadium": "Stade Municipal de Pointe-Noire", "capacity": 13500, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": null},
+    {"id": "cgo-vita-club-mokanda", "name": "Vita Club Mokanda", "short": "VCM", "region": null, "city": "Pointe-Noire", "founded": 1952, "stadium": "Stade Municipal de Pointe-Noire", "capacity": 13500, "colours": ["#199619", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2128880"},
+    {"id": "cgo-afc-nathalys", "name": "AFC Nathalys", "short": "AFC", "region": null, "city": "Pointe-Noire", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "cgo-as-bana-ng", "name": "AS Bana NG", "short": "ABN", "region": null, "city": "Brazavile", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "cgo-as-kondzo", "name": "AS Kondzo", "short": "ASK", "region": null, "city": "Brazavile", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "cgo-as-pontenegrine", "name": "AS Ponténégrine", "short": "ASP", "region": null, "city": "Pointe-Noire", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "cgo-as-red-stars", "name": "AS Red Stars", "short": "ARS", "region": null, "city": "Brazavile", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "cgo-asju-kintele", "name": "ASJU Kintélé", "short": "ASJ", "region": "12", "city": "Kintélé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "cgo-diables-noirs", "name": "Diables noirs", "short": "DIA", "region": null, "city": "Brazavile", "founded": 1950, "stadium": "Stade Marchand", "capacity": 5000, "colours": ["#FFDC51", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q662388"},
+    {"id": "cgo-js-talangai", "name": "JS Talangaï", "short": "JST", "region": null, "city": "Brazavile", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "cgo-as-otoho", "name": "AS Otohô", "short": "ASO", "region": "8", "city": "Oyo", "founded": 2014, "stadium": "Complexe Omnisports d’Oyo", "capacity": 1629, "colours": ["#1450A0", "#FFD100"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q47623279"}
+  ]
+}
