@@ -893,4 +893,9 @@ export const en: Messages = {
   'ops.action.transfers.counter': 'Made a counter-offer',
   'ops.action.transfers.withdraw': 'Withdrew an offer',
   'transfers.proposeOne': 'Make an offer for {player}',
+  'live.mark': 'live',
+  'prefs.notices': 'Notices',
+  'prefs.notify': 'Tell me when my team’s match starts',
+  'prefs.notifyHint': 'Shows a browser notification while this tab is open, even hidden. It can take up to a minute.',
+  'prefs.notifyRefused': 'The browser did not allow notifications from this site. Allow them in its settings and try again.',
 };

@@ -1,3 +1,4 @@
+import { setTitle } from '../app/title.ts';
 import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ApiError } from '../api/client.ts';
 import { LoginError } from '../api/login.ts';
@@ -132,7 +133,7 @@ export function PageTitle({ children, sub }: { children: string; sub?: ReactNode
   const { i18n: { t } } = useUi();
   const path = usePath();
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { document.title = `${children} · ${t('app.name')}`; }, [children, t]);
+  useEffect(() => { setTitle(`${children} · ${t('app.name')}`); }, [children, t]);
   useLayoutEffect(() => {
     if (focusedPath === path) return;
     focusedPath = path;

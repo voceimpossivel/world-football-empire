@@ -70,6 +70,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Finanças pelo razão do clube, com o caixa ao longo do tempo
 - [x] Gráfico de evolução de cada atributo do atleta
 - [x] Cargos e convites, mercado de transferências e lesões na interface
+- [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
 - [ ] Renovação e rescisão de contrato (faltam rotas)
 - [x] Comparação de dois atletas do elenco lado a lado
 - [ ] Comparação com atletas de outros clubes, painéis configuráveis e visões por cargo

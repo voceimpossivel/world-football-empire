@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useAction } from '../app/data.ts';
 import { useUi } from '../app/context.tsx';
 import { useMe } from '../app/me.tsx';
@@ -14,6 +15,13 @@ export function PreferencesPage() {
     setLocale(l);
     void run((call) => call('updateMe', { body: { locale: l } })).then((ok) => { if (ok) void reload(); else setLocale(before); });
   };
+  const [refused, refuse] = useState(false);
+  // O navegador só pergunta depois de um gesto da pessoa, e a resposta vale para o site inteiro.
+  const notify = async (on: boolean) => {
+    const ok = on && 'Notification' in window && (await Notification.requestPermission().catch(() => 'denied')) === 'granted';
+    refuse(on && !ok);
+    setPrefs({ notify: ok });
+  };
   return (
     <>
       <PageTitle>{t('prefs.title')}</PageTitle>
@@ -29,6 +37,10 @@ export function PreferencesPage() {
           <Check label={t('prefs.motion')} checked={prefs.motion} onChange={(motion) => setPrefs({ motion })} />
           <Check label={t('prefs.keys')} hint={t('prefs.keysHint')} checked={prefs.keys} onChange={(keys) => setPrefs({ keys })} />
         </div>
+      </Panel>
+      <Panel title={t('prefs.notices')} aside={<p className="hint">{t('prefs.displayHint')}</p>}>
+        <Check label={t('prefs.notify')} hint={t('prefs.notifyHint')} checked={prefs.notify} onChange={(on) => void notify(on)} />
+        <div role="status">{refused && <p>{t('prefs.notifyRefused')}</p>}</div>
       </Panel>
     </>
   );

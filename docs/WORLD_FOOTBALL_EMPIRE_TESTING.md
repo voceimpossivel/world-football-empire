@@ -14,7 +14,7 @@
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 114 de 114 testes |
 | Interface, unidade | 19 de 19 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 16 de 16 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 17 de 17 testes |
 
 ## O que é coberto
 

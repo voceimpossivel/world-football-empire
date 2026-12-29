@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { audit, stack, visible } from './stack.ts';
+
+test('aviso de partida: título da aba, permissão do navegador e aviso único com a aba escondida', async (t) => {
+  const s = await stack(t);
+  // A partida do cenário já nasce ao vivo: anula e cria outra no dia seguinte quando a aba estiver escondida.
+  const close = (id: string) => s.db.query(`UPDATE matches.match SET status = 'void' WHERE id = $1`, [id]);
+  await close(s.s.match);
+  const page = await s.signedIn('coach0');
+  // O Chromium sem tela não mostra avisos; o que se confere é o pedido de permissão e o que seria mostrado.
+  await page.addInitScript(() => {
+    const w = window as unknown as { answer: string; shown: string[]; hide: boolean; Notification: unknown };
+    w.shown = []; w.answer = 'denied'; w.hide = false;
+    class Fake { static permission = 'granted'; static requestPermission = async () => w.answer; constructor(title: string, o: { tag: string }) { w.shown.push(`${o.tag} ${title}`); } close() {} }
+    w.Notification = Fake;
+    Object.defineProperty(document, 'hidden', { get: () => w.hide });
+  });
+  await page.goto(`${s.origin}/preferences`);
+  const box = page.getByLabel('Avisar quando a partida do meu time começar');
+  assert.equal(await box.isChecked(), false);
+  await box.click();
+  await visible(page, /O navegador não permitiu avisos/);
+  assert.equal(await box.isChecked(), false, 'recusado não fica ligado');
+  assert.deepEqual(await audit(page, 'aviso recusado'), []);
+  await page.evaluate(() => { (window as unknown as { answer: string }).answer = 'granted'; });
+  await box.check();
+  await page.clock.install();
+  await page.reload();
+  assert.ok(await box.isChecked(), 'a escolha fica neste aparelho');
+  assert.equal(await page.title(), 'Preferências · World Football Empire');
+
+  await page.evaluate(() => { (window as unknown as { hide: boolean }).hide = true; });
+  const match = (await s.db.query<{ id: string }>(`WITH f AS (INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day)
+      SELECT f.universe_id, f.home_team_id, f.away_team_id, f.world_day + 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE m.id = $1 RETURNING id)
+    INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
+      SELECT f.id, m.engine_rules_version, m.seed, m.half_seconds, m.max_substitutions, m.pitch_length_m, m.pitch_width_m, m.surface FROM matches.match m, f WHERE m.id = $1 RETURNING id`, [s.s.match])).rows[0]!.id;
+  await page.clock.runFor(10_500);
+  await page.waitForFunction(() => document.title === '(ao vivo) Preferências · World Football Empire');
+  await page.clock.runFor(10_500);
+  await visible(page, /a partida está em andamento/);
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { shown: string[] }).shown), [`wfe-match-${match} Atlético Farol x Porto Bravo: a partida está em andamento.`], 'uma vez por partida');
+  await close(match);
+  await page.clock.runFor(10_500);
+  await page.waitForFunction(() => document.title === 'Preferências · World Football Empire');
+  assert.deepEqual(s.problems, []);
+});

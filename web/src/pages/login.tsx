@@ -1,3 +1,4 @@
+import { setTitle } from '../app/title.ts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EmailReturn, LoginProvider } from '../api/login.ts';
 import { useAction } from '../app/data.ts';
@@ -20,7 +21,7 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
   const [remember, setRemember] = useState(false);
   const { busy, error, run, clear } = useAction();
   const title = { signIn: t('login.title'), create: t('login.createTitle'), reset: t('login.resetTitle'), newPassword: t('login.newTitle') }[mode];
-  useEffect(() => { document.title = `${title} · ${t('app.name')}`; }, [title, t]);
+  useEffect(() => { setTitle(`${title} · ${t('app.name')}`); }, [title, t]);
 
   const heading = useRef<HTMLHeadingElement>(null);
   const go = (m: Mode) => { setMode(m); setInfo(''); setWarn(''); setPassword(''); clear(); heading.current?.focus(); if (m === 'signIn') onDone(); };

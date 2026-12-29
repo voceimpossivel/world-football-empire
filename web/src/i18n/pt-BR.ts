@@ -892,6 +892,11 @@ export const ptBR = {
   'ops.action.transfers.counter': 'Fez uma contraproposta',
   'ops.action.transfers.withdraw': 'Retirou uma proposta',
   'transfers.proposeOne': 'Fazer proposta por {player}',
+  'live.mark': 'ao vivo',
+  'prefs.notices': 'Avisos',
+  'prefs.notify': 'Avisar quando a partida do meu time começar',
+  'prefs.notifyHint': 'Mostra um aviso do navegador enquanto esta aba estiver aberta, mesmo escondida. Pode demorar até um minuto.',
+  'prefs.notifyRefused': 'O navegador não permitiu avisos deste site. Libere nas configurações dele e tente de novo.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

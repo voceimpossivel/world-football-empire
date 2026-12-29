@@ -7,8 +7,8 @@ export interface Query<T> { data: T | undefined; error: ApiError | null; loading
 
 const asApiError = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError('bad_response'));
 
-/** Lê uma rota. Se a atualização falhar, mantém o dado anterior com o horário em que valia. */
-export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, every?: number): Query<Routes[K]['response']> {
+/** Lê uma rota. Se a atualização falhar, mantém o dado anterior com o horário em que valia. Com a aba escondida só relê se `hidden`. */
+export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, every?: number, hidden = false): Query<Routes[K]['response']> {
   const { call } = useSession();
   const key = JSON.stringify([name, args]);
   const [state, set] = useState<{ key: string; data?: Routes[K]['response']; error: ApiError | null; at: number }>({ key, error: null, at: 0 });
@@ -27,10 +27,10 @@ export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, ever
   useEffect(() => {
     void load();
     const visible = () => { if (!document.hidden) void load(); };
-    const timer = every ? setInterval(visible, every) : undefined;
+    const timer = every ? setInterval(() => { if (hidden) void load(); else visible(); }, every) : undefined;
     if (every) document.addEventListener('visibilitychange', visible);
     return () => { abort.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
-  }, [load, every]);
+  }, [load, every, hidden]);
   const mine = state.key === key;
   return { data: mine ? state.data : undefined, error: mine ? state.error : null, loading: !mine || (state.data === undefined && !state.error), at: state.at, reload: load };
 }
