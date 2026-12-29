@@ -33,7 +33,7 @@ export function summary(db: Db, days = 7): Promise<Summary> {
       failures: await all('failures', `SELECT match_id "matchId", EXISTS (SELECT 1 FROM matches.live l WHERE l.match_id = f.match_id) "stillLive", count(*)::int count,
           count(*) FILTER (WHERE at > now() - interval '1 hour')::int "lastHour", array_agg(DISTINCT server) servers, max(at) "lastAt",
           (array_agg(phase ORDER BY id DESC))[1] "lastPhase", (array_agg(tick ORDER BY id DESC))[1]::int "lastTick", (array_agg(message ORDER BY id DESC))[1] "lastMessage"
-          FROM matches.failure f WHERE at ${recent} GROUP BY match_id ORDER BY count DESC, match_id`),
+          FROM matches.failure f WHERE at ${recent} GROUP BY match_id ORDER BY "stillLive" DESC, "lastHour" DESC, count DESC, match_id`), // os alertas leem o começo da lista
       pending: await pendingEvents(tx, CONSUMERS),
       refusedOrders: await all('refusedOrders', `SELECT e.match_id "matchId", CASE e.side WHEN 0 THEN 'home' ELSE 'away' END side, e.detail reason, count(*)::int count
           FROM matches.match_event e JOIN matches.match m ON m.id = e.match_id WHERE e.type = 'command_rejected' AND m.completed_at ${recent}

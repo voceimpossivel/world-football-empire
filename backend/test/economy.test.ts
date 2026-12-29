@@ -92,7 +92,7 @@ test('temporada curta: bilheteria, meses e prêmios, repetidos sem efeito, em do
   assert.ok(new Set(gates.map((g) => g.spectators)).size > 40, 'o público varia');
   // Prêmios: um por clube de cada liga encerrada, maior para quem terminou na frente.
   const paid = await rows<{ e: string; position: number; v: string }>(db, `SELECT s.edition_id e, s.position, -x.amount_cents::bigint v FROM competitions.final_standing s JOIN clubs.team t ON t.id = s.team_id
-    JOIN finance.transaction p ON p.club_id = t.club_id AND p.idempotency_key = 'prize:' || (SELECT e.season || ':' || c.name FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.id = s.edition_id) JOIN finance.entry x ON x.transaction_id = p.id AND x.amount_cents < 0 ORDER BY 1, 2`);
+    JOIN competitions.edition d ON d.id = s.edition_id JOIN competitions.competition k ON k.id = d.competition_id JOIN finance.transaction p ON p.club_id = t.club_id AND p.idempotency_key = 'prize:' || d.season || ':' || k.name JOIN finance.entry x ON x.transaction_id = p.id AND x.amount_cents < 0 ORDER BY 1, 2`);
   assert.equal(paid.length, 32);
   for (const [i, p] of paid.entries()) if (p.position > 1) assert.ok(BigInt(p.v) < BigInt(paid[i - 1]!.v));
 });

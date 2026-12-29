@@ -40,10 +40,10 @@ No Supabase, o endereço público da interface precisa estar em *Site URL* e *Re
 
 1. Fazer cópia de segurança.
 2. Iniciar a versão nova: ela confere e aplica as migrações do banco, ou se recusa a subir.
-3. `node src/app/universe-version.ts upgrade` aplica os passos automáticos e lista os que esperam aprovação.
+3. Os passos automáticos já rodam nesse início; `node src/app/universe-version.ts upgrade` os repete sem efeito e lista os que esperam aprovação.
 4. `node src/app/universe-version.ts approve <universo> <versão> <usuário> <justificativa>` aplica um passo assistido.
 
-O comando de aprovação confere se o usuário existe, não se ele pode aprovar: ainda não há cargo de administrador de universo. Quem tem acesso ao banco responde por isso. O passo 3 ainda não roda sozinho na inicialização; hoje não há nenhum passo a aplicar.
+O comando de aprovação confere se o usuário existe, não se ele pode aprovar: ainda não há cargo de administrador de universo. Quem tem acesso ao banco responde por isso. Os passos automáticos rodam sozinhos a cada início do servidor; hoje não há nenhum passo a aplicar.
 
 ## Regras
 

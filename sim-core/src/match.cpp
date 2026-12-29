@@ -10,13 +10,6 @@
 namespace wfe {
 namespace {
 
-struct Slot { double x, y; };  // x: 0 próprio gol .. 1 gol rival; y: -0.5 .. 0.5
-constexpr Slot kFormations[3][kOnPitch] = {
-    {{.04, 0}, {.22, -.36}, {.18, -.13}, {.18, .13}, {.22, .36}, {.45, -.36}, {.42, -.12}, {.42, .12}, {.45, .36}, {.68, -.12}, {.68, .12}},
-    {{.04, 0}, {.22, -.36}, {.18, -.13}, {.18, .13}, {.22, .36}, {.38, 0}, {.48, -.20}, {.48, .20}, {.70, -.36}, {.74, 0}, {.70, .36}},
-    {{.04, 0}, {.18, -.22}, {.16, 0}, {.18, .22}, {.45, -.42}, {.40, -.16}, {.38, 0}, {.40, .16}, {.45, .42}, {.68, -.12}, {.68, .12}},
-};
-
 bool pct(int v) { return v >= 0 && v <= 100; }
 
 void put16(std::vector<std::uint8_t>& o, double v, double scale) {
@@ -95,21 +88,28 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
   // NaN e infinito passam por comparações comuns e têm bits diferentes em cada CPU.
   for (double v : {cfg_.pitchLength, cfg_.pitchWidth, cfg_.surface.restitution, cfg_.surface.bounceFriction, cfg_.surface.rollDecel})
     if (!std::isfinite(v)) throw std::invalid_argument("invalid match config");
-  if (cfg_.halfSeconds <= 0 || cfg_.pitchLength <= 0 || cfg_.pitchWidth <= 0 || cfg_.maxSubs < 0)
+  // Menor que isto não comporta duas áreas e a meta.
+  if (cfg_.halfSeconds <= 0 || cfg_.pitchLength < 45 || cfg_.pitchWidth < 42 || cfg_.maxSubs < 0)
     throw std::invalid_argument("invalid match config");
   for (int t = 0; t < 2; ++t) {
     if (sheets_[t].roster.size() < kOnPitch) throw std::invalid_argument("roster needs 11 players");
     for (const PlayerSpec& p : sheets_[t].roster)
-      if (!(std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.stamina >= 0 && p.stamina <= 1))
-        throw std::invalid_argument("invalid player attributes");
+    {
+      bool ok = std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.height >= 1.2 && p.height <= 2.3;
+      for (double v : {p.stamina, p.strength, p.passing, p.dribbling, p.finishing, p.tackling, p.positioning, p.goalkeeping, p.composure})
+        ok = ok && v >= 0 && v <= 1;  // NaN falha aqui
+      if (!ok) throw std::invalid_argument("invalid player attributes");
+    }
     used_[t].assign(sheets_[t].roster.size(), false);
+    stats_[t].assign(sheets_[t].roster.size(), {});
     for (int i = 0; i < kOnPitch; ++i) {
       field_[t][i].roster = i;
-      field_[t][i].pos = anchor(t, i);
       used_[t][static_cast<std::size_t>(i)] = true;
     }
   }
-  events_.push_back({0, "match_started", -1, 0, ""});
+  emit("match_started", -1, "");
+  play_.firstKickOff = static_cast<int>(rng_.next() >> 63);  // a moeda do árbitro
+  startHalf(play_.firstKickOff);
   Hash h;
   h.word(kStateFormat);
   h.word(kRulesVersion);
@@ -170,12 +170,9 @@ std::string Match::apply(const Command& c) {
       if (c.b < 0 || c.b >= static_cast<int>(roster.size()) || used_[c.team][static_cast<std::size_t>(c.b)])
         return "player_in_unavailable";
       for (Runner& r : field_[c.team]) {
-        if (r.roster != c.a) continue;
-        r.roster = c.b;
-        r.energy = 1.0;
-        r.vel = {};
-        // Entra pela linha lateral, no meio-campo.
-        r.pos = {0, -cfg_.pitchWidth / 2, 0};
+        if (r.roster != c.a || !r.active) continue;
+        if (r.nextRoster >= 0) return "substitution_pending";
+        r.nextRoster = c.b;  // acontece na próxima bola parada
         used_[c.team][static_cast<std::size_t>(c.b)] = true;
         ++subs_[c.team];
         return "";
@@ -186,38 +183,53 @@ std::string Match::apply(const Command& c) {
   return "unknown_command";
 }
 
-Vec3 Match::anchor(int team, int slot) const {
-  const Tactics& t = tactics_[team];
-  const Slot s = kFormations[static_cast<int>(t.formation)][slot];
-  const double push = slot == 0 ? 0.0 : (t.line - 50) * 0.002;
-  const double x = (s.x + push - 0.5) * cfg_.pitchLength;
-  const double y = s.y * cfg_.pitchWidth * (0.7 + 0.006 * t.width);
-  return team == 0 ? Vec3{x, y, 0} : Vec3{-x, -y, 0};
+void Match::emit(const char* type, int team, std::string detail) { events_.push_back({tick_, type, team, 0, std::move(detail)}); }
+
+std::string Match::who(int team, int i) const {
+  const auto cm = [](double v) { return std::to_string(static_cast<int>(v * 100.0)); };
+  return "player=" + std::to_string(field_[team][i].roster) + " x=" + cm(ball_.pos.x) + " y=" + cm(ball_.pos.y);
 }
 
-void Match::movePlayers() {
-  for (int t = 0; t < 2; ++t) {
-    const double effort = 0.35 + 0.0045 * tactics_[t].intensity;
+void Match::makeSubstitutions() {
+  for (int t = 0; t < 2; ++t)
+    for (Runner& r : field_[t]) {
+      if (r.nextRoster < 0) continue;
+      if (!r.active) {  // expulso antes da troca: o reserva e a substituição voltam a valer
+        used_[t][static_cast<std::size_t>(r.nextRoster)] = false;
+        --subs_[t];
+        r.nextRoster = -1;
+        continue;
+      }
+      emit("substitution", t, "out=" + std::to_string(r.roster) + " in=" + std::to_string(r.nextRoster));
+      const int in = r.nextRoster;
+      r = Runner{};
+      r.roster = in;
+      r.pos = r.target = {0, -halfW(), 0};  // entra pela lateral, no meio-campo
+    }
+}
+
+// Cada equipe em seu campo; o intervalo não ocupa ticks.
+void Match::startHalf(int kickOffTeam) {
+  makeSubstitutions();
+  ball_ = Ball{};
+  const int first = play_.firstKickOff;
+  play_ = Play{};
+  play_.firstKickOff = first;
+  play_.possession = kickOffTeam;
+  for (int t = 0; t < 2; ++t)
     for (int i = 0; i < kOnPitch; ++i) {
       Runner& r = field_[t][i];
-      const PlayerSpec& p = sheets_[t].roster[static_cast<std::size_t>(r.roster)];
-      // O bloco desliza com a bola; decisões reais entram na etapa 21.
-      Vec3 target = anchor(t, i);
-      if (i != 0) target = target + Vec3{ball_.pos.x * 0.25, ball_.pos.y * 0.25, 0};
-      const Vec3 d = target - r.pos;
-      const double dist = length(d);
-      const double top = p.maxSpeed * effort * (0.6 + 0.4 * r.energy);
-      // Freia a tempo de parar no alvo: v^2 = 2 a d.
-      const double want = std::min(top, std::sqrt(2.0 * p.accel * dist));
-      const Vec3 dv = (dist > 1e-6 ? d * (want / dist) : Vec3{}) - r.vel;
-      const double mag = length(dv);
-      const double maxDv = p.accel * kDt;
-      r.vel = r.vel + (mag > maxDv ? dv * (maxDv / mag) : dv);
-      r.pos = r.pos + r.vel * kDt;
-      const double load = length(r.vel) / p.maxSpeed;
-      r.energy = clamp(r.energy - load * load * kDt * 0.0009 * (1.5 - p.stamina), 0.0, 1.0);
+      if (!r.active) continue;
+      r.vel = {};
+      r.busyUntil = r.downUntil = tick_;
+      r.offside = false;
+      if (tick_ > 0) r.energy = std::min(1.0, r.energy + 0.05);
+      Vec3 p = own(t, anchor(t, i, false));
+      p.x = std::min(p.x, -1.0);
+      r.pos = r.target = own(t, p);
+      r.pos.z = r.target.z = 0;
     }
-  }
+  beginRestart(Restart::KickOff, kickOffTeam, {}, 2.0);
 }
 
 template <class V>
@@ -230,7 +242,6 @@ void Match::visitSetup(V&& v) const {
   v.real({"surface", -1, -1, "restitution"}, cfg_.surface.restitution);
   v.real({"surface", -1, -1, "bounce_friction"}, cfg_.surface.bounceFriction);
   v.real({"surface", -1, -1, "roll_decel"}, cfg_.surface.rollDecel);
-  v.integer({"ball_machine"}, cfg_.ballMachine);
   for (int t = 0; t < 2; ++t) {
     const auto& roster = sheets_[t].roster;
     v.integer({"roster", t, -1, "size"}, roster.size());
@@ -239,6 +250,15 @@ void Match::visitSetup(V&& v) const {
       v.real({"roster", t, i, "max_speed"}, p.maxSpeed);
       v.real({"roster", t, i, "accel"}, p.accel);
       v.real({"roster", t, i, "stamina"}, p.stamina);
+      v.real({"roster", t, i, "strength"}, p.strength);
+      v.real({"roster", t, i, "passing"}, p.passing);
+      v.real({"roster", t, i, "dribbling"}, p.dribbling);
+      v.real({"roster", t, i, "finishing"}, p.finishing);
+      v.real({"roster", t, i, "tackling"}, p.tackling);
+      v.real({"roster", t, i, "positioning"}, p.positioning);
+      v.real({"roster", t, i, "goalkeeping"}, p.goalkeeping);
+      v.real({"roster", t, i, "composure"}, p.composure);
+      v.real({"roster", t, i, "height"}, p.height);
     }
   }
 }
@@ -260,6 +280,34 @@ void Match::visitState(Self& self, V&& v) {
   vec("ball", -1, -1, kPos, self.ball_.pos);
   vec("ball", -1, -1, kVel, self.ball_.vel);
   vec("ball", -1, -1, kSpin, self.ball_.spin);
+  constexpr std::array<const char*, 3> kSpot{"spot.x", "spot.y", "spot.z"}, kTarget{"target.x", "target.y", "target.z"};
+  auto& play = self.play_;
+  v.integer({"play", -1, -1, "phase"}, play.phase);
+  v.integer({"play", -1, -1, "restart"}, play.restart);
+  v.integer({"play", -1, -1, "team"}, play.team);
+  v.integer({"play", -1, -1, "taker"}, play.taker);
+  vec("play", -1, -1, kSpot, play.spot);
+  v.integer({"play", -1, -1, "ready_tick"}, play.readyTick);
+  v.integer({"play", -1, -1, "possession"}, play.possession);
+  v.integer({"play", -1, -1, "last_team"}, play.lastTeam);
+  v.integer({"play", -1, -1, "last_player"}, play.lastPlayer);
+  v.integer({"play", -1, -1, "last_deliberate"}, play.lastDeliberate);
+  v.integer({"play", -1, -1, "last_by_foot"}, play.lastByFoot);
+  v.integer({"play", -1, -1, "last_tick"}, play.lastTick);
+  v.integer({"play", -1, -1, "barred_team"}, play.barredTeam);
+  v.integer({"play", -1, -1, "barred_player"}, play.barredPlayer);
+  v.integer({"play", -1, -1, "pass_team"}, play.passTeam);
+  v.integer({"play", -1, -1, "pass_player"}, play.passPlayer);
+  v.integer({"play", -1, -1, "assist_team"}, play.assistTeam);
+  v.integer({"play", -1, -1, "assist_player"}, play.assistPlayer);
+  v.integer({"play", -1, -1, "assist_to"}, play.assistTo);
+  v.integer({"play", -1, -1, "shot_team"}, play.shotTeam);
+  v.integer({"play", -1, -1, "shot_player"}, play.shotPlayer);
+  v.integer({"play", -1, -1, "parry_team"}, play.parryTeam);
+  v.integer({"play", -1, -1, "parry_player"}, play.parryPlayer);
+  v.integer({"play", -1, -1, "shot_tick"}, play.shotTick);
+  v.real({"play", -1, -1, "shot_read"}, play.shotRead);
+  v.integer({"play", -1, -1, "first_kick_off"}, play.firstKickOff);
   for (int t = 0; t < 2; ++t) {
     auto& tac = self.tactics_[t];
     v.integer({"tactics", t, -1, "formation"}, tac.formation);
@@ -267,6 +315,8 @@ void Match::visitState(Self& self, V&& v) {
     v.integer({"tactics", t, -1, "width"}, tac.width);
     v.integer({"tactics", t, -1, "intensity"}, tac.intensity);
     v.integer({"subs", t}, self.subs_[t]);
+    v.integer({"score", t}, self.score_[t]);
+    v.integer({"possession_ticks", t}, self.possessionTicks_[t]);
     for (std::size_t i = 0; i < self.used_[t].size(); ++i) {
       std::uint64_t used = self.used_[t][i];
       v.integer({"used", t, static_cast<int>(i)}, used);
@@ -278,6 +328,31 @@ void Match::visitState(Self& self, V&& v) {
       vec("player", t, i, kPos, r.pos);
       vec("player", t, i, kVel, r.vel);
       v.real({"player", t, i, "energy"}, r.energy);
+      v.integer({"player", t, i, "next_roster"}, r.nextRoster);
+      v.integer({"player", t, i, "active"}, r.active);
+      v.integer({"player", t, i, "yellows"}, r.yellows);
+      vec("player", t, i, kTarget, r.target);
+      v.real({"player", t, i, "effort"}, r.effort);
+      v.real({"player", t, i, "arrive"}, r.arrive);
+      v.integer({"player", t, i, "busy_until"}, r.busyUntil);
+      v.integer({"player", t, i, "down_until"}, r.downUntil);
+      v.integer({"player", t, i, "offside"}, r.offside);
+    }
+    for (int i = 0; i < static_cast<int>(self.stats_[t].size()); ++i) {
+      auto& s = self.stats_[t][static_cast<std::size_t>(i)];
+      v.integer({"stats", t, i, "passes"}, s.passes);
+      v.integer({"stats", t, i, "completed"}, s.completed);
+      v.integer({"stats", t, i, "shots"}, s.shots);
+      v.integer({"stats", t, i, "on_target"}, s.onTarget);
+      v.integer({"stats", t, i, "goals"}, s.goals);
+      v.integer({"stats", t, i, "assists"}, s.assists);
+      v.integer({"stats", t, i, "tackles"}, s.tackles);
+      v.integer({"stats", t, i, "tackles_won"}, s.tacklesWon);
+      v.integer({"stats", t, i, "interceptions"}, s.interceptions);
+      v.integer({"stats", t, i, "fouls"}, s.fouls);
+      v.integer({"stats", t, i, "saves"}, s.saves);
+      v.integer({"stats", t, i, "touches"}, s.touches);
+      v.real({"stats", t, i, "distance"}, s.distance);
     }
   }
 }
@@ -330,6 +405,18 @@ Match Match::restore(MatchConfig cfg, std::array<TeamSheet, 2> sheets, const std
     need(m.subs_[t] >= 0 && m.subs_[t] <= m.cfg_.maxSubs, "bad substitutions");
     for (const Runner& p : m.field_[t])
       need(p.roster >= 0 && p.roster < static_cast<int>(m.sheets_[t].roster.size()) && p.energy >= 0 && p.energy <= 1, "bad player");
+    for (const Runner& p : m.field_[t])
+      need(p.nextRoster >= -1 && p.nextRoster < static_cast<int>(m.sheets_[t].roster.size()) && p.yellows >= 0 && p.yellows <= 2, "bad player");
+    need(m.score_[t] >= 0 && m.possessionTicks_[t] >= 0, "bad score");
+  }
+  {
+    const Play& p = m.play_;
+    const auto within = [](int v, int lo, int hi) { return v >= lo && v <= hi; };
+    const auto someone = [&](int team, int i) { return (team == -1 && i == -1) || (within(team, 0, 1) && within(i, 0, kOnPitch - 1)); };
+    need(within(static_cast<int>(p.phase), 0, 2) && within(static_cast<int>(p.restart), 0, 6) && within(p.team, 0, 1) && within(p.taker, 0, kOnPitch - 1) &&
+         within(p.possession, 0, 1) && within(p.firstKickOff, 0, 1), "bad phase");
+    need(someone(p.lastTeam, p.lastPlayer) && someone(p.barredTeam, p.barredPlayer) && someone(p.passTeam, p.passPlayer) &&
+         someone(p.assistTeam, p.assistPlayer) && within(p.assistTo, -1, kOnPitch - 1) && someone(p.shotTeam, p.shotPlayer) && someone(p.parryTeam, p.parryPlayer), "bad reference");
   }
   m.acceptFrom_ = std::max<std::int64_t>(0, m.tick_ - kDecisionPeriod);
   m.events_.clear();
@@ -358,19 +445,23 @@ void Match::step() {
   // O programa hospedeiro pode trocar o modo da CPU no meio da partida.
   if (tick_ % kDecisionPeriod == 0) requireSoundFloatingPoint();
   applyDue();
-  if (cfg_.ballMachine && tick_ % (10 * kTickHz) == 0) {
-    ball_ = Ball{};
-    ball_.vel = {rng_.range(-22, 22), rng_.range(-14, 14), rng_.range(0, 12)};
-    ball_.spin = {rng_.range(-20, 20), rng_.range(-20, 20), rng_.range(-40, 40)};
-  }
+  if (tick_ % kDecisionPeriod == 0) decideMovement();
   movePlayers();
-  for (int i = 0; i < 4; ++i) stepBall(ball_, cfg_.surface, kAir, kDt / 4);
+  if (play_.phase == Phase::Play) moveBall();
+  else updateRestart();
   acceptFrom_ = ++tick_;
 #ifdef WFE_TEST_DRIFT_TICK  // só no executável de teste que imita um motor divergente
   if (tick_ == WFE_TEST_DRIFT_TICK) field_[1][6].pos.x = std::nextafter(field_[1][6].pos.x, 1e9);
 #endif
-  if (tick_ == totalTicks() / 2) events_.push_back({tick_, "half_time", -1, 0, ""});
-  if (finished()) events_.push_back({tick_, "full_time", -1, 0, ""});
+  if (tick_ == totalTicks() / 2) {
+    endPass(-1, -1);
+    emit("half_time", -1, "");
+    startHalf(1 - play_.firstKickOff);
+  }
+  if (finished()) {
+    endPass(-1, -1);
+    emit("full_time", -1, "");
+  }
   // O último tick é sempre ponto seguro: a duração é múltipla de um segundo.
   if (tick_ % kDecisionPeriod == 0) sealSafePoint();
 }
@@ -389,6 +480,13 @@ std::vector<std::uint8_t> Match::snapshot() const {
       put16(o, r.vel.x, 100);
       put16(o, r.vel.y, 100);
     }
+  for (int t = 0; t < 2; ++t) o.push_back(static_cast<std::uint8_t>(std::min(score_[t], 255)));
+  o.push_back(static_cast<std::uint8_t>(play_.phase));
+  o.push_back(static_cast<std::uint8_t>(play_.restart));
+  std::uint32_t active = 0;
+  for (int t = 0; t < 2; ++t)
+    for (int i = 0; i < kOnPitch; ++i) active |= static_cast<std::uint32_t>(field_[t][i].active) << (t * kOnPitch + i);
+  for (int i = 0; i < 3; ++i) o.push_back(static_cast<std::uint8_t>(active >> (8 * i)));
   return o;
 }
 

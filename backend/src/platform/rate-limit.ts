@@ -1,5 +1,6 @@
 /** Um assinante IPv6 recebe um /64 inteiro: contar por endereço lhe daria tentativas infinitas. */
-export function addressKey(ip: string): string {
+export function addressKey(address: string): string {
+  const ip = /^\[(.+)\](?::\d+)?$/.exec(address)?.[1] ?? /^(\d+\.\d+\.\d+\.\d+):\d+$/.exec(address)?.[1] ?? address; // há proxies que anexam a porta
   const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
   if (v4 || !ip.includes(':')) return v4 ?? ip;
   const [head, tail] = ip.toLowerCase().split('%')[0]!.split('::') as [string, string | undefined];
@@ -34,5 +35,10 @@ export class RateLimiter {
     this.#buckets.set(key, { tokens: ok ? tokens - 1 : tokens, at: now });
     if (this.#buckets.size > this.#maxKeys) this.#buckets.delete(this.#buckets.keys().next().value!);
     return this.#wait(tokens);
+  }
+  /** Devolve a ficha de um `take`. */
+  refund(key: string): void {
+    const b = this.#buckets.get(key);
+    if (b) b.tokens = Math.min(this.#capacity, b.tokens + 1);
   }
 }

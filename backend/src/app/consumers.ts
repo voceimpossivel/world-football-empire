@@ -4,10 +4,18 @@ import { onMatchCompleted } from '../modules/calendar/contract.ts';
 import { forgetPresence } from '../modules/multiplayer/contract.ts';
 import { retireUser } from './claims.ts';
 
-/** Processa o que estiver pendente. Seguro para repetir e para rodar em paralelo. */
+/**
+ * Processa o que estiver pendente. Seguro para repetir e para rodar em paralelo.
+ * Um consumidor com defeito para na sua fila, em ordem, e o alerta events_stuck avisa; os outros seguem.
+ */
 export async function runConsumers(db: Db): Promise<number> {
   const deleted = ['identity.user_deleted'];
-  return (await consume(db, 'permissions', deleted, (tx, e) => retireUser(tx, String(e.data['userId']))))
-    + (await consume(db, 'multiplayer', deleted, (tx, e) => forgetPresence(tx, String(e.data['userId']))))
-    + (await consume(db, 'calendar', ['matches.match_completed'], onMatchCompleted));
+  const all = await Promise.allSettled([
+    consume(db, 'permissions', deleted, (tx, e) => retireUser(tx, String(e.data['userId']))),
+    consume(db, 'multiplayer', deleted, (tx, e) => forgetPresence(tx, String(e.data['userId']))),
+    consume(db, 'calendar', ['matches.match_completed'], onMatchCompleted),
+  ]);
+  const errors = all.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []));
+  if (errors.length) throw new AggregateError(errors, errors.map(String).join('; '));
+  return all.reduce((n, r) => n + (r.status === 'fulfilled' ? r.value : 0), 0);
 }

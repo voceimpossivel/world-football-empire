@@ -29,6 +29,8 @@ export function kickOff(db: Db, matchId: string): Promise<void> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, matchId);
     if (m.status !== 'live') throw new AppError('match_not_live');
+    const sides = (await tx.query<{ n: number }>('SELECT count(*)::int n FROM matches.lineup WHERE match_id = $1 AND roster_index < 11 GROUP BY side', [matchId])).rows;
+    if (sides.length !== 2 || sides.some((x) => x.n !== 11)) throw new Error(`match ${matchId}: lineup is not complete`); // nunca abriria
     await tx.query('INSERT INTO matches.live (match_id) VALUES ($1) ON CONFLICT DO NOTHING', [matchId]);
   });
 }
@@ -172,7 +174,15 @@ export class LiveMatch {
       throw e;
     }
   }
+  /** Poucas ordens da mesma partida no banco ao mesmo tempo: elas esperam umas pelas outras e não podem ocupar todas as conexões. */
   async #submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
+    if (this.#waiting.length >= 100) throw new AppError('match_server_unavailable');
+    if (this.#sending >= 3) await new Promise<void>((ok) => this.#waiting.push(ok)); else this.#sending++;
+    try { return await this.#write(c); } finally { const next = this.#waiting.shift(); if (next) next(); else this.#sending--; }
+  }
+  #sending = 0;
+  readonly #waiting: (() => void)[] = [];
+  async #write(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
     if (this.#failed) throw new AppError('match_server_unavailable');
     // Confere o cargo antes de reservar o tick: a simulação espera a gravação, e estranhos não podem segurá-la.
     // A gravação confere de novo, na mesma transação, porque o cargo pode cair entre uma coisa e outra.

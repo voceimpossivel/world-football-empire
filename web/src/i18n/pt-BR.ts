@@ -525,6 +525,8 @@ export const ptBR = {
   'red.serious_foul': 'falta grave',
   'red.denied_goal': 'impediu chance clara de gol',
   'red.second_yellow': 'segundo amarelo',
+  'error.order_undone': 'Esta ordem foi desfeita quando a partida voltou ao último ponto salvo. Dê a ordem de novo.',
+  'error.order_limit': 'Sua equipe já deu todas as ordens permitidas nesta partida.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

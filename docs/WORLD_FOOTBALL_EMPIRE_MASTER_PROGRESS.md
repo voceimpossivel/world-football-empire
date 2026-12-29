@@ -2,7 +2,7 @@
 
 Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da seção 46.
 
-**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto), 02, 03, 04 e 10.**
+**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto), 02, 03, 04, 10 e 15 a 22, 25 e 26 (corte da fatia).**
 
 | Primeira missão (seção 50) | Estado |
 |---|---|
@@ -73,9 +73,21 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [ ] Controle de jogo, paletas para daltonismo, controles remapeáveis e legendas (seção 34)
 - [ ] Teste com leitor de tela por uma pessoa e revisão dos textos em inglês e espanhol por nativos
 
+## Futebol sem gráficos (marco F2, etapas 15 a 22, 25 e 26)
+
+- [x] Domínio, condução, passe, finalização, desarme, cabeceio e goleiro
+- [x] Gols, traves, saída de bola, lateral, escanteio, tiro de meta, impedimento, faltas, pênalti e cartões
+- [x] Decisão individual por valor estimado, com erro que depende de atributos, pressão e cansaço
+- [x] Partida de 90 minutos com placar, súmula e estatísticas por atleta
+- [x] Elenco melhor vence mais; tática muda posição e cansaço
+- [ ] Faltas, escanteios e impedimentos na frequência real; menos passes, mais bola alta
+- [ ] Efeito medido de cada atributo isolado
+- [ ] Acréscimos, vantagem, lesão, treinador de IA, posições por atleta
+- [ ] Lote de milhares de partidas e depurador 2D
+
 ## Código antecipado de etapas futuras
 
-Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de várias áreas (03, 05 a 08), eventos (04), voo da bola (15), ordem de comandos (29), lançamentos contábeis (39).
+Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de várias áreas (03, 05 a 08), eventos (04), ordem de comandos (29), lançamentos contábeis (39).
 
 ## Consolidação técnica (fases A a G)
 
@@ -93,6 +105,9 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 - 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.
+- 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
+- 29/12/2026: fase F, medidor de equilíbrio.
+- 29/12/2026: futebol no motor (regras 2): partidas inteiras com placar que nasce da bola cruzando a linha.
 - 29/12/2026: fase D, linha de base do laboratório de carga.
 - 29/12/2026: fase C (replay com navegação e permissões, sem câmeras).
 - 29/12/2026: fases E (longevidade) e G (operação e segurança, sem painel).

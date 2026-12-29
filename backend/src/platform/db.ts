@@ -5,8 +5,17 @@ import { readdir, readFile } from 'node:fs/promises';
 export type Db = pg.Pool;
 export type Tx = pg.PoolClient;
 
-export function connect(connectionString: string): Db {
-  const pool = new pg.Pool({ connectionString, max: 10 });
+/**
+ * Limites do servidor em produção: consulta presa ou rede morta viram erro em vez de segurar partidas e pedidos.
+ * Migração, cópia e exportação usam connect sem eles, porque podem demorar de verdade.
+ */
+export const SERVER_LIMITS = { statement_timeout: 30_000, query_timeout: 35_000, connectionTimeoutMillis: 10_000, idle_in_transaction_session_timeout: 120_000, keepAlive: true } as const;
+
+/** Partida ao vivo: a consulta desiste antes de vencer o prazo da partida (5 s), para retomar em vez de congelar. */
+export const LIVE_LIMITS = { ...SERVER_LIMITS, statement_timeout: 3500, query_timeout: 4000, connectionTimeoutMillis: 4000 } as const;
+
+export function connect(connectionString: string, limits: pg.PoolConfig = {}): Db {
+  const pool = new pg.Pool({ connectionString, max: 10, ...limits });
   // Sem estes ouvintes, a queda do banco derruba o processo Node. Quem fez a consulta recebe o erro dela.
   pool.on('error', () => {});
   pool.on('connect', (c) => { c.on('error', () => {}); });

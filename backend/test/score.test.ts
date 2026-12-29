@@ -6,7 +6,7 @@ import { freshDb, seed } from './support.ts';
 const real = process.env['WFE_MATCH_RUNNER'];
 const score = async (db: Awaited<ReturnType<typeof freshDb>>) => (await db.query('SELECT home_score h, away_score a FROM matches.match')).rows[0];
 
-test('placar vem do motor, é gravado e publicado; sem gols no motor, fica nulo', async (t) => {
+test('placar vem do motor, é gravado e publicado', async (t) => {
   t.after(() => { process.env['WFE_MATCH_RUNNER'] = real; });
   process.env['WFE_MATCH_RUNNER'] = new URL('./fake-engine.mjs', import.meta.url).pathname;
   const db = await freshDb(t), s = await seed(db);

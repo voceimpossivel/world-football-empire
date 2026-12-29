@@ -38,7 +38,7 @@ export const ReplayFrames = z.strictObject({ fromTick: tick, every: z.int().posi
 const tickText = z.string().regex(/^(0|[1-9][0-9]{0,6})$/);
 
 const time = z.iso.datetime();
-export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192), device: z.string().trim().min(1).max(80) });
+export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
 export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
 const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
 export const SessionList = z.strictObject({ currentId: z.uuid(), sessions: z.array(SessionInfo) });

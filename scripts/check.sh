@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Verificação completa. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
+# Verificação completa; com "servidor" ou "interface", só essa parte. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+part=${1:-tudo}
+case "$part" in tudo|servidor|interface) ;; *) echo "parte desconhecida: $part" >&2; exit 2 ;; esac
 runner=
+if [ "$part" != interface ]; then
 pids=()
 for cxx in g++ clang++; do
   command -v "$cxx" >/dev/null || { echo "AVISO: $cxx ausente, pulado"; continue; }
@@ -16,6 +19,7 @@ for cxx in g++ clang++; do
 done
 for p in "${pids[@]}"; do wait "$p"; done
 export WFE_MATCH_RUNNER="$runner" WFE_DRIFT_RUNNER="${runner}_drift"
+fi
 if [ -z "${WFE_TEST_DATABASE_URL:-}" ]; then
   bin=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
   dir=$(mktemp -d); as=()
@@ -26,6 +30,7 @@ if [ -z "${WFE_TEST_DATABASE_URL:-}" ]; then
   trap '"${as[@]}" "$bin/pg_ctl" -D "$dir/data" -m immediate stop >/dev/null; rm -rf "$dir"' EXIT
   export WFE_TEST_DATABASE_URL="postgresql://wfe@127.0.0.1:$port/postgres"
 fi
+if [ "$part" != interface ]; then
 cd backend
 # Ferramentas do PostgreSQL da mesma versão do servidor ou mais novas.
 export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
@@ -34,7 +39,11 @@ npm run -s typecheck & types=$!
 echo "== backend"; npm test -s && rc=0 || rc=$?
 echo "== tipos"; wait "$types"
 [ "$rc" = 0 ] || exit "$rc"
-cd ../web
+cd ..
+fi
+[ "$part" != servidor ] || exit 0
+[ -d backend/node_modules ] || (cd backend && npm ci)
+cd web
 [ -d node_modules ] || npm ci
 echo "== interface: tipos"; npm run -s typecheck
 echo "== interface: unidade"; npm test -s

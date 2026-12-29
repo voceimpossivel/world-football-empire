@@ -4,6 +4,8 @@ Feita em 29/12/2026 sobre o commit `0806de4`, lendo todo o código e executando 
 
 **Limite que condiciona o resto:** ainda não existe futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
 
+**Depois da auditoria:** o futebol existe no motor desde as regras 2 (ver MATCH_ENGINE). Cliente 3D e interface administrativa continuam ausentes.
+
 ## Matriz
 
 Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
@@ -23,7 +25,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **B. Reconexão e ausência** | parcial: política, sinal de vida e servidor com relógio | sem WebSocket; "automático" só mantém as últimas ordens | médio | etapas 28 a 30; treinador de IA |
 | **C. Replay reconstruído** | era parcial | **resolvido**: qualquer trecho, com permissões, conferido contra o resultado oficial | médio | tela de replay |
 | **C. Lances e câmeras** | parcial: cada evento já traz o trecho do lance | motor ainda sem gol, cartão ou lesão nesta versão; sem cliente 3D | médio | etapas 11 a 25 |
-| **D. Laboratório de carga** | parcial: automatizado, com linha de base de 1 a 4.000 partidas do núcleo sem IA | sem rede, espectadores nem motor completo | alto | repetir quando o futebol entrar; ver ARCHITECTURE |
+| **D. Laboratório de carga** | parcial: automatizado, com 1 a 4.000 partidas do núcleo sem IA e até 1.500 do motor de futebol | sem rede nem espectadores | médio | transmissão por WebSocket, etapa 28, e nova medida na máquina de produção |
 | **D. Gravação da partida** | medida: 100 partidas encerradas juntas em 2 s | o motor completo gera muito mais eventos, inseridos um a um | médio | gravar em lote se a nova medida pedir |
 | **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; testar com temporadas reais |

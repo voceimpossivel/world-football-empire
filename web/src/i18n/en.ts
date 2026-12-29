@@ -526,4 +526,6 @@ export const en: Messages = {
   'red.serious_foul': 'serious foul',
   'red.denied_goal': 'denied a clear goal chance',
   'red.second_yellow': 'second yellow',
+  'error.order_undone': 'This order was undone when the match went back to its last saved point. Give it again.',
+  'error.order_limit': 'Your team has given all the orders allowed in this match.',
 };

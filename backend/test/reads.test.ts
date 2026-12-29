@@ -144,13 +144,15 @@ test('partida: escalações para os dois lados, ordens táticas só do próprio'
   assert.deepEqual([live.body['status'], live.body['score'], live.body['events'], live.body['completedAt']], ['live', null, [], null]);
   await completeMatch(db, s.match);
   const kinds = async (who: string) => (await get(path, who)).body['events'].map((e: { type: string; side: string | null }) => [e.type, e.side]);
-  const common = [['match_started', null], ['half_time', null], ['full_time', null]];
+  const common = [['match_started', null], ['half_time', null], ['full_time', null]], play = ([k]: string[]) => !['match_started', 'half_time', 'full_time'].includes(k!) && !k!.startsWith('command_');
   const mine = await kinds('coach'), theirs = await kinds('rival');
   assert.deepEqual(mine.filter(([k]: string[]) => k!.startsWith('command_')), [['command_applied', 'home']]);
   assert.deepEqual(theirs.filter(([k]: string[]) => k!.startsWith('command_')), [['command_applied', 'away'], ['command_rejected', 'away']]);
-  for (const l of [mine, theirs]) assert.deepEqual(l.filter(([k]: string[]) => !k!.startsWith('command_')), common);
+  for (const l of [mine, theirs]) assert.deepEqual(l.filter((e: string[]) => !e[0]!.startsWith('command_') && !play(e)), common);
+  assert.deepEqual(mine.filter(play), theirs.filter(play), 'os lances são os mesmos para os dois');
+  const goals = (side: string) => mine.filter(([k, who]: string[]) => k === 'goal' && who === side).length;
   const m = (await get(path, 'rival')).body;
-  assert.deepEqual([m['status'], m['score'], m['home'].clubId, m['away'].name, m['finalTick']], ['completed', null, s.clubs[0], 'Porto Bravo', 6000]);
+  assert.deepEqual([m['status'], m['score'], m['home'].clubId, m['away'].name, m['finalTick']], ['completed', { home: goals('home'), away: goals('away') }, s.clubs[0], 'Porto Bravo', 6000]);
   assert.deepEqual(m['home'].lineup.map((p: { playerId: string }) => p.playerId), s.squads[0]);
   assert.deepEqual(m['away'].lineup[3], { rosterIndex: 3, playerId: s.squads[1]![3], name: 'Jogador 1-3' });
   await denied(path, 'nobody', 403, 'forbidden');

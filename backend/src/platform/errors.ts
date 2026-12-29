@@ -25,6 +25,8 @@ export const ERRORS = {
   match_not_live: { status: 409, retry: false },
   match_not_completed: { status: 409, retry: false },
   replay_unavailable: { status: 409, retry: false },
+  order_undone: { status: 409, retry: false },
+  order_limit: { status: 409, retry: false },
   match_over: { status: 409, retry: false },
   conflict: { status: 409, retry: true },
   payload_too_large: { status: 413, retry: false },

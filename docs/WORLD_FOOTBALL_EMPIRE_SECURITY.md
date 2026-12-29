@@ -62,3 +62,17 @@ Coletar o mínimo: identificador, apelido, idioma e nome do aparelho; o e-mail f
 ## Segredos
 
 Nunca no repositório. Desenvolvimento usa variáveis de ambiente.
+
+## Revisão independente (29/12/2026)
+
+Dois revisores leram e atacaram o código das fases B a G. Em 8 rodadas de quedas e trocas de servidor provocadas, com cerca de 24 mil quadros e 10 mil ordens confirmadas, nenhuma ordem se perdeu e nenhum quadro foi contradito. Os defeitos achados em volta disso foram corrigidos, cada um com teste em `resilience.test.ts`:
+
+- conexão com o banco que morre em silêncio agora vence em 4 s e a partida é retomada; com muitas conexões mortas pode levar algumas dezenas de segundos;
+- máximo de 600 ordens por lado em cada partida, e poucas no banco ao mesmo tempo; a simulação usa conexões separadas das da API;
+- partida quebrada não ocupa a vaga das outras, e a espera entre tentativas recomeça depois de 30 s sem falha;
+- limites de pedidos cobrados antes da consulta, sem expulsar quem já entrou do mesmo endereço;
+- token de login não vale de novo depois de apagar a conta;
+- `/readyz` só responde pronto com a API atendendo, e uma conexão muda não segura a parada do servidor;
+- motor morto pelo sistema não é mais chamado de adulteração, e falhas antigas não escondem as atuais nos alertas.
+
+**Fica como limite:** a importação de universo confere a elegibilidade com os dados atuais do atleta; se alguém corrigir uma data de nascimento direto no banco, a exportação funciona e a importação pode ser recusada. Se as regras do motor mudarem com partidas em andamento, elas não continuam: espere terminarem.

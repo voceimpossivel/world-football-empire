@@ -526,4 +526,6 @@ export const es: Messages = {
   'red.serious_foul': 'falta grave',
   'red.denied_goal': 'impidió una ocasión clara de gol',
   'red.second_yellow': 'segunda amarilla',
+  'error.order_undone': 'Esta orden se deshizo cuando el partido volvió a su último punto guardado. Dala de nuevo.',
+  'error.order_limit': 'Tu equipo ya dio todas las órdenes permitidas en este partido.',
 };
