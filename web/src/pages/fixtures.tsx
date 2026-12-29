@@ -68,7 +68,7 @@ function NoFixtures({ clubId, today, team, from, onGo }: { clubId: string; today
   const { i18n: { t } } = useUi();
   const next = useQuery('getClubFixtures', { params: { clubId }, query: { from: today, limit: '10', ...(team && { teamId: team }) } }).data?.fixtures.find((f) => !ended(f));
   const month = next && monthStart(next.day);
-  return <Empty title={t('fixtures.empty')}><p>{t('fixtures.emptyHint')}</p>{month && month !== from && <Button onClick={() => onGo(month)}>{t('fixtures.goNext')}</Button>}</Empty>;
+  return <Empty title={t('fixtures.empty')}><p>{t('fixtures.emptyHint')}</p>{month && month !== from && <div className="actions"><Button onClick={() => onGo(month)}>{t('fixtures.goNext')}</Button></div>}</Empty>;
 }
 
 export function FixturesSection({ clubId, today, teams }: { clubId: string; today: string; teams: { id: string; category: string }[] }) {
