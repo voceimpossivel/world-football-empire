@@ -498,7 +498,7 @@ static void conditions() {
   CHECK(refused(1.1, 0, 1) && refused(0, -1.1, 1) && refused(0, 0, 1.1) && refused(0, 0, -0.1) && refused(std::nan(""), 0, 1) && refused(0, std::nan(""), 1));
 }
 
-static void videoReferee(bool everyMatch) {
+static void videoReferee(int matches) {
   // Atacante 9 da equipe 0 e zagueiro 3 da equipe 1, com cobertura, dentro ou fora da área do 1.
   const auto scene = [](bool var, double x) {
     MatchTest a;
@@ -614,7 +614,7 @@ static void videoReferee(bool everyMatch) {
   // Partidas inteiras: toda revisão se decide, e retomar no meio dela não muda nada.
   int checks = 0, resumed = 0;
   std::array<int, 4> kinds{};
-  for (std::uint64_t seed = 1; seed <= (everyMatch ? 24u : 5u); ++seed) {
+  for (std::uint64_t seed = 1; seed <= static_cast<std::uint64_t>(matches); ++seed) {
     MatchConfig c = MatchTest::config(seed);
     c.var = true;
     const std::array<TeamSheet, 2> sheets{squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)};
@@ -639,8 +639,8 @@ static void videoReferee(bool everyMatch) {
     CHECK(again.hash() == m.hash());
     ++resumed;
   }
-  if (everyMatch) CHECK(checks >= 8 && resumed >= 6 && kinds[2] > 0);
-  else CHECK(checks > 0 && resumed > 0);
+  if (matches >= 24) CHECK(checks >= 8 && resumed >= 6 && kinds[2] > 0);
+  else if (matches) CHECK(checks > 0 && resumed > 0);
 }
 
 // Lei da vantagem: segue quem sofreu a falta; se perde a bola logo, o árbitro volta.
@@ -676,10 +676,10 @@ static void advantageLaw() {
 }
 
 // Acréscimos, prorrogação e pênaltis em partidas inteiras, e retomadas no meio de cada período.
-static void longerMatches(bool everyMatch) {
+static void longerMatches(int matches) {
   const auto count = [](const Match& m, const std::string& type) { int n = 0; for (const Event& e : m.events()) n += e.type == type; return n; };
   int extra = 0, shootouts = 0, stopped = 0, goals = 0, kicks = 0;
-  for (std::uint64_t seed = 1; seed <= (everyMatch ? 48u : 8u); ++seed) {
+  for (std::uint64_t seed = 1; seed <= static_cast<std::uint64_t>(matches); ++seed) {
     MatchConfig c = MatchTest::config(seed);
     c.halfSeconds = 900;
     c.extraTime = c.shootout = true;
@@ -727,8 +727,8 @@ static void longerMatches(bool everyMatch) {
         CHECK(again.hash() == m.hash() && again.tick() == m.tick());
       }
   }
-  if (everyMatch) CHECK(extra >= 5 && shootouts >= 3 && stopped > 40 && goals > kicks / 2 && goals < kicks);
-  else CHECK(extra > 0);
+  if (matches >= 48) CHECK(extra >= 5 && shootouts >= 3 && stopped > 40 && goals > kicks / 2 && goals < kicks);
+  else if (matches) CHECK(extra > 0);
   // Fora do mata-mata o empate vale, e só os acréscimos alongam o jogo.
   MatchConfig c = MatchTest::config(4);
   c.halfSeconds = 600;
@@ -800,7 +800,7 @@ static void statistics() {
   CHECK(high.energy[0] < low.energy[0] - 0.02);
 }
 
-void footballTests(bool withStatistics) {
+void footballTests(bool withStatistics, bool wholeMatches) {
   goalsAndLines();
   offside();
   foulsAndCards();
@@ -808,10 +808,10 @@ void footballTests(bool withStatistics) {
   goalkeeper();
   restartsAndSubstitutions();
   watchedDecisions();
-  wholeMatch();
+  if (wholeMatches) wholeMatch();
   conditions();
-  videoReferee(withStatistics);
+  videoReferee(withStatistics ? 24 : wholeMatches ? 5 : 0);
   advantageLaw();
-  longerMatches(withStatistics);
+  longerMatches(withStatistics ? 48 : wholeMatches ? 8 : 0);
   if (withStatistics) statistics();
 }
