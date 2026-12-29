@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAtt
 import { ApiError } from '../api/client.ts';
 import { LoginError } from '../api/login.ts';
 import { usePath, useUi } from '../app/context.tsx';
+import { Hero } from './club.tsx';
 import type { Query } from '../app/data.ts';
 
 const ICONS = {
@@ -166,7 +167,8 @@ export function Dialog({ title, onClose, children, className = '' }: { title: st
 
 let focusedPath = location.pathname;
 /** Trocar de tela leva o foco ao título, como um carregamento de página faria, mesmo quando o título só chega depois dos dados. */
-export function PageTitle({ children, sub }: { children: string; sub?: ReactNode }) {
+/** Com clube, vira o cabeçalho dele: escudo e cores. */
+export function PageTitle({ children, sub, club, small, art }: { children: string; sub?: ReactNode; club?: string | undefined; small?: boolean; art?: ReactNode }) {
   const { i18n: { t } } = useUi();
   const path = usePath();
   const ref = useRef<HTMLHeadingElement>(null);
@@ -176,7 +178,8 @@ export function PageTitle({ children, sub }: { children: string; sub?: ReactNode
     focusedPath = path;
     ref.current!.focus({ preventScroll: true });
   }, [path]);
-  return <div className="page-title"><h1 ref={ref} tabIndex={-1}>{children}</h1>{sub}</div>;
+  const text = <div className="page-title"><h1 ref={ref} tabIndex={-1}>{children}</h1>{sub}</div>;
+  return club !== undefined ? <Hero club={club} small={small ?? false} art={art}>{text}</Hero> : text;
 }
 
 /** Cabeçalho de coluna que ordena. */

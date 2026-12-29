@@ -2,39 +2,55 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client.ts';
 import { useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
+import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
-import { SLOTS, draftOf, fillByPosition, lineupProblems, place, type Draft, type LineupData, type SquadPlayer } from '../app/game.ts';
-import { Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
+import { FORMATIONS, SLOTS, draftOf, fillByPosition, lineupProblems, meanCondition, place, type Draft, type Formation, type LineupData, type SquadPlayer } from '../app/game.ts';
+import { Position, Shirt, useClubName } from '../ui/club.tsx';
+import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
 /** Vem do clube, que relê sozinho: a escalação não relê enquanto a pessoa edita. */
 type Deadline = LineupData['deadline'];
 
 /** Rascunhos não salvos por conta e equipe: trocar de tela não perde o trabalho, e quem entra depois não vê o de outra pessoa. */
 const drafts = new Map<string, Draft>();
-const FORMATIONS = ['4-4-2', '4-3-3', '3-5-2'] as const;
 const ORDERS = ['line', 'width', 'intensity'] as const;
 
-function PlayerSelect({ label, slot, value, squad, disabled, problem, onPick }: { label: string; slot: string | null; value: string | null; squad: SquadPlayer[]; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
+/** O seletor nativo cobre o cartão inteiro, transparente: um toque no atleta abre a lista, e teclado e leitor de tela usam o mesmo controle. */
+function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick }: { at?: readonly [number, number] | undefined; label: string; slot: string | null; value: string | null; squad: SquadPlayer[]; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const id = `slot-${label.replace(/\W+/g, '-')}`;
+  const id = `slot-${label.replace(/\W+/g, '-')}`, club = useClubName();
   const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);
   const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.injury ? `, ${t('injury.injured')}` : ''}`;
   return (
-    <div className="slot">
-      <label htmlFor={id}>{label}</label>
+    <div className="slot" style={at ? { '--x': at[0], '--y': at[1] } as object : undefined} data-empty={value === null || undefined} data-problem={problem ? true : undefined}>
+      <label htmlFor={id} className="sr">{label}</label>
       <select id={id} value={value ?? ''} disabled={disabled} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-p` : undefined} onChange={(e) => onPick(e.target.value || null)}>
         <option value="">{t('lineup.nobody')}</option>
         {value !== null && !now && <option value={value}>{t('lineup.outside')}</option>}
         {groups.map((g, i) => { const list = squad.filter((p) => fit(p) === i); return list.length > 0 && <optgroup key={g} label={g}>{list.map((p) => <option key={p.id} value={p.id}>{`${p.name} (${note(p)})`}</option>)}</optgroup>; })}
       </select>
-      {now && <p className="slot-note">{note(now)}</p>}
+      <div className="slot-card" aria-hidden="true">
+        <Shirt club={club} keeper={(now?.position ?? slot) === 'GK'} />
+        <span className="slot-name">{now ? shirtName(now.name) : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
+        <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}</span>
+        {now?.condition != null && <Bar value={now.condition * 100} />}
+      </div>
       {problem && <p className="field-error" id={`${id}-p`}>{i18n.code('lineup.problem', problem)}</p>}
     </div>
   );
 }
+
+/** Campo de 105 por 68 metros, na proporção certa, atacando para a direita. */
+export const PitchLines = () => (
+  <svg className="pitch-lines" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true">
+    <path className="mown" d="M0 0h10.500v68H0zM21 0h10.500v68H21zM42 0h10.500v68H42zM63 0h10.500v68H63zM84 0h10.500v68H84z" />
+    <path d="M1.500 1.500h102v65h-102zM52.500 1.500v65M1.500 13.800H18v40.400H1.500M1.500 24.800H7v18.400H1.500M103.500 13.800H87v40.400h16.500M103.500 24.800H98v18.400h5.500M18 26.700a9.150 9.150 0 0 1 0 14.600M87 26.700a9.150 9.150 0 0 0 0 14.600" />
+    <circle cx="52.500" cy="34" r="9.150" /><circle className="dot" cx="52.500" cy="34" r=".5" /><circle className="dot" cx="12.500" cy="34" r=".5" /><circle className="dot" cx="92.500" cy="34" r=".5" />
+  </svg>
+);
 
 function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();
@@ -81,8 +97,10 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
     if (ok) say(t('lineup.saved'));
   };
 
+  const spots = FORMATIONS[draft.orders.formation ?? '4-4-2'];
+  const eleven = squad.filter((p) => draft.starters.includes(p.id)), mean = (f: (p: SquadPlayer) => number) => Math.round(eleven.reduce((n, p) => n + f(p), 0) / eleven.length * 10) / 10, fresh = meanCondition(eleven);
   const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
-    <PlayerSelect key={`${group}${i}`} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
+    <PlayerSelect key={`${group}${i}`} at={slot ? spots[i] : undefined} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
   );
   // Duas vagas iguais precisam de nomes diferentes: "Zagueiro 1" e "Zagueiro 2".
   const slotLabel = (slot: string, i: number) => { const same = SLOTS.flatMap((s, k) => (s === slot ? [k] : [])); return i18n.code('position', slot) + (same.length > 1 ? ` ${same.indexOf(i) + 1}` : ''); };
@@ -94,14 +112,18 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <Panel title={t('lineup.starters')} aside={saved.updatedAt && <p className="hint">{t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) })}</p>}>
-        <div className="field-map">{SLOTS.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
+        <div className="tactics">
+          <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
+            onChange={(f) => change({ ...draft, orders: { ...draft.orders, formation: f || null } })} />
+          {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
+        </div>
+        <div className="field-map"><PitchLines />{SLOTS.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
+        <p className="hint">{t('lineup.formationHint')}</p>
         {saved.canEdit && <div className="actions"><Button busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
       </Panel>
       <Panel title={t('lineup.bench')}><div className="bench">{draft.bench.map((_, i) => select('bench', i, t('lineup.reserve', { n: i + 1 }), null))}</div></Panel>
       <Panel title={t('lineup.orders')}>
         <p className="hint">{t('lineup.ordersHint')}</p>
-        <Select label={t('lineup.formation')} hint={t('lineup.formationHint')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...FORMATIONS.map((f) => [f, f] as const)]}
-          onChange={(f) => change({ ...draft, orders: { ...draft.orders, formation: f || null } })} />
         {ORDERS.map((o) => { const v = draft.orders[o], put = (n: number | null) => change({ ...draft, orders: { ...draft.orders, [o]: n } }); return (
           <fieldset key={o} className="order" disabled={locked}>
             <legend className="sr">{t(`lineup.${o}`)}</legend>

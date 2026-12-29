@@ -8,6 +8,7 @@ import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
+import { Crest, Shirt } from '../ui/club.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
@@ -53,8 +54,8 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
       <Panel title={t('match.events')}>
         {key.length < events.length && <Check label={t('match.allEvents', { n: events.length })} checked={all} onChange={setAll} />}
         <ol className="events">{(live ? shown.reverse() : shown).map(([e, i]) => (
-          <li key={i} className={e.type === 'goal' ? 'goal' : undefined}>
-            <span className="num">{t('match.minute', { n: matchMinute(e.tick) })}</span>
+          <li key={i} className={e.type === 'goal' ? 'goal' : undefined} data-type={e.type}>
+            <span className="num">{t('match.minute', { n: matchMinute(e.tick) })}</span>{e.side ? <Crest club={match[e.side].name} size="s" /> : <span />}
             <span><strong>{i18n.code('event', e.type)}</strong>{e.side && ` (${match[e.side].name})`}{who(e) && `: ${who(e)}`}</span>
           </li>
         ))}</ol>
@@ -64,7 +65,7 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
         <Panel title={t('match.numbers')}>
           <TableWrap><table>
             <thead><tr><th scope="col">{t('match.number')}</th><th scope="col" className="num">{match.home.name}</th><th scope="col" className="num">{match.away.name}</th></tr></thead>
-            <tbody>{numbers.map((r) => <tr key={r.type}><th scope="row">{t(`match.count.${r.type}`)}</th><td className="num">{r.home}</td><td className="num">{r.away}</td></tr>)}</tbody>
+            <tbody>{numbers.map((r) => <tr key={r.type}><th scope="row">{t(`match.count.${r.type}`)}<span className="duel" aria-hidden="true"><i style={{ flexGrow: r.home }} /><i style={{ flexGrow: r.away }} /></span></th><td className="num">{r.home}</td><td className="num">{r.away}</td></tr>)}</tbody>
           </table></TableWrap>
         </Panel>
       )}
@@ -76,12 +77,12 @@ function Result({ match: m, score, children }: { match: Match; score: Match['sco
   const { i18n: { t } } = useUi();
   return (
     <div className="result">
-      <p><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
+      <p><Crest club={m.home.name} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
       <div className="middle">
         <p className="big">{score ? <><span className="sr">{t('match.scoreSpoken', { home: score.home, away: score.away })}</span><span aria-hidden="true">{score.home}–{score.away}</span></> : <span className="no-score">{t('match.noScore')}</span>}</p>
         {children}
       </div>
-      <p><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
+      <p><Crest club={m.away.name} size="xl" /><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
     </div>
   );
 }
@@ -137,7 +138,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
         )}
         <div className="columns">{(['home', 'away'] as const).map((s) => (
           <Panel key={s} title={m[s].name}>
-            {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><Link to={href.player(p.playerId)}>{p.name}</Link>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}
+            {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><span className="with-shirt"><Shirt club={m[s].name} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)}>{p.name}</Link></span>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}
           </Panel>
         ))}</div>
         <p className="hint">{t('match.noVideo')}</p>

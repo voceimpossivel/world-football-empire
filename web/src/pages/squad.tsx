@@ -4,6 +4,7 @@ import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { Position, Shirt, useClubName } from '../ui/club.tsx';
 import { Bar, Empty, Field, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts';
@@ -63,7 +64,7 @@ function Compare({ players }: { players: readonly SquadPlayer[] }) {
 export function SquadSection({ teamId }: { teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH);
+  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubName();
   const [view, setView] = useState<View>('attributes');
   const [search, setSearch] = useState('');
   const [position, setPosition] = useState('');
@@ -89,10 +90,10 @@ export function SquadSection({ teamId }: { teamId: string }) {
             </tr></thead>
             <tbody>{list.map((p) => (
               <tr key={p.id}>
-                <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}</th>
-                <td title={i18n.code('position', p.position)}>{i18n.code('position.short', p.position)}{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
+                <th scope="row"><span className="with-shirt"><Shirt club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}</th>
+                <td className="day"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td className="num">{p.age}</td>
-                <td className="num">{p.condition === null ? '–' : i18n.percent(p.condition)}</td>
+                <td className="num fresh">{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Bar value={p.condition * 100} /></>}</td>
                 {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} className="heat" style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td className="day">{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
                   <td className="num">{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>

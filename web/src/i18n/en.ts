@@ -1095,4 +1095,8 @@ export const en: Messages = {
   'style.counter': 'counter-attack',
   'style.wide': 'wide play',
   'ops.aiCoach': 'AI coach',
+  'club.nextOne': "Next match",
+  'lineup.mean.condition': "Starting eleven's average condition",
+  'lineup.mean.age': "Average age",
+  'lineup.mean.height': "Average height",
 };

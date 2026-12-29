@@ -9,6 +9,7 @@ import { OperationsAuditPage, OperationsMatchPage, OperationsPage } from '../pag
 import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
 import { UniversesPage } from '../pages/universes.tsx';
+import { Crest } from '../ui/club.tsx';
 import { Dialog, Flag, Icon, Notice, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { Link, navigate, usePath, useSession, useUi } from './context.tsx';
 import { LiveNow } from './live-now.tsx';
@@ -160,7 +161,7 @@ function Frame() {
             <ul>
               {item({ to: href.home(), label: t('nav.home'), icon: 'home' })}
               {clubs.map((c) => (c === open
-                ? <li key={c.id} className="nav-club"><p>{c.name}</p><ul>{sections(c).map((d) => item(d, d.to === path || (d.to !== href.club(c.id) && path.startsWith(`${d.to}/`))))}</ul></li>
+                ? <li key={c.id} className="nav-club"><p><Crest club={c.name} size="m" /><span>{c.name}</span></p><ul>{sections(c).map((d) => item(d, d.to === path || (d.to !== href.club(c.id) && path.startsWith(`${d.to}/`))))}</ul></li>
                 : item({ to: href.club(c.id), label: c.name, icon: 'club' })))}
               {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
               {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}

@@ -4,7 +4,8 @@ import { Link, useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Empty, Loaded, More, PageTitle, Select, TableWrap } from '../ui/kit.tsx';
+import { ClubName } from '../ui/club.tsx';
+import { Bar, Empty, Loaded, More, PageTitle, Select, TableWrap } from '../ui/kit.tsx';
 import { WorldClock } from './pace.tsx';
 
 type Universe = Routes['getUniverses']['response']['universes'][number];
@@ -22,7 +23,7 @@ function Clubs({ universe }: { universe: Universe }) {
           <thead><tr><th scope="col">{t('club.club')}</th><th scope="col">{t('universes.country')}</th><th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>
           <tbody>{list.pages.flatMap((p) => p.clubs).map((c) => (
             <tr key={c.id}>
-              <th scope="row"><Link to={href.club(c.id)}>{c.name}</Link></th><td>{c.country.name}</td><td>{c.division?.name ?? t('app.none')}</td><td className="num">{c.reputation}</td>
+              <th scope="row"><Link to={href.club(c.id)}><ClubName name={c.name} /></Link></th><td>{c.country.name}</td><td>{c.division?.name ?? t('app.none')}</td><td className="num fresh">{c.reputation}<Bar value={c.reputation} /></td>
               <td>{t(`universes.control.${c.control}`)}</td>
             </tr>
           ))}</tbody>

@@ -5,11 +5,12 @@ import { useAction, useQuery } from '../app/data.ts';
 import { addDays } from '../app/game.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section, type TeamSection } from '../app/paths.ts';
+import { ClubColours } from '../ui/club.tsx';
 import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
 import { FinanceSection } from './finance.tsx';
-import { FixtureTable, FixturesSection } from './fixtures.tsx';
+import { FixtureTable, FixturesSection, NextUp } from './fixtures.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
 import { NewsSection } from './news.tsx';
@@ -33,6 +34,7 @@ function Matches({ club }: { club: Club }) {
   const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: addDays(today, -1), limit: '100' } }, WORLD_REFRESH);
   return (
     <>
+      {next.data?.fixtures[0] && <NextUp club={club} f={next.data.fixtures[0]} />}
       <Panel title={t('club.next')}><Loaded query={next}>{({ fixtures }) => (fixtures.length ? <FixtureTable fixtures={fixtures} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
       <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter((f) => f.match).slice(-SHOWN).reverse(); return played.length ? <FixtureTable fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
     </>
@@ -74,15 +76,14 @@ function Release({ club }: { club: Club }) {
 }
 
 function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined; reload: () => Promise<void> }) {
-  const { i18n: { t, code } } = useUi();
+  const { i18n: { t } } = useUi();
   return (
     <>
-      {club.coach && <p>{t('club.coach', { name: club.coach.name, style: code('style', club.coach.style) })}</p>}
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+      <Matches club={club} />
       {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}
       {club.pace && <WorldClock pace={club.pace} today={club.currentDay} />}
-      <Matches club={club} />
       {mine && <MembersPanel clubId={club.id} club={club.name} />}
       {mine?.roles.includes('owner') && <Release club={club} />}
     </>
@@ -111,8 +112,8 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
       const stray = teamId !== null && !club.teams.some((x) => x.id === teamId);
       const where = `${club.country.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`;
       return (
-        <>
-          <PageTitle sub={<p className="lede">{section === 'overview' ? `${where}${mine ? ` ${t('club.role')}: ${mine.roles.map((r) => i18n.code('role', r)).join(', ')}.` : ''}` : `${club.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`}</p>}>{section === 'overview' ? club.name : t(`section.${section}`)}</PageTitle>
+        <ClubColours club={club.name}>
+          <PageTitle club={club.name} small={section !== 'overview'} sub={<><p className="lede">{section === 'overview' ? `${where}${mine ? ` ${t('club.role')}: ${mine.roles.map((r) => i18n.code('role', r)).join(', ')}.` : ''}` : `${club.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`}</p>{section === 'overview' && club.coach && <p className="lede">{t('club.coach', { name: club.coach.name, style: i18n.code('style', club.coach.style) })}</p>}</>}>{section === 'overview' ? club.name : t(`section.${section}`)}</PageTitle>
           {section === 'overview' && <Overview club={club} mine={mine} reload={reload} />}
           {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
           {section === 'competitions' && <CompetitionsSection clubId={clubId} />}
@@ -133,7 +134,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
               ))}
             </>
           )}
-        </>
+        </ClubColours>
       );
     }}</Loaded>
   );
