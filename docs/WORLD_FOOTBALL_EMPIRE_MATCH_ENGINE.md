@@ -113,7 +113,7 @@ Agora cada atributo é lido contra o nível de uma primeira divisão (0,70), e 5
 | Campeão e lanterna, em pontos | 87 e 16 | 75 e 25 |
 | Vitória de quem tem 6 ou mais de força a menos | 15% | 19% |
 
-"Antes" já traz as lesões e as ordens novas, mas não esta correção nem a de pênaltis.
+Outro turno e returno, com outro universo e já com o main de 29/12, deu 2,72 gols, 2,1% de goleadas por cinco ou mais, campeão com 80 e lanterna com 29. "Antes" já traz as lesões e as ordens novas, mas não esta correção nem a de pênaltis.
 
 | Times iguais, 200 partidas por nível | 0,45 | 0,60 | 0,70 | 0,80 |
 |---|---|---|---|---|
