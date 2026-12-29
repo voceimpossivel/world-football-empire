@@ -5,8 +5,8 @@ import { compareText } from './season-plan.ts';
 export const REPUTATION = {
   /** Do primeiro ao último lugar em relação ao esperado. */
   performance: 500,
-  /** Campeão da divisão principal, de outra divisão e de copa. */
-  title: 100, lowerTitle: 50, cup: 100,
+  /** Campeão da divisão principal, de outra divisão e de copa: poucos jogos, às vezes um sorteio, valem menos que uma liga inteira. */
+  title: 100, lowerTitle: 50, cup: 60,
   promoted: 150, relegated: -200,
   /** Quanto se aproxima, por ano, do tamanho médio da liga quem está fora do lugar: um grande na segunda divisão encolhe, um pequeno na primeira cresce. */
   pull: .04,

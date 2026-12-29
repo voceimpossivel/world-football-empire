@@ -98,7 +98,7 @@ test('jogos: ordem, filtros, páginas sem falta nem repetição', async (t) => {
   assert.deepEqual(all.body['fixtures'].map((f: { id: string }) => f.id), [cup, s.fixture, inner, ...same]);
   const other = { clubId: s.clubs[1], name: 'Porto Bravo', shortName: 'T1' };
   assert.deepEqual(all.body['fixtures'].slice(0, 2), [
-    { id: cup, day: '2027-01-05', teamId: u20, category: 'men_u20', venue: 'away', opponent: other, competition: { id: comp, name: 'Copa Aurora sub-20', season: '2027' }, match: null },
+    { id: cup, day: '2027-01-05', teamId: u20, category: 'men_u20', venue: 'away', opponent: other, competition: { id: comp, name: 'Copa Aurora sub-20', season: '2027', editionId: edition, format: 'league', round: 1, replay: false }, match: null },
     { id: s.fixture, day: '2027-01-10', teamId: s.teams[0], category: 'men_first', venue: 'home', opponent: other, competition: null, match: { id: s.match, status: 'live', score: null, kickoffAt: null } },
   ]);
   const paged: string[] = [];

@@ -227,7 +227,8 @@ export interface NextSeason {
 
 /**
  * Edições da temporada seguinte de um país e categoria: ligas com acesso e queda aplicados, copas com os mesmos
- * inscritos reordenados pela classificação das ligas. Exige todas as edições encerradas. Repetir devolve as mesmas.
+ * inscritos reordenados pela classificação das ligas. Exige as ligas encerradas; copa atrasada não segura o ano seguinte, porque
+ * os inscritos não dependem dela, e copa nunca sorteada não se repete. Repetir devolve as mesmas.
  * Ligas vêm primeiro, da divisão principal para baixo.
  */
 export async function createNextSeason(tx: Tx, n: NextSeason): Promise<{ editionId: string; created: boolean }[]> {
@@ -238,7 +239,7 @@ export async function createNextSeason(tx: Tx, n: NextSeason): Promise<{ edition
      WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = $3 AND e.season = $4 ORDER BY c.format DESC, c.tier NULLS LAST, c.id`,
     [n.universeId, n.countryId, n.category, n.season]);
   if (!past.length) throw new AppError('invalid_request', ['season']);
-  if (past.some((e) => e.state !== 'finished')) throw new AppError('conflict', ['season']);
+  if (past.some((e) => e.format === 'league' && e.state !== 'finished')) throw new AppError('conflict', ['season']);
 
   const tables = new Map<string, { team_id: string; outcome: string | null }[]>();
   for (const e of past) if (e.format === 'league')
@@ -251,6 +252,7 @@ export async function createNextSeason(tx: Tx, n: NextSeason): Promise<{ edition
 
   const out: { editionId: string; created: boolean }[] = [];
   for (const [i, e] of past.entries()) {
+    if (e.format === 'cup' && e.entrants === null) continue;
     let teamIds: string[];
     if (e.format === 'league') {
       const stay = tables.get(e.id)!.filter((s) => s.outcome === null).map((s) => s.team_id);

@@ -51,14 +51,16 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   const { db, s, call, login } = await start(t);
   const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, squads: { ...smallUniverse.squads, men_first: 24 } }, 11);
   const team = (await db.query<{ t: string }>(`SELECT min(id) t FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u])).rows[0]!.t;
-  const rounds = (await db.query<{ d: string }>(`SELECT world_day::text d FROM calendar.team_day WHERE team_id = $1 ORDER BY 1`, [team])).rows.map((r) => r.d);
+  // As fases da copa são marcadas ao longo do ano: a agenda é relida a cada jogo.
+  const dayOf = async (n: number) => (await db.query<{ d: string }>(`SELECT world_day::text d FROM calendar.team_day WHERE team_id = $1 AND world_day < '2028-01-01' ORDER BY 1 OFFSET $2 LIMIT 1`, [team, n])).rows[0]?.d;
 
   // No meio do ano, quem manda no clube deixa de fora, jogo após jogo, um titular que nunca se machucou.
   let dropped = '';
-  for (const [version, day] of rounds.slice(3).entries()) {
+  for (let version = 0, day; (day = await dayOf(3 + version)); version++) {
     await runTo(db, u, day);
     const fit = (await db.query<{ id: string; gk: boolean; starts: number; adult: boolean; hurt: boolean }>(
-      `SELECT p.id, p.position = 'GK' gk, p.birth_date < '2009-01-01' adult, EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id) hurt, (SELECT count(*)::int FROM matches.lineup l WHERE l.player_id = p.id AND l.roster_index < 11) starts
+      `SELECT p.id, p.position = 'GK' gk, p.birth_date < '2009-01-01' adult, EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id) hurt, (SELECT count(*)::int FROM matches.lineup l WHERE l.player_id = p.id AND l.roster_index < 11
+         AND l.match_id IN (SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE $1 IN (f.home_team_id, f.away_team_id) ORDER BY f.world_day DESC LIMIT 3)) starts
        FROM academy.squad_member q JOIN players.player p ON p.id = q.player_id WHERE q.team_id = $1 AND q.period @> $2::date AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.returned_on IS NULL) ORDER BY p.id`, [team, day])).rows;
     dropped ||= fit.find((p) => p.starts === 3 && p.adult && !p.gk && !p.hurt)!.id;
     const rest = fit.filter((p) => p.id !== dropped), playerIds = [rest.find((p) => p.gk)!, ...rest.filter((p) => !p.gk)].slice(0, 18).map((p) => p.id);
@@ -84,7 +86,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
        (SELECT json_agg(x ORDER BY side) FROM (SELECT side, json_agg(player_id::text ORDER BY roster_index) x FROM matches.lineup WHERE match_id = m.id GROUP BY side) y) lines,
        (SELECT coalesce(json_agg(json_build_object('side', side, 'detail', detail)), '[]') FROM matches.match_event WHERE match_id = m.id AND type = 'goal') goals
      FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.category = 'men_first' ORDER BY f.world_day, f.id`, [u])).rows;
-  assert.equal(games.length, 24);
+  assert.ok(games.length >= 24 + 7, 'liga e copa');
 
   await t.test('partidas: goleadas, séries, estreias e ausências', async () => {
     const big: unknown[] = [], runs: unknown[] = [], debuts: unknown[] = [], absent: unknown[] = [], seen = new Set<string>();
@@ -114,9 +116,10 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   });
 
   await t.test('temporada: títulos, acesso, queda, artilheiros, transferências e despedidas', async () => {
-    const editions = (await db.query<{ id: string; category: string; champion: string }>(`SELECT id, category, champion_team_id champion FROM competitions.edition WHERE universe_id = $1 AND season = '2027'`, [u])).rows;
-    assert.equal(same('title_league', editions.map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 4);
-    assert.equal(same('season_champion', editions.filter((e) => e.category === 'men_first').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 2);
+    const editions = (await db.query<{ id: string; category: string; champion: string; format: string }>(`SELECT e.id, e.category, champion_team_id champion, format FROM competitions.edition e JOIN competitions.competition c ON c.id = competition_id WHERE e.universe_id = $1 AND season = '2027'`, [u])).rows;
+    assert.equal(same('title_league', editions.filter((e) => e.format === 'league').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 4);
+    assert.equal(same('title_cup', editions.filter((e) => e.format === 'cup').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 1);
+    assert.equal(same('season_champion', editions.filter((e) => e.category === 'men_first').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 3);
     // Só no profissional: a base muda de divisão junto com ele, e não pela própria tabela.
     const moved = (await db.query<{ o: string; c: string }>(`SELECT outcome o, t.club_id c FROM competitions.final_standing s JOIN clubs.team t ON t.id = s.team_id WHERE t.universe_id = $1 AND t.category = 'men_first' AND outcome IS NOT NULL`, [u])).rows;
     assert.equal(same(['promoted', 'relegated'], moved.map((m) => [m.o, m.c]), (n) => [n.code, n.club]), 2);
@@ -165,6 +168,13 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     const second = (await db.query<{ c: string }>(`SELECT t.club_id c FROM competitions.final_standing s JOIN clubs.team t ON t.id = s.team_id WHERE edition_id = $1 AND position = 2`, [title.edition])).rows[0]!.c;
     await assert.rejects(forge('title_league', title, { clubId: second, category: (await db.query('SELECT category c FROM competitions.edition WHERE id = $1', [title.edition])).rows[0].c }), /does not match its source/);
     await assert.rejects(forge('absence', absence, { playerId: games.find((g) => g.id === absence.match)!.lines[0][0] }), /does not match its source/);
+    // Zebra só com confronto de copa decidido hoje a favor de quem está em divisão inferior: nem jogo de liga, nem favorito que passou.
+    const text = { club: 'A', other: 'B', competition: 'C' };
+    await assert.rejects(forge('cup_upset', win, { params: text }), /does not match its source/);
+    const tie = (await db.query<{ m: string; e: string; d: string; w: string; l: string }>(`SELECT m.id m, e.id e, f.world_day::text d, w.club_id w, l.club_id l FROM competitions.tie t JOIN competitions.edition e ON e.id = t.edition_id AND e.season = '2027'
+      JOIN calendar.fixture f ON (f.edition_id, f.round, f.slot) = (t.edition_id, t.round, t.slot) JOIN matches.match m ON m.fixture_id = f.id JOIN clubs.team w ON w.id = t.winner_team_id JOIN clubs.team l ON l.id IN (t.home_team_id, t.away_team_id) AND l.id <> w.id
+      JOIN competitions.entry n ON n.team_id = w.id AND n.league_season = '2027' JOIN competitions.edition o ON o.id = n.edition_id JOIN competitions.competition c ON c.id = o.competition_id AND c.tier = 1 WHERE e.universe_id = $1 ORDER BY m.id LIMIT 1`, [u])).rows[0]!;
+    await assert.rejects(forge('cup_upset', { ...win, day: tie.d }, { clubId: tie.w, otherClubId: tie.l, editionId: tie.e, matchId: tie.m, params: text }), /does not match its source/);
     await assert.rejects(forge('big_win', win, { matchId: undefined }), /source_by_code/);
     await assert.rejects(forge('big_win', win, { params: { ...win.params, feeCents: 5 } }), /parameters do not match/);
     await assert.rejects(forge('big_win', win, { clubId: s.clubs[0] }), /foreign key|source/);

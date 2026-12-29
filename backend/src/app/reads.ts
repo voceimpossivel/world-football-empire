@@ -6,9 +6,9 @@ import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../mo
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
-import { clubFixtures, type FixturePage } from '../modules/calendar/contract.ts';
+import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
-import { bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow, type Tie } from '../modules/competitions/contract.ts';
+import { bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow } from '../modules/competitions/contract.ts';
 import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
@@ -95,10 +95,11 @@ export const universeClubs = (db: Db, universeId: string, page: { country?: stri
 const publicEdition = ({ ranked: _, ...e }: EditionHead) => e;
 
 /** Situação da equipe na copa pelo último confronto dela. */
-function cupRun(ties: Tie[], teamId: string, champion: string | null): { round: number; status: 'alive' | 'eliminated' | 'champion' } | null {
-  const last = ties.filter((x) => x.homeTeamId === teamId || x.awayTeamId === teamId).at(-1);
+async function cupRun(tx: Tx, editionId: string, teamId: string, champion: string | null) {
+  const last = (await bracket(tx, editionId)).filter((x) => x.homeTeamId === teamId || x.awayTeamId === teamId).at(-1);
   if (!last) return null;
-  return { round: last.round, status: champion === teamId ? 'champion' : last.winnerTeamId === null || last.winnerTeamId === teamId ? 'alive' : 'eliminated' };
+  const status = champion === teamId ? 'champion' as const : last.winnerTeamId === null || last.winnerTeamId === teamId ? 'alive' as const : 'eliminated' as const;
+  return { round: last.round, rounds: (await cupCalendar(tx, editionId)).rounds, status };
 }
 
 /** Sem temporada, a mais recente de cada equipe. */
@@ -114,7 +115,7 @@ export const clubCompetitions = (db: Db, clubId: string, season?: string) => sna
     competitions.push({
       teamId, category, edition: publicEdition(e), champion: e.championTeamId === null ? null : champions.get(e.championTeamId)!, matchesWithoutScore: scoreless.get(editionId) ?? 0,
       league: row && { position: row.position, played: row.played, points: row.points },
-      cup: league ? null : cupRun(await bracket(tx, editionId), teamId, e.championTeamId),
+      cup: league ? null : await cupRun(tx, editionId, teamId, e.championTeamId),
     });
   }
   return { seasons: await seasonsOf(tx, clubId), competitions };
@@ -147,6 +148,8 @@ export const editionStandings = (db: Db, editionId: string) => snapshot(db, asyn
   if (!e) throw new AppError('edition_not_found');
   const league = e.competition.format === 'league';
   const rows: TableRow[] = league ? await tableOf(tx, e) : [], ties = league ? [] : await bracket(tx, editionId);
+  const cup = league ? null : await cupCalendar(tx, editionId);
+  const played = new Map((await matchesOfFixtures(tx, (cup?.games ?? []).map((g) => g.fixtureId))).map(({ fixtureId, ...m }) => [fixtureId, m]));
   const names = await teamLabels(tx, [...rows.map((r) => r.teamId), ...ties.flatMap((x) => (x.awayTeamId === null ? [x.homeTeamId] : [x.homeTeamId, x.awayTeamId]))]);
   const team = (id: string) => names.get(id)!;
   const table = rows.map(({ teamId, ...r }) => ({ ...r, team: team(teamId) }));
@@ -154,7 +157,10 @@ export const editionStandings = (db: Db, editionId: string) => snapshot(db, asyn
   if (table[0]?.position === null) table.sort((a, b) => (a.team.name < b.team.name ? -1 : 1));
   return {
     edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null,
-    bracket: league ? null : ties.map((x) => ({ round: x.round, slot: x.slot, home: team(x.homeTeamId), away: x.awayTeamId === null ? null : team(x.awayTeamId), winnerTeamId: x.winnerTeamId, decidedBy: x.decidedBy })),
+    rounds: cup?.rounds ?? null,
+    bracket: league ? null : ties.map((x) => ({ round: x.round, slot: x.slot, home: team(x.homeTeamId), away: x.awayTeamId === null ? null : team(x.awayTeamId), winnerTeamId: x.winnerTeamId, decidedBy: x.decidedBy,
+      games: cup!.games.filter((g) => g.round === x.round && g.slot === x.slot).map(({ fixtureId, day, homeTeamId }) => ({ fixtureId, day, homeTeamId, match: played.get(fixtureId) ?? null })),
+    })),
   };
 });
 
