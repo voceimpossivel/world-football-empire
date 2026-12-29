@@ -68,6 +68,26 @@ test('salário novo compensa os contratos em vigor: a folha chega à pretendida 
   near(renew(.8, 'human')[0], 1); // por uma pessoa, o de sempre
 });
 
+test('livre de bom nível vai para clube do seu tamanho, e só aceita um bem menor depois de um ano parado', () => {
+  const side = (id: string, reputation: number, level: number, wage: number): [Club, Athlete[]] => {
+    const club: Club = { id, name: `Clube ${id}`, control: 'ai', reputation, profile: 'developer', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 26 * wage, men_u20: 0, men_u17: 0 } };
+    return [club, squadPositions(23, 'men_first').map((position, i): Athlete => ({
+      id: `${id}-${i}`, key: `${id}|${i}`, age: 25, position, country: '0', confederation: '1', level, drop: 0, potential: null, club, category: 'men_first', until: '2030-01-01', wage: wage * .4, idle: false, // sobra folha: é a vontade do atleta que decide
+    }))];
+  };
+  /** O melhor atacante do clube grande fica sem contrato e fora dos planos (elenco cheio); mid diz se há no mundo um clube do meio com vaga. */
+  const destiny = (mid: boolean, idle: boolean): string | null => {
+    const [small, weak] = side('pequeno', 25, 40, 2e6), [middle, medium] = side('medio', 60, 62, 1e7);
+    const star: Athlete = { id: 'livre', key: 'livre', age: 27, position: 'ST', country: '0', confederation: '1', level: 63, drop: 0, potential: null, club: null, category: null, until: null, wage: 1.2e7, idle };
+    const lacking = (l: Athlete[]): Athlete[] => l.filter((x) => x.position !== 'ST');
+    const plan = planSeason({ seed: '1', nextYear: 2028, clubs: mid ? [small, middle] : [small], athletes: [...lacking(weak), ...(mid ? lacking(medium) : []), star], names: new Map([['0', NAMES]]), usedNames: new Set() });
+    return plan.outcomes.find((o) => o.athlete.id === star.id)!.club?.id ?? null;
+  };
+  assert.equal(destiny(true, false), 'medio');
+  assert.equal(destiny(false, false), null);
+  assert.equal(destiny(false, true), 'pequeno');
+});
+
 test('no banco: sem goleiro no sub-20 nem no sub-17, a virada cria um na base em vez de parar', async (t) => {
   const db = await freshDb(t), { universeId } = await world(db, { ...smallUniverse, countries: 1, confederations: 1 }, 21);
   // Os goleiros da base viram atacantes: não sobra nenhum abaixo dos 21 anos no mundo.

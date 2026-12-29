@@ -186,6 +186,28 @@ As três regras acima (dívida em dia, diferença na folha e salário melhorado)
 
 O ganho é pequeno (18%) e varia muito entre as sementes; não desfaz a queda da correção do caixa. As compras somam de 1% a 7% da receita dos clubes. Na Série A real de 2025, a venda de atletas foi 26% da receita, mas boa parte vai para o exterior, e aqui ainda faltam os clubes ricos de fora.
 
+### O atleta sem contrato também escolhe
+
+Achado do teste geral: na virada do ano, titulares sem contrato saíam de clubes grandes para clubes minúsculos, por uma fração do salário. Eram os clubes que escolhiam, um por vez, e ninguém recusava. Agora, em `planSeason` (`CHOICE`):
+
+- os atletas livres escolhem primeiro, do melhor ao pior, e cada um vai para o maior clube que ele melhora e que tem vaga e folha;
+- ele recusa clube cujo nível fica mais de 4 pontos abaixo do seu, e salário menor que 20% do anterior;
+- depois de uma temporada inteira parado, aceita qualquer clube e salário;
+- para completar o elenco mínimo, o clube procura antes quem aceita ir; só sem mais ninguém fica com quem não queria;
+- quem ainda está acima da média do mundo e ficou sem clube quase sempre espera uma proposta (10% param, eram 35%).
+
+Medido com a mesma fotografia do mundo real em 31/12/2027 (criada sem jogar o ano), três sementes da virada, profissionais que trocaram de clube sem taxa:
+
+| Antes → depois | 1 | 2 | 3 |
+|---|---|---|---|
+| Trocaram de clube | 313 → 395 | 312 → 400 | 323 → 405 |
+| Nível mais de 10 pontos acima do clube novo | 30 → 0 | 35 → 0 | 27 → 0 |
+| De reputação 60 ou mais para menos de 45 | 33 → 22 | 28 → 24 | 30 → 19 |
+| Queda de 20 pontos ou mais de reputação | 114 → 101 | 102 → 118 | 102 → 100 |
+| Nível 60 ou mais, menos de 33 anos, sem clube em janeiro | 6 → 14 | 13 → 12 | 12 → 7 |
+
+Quem ainda desce muito é reserva: o nível dele já era o do clube menor. A quantidade de quedas de 20 pontos não mudou. Em 20 viradas de cinco universos pequenos, a diferença de nível entre clubes ficou igual (desvio médio de 5,16 para 5,07). Uma primeira versão, com queda de até 8 pontos e três vagas extras por clube, baixava para 4,74 e foi descartada.
+
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 
 ## Séries A a D no primeiro ano
