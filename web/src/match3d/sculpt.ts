@@ -42,8 +42,9 @@ export class Sculptor {
     for (const [name, force] of Object.entries(look.shape)) {
       const m = this.#measures[name];
       if (!m || !force) continue;
-      const k = (force * m.most) / 127;
-      for (let i = 0; i < m.points.length; i++) { const p = m.points[i]! * 3; position[p]! += m.steps[i * 3]! * k; position[p + 1]! += m.steps[i * 3 + 1]! * k; position[p + 2]! += m.steps[i * 3 + 2]! * k; }
+      const whole = (force * m.most) / 127, tilt = (hash(Math.floor(look.seed * 1e6), name.length, name.charCodeAt(0) + name.charCodeAt(name.length - 1)) - 0.5) * 0.5;
+      // Ninguém tem os dois lados do rosto iguais: cada medida pesa um pouco mais de um lado.
+      for (let i = 0; i < m.points.length; i++) { const p = m.points[i]! * 3, k = whole * (1 + tilt * Math.max(-1, Math.min(1, this.#asset.position[p]! / 0.03))); position[p]! += m.steps[i * 3]! * k; position[p + 1]! += m.steps[i * 3 + 1]! * k; position[p + 2]! += m.steps[i * 3 + 2]! * k; }
     }
     this.#shade(position, normal, Object.keys(parts));
     this.#join(normal);

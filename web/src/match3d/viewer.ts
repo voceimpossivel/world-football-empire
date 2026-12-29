@@ -33,10 +33,10 @@ let assets: Promise<Model> | null = null;
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
 function load(): Promise<Model> {
   const bytes = async (name: string) => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string) => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'),
+  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'),
     // Sem este arquivo a partida acontece igual, com rostos inventados.
     bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
-    .then(([body, faces, atlas, cloth, face, fields, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields }, portraits })).catch((e: unknown) => { assets = null; throw e; });
+    .then(([body, faces, atlas, cloth, face, fields, lines, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, portraits })).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
 

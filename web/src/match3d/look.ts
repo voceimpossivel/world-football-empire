@@ -7,6 +7,7 @@ export interface Look {
   skin: string; hair: string; eyes: string; boots: string;
   /** Escala do boneco, que mede 1,80 m. */ height: number;
   /** Força de cada medida de faces.bin; 0 é o rosto médio. */ shape: Readonly<Record<string, number>>;
+  /** 0 a 1: manchas, pintas e a diferença entre os dois lados do rosto. */ seed: number; /** 0 a 1: linhas da pele. */ age: number;
   cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number; /** Cor da sobrancelha, quando não é a do cabelo. */ brows?: string;
 }
 export const MODEL_HEIGHT = 1.8;
@@ -49,7 +50,7 @@ export function lookOf(playerId: string): Look {
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
     skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,
-    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee', 'moustache'])], brow: 0.45 + roll() * 0.45,
+    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee', 'moustache'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6,
   };
 }
 

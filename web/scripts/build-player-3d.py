@@ -1,5 +1,5 @@
 """
-Monta web/public/match3d/player.bin, faces.bin, player.webp, face.webp e cloth.webp: o jogador da partida em 3D (malha, esqueleto,
+Monta web/public/match3d/player.bin, faces.bin, player.webp, face.webp, lines.webp e cloth.webp: o jogador da partida em 3D (malha, esqueleto,
 movimentos, texturas e as mudanças de corpo e rosto que fazem um jogador diferente do outro).
 
 Só precisa rodar de novo para mudar o modelo ou os movimentos; os arquivos prontos ficam no repositório.
@@ -198,8 +198,8 @@ def shaped():
     # Cabeça: a do corpo leve serve de longe; de perto entra a do modelo inteiro, com dez vezes mais pontos. As duas acabam na mesma costura da textura, no pescoço.
     onhead = once('onhead', lambda: on_head(body['pos'][body['quad']], body['uv'][body['quv']]))
     far = keep(copy.copy(body), onhead); body = keep(copy.copy(body), ~onhead)
-    # Uma volta da cabeça leve, cinco milímetros para dentro, tapa as frestas da costura quando a cabeça inteira está em cena.
-    joined = once('joined', lambda: np.isin(far['quad'], np.unique(body['quad'])).any(1)); skirt = keep(dict(copy.copy(far), pos=far['pos'] - normals(dict(far, quad=np.concatenate([far['quad'], body['quad']]))) * .005), joined)
+    # Uma volta da cabeça leve, três milímetros para dentro, tapa as frestas da costura quando a cabeça inteira está em cena.
+    joined = once('joined', lambda: np.isin(far['quad'], np.unique(body['quad'])).any(1)); skirt = keep(dict(copy.copy(far), pos=far['pos'] - normals(dict(far, quad=np.concatenate([far['quad'], body['quad']]))) * .003), joined)
     fine = once('fine', lambda: whole_head(fix(base)))
     face = dict(pos=fix(base), w=W, quad=fine[0], quv=fine[1], uv=BASE['texco'].astype(float))
     return dict(body=body, eyes=eyes, shirt=shirt, shorts=shorts, boots=boots, far=far, skirt=skirt, face=face), HEAD, SOCK, HEM
@@ -380,6 +380,14 @@ def brow_field():
 fields = np.stack([.5 + grows * 8, .5 + beard_field(where_) * 20, brow_field()], 2)
 OUT.mkdir(parents=True, exist_ok=True)
 Image.fromarray(atlas.astype(np.uint8)).save(OUT / 'player.webp', quality=86, method=6)
+# Relevo fino da pele, de fotos: poros, linhas de expressão e rugas, só o claro e escuro miúdo. Fora do rosto fica neutro.
+old_ = crop(np.asarray(Image.open(MH / 'skins/textures/old_lightskinned_male_diffuse.png').convert('RGB'), float)).mean(2); old_ = old_ / np.maximum(gaussian_filter(old_, 11), 1)
+at = where_; in_eye = np.exp(-(((np.abs(at[..., 0]) - .0303) / .017) ** 2 + ((at[..., 1] - 1.687) / .008) ** 2) ** 2); in_mouth = np.exp(-((at[..., 0] / .029) ** 2 + ((at[..., 1] - 1.6145) / .011) ** 2) ** 2); in_nose = np.exp(-((at[..., 0] / .02) ** 2 + ((at[..., 1] - 1.642) / .006) ** 2) ** 2)
+clean = (1 - np.clip((grows + .012) / .012, 0, 1)) * (1 - in_eye) * (1 - in_mouth) * (1 - in_nose) * (at[..., 1] > 1.55)
+Image.fromarray(np.clip(128 + (old_ - 1) * clean * 420, 0, 255).astype('u1')).save(OUT / 'lines.webp', quality=78, method=6)
+# A foto tem uma nesga de dentes entre os lábios: a boca do jogo fica fechada.
+shut = np.exp(-((at[..., 1] - 1.6141) / .0022) ** 2) * (np.abs(at[..., 0]) < .028)
+for k in range(2): tone[k] = tone[k] * (1 - shut[..., None]) + np.array([.42, .24, .22]) * shut[..., None]
 Image.fromarray(np.clip(np.clip(np.concatenate(tone, 1), 0, None) ** 1.6 * 128, 0, 255).astype('u1')).save(OUT / 'face.webp', quality=84, method=6)
 Image.fromarray(np.clip(fields * 255, 0, 255).astype('u1')).resize((FW // 2, FH // 2), Image.LANCZOS).save(OUT / 'fields.webp', quality=92, method=6)
 # Dobras do tecido, na mesma posição da camisa e do calção no atlas, em arquivo próprio e mais nítido.
@@ -495,6 +503,25 @@ else:
     assert [b['name'] for b in was['bones']] == NAME and np.abs(np.array([b['at'] for b in was['bones']]) - HEAD).max() < 1e-4, 'o esqueleto mudou: refaça os movimentos'
 
 # ----- arquivo: uint32 tamanho do cabeçalho, cabeçalho JSON, e os vetores em seguida, cada um alinhado em 4 bytes -----
+def shut_mouth(tris):
+    """O modelo não tem o fundo da boca: fecha a abertura entre os lábios com os pontos da própria borda, que acompanham cada rosto."""
+    spot = {}; weld = np.array([spot.setdefault(tuple(np.round(p * 1e4).astype(int)), i) for i, p in enumerate(V['pos'])]); t = weld[tris]
+    half = [(a, b) for x in t for a, b in ((x[0], x[1]), (x[1], x[2]), (x[2], x[0])) if a != b]; both = set(half)
+    mouth = lambda i: abs(V['pos'][i, 0]) < .04 and 1.6 < V['pos'][i, 1] < 1.63 and V['pos'][i, 2] > .12
+    follow = {b: a for a, b in half if (b, a) not in both and mouth(a) and mouth(b)}; new = []
+    while follow:
+        first, at_ = next(iter(follow.items())); loop = [first]
+        while at_ != first and at_ in follow: loop.append(at_); at_ = follow.pop(at_)
+        follow.pop(first, None)
+        if len(loop) < 6: continue
+        # De canto a canto, em zigue-zague: um lado de cima, outro de baixo.
+        k = int(np.argmin(V['pos'][loop, 0])); loop = loop[k:] + loop[:k]; i, j = 0, len(loop)
+        while j - i > 2:
+            new.append((loop[i], loop[i + 1], loop[j % len(loop)])); i += 1
+            if j - i > 2: new.append((loop[i], loop[j - 1], loop[j % len(loop)])); j -= 1
+    print('boca fechada com', len(new), 'triângulos'); return np.array(new, int).reshape(-1, 3)
+for g, t in groups:
+    if g == 'face': t.append(shut_mouth(np.concatenate(t)))
 index = np.concatenate([np.concatenate(t) for _, t in groups]); start = 0; parts = {}
 for g, t in groups: n_ = sum(len(x) for x in t) * 3; parts[g] = [start, n_]; start += n_
 low_, high = V['pos'].min(0), V['pos'].max(0)

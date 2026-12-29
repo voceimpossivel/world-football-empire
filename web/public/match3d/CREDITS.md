@@ -1,6 +1,6 @@
 # Origem do jogador em 3D
 
-`player.bin`, `faces.bin`, `player.webp`, `face.webp`, `fields.webp` e `cloth.webp` são montados por `web/scripts/build-player-3d.py`. O boneco e as medidas de corpo e rosto não representam ninguém. `looks.json` aproxima a aparência de alguns atletas reais: a lista, com o crédito de cada foto, está em [APARENCIAS.md](APARENCIAS.md).
+`player.bin`, `faces.bin`, `player.webp`, `face.webp`, `lines.webp`, `fields.webp` e `cloth.webp` são montados por `web/scripts/build-player-3d.py`. O boneco e as medidas de corpo e rosto não representam ninguém. `looks.json` aproxima a aparência de alguns atletas reais: a lista, com o crédito de cada foto, está em [APARENCIAS.md](APARENCIAS.md).
 
 | O quê | De onde | Licença |
 |---|---|---|
