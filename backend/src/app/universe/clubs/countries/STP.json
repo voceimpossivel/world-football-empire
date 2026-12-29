@@ -1,0 +1,30 @@
+{
+  "country": "STP",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242142273"
+  ],
+  "competitions": [
+    {"competition": "Campeonato Nacional", "season": 2026, "tier": 1, "entries": {"clubes": ["stp-dm-6-de-setembro", "stp-sc-praia-cruz", "stp-vitoria-fcr", "stp-ac-monte-cafe", "stp-ad-juba-de-diogo-simao", "stp-ad-ke-morabeza", "stp-bairros-unidos-fc", "stp-desportivo-primeiro-de-maio", "stp-fc-alianca-nacional", "stp-fc-inter-bom-bom", "stp-fc-porto-real", "stp-gd-os-operarios", "stp-gd-sundy", "stp-trindade-fc", "stp-ud-appb", "stp-udsc-agua-ize", "stp-sc-principe", "stp-ud-rei-amador"]}}
+  ],
+  "clubs": [
+    {"id": "stp-dm-6-de-setembro", "name": "DM 6 de Setembro", "short": "DDS", "region": "02", "city": "São Tomé", "founded": null, "stadium": "Santana", "capacity": 6500, "colours": ["#11CC44", "#FFEE00"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q2619433"},
+    {"id": "stp-sc-praia-cruz", "name": "SC Praia Cruz", "short": "SPC", "region": "01", "city": "São Tomé", "founded": null, "stadium": "Estádio Nacional 12 de Julho", "capacity": 6500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q1893862"},
+    {"id": "stp-vitoria-fcr", "name": "Vitória FCR", "short": "VIT", "region": null, "city": "São Tomé", "founded": 1976, "stadium": "Estádio Nacional 12 de Julho", "capacity": 6500, "colours": ["#FFFFFF", "#008000"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q930523"},
+    {"id": "stp-ac-monte-cafe", "name": "AC Monte Café", "short": "AMC", "region": "06", "city": "Monte Café", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-ad-juba-de-diogo-simao", "name": "AD Juba de Diogo Simão", "short": "AJD", "region": "06", "city": "Diogo Simão", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-ad-ke-morabeza", "name": "AD Kê Morabeza", "short": "AKM", "region": "05", "city": "Bela Vista", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-bairros-unidos-fc", "name": "Bairros Unidos FC", "short": "BUF", "region": "06", "city": "Caixão Grande", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-desportivo-primeiro-de-maio", "name": "Desportivo Primeiro de Maio", "short": "DPD", "region": "P", "city": "Nova Estrela", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-fc-alianca-nacional", "name": "FC Aliança Nacional", "short": "FAN", "region": "02", "city": "Água Izé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-fc-inter-bom-bom", "name": "FC Inter Bom-Bom", "short": "FIB", "region": null, "city": "Bom-Bom", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-fc-porto-real", "name": "FC Porto Real", "short": "FPR", "region": "P", "city": "Porto Real", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-gd-os-operarios", "name": "GD Os Operários", "short": "GOO", "region": "P", "city": "Santo António", "founded": null, "stadium": "Estádio 13 de Julho", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q2204254"},
+    {"id": "stp-gd-sundy", "name": "GD Sundy", "short": "GDS", "region": "P", "city": "Sundi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-trindade-fc", "name": "Trindade FC", "short": "TRI", "region": "06", "city": "Trindade", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-ud-appb", "name": "UD APPB", "short": "UDA", "region": "P", "city": "Picão", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-udsc-agua-ize", "name": "UDSC Água-Izé", "short": "UAI", "region": "02", "city": "Água Izé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "stp-sc-principe", "name": "SC Principe", "short": "SCP", "region": "P", "city": "Santo António", "founded": 1915, "stadium": "Campo de Santo António", "capacity": 1000, "colours": ["#228822", "#000000"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q4284601"},
+    {"id": "stp-ud-rei-amador", "name": "UD Rei Amador", "short": "URA", "region": "01", "city": "São João dos Angolares", "founded": 1995, "stadium": "Campo de Ribeira Peixe", "capacity": 1000, "colours": ["#1133AA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q7864264"}
+  ]
+}
