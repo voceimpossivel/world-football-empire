@@ -6,6 +6,7 @@ import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.t
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
 import { kicksAt } from './feed.ts';
 import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
+import { revelAt, type Runner } from './revel.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
 import { Lens } from './lens.ts';
@@ -85,6 +86,7 @@ export class Viewer {
   /** Há quantos segundos se comemora. */ #glad = 0;
   readonly #coaches: { figure: Figure; motion: Motion }[];
   /** Todos os que não jogam. */
+  /** A corrida de quem acabou de marcar, enquanto a imagem da partida está parada. */ #revel: Map<number, Runner> | null = null;
   /** Quem está saindo de campo. */ readonly #leaving: { figure: Figure; motion: Motion; who: string }[];
   readonly #extras: { figure: Figure; motion: Motion }[];
   readonly #judges: { figure: Figure; motion: Motion; prop: ReturnType<typeof handheld> }[];
@@ -305,13 +307,14 @@ export class Viewer {
     const m = this.#now, b = m.ball, again = this.#hold?.again ?? null, still = (this.#hold !== null && (again === null || again >= this.#hold.tick - FRAME)) || this.#still !== null, acts = this.#actions.read(m, again !== null ? 1 : Math.min(4, Math.max(1, this.speed / 1.5)), again === null ? this.#hold : null);
     this.#gauge();
     const hold = nearest(m, 2.2), inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
+    const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
-      const man = this.#men[i]!;
+      const man = this.#men[i]!, r = this.#revel?.get(i), on = this.live || this.playing;
       if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); this.#dress(man.figure, i, p.roster); }
       man.figure.root.visible = p.on;
       if (!p.on) return;
-      man.motion.step({ dt, game, vx: still ? 0 : p.vx, vy: still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
-      man.figure.pose(man.motion, p.x, p.y);
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
+      man.figure.pose(man.motion, r?.x ?? p.x, r?.y ?? p.y);
     });
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
@@ -424,10 +427,10 @@ export class Viewer {
     // Disputa de pênaltis: por trás de quem cobra. O motor a joga sempre no gol do lado positivo.
     if (this.camera === 'tv' && kicksAt(this.#list, this.#now.tick)) { eye.set(L - 34, 5.2, 7); look.set(L - 3, 1.2, 0); wide = 19; }
     // O autor do gol de frente, com a torcida atrás.
-    const star = this.camera === 'tv' && this.#hold && !this.#hold.kick && this.#hold.for > CLOSE ? this.#now.players[this.#scorer()] : undefined;
-    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2;
-      // Do peito para cima, na altura dos olhos de quem comemora.
-      if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 2.6, top.y + 0.02, top.z + Math.cos(h - 0.2) * 2.6); look.set(top.x, top.y - 0.08, top.z); wide = 1.6; }
+    const star = this.camera === 'tv' && this.#hold && !this.#hold.kick && this.#hold.for > CLOSE ? this.#revel?.get(this.#scorer()) : undefined;
+    if (star) { const near = 7; const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 4.6;
+      // Da cintura para cima: é o plano que a transmissão usa, e o rosto ainda é aproximado demais para encher a tela.
+      if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 4.6, top.y - 0.1, top.z + Math.cos(h - 0.2) * 4.6); look.set(top.x, top.y - 0.36, top.z); wide = 3; }
     }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
@@ -437,7 +440,7 @@ export class Viewer {
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan((wide * (0.45 + 0.55 * narrow)) / v.aspect / 2 / dist) * 180) / Math.PI);
-    const k = this.#cut ? 1 : 1 - Math.exp(-dt * (this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
+    const k = this.#cut ? 1 : 1 - Math.exp(-dt * (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
     this.#eye.lerp(eye, k); this.#look.lerp(look, k); this.#fov += (fov - this.#fov) * k;
     this.#cut = false;
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld();

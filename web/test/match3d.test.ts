@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ApiError } from '../src/api/client.ts';
+import { revelAt } from '../src/match3d/revel.ts';
 import { leaversAt } from '../src/match3d/leavers.ts';
 import { Actions } from '../src/match3d/actions.ts';
 import { readFaces, readPlayer } from '../src/match3d/asset.ts';
@@ -347,4 +348,17 @@ test('escultura: cada um fica diferente, sem ponto perdido, e a costura da textu
     if (old === undefined) first.set(key, i); else open = Math.max(open, Math.hypot(...at(a, i).map((v, k) => v - at(a, old)[k]!)));
   }
   assert.ok(open < 0.001, `costura abriu ${open} m`);
+});
+
+test('comemoração: o autor corre para o canto, os companheiros vão atrás, e ninguém salta de lugar', () => {
+  const track = new Track(), men = { 0: [-50, 0], 5: [10, 5], 9: [44, 3], 12: [50, 0] } as Record<number, [number, number]>;
+  track.add(frame(0, { men }), 1);
+  const m = emptyMoment(); track.sample(0, m);
+  const start = revelAt(m, 9, 0, 52.5, 34);
+  assert.deepEqual([start.has(0), start.has(12)], [false, false], 'goleiro e adversário ficam');
+  assert.deepEqual([start.get(9)!.x, start.get(9)!.y, start.get(5)!.x], [44, 3, 10], 'começa de onde o motor o deixou');
+  let was = start;
+  for (let t = 0.05; t < 4; t += 0.05) { const now = revelAt(m, 9, t, 52.5, 34); for (const [i, r] of now) { const w = was.get(i)!; assert.ok(Math.hypot(r.x - w.x, r.y - w.y) < 0.6, `${i} em ${t.toFixed(2)} s`); assert.ok(Math.abs(r.x) < 52.5 && Math.abs(r.y) < 34); } was = now; }
+  const d = (i: number) => Math.hypot(was.get(i)!.x - was.get(9)!.x, was.get(i)!.y - was.get(9)!.y);
+  assert.ok(was.get(9)!.y > 12); assert.ok(d(5) < 36);
 });

@@ -30,6 +30,7 @@ const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l,
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** Giro que leva a direção `a` à direção `b`. */
 const between = (a: V3, b: V3): Q => { const c = cross(a, b), w = 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2], l = Math.hypot(...c, w) || 1; return [c[0] / l, c[1] / l, c[2] / l, w / l]; };
+const times = ([x, y, z, w]: Q, [a, b, c, d]: Q): Q => [w * a + x * d + y * c - z * b, w * b - x * c + y * d + z * a, w * c + x * b - y * a + z * d, w * d - x * a - y * b - z * c];
 const rotate = (q: Q, v: V3): V3 => { const u: V3 = [q[0], q[1], q[2]], t = cross(u, v).map((x) => x * 2) as V3, k = cross(u, t); return [v[0] + q[3] * t[0] + k[0], v[1] + q[3] * t[1] + k[1], v[2] + q[3] * t[2] + k[2]]; };
 
 /** Mais passos por segundo que isto viram um borrão, como na partida a oito vezes o relógio. */
@@ -95,7 +96,7 @@ export class Motion {
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
     if (s.action?.kind === 'sit') this.#sit();
     const party = s.action?.kind === 'wings' || s.action?.kind === 'cheer' ? smooth(0.4, 0.9, s.action.at) : 0;
-    if (party > 0) { this.#lift(this.#neck, 0.22 * party); this.#lift(this.#head, 0.28 * party); }
+    if (party > 0) { this.#lift(this.#neck, 0.06 * party); this.#lift(this.#head, 0.08 * party); }
   }
 
   /** Peso do corpo, tirado da aceleração, e o olhar na bola. */
@@ -134,15 +135,17 @@ export class Motion {
   /** Aponta braço e antebraço, vistos do peito: x para fora, y para cima, z para a frente. */
   #arm(side: 'L' | 'R', upper: V3, fore: V3, w: number): void {
     const out = side === 'L' ? 1 : -1, bones = this.#a.bones, along = (a: string, b: string): V3 => { const [p, r] = [bones[this.#at(a + side)]!.at, bones[this.#at(b + side)]!.at]; return unit([r[0] - p[0], r[1] - p[1], r[2] - p[2]]); };
-    const face = (v: V3): V3 => unit([v[0] * out, v[1], v[2]]), arm = between(along('arm', 'forearm'), face(upper)), low = between(along('forearm', 'hand'), rotate([-arm[0], -arm[1], -arm[2], arm[3]], face(fore)));
-    this.#set(`clavicle${side}`, [0, 0, 0, 1], w); this.#set(`arm${side}`, arm, w); this.#set(`forearm${side}`, low, w); this.#set(`hand${side}`, [0, 0, 0, 1], w);
+    const face = (v: V3): V3 => unit([v[0] * out, v[1], v[2]]), goal = face(upper);
+    // O ombro sobe junto com o braço, como no corpo de verdade: sem isso a axila afundava.
+    const up = clamp(Math.asin(goal[1]) + 0.5, 0, 1.6) * 0.36 * out, clav: Q = [0, 0, Math.sin(up / 2), Math.cos(up / 2)], arm = between(along('arm', 'forearm'), rotate([0, 0, -clav[2], clav[3]], goal)), whole = times(clav, arm), low = between(along('forearm', 'hand'), rotate([-whole[0], -whole[1], -whole[2], whole[3]], face(fore)));
+    this.#set(`clavicle${side}`, clav, w); this.#set(`arm${side}`, arm, w); this.#set(`forearm${side}`, low, w); this.#set(`hand${side}`, [0, 0, 0, 1], w);
   }
   /** Em pé, à vontade: pernas firmes, peso em uma delas, braços soltos, respirando. No trecho gravado os joelhos ficavam dobrados e as mãos abertas para os lados. */
   #relax(w: number, legs = w): void {
-    const breath = Math.sin(this.#idle * 1.5 + this.#own * 9) * 0.015, bend = (x: number, y = 0): Q => { const l = Math.hypot(x, y) || 1, s = Math.sin(l / 2); return [(x / l) * s, (y / l) * s, 0, Math.cos(l / 2)]; }, lazy = this.#own > 0.5 ? 'L' : 'R', loose = 0.1 + 0.12 * ((this.#own * 7) % 1);
+    const breath = Math.sin(this.#idle * 1.5 + this.#own * 9) * 0.015, bend = (x: number, y = 0): Q => { const l = Math.hypot(x, y) || 1, s = Math.sin(l / 2); return [(x / l) * s, (y / l) * s, 0, Math.cos(l / 2)]; }, close = (x: number, z: number, y: number): Q => times([0, 0, Math.sin(z / 2), Math.cos(z / 2)], bend(x, y)), lazy = this.#own > 0.5 ? 'L' : 'R', loose = 0.1 + 0.12 * ((this.#own * 7) % 1);
     for (const s of ['L', 'R'] as const) {
       const slack = s === lazy ? loose : 0, out = s === 'L' ? 1 : -1;
-      this.#set(`thigh${s}`, bend(-slack, out * 0.1), legs); this.#set(`shin${s}`, bend(slack * 1.9), legs); this.#set(`foot${s}`, bend(-slack * 0.9), legs); this.#set(`toe${s}`, [0, 0, 0, 1], legs);
+      this.#set(`thigh${s}`, close(-slack, -out * (0.05 + 0.05 * ((this.#own * 5) % 1)), out * 0.12), legs); this.#set(`shin${s}`, bend(slack * 1.9), legs); this.#set(`foot${s}`, bend(-slack * 0.9), legs); this.#set(`toe${s}`, [0, 0, 0, 1], legs);
       this.#arm(s, [0.16 + breath, -1, -0.05], [0.02, -1, 0.2 + 0.25 * ((this.#own * 13) % 1) + breath], w);
     }
     this.#set('hips', [0, 0, 0, 1], legs); for (const n of ['waist', 'spine', 'chest']) this.#set(n, bend(0.015 + breath * 0.5), w); this.#set('neck', bend(0.03), w); this.#set('head', [0, 0, 0, 1], w);
@@ -151,8 +154,8 @@ export class Motion {
   /** Comemoração em pé: cada um a seu modo, pulando ou socando o ar. */
   #joy(at: number, w: number, star: boolean): void {
     const t = at * (7.5 + this.#own * 2.5) + this.#own * 6, hop = Math.abs(Math.sin(t / 2)), pump = 0.5 + 0.5 * Math.sin(t), kind = star ? 0 : 1 + Math.floor(this.#own * 2.99);
-    if (kind === 0) for (const s of ['L', 'R'] as const) this.#arm(s, [0.95, 0.42 + 0.1 * pump, 0.1], [0.75, 0.75 + 0.1 * pump, 0.12], w);
-    else if (kind === 1) for (const s of ['L', 'R'] as const) this.#arm(s, [0.55, 0.8 + 0.25 * pump, 0.25], [0.05, 1, 0.12 + 0.2 * pump], w);
+    if (kind === 0) for (const s of ['L', 'R'] as const) this.#arm(s, [0.62, -0.5 + 0.2 * pump, 0.3], [0.1, 0.75 + 0.3 * pump, 0.55], w);
+    else if (kind === 1) for (const s of ['L', 'R'] as const) this.#arm(s, [0.75, 0.45 + 0.3 * pump, 0.3], [0.05, 1, 0.15 + 0.2 * pump], w);
     else if (kind === 2) { this.#arm(this.#own > 0.5 ? 'L' : 'R', [0.35, 0.5 + 0.5 * pump, 0.45], [0, 1, 0.3], w); this.#arm(this.#own > 0.5 ? 'R' : 'L', [0.35, -0.9, -0.1], [-0.1, 0.1, 1], w); }
     else for (const s of ['L', 'R'] as const) this.#arm(s, [0.45, -0.35, 0.75], [-0.35 - 0.35 * pump, 0.65, 0.75], w);
     if (kind === 1 || kind === 2) this.lift = Math.max(this.lift, hop * 0.22 * w);
