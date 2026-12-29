@@ -68,8 +68,11 @@ if (part == 6 || part == 4) {
     // Penteado: o fio nasce num ponto e a ponta cai mais atrás e mais embaixo; crespo cresce reto.
     vec3 lean = jaw ? vec3(0.0, -0.004, 0.0) : vec3(sign(vRest.x) * 0.10, -0.45, -1.0) * uLong * 1.5 * (1.0 - 0.85 * uCut.w), q = vRest - lean * vLayer;
     float wild = mix(noise(vec3(q.x * 1700.0, q.y * 260.0, q.z * 330.0)) * 0.6 + noise(vec3(q.x * 640.0, q.y * 100.0, q.z * 130.0)) * 0.4, noise(q * 1350.0) * 0.6 + noise(q * 480.0) * 0.4, jaw ? max(0.55, uCut.w) : uCut.w);
+    // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
+    float front = jaw ? 1.0 : smoothstep(0.001, 0.019, (f.r - 0.5) / 8.0 - uCut.x * smoothstep(0.09, 0.14, vRest.z) + 0.004 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
+    if (noise(vec3(q.x * 2100.0, q.y * 190.0, q.z * 260.0)) > 0.18 + 0.85 * front) discard;
     if (wild < mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) + (1.0 - smoothstep(0.2, 0.9, there)) * 1.2 || (jaw && uBeard.y < 0.001)) discard;
-    tone = uHair * mix(0.30, 1.25, vLayer) * (0.30 + 1.35 * wild); rough = 0.82; bump = wild * 1.6;
+    tone = uHair * mix(0.30, 1.25, vLayer) * (0.30 + 1.35 * wild) * mix(1.5, 1.0, front); rough = 0.82; bump = wild * 1.6;
 #else
     float there = jaw ? rough_ : much, fray = noise(vRest * (jaw ? 1500.0 : 1100.0));
     if (there < 0.32 + 0.5 * fray || (jaw && uBeard.y < 0.001)) discard;
@@ -112,7 +115,7 @@ if (part == 6 || part == 4) {
     float strand = noise(vec3(vRest.x * 1300.0, vRest.y * 260.0, vRest.z * 420.0)), root = noise(vRest * 1700.0), dots = 0.72 + 0.56 * root;
     float line_ = (f.r - 0.5) / 8.0 - uCut.x * smoothstep(0.09, 0.14, vRest.z), loose = smoothstep(-0.007, 0.003, line_) * smoothstep(0.35, 0.8, strand) * uCut.z * mix(1.0, smoothstep(1.672, 1.752, vRest.y), uCut.y) * 0.55;
     float shadow_ = smoothstep(-0.004, 0.012, beard) * (uBeard.x > 0.0 || uBeard.w > 0.0 ? 0.0 : 0.16);
-    float cover = clamp(max(max(much * 0.93, loose), max(rough_ * 0.80 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : 0.55), shadow_)) * dots, 0.0, 1.0);
+    float cover = clamp(max(max(much * 0.93 * smoothstep(0.75 - 1.1 * smoothstep(-0.002, 0.016, line_), 0.95 - 0.9 * smoothstep(-0.002, 0.016, line_), strand), loose), max(rough_ * 0.80 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : 0.55), shadow_)) * dots, 0.0, 1.0);
     // Bigode: fios que descem do nariz e abrem para os lados, ralos no meio e nas pontas.
     float whisk = noise(vec3((ax - (1.63 - vRest.y) * 0.7 * smoothstep(0.0, 0.012, ax)) * 2300.0, vRest.y * 260.0, 7.0)) * 0.7 + root * 0.3, styled = lip * (uBeard.x > 0.0 && uBeard.y < 0.001 ? 0.0 : 1.0), tash = lip * uBeard.w * smoothstep(0.13, 0.14, vRest.z) * smoothstep(1.6205, 1.6245, vRest.y - ax * -0.12) * (1.0 - smoothstep(1.632, 1.639, vRest.y + ax * 0.22)) * (1.0 - smoothstep(0.027, 0.037, ax)) * (0.85 + 0.15 * smoothstep(0.0, 0.005, ax));
     cover = mix(cover, max(smoothstep(0.55 - 0.60 * tash, 0.85 - 0.60 * tash, whisk), tash * 0.6) * smoothstep(0.0, 0.5, tash), styled);
