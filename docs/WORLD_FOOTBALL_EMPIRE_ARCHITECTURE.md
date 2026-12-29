@@ -134,6 +134,25 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 
 Uma partida de 90 minutos custa 1,2 s de um núcleo (p99 por tick de 28 µs, para um orçamento de 20.000 µs). Em 1.500 partidas a máquina usou 3 dos 4 núcleos sem atrasar; o limite não foi procurado. Continua valendo: sem espectadores, sem rede real, repetir na máquina de produção.
 
+**Motor recalibrado e mundo juntos** (`c6a1a1f`, `docs/load/motor-0.4.0-recalibrado.json`), janelas de 8 a 10 s nos primeiros minutos das partidas:
+
+| Partidas | Atraso do quadro (p50 / p99) | Ordem gravada (p50 / p99) | Núcleos: motor / Node / banco | Memória |
+|---|---|---|---|---|
+| 1 | 81,1 / 83 ms | 7,4 / 7,4 ms | 0,001 / 0,018 / 0,002 | 129 MB |
+| 10 | 75 / 102,9 ms | 5,8 / 9,2 ms | 0,009 / 0,061 / 0,015 | 278 MB |
+| 100 | 78,8 / 151,5 ms | 4,3 / 9,9 ms | 0,077 / 0,18 / 0,097 | 399 MB |
+| 500 | 94,7 / 169,1 ms | 4 / 7,9 ms | 0,339 / 0,344 / 0,427 | 566 MB |
+| 1000 | 102,4 / 189,8 ms | 4,9 / 11 ms | 0,626 / 0,525 / 0,771 | 728 MB |
+| 1500 | 101,5 / 187,4 ms | 6,9 / 18,5 ms | 0,91 / 0,705 / 1,155 | 900 MB |
+| 2000 | 105,2 / 195,2 ms | 22,6 / 148,3 ms | 1,126 / 0,87 / 1,549 | 1083 MB |
+| 3000 (abriram 2304 em 90 s) | 134,3 / 886,4 ms | 688 / 1033 ms | 1,009 / 0,872 / 1,781 | 1397 MB |
+
+- **Esta máquina segura 2.000 partidas, já no limite:** a ordem fica mais lenta e sobra meio núcleo. Com 3.000 ela satura; por isso 5.000 e 10.000 não foram tentadas.
+- O banco é o que mais consome, como no núcleo simples.
+- Com espectadores: 1.000 em 100 partidas, 2.000 em 500 e 5.000 em 20, sem quadro faltando; o pior p99 de atraso foi 97 ms e cada transmissão usou 8,5 kB/s.
+- 100 partidas que terminam juntas: todas oficiais em 2,1 s, com partidas de 10 s. Servidor morto com 34 partidas: todas retomadas em 5,5 s.
+- **Não medido:** rede real, máquina de produção, partidas perto do fim e muitas trocas de tática por minuto.
+
 **Com espectadores** (núcleo 0.3.0, sem futebol; `docs/load/espectadores-0.3.0.json`). Quem assiste roda na mesma máquina, por HTTP local. "Atraso" é quanto cada mensagem chegou depois do melhor momento daquela transmissão:
 
 | Partidas × público | Transmissões | Atraso da mensagem (p50 / p99) | Ordem gravada (p99) | Núcleos do Node | Tráfego |
