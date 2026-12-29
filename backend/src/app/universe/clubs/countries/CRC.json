@@ -1,0 +1,22 @@
+{
+  "country": "CRC",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391307334"
+  ],
+  "competitions": [
+    {"competition": "Primera División", "season": 2026, "tier": 1, "entries": {"clubes": ["crc-saprissa", "crc-alajuelense", "crc-cartagines", "crc-guadalupe", "crc-herediano", "crc-liberia", "crc-perez-zeledon", "crc-puntarenas", "crc-san-carlos", "crc-sporting"]}}
+  ],
+  "clubs": [
+    {"id": "crc-saprissa", "name": "Saprissa", "short": "SAP", "region": "SJ", "city": "San Juan", "founded": 1935, "stadium": "Ricardo Saprissa", "capacity": 23112, "colours": ["#FFFFFF", "#830042"], "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q868582"},
+    {"id": "crc-alajuelense", "name": "Alajuelense", "short": "ALA", "region": "A", "city": "Alajuela", "founded": 1919, "stadium": "Alejandro Morera Soto", "capacity": 18895, "colours": ["#191919", "#ED1C24"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q1322654"},
+    {"id": "crc-cartagines", "name": "Cartaginés", "short": "CAR", "region": "C", "city": "Cartago", "founded": 1906, "stadium": "\"Fello\" Meza", "capacity": 8831, "colours": ["#FFFFFF", "#2259B5"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q1024460"},
+    {"id": "crc-guadalupe", "name": "Guadalupe", "short": "GUA", "region": "SJ", "city": "Guadalupe", "founded": 2017, "stadium": "\"Colleya\" Fonseca", "capacity": 4500, "colours": ["#FFFFFF", "#001B48"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q29588491"},
+    {"id": "crc-herediano", "name": "Herediano", "short": "HER", "region": "H", "city": "Santa Bárbara", "founded": 1921, "stadium": "Carlos Alvarado", "capacity": 4250, "colours": ["#FFD800", "#181818"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q82429"},
+    {"id": "crc-liberia", "name": "Liberia", "short": "LIB", "region": "G", "city": "Liberia", "founded": 1977, "stadium": "Edgardo Baltodano", "capacity": 5979, "colours": ["#FFCC00", "#000000"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q1424158"},
+    {"id": "crc-perez-zeledon", "name": "Pérez Zeledón", "short": "PER", "region": "SJ", "city": "San Isidro de El General", "founded": 1991, "stadium": "Estadio Municipal", "capacity": 3259, "colours": ["#001A4D", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q290878"},
+    {"id": "crc-puntarenas", "name": "Puntarenas", "short": "PUN", "region": "P", "city": "Puntarenas", "founded": 2004, "stadium": "\"Lito\" Pérez", "capacity": 4105, "colours": ["#FF6000", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q958577"},
+    {"id": "crc-san-carlos", "name": "San Carlos", "short": "SAN", "region": "A", "city": "Ciudad Quesada", "founded": 1965, "stadium": "Carlos Ugalde", "capacity": 4080, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q290891"},
+    {"id": "crc-sporting", "name": "Sporting", "short": "SPO", "region": "SJ", "city": "San José", "founded": 2016, "stadium": "Ernesto Rohrmoser", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q24828730"}
+  ]
+}

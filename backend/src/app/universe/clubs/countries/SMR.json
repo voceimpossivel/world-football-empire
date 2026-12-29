@@ -1,0 +1,28 @@
+{
+  "country": "SMR",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391306113"
+  ],
+  "competitions": [
+    {"competition": "Campeonato", "season": 2026, "tier": 1, "entries": {"clubes": ["smr-cosmos", "smr-folgore", "smr-juvenes-dogana", "smr-pennarossa", "smr-virtus", "smr-cailungo", "smr-domagnano", "smr-faetano", "smr-fiorentino", "smr-la-fiorita", "smr-libertas", "smr-murata", "smr-san-giovanni", "smr-tre-fiori", "smr-tre-penne", "smr-san-marino-academy"]}}
+  ],
+  "clubs": [
+    {"id": "smr-cosmos", "name": "Cosmos", "short": "COS", "region": "09", "city": "Serravalle", "founded": 1979, "stadium": "Stadio Olimpico di San Marino", "capacity": 6664, "colours": ["#008000", "#FFF000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q926582"},
+    {"id": "smr-folgore", "name": "Folgore", "short": "FOL", "region": "09", "city": "Falciano", "founded": 1972, "stadium": "San Marino Stadium", "capacity": 6664, "colours": ["#FF0000", "#0D0D0D"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q690787"},
+    {"id": "smr-juvenes-dogana", "name": "Juvenes/Dogana", "short": "JUV", "region": "09", "city": "Serravalle", "founded": 2000, "stadium": "San Marino Stadium", "capacity": 6664, "colours": ["#FF0000", "#0952FD"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q430931"},
+    {"id": "smr-pennarossa", "name": "Pennarossa", "short": "PEN", "region": "02", "city": "Chiesanuova", "founded": 1968, "stadium": "Campo Sportivo di Chiesanuova", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q746206"},
+    {"id": "smr-virtus", "name": "Virtus", "short": "VIR", "region": "01", "city": "Acquaviva", "founded": 1964, "stadium": "Stadio di Acquaviva", "capacity": 2000, "colours": ["#007711", "#000000"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q917145"},
+    {"id": "smr-cailungo", "name": "Cailungo", "short": "CAI", "region": "06", "city": "Cailungo", "founded": 1974, "stadium": "Campo Sportivo di Domagnano", "capacity": 500, "colours": ["#FF0000", "#00782F"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q775924"},
+    {"id": "smr-domagnano", "name": "Domagnano", "short": "DOM", "region": "03", "city": "Domagnano", "founded": 1966, "stadium": "Campo sportivo di Domagnano", "capacity": 500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q913906"},
+    {"id": "smr-faetano", "name": "Faetano", "short": "FAE", "region": "04", "city": "Faetano", "founded": 1962, "stadium": "Campo Sportivo Guido Della Valle", "capacity": 500, "colours": ["#FFFF00", "#0042FF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q542103"},
+    {"id": "smr-fiorentino", "name": "Fiorentino", "short": "FIO", "region": "05", "city": "Fiorentino", "founded": 1974, "stadium": "Campo Sportivo di Fiorentino", "capacity": 700, "colours": ["#000088", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q387224"},
+    {"id": "smr-la-fiorita", "name": "La Fiorita", "short": "LAF", "region": "08", "city": "Montegiardino", "founded": 1936, "stadium": "Stadio Igor Crescentini", "capacity": 500, "colours": ["#000066", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q918146"},
+    {"id": "smr-libertas", "name": "Libertas", "short": "LIB", "region": "06", "city": "Borgo Maggiore", "founded": 1928, "stadium": "Campo Sportivo di Borgo Maggiore", "capacity": 500, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q289343"},
+    {"id": "smr-murata", "name": "Murata", "short": "MUR", "region": "07", "city": "Murata", "founded": 1966, "stadium": "Stadio Fonte dell'Ovo", "capacity": 600, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q525573"},
+    {"id": "smr-san-giovanni", "name": "San Giovanni", "short": "SAN", "region": "06", "city": "San Giovanni sotto le Penne", "founded": 1948, "stadium": "Campo sportivo di Borgo Maggiore", "capacity": 1000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q1077477"},
+    {"id": "smr-tre-fiori", "name": "Tre Fiori", "short": "TRE", "region": "05", "city": "Fiorentino", "founded": 1949, "stadium": "Stadio di Fiorentino", "capacity": 1000, "colours": ["#FFF000", "#0000FF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q506224"},
+    {"id": "smr-tre-penne", "name": "Tre Penne", "short": "TRP", "region": "07", "city": "San Marino", "founded": 1956, "stadium": "Stadio Fonte dell'Ovo", "capacity": 1000, "colours": ["#AFE7F5", "#000000"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q704857"},
+    {"id": "smr-san-marino-academy", "name": "San Marino Academy", "short": "SMA", "region": "07", "city": "San Marino", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null, "reserve": true}
+  ]
+}

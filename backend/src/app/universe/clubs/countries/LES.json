@@ -1,0 +1,28 @@
+{
+  "country": "LES",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393605368"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["les-matlama", "les-bantu", "les-lcs", "les-ldf", "les-lifofane", "les-lijabatho", "les-linare", "les-lu", "les-machokha", "les-manonyane", "les-members", "les-mzamane", "les-villa", "les-lioli", "les-lmps", "les-majantja"]}}
+  ],
+  "clubs": [
+    {"id": "les-matlama", "name": "Matlama", "short": "MAT", "region": "A", "city": "Maseru", "founded": 1932, "stadium": "Pitso Ground", "capacity": 20000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q429945"},
+    {"id": "les-bantu", "name": "Bantu", "short": "BAN", "region": "E", "city": "Mafeteng", "founded": 1927, "stadium": "Leshoboro Seeiso Sports Complex Mafeteng", "capacity": 7000, "colours": ["#FFFFFF", "#FFE517"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q16836565"},
+    {"id": "les-lcs", "name": "LCS", "short": "LCS", "region": "A", "city": "Maseru", "founded": null, "stadium": null, "capacity": null, "colours": ["#0000BB", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q4117000"},
+    {"id": "les-ldf", "name": "LDF", "short": "LDF", "region": "A", "city": "Maseru", "founded": 1974, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q15978411"},
+    {"id": "les-lifofane", "name": "Lifofane", "short": "LIF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "les-lijabatho", "name": "Lijabatho", "short": "LIJ", "region": null, "city": "Morija", "founded": 1942, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q113488930"},
+    {"id": "les-linare", "name": "Linare", "short": "LIN", "region": "C", "city": "Hlotse", "founded": 1931, "stadium": null, "capacity": null, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q16591723"},
+    {"id": "les-lu", "name": "LU", "short": "LUX", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "les-machokha", "name": "Machokha", "short": "MAC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "les-manonyane", "name": "Manonyane", "short": "MAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "les-members", "name": "Members", "short": "MEM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "les-mzamane", "name": "Mzamane", "short": "MZA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "les-villa", "name": "Villa", "short": "VIL", "region": null, "city": null, "founded": 1953, "stadium": "Connors Park", "capacity": null, "colours": ["#FDFEFE", "#109C25"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q126260308"},
+    {"id": "les-lioli", "name": "Lioli", "short": "LIO", "region": "D", "city": "Teyateyaneng", "founded": 1932, "stadium": "Lioli Ground", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q6555302"},
+    {"id": "les-lmps", "name": "LMPS", "short": "LMP", "region": "A", "city": "Maseru", "founded": 1970, "stadium": "PTC Ground Europa", "capacity": 1000, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q16844004"},
+    {"id": "les-majantja", "name": "Majantja", "short": "MAJ", "region": "F", "city": "Mohale's Hoek", "founded": 1932, "stadium": "Mohale's Hoek", "capacity": 1000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q16844370"}
+  ]
+}

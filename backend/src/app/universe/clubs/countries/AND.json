@@ -1,0 +1,22 @@
+{
+  "country": "AND",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393566760"
+  ],
+  "competitions": [
+    {"competition": "Primeira Divisão", "season": 2026, "tier": 1, "entries": {"clubes": ["and-inter-club-d-escaldes", "and-atletic-club-d-escaldes", "and-esperanca", "and-fc-ranger-s", "and-fc-santa-coloma", "and-ordino", "and-penya-encarnada", "and-ce-carroi", "and-pas-de-la-casa", "and-ue-santa-coloma"]}}
+  ],
+  "clubs": [
+    {"id": "and-inter-club-d-escaldes", "name": "Inter Club d'Escaldes", "short": "ICD", "region": "08", "city": "Escaldes-Engordany", "founded": 1991, "stadium": null, "capacity": null, "colours": ["#0033FF", "#000000"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q729512"},
+    {"id": "and-atletic-club-d-escaldes", "name": "Atlètic Club d'Escaldes", "short": "ACD", "region": "08", "city": "Escaldes-Engordany", "founded": 2002, "stadium": "Andorra Football Federation stadiums", "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q757407"},
+    {"id": "and-esperanca", "name": "Esperança", "short": "ESP", "region": "07", "city": "Andorra la Vella", "founded": 2020, "stadium": "Andorra Football Federation stadiums", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q118928270"},
+    {"id": "and-fc-ranger-s", "name": "FC Rànger's", "short": "FRS", "region": "07", "city": "Andorra la Vella", "founded": 1981, "stadium": "Andorra Football Federation stadiums", "capacity": null, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q994804"},
+    {"id": "and-fc-santa-coloma", "name": "FC Santa Coloma", "short": "FSC", "region": "07", "city": "Santa Coloma", "founded": 1986, "stadium": "Andorra Football Federation stadiums", "capacity": null, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q221766"},
+    {"id": "and-ordino", "name": "Ordino", "short": "ORD", "region": "05", "city": "Ordino", "founded": 2010, "stadium": "Andorra Football Federation stadiums", "capacity": null, "colours": ["#FF8000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q5425084"},
+    {"id": "and-penya-encarnada", "name": "Penya Encarnada", "short": "PEN", "region": "07", "city": "Andorra la Vella", "founded": 2009, "stadium": "Andorra Football Federation stadiums", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q2743725"},
+    {"id": "and-ce-carroi", "name": "CE Carroi", "short": "CEC", "region": "07", "city": "Andorra la Vella", "founded": 2014, "stadium": "Camp de Futbol d'Aixovall", "capacity": 2000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q20925503"},
+    {"id": "and-pas-de-la-casa", "name": "Pas de la Casa", "short": "PAS", "region": "03", "city": "El Pas de la Casa", "founded": 2012, "stadium": "Centre d'Entrenament de la Massana", "capacity": 300, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q25394925"},
+    {"id": "and-ue-santa-coloma", "name": "UE Santa Coloma", "short": "USC", "region": "07", "city": "Santa Coloma", "founded": 1986, "stadium": "Estadi Comunal d'Aixovall", "capacity": 1000, "colours": ["#000000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q647795"}
+  ]
+}

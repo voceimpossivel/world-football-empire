@@ -1,0 +1,14 @@
+{
+  "confederation": "UEFA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393238330",
+    "https://en.wikipedia.org/w/index.php?oldid=1393179149",
+    "https://en.wikipedia.org/w/index.php?oldid=1392936559"
+  ],
+  "competitions": [
+    {"competition": "Liga dos Campeões da UEFA", "season": 2027, "entries": {"fase_liga": ["ger-bayern-munich", "esp-real-madrid", "fra-paris-saint-germain", "eng-liverpool", "ita-inter-milan", "eng-manchester-city", "eng-arsenal", "esp-barcelona", "esp-atletico-madrid", "ger-borussia-dortmund", "ita-roma", "por-sporting-cp", "eng-aston-villa", "por-porto", "eng-manchester-united", "bel-club-brugge", "esp-real-betis", "ned-psv", "ned-feyenoord", "fra-lille", "nor-bodo-glimt", "ita-napoli", "ger-rb-leipzig", "esp-villarreal", "tur-fenerbahce", "ukr-shakhtar-donetsk", "tur-galatasaray", "cze-sk-slavia-prague", "svk-slovan-bratislava", "ger-vfb-stuttgart", "gre-aek-athens", "aut-lask", "ita-como", "fra-lens", "nor-viking", "aze-sabah"]}},
+    {"competition": "Liga Europa da UEFA", "season": 2027, "entries": {"fase_liga": ["ger-bayer-leverkusen", "por-benfica", "ita-juventus", "ita-ac-milan", "fra-lyon", "ned-az", "gre-olympiacos", "esp-real-sociedad", "fra-marseille", "hun-ferencvaros", "cze-fc-viktoria-plzen", "bel-union-sg", "cro-dinamo-zagreb", "aut-red-bull-salzburg", "sco-celtic", "cze-ac-sparta-prague", "fra-rennes", "bel-anderlecht", "aut-sturm-graz", "pol-lech-poznan", "eng-bournemouth", "eng-crystal-palace", "eng-sunderland", "svn-celje", "pol-jagiellonia-bialystok", "cyp-omonia-nicosia", "esp-celta-vigo", "ger-tsg-hoffenheim", "tur-besiktas", "por-torreense", "isr-hapoel-be-er-sheva", "ned-n-e-c", "gre-ofi", "nor-lillestrom", "arm-ararat-armenia", "bul-levski"]}},
+    {"competition": "Liga Conferência da UEFA", "season": 2027, "entries": {"fase_liga": ["ita-atalanta", "por-braga", "ned-ajax", "ger-sc-freiburg", "fra-monaco", "den-copenhagen", "den-midtjylland", "srb-red-star-belgrade", "bel-gent", "gre-panathinaikos", "cyp-pafos-fc", "eng-brighton-hove-albion", "sui-lugano", "esp-getafe", "fin-kups", "ned-twente", "gib-lincoln-red-imps", "bih-borac", "bel-sint-truiden", "nor-brann", "sco-heart-of-midlothian", "kaz-kairat", "tur-trabzonspor", "lva-riga", "rou-universitatea-craiova", "cro-hajduk-split", "cze-fk-jablonec", "den-agf", "den-nordsjaelland", "and-inter-club-d-escaldes", "sui-thun", "bul-cska-sofia", "ltu-kauno-zalgiris", "swe-mjallby-aif", "geo-iberia-1999", "alb-egnatia"]}}
+  ]
+}
