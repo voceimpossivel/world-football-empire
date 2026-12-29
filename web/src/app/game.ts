@@ -19,6 +19,13 @@ export const FORMATIONS = {
   '3-5-2': [[.04, 0], [.45, -.42], [.19, -.3], [.16, 0], [.19, .3], [.4, -.16], [.38, 0], [.4, .16], [.45, .42], [.68, -.12], [.68, .12]],
 } as const;
 export type Formation = keyof typeof FORMATIONS;
+/** A posição de cada vaga em cada formação, cópia de FORMATION_SLOTS do servidor: a décima vaga é atacante no 4-4-2 e meia no 4-3-3. */
+export const FORMATION_SLOTS: Record<Formation, readonly string[]> = {
+  '4-4-2': SLOTS,
+  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'CM', 'ST'],
+  '3-5-2': ['GK', 'RB', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
+};
+export const slotsOf = (f: Formation | null): readonly string[] => FORMATION_SLOTS[f ?? '4-4-2'];
 
 /** Centavos em texto viram decimal em texto: Intl formata texto sem perder precisão. */
 export function decimal(cents: string): string {
@@ -98,7 +105,6 @@ export const monthStart = (day: string, n = 0): string => new Date(Date.UTC(Numb
 export function lineupProblems(fields: readonly string[]): Map<string, string> {
   return new Map(fields.flatMap((f) => { const m = /^((?:starters|bench)\.\d+)\.(\w+)$/.exec(f); return m ? [[m[1]!, m[2]!] as const] : []; }));
 }
-
 export interface Draft { version: number; starters: (string | null)[]; bench: (string | null)[]; orders: { [K in 'formation' | 'line' | 'width' | 'intensity']: Exclude<Orders[K], undefined> } }
 export const draftOf = (l: LineupData): Draft => ({
   version: l.version, orders: l.orders,
@@ -113,16 +119,42 @@ export function place(d: Draft, group: 'starters' | 'bench', at: number, playerI
   next[group][at] = playerId;
   return next;
 }
-/** Completa vagas vazias com quem é da posição, do mais descansado ao mais cansado. Vaga sem ninguém da posição continua vazia. */
-export function fillByPosition(d: Draft, squad: { id: string; position: string; condition: number | null; injury?: object | null }[]): Draft {
+
+type Fits = { id: string; position: string; secondaryPositions?: readonly string[] };
+/** Preenche as vagas vazias de `starters` com quem joga na posição: primeiro os de origem, depois os que também jogam ali. */
+function seat<T extends Fits>(starters: readonly (string | null)[], slots: readonly string[], free: T[]): (string | null)[] {
+  const out = [...starters];
+  for (const fits of [(p: T, slot: string) => p.position === slot, (p: T, slot: string) => p.secondaryPositions?.includes(slot) ?? false]) {
+    for (const [i, slot] of slots.entries()) {
+      if (out[i]) continue;
+      const at = free.findIndex((p) => fits(p, slot));
+      if (at >= 0) out[i] = free.splice(at, 1)[0]!.id;
+    }
+  }
+  return out;
+}
+/** Completa as vagas vazias com quem joga na posição, do mais descansado ao mais cansado. Ninguém é improvisado: sem atleta da posição, a vaga fica vazia. */
+export function fillByPosition(d: Draft, squad: (Fits & { condition: number | null; injury?: object | null })[]): Draft {
   const used = new Set([...d.starters, ...d.bench]);
   const free = squad.filter((p) => !used.has(p.id) && !p.injury).sort((a, b) => (b.condition ?? -1) - (a.condition ?? -1));
-  const starters = d.starters.map((now, i) => {
-    if (now !== null) return now;
-    const at = free.findIndex((p) => p.position === SLOTS[i]);
-    return at < 0 ? null : free.splice(at, 1)[0]!.id;
-  });
-  return { ...d, starters };
+  return { ...d, starters: seat(d.starters, slotsOf(d.orders.formation), free) };
+}
+/** Muda a formação com os mesmos onze: cada um vai para uma vaga da sua posição, e quem não tem vaga fica com as que sobrarem. */
+export function reshape(d: Draft, squad: readonly Fits[], formation: Formation | null): Draft {
+  const before = slotsOf(d.orders.formation), slots = slotsOf(formation), orders = { ...d.orders, formation };
+  const kept = d.starters.map((id, i) => (before[i] === slots[i] ? id : null));
+  const loose = d.starters.filter((id, i) => id !== null && kept[i] === null);
+  const known = loose.flatMap((id) => squad.find((p) => p.id === id) ?? []);
+  const starters = seat(kept, slots, known);
+  // Dois atacantes para uma vaga: vai para o meio o que também joga ali, mesmo que a vaga de ataque já fosse dele.
+  for (const [i, slot] of slots.entries()) if (!starters[i]) {
+    const from = starters.findIndex((id, k) => squad.find((p) => p.id === id)?.secondaryPositions?.includes(slot) && known.some((p) => p.position === slots[k]));
+    if (from < 0) continue;
+    starters[i] = starters[from]!;
+    starters[from] = known.splice(known.findIndex((p) => p.position === slots[from]), 1)[0]!.id;
+  }
+  const left = loose.filter((id) => !starters.includes(id));
+  return { ...d, orders, starters: starters.map((id) => id ?? left.shift() ?? null) };
 }
 
 export interface Point { day: string; value: number; cents?: string }

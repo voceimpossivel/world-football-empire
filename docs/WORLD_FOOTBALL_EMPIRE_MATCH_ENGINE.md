@@ -126,7 +126,7 @@ Sem as ordens dos treinadores saem menos gols que no mundo. Ainda há alguma sub
 
 Em conjunto, sim: com 0,2 a mais em todos, o mandante vence 53% e perde 19% (240 partidas; 1,46 gol contra 0,75). Antes eram 87% e 6%, sem espaço para zebra.
 
-**Um a um, quase não se vê mais.** Com 0,2 a mais em um só atributo, o saldo de gols em 320 partidas ficou entre -0,10 e +0,20, com erro de cerca de 0,1. Calma e posicionamento ainda aparecem (+0,20 e +0,15); finalização, passe e goleiro ficaram dentro do ruído. É a próxima coisa a corrigir: o especialista precisa voltar a fazer diferença sem trazer as goleadas de volta.
+**Um a um, quase não se vê mais.** Com 0,2 a mais em um só atributo, o saldo de gols em 320 partidas ficou entre -0,10 e +0,20, contra +0,05 sem mudança nenhuma e erro de cerca de 0,1. Só calma (+0,20), posicionamento (+0,15) e drible (+0,13) saem acima da referência, e nem eles com folga; finalização, passe, força, desarme, fôlego e goleiro ficaram dentro do ruído. É a próxima coisa a corrigir: o especialista precisa voltar a fazer diferença sem trazer as goleadas de volta.
 
 ## Moral, cansaço, torcida e o dia
 

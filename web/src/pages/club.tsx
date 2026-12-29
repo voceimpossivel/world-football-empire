@@ -10,7 +10,7 @@ import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx'
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
 import { FinanceSection } from './finance.tsx';
-import { FixtureTable, FixturesSection, NextUp } from './fixtures.tsx';
+import { FixtureTable, FixturesSection, NextUp, ended } from './fixtures.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
 import { NewsSection } from './news.tsx';
@@ -29,14 +29,15 @@ const SPAN = 90, SHOWN = 5;
 function Matches({ club }: { club: Club }) {
   const { i18n: { t } } = useUi();
   const today = club.currentDay, params = { clubId: club.id };
-  // O dia corrente fica nos próximos jogos até o mundo passar dele.
-  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN) } }, WORLD_REFRESH);
-  const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: addDays(today, -1), limit: '100' } }, WORLD_REFRESH);
+  // No dia corrente há jogos já encerrados e outros por jogar: cada um vai para a sua lista.
+  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + club.teams.length) } }, WORLD_REFRESH);
+  const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: today, limit: '100' } }, WORLD_REFRESH);
+  const ahead = next.data?.fixtures.filter((f) => !ended(f)).slice(0, SHOWN);
   return (
     <>
-      {next.data?.fixtures[0] && <NextUp club={club} f={next.data.fixtures[0]} />}
-      <Panel title={t('club.next')}><Loaded query={next}>{({ fixtures }) => (fixtures.length ? <FixtureTable fixtures={fixtures} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
-      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter((f) => f.match).slice(-SHOWN).reverse(); return played.length ? <FixtureTable fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
+      {ahead?.[0] && <NextUp club={club} f={ahead[0]} />}
+      <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureTable fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
+      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureTable fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
     </>
   );
 }

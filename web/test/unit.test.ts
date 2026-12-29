@@ -5,7 +5,8 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATIONS, addDays, clockAt, clockText, clocksOf, shootoutOf, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { FORMATION_SLOTS, FORMATIONS, addDays, clockAt, clockText, clocksOf, shootoutOf, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, reshape, sum, type Draft } from '../src/app/game.ts';
+import { FORMATION_SLOTS as SERVER_SLOTS } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
@@ -54,7 +55,7 @@ test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
   for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
-  const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true };
+  const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true, sound: false };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
   assert.equal(deviceName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36 Edg/140.0'), 'Edge, Windows');
@@ -146,6 +147,15 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
   assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
+  assert.equal(fillByPosition(full, [{ id: '15', position: 'CB', secondaryPositions: ['RB'], condition: 1 }]).starters[1], '15', 'quem também joga ali serve, se não houver um da posição');
+  assert.deepEqual(FORMATION_SLOTS, SERVER_SLOTS, 'as mesmas vagas do servidor');
+  // Cada um na sua posição, também depois de mudar a formação e de voltar.
+  const team = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'].map((position, i) => ({ id: `t${i}`, position, secondaryPositions: i === 10 ? ['CM'] : [] }));
+  const flat: Draft = { ...d, starters: team.map((x) => x.id), orders: { ...d.orders, formation: null } };
+  const wide = reshape(flat, team, '4-3-3');
+  assert.deepEqual(wide.starters, ['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't10', 't9'], 'recua o atacante que também é meia');
+  assert.deepEqual(reshape(wide, team, '4-4-2').starters, [...flat.starters.slice(0, 9), 't10', 't9'], 'e ele volta ao ataque');
+  assert.deepEqual([...reshape(flat, team, '3-5-2').starters].sort(), [...flat.starters].sort(), 'ninguém some nem se repete');
   assert.deepEqual([...lineupProblems(['starters.3.over_age', 'bench.0.repeated', 'version'])], [['starters.3', 'over_age'], ['bench.0', 'repeated']]);
 });
 
