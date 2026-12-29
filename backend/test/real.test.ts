@@ -59,8 +59,9 @@ test('história: uma por clube, com a data de fundação do mesmo ano, fonte e �
 });
 
 test('treinadores: no máximo um por clube, na ordem do arquivo, com fonte e sem repetir pessoa', () => {
-  const clubs = [...REAL.clubs, ...entrants('BRA', 'Série C', 2027)].map((c) => c.name), names = COACHES.map((c) => c.name);
-  assert.deepEqual(COACHES.map((c) => c.club), clubs.filter((c) => c !== 'Athletic'));
+  const clubs = [...REAL.clubs, ...['Série C', 'Série D'].flatMap((d) => entrants('BRA', d, 2027))].map((c) => c.name), names = COACHES.map((c) => c.name);
+  assert.deepEqual(COACHES.map((c) => c.club), clubs.filter((c) => COACHES.some((x) => x.club === c)));
+  assert.deepEqual(clubs.slice(0, 64).filter((c) => !COACHES.some((x) => x.club === c)), ['Athletic'], 'Séries A, B e C completas, menos quem estava sem treinador');
   assert.equal(new Set(names).size, names.length);
   for (const c of COACHES) assert.ok(c.name.trim() === c.name && c.name.length > 2 && c.source.startsWith('https://'), c.club);
 });
