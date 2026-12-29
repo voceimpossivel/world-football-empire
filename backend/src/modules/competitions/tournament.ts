@@ -278,6 +278,18 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
   return out;
 }
 
+/**
+ * Ordem final de uma divisão disputada em fases: campeão, quem sobe, os demais e quem cai. Dentro de cada bloco vale a campanha na primeira
+ * fase, de onde também saem os números; o regulamento não diz uma ordem geral. Exige o torneio encerrado e a primeira fase com todos.
+ */
+export function finalTable(p: Progress): (Standing & { outcome: 'promoted' | 'relegated' | null })[] {
+  const up = new Set(p.awards['promoted']), down = new Set(p.awards['relegated']), block = (t: string): number => (t === p.championTeamId ? 0 : up.has(t) ? 1 : down.has(t) ? 3 : 2);
+  return p.stages[0]!.groups.flat()
+    .sort((a, b) => block(a.teamId) - block(b.teamId) || a.position - b.position || b.points - a.points || b.won - a.won
+      || b.goalsFor - b.goalsAgainst - a.goalsFor + a.goalsAgainst || b.goalsFor - a.goalsFor) // no fim, a ordem dos grupos, que é a do sorteio
+    .map((s, i) => ({ ...s, position: i + 1, outcome: up.has(s.teamId) ? 'promoted' : down.has(s.teamId) ? 'relegated' : null }));
+}
+
 function national(teams: readonly string[], country: (t: string) => string, name: string): [string, string][] {
   const by = new Map<string, string[]>();
   for (const t of teams) by.set(country(t), [...(by.get(country(t)) ?? []), t]);
