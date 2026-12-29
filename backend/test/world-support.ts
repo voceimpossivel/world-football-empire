@@ -48,6 +48,9 @@ export async function story(db: Db, universeId: string): Promise<Record<string, 
     inscritos: `SELECT c.name, e.season, e.state, e.draw_seed, n.seed, b.name FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = n.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,
     titulos: `SELECT c.name, e.season, s.position, s.points, s.outcome, b.name FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
       JOIN clubs.team t ON t.id = s.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,
+    noticias: `SELECT row_number() OVER (ORDER BY n.id), n.world_day, n.code, n.importance, n.category, n.params, c.name, o.name, p.full_name, p.birth_date, e.season, n.decision_season, f.world_day, n.negotiation_id IS NULL
+      FROM press.news n JOIN clubs.club c ON c.id = n.club_id LEFT JOIN clubs.club o ON o.id = n.other_club_id LEFT JOIN players.player p ON p.id = n.player_id
+      LEFT JOIN competitions.edition e ON e.id = n.edition_id LEFT JOIN matches.match m ON m.id = n.match_id LEFT JOIN calendar.fixture f ON f.id = m.fixture_id WHERE n.universe_id = $1`,
   };
   const out: Record<string, string> = {};
   for (const [k, sql] of Object.entries(q)) {

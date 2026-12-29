@@ -3,6 +3,7 @@ import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
+import { LOCALES } from '../modules/press/contract.ts';
 import { TERMS_REASONS } from '../modules/transfers/contract.ts';
 import { CATEGORIES, POSITIONS } from '../app/universe/generate.ts';
 import { MARKET } from '../app/world/market-rules.ts';
@@ -297,6 +298,21 @@ export const Targets = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 
+/** minImportance: 1 traz tudo, 3 só o principal. Sem locale, vale o idioma do perfil. */
+export const NewsQuery = z.strictObject({ locale: z.enum(LOCALES).optional(), minImportance: z.string().regex(/^[1-3]$/).default('1').transform(Number), cursor: id.optional(), limit });
+/**
+ * Da mais nova para a mais antiga. code e params são o fato; headline e body, o texto montado com eles no idioma de locale. Códigos novos podem aparecer.
+ * clubId: de quem é a notícia; em transfer, o clube que contratou. Os nomes são os do dia.
+ */
+export const News = z.strictObject({
+  locale: z.enum(LOCALES),
+  news: z.array(z.strictObject({
+    id, day, code: z.string(), importance: z.int().min(1).max(3), category: z.string(), headline: z.string(), body: z.string(), params: z.record(z.string(), z.union([z.string(), z.int()])),
+    clubId: id, otherClubId: id.nullable(), playerId: id.nullable(), editionId: id.nullable(), matchId: id.nullable(),
+  })),
+  nextCursor: z.string().nullable(),
+});
+
 /** Só para operadores; os demais recebem forbidden. Listas do resumo têm no máximo 100 linhas. */
 const n = z.int().min(0), when = z.iso.datetime(), text = z.string();
 export const Operations = z.strictObject({
@@ -366,6 +382,8 @@ export const routes = {
   proposeTransfer: route('POST', '/v1/clubs/{clubId}/transfers', 201, ClubParams, NewTransfer, Negotiation),
   answerTransfer: route('POST', '/v1/clubs/{clubId}/transfers/{negotiationId}/answer', 200, z.strictObject({ clubId: id, negotiationId: id }), TransferAnswer, Negotiation),
   getTransferTargets: route('GET', '/v1/clubs/{clubId}/transfer-targets', 200, ClubParams, null, Targets, true, TargetsQuery),
+  getUniverseNews: route('GET', '/v1/universes/{universeId}/news', 200, z.strictObject({ universeId: id }), null, News, true, NewsQuery),
+  getClubNews: route('GET', '/v1/clubs/{clubId}/news', 200, ClubParams, null, News, true, NewsQuery),
   getMatch: route('GET', '/v1/matches/{matchId}', 200, MatchParams, null, Match),
   submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
   attendMatch: route('PUT', '/v1/matches/{matchId}/attendance', 200, MatchParams, Attend, Attendance),
