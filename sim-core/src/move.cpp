@@ -14,6 +14,7 @@ constexpr Slot kFormations[3][kOnPitch] = {
     {{.04, 0}, {.18, -.22}, {.16, 0}, {.18, .22}, {.45, -.42}, {.40, -.16}, {.38, 0}, {.40, .16}, {.45, .42}, {.68, -.12}, {.68, .12}},
 };
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
+constexpr double kLineError = 4.5;  // m
 constexpr double kBackLine = 0.18, kDepth = 0.52;
 
 }  // namespace
@@ -137,8 +138,8 @@ void Match::tryTackles(int t) {
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.22 : 0.0) - (d.yellows ? 0.08 : 0.0);
-    if (exposed < 0.58) continue;
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.22 : 0.0) - (d.yellows ? 0.30 : 0.0);
+    if (exposed < 0.48) continue;
     tackle(t, i);
     return;
   }
@@ -153,8 +154,10 @@ void Match::attackShape(int t) {
     const Runner& r = field_[t][i];
     const PlayerSpec& p = spec(t, i);
     const Vec3 base = anchor(t, i, true);
-    // Quem segura a linha às vezes erra o tempo.
-    const double limit = std::max(ball.x, line + 0.4 + 2.8 * rng_.gauss() * (1.35 - p.positioning));
+    // Quem segura a linha às vezes erra o tempo, e o erro dura a corrida inteira: um por atleta a cada 4 s,
+    // tirado da semente e do momento para não ser mais um campo de estado.
+    Rng timing(cfg_.seed ^ (static_cast<std::uint64_t>(tick_ / 200) * 64 + static_cast<std::uint64_t>(t * kOnPitch + i)) * 0x9e3779b97f4a7c15ULL);
+    const double limit = std::max(ball.x, line + kLineError * timing.gauss() * (1.35 - p.positioning));
     double bestScore = -1e9;
     Vec3 best = base;
     for (int k = 0; k < 9; ++k) {
@@ -227,7 +230,7 @@ void Match::defendShape(int t, int presser) {
     taken[static_cast<std::size_t>(who)] = true;
     // Quanto mais perto do gol, mais individual a marcação.
     const double close = clamp(0.80 - (q.x + halfL()) / (2.2 * halfL()), 0.15, 0.85) + (k < 2 ? 0.15 : 0.0);
-    const double tight = close * (0.6 + 0.5 * spec(t, who).positioning);
+    const double tight = close * (0.3 + 1.0 * spec(t, who).positioning);
     const Vec3 goalSide = unitXY(Vec3{-halfL() - q.x, -q.y, 0}, {-1, 0, 0});
     const Vec3 mark = flat(q) + goalSide * 1.2 + unitXY(flat(ball) - flat(q), {0, 0, 0}) * 0.6;
     Vec3& s = spot[static_cast<std::size_t>(who)];
@@ -395,7 +398,7 @@ void Match::movePlayers() {
       r.pos = r.pos + r.vel * kDt;
       const double speed = lengthXY(r.vel), load = speed / p.maxSpeed;
       stat(t, i).distance += speed * kDt;
-      r.energy = clamp(r.energy - load * load * kDt * 0.0009 * (1.5 - p.stamina), 0.0, 1.0);
+      r.energy = clamp(r.energy - load * load * kDt * 0.0009 * (1.95 - 1.75 * p.stamina), 0.0, 1.0);
     }
   }
   keepApart();

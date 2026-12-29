@@ -87,12 +87,12 @@ void Match::foul(int t, int i, Id victim, double severity) {
   for (int j = 1; j < kOnPitch; ++j)
     if (j != i && field_[t][j].active && own(victim.team, field_[t][j].pos).x > q.x - 1) ++behind;
   const bool penalty = inOwnBox(t, at) && std::fabs(at.x) < halfL();
-  const bool denied = behind == 0 && q.x > halfL() - 35 && std::fabs(q.y) < 18;
+  const bool denied = behind == 0 && q.x > halfL() - 30 && std::fabs(q.y) < 15;
   const bool promising = worth(q) > 0.035;
   // Tentou jogar a bola dentro da área: o pênalti já pune, e o vermelho vira amarelo.
-  if ((denied && !penalty) || severity > 1.55) {
+  if ((denied && !penalty) || severity > 1.75) {
     f.active = false;
-    emit("red_card", t, "player=" + std::to_string(f.roster) + (severity > 1.55 ? " reason=serious_foul" : " reason=denied_goal"));
+    emit("red_card", t, "player=" + std::to_string(f.roster) + (severity > 1.75 ? " reason=serious_foul" : " reason=denied_goal"));
   } else if (denied || severity > (promising ? 0.84 : 1.02)) {
     emit("yellow_card", t, "player=" + std::to_string(f.roster));
     if (++f.yellows == 2) {
