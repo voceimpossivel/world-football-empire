@@ -44,6 +44,8 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
     WHERE m.period @> '2027-03-02'::date AND (c.id IS NULL OR upper(c.period) - 1 <= '2027-03-02'::date + 180)`, [clubId]);
   const first = page.getByRole('row', { name: /^Principal masculino/ });
   await first.getByText('A comissão técnica escolhe').waitFor();
+  // O elenco chega em outra resposta, às vezes depois da escalação.
+  await first.locator('td').first().getByText(/^\d+$/).waitFor();
   assert.deepEqual([await first.locator('td').nth(0).textContent(), await first.locator('td').nth(2).textContent()], ['18', ending]);
 
   // Outro clube do mesmo universo é recusado com o motivo.
