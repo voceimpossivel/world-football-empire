@@ -4,7 +4,7 @@ import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readPlayer, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
-import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
+import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
@@ -374,7 +374,10 @@ export class Viewer {
     if (this.#hold?.again) { const s = b.x > 0 ? 1 : -1; eye.set(s * (L + 8.5), 4.4, z * 0.3 + 3.5); look.set(s * Math.min(Math.abs(b.x) - 1, L - 5), 0.9, -b.y * 0.8); wide = 24; }
     // O autor do gol de frente, com a torcida atrás.
     const star = this.camera === 'tv' && this.#hold && this.#hold.for > CLOSE ? this.#now.players[this.#scorer()] : undefined;
-    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2; }
+    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2;
+      // Do peito para cima, na altura dos olhos de quem comemora.
+      if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 2.6, top.y + 0.02, top.z + Math.cos(h - 0.2) * 2.6); look.set(top.x, top.y - 0.08, top.z); wide = 1.6; }
+    }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
     if (marks) {

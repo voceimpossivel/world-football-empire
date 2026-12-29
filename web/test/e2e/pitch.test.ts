@@ -25,8 +25,9 @@ async function moving(page: Page): Promise<void> {
 
 test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) => {
   assert.ok(process.env['WFE_MATCH_RUNNER'], 'compile o motor: scripts/check.sh interface');
+  // Partida de 80 segundos no relógio da parede: em 30, ela acabava antes das conferências numa máquina lenta, e o campo ao vivo saía da tela.
   let live!: LiveMatches;
-  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 4, checkpointEvery: 250 })));
+  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 1.5, checkpointEvery: 250 })));
   t.after(() => live.stop());
   const page = await s.signedIn('coach0');
   await page.getByRole('link', { name: 'Ir para a partida' }).click();
@@ -53,7 +54,7 @@ test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) 
   await page.setViewportSize({ width: 1280, height: 800 });
 
   // Encerrada: a repetição só é pedida ao servidor quando a pessoa quer.
-  await page.getByText(/Encerrado/).waitFor({ timeout: 90_000 });
+  await page.getByText(/Encerrado/).waitFor({ timeout: 120_000 });
   const asked: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/replay')) asked.push(r.url()); });
   await page.waitForTimeout(300);
