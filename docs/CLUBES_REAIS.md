@@ -17,7 +17,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Antígua e Barbuda (`ATG`) | 16 | 100 | 37 | 100 | 81 | 75 | Premier Division (16, 2023) |
 | Arábia Saudita (`KSA`) | 65 | 100 | 44 | 100 | 100 | 69 | Pro League (18); First Division League (18, 2026); Second Division League (32, 2026) |
 | Argélia (`ALG`) | 48 | 100 | 100 | 100 | 93 | 91 | Ligue 1 (16); Ligue 2 (32) |
-| Argentina (`ARG`) | 101 | 100 | 85 | 100 | 93 | 87 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
+| Argentina (`ARG`) | 101 | 100 | 85 | 100 | 93 | 88 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
 | Armênia (`ARM`) | 24 | 100 | 100 | 100 | 66 | 54 | Premier Liga (12); First League (13, 2026) |
 | Aruba (`ARU`) | 11 | 72 | 72 | 100 | 72 | 72 | Division di Honor (11) |
 | Austrália (`AUS`) | 42 | 100 | 100 | 100 | 100 | 90 | A-League Men (12); National Premier Leagues NSW (16, 2026); National Premier Leagues Victoria (14, 2026) |
@@ -51,7 +51,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Chile (`CHI`) | 44 | 100 | 97 | 100 | 100 | 97 | Liga de Primera (16); Liga de Ascenso (16, 2026); Segunda División (14, 2026) |
 | China (`CHN`) | 56 | 100 | 100 | 100 | 87 | 82 | Super League (16, 2026); League One (16, 2026); League Two (24, 2026) |
 | Chipre (`CYP`) | 27 | 100 | 100 | 100 | 100 | 81 | Primeira Divisão (14); Segunda Divisão (16, 2026) |
-| Colômbia (`COL`) | 36 | 100 | 97 | 100 | 100 | 97 | Liga DIMAYOR (20); Torneo DIMAYOR (16) |
+| Colômbia (`COL`) | 36 | 100 | 97 | 100 | 100 | 100 | Liga DIMAYOR (20); Torneo DIMAYOR (16) |
 | Comores (`COM`) | 30 | 36 | 30 | 36 | 36 | 36 | Championnat D1 (30) |
 | Congo (`CGO`) | 18 | 72 | 72 | 100 | 44 | 55 | Ligue 1 (18) |
 | Coreia do Sul (`KOR`) | 42 | 100 | 97 | 100 | 97 | 92 | K League 1 (12, 2026); K League 2 (17, 2026); K3 League (15, 2025) |
@@ -70,7 +70,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Escócia (`SCO`) | 42 | 100 | 100 | 100 | 100 | 100 | Premiership (12); Championship (10); League One (10); League Two (10) |
 | Eslováquia (`SVK`) | 28 | 100 | 100 | 100 | 96 | 89 | Primeira Liga (12); 2. Liga (16) |
 | Eslovênia (`SVN`) | 24 | 100 | 91 | 100 | 100 | 100 | PrvaLiga (10); Segunda Liga (16, 2026) |
-| Espanha (`ESP`) | 496 | 100 | 78 | 100 | 97 | 94 | La Liga (20); Segunda División (22); Primera Federación (40); Segunda Federación (90); Tercera Federación (324) |
+| Espanha (`ESP`) | 496 | 100 | 78 | 100 | 97 | 95 | La Liga (20); Segunda División (22); Primera Federación (40); Segunda Federación (90); Tercera Federación (324) |
 | Essuatíni (`SWZ`) | 16 | 62 | 56 | 100 | 56 | 50 | Premier League (16) |
 | Estados Unidos (`USA`) | 102 | 100 | 100 | 100 | 100 | 99 | Major League Soccer (30, 2026); USL Championship (25, 2026); USL League One (17, 2026); MLS Next Pro (30, 2026) |
 | Estônia (`EST`) | 20 | 100 | 95 | 100 | 90 | 100 | Meistriliiga (10, 2026); Esiliiga (10, 2026) |
@@ -106,7 +106,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Índia (`IND`) | 23 | 100 | 100 | 100 | 100 | 91 | Super League (13); Football League (10) |
 | Indonésia (`IDN`) | 38 | 100 | 100 | 100 | 100 | 94 | Super League (18); Championship (20) |
 | Inglaterra (`ENG`) | 164 | 100 | 100 | 100 | 100 | 96 | Premier League (20); EFL Championship (24); EFL League One (24); EFL League Two (24); National League (24); National League Norte e Sul (48) |
-| Irã (`IRN`) | 34 | 100 | 100 | 100 | 91 | 88 | Pro League (18); Azadegan League (16) |
+| Irã (`IRN`) | 34 | 100 | 100 | 100 | 91 | 91 | Pro League (18); Azadegan League (16) |
 | Iraque (`IRQ`) | 40 | 72 | 72 | 60 | 100 | 97 | Stars League (20); Premier Division League (20) |
 | Irlanda (`IRL`) | 18 | 100 | 100 | 100 | 100 | 100 | Premier Division (10); First Division (10, 2026) |
 | Irlanda do Norte (`NIR`) | 28 | 100 | 100 | 100 | 100 | 96 | NIFL Premiership (12); NIFL Championship (16) |
@@ -114,7 +114,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Israel (`ISR`) | 30 | 100 | 100 | 100 | 100 | 93 | Ligat ha’Al (14); Liga Leumit (16) |
 | Itália (`ITA`) | 261 | 77 | 76 | 77 | 77 | 75 | Serie A (20); Serie B (20); Serie C (60); Serie D (161) |
 | Jamaica (`JAM`) | 30 | 50 | 50 | 50 | 46 | 43 | Premier League (14); Tier II (18, 2026) |
-| Japão (`JPN`) | 60 | 100 | 100 | 100 | 100 | 98 | J1 League (20); J2 League (20); J3 League (20) |
+| Japão (`JPN`) | 60 | 100 | 100 | 100 | 100 | 100 | J1 League (20); J2 League (20); J3 League (20) |
 | Jordânia (`JOR`) | 22 | 81 | 81 | 59 | 100 | 68 | Pro League (10); First Division League (12, 2026) |
 | Kosovo (`KOS`) | 35 | 51 | 40 | 100 | 57 | 48 | Superliga (10); Liga e Parë (9, 2026); Liga e Dytë (18, 2026) |
 | Kuwait (`KUW`) | 19 | 78 | 73 | 63 | 100 | 84 | Premier League (12); Division One (7) |
@@ -148,7 +148,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Nicarágua (`NCA`) | 22 | 63 | 63 | 77 | 63 | 63 | Primera División (10); Liga de Ascenso (12) |
 | Níger (`NIG`) | 16 | 56 | 56 | 100 | 50 | 50 | Super Ligue (16) |
 | Nigéria (`NGA`) | 54 | 98 | 96 | 98 | 74 | 59 | Premier Football League (20); National League (34) |
-| Noruega (`NOR`) | 60 | 100 | 96 | 100 | 100 | 91 | Eliteserien (16, 2026); 1ª Divisão (16, 2026); 2ª Divisão (28, 2026) |
+| Noruega (`NOR`) | 60 | 100 | 96 | 100 | 100 | 93 | Eliteserien (16, 2026); 1ª Divisão (16, 2026); 2ª Divisão (28, 2026) |
 | Nova Caledônia (`NCL`) | 46 | 10 | 8 | 15 | 10 | 10 | Super Ligue (10, 2026); Promotion d'Honneur Nord (9, 2026); Promotion d'Honneur Sud (10, 2026); Promotion d'Honneur Lifou (7, 2026); Promotion d'Honneur Maré (5, 2026); Promotion d'Honneur Ouvéa (5, 2026) |
 | Nova Zelândia (`NZL`) | 32 | 100 | 31 | 100 | 100 | 100 | National League (12, 2026); Northern League (12, 2026); Central League (10, 2026); Southern League (10, 2026) |
 | Omã (`OMA`) | 14 | 92 | 92 | 100 | 85 | 85 | Professional League (14) |
@@ -267,14 +267,14 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 
 ## Limites conhecidos
 
-- Campo sem informação fica nulo. No Brasil: 57 clubes sem estádio, 126 sem capacidade, 52 sem fundação, 84 sem cores e 12 sem cidade, quase todos de divisões estaduais de acesso.
+- Campo sem informação fica nulo. No Brasil: 57 clubes sem estádio, 126 sem capacidade, 52 sem fundação, 83 sem cores e 12 sem cidade, quase todos de divisões estaduais de acesso.
 - Clube fora das quatro séries nacionais tem `tier` nulo, e a reputação vem só da divisão estadual.
 - No Tocantins, a ficha achada para o Tocantins era a do clube de Imperatriz; os campos dele ficaram nulos.
 - Três cidades foram corrigidas à mão: Niteroiense, Barra Mansa e Grapiúna.
 - A Wikipédia e a Wikidata divergem no ano de fundação de 9 clubes, em geral por refundação; vale a Wikipédia.
 - A capacidade do Canarinho, do São Raimundo-RR, foi corrigida: a tabela da Série D repetia a do Castelão do Maranhão.
 - Mandos da Série D de 2027 ainda não foram publicados; os estádios podem mudar.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 988 clubes sem estádio, 1.601 sem capacidade, 1.327 sem fundação, 1.641 sem cores, 747 sem cidade e 1.700 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 988 clubes sem estádio, 1.601 sem capacidade, 1.327 sem fundação, 1.632 sem cores, 747 sem cidade e 1.700 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
 - 262 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
 - Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: **a da Série B do Equador é a de 2025** (`season` 2025), a mais nova achada. A segunda divisão ainda falta em cerca de 80 países, como Bolívia, Guatemala, Quênia e Costa do Marfim.
