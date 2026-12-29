@@ -108,21 +108,22 @@ export function seatsOf(p: Pitch): Seat[] {
 }
 
 /** Os dois telões, com o placar da imagem. */
-export interface Screens { show: (score: readonly [number, number] | null) => void }
+export interface Screens { show: (score: readonly [number, number] | null, /** Gols na disputa de pênaltis. */ kicks?: readonly [number, number] | null) => void }
 function screens(p: Pitch, colours: readonly string[], clubs: readonly [string, string]): Group {
   const g = new Group(), W = 1024, H = 384;
   let last = '';
-  const paint = (c: CanvasRenderingContext2D, score: readonly [number, number] | null) => {
+  const paint = (c: CanvasRenderingContext2D, score: readonly [number, number] | null, kicks: readonly [number, number] | null = null) => {
     c.fillStyle = '#060b14'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
     clubs.forEach((name, i) => {
       const x = i * (W / 2); c.fillStyle = colours[i]!; c.fillRect(x + 16, 16, W / 2 - 32, 104); c.fillStyle = inkOn(colours[i]!); c.font = `800 60px 'Archivo Variable', system-ui, sans-serif`; c.fillText(name.toUpperCase(), x + W / 4, 72, W / 2 - 64);
-      if (score) { c.fillStyle = '#fff'; c.font = `800 230px 'Archivo Variable', system-ui, sans-serif`; c.fillText(`${score[i]}`, x + W / 4, 262); }
+      if (score) { c.fillStyle = '#fff'; c.font = `800 230px 'Archivo Variable', system-ui, sans-serif`; c.fillText(`${score[i]}`, x + W / 4 - (kicks ? 70 : 0), 262); }
+      if (kicks) { c.fillStyle = '#ffd400'; c.font = `800 130px 'Archivo Variable', system-ui, sans-serif`; c.fillText(`(${kicks[i]})`, x + W / 4 + 110, 272); }
     });
     c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2);
   };
   const map = canvasOf(W, H, (c) => paint(c, null)), face = new MeshBasicMaterial({ map, fog: false }), back = new MeshStandardMaterial({ color: '#181b21', roughness: 0.8 });
   for (const s of [-1, 1]) { const m = new Mesh(new BoxGeometry(17, 6.4, 0.6), [back, back, back, back, face, back]); m.position.set(s * (p.length / 2 + 9 + ROOF.d + 1.2), ROOF.y - 5.4, 0); for (const x of [-6, 6]) { const rod = new Mesh(new BoxGeometry(0.18, 3, 0.18), back); rod.position.set(x, 4.4, 0); m.add(rod); } m.rotation.y = (-s * Math.PI) / 2; g.add(m); }
-  g.userData['screens'] = { show: (score) => { const now = String(score); if (now === last) return; last = now; paint((map.image as HTMLCanvasElement).getContext('2d')!, score); map.needsUpdate = true; } } satisfies Screens;
+  g.userData['screens'] = { show: (score, kicks = null) => { const now = `${score}|${kicks}`; if (now === last) return; last = now; paint((map.image as HTMLCanvasElement).getContext('2d')!, score, kicks); map.needsUpdate = true; } } satisfies Screens;
   return g;
 }
 

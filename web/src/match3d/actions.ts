@@ -18,7 +18,7 @@ export class Actions {
   readonly #before = emptyMoment();
   constructor(track: Track) { this.#track = track; }
 
-  set events(list: readonly PlayEvent[]) { this.#cues = []; this.#pending = list.filter((e) => ['save', 'foul', 'goal'].includes(e.type)); }
+  set events(list: readonly PlayEvent[]) { this.#cues = []; this.#pending = list.filter((e) => ['save', 'foul', 'goal', 'shootout_goal', 'shootout_miss'].includes(e.type)); }
   /** Um lance só vira gesto quando os quadros dele chegam. */
   #settle(tick: number): void {
     this.#pending = this.#pending.filter((e) => {
@@ -27,8 +27,14 @@ export class Actions {
       this.#track.sample(e.tick, this.#now);
       const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0) => { if (player >= 0) this.#cues.push({ tick: e.tick, kind, player, side, home, high: this.#now.ball.z }); };
       if (e.type === 'foul') cue('fall', slot(this.#now, !home, d('victim') ?? -1));
-      else if (e.type === 'goal') cue('goal', d('own') === 1 ? -1 : slot(this.#now, home, d('player') ?? -1));
-      else {
+      else if (e.type !== 'save') {
+        if (e.type === 'goal') cue('goal', d('own') === 1 ? -1 : slot(this.#now, home, d('player') ?? -1));
+        // Vencido ou não, o goleiro se joga na bola. No próprio tick os times já voltaram para a saída ou para a cobrança seguinte: vale o quadro anterior.
+        const own = d('own') === 1, i = home === own ? 0 : 11;
+        this.#track.sample(Math.max(this.#track.first, e.tick - TICKS / 2), this.#before); this.#track.sample(e.tick - 2, this.#now);
+        const was = this.#before.players[i]!, away = this.#now.ball.y - was.y;
+        if (was.on && Math.abs(away) > 0.9 && Math.abs(away) < 5 && Math.abs(this.#now.ball.x - was.x) < 6) cue('dive', i, Math.sign(away * -Math.sign(was.x || 1)));
+      } else {
         // Defesa: mergulha se a bola foi longe de onde o goleiro estava meio segundo antes.
         const i = slot(this.#now, home, d('player') ?? -1);
         if (i >= 0) {
@@ -51,7 +57,10 @@ export class Actions {
       if (c.kind !== 'goal' || c.tick !== goal?.tick) continue;
       for (let i = c.home ? 0 : 11, end = i + 11; i < end; i++) out[i]!.action = { kind: i === c.player ? 'wings' : 'cheer', at: goal.for };
     }
-    if (goal) return out;
+    if (goal) {
+      for (const c of this.#cues) if (c.kind === 'dive' && c.tick === goal.tick) out[c.player] = { action: { kind: 'dive', at: goal.for, side: c.side, high: c.high }, aim: null };
+      return out;
+    }
     // Bola nas mãos: goleiro com ela, ou lateral por cobrar.
     if (m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn)) {
       const i = nearest(m, 2.2);

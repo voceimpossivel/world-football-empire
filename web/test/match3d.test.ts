@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { ApiError } from '../src/api/client.ts';
 import { Actions } from '../src/match3d/actions.ts';
 import { readPlayer } from '../src/match3d/asset.ts';
-import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
+import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
 import { benchSeats, openingOf, seatsOf } from '../src/match3d/stadium.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
 import { darkAt } from '../src/match3d/daylight.ts';
-import { CHEER, CLOSE, FACE, GoalShow } from '../src/match3d/goalshow.ts';
+import { CHEER, CLOSE, FACE, GoalShow, KICK } from '../src/match3d/goalshow.ts';
 import { cuesBetween, tension } from '../src/match3d/sound.ts';
 import { lineOf, Officials } from '../src/match3d/officials.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
@@ -154,6 +154,22 @@ test('gol: a transmissão corta para o autor e depois fecha no rosto dele, antes
   while (at < 10 && (out === null || out === 'cut')) { out = show.step(1 / 60, null); at += 1 / 60; if (out === 'cut') cuts.push(at); }
   assert.deepEqual(cuts.map((c) => c.toFixed(1)), [CLOSE.toFixed(1), FACE.toFixed(1)]);
   assert.ok(at - FACE > 1 && at < CHEER + 0.1, `acabou em ${at} s`);
+});
+
+test('pênaltis: cobranças por time, pausa em cada uma sem repetição, e avisos que não são de um time só', () => {
+  const ev = (tick: number, type: string, side: 'home' | 'away' | null = null) => ({ tick, type, side });
+  const list = [ev(100, 'stoppage_time'), ev(900, 'shootout_started'), ev(1600, 'shootout_miss', 'home'), ev(2400, 'shootout_goal', 'away')];
+  assert.equal(kicksAt(list, 899), null);
+  assert.deepEqual(kicksAt(list, 1700), { home: [false], away: [] });
+  assert.deepEqual(kicksAt(list, 2400), { home: [false], away: [true] });
+  assert.equal(callAt(list, 150, 1)?.type, 'stoppage_time'); assert.equal(callAt(list, 2410, 1)?.type, 'shootout_goal');
+  const show = new GoalShow(); show.kicks = [1600];
+  assert.equal(show.meet(1598, 1601), 1598);
+  let at = 0, out: ReturnType<typeof show.step> = null;
+  while (at < 5 && out === null) { out = show.step(1 / 60, () => true); at += 1 / 60; }
+  assert.deepEqual(out, { tick: 1600 }); assert.ok(Math.abs(at - KICK) < 0.05);
+  assert.equal(show.meet(1599, 1601), null, 'não para duas vezes na mesma');
+  assert.deepEqual(cuesBetween([ev(1600, 'shootout_miss', 'home')].map((e) => ({ ...e, detail: '' })), [], 1590, 1601), [{ kind: 'gasp' }]);
 });
 
 test('luz: noite das 18h às 6h, na hora do jogo', () => {

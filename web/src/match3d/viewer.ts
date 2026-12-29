@@ -4,6 +4,7 @@ import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readPlayer, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
+import { kicksAt } from './feed.ts';
 import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
@@ -199,7 +200,7 @@ export class Viewer {
   }
   /** Só depois de um toque da pessoa: antes disso o navegador não deixa tocar nada. */
   set sound(on: boolean) { if (on === (this.#sound !== null)) return; if (on) this.#sound = new Sound(); else { this.#sound?.dispose(); this.#sound = null; } }
-  set events(list: readonly PlayEvent[]) { this.#list = list; this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#show.goals = goals.map((e) => e.tick); this.#scored = new Map(goals.map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); this.#reviews = reviewsOf(list); }
+  set events(list: readonly PlayEvent[]) { this.#list = list; this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#show.goals = goals.map((e) => e.tick); this.#show.kicks = list.filter((e) => e.type === 'shootout_goal' || e.type === 'shootout_miss').map((e) => e.tick); this.#scored = new Map(list.filter((e) => e.type === 'goal' || e.type === 'shootout_goal').map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); this.#reviews = reviewsOf(list); }
   /** Vai direto para um instante. */
   seek(tick: number): void { this.#show.clear(); this.#still = null; this.clock.tick = tick; this.#jump(); }
   get #hold() { return this.#show.hold; }
@@ -255,10 +256,11 @@ export class Viewer {
     const seen = this.#now.tick, step = seen - this.#shown;
     this.#shown = seen;
     if (this.#sound) {
-      const joy = this.#hold !== null && this.#hold.again === null && this.#party !== null;
+      const joy = (!this.#hold || this.#hold.again === null) && this.#merry(seen) !== null;
       this.#sound.step(this.live || this.playing, tension(this.#now, this.#pitch.length / 2), joy, this.#still ? [] : cuesBetween(this.#list, this.track.strikes, seen - step, seen, (this.#now.ball.x - this.#look.x) / 30));
     }
-    this.#screens.show(this.#hold && this.track.sample(this.#hold.tick + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score);
+    const kicks = kicksAt(this.#list, this.#hold?.tick ?? seen);
+    this.#screens.show(this.#hold && this.track.sample(this.#hold.tick + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, kicks && [kicks.home, kicks.away].map((k) => k.filter(Boolean).length) as [number, number]);
     // Do campo parado para o lance revisto, e de volta: corte.
     if (Math.abs(step) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     this.#owed[0] += dt; this.#owed[1] += Math.min(1, Math.max(0, step) / TICKS);
@@ -273,6 +275,10 @@ export class Viewer {
     const again = !this.live && this.speed <= CALM && this.camera !== 'goal', out = this.#show.step(dt, again ? (tick) => this.track.reach(tick) !== null : null);
     if (out === 'cut') { if (this.#hold?.again) this.#jump(); else if (this.camera === 'tv') this.#cut = true; }
     else if (out) { this.clock.tick = out.tick; this.#jump(); }
+  }
+  /** Quem festeja agora: o time do gol, ou o da cobrança que acabou de entrar. */
+  #merry(tick: number): 'home' | 'away' | null {
+    return this.#hold ? this.#party : this.#list.findLast((e) => e.type === 'shootout_goal' && tick >= e.tick && tick - e.tick < 3 * TICKS)?.side ?? null;
   }
   /** Quem fez o gol em exibição: índice em campo, ou -1. */
   #scorer(): number { return this.#hold && this.#hold.again === null ? this.#actions.scorer(this.#hold.tick) : -1; }
@@ -303,7 +309,7 @@ export class Viewer {
       j.figure.pose(j.motion, o.x, o.y);
       j.prop.root.visible = o.holds !== null; if (o.holds === 'yellow' || o.holds === 'red') j.prop.colour(o.holds === 'red' ? '#d81e2c' : '#ffd400');
     });
-    const party = this.#hold ? this.#party : null;
+    const party = this.#merry(m.tick);
     this.#glad = party ? this.#glad + dt : 0;
     this.#coaches.forEach((c, i) => {
       const x = i ? 7.5 : -7.5, y = this.#pitch.width / 2 + 2.1;
@@ -342,7 +348,7 @@ export class Viewer {
   #net(): void {
     for (const n of this.#nets) n.value[3] = 0;
     const h = this.#hold, b = this.#now.ball;
-    if (!h) return;
+    if (!h || !this.#scored.has(h.tick)) return;
     const t = h.again === null ? h.for : (h.again - (h.tick - FRAME)) / TICKS, L = this.#pitch.length / 2, fast = Math.abs(b.vx), side = b.x > 0 ? 1 : -1, r = BALL * SEEN;
     if (t <= 0 || Math.abs(b.x) < L - 2 || fast < 0.5) return;
     // O fundo da rede é inclinado: mais perto da trave no alto.
@@ -389,8 +395,10 @@ export class Viewer {
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
     }
     if (this.#hold?.again) { const s = b.x > 0 ? 1 : -1; eye.set(s * (L + 8.5), 4.4, z * 0.3 + 3.5); look.set(s * Math.min(Math.abs(b.x) - 1, L - 5), 0.9, -b.y * 0.8); wide = 24; }
+    // Disputa de pênaltis: por trás de quem cobra. O motor a joga sempre no gol do lado positivo.
+    if (this.camera === 'tv' && kicksAt(this.#list, this.#now.tick)) { eye.set(L - 34, 5.2, 7); look.set(L - 3, 1.2, 0); wide = 19; }
     // O autor do gol de frente, com a torcida atrás.
-    const star = this.camera === 'tv' && this.#hold && this.#hold.for > CLOSE ? this.#now.players[this.#scorer()] : undefined;
+    const star = this.camera === 'tv' && this.#hold && !this.#hold.kick && this.#hold.for > CLOSE ? this.#now.players[this.#scorer()] : undefined;
     if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2;
       // Do peito para cima, na altura dos olhos de quem comemora.
       if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 2.6, top.y + 0.02, top.z + Math.cos(h - 0.2) * 2.6); look.set(top.x, top.y - 0.08, top.z); wide = 1.6; }
