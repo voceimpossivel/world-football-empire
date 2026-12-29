@@ -28,6 +28,7 @@
 - Toda rota não pública recusa quem não entrou.
 - **Queda real:** o teste mata com `SIGKILL` ora o PostgreSQL, ora o servidor, cinco vezes, durante lançamentos e conclusão de partidas. Tudo que foi confirmado continua lá, o que ficou em dúvida é repetido sem duplicar, e cada partida está inteira ou intocada.
 - **Partida ao vivo:** o servidor é morto com `SIGKILL` três vezes durante o jogo, com ordens chegando. Cada quadro mostrado é conferido depois contra a partida refeita do zero, e toda ordem confirmada está no registro.
+- **Transmissão:** cada quadro recebido por HTTP é igual ao da partida refeita; ninguém vê a prancheta do rival; quem cai retoma sem perder nem repetir lance, com troca de servidor e com rollback; limites, cargo perdido e cliente que não lê.
 - **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
 - **Replay:** qualquer trecho pelo quadro-chave é igual, byte a byte, ao da partida refeita do começo; cache estragado, registro adulterado, motor antigo, vagas e quem pode ver o quê.
 - **Equilíbrio:** mundo pequeno com números conhecidos; o equilibrado não dispara alarme e cada desequilíbrio dispara o seu.
@@ -42,7 +43,7 @@
 
 ## O que não é coberto
 
-Unreal, backend no Windows, provedor de login real, rede real, carga, perda de disco ou de energia, segurança por terceiros e qualquer comportamento de futebol.
+Unreal, backend no Windows, provedor de login real, rede real, perda de disco ou de energia, segurança por terceiros e qualquer comportamento de futebol.
 
 ## Hash de referência
 

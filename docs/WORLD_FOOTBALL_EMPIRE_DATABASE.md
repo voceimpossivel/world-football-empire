@@ -17,7 +17,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | contracts | contract | um atleta, um clube por dia |
 | finance | account, transaction, entry | partidas dobradas, idempotentes e imutáveis |
 | competitions, calendar | rule_set, competition, edition, fixture | regulamento versionado e imutável |
-| matches | live, checkpoint (provisórias); rollback, command_void, control_change | continuidade da partida ao vivo |
+| matches | live, checkpoint, live_event (provisórias); rollback, command_void, control_change | continuidade da partida ao vivo |
 | matches | match, lineup, command, match_event, state_track | tudo que é preciso para o replay; motor usado e trilha de hashes |
 | academy | squad_member, potential_estimate, training_session | potencial é faixa com confiança |
 

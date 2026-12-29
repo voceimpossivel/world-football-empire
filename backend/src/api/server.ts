@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
@@ -8,7 +8,7 @@ import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
 import { rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
-import { getReplay, ReplayPlayer, type Attendance, type CommandInput } from '../modules/matches/contract.ts';
+import { getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -18,6 +18,9 @@ export interface Deps {
   live: {
     submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }>;
     attend(matchId: string, userId: string, side: 0 | 1): Promise<Attendance>;
+    watch(matchId: string, userId: string, since: string | undefined, w: Watcher): Promise<() => void>;
+    /** Muda quando muda o que a pessoa pode ver. Lança erro se não pode mais. */
+    mayWatch(matchId: string, userId: string): Promise<string>;
   };
   /** Ligue somente atrás de um proxy próprio que acrescente X-Forwarded-For. */
   trustProxy?: boolean;
@@ -26,17 +29,25 @@ export interface Deps {
   userLimit?: RateLimiter;
   /** Pedidos com sessão inválida, por endereço: cada um custa uma consulta ao banco. */
   strangerLimit?: RateLimiter;
+  /** Transmissões abertas neste processo e por pessoa. */
+  maxStreams?: number;
+  maxStreamsPerUser?: number;
+  /** De quanto em quanto tempo a sessão e o cargo de quem assiste são conferidos de novo. */
+  recheckMs?: number;
   logError?: (requestId: string, e: unknown) => void;
 }
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
-type Handlers = { [K in keyof Routes]: (c: { params: z.infer<Routes[K]['params']>; body: Out<Routes[K]['body']>; auth: identity.Session }) => Promise<Out<Routes[K]['response']>> };
+type Handlers = { [K in Exclude<keyof Routes, 'watchMatch'>]: (c: { params: z.infer<Routes[K]['params']>; body: Out<Routes[K]['body']>; auth: identity.Session }) => Promise<Out<Routes[K]['response']>> };
 
 const MAX_BODY = 16 * 1024;
+/** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
+const MAX_BEHIND = 256 * 1024;
 /** Tempo para o pedido inteiro chegar. O padrão do Node, 5 minutos, deixa um cliente lento prender conexões de graça. */
 const TIMEOUTS = { headersTimeout: 5000, requestTimeout: 10_000, connectionsCheckingInterval: 1000 };
 
 const requests = counter('wfe_http_requests_total', 'Requisições respondidas, por rota e status.');
 const latency = histogram('wfe_http_request_seconds', 'Duração da requisição até a resposta, por rota.', LATENCY);
+const dropped = counter('wfe_streams_dropped_total', 'Transmissões encerradas por nós: slow (não acompanhou) ou access (sessão ou cargo mudou).');
 const refusals = counter('wfe_http_errors_total', 'Respostas de erro, por código do contrato.');
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -100,7 +111,46 @@ export function createApi(deps: Deps): Server {
     if (wait) throw Object.assign(new AppError('rate_limited'), { retryAfter: wait });
   };
 
-  const handle = async (req: IncomingMessage, seen: { route: string }): Promise<{ status: number; body: unknown }> => {
+  let streams = 0;
+  const streamsOf = new Map<string, number>();
+  /** Abre a transmissão. O que der errado antes da primeira mensagem ainda vira resposta de erro comum. */
+  const stream = async (req: IncomingMessage, res: ServerResponse, matchId: string, auth: identity.Session, token: string, requestId: string): Promise<void> => {
+    const mine = streamsOf.get(auth.userId) ?? 0;
+    if (mine >= (deps.maxStreamsPerUser ?? 3)) throw Object.assign(new AppError('rate_limited'), { retryAfter: 5 });
+    if (streams >= (deps.maxStreams ?? 1000)) throw new AppError('match_server_unavailable');
+    streams++; streamsOf.set(auth.userId, mine + 1);
+    let leave: (() => void) | undefined, timer: NodeJS.Timeout | undefined, over = false;
+    const done = (): void => {
+      if (over) return;
+      over = true; leave?.(); clearInterval(timer); streams--;
+      const left = streamsOf.get(auth.userId)! - 1;
+      if (left) streamsOf.set(auth.userId, left); else streamsOf.delete(auth.userId);
+    };
+    res.on('close', done);
+    const drop = (why: string): void => { dropped.inc({ why }); done(); res.destroy(); };
+    try {
+      const seen = await deps.live.mayWatch(matchId, auth.userId);
+      leave = await deps.live.watch(matchId, auth.userId, req.headers['last-event-id']?.toString().slice(0, 64), {
+        send(b) {
+          if (over) return;
+          if (!res.headersSent) {
+            res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no', 'x-content-type-options': 'nosniff', 'x-request-id': requestId });
+            res.write('retry: 1000\n\n');
+          }
+          res.write(b);
+          if (res.writableLength > MAX_BEHIND) drop('slow');
+        },
+        close: () => { done(); res.end(); },
+      });
+      if (over) return leave(); // saiu enquanto abria
+      timer = setInterval(() => {
+        // Só uma resposta clara encerra: banco fora do ar não tira ninguém da partida.
+        Promise.all([identity.authenticate(db, token), deps.live.mayWatch(matchId, auth.userId)]).then(([s, now]) => { if (!over && (!s || now !== seen)) drop('access'); }, (e: unknown) => { if (!over && e instanceof AppError) drop('access'); });
+      }, deps.recheckMs ?? 60_000).unref();
+    } catch (e) { done(); throw e; }
+  };
+
+  const handle = async (req: IncomingMessage, res: ServerResponse, requestId: string, seen: { route: string }): Promise<{ status: number; body: unknown } | null> => {
     const path = (req.url ?? '').split('?')[0]!;
     for (const { name, r, match } of table) {
       const m = r.method === req.method && match.exec(path);
@@ -125,6 +175,7 @@ export function createApi(deps: Deps): Server {
       } else limit(loginLimit, clientIp(req));
       const params = parse(r.params, { ...m.groups });
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;
+      if (name === 'watchMatch') { await stream(req, res, (params as { matchId: string }).matchId, auth, /^Bearer (\S+)$/.exec(req.headers.authorization!)![1]!, requestId); return null; }
       // Os tipos de cada rota são conferidos em Handlers; aqui o nome é dinâmico.
       const out = await (handlers[name] as (c: unknown) => Promise<unknown>)({ params, body, auth });
       return { status: r.status, body: r.response ? r.response.parse(out) : undefined };
@@ -142,7 +193,8 @@ export function createApi(deps: Deps): Server {
       if (b === undefined) res.writeHead(status).end();
       else res.writeHead(status, { 'content-type': type }).end(JSON.stringify(b));
     };
-    handle(req, seen).then((r) => send(r.status, 'application/json', r.body), (e: unknown) => {
+    handle(req, res, requestId, seen).then((r) => { if (r) send(r.status, 'application/json', r.body); else requests.inc({ route: seen.route, status: '200' }); }, (e: unknown) => {
+      if (res.headersSent || res.destroyed) return void res.destroy();
       const p = toProblem(e, requestId);
       refusals.inc({ code: p.code });
       if (p.code === 'internal') { internalErrors.inc({ where: 'http' }); logError(requestId, e); }

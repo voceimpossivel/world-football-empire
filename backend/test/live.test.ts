@@ -208,7 +208,7 @@ test('ausência ao vivo: passa ao automático, volta ao dar sinal, e o amistoso 
 
 test('relógio real: o supervisor abre, recebe ordens pela API e conclui sozinho', async (t) => {
   let live!: LiveMatches;
-  const x = await start(t, { live: { submit: (c) => live.submit(c), attend: (...a) => live.attend(...a) } });
+  const x = await start(t, { live: { submit: (c) => live.submit(c), attend: (...a) => live.attend(...a), watch: (...a) => live.watch(...a), mayWatch: (...a) => live.mayWatch(...a) } });
   live = new LiveMatches(x.db, { speed: 60, log: (m, e) => assert.fail(`${m} ${String(e)}`) });
   await kickOff(x.db, x.s.match);
   live.start(20);

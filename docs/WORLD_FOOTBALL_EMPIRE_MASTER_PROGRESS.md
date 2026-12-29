@@ -59,7 +59,7 @@ Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de v
 Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 
 - [x] Fase A: hash do estado inteiro, trilha, primeira divergência, travas numéricas, versões
-- [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência (falta WebSocket, etapas 28 a 30)
+- [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência, transmissão ao vivo com reconexão
 - [x] Fase E: soma das migrações, versão por universo, exportação e importação conferidas
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; faltam painel e papel de administrador
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
@@ -68,6 +68,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: transmissão da partida ao vivo e medida com espectadores.
 - 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
 - 29/12/2026: fase F, medidor de equilíbrio.
 - 29/12/2026: fase D, linha de base do laboratório de carga.

@@ -56,7 +56,7 @@ test('cada erro tem código estável', async (t) => {
 });
 
 test('defeito interno não vaza detalhe e fica registrado', async (t) => {
-  const { send, logged } = await setup(t, { live: { submit: async () => { throw new Error('senha=segredo'); }, attend: async () => { throw new Error(); } } });
+  const { send, logged } = await setup(t, { live: { submit: async () => { throw new Error('senha=segredo'); }, attend: async () => { throw new Error(); }, watch: async () => { throw new Error(); }, mayWatch: async () => { throw new Error(); } } });
   const r = await send(line());
   assert.equal(r.status, 500);
   assert.ok(!JSON.stringify(r.body).includes('segredo'));
