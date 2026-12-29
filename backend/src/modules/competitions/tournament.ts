@@ -39,7 +39,7 @@ export interface KnockoutStage {
 export type Stage = GroupStage | KnockoutStage;
 export interface Regulation {
   name: string; version: number;
-  /** Quantos entram por cada caminho. */
+  /** Quantos entram por cada caminho, do caminho mais forte ao mais fraco. */
   pools: Readonly<Record<string, number>>;
   stages: readonly Stage[];
   champion: Source;
@@ -64,6 +64,7 @@ export interface Progress {
   /** Fase seguinte que ainda espera inscritos de outro torneio. */
   waiting: string | null;
   championTeamId: string | null;
+  /** Vagas já decididas, mesmo com o torneio em andamento. */
   awards: Record<string, string[]>;
 }
 
@@ -98,6 +99,8 @@ export function stageSizes(reg: Regulation): Map<string, number> {
   return size;
 }
 
+/** Datas de que a fase precisa: as rodadas do grupo, ou a ida e a volta. */
+export const datesOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? s.legs : roundsOf(s, teams));
 export const roundsOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? 1 : roundRobin(teams / s.groups) * s.legs);
 const roundRobin = (n: number): number => (n % 2 ? n : n - 1);
 
@@ -170,6 +173,10 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
     return s.best === undefined ? rows : rows.sort(better).slice(0, s.best);
   };
 
+  const decide = (): void => {
+    const ready = (l: readonly Source[]): boolean => l.every((x) => !('pool' in x) && state.get(x.stage)?.done);
+    for (const [k, l] of Object.entries(reg.awards ?? {})) if (!(k in out.awards) && ready(l)) out.awards[k] = l.flatMap(take);
+  };
   let round = 1;
   for (const [n, stage] of reg.stages.entries()) {
     const missing = stage.from.find((s) => 'pool' in s && take(s).length !== reg.pools[s.pool]);
@@ -241,9 +248,9 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
     }
     round += st.rounds;
     if (!st.done) return out;
+    decide();
   }
   out.championTeamId = take(reg.champion)[0]!;
-  out.awards = Object.fromEntries(Object.entries(reg.awards ?? {}).map(([k, l]) => [k, l.flatMap(take)]));
   return out;
 }
 

@@ -49,6 +49,7 @@
 - **Relógio do mundo:** um ano com mais de 200 quedas provocadas, em todas as fases, conta a mesma história de um ano sem quedas; dois processos no mesmo dia avançam um só.
 - **Ritmo do mundo:** um dia por vez, sem recuperar atraso; dois servidores disputando; universo com defeito não para os outros; história igual com ritmo e por comando; processo do mundo morto e substituído.
 - **Partida do calendário ao vivo:** duas pessoas simuladas jogam, o servidor cai no meio e o placar chega ao mundo; partida abandonada é concluída no prazo.
+- **Torneios em fases:** os nove regulamentos fecham e têm o número real de clubes e jogos; doze sementes por torneio até o campeão; país, estado, grupo e confederação respeitados em 40 sorteios; ida e volta, melhor campanha e pênaltis; vaga que passa de um torneio a outro no banco; torneio exportado pela metade termina igual em outro banco.
 - **Copa:** todo país possível cabe no ano; 96 clubes com todos os confrontos no sorteio; copa inacabada não segura a virada; soma dos prêmios.
 - **Imprensa:** um ano de notícias conferido contra os fatos: nenhuma falsa, nenhuma faltando, nada secreto; os três idiomas usam os mesmos parâmetros.
 - **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.

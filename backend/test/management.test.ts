@@ -171,7 +171,7 @@ test('competições: posição, tabela honesta sem placar, chave da copa', async
   const cup = await make('Copa', 'men_u20', 'cup', '2027', teams[1]!, { from: '2027-02-01', to: '2027-11-30' });
   const path = `/v1/clubs/${s.clubs[0]}/competitions`;
   const list = async (club = 0) => (await get(`/v1/clubs/${s.clubs[club]}/competitions`, 'nobody')).body['competitions'].map((c: any) => [c.edition.id, c.matchesWithoutScore, c.league, c.cup]);
-  assert.deepEqual(await list(), [[league, 0, { position: null, played: 0, points: 0 }, null], [cup, 0, null, { round: 1, rounds: 1, status: 'alive' }]]);
+  assert.deepEqual(await list(), [[league, 0, { position: null, played: 0, points: 0 }, null], [cup, 0, null, { round: 1, stage: null, rounds: 1, status: 'alive' }]]);
 
   // Partida concluída sem placar: conta à parte, e a tabela continua zerada e sem posição.
   const fixtures = (await db.query<{ id: string; home: string; edition: string }>('SELECT id, home_team_id home, edition_id edition FROM calendar.fixture WHERE edition_id = ANY($1) ORDER BY world_day, id', [[league, cup]])).rows;
@@ -188,8 +188,8 @@ test('competições: posição, tabela honesta sem placar, chave da copa', async
   await report(f1!.id, f1!.home === s.teams[1] ? [2, 0] : [0, 2]); // o clube 1 vence
   await report(c1!.id, c1!.home === teams[1]![0] ? [1, 0] : [0, 1]); // o clube 0 é campeão da copa
   await runConsumers(db);
-  assert.deepEqual(await list(), [[league, 1, { position: 2, played: 1, points: 0 }, null], [cup, 0, null, { round: 1, rounds: 1, status: 'champion' }]]);
-  assert.deepEqual((await list(1))[1][3], { round: 1, rounds: 1, status: 'eliminated' });
+  assert.deepEqual(await list(), [[league, 1, { position: 2, played: 1, points: 0 }, null], [cup, 0, null, { round: 1, stage: null, rounds: 1, status: 'champion' }]]);
+  assert.deepEqual((await list(1))[1][3], { round: 1, stage: null, rounds: 1, status: 'eliminated' });
   const table = (await get(`/v1/editions/${league}/standings`)).body['table'];
   assert.deepEqual(table.map((r: any) => [r.position, r.team.teamId, r.goalsFor, r.points]), [[1, s.teams[1], 2, 3], [2, s.teams[0], 0, 0]]);
   const tree = (await get(`/v1/editions/${cup}/standings`)).body;

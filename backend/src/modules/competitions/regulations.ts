@@ -16,7 +16,7 @@ const winners = (stage: string): Source => ({ stage, take: 'winners' });
 const two = { kind: 'knockout', legs: 2, tie: ['penalties'] } as const, one = { kind: 'knockout', legs: 1, tie: ['penalties'] } as const;
 
 export const COPA_DO_BRASIL: Published = {
-  name: 'Copa do Brasil', version: 2027, pools: { fase1: 40, fase2: 60, fase3: 8, serie_a: 20 },
+  name: 'Copa do Brasil', version: 2027, pools: { serie_a: 20, fase3: 8, fase2: 60, fase1: 40 },
   stages: [
     { key: 'fase1', from: [{ pool: 'fase1' }], ...one, pairing: 'open', avoid: 'region', host: 'draw' },
     { key: 'fase2', from: [{ pool: 'fase2' }, winners('fase1')], ...one, pairing: 'open', avoid: 'region', host: 'draw' },
@@ -67,7 +67,7 @@ export const SERIE_C: Published = {
 const CONMEBOL: TableRule = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['head_to_head', 'goal_difference', 'goals_for'] };
 const FINAL90 = 'a final vai direto aos pênaltis: o motor ainda não joga prorrogação';
 export const LIBERTADORES: Published = {
-  name: 'Copa Libertadores', version: 2027, pools: { fase1: 6, fase2: 13, grupos: 28 },
+  name: 'Copa Libertadores', version: 2027, pools: { grupos: 28, fase2: 13, fase1: 6 },
   stages: [
     { key: 'fase1', from: [{ pool: 'fase1' }], ...two, pairing: 'seeded', host: 'merit' },
     { key: 'fase2', from: [{ pool: 'fase2' }, winners('fase1')], ...two, pairing: 'seeded', avoid: 'country', host: 'merit' },
@@ -83,7 +83,7 @@ export const LIBERTADORES: Published = {
   simplified: [FINAL90, 'quem vem da fase 3 também evita rival do mesmo país nos grupos, quando dá; no regulamento pode cair com ele', PENALTIES],
 };
 export const SUDAMERICANA: Published = {
-  name: 'Copa Sul-Americana', version: 2027, pools: { fase1: 32, grupos: 12, libertadores_fase3: 4, libertadores_terceiros: 8 },
+  name: 'Copa Sul-Americana', version: 2027, pools: { grupos: 12, libertadores_fase3: 4, fase1: 32, libertadores_terceiros: 8 },
   stages: [
     { key: 'fase1', from: [{ pool: 'fase1' }], ...two, pairing: 'national', host: 'merit' },
     { key: 'grupos', kind: 'groups', from: [{ pool: 'grupos' }, { pool: 'libertadores_fase3' }, winners('fase1')], groups: 8, legs: 2, table: CONMEBOL, avoid: 'country' },
@@ -94,7 +94,7 @@ export const SUDAMERICANA: Published = {
     { key: 'final', from: [winners('semifinal')], ...one, pairing: 'bracket', host: 'merit' },
   ],
   champion: winners('final'),
-  sources: ['https://canalshowsport.com.ar/como-se-jugara-la-copa-sudamericana-2027-el-nuevo-formato-y-las-claves-del-torneo/'], simplified: [FINAL90, PENALTIES],
+  sources: ['https://canalshowsport.com.ar/como-se-jugara-la-copa-sudamericana-2027-el-nuevo-formato-y-las-claves-del-torneo/'], simplified: [FINAL90, 'os potes seguem o caminho de entrada, e não o ranking da Conmebol', PENALTIES],
 };
 
 /** Estados do Norte ao Sul, para formar grupos regionais. É uma vizinhança aproximada, não distância. */

@@ -15,7 +15,23 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 - **Universo gerado por semente**, só com nomes fictícios. O padrão tem 6 países, 168 clubes em duas divisões e 10.752 atletas. A mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada tem jogo extra com mando invertido; novo empate, sorteio.
-- **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. Não há torneio entre países.
+- **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. O servidor já joga torneios em fases, inclusive entre países, mas nenhum está ligado ao mundo do jogo ainda.
+- **Campeonatos reais.** Nove regulamentos estão escritos em `backend/src/modules/competitions/regulations.ts`, cada um com as fontes e a lista do que ainda difere do real (`simplified`):
+
+  | Campeonato | Clubes | Formato no jogo |
+  |---|---|---|
+  | Série A 2027 | 20 | pontos corridos; 4 caem |
+  | Série B 2027 | 20 | pontos corridos; 2 sobem direto e 2 pelo playoff de 3º a 6º, sem pênaltis |
+  | Série C 2027 | 24 | turno único, dois quadrangulares, final; 4 sobem e 2 caem |
+  | Série D 2027 | 96 | 16 grupos regionais e mata-mata; 6 sobem (fases finais pelo regulamento de 2026) |
+  | Copa do Brasil 2027 | 128 | nove fases; jogo único até a 4ª e na final |
+  | Supercopa 2027 | 2 | jogo único |
+  | Libertadores 2027 | 47 | três fases prévias, 8 grupos, mata-mata |
+  | Sul-Americana 2027 | 56 | fase nacional, 8 grupos, playoff com os terceiros da Libertadores |
+  | Copa do Mundo 2026 | 48 | 12 grupos, 8 melhores terceiros |
+
+- **Pênaltis** nesses torneios são sorteados com chance igual, sem usar os atletas, até o motor jogar a disputa. Não há prorrogação.
+- **Faltam:** datas reais, inscrição de atletas, estaduais, regionais, Recopa, Intercontinental, Mundial de Clubes (formato de 2029 ainda não oficial), seleções, Europa e demais países.
 - **Reputação muda uma vez por ano** com resultados e dívidas; não há pontos para todos: subir é passar alguém. Ver ECONOMY.
 - **Notícias** contam só o que aconteceu, em três idiomas. Elas ainda não mudam nada no jogo.
 - **Clubes de IA** escalam, renovam, promovem, compram e vendem conforme um perfil de clube. Cada clube tem um treinador fictício com estilo (equilibrado, posse, pressão, contra-ataque ou jogo pelos lados), que escolhe formação, instruções e até três trocas antes do jogo, só com o que um rival poderia saber. Ele ainda não reage ao placar, não é demitido e não muda de clube. Não há dirigente de IA como pessoa.
