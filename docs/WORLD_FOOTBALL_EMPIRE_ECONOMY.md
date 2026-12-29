@@ -46,6 +46,9 @@ Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de jane
 - **Teto de folha para pessoas:** 85% da receita de um ano típico, ou mais se as contas sustentam; em acordo, só o que elas sustentam. Acima disso, `payroll_limit`. Vale para compra, renovação e contratação de livre.
 - **Sigilo:** o comprador vê faixa de nível, não o valor real; o vendedor não vê o salário nem o prazo oferecidos ao atleta.
 - A IA só compra para o profissional, atletas de 18 anos ou mais, e decide conforme o perfil do clube.
+- **Dívida em dia não impede a IA de comprar:** ela separa 30% do que deve e gasta parte do que sobra. Conta atrasada ou acordo ainda impedem.
+- **Na folha, o reforço pesa pela diferença** para o salário de quem ele substitui, que sai por venda ou no fim do contrato.
+- **Salário recusado não encerra a conversa da IA:** se o atleta pede até 30% mais e a folha aguenta, o clube paga. O histórico guarda o oferecido e o combinado. A pessoa vê quanto o atleta queria e decide.
 - Menores: ver YOUTH_ACADEMY.
 - **Quem está em aperto vende mais fácil:** clube da IA em acordo ou com atraso pede 35% menos, e os outros procuram mais quem está em acordo.
 - **Fora desta versão:** empréstimo de atleta, cláusulas, agentes, parcelas e comissões.
@@ -146,6 +149,18 @@ Medido em `d923bde`, com as mesmas sementes e o mesmo motor. Dados em `docs/load
   3. **Clube rico gastava pouco do que sobrava.** A reserva era de meio ano de receita, e o gasto do excedente, de 8% a 35% por ano. Agora são um quarto de ano e 24% a 100%.
 - **Efeito ruim: o mercado encolheu para menos da metade.** Com a folha perto do limite, sobra menos espaço para contratar. É o próximo ajuste.
 - **Os títulos quase não se espalharam:** em A, B e C, com divisões de 4 clubes, o maior campeão segue com 12 a 24 dos 25. Em D, com 8 clubes, caiu de 18 para 10, com 5 campeões. É um mundo só: não prova que o dinheiro era a causa.
+
+### Ajuste do mercado
+
+As três regras acima (dívida em dia, diferença na folha e salário melhorado), em 10 temporadas de 24 clubes com o motor falso dos testes, três sementes:
+
+| Em 10 anos, antes → depois | 1 | 2 | 3 | Soma |
+|---|---|---|---|---|
+| Transferências pagas | 129 → 126 | 104 → 159 | 102 → 109 | 335 → 394 |
+| Recusas do atleta por salário | 51 → 33 | 42 → 20 | 38 → 20 | 131 → 73 |
+| Caixa no 10º ano, em % da receita | 40 → 45 | 41 → 44 | 37 → 44 | |
+
+O ganho é pequeno (18%) e varia muito entre as sementes; não desfaz a queda da correção do caixa. As compras somam de 1% a 7% da receita dos clubes. Na Série A real de 2025, a venda de atletas foi 26% da receita, mas boa parte vai para o exterior, e aqui ainda faltam os clubes ricos de fora.
 
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 

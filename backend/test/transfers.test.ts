@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PROFILES, smallUniverse, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { marketDay, openMarket, type Market } from '../src/app/world/market.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, observe, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, MARKET, observe, purse, wageRoom, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
@@ -48,6 +48,10 @@ test('uma janela inteira entre clubes da IA: o dinheiro só troca de mãos, e fo
   assert.ok(Math.min(...sizes) >= 20 && Math.max(...sizes) <= 30, sizes.join());
   assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open'`), 0, 'a janela fechou sem conversa pendurada');
   assert.equal(await one(db, `SELECT count(*)::int FROM finance.account WHERE code = 'cash' AND balance_cents < 0`), 0);
+
+  // Quem compra melhora o salário na mesma conversa, até o limite; o histórico guarda o oferecido e o combinado.
+  const raises = (await db.query<{ x: number }>(`SELECT (t.new_wage_cents_month / o.wage_cents_month::float8) x FROM transfers.transfer t JOIN transfers.move o ON (o.negotiation_id, o.seq) = (t.negotiation_id, 1)`)).rows.map((r) => r.x);
+  assert.ok(raises.some((x) => x > 1) && raises.every((x) => x >= 1 && x <= MARKET.wageStretch), raises.join());
 
   const made = await one(db, 'SELECT count(*)::int FROM transfers.move');
   for (let i = 0; i < 3; i++) assert.deepEqual(await live(db, u), { open: false, answered: 0, offers: 0, transfers: 0, expired: 0 });
@@ -293,6 +297,13 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   assert.deepEqual([answerOffer(seller, star, ask, false).kind, answerOffer(seller, star, Math.round(.7 * ask), false).kind, answerOffer(seller, star, Math.round(.3 * ask), false).kind, answerOffer(seller, star, Math.round(.7 * ask), true).kind], ['accept', 'counter', 'reject', 'reject']);
   // Quem deve não compra; quem não tem espaço na folha também não.
   for (const m of [{ ...money, payables: 1 }, { ...money, suggested: money.payroll }, { ...money, cash: 0 }]) assert.equal(appraiser({ ...base, money: m, club: club('buyer') })(young, rival), null);
+  // Empréstimo em dia só encolhe a compra: metade do caixa em dívida ainda deixa comprar, e dívida muito acima dele não.
+  const buys = (loans: number) => purse({ ...base, squad, money: { ...money, loans }, club: club('buyer') });
+  assert.ok(buys(0) > buys(1.2 * money.cash) && buys(1.2 * money.cash) > 0 && buys(4 * money.cash) === 0);
+  // Folha: o reforço conta só pela diferença para quem ele substitui, e o segundo da janela só entra com folga de verdade.
+  const lean = { ...base, club: club('buyer'), money: { ...money, suggested: money.payroll } }, last = squad.filter((p) => p.position === 'ST').sort((a, b) => a.level - b.level)[0]!;
+  assert.equal(wageRoom(lean, 'ST'), .95 * money.payroll - money.payroll + last.wage);
+  assert.ok(wageRoom({ ...lean, squad: [...squad, man('novo', 'Clube', { position: 'GK', moved: true })] }, 'ST') < 0);
   // O atleta: descer de nível custa mais do que subir.
   const need = (reputation: number) => { const r = answerPlayer('1', 2027, star, club('buyer', 'Clube', 60), squad, club('buyer', 'Destino', reputation), 1); assert.ok(!r.ok); return r.minimum; };
   assert.ok(need(85) < need(60) && need(60) < need(35));
