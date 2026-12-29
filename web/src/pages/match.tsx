@@ -2,14 +2,15 @@ import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason, upcoming, varKey, varSide } from '../app/game.ts';
+import { KEY_EVENTS, SLOTS, countEvents, parseDetail, redReason, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
+import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
-import { Crest, Shirt } from '../ui/club.tsx';
+import { Crest, Position, Shirt } from '../ui/club.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
@@ -22,6 +23,9 @@ function useWho(match: Match): (e: Event) => string {
   const { t } = i18n;
   const name = (side: 'home' | 'away', i: number) => match[side].lineup.find((p) => p.rosterIndex === i)?.name ?? String(i);
   return ({ type, side, detail }) => {
+    const board = type === 'stoppage_time' ? parseDetail(detail)('seconds') : null, kicks = type === 'full_time' ? /(?:^| )penalties=(\d+)-(\d+)(?= |$)/.exec(detail) : null;
+    if (board !== null) return duration(board, i18n.locale);
+    if (kicks) return t('match.shootout', { home: kicks[1]!, away: kicks[2]! });
     if (!side) return '';
     if (type === 'command_rejected') return i18n.code('refused', detail);
     const d = parseDetail(detail), player = d('player'), own = d('own') === 1;
@@ -47,10 +51,11 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
   const { t } = i18n;
   const who = useWho(match);
   const [all, setAll] = useState(false);
-  const key = events.filter((e) => KEY_EVENTS.has(e.type)), numbers = countEvents(events);
+  const clocks = clocksOf(events, match.halfSeconds), at = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
+  const timed = events.map((e, i) => [e, i] as const), key = timed.filter(([e]) => KEY_EVENTS.has(e.type)), numbers = countEvents(events);
   if (!events.length) return <Panel title={t('match.events')}><Empty title={t('match.noEvents')}><p>{t(live ? 'live.noEvents' : 'match.noEventsHint')}</p></Empty></Panel>;
   const line = (e: Event) => `${i18n.code('event', e.type)}${e.side ? ` (${match[e.side].name})` : ''}`;
-  const shown = (all ? events : key).map((e, i) => [e, i] as const);
+  const shown = [...(all ? timed : key)];
   const last = key.at(-1);
   return (
     <>
@@ -58,11 +63,11 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
         {key.length < events.length && <Check label={t('match.allEvents', { n: events.length })} checked={all} onChange={setAll} />}
         <ol className="events">{(live ? shown.reverse() : shown).map(([e, i]) => (
           <li key={i} className={e.type === 'goal' ? 'goal' : undefined} data-type={e.type}>
-            <span className="num">{t('match.minute', { n: matchMinute(e.tick) })}</span>{e.side ? <Crest club={match[e.side]} size="s" /> : <span />}
+            <span className="num">{at(clocks[i]!)}</span>{e.side ? <Crest club={match[e.side]} size="s" /> : <span />}
             <span><strong>{i18n.code('event', e.type)}</strong>{e.side && ` (${match[e.side].name})`}{who(e) && `: ${who(e)}`}</span>
           </li>
         ))}</ol>
-        {live && <p className="sr" role="status">{last && `${t('match.minute', { n: matchMinute(last.tick) })} ${line(last)} ${who(last)}`}</p>}
+        {live && <p className="sr" role="status">{last && `${at(clocks[last[1]]!)} ${line(last[0])} ${who(last[0])}`}</p>}
       </Panel>
       {numbers.length > 0 && (
         <Panel title={t('match.numbers')}>
@@ -76,13 +81,15 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
   );
 }
 
-function Result({ match: m, score, children }: { match: Match; score: Match['score']; children?: ReactNode }) {
+function Result({ match: m, score, events = m.events, children }: { match: Match; score: Match['score']; events?: readonly Event[]; children?: ReactNode }) {
   const { i18n: { t } } = useUi();
+  const kicks = shootoutOf(events);
   return (
     <div className="result">
       <p><Crest club={m.home} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
       <div className="middle">
         <p className="big">{score ? <><span className="sr">{t('match.scoreSpoken', { home: score.home, away: score.away })}</span><span aria-hidden="true">{score.home}–{score.away}</span></> : <span className="no-score">{t('match.noScore')}</span>}</p>
+        {score && kicks && <p className="kicks">{t('match.shootout', { home: kicks.home, away: kicks.away })}</p>}
         {children}
       </div>
       <p><Crest club={m.away} size="xl" /><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
@@ -104,11 +111,11 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const { live, resume, beats, feed } = useLive(match.id, reload);
   const { clubs } = useMe();
   const mine = (['home', 'away'] as const).filter((s) => clubs.some((c) => c.id === match[s].clubId && c.permissions.includes('match.command')));
-  const started = live.control !== null;
+  const started = live.control !== null, clock = clockAt(live.tick, live.events, match.halfSeconds);
   const pilots = started ? (['home', 'away'] as const).filter((s) => live.control![s] === 'autopilot') : [];
   return (
     <>
-      <Result match={match} score={started ? scoreOf(live.events) : null}>{started && <p className="clock">{t('live.minute', { n: live.minute })}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
+      <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} />}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
@@ -143,7 +150,12 @@ export function MatchPage({ matchId }: { matchId: string }) {
         )}
         <div className="columns">{(['home', 'away'] as const).map((s) => (
           <Panel key={s} title={m[s].name}>
-            {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><span className="with-shirt"><Shirt club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)}>{p.name}</Link></span>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}
+            {m[s].lineup.length ? (
+              <>
+                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Shirt club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
+                {m[s].lineup.length > SLOTS.length && <><h3>{t('lineup.bench')}</h3><ul className="subs">{m[s].lineup.filter((p) => p.rosterIndex >= SLOTS.length).map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={m[s]} /><Link to={href.player(p.playerId)}>{p.name}</Link></li>)}</ul></>}
+              </>
+            ) : <p className="hint">{t('match.noLineup')}</p>}
           </Panel>
         ))}</div>
       </>

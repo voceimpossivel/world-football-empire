@@ -9,8 +9,9 @@ import { ClubColours } from '../ui/club.tsx';
 import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
+import { EndingContracts, Headlines, MiniTable, Pulse } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
-import { FixtureTable, FixturesSection, NextUp, ended } from './fixtures.tsx';
+import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
@@ -36,9 +37,8 @@ function Matches({ club }: { club: Club }) {
   const ahead = next.data?.fixtures.filter((f) => !ended(f)).slice(0, SHOWN);
   return (
     <>
-      {ahead?.[0] && <NextUp club={club} f={ahead[0]} />}
-      <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureTable fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
-      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureTable fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
+      <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
+      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureList fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
     </>
   );
 }
@@ -83,7 +83,10 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
-      <Matches club={club} />
+      {canOpen(mine, 'contracts') && <EndingContracts club={club} />}
+      <Pulse club={club} permissions={mine?.permissions ?? []} />
+      <NextOf club={club} />
+      <div className="dash"><div className="stack"><Matches club={club} /></div><div className="stack"><MiniTable club={club} /><Headlines club={club} /></div></div>
       {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}
       {club.pace && <WorldClock pace={club.pace} today={club.currentDay} />}
       {mine && <MembersPanel clubId={club.id} club={club.name} />}

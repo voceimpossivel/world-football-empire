@@ -54,6 +54,7 @@ static std::vector<Point> referencePoints(bool brief = false) {
     Match m(s.cfg, s.sheets);
     for (const Command& c : s.commands) CHECK(m.submit(c));
     m.run();
+    if (s.name == "knockout") CHECK(m.period() == 4 && m.shootoutKicks(0) > 0);  // se deixar de chegar aos pênaltis, trocar a semente
     // A cada minuto basta no arquivo; a trilha completa tem um ponto a cada 10 s.
     for (std::size_t i = 0; i < m.track().size(); i += 6) out.push_back({s.name, static_cast<std::int64_t>(i) * kTrackPeriod, m.track()[i]});
     out.push_back({s.name, m.tick(), m.hash()});
@@ -233,8 +234,8 @@ int main(int argc, char** argv) {
       prev = hard.player(0, 5).vel;
       maxV = std::max(maxV, length(prev));
     }
-    CHECK(maxDv <= 1.6 * (3.5 + 0.05 * 5) * kDt + 1e-9);
-    CHECK(maxV <= 7.5);
+    CHECK(maxDv <= 1.6 * (4.3 + 0.5 * (3.5 + 0.05 * 5 - 4.3)) * kDt + 1e-9);  // metade da distância até a média conta
+    CHECK(maxV <= 8.3 + 0.5 * (7.0 + 0.1 * 5 - 8.3) + 1e-9);
   }
 
   // --- mesmo motor para outra categoria: campo e duração próprios
@@ -246,7 +247,7 @@ int main(int argc, char** argv) {
     Match m(u13, sheets());
     CHECK(std::abs(m.player(0, 0).pos.x) < 40);
     m.run();
-    CHECK(m.tick() == 3000);
+    CHECK(m.tick() >= 3000 && m.tick() <= 3000 + 2 * 7 * kTickHz + 300 && m.tick() == m.totalTicks());
   }
   // Configuração inválida é recusada.
   {
@@ -272,7 +273,7 @@ int main(int argc, char** argv) {
     for (const auto& c : cmds) CHECK(m.submit(c));
     CHECK(m.track().size() == 1 && m.track()[0] == m.hash());
     m.run();
-    CHECK(m.track().size() == 13 && m.track().back() == m.hash() && m.hash() == h);
+    CHECK(m.track().size() == static_cast<std::size_t>(m.tick() / kTrackPeriod + 1) && (m.tick() % kTrackPeriod != 0 || m.track().back() == m.hash()) && m.hash() == h);
     const auto fields = m.state();
     const auto bytes = m.canonicalState();
     CHECK(bytes.size() == fields.size() * 8);
@@ -284,7 +285,7 @@ int main(int argc, char** argv) {
       ++names[fields[i].name];
     }
     CHECK(names.size() == fields.size());                              // nenhum nome repetido
-    CHECK(bytes[0] == 0x70 && bytes[1] == 0x17);                       // tick 6000, little-endian
+    CHECK(bytes[0] == (m.tick() & 0xff) && bytes[1] == (m.tick() >> 8 & 0xff));  // tick, little-endian
     // O primeiro ponto diferente cai logo depois do comando que mudou.
     auto other = cmds;
     other[2].a = 8;                                                    // vale no tick 905

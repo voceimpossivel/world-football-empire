@@ -1,0 +1,30 @@
+{
+  "country": "BER",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tablesb/berm2026.html"
+  ],
+  "competitions": [
+    {"competition": "Premier Division", "season": 2026, "tier": 1, "entries": {"clubes": ["ber-dandy-town-hornets", "ber-devonshire-colts", "ber-phc-zebras", "ber-north-village-rams", "ber-devonshire-cougars", "ber-x-roads-warriors", "ber-saint-george-s-colts", "ber-paget-lions", "ber-ymsc-bluebirds", "ber-boulevard-blazers"]}},
+    {"competition": "First Division", "season": 2026, "tier": 2, "entries": {"clubes": ["ber-somerset-trojans", "ber-robin-hood", "ber-somerset-eagles", "ber-southampton-rangers", "ber-saint-david-s-warriors", "ber-wolves", "ber-vasco-da-gama"]}}
+  ],
+  "clubs": [
+    {"id": "ber-dandy-town-hornets", "name": "Dandy Town Hornets", "short": "DTH", "region": null, "city": "Pembroke Parish", "founded": 1973, "stadium": "St John's Field", "capacity": 1000, "colours": ["#ED7900", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q2676953"},
+    {"id": "ber-devonshire-colts", "name": "Devonshire Colts", "short": "DEV", "region": null, "city": "Devonshire Parish", "founded": 1958, "stadium": "Police Recreation Field", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q5267852"},
+    {"id": "ber-phc-zebras", "name": "PHC Zebras", "short": "PHC", "region": null, "city": "Hamilton", "founded": 1950, "stadium": "PHC Field", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q3374597"},
+    {"id": "ber-north-village-rams", "name": "North Village Rams", "short": "NVR", "region": null, "city": "Hamilton", "founded": 1957, "stadium": "Bernard Park", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q7057136"},
+    {"id": "ber-devonshire-cougars", "name": "Devonshire Cougars", "short": "DEC", "region": null, "city": "Devonshire Parish", "founded": 1945, "stadium": "Devonshire Recreation Club", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3025535"},
+    {"id": "ber-x-roads-warriors", "name": "X'roads Warriors", "short": "XRW", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "ber-saint-george-s-colts", "name": "Saint George's Colts", "short": "SGS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "ber-paget-lions", "name": "Paget Lions", "short": "PAG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "ber-ymsc-bluebirds", "name": "YMSC Bluebirds", "short": "YMS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "ber-boulevard-blazers", "name": "Boulevard Blazers", "short": "BOU", "region": null, "city": null, "founded": 1973, "stadium": "Goose Gosling Field", "capacity": 700, "colours": ["#FFFF00", "#FF0000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q4949635"},
+    {"id": "ber-somerset-trojans", "name": "Somerset Trojans", "short": "SOM", "region": null, "city": "Somerset Island", "founded": 1964, "stadium": "Somerset Cricket Club Field", "capacity": 1000, "colours": ["#000000", "#FF0000"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q16635546"},
+    {"id": "ber-robin-hood", "name": "Robin Hood", "short": "ROB", "region": null, "city": null, "founded": 1977, "stadium": "Goose Gosling Field", "capacity": null, "colours": ["#FFFF00", "#006400"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q21070994"},
+    {"id": "ber-somerset-eagles", "name": "Somerset Eagles", "short": "SOE", "region": null, "city": "Sandys", "founded": null, "stadium": "White Hill Field", "capacity": null, "colours": ["#FFFF00", "#0000FF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q24191482"},
+    {"id": "ber-southampton-rangers", "name": "Southampton Rangers", "short": "SOU", "region": null, "city": "Southampton", "founded": 1950, "stadium": "Southampton Oval", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q7569152"},
+    {"id": "ber-saint-david-s-warriors", "name": "Saint David's Warriors", "short": "SDS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "ber-wolves", "name": "Wolves", "short": "WOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "ber-vasco-da-gama", "name": "Vasco da Gama", "short": "VDG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null}
+  ]
+}

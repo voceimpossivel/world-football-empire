@@ -12,14 +12,17 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 198 clubes do Brasil de 2027, nas Séries A a D e em dez estaduais, e 1.565 profissionais com nome verdadeiro; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 356 clubes de 2027: 198 do Brasil, nas Séries A a D e em dez estaduais, e os 158 da primeira divisão dos outros nove países da Conmebol. São 1.565 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada tem jogo extra com mando invertido; novo empate, sorteio.
 - **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. O servidor já joga torneios em fases, inclusive entre países, e as Séries A, B, C e D já são disputadas assim no mundo real. A última divisão se completa com clubes sem divisão, por reputação; no Brasil de verdade, as vagas da Série D vêm dos estaduais, e essa ligação ainda não existe no jogo.
 - **Copa do Brasil e Supercopa** substituem a copa nacional no mundo real. Em 2027, os 128 clubes e o caminho de cada um são os reais. Nos anos seguintes, a Série A entra na 5ª fase e os outros 108 lugares vão para quem está melhor nas divisões, porque os estaduais do jogo ainda não dão vaga. A Supercopa reúne o campeão da Série A e o da Copa do Brasil; se for o mesmo, joga o vice da Série A. A 1ª fase da Copa do Brasil fica em 13 de janeiro, uma semana depois da real, porque o mundo começa no dia 10. As Séries A, B e C deixam livres as datas da Copa a partir da 5ª fase, como no calendário da CBF. O prêmio de cada fase divide a mesma verba entre quem chegou a ela.
-- **Estaduais.** Dez são jogados no mundo real, entre janeiro e março, com os clubes de 2027: Paulista, Carioca, Mineiro, Gaúcho, Paranaense, Catarinense, Baiano, Cearense, Goiano e Pernambucano. Ficam com os domingos, e o Brasileirão com o meio da semana. Quem cai dá lugar ao clube de maior reputação do estado que ficou de fora, porque as divisões de acesso não são jogadas; sem ninguém de fora, continua. O título estadual rende prêmio e notícia, mas não muda a reputação. No Cearense, o Quixadá ocupa o lugar do Itapipoca, que falta no catálogo; no Pernambucano, três dos dez clubes são suposição. Faltam os outros 16 estados e o Distrito Federal.
-- **Campeonatos reais.** Os regulamentos estão escritos em `backend/src/modules/competitions/regulations.ts` e `states.ts`, cada um com as fontes e a lista do que ainda difere do real (`simplified`):
+- **Estaduais.** Dez são jogados no mundo real, entre janeiro e março, com os clubes de 2027: Paulista, Carioca, Mineiro, Gaúcho, Paranaense, Catarinense, Baiano, Cearense, Goiano e Pernambucano. Ficam com os domingos, e o Brasileirão com o meio da semana. Quem cai dá lugar ao clube de maior reputação do estado que ficou de fora, porque as divisões de acesso não são jogadas; sem ninguém de fora, continua. O título estadual rende prêmio e notícia, mas não muda a reputação. Faltam os outros 16 estados e o Distrito Federal.
+- **Ligas dos vizinhos.** Argentina, Uruguai, Chile, Colômbia, Equador, Peru, Paraguai, Bolívia e Venezuela jogam a primeira divisão com o formato de cada uma. Só o time principal existe, com elenco inventado. **Ninguém cai**, porque as segundas divisões não estão no mundo. Onde a liga dá dois títulos por ano (Colômbia e Paraguai), o campeão registrado é o do segundo semestre, e o do primeiro fica com a vaga na Libertadores.
+- **Libertadores e Sul-Americana** são jogadas todo ano. Em 2027, os clubes e o caminho de cada um são os reais. Quem perde na fase 3 da Libertadores vai aos grupos da Sul-Americana, e os terceiros dos grupos vão ao playoff dela. Nos anos seguintes, os dois campeões entram direto nos grupos da Libertadores, sem gastar vaga do país; o Brasil tem mais 7 vagas, a Argentina 6 e os outros oito países 4 cada, com 5, 5 e 2 direto nos grupos. A ordem em cada país é: campeão da liga, outros títulos que dão vaga (Copa do Brasil, Apertura e Clausura, e na Bolívia os finalistas da copa, depois do vice) e a classificação do ano. O vice da Copa do Brasil fica com uma vaga nas fases prévias. A Sul-Americana leva os 6 seguintes do Brasil e da Argentina e os 4 seguintes dos demais. Os potes seguem a reputação do jogo, e não o ranking da Conmebol. As datas do meio da fase de grupos são suposição.
+- **Zonas da tabela.** `getStandings` diz o que cada faixa de colocações dá: título, fase seguinte, acesso, queda e vagas continentais, tudo tirado do regulamento, mais a tabela anual de quem a usa. Na Série A, a faixa da Sul-Americana (6º ao 11º) vem com `certain: false`, porque muda com os campeões das copas. As vagas continentais dos vizinhos ainda não aparecem na tabela.
+- **Campeonatos reais.** Os regulamentos estão escritos em `backend/src/modules/competitions/regulations.ts`, `states.ts` e `south-america.ts`, cada um com as fontes e a lista do que ainda difere do real (`simplified`):
 
   | Campeonato | Clubes | Formato no jogo |
   |---|---|---|
@@ -42,6 +45,15 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
   | Pernambucano 2027 | 10 | turno único; os 2 primeiros vão à semifinal; mata-mata em ida e volta; 2 caem |
   | Libertadores 2027 | 47 | três fases prévias, 8 grupos, mata-mata |
   | Sul-Americana 2027 | 56 | fase nacional, 8 grupos, playoff com os terceiros da Libertadores |
+  | Argentina 2027 | 30 | 29 rodadas cortadas em Apertura e Clausura, cada um com mata-mata; a tabela anual dá o campeão da liga |
+  | Uruguai 2027 | 16 | Apertura, Clausura e decisão com o líder da tabela anual (**decisão de 2026**); Copa de la Liga antes |
+  | Chile 2027 | 16 | turno e returno (**formato de 2026**) |
+  | Colômbia 2027 | 20 | dois campeonatos por ano: turno único, dois quadrangulares e final |
+  | Equador 2027 | 16 | turno e returno; repescagem do 5º ao 12º e mata-mata |
+  | Peru 2027 | 18 | Apertura, Clausura e mata-mata com os 4 melhores do ano (**formato de 2026**) |
+  | Paraguai 2027 | 12 | Apertura e Clausura, em turno e returno, dois campeões |
+  | Bolívia 2027 | 16 | torneio por grupos no primeiro semestre e liga no segundo (**ainda depende de aprovação**) |
+  | Venezuela 2027 | 14 | Apertura e Clausura com mata-mata; final entre os dois campeões |
   | Copa do Mundo 2026 | 48 | 12 grupos, 8 melhores terceiros |
 
 - **Regras de cada campeonato para os atletas:** o terceiro amarelo tira do jogo seguinte do mesmo campeonato, e o vermelho também. Dois amarelos no mesmo jogo valem como vermelho e não entram na série. O que muda por regulamento:
@@ -53,11 +65,12 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
   | Estaduais | 3 (não confirmado) | não | 12 (não confirmado) | sem limite (não confirmado) |
   | Copa do Brasil | 3 | depois da 4ª e da 7ª fase | 12 (não confirmado) | sem limite (não confirmado) |
   | Libertadores e Sul-Americana | 3 | antes da semifinal | 12 (não confirmado) | sem limite |
+  | Ligas dos nove vizinhos | 5 (não conferido) | não | 12 (não conferido) | sem limite (não conferido) |
   | Copa do Mundo | 2 | depois dos grupos e das quartas | 15 (não confirmado) | não se aplica |
 
   Ligas e copas do mundo atual, sem regulamento próprio, usam 3 amarelos e banco de 7. Suspensão que sobra no fim do campeonato não passa para a edição seguinte. O limite de estrangeiros cede se faltar gente para formar onze ou goleiro.
 - **Pênaltis** nesses torneios são sorteados com chance igual, sem usar os atletas, até o motor jogar a disputa. Não há prorrogação.
-- **Faltam:** datas reais, inscrição de atletas, os outros estaduais e as divisões de acesso, regionais, Recopa, Intercontinental, Mundial de Clubes (formato de 2029 ainda não oficial), seleções, Europa e demais países.
+- **Faltam:** listas de inscritos com trocas por fase, os outros estaduais e as divisões de acesso, regionais, segundas divisões e outras copas dos vizinhos, Recopa, Intercontinental, Mundial de Clubes (formato de 2029 ainda não oficial), seleções, Europa e demais países.
 - **Reputação muda uma vez por ano** com resultados e dívidas; não há pontos para todos: subir é passar alguém. Ver ECONOMY.
 - **Notícias** contam só o que aconteceu, em três idiomas. Elas ainda não mudam nada no jogo.
 - **Ídolos em cargos.** Quem gere os cargos do clube pode chamar um ídolo vivo dele para embaixador (público em casa até 3% maior, sem passar da lotação) ou coordenador da base (ambiente de evolução 5% melhor nas equipes de base, por semana inteira no cargo). O cargo começa no dia seguinte, acaba no fim de um mês e custa meses inteiros. O embaixador custa cerca de 10% mais do que rende a um clube em campanha comum: só compensa a quem enche o estádio. Clube da IA não chama ninguém. É ficção: a pessoa real não ocupa o cargo nem autorizou o uso do nome, e a tela precisa dizer isso. Duas pessoas de mesmo nome contam como uma.

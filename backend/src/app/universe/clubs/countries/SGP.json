@@ -2,10 +2,12 @@
   "country": "SGP",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393095665"
+    "https://en.wikipedia.org/w/index.php?oldid=1393095665",
+    "https://en.wikipedia.org/w/index.php?oldid=1392666203"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["sgp-balestier-khalsa", "sgp-hougang-united", "sgp-lion-city-sailors", "sgp-geylang-international", "sgp-tampines-rovers", "sgp-young-lions", "sgp-fc-jurong", "sgp-tanjong-pagar-united"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["sgp-balestier-khalsa", "sgp-hougang-united", "sgp-lion-city-sailors", "sgp-geylang-international", "sgp-tampines-rovers", "sgp-young-lions", "sgp-fc-jurong", "sgp-tanjong-pagar-united"]}},
+    {"competition": "Singapore Football League", "season": 2027, "tier": 2, "entries": {"clubes": ["sgp-bishan-barx-fc", "sgp-jungfrau-punggol-fc", "sgp-police-sa", "sgp-project-vaults-oxley-sc", "sgp-singapore-cricket-club", "sgp-singapore-khalsa-association", "sgp-south-avenue-sc", "sgp-tengah-fc", "sgp-admiralty-csn", "sgp-gymkhana-gaulois-fc", "sgp-kaki-bukit-sc", "sgp-warwick-knights-fc", "sgp-yishun-mariners-fc"]}}
   ],
   "clubs": [
     {"id": "sgp-balestier-khalsa", "name": "Balestier Khalsa", "short": "BAL", "region": null, "city": "Singapore", "founded": 1898, "stadium": "Bishan Stadium", "capacity": 10000, "colours": ["#EF0000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q804912"},
@@ -15,6 +17,19 @@
     {"id": "sgp-tampines-rovers", "name": "Tampines Rovers", "short": "TAM", "region": null, "city": "Singapore", "founded": 1951, "stadium": "Our Tampines Hub", "capacity": 5000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1536543"},
     {"id": "sgp-young-lions", "name": "Young Lions", "short": "YOU", "region": null, "city": "Singapore", "founded": 2002, "stadium": "Jalan Besar Stadium", "capacity": 6000, "colours": ["#FF0000", "#EF0000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2036086"},
     {"id": "sgp-fc-jurong", "name": "FC Jurong", "short": "FCJ", "region": null, "city": "Jurong", "founded": 2004, "stadium": "Jurong East Stadium", "capacity": 2700, "colours": ["#FF6633", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1608208"},
-    {"id": "sgp-tanjong-pagar-united", "name": "Tanjong Pagar United", "short": "TPU", "region": null, "city": "Singapore", "founded": 1974, "stadium": "Jurong East Stadium", "capacity": 2700, "colours": ["#96010E", "#FDEEDE"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1029258"}
+    {"id": "sgp-tanjong-pagar-united", "name": "Tanjong Pagar United", "short": "TPU", "region": null, "city": "Singapore", "founded": 1974, "stadium": "Jurong East Stadium", "capacity": 2700, "colours": ["#96010E", "#FDEEDE"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1029258"},
+    {"id": "sgp-bishan-barx-fc", "name": "Bishan Barx FC", "short": "BBF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-jungfrau-punggol-fc", "name": "Jungfrau Punggol FC", "short": "JPF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-police-sa", "name": "Police SA", "short": "POL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-project-vaults-oxley-sc", "name": "Project Vaults Oxley SC", "short": "PVO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-singapore-cricket-club", "name": "Singapore Cricket Club", "short": "SCC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q7522943"},
+    {"id": "sgp-singapore-khalsa-association", "name": "Singapore Khalsa Association", "short": "SKA", "region": null, "city": null, "founded": 1931, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q85847217"},
+    {"id": "sgp-south-avenue-sc", "name": "South Avenue SC", "short": "SAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-tengah-fc", "name": "Tengah FC", "short": "TEN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-admiralty-csn", "name": "Admiralty CSN", "short": "ADM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-gymkhana-gaulois-fc", "name": "Gymkhana Gaulois FC", "short": "GGF", "region": null, "city": null, "founded": 2002, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q30115911"},
+    {"id": "sgp-kaki-bukit-sc", "name": "Kaki Bukit SC", "short": "KBS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q60786566"},
+    {"id": "sgp-warwick-knights-fc", "name": "Warwick Knights FC", "short": "WKF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "sgp-yishun-mariners-fc", "name": "Yishun Mariners FC", "short": "YMF", "region": null, "city": null, "founded": 1975, "stadium": "Yishun Stadium", "capacity": 3400, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q30115915"}
   ]
 }

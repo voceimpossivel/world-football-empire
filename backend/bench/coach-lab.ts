@@ -1,5 +1,6 @@
 // Os estilos dos treinadores se equilibram? Precisa de WFE_MATCH_RUNNER e WFE_TEST_DATABASE_URL: node bench/coach-lab.ts [--worlds=4] [--days=60] [--games=1200] [--seed=7]
 // 1) Cada universo de um país vive `days` dias de campeonato com o motor real: distribuição do que os treinadores escolheram.
+// 3) Em dois terços das partidas só um dos lados reage ao placar e às expulsões: quanto vale reagir.
 // 2) Os mesmos elencos jogam `games` partidas com estilos sorteados por partida: pontos por estilo, descontados mando e força dos onze.
 import { cpus } from 'node:os';
 import type { TestContext } from 'node:test';
@@ -49,11 +50,14 @@ try {
       const side = (me: typeof g.h, it: typeof g.h, style: Style, home: boolean) => coachSide({ id: '1', clubId: '1', name: '-', style, reputation: 50 }, squads.get(me.id)!, 7, { reputation: me.reputation, home }, { reputation: it.reputation, points: 0, games: 0 }, rules)!;
       const s = [side(g.h, g.a, g.styles[0], true), side(g.a, g.h, g.styles[1], false)] as const;
       const input: EngineInput = { seed: String(1000 + g.i), pitchLength: 105, pitchWidth: 68, halfSeconds: rules.halfSeconds, maxSubs: rules.maxSubstitutions, surface: 'dry_grass', rosters: [s[0].xi.map((c) => toEngine(c)), s[1].xi.map((c) => toEngine(c))],
-        commands: s.flatMap((x, team) => x.commands.map((c, n) => ({ receivedTick: String(c.tick ?? 0), team: team as 0 | 1, seq: n + 1, type: c.type, a: c.a, b: c.b }))) };
+        commands: s.flatMap((x, team) => x.commands.map((c, n) => ({ receivedTick: String(c.tick ?? 0), team: team as 0 | 1, seq: n + 1, type: c.type, a: c.a, b: c.b, when: c.when ?? 0 })).filter((c) => !c.when || g.i % 3 === 0 || team === g.i % 3 - 1)) };
       const [x, y] = (await simulate(input)).score!, gap = strength(g.h.id) - strength(g.a.id), pts = (p: number, q: number) => (p > q ? 3 : p === q ? 1 : 0);
       rows.push({ style: g.styles[0], other: g.styles[1], home: 1, gap, points: pts(x, y), game: g.i }, { style: g.styles[1], other: g.styles[0], home: 0, gap: -gap, points: pts(y, x), game: g.i });
     }
   }));
+  const lone = rows.filter((x) => x.game % 3 && x.home === +(x.game % 3 === 1)), other = rows.filter((x) => x.game % 3 && x.home !== +(x.game % 3 === 1));
+  const d = lone.map((x) => x.points - other.find((y) => y.game === x.game)!.points), sd = Math.sqrt(mean(d.map((v) => (v - mean(d)) ** 2)) / d.length);
+  console.log(`== reagir contra quem não reage: ${mean(lone.map((x) => x.points)).toFixed(2)} a ${mean(other.map((x) => x.points)).toFixed(2)} ponto por jogo, diferença ${mean(d).toFixed(2)} ± ${(1.96 * sd).toFixed(2)}, ${d.length} partidas`);
   // Mínimos quadrados: pontos ~ estilo + estilo do rival + mando + diferença de força. Cada estilo comparado à média dos cinco; erro agrupado por partida.
   const vec = (x: (typeof rows)[number]): number[] => [1, x.home, x.gap, ...STYLES.slice(1).map((s) => +(x.style === s)), ...STYLES.slice(1).map((s) => +(x.other === s))];
   const X = rows.map(vec), k = X[0]!.length, A = Array.from({ length: k }, (_, i) => Array.from({ length: 2 * k }, (_, j) => (j < k ? X.reduce((n, x) => n + x[i]! * x[j]!, 0) : +(j - k === i))));

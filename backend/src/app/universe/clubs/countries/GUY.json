@@ -1,0 +1,22 @@
+{
+  "country": "GUY",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tablesg/guyana2025.html"
+  ],
+  "competitions": [
+    {"competition": "Elite League", "season": 2025, "tier": 1, "entries": {"clubes": ["guy-slingerz-fc", "guy-guyana-police-force-fc", "guy-guyana-defence-force-fc", "guy-western-tigers", "guy-santos-fc", "guy-monedderlust-fc", "guy-ann-s-grove-united", "guy-den-amstel", "guy-fruta-conquerors", "guy-mainstay-goldstar-fc"]}}
+  ],
+  "clubs": [
+    {"id": "guy-slingerz-fc", "name": "Slingerz FC", "short": "SLI", "region": null, "city": "Georgetown", "founded": 2013, "stadium": "Synthetic Track and Field Facility", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q19577913"},
+    {"id": "guy-guyana-police-force-fc", "name": "Guyana Police Force FC", "short": "GPF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q86738220"},
+    {"id": "guy-guyana-defence-force-fc", "name": "Guyana Defence Force FC", "short": "GDF", "region": null, "city": "Georgetown", "founded": 1965, "stadium": "Guyana Defence Force Ground", "capacity": 2000, "colours": ["#FFFF00", "#FF0000"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q4619588"},
+    {"id": "guy-western-tigers", "name": "Western Tigers", "short": "WES", "region": null, "city": "Georgetown", "founded": 1976, "stadium": "Georgetown Football Stadium", "capacity": 2000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q17632897"},
+    {"id": "guy-santos-fc", "name": "Santos FC", "short": "SAN", "region": null, "city": "Georgetown", "founded": 1964, "stadium": "Providence Stadium", "capacity": 20000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q9285780"},
+    {"id": "guy-monedderlust-fc", "name": "Monedderlust FC", "short": "MON", "region": null, "city": null, "founded": null, "stadium": "Berbice", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q21070879"},
+    {"id": "guy-ann-s-grove-united", "name": "Ann's Grove United", "short": "ANN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q96372169"},
+    {"id": "guy-den-amstel", "name": "Den Amstel", "short": "DEN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "guy-fruta-conquerors", "name": "Fruta Conquerors", "short": "FRU", "region": null, "city": "Georgetown", "founded": 1982, "stadium": "Georgetown Football Stadium", "capacity": 2000, "colours": ["#FF8800", "#0000FF"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q21070767"},
+    {"id": "guy-mainstay-goldstar-fc", "name": "Mainstay Goldstar FC", "short": "MGF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null}
+  ]
+}
