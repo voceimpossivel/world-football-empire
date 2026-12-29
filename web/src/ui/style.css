@@ -275,6 +275,8 @@ code.long { display: block; min-width: 14rem; }
 /* Só estas peças usam cor que não é do tema: são as cores do próprio clube. */
 .crest { flex: none; width: 2.25rem; height: 2.375rem; font-stretch: 75%; }
 .crest.s { width: 1.5rem; height: 1.5625rem; } .crest.l { width: 4.5rem; height: 4.625rem; } .crest.xl { width: 6.5rem; height: 6.75rem; }
+/* A borda clara separa do fundo escuro um escudo preto. */
+img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .9)); }
 .crest-edge { stroke: rgb(120 145 175 / .75); }
 .shirt { flex: none; width: 3rem; height: 3rem; }
 .shirt-fold { fill: rgb(0 0 0 / .16); }
