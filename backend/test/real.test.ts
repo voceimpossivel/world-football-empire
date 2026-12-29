@@ -109,9 +109,9 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   assert.deepEqual([u.totals.clubs, u.totals.leagues], [174, 6]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), REAL.clubs.reduce((n, c) => n + c.players.length, 0));
-  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-17 do Brasil', 'Copa Nacional do Brasil']);
+  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-17 do Brasil', 'Copa do Brasil', 'Supercopa Rei']);
   assert.deepEqual(await one(`SELECT c.tier || ' ' || r.name || ' ' || e.entrants n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
-    WHERE c.category = 'men_first' ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
+    WHERE c.category = 'men_first' AND c.tier IS NOT NULL ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
   assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '174');
   assert.deepEqual((await db.query(`SELECT c.name club, s.name FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'public' ORDER BY c.id`)).rows, COACHES.map(({ club, name }) => ({ club, name })));
   assert.deepEqual(await one(`SELECT c.name n FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'procedural' AND c.name = ANY('{${REAL.clubs.map((c) => `"${c.name}"`).join()}}')`), ['Athletic']);
