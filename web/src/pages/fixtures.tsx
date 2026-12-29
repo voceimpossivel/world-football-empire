@@ -11,6 +11,9 @@ import { Button, Empty, Loaded, More, Select, TableWrap } from '../ui/kit.tsx';
 
 export type Fixture = Routes['getClubFixtures']['response']['fixtures'][number];
 
+/** Já não está por jogar nem em andamento: encerrada ou anulada. */
+export const ended = (f: Fixture): boolean => f.match !== null && f.match.status !== 'live';
+
 /** Placar de verdade ou a razão de não haver um. Nunca 0 a 0 no lugar de "não se sabe". */
 export function Score({ match }: { match: Fixture['match'] }) {
   const { i18n } = useUi();
@@ -54,10 +57,18 @@ export function NextUp({ club, f }: { club: ClubLook; f: Fixture }) {
   );
 }
 
-/** Na tela inicial, um por clube. */
+/** Na tela inicial, um por clube. Os jogos já encerrados de hoje não são o próximo; cada equipe joga no máximo um por dia. */
 export function NextOf({ club }: { club: ClubLook & { id: string; currentDay: string } }) {
-  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '1' } }, WORLD_REFRESH).data?.fixtures[0];
+  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((x) => !ended(x));
   return f ? <NextUp club={club} f={f} /> : null;
+}
+
+/** Mês sem jogo, como janeiro antes da estreia: leva direto ao mês do próximo. */
+function NoFixtures({ clubId, today, team, from, onGo }: { clubId: string; today: string; team: string; from: string; onGo: (month: string) => void }) {
+  const { i18n: { t } } = useUi();
+  const next = useQuery('getClubFixtures', { params: { clubId }, query: { from: today, limit: '10', ...(team && { teamId: team }) } }).data?.fixtures.find((f) => !ended(f));
+  const month = next && monthStart(next.day);
+  return <Empty title={t('fixtures.empty')}><p>{t('fixtures.emptyHint')}</p>{month && month !== from && <Button onClick={() => onGo(month)}>{t('fixtures.goNext')}</Button>}</Empty>;
 }
 
 export function FixturesSection({ clubId, today, teams }: { clubId: string; today: string; teams: { id: string; category: string }[] }) {
@@ -74,7 +85,7 @@ export function FixturesSection({ clubId, today, teams }: { clubId: string; toda
         {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
         <Select label={t('club.team')} value={team} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.id, i18n.code('category', x.category)] as const)]} onChange={setTeam} />
       </div>
-      <Loaded query={list.first}>{() => (shown.length ? <FixtureTable fixtures={shown} /> : <Empty title={t('fixtures.empty')}><p>{t('fixtures.emptyHint')}</p></Empty>)}</Loaded>
+      <Loaded query={list.first}>{() => (shown.length ? <FixtureTable fixtures={shown} /> : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
       <More list={list} />
     </>
   );

@@ -6,12 +6,15 @@
 #   scripts/play.sh ritmo N  com o jogo aberto, o mundo anda sozinho, um dia a cada N minutos, e o jogo do seu clube passa ao vivo
 #   scripts/play.sh ritmo parar
 # As contas dos dois modos são diferentes: cada uma comanda o clube que assumiu.
-# Os dados ficam em ~/.world-football-empire (WFE_PLAY_DIR muda). WFE_PLAY_PORT muda a porta da tela, que é 3000.
+# Os dados ficam em ~/.world-football-empire, ou em /var/lib/world-football-empire para root (WFE_PLAY_DIR muda). WFE_PLAY_PORT muda a porta da tela, que é 3000.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-supabase}
 case "$mode" in supabase|local|dia|ritmo) ;; *) echo "uso: scripts/play.sh [local | dia N | ritmo MINUTOS | ritmo parar]" >&2; exit 2 ;; esac
-dir=${WFE_PLAY_DIR:-$HOME/.world-football-empire}; web=${WFE_PLAY_PORT:-3000}
+home=$HOME/.world-football-empire
+# Como root, o banco roda com o usuário postgres, que não entra em /root.
+[ "$(id -u)" != 0 ] || [ -d "$home/pg/data" ] || home=/var/lib/world-football-empire
+dir=${WFE_PLAY_DIR:-$home}; web=${WFE_PLAY_PORT:-3000}
 export WFE_MATCH_RUNNER="${WFE_MATCH_RUNNER:-$PWD/build-play/wfe_match_runner}"
 free() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'; }
 

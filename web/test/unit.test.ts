@@ -5,7 +5,8 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, reshape, sum, type Draft } from '../src/app/game.ts';
+import { FORMATION_SLOTS as SERVER_SLOTS } from '../../backend/src/app/world/lineup.ts';
 import { contrast, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
@@ -146,6 +147,15 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
   assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
+  assert.equal(fillByPosition(full, [{ id: '15', position: 'CB', secondaryPositions: ['RB'], condition: 1 }]).starters[1], '15', 'quem também joga ali serve, se não houver um da posição');
+  assert.deepEqual(FORMATION_SLOTS, SERVER_SLOTS, 'as mesmas vagas do servidor');
+  // Cada um na sua posição, também depois de mudar a formação e de voltar.
+  const team = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'].map((position, i) => ({ id: `t${i}`, position, secondaryPositions: i === 10 ? ['CM'] : [] }));
+  const flat: Draft = { ...d, starters: team.map((x) => x.id), orders: { ...d.orders, formation: null } };
+  const wide = reshape(flat, team, '4-3-3');
+  assert.deepEqual(wide.starters, ['t0', 't1', 't2', 't3', 't4', 't10', 't6', 't7', 't5', 't9', 't8']);
+  assert.deepEqual(reshape(wide, team, '4-4-2').starters, flat.starters);
+  assert.deepEqual([...reshape(flat, team, '3-5-2').starters].sort(), [...flat.starters].sort(), 'ninguém some nem se repete');
   assert.deepEqual([...lineupProblems(['starters.3.over_age', 'bench.0.repeated', 'version'])], [['starters.3', 'over_age'], ['bench.0', 'repeated']]);
 });
 
