@@ -7,7 +7,7 @@ import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, reshape, sum, type Draft } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS } from '../../backend/src/app/world/lineup.ts';
-import { contrast, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
+import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -243,4 +243,15 @@ test('campo da escalação: as mesmas posições do motor', () => {
   const table = /kFormations\[3\]\[kOnPitch\] = \{([\s\S]*?)\n\};/.exec(source)![1]!;
   const numbers = [...table.matchAll(/\{(\.\d+), (-?\.?\d+)\}/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.deepEqual(numbers, Object.values(FORMATIONS).flat().map((x) => [...x]));
+});
+
+test('escudo: arquivo e fonte de cada um existem, e nada executável dentro', () => {
+  const dir = new URL('../public/crests/', import.meta.url);
+  assert.deepEqual(readdirSync(dir).sort(), CRESTS.map((c) => c.file).sort());
+  for (const c of CRESTS) {
+    assert.match(c.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    assert.equal(crestOf(c.club), `/crests/${c.file}`);
+    if (c.file.endsWith('.svg')) assert.doesNotMatch(readFileSync(new URL(c.file, dir), 'utf8'), /<script|\son\w+=|<foreignObject|<!ENTITY|javascript:/i, c.file);
+  }
+  assert.equal(crestOf('Corinthians'), null);
 });

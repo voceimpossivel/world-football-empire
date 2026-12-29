@@ -973,6 +973,8 @@ export const en: Messages = {
   'prefs.notify': 'Tell me when my team’s match starts',
   'prefs.notifyHint': 'Shows a browser notification while this tab is open, even hidden. It can take up to a minute.',
   'prefs.notifyRefused': 'The browser did not allow notifications from this site. Allow them in its settings and try again.',
+  'prefs.crests': 'Club crests',
+  'prefs.crestsNotice': 'These crests are listed as public domain on Wikimedia Commons and are registered trademarks of each club. No club has authorised, endorsed or sponsored this game. Other clubs appear with a generic design. Each name links to its source page.',
   'transfers.pendingOne': '{club}: one offer waiting for your answer until {day}.',
   'competitions.champion': 'Champion',
   'section.news': 'News',
