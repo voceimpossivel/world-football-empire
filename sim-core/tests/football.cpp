@@ -315,6 +315,50 @@ static Totals season(int n, std::uint64_t first, const Setup& setup) {
   return sum;
 }
 
+// Observar as decisões não muda a partida, e o registro conta o que ela mesma contou.
+static void watchedDecisions() {
+  const auto fresh = [] { MatchConfig c = MatchTest::config(9); c.halfSeconds = 600; return Match(c, {squad(1, 0.6), squad(2, 0.6)}); };
+  Match plain = fresh(), seen = fresh();
+  std::vector<Decision> log;
+  seen.watch(&log);
+  plain.run();
+  while (seen.tick() < 20000) seen.step();
+  Match resumed = fresh();  // observar no meio também não muda
+  while (resumed.tick() < 20000) resumed.step();
+  resumed.watch(&log);
+  resumed.watch(nullptr);
+  resumed.run();
+  seen.run();
+  CHECK(plain.hash() == seen.hash() && plain.track() == seen.track() && plain.hash() == resumed.hash());
+  bool best = true, sum = true, ended = true, order = true;
+  std::uint32_t shots = 0, passes = 0, goals = 0;
+  std::int64_t last = 0;
+  for (const Decision& d : log) {
+    order = order && d.tick >= last;
+    last = d.tick;
+    ended = ended && *d.done && *d.outcome && d.outcomeTick >= d.tick;
+    shots += std::string(d.done) == "shot";
+    passes += std::string(d.done) == "pass" || std::string(d.done) == "loft";
+    goals += std::string(d.done) == "shot" && std::string(d.outcome) == "goal";
+    if (d.chosen < 0) continue;
+    const Alternative& c = d.options[static_cast<std::size_t>(d.chosen)];
+    for (const Alternative& a : d.options) {
+      best = best && a.value + a.noise <= c.value + c.noise + 1e-12;
+      // A nota é a média entre dar certo e dar errado, pela chance estimada; o chutão não estima.
+      if (std::string(a.kind) != "clear") sum = sum && std::abs(a.ok * a.win + (1 - a.ok) * a.lose - a.value) < 1e-12;
+    }
+  }
+  CHECK(log.size() > 300);
+  CHECK(best);
+  CHECK(sum);
+  CHECK(ended);
+  CHECK(order);
+  std::uint32_t officialShots = 0, officialPasses = 0;
+  for (int t = 0; t < 2; ++t) for (const PlayerStats& s : seen.stats(t)) officialShots += s.shots, officialPasses += s.passes;
+  CHECK(shots == officialShots && passes == officialPasses && shots > 0);
+  CHECK(goals <= static_cast<std::uint32_t>(seen.score(0) + seen.score(1)));
+}
+
 static void wholeMatch() {
   // A súmula, o placar e as estatísticas contam a mesma história, e a bola estava no gol em todo gol.
   int goals = 0;
@@ -339,7 +383,7 @@ static void wholeMatch() {
       for (int t = 0; t < 2; ++t)
         for (int i = 0; i < kOnPitch; ++i) {
           const Runner& r = m.player(t, i);
-          sane = sane && std::isfinite(r.pos.x + r.pos.y) && std::abs(r.pos.x) < 58 && std::abs(r.pos.y) < 40 && lengthXY(r.vel) < 11;
+          sane = sane && std::isfinite(r.pos.x + r.pos.y) && std::abs(r.pos.x) < 58.1 && std::abs(r.pos.y) < 39.6 && lengthXY(r.vel) < 11;
           if (!r.active) frozen = frozen && lengthXY(r.vel) == 0;
         }
     }
@@ -402,6 +446,7 @@ void footballTests(bool withStatistics) {
   foulsAndCards();
   goalkeeper();
   restartsAndSubstitutions();
+  watchedDecisions();
   wholeMatch();
   if (withStatistics) statistics();
 }

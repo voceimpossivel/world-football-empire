@@ -124,6 +124,34 @@ struct StateField {
   bool real;  // true: bits de um double; false: inteiro
 };
 
+// Registro de uma decisão com a bola, para auditoria. Não é estado: não entra no hash, no
+// checkpoint nem no sorteio, e observar não muda a partida. Posições em metros no campo.
+struct Alternative {
+  const char* kind;       // pass, loft, shot, carry, clear
+  Vec3 target;
+  int mate{-1};           // elenco de quem receberia
+  double ok{0};           // chance que o jogador dá de funcionar; no chutão, sem estimativa
+  double win{0}, lose{0}; // valor, em gols, se funcionar e se não
+  double value{0};        // nota pelos critérios
+  double noise{0};        // erro de avaliação somado à nota; decide a soma das duas
+};
+struct Decision {
+  std::int64_t tick{0};
+  int team{0}, player{0};      // elenco
+  int restart{-1};             // Restart da bola parada, 7 com o goleiro segurando, -1 em jogo
+  Vec3 ball;
+  double pressure{0}, difficulty{0};
+  std::vector<Alternative> options;
+  std::vector<int> offside;    // companheiros descartados por parecerem impedidos
+  int chosen{-1};              // índice em options; -1 se nada era possível
+  const char* done{""};        // o que executou: pode dominar antes de conduzir
+  // Próximo toque deliberado ou apito: teammate, self, rival, goal, conceded, restart_for, restart_against, end.
+  // Vazio enquanto não aconteceu.
+  const char* outcome{""};
+  std::int64_t outcomeTick{-1};
+  int outcomePlayer{-1};       // elenco de quem tocou
+};
+
 class Match {
  public:
   Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets);
@@ -156,6 +184,8 @@ class Match {
   const std::vector<PlayerStats>& stats(int team) const { return stats_[team]; }  // por posição no elenco
   std::int64_t possessionTicks(int team) const { return possessionTicks_[team]; } // bola em jogo com a equipe
   const std::vector<Event>& events() const { return events_; }
+  // Passa a anotar aqui cada decisão com a bola; nullptr desliga. O vetor deve viver mais que a partida.
+  void watch(std::vector<Decision>* log) { watch_ = log; }
   std::vector<std::uint8_t> snapshot() const;  // para clientes: arredondado e parcial
 
   // Estado esportivo exato, sempre na mesma ordem. Comandos já recebidos e ainda não aplicados
@@ -213,6 +243,7 @@ class Match {
   void strike(int t, int i, Vec3 velocity, Vec3 spin, double cooldown);
 
   // decide.cpp
+  void resolveDecision(const char* outcome, int player);
   double worth(Vec3 p) const;   // valor de ter a bola em p, no referencial de quem ataca
   double chance(Vec3 p) const;  // valor de finalizar de p, idem
   void actOnBall(int t, int i, double difficulty);
@@ -273,6 +304,7 @@ class Match {
   std::size_t sealedEvents_{0};
   std::vector<std::uint64_t> track_;
   std::vector<Future> future_;  // rascunho: refeito antes de cada uso, não é estado
+  std::vector<Decision>* watch_{nullptr};  // só auditoria: fora de visitState de propósito
 };
 
 }  // namespace wfe

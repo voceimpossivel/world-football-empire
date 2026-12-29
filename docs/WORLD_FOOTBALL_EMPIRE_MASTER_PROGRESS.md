@@ -69,7 +69,8 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Ordens durante a partida: formação, defesa, largura, intensidade e substituição, para quem tem o cargo
 - [x] Finanças pelo razão do clube, com o caixa ao longo do tempo
 - [x] Gráfico de evolução de cada atributo do atleta
-- [ ] Dar e tirar cargos, transferências e contratos (faltam rotas)
+- [x] Cargos e convites, mercado de transferências e lesões na interface
+- [ ] Renovação e rescisão de contrato (faltam rotas)
 - [x] Comparação de dois atletas do elenco lado a lado
 - [ ] Comparação com atletas de outros clubes, painéis configuráveis e visões por cargo
 - [ ] Controle de jogo, paletas para daltonismo, controles remapeáveis e legendas (seção 34)
@@ -82,7 +83,8 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Decisão individual por valor estimado, com erro que depende de atributos, pressão e cansaço
 - [x] Partida de 90 minutos com placar, súmula e estatísticas por atleta
 - [x] Elenco melhor vence mais; tática muda posição e cansaço
-- [ ] Faltas, escanteios e impedimentos na frequência real; menos passes, mais bola alta
+- [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
+- [ ] Escanteios e impedimentos na frequência real; passes mais certos, mais cabeceio
 - [ ] Efeito medido de cada atributo isolado
 - [ ] Acréscimos, vantagem, lesão, treinador de IA, posições por atleta
 - [ ] Lote de milhares de partidas e depurador 2D
@@ -101,17 +103,18 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador, rotas e tela de operação (`/operations`, no menu de quem é operador)
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
 - [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
-- [ ] Fase F: pronto o medidor de equilíbrio; faltam temporadas simuladas e a auditoria de decisões da IA
+- [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); faltam temporadas simuladas e as decisões de treinador e dirigentes
 
 ## Registro
 
+- 29/12/2026: mercado, cargos e lesões na interface (etapa 10).
 - 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.
 - 29/12/2026: tela de operação na interface: alertas, servidor, investigação de partida e registro de ações.
+- 29/12/2026: futebol no motor (regras 2): partidas inteiras com placar que nasce da bola cruzando a linha.
 - 29/12/2026: transmissão da partida ao vivo e medida com espectadores.
 - 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
 - 29/12/2026: fase F, medidor de equilíbrio.
-- 29/12/2026: futebol no motor (regras 2): partidas inteiras com placar que nasce da bola cruzando a linha.
 - 29/12/2026: fase D, linha de base do laboratório de carga.
 - 29/12/2026: fase C (replay com navegação e permissões, sem câmeras).
 - 29/12/2026: fases E (longevidade) e G (operação e segurança, sem painel).

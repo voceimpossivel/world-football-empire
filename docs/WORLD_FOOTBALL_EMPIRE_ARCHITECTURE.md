@@ -77,7 +77,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Login:** a interface obtém um token do provedor, troca por uma sessão nossa e encerra a do provedor. Só `web/src/api/login.ts` conhece o Supabase.
 - **Dependências:** React, a fonte Archivo (OFL, servida por nós) e, no desenvolvimento, Vite, TypeScript, Playwright e axe-core. Sem biblioteca de rotas, estado, tradução ou componentes: o uso atual cabe em poucas dezenas de linhas de cada.
 
-- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, finanças), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
+- **Telas:** clubes do mundo, clube (visão geral, elenco, escalação, treino, jogos, competições, transferências, finanças), atleta, competição e partida. O menu mostra só o que o papel permite; quem decide é o servidor.
 - **Atualização:** releitura a cada 60 s, porque o dia do mundo muda sozinho, e a cada 20 s para a presença. A escalação não relê sozinha: quem edita só descobre outra versão ao salvar, pelo `version_conflict`, e escolhe carregar a atual.
 - **Partida ao vivo:** `web/src/app/live.ts` lê a transmissão com `fetch` e reconecta do último `id`, esperando até 5 s entre tentativas. O placar vem dos gols transmitidos. Quem tem `match.command` dá ordens e avisa que está presente a cada 10 s. As posições dos quadros **não são desenhadas**: ver o campo é função do cliente 3D. Mostrar um campo visto de cima é possível e depende de decisão do dono do projeto.
 - **Aviso de partida em andamento:** aparece em qualquer tela para quem tem `match.command`, por releitura dos jogos a cada 10 s, porque 30 s sem sinal de vida entregam o time à inteligência artificial. Com a aba escondida não há aviso; isso pede notificação do navegador, ainda não feita.
@@ -85,14 +85,10 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Operação:** `/operations` mostra alertas, servidor, falhas e filas, e relê a cada 30 s. A investigação de uma partida e o registro de ações só releem a pedido, porque cada leitura vai para a auditoria. O menu só a mostra a operadores; quem decide é o servidor.
 - **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
 
-Pedidos ao backend, sem os quais a tela funciona com limites:
+- **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado.
+- **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 
-| Pedido | Hoje |
-|---|---|
-| lista de países em `GET /v1/universes` | o filtro só conhece os países dos clubes já lidos |
-| código em `transactions[].description` da rota de finanças | a descrição vem em português e não muda de idioma |
-| filtro por equipe em `GET /v1/clubs/{clubId}/fixtures` | a interface filtra o mês já lido |
-| rotas para dar e tirar cargos | nenhuma tela de equipe administrativa |
+Os pedidos feitos ao backend até 29/12/2026 (países, código do lançamento, filtro de jogos por equipe e cargos) foram atendidos e estão em uso. Nenhum está aberto.
 
 ## Quatro relógios
 
@@ -105,8 +101,8 @@ Pedidos ao backend, sem os quais a tela funciona com limites:
 
 ## Limites técnicos medidos
 
-Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,87 s em um núcleo com g++ e 0,71 s com clang (p99 por tick perto de 21 µs e 18 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
-O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s.
+Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,78 s em um núcleo com g++ e 0,64 s com clang (p99 por tick perto de 20 µs e 18 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
+O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s na primeira versão do futebol.
 Uma partida medida sozinha não é número de capacidade: rede, banco e concorrência ficam para o laboratório de carga.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
 

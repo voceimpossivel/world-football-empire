@@ -15,8 +15,8 @@ export interface Posted { id: string; replayed: boolean }
 /** Plano de contas de todo clube. payables: o que o clube deveria ter pago e não pagou. */
 const CHART = [
   ['cash', 'asset'], ['stadium', 'asset'], ['loans', 'liability'], ['payables', 'liability'], ['equity', 'equity'],
-  ['tickets', 'revenue'], ['broadcasting', 'revenue'], ['sponsorship', 'revenue'], ['prizes', 'revenue'],
-  ['wages', 'expense'], ['maintenance', 'expense'], ['operations', 'expense'], ['academy', 'expense'], ['interest', 'expense'],
+  ['tickets', 'revenue'], ['broadcasting', 'revenue'], ['sponsorship', 'revenue'], ['prizes', 'revenue'], ['player_sales', 'revenue'],
+  ['wages', 'expense'], ['maintenance', 'expense'], ['operations', 'expense'], ['academy', 'expense'], ['interest', 'expense'], ['player_purchases', 'expense'],
 ] as const;
 
 /** Cria as contas que faltarem. Repetir não tem efeito. */

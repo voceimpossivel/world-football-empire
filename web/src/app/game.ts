@@ -66,9 +66,9 @@ export function place(d: Draft, group: 'starters' | 'bench', at: number, playerI
   return next;
 }
 /** Completa vagas vazias com quem é da posição, do mais descansado ao mais cansado. Vaga sem ninguém da posição continua vazia. */
-export function fillByPosition(d: Draft, squad: { id: string; position: string; condition: number | null }[]): Draft {
+export function fillByPosition(d: Draft, squad: { id: string; position: string; condition: number | null; injury?: object | null }[]): Draft {
   const used = new Set([...d.starters, ...d.bench]);
-  const free = squad.filter((p) => !used.has(p.id)).sort((a, b) => (b.condition ?? -1) - (a.condition ?? -1));
+  const free = squad.filter((p) => !used.has(p.id) && !p.injury).sort((a, b) => (b.condition ?? -1) - (a.condition ?? -1));
   const starters = d.starters.map((now, i) => {
     if (now !== null) return now;
     const at = free.findIndex((p) => p.position === SLOTS[i]);
@@ -113,4 +113,12 @@ export function lineupState(l: Pick<LineupData, 'version' | 'starters' | 'bench'
 export function duration(seconds: number, locale: string): string {
   const [unit, size] = ([['day', 86_400], ['hour', 3600], ['minute', 60]] as const).find(([, n]) => seconds >= n) ?? ['second', 1] as const;
   return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: unit === 'second' ? 1 : 0, roundingMode: 'trunc' } as Intl.NumberFormatOptions).format(seconds / size);
+}
+
+/** Quantia digitada em unidades inteiras, com ou sem separador de milhar, em centavos. Nulo se não for isso: "1,50" não vira 150. */
+export function centsOf(text: string): string | null {
+  const s = text.trim();
+  if (!/^(\d+|\d{1,3}([.,\s\u00a0\u202f’'])\d{3}(\2\d{3})*)$/.test(s)) return null;
+  const digits = s.replace(/\D/g, '').replace(/^0+/, '');
+  return digits && digits.length <= 13 ? `${digits}00` : null;
 }

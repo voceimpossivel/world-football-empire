@@ -2,6 +2,8 @@ import { Link, useUi } from '../app/context.tsx';
 import { useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Empty, Icon, PageTitle } from '../ui/kit.tsx';
+import { MyInvites } from './members.tsx';
+import { PendingOffers } from './transfers.tsx';
 
 export function HomePage() {
   const { i18n } = useUi();
@@ -10,6 +12,8 @@ export function HomePage() {
   return (
     <>
       <PageTitle>{t('home.title')}</PageTitle>
+      <MyInvites />
+      {clubs.filter((c) => c.permissions.includes('transfers.negotiate')).map((c) => <PendingOffers key={c.id} clubId={c.id} club={c.name} />)}
       {!clubs.length && <Empty title={t('home.empty')}><p>{t('home.emptyHint')}</p></Empty>}
       <ul className="clubs">
         {clubs.map((c) => (

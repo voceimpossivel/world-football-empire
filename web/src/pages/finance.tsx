@@ -36,7 +36,7 @@ function Transactions({ list }: { list: Finance['transactions'] }) {
         return (
           <tr key={x.id}>
             <td className="day">{i18n.day(x.worldDay)}</td>
-            <th scope="row"><details><summary>{x.description}</summary><ul className="entries">{x.entries.map((e, i) => <li key={i}><span>{i18n.code('account.code', e.account)}</span><span className="num">{t(e.cents.startsWith('-') ? 'finance.credit' : 'finance.debit', { value: i18n.money(e.cents.replace('-', '')) })}</span></li>)}</ul></details></th>
+            <th scope="row"><details><summary>{i18n.locale === 'pt-BR' ? x.description : i18n.code('transaction', x.code)}</summary>{i18n.locale !== 'pt-BR' && <p className="hint" lang="pt-BR">{x.description}</p>}<ul className="entries">{x.entries.map((e, i) => <li key={i}><span>{i18n.code('account.code', e.account)}</span><span className="num">{t(e.cents.startsWith('-') ? 'finance.credit' : 'finance.debit', { value: i18n.money(e.cents.replace('-', '')) })}</span></li>)}</ul></details></th>
             <td className="num">{cash === '0' ? '–' : `${cash.startsWith('-') ? '' : '+'}${i18n.money(cash)}`}</td>
           </tr>
         );

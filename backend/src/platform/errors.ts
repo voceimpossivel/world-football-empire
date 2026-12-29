@@ -14,7 +14,11 @@ export const ERRORS = {
   edition_not_found: { status: 404, retry: false },
   universe_not_found: { status: 404, retry: false },
   match_not_found: { status: 404, retry: false },
+  negotiation_not_found: { status: 404, retry: false },
   session_not_found: { status: 404, retry: false },
+  invite_not_found: { status: 404, retry: false },
+  /** Também quando o apelido não é o daquele número: a resposta não diz qual dos dois existe. */
+  user_not_found: { status: 404, retry: false },
   login_token_used: { status: 409, retry: false },
   handle_taken: { status: 409, retry: false },
   /** Outra pessoa gravou antes: leia de novo antes de decidir. */
@@ -22,12 +26,28 @@ export const ERRORS = {
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
   already_has_club: { status: 409, retry: false },
+  role_already_held: { status: 409, retry: false },
+  /** O proprietário não sai: larga o clube ou o transfere. */
+  last_owner: { status: 409, retry: false },
+  /** Recusado, cancelado, vencido, ou quem convidou já não pode dar o cargo. */
+  invite_closed: { status: 409, retry: false },
+  invite_limit: { status: 409, retry: false },
+  transfer_pending: { status: 409, retry: false },
   match_not_live: { status: 409, retry: false },
   match_not_completed: { status: 409, retry: false },
   replay_unavailable: { status: 409, retry: false },
   order_undone: { status: 409, retry: false },
   order_limit: { status: 409, retry: false },
   match_over: { status: 409, retry: false },
+  window_closed: { status: 409, retry: false },
+  already_negotiating: { status: 409, retry: false },
+  negotiation_closed: { status: 409, retry: false },
+  not_your_turn: { status: 409, retry: false },
+  insufficient_funds: { status: 409, retry: false },
+  /** O motivo vem em fields: seller.minimum, seller.goalkeepers, buyer.maximum, buyer.over_age. */
+  squad_limit: { status: 409, retry: false },
+  /** O motivo vem em fields: under_16, foreign_minor, retired, no_contract, moved_this_window. */
+  player_not_transferable: { status: 409, retry: false },
   conflict: { status: 409, retry: true },
   payload_too_large: { status: 413, retry: false },
   rate_limited: { status: 429, retry: true },

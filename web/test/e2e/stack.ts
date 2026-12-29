@@ -57,13 +57,13 @@ function loginService() {
 }
 
 /** Universo gerado de verdade, andado dia a dia pelo relógio do mundo. O placar vem do motor falso do backend, só nos testes. */
-export async function world(t: TestContext, until: string) {
+export async function world(t: TestContext, until: string, config = smallUniverse) {
   const s = await stack(t);
   const real = process.env['WFE_MATCH_RUNNER'];
   process.env['WFE_MATCH_RUNNER'] = new URL('../../../backend/test/fake-engine.mjs', import.meta.url).pathname;
   t.after(() => { if (real === undefined) delete process.env['WFE_MATCH_RUNNER']; else process.env['WFE_MATCH_RUNNER'] = real; });
-  const u = await foundUniverse(s.db, smallUniverse, 7, { name: 'Mundo de teste' });
-  for (let day = smallUniverse.startDay; day < until; day = (await advanceDay(s.db, u.universeId)).day);
+  const u = await foundUniverse(s.db, config, 7, { name: 'Mundo de teste' });
+  for (let day = config.startDay; day < until; day = (await advanceDay(s.db, u.universeId)).day);
   const one = async (sql: string, args: unknown[] = []) => (await s.db.query<{ v: string }>(sql, args)).rows[0]!.v;
   return { ...s, u, one };
 }

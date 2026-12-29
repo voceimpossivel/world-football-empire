@@ -4,6 +4,7 @@ import { stack, visible } from './stack.ts';
 
 test('presença: o colega aparece como está de verdade', async (t) => {
   const s = await stack(t);
+  await s.db.query('DELETE FROM permissions.club_role WHERE user_id = $1', [s.s.users[1]]);
   await s.db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'finance_director')`, [s.s.users[1], s.s.clubs[0]]);
   const a = await s.signedIn('coach0');
   await a.locator('main').getByRole('link', { name: /Atlético Farol/ }).click();

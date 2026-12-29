@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { lockUser } from '../modules/identity/contract.ts';
 import { clubControl, setControl } from '../modules/clubs/contract.ts';
-import { actingAs, dropRoles, grantOwner, lockClubRoles, ownedClubs, removeUser, rolesInUniverse } from '../modules/permissions/contract.ts';
+import { actingAs, cancelInvites, dropRoles, grantRole, lockClubRoles, ownedClubs, removeUser, rolesInUniverse } from '../modules/permissions/contract.ts';
 import { forgetLineups } from '../modules/matches/contract.ts';
 
 /** Assume um clube da IA em universo oficial. Repetir devolve o mesmo resultado, sem nova auditoria. */
@@ -21,17 +21,18 @@ export function claimClub(db: Db, userId: string, clubId: string): Promise<{ clu
     if (c.control !== 'ai') throw new AppError('club_taken');
     await setControl(tx, clubId, 'human');
     await actingAs(tx, userId, 'claimed');
-    await grantOwner(tx, c.universeId, clubId, userId);
+    await grantRole(tx, c.universeId, clubId, userId, 'owner');
     await audit(tx, userId, 'clubs.claim', `club:${clubId}`, { universeId: c.universeId });
     return { clubId, replayed: false };
   });
 }
 
-/** O clube volta à IA e ninguém mais decide por ele: saem todos os papéis e as escalações preferidas. */
+/** O clube volta à IA e ninguém mais decide por ele: saem todos os papéis, os convites e as escalações preferidas. */
 async function release(tx: Tx, userId: string, clubId: string, reason: 'released' | 'account_deleted'): Promise<void> {
   const { universeId } = (await clubControl(tx, clubId))!;
   await actingAs(tx, userId, reason);
   const removed = await dropRoles(tx, universeId, clubId);
+  await cancelInvites(tx, clubId);
   await forgetLineups(tx, clubId);
   await setControl(tx, clubId, 'ai');
   await audit(tx, userId, 'clubs.release', `club:${clubId}`, { universeId, reason, removed });

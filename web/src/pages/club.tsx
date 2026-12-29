@@ -10,36 +10,16 @@ import { CompetitionsSection } from './competitions.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureTable, FixturesSection } from './fixtures.tsx';
 import { LineupSection } from './lineup.tsx';
+import { MembersPanel } from './members.tsx';
 import { SquadSection } from './squad.tsx';
 import { Teams } from './teams.tsx';
 import { TrainingSection } from './training.tsx';
+import { PendingOffers, TransfersSection } from './transfers.tsx';
 
 type Club = Routes['getClub']['response'];
-const PRESENCE_REFRESH = 20_000;
 /** O que cada tela pede. Sem a permissão, ela nem aparece no menu; o servidor recusa de qualquer forma. */
-const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', finance: 'finance.view' };
+const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', finance: 'finance.view', transfers: 'transfers.view' };
 export const canOpen = (mine: MyClub | undefined, s: Section): boolean => { const need = NEEDS[s]; return !need || (mine?.permissions.includes(need) ?? false); };
-
-function Staff({ clubId }: { clubId: string }) {
-  const { i18n: { t } } = useUi();
-  const { profile } = useMe();
-  const presence = useQuery('getClubPresence', { params: { clubId } }, PRESENCE_REFRESH);
-  return (
-    <Panel title={t('club.staff')}>
-      <Loaded query={presence}>{({ members }) => (
-        <div className="table-wrap"><table>
-          <thead><tr><th scope="col">{t('club.member')}</th><th scope="col">{t('club.status')}</th></tr></thead>
-          <tbody>{members.map((m) => (
-            <tr key={m.userId}>
-              <th scope="row">{m.handle}{m.userId === profile.id && <span className="hint"> ({t('club.you')})</span>}</th>
-              <td><span className={`presence ${m.status}`}><i aria-hidden="true" />{t(`presence.${m.status}`)}</span></td>
-            </tr>
-          ))}</tbody>
-        </table></div>
-      )}</Loaded>
-    </Panel>
-  );
-}
 
 const SPAN = 90, SHOWN = 5;
 function Matches({ club }: { club: Club }) {
@@ -95,9 +75,10 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
   return (
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
+      {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
       {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}
       <Matches club={club} />
-      {mine && <Staff clubId={club.id} />}
+      {mine && <MembersPanel clubId={club.id} club={club.name} />}
       {mine?.roles.includes('owner') && <Release club={club} />}
     </>
   );
@@ -129,6 +110,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'competitions' && <CompetitionsSection clubId={clubId} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
+              {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
               {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
               {(section === 'squad' || section === 'lineup' || section === 'training') && (!team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
                 <>

@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { addDays, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -141,7 +141,7 @@ test('escalação: trocar, completar e localizar problemas', () => {
 });
 
 test('caixa no tempo e marcas do gráfico', () => {
-  const tx = (worldDay: string, ...entries: [string, string][]) => ({ id: '1', worldDay, description: '', postedAt: '', entries: entries.map(([account, cents]) => ({ account, cents })) });
+  const tx = (worldDay: string, ...entries: [string, string][]) => ({ id: '1', code: 'other', worldDay, description: '', postedAt: '', entries: entries.map(([account, cents]) => ({ account, cents })) });
   assert.deepEqual(cashHistory('700', [tx('2027-02-28', ['cash', '-300'], ['wages', '300']), tx('2027-02-28', ['cash', '100'], ['tickets', '-100']), tx('2027-02-10', ['loans', '5'], ['equity', '-5']), tx('2027-01-10', ['cash', '900'], ['equity', '-900'])]).map((p) => [p.day, p.cents]),
     [['2027-01-10', '900'], ['2027-02-10', '900'], ['2027-02-28', '700']]);
   assert.deepEqual(niceTicks(31, 32, 20), [20, 25, 30, 35, 40, 45], 'mudança de um ponto não vira um salto');
@@ -194,4 +194,9 @@ test('quem está em campo segue trocas e expulsões do próprio lado', () => {
 
 test('duração na maior unidade inteira', () => {
   assert.deepEqual([0.25, 59, 60, 7199, 86_400 * 2.9].map((s) => duration(s, 'pt-BR').replace(/\s/g, ' ')), ['0,2 s', '59 s', '1 min', '1 h', '2 dias']);
+});
+
+test('quantia digitada: inteira, com milhar em qualquer idioma, nunca lida errado', () => {
+  assert.deepEqual(['1500', '1.500.000', '1,500,000', '1 500', '007'].map(centsOf), ['150000', '150000000', '150000000', '150000', '700']);
+  assert.deepEqual(['', '0', '1,50', '1.5', '-5', '1e3', '1.500,000', '12.34.567', '9'.repeat(14)].map(centsOf), Array(9).fill(null));
 });

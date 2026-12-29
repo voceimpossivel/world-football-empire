@@ -210,17 +210,18 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
     await recordMinutes(tx, '3', [{ playerId: id, minutes: 0 }], '2027-01-05');
   });
   await db.query(`INSERT INTO academy.potential_estimate (player_id, club_id, estimated_on, low, high, confidence) VALUES ($1,$2,'2027-01-01',60,70,0.5), ($1,$2,'2026-12-01',55,75,0.4), ($1,$2,'2027-02-01',1,2,0.4), ($1,$3,'2027-01-02',10,20,0.3)`, [id, s.clubs[0], s.clubs[1]]);
-  const { attributeHistory, potentialEstimates, ...common } = (await get(path, 'coach')).body;
+  const { attributeHistory, potentialEstimates, injuries, ...common } = (await get(path, 'coach')).body;
   assert.deepEqual(common, {
     id, name: 'Jogador 0-1', position: 'CM', secondaryPositions: [], birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, retired: false,
     country: { id: s.country, code: 'AUR', name: 'Aurora' }, universeId: s.universe, currentDay: '2027-01-10',
     club: { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0' }, team: { id: s.teams[0], category: 'men_first' }, season: { year: 2027, matches: 1, minutes: 70 },
   });
+  assert.deepEqual(injuries, []);
   assert.deepEqual(attributeHistory.map((a: any) => [a.effectiveOn, a.pace]), [['2027-01-04', 41], ['2026-12-01', 40]]);
   assert.deepEqual(potentialEstimates.map((e: any) => [e.clubId, e.estimatedOn, e.low, e.high]), [[s.clubs[0], '2027-01-01', 60, 70], [s.clubs[0], '2026-12-01', 55, 75]]);
   const rival = (await get(path, 'rival')).body;
   assert.deepEqual([rival['attributeHistory'], rival['potentialEstimates'].map((e: any) => [e.clubId, e.low])], [null, [[s.clubs[1], 10]]]);
-  for (const who of ['nobody', 'finance_director']) assert.deepEqual((await get(path, who)).body, { ...common, attributeHistory: null, potentialEstimates: [] });
+  for (const who of ['nobody', 'finance_director']) assert.deepEqual((await get(path, who)).body, { ...common, attributeHistory: null, potentialEstimates: [], injuries: null });
   // Trocou de clube: o antigo deixa de ver os atributos.
   await db.query(`UPDATE contracts.contract SET period = '[2026-07-01,2027-01-10)' WHERE player_id = $1`, [id]);
   await db.query(`INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,'[2027-01-10,2028-01-01)',1)`, [s.universe, s.clubs[1], id]);
@@ -262,7 +263,8 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   await assert.rejects(db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) SELECT user_id, $2, 'owner' FROM permissions.club_role WHERE club_id = $1`, [free, other]), /one_owned_club_per_universe/);
 
   // Devolver: só o dono; os demais papéis e a escalação saem juntos.
-  await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'coach')`, [s.users[1], free]);
+  const helper = await one(db, `INSERT INTO identity.app_user (handle) VALUES ('ajudante') RETURNING id`);
+  await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'coach')`, [helper, free]);
   await inTx(db, async (tx) => {
     await tx.query('INSERT INTO matches.preferred_lineup (team_id, universe_id, version, updated_by) VALUES ($1,$2,1,$3)', [team, s.universe, s.users[1]]);
     await tx.query('INSERT INTO matches.preferred_player SELECT $1, $2, n - 1, p FROM unnest($3::bigint[]) WITH ORDINALITY x (p, n)', [team, s.universe, s.squads[1]!.slice(0, 11)]);
@@ -284,7 +286,7 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   assert.deepEqual([await control(mine), (await db.query('SELECT 1 FROM permissions.club_role WHERE club_id = $1', [mine])).rowCount], ['ai', 0]);
 
   // Escolha do clube: só universos oficiais, em páginas, filtrados por país.
-  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10' }] });
+  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora' }] }] });
   await fails(get(`/v1/universes/${custom}/clubs`), 404, 'universe_not_found');
   const all = `/v1/universes/${s.universe}/clubs`, p1 = (await get(`${all}?limit=3`)).body, p2 = (await get(`${all}?limit=3&cursor=${p1['nextCursor']}`)).body;
   assert.deepEqual([...p1['clubs'], ...p2['clubs']].map((c: any) => c.id), [...s.clubs, free, other]);

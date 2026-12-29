@@ -6,15 +6,15 @@
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.098 de 3.098 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.106 de 3.106 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 100 de 100 testes |
-| Interface, unidade | 18 de 18 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 14 de 14 testes |
+| Backend com PostgreSQL 16 | 114 de 114 testes |
+| Interface, unidade | 19 de 19 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 16 de 16 testes |
 
 ## O que é coberto
 
@@ -46,13 +46,13 @@
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
 - Interface, em navegador real: entrada, conta, aparelhos, presença, queda do servidor e uso só com teclado, conferindo o que ficou no banco. O provedor de login é local, com assinatura verdadeira.
 - Interface com um universo gerado que anda dia a dia: assumir e deixar clube, elenco, escalação, treino, jogos, súmula, classificação e caixa, comparados com o banco. O placar nesses testes vem do motor falso do backend.
+- Mercado e cargos na interface, com duas pessoas em navegadores separados: proposta, contraproposta, aceite, recusa do atleta, salário escondido do vendedor, convite, retirada de cargo e troca de proprietário. Contrato, caixa e cargos são conferidos no banco.
 - Acessibilidade automática (axe-core) em todas as telas, nos dois temas, com e sem alto contraste, nos três idiomas, a 320 px e com texto a 200%. Ferramenta automática não substitui teste com pessoas.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 
 ## O que não é coberto
 
-Unreal, backend no Windows, provedor de login real, rede real, carga, perda de disco ou de energia, segurança por terceiros e realismo do futebol além das faixas largas de `MATCH_ENGINE.md`.
-Unreal, backend no Windows, provedor de login real, rede real, perda de disco ou de energia, segurança por terceiros e qualquer comportamento de futebol.
+Unreal, backend no Windows, provedor de login real, rede real, perda de disco ou de energia, segurança por terceiros e realismo do futebol além das faixas largas de `MATCH_ENGINE.md`.
 
 ## Hash de referência
 

@@ -3,6 +3,7 @@ import { connect, LIVE_LIMITS, migrate, SERVER_LIMITS } from '../platform/db.ts'
 import { oidcVerifier, purgeSessions } from '../modules/identity/contract.ts';
 import { createApi } from '../api/server.ts';
 import { LiveMatches, purgeReplays } from '../modules/matches/contract.ts';
+import { purgeInvites } from '../modules/permissions/contract.ts';
 import { runConsumers } from './consumers.ts';
 import { pendingEvents } from '../platform/events.ts';
 import { gauge, internalErrors, metricsServer, processMetrics, within } from '../platform/metrics.ts';
@@ -57,7 +58,7 @@ const timer = setInterval(() => { running = running.then(() => runConsumers(db))
 const alerts = new AlertLog((l) => console.log(l));
 let checking: Promise<unknown> = Promise.resolve();
 const alertTimer = setInterval(() => { checking = checking.then(async () => alerts.update(evaluate(await summary(db)))).catch(defect('alerts')); }, 60_000);
-const purge = () => { void purgeReplays(db).catch(defect('replay_purge')); void purgeSessions(db).catch(defect('session_purge')); };
+const purge = () => { void purgeReplays(db).catch(defect('replay_purge')); void purgeSessions(db).catch(defect('session_purge')); void purgeInvites(db).catch(defect('invite_purge')); };
 purge();
 const purgeTimer = setInterval(purge, 86_400_000);
 const port = Number(process.env['PORT'] ?? 8080);

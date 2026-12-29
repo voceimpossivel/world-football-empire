@@ -2,7 +2,7 @@
 
 Feita em 29/12/2026 sobre o commit `0806de4`, lendo todo o código e executando toda a suíte (64 verificações do núcleo e 29 testes do backend, todos passando).
 
-**Limite que condiciona o resto:** ainda não existe futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
+**Limite que condiciona o resto:** na data da auditoria não existia futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
 
 **Depois da auditoria:** o futebol existe no motor desde as regras 2 (ver MATCH_ENGINE). Cliente 3D e interface administrativa continuam ausentes.
 
@@ -28,9 +28,9 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **D. Laboratório de carga** | parcial: automatizado, com 1 a 4.000 partidas do núcleo sem IA e até 1.500 do motor de futebol | até 5.000 transmissões locais; sem rede real | médio | nova medida na máquina de produção |
 | **D. Gravação da partida** | medida: 100 partidas encerradas juntas em 2 s | o motor completo gera muito mais eventos, inseridos um a um | médio | gravar em lote se a nova medida pedir |
 | **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
-| **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; testar com temporadas reais |
+| **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; volume de 50 temporadas medido com linhas inventadas, falta com temporadas reais |
 | **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
-| **F. Auditoria de IA** | ausente; não existe IA | nada a auditar ainda | médio | registro de decisão nasce junto da primeira IA, etapa 21 |
+| **F. Auditoria de IA** | parcial: decisões do jogador com a bola, no PR do motor de futebol | sem bola, goleiro, desarme, treinador e dirigentes | médio | cada IA nova nasce com o seu registro |
 | **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | nenhuma sequência de temporadas simulada; sem mercado nem economia | médio | rodar 5, 10, 25, 50 e 100 temporadas quando o mundo avançar sozinho; ver ECONOMY |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
 | **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
@@ -53,7 +53,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | B | entregue; ver MULTIPLAYER | cliente (28) |
 | C | entregue; ver MULTIPLAYER | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
 | D | entregue como linha de base; ver ARCHITECTURE | números de capacidade: motor completo |
-| E | entregue; ver DATABASE | volumes de 100 temporadas: mundo simulado (09, 45) |
+| E | entregue; ver DATABASE | temporadas de verdade: mundo simulado (09, 45) |
 | F | formato do registro de decisão | IA (21) e economia (39 a 45) |
 | G | entregue no que não depende de tela; ver SECURITY e DEPLOYMENT | painel: interface administrativa (10) |
 

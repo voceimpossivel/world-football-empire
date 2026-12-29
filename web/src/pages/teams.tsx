@@ -22,6 +22,7 @@ function TeamRow({ clubId, team }: { clubId: string; team: Team }) {
       <td className="num">{show(squad, (d) => d.players.length)}</td>
       <td className="num">{show(squad, (d) => { const c = meanCondition(d.players); return c === null ? '–' : i18n.percent(c); })}</td>
       <td className="num">{show(squad, (d) => endingContracts(d.players, d.currentDay).length)}</td>
+      <td className="num">{show(squad, (d) => d.players.filter((p) => p.injury).length)}</td>
       <td>{show(lineup, (d) => { const s = lineupState(d); return <Link to={href.team(clubId, 'lineup', team.id)}>{typeof s === 'number' ? <strong>{t('teams.lineup.problems', { n: s })}</strong> : t(`teams.lineup.${s}`)}</Link>; })}</td>
     </tr>
   );
@@ -34,7 +35,7 @@ export function Teams({ clubId, teams }: { clubId: string; teams: readonly Team[
   return (
     <Panel title={t('club.teams')}>
       <div className="table-wrap"><table>
-        <thead><tr><th scope="col">{t('teams.team')}</th><th scope="col" className="num">{t('teams.players')}</th><th scope="col" className="num">{t('teams.condition')}</th><th scope="col" className="num">{t('teams.ending')}</th><th scope="col">{t('teams.lineup')}</th></tr></thead>
+        <thead><tr><th scope="col">{t('teams.team')}</th><th scope="col" className="num">{t('teams.players')}</th><th scope="col" className="num">{t('teams.condition')}</th><th scope="col" className="num">{t('teams.ending')}</th><th scope="col" className="num">{t('teams.injured')}</th><th scope="col">{t('teams.lineup')}</th></tr></thead>
         <tbody>{teams.map((x) => <TeamRow key={x.id} clubId={clubId} team={x} />)}</tbody>
       </table></div>
       <p className="hint">{t('teams.endingHint', { n: ENDING_DAYS })}</p>

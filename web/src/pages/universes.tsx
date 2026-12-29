@@ -11,14 +11,10 @@ function Clubs({ universe }: { universe: Universe }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [country, setCountry] = useState('');
-  // Países conhecidos até agora. O contrato não tem uma lista de países; ela cresce com as páginas lidas sem filtro.
-  const all = usePages('getUniverseClubs', { params: { universeId: universe.id }, query: { limit: '100' } });
-  const some = usePages('getUniverseClubs', { params: { universeId: universe.id }, query: country ? { country, limit: '100' } : { limit: '100' } });
-  const countries = new Map(all.pages.flatMap((p) => p.clubs.map((c) => [c.country.id, c.country.name] as const)));
-  const list = country ? some : all;
+  const list = usePages('getUniverseClubs', { params: { universeId: universe.id }, query: country ? { country, limit: '100' } : { limit: '100' } });
   return (
     <>
-      <div className="filters"><Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...countries]} onChange={setCountry} /></div>
+      <div className="filters"><Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...universe.countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} /></div>
       <Loaded query={list.first}>{() => (
         <div className="table-wrap"><table>
           <thead><tr><th scope="col">{t('club.club')}</th><th scope="col">{t('universes.country')}</th><th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>

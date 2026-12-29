@@ -28,6 +28,12 @@ add_executable(wfe_lab tools/lab.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(wfe_lab PRIVATE wfe_sim Threads::Threads)
 
+add_executable(wfe_audit tools/audit.cpp)
+target_link_libraries(wfe_audit PRIVATE wfe_sim Threads::Threads)
+
+add_executable(wfe_view tools/view.cpp)
+target_link_libraries(wfe_view PRIVATE wfe_sim)
+
 enable_testing()
 add_executable(wfe_tests tests/tests.cpp tests/football.cpp)
 target_link_libraries(wfe_tests PRIVATE wfe_sim Threads::Threads)

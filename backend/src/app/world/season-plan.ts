@@ -57,7 +57,7 @@ const BELOW: Partial<Record<Category, Category>> = { men_first: 'men_u20', men_u
  * Personalidade. size e base: tamanho desejado do profissional e do sub-17; youth: peso do potencial estimado;
  * veteran: pontos descontados por ano acima dos 30; payroll: folha que aceita, sobre a de referência.
  */
-const TASTE: Record<Profile, { size: number; base: number; youth: number; veteran: number; payroll: number }> = {
+export const TASTE: Record<Profile, { size: number; base: number; youth: number; veteran: number; payroll: number }> = {
   developer: { size: 24, base: 21, youth: .5, veteran: 1.7, payroll: 1 }, buyer: { size: 26, base: 19, youth: .25, veteran: 1.1, payroll: 1.1 },
   seller: { size: 24, base: 21, youth: .45, veteran: 1.9, payroll: 1 }, indebted: { size: 22, base: 19, youth: .35, veteran: 1.3, payroll: .92 },
   investor: { size: 26, base: 20, youth: .3, veteran: 1.2, payroll: 1.12 }, traditional: { size: 25, base: 20, youth: .3, veteran: .6, payroll: 1.04 },
@@ -73,7 +73,7 @@ const RETIREMENT = [.04, .08, .14, .24, .36, .5, .65, .8, .9];
  * Nível médio de um jovem de 14 a 17 anos que chega a um clube. Medido com o modelo de evolução ao longo de 24 temporadas: com 16 pontos
  * abaixo do profissional aos 17, o nível médio do profissional fica a até 3 pontos do inicial, jogando 0 ou 90 minutos por semana. Clube forte atrai jovens melhores na mesma proporção.
  */
-const rookieLevel = (aim: number, age: number): number => aim - 16 - (17 - age) * 3;
+export const rookieLevel = (aim: number, age: number): number => aim - 16 - (17 - age) * 3;
 
 const digest = (seed: string, topic: string, key: string): Buffer => createHash('sha256').update(`${seed}:${topic}:${key}`).digest();
 export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(digest(seed, topic, key).toString('hex'));

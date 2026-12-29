@@ -61,35 +61,67 @@ Tipos: `goal`, `shot`, `save`, `shot_blocked`, `woodwork`, `corner`, `goal_kick`
 
 A decisão compara opções em uma só moeda, gols. O valor de cada ponto do campo foi **medido no próprio motor**: a diferença entre chances criadas e cedidas nos 20 s seguintes. Antes disso a escala era arbitrária, os times trocavam passes demais perto do próprio gol e um elenco melhor quase não vencia mais. Se a decisão ou a marcação mudar muito, esse valor precisa ser medido de novo.
 
+A chance de cada jogada também foi comparada com o que acontece. Os jogadores subestimavam o passe pelo alto (38% estimado, 73% real), prendiam a bola atrás e um time que passava melhor perdia mais. Corrigida a maior parte: em 40 partidas, estimam 55% e acertam 73%. Condução e passe rasteiro ainda são subestimados quando a chance é baixa.
+
 ## Comparação com o futebol real
 
 Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5000`), somando as duas equipes:
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,58 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 40%, 29%, 31% | há vantagem do mandante, que o motor não tem | |
-| Finalizações | 21,5 | cerca de 25 | sem fonte conferida |
-| No alvo | 38% | cerca de um terço | sem fonte conferida |
-| Passes | 1.258 | 849 a 941 | [2] |
-| Acerto de passe | 74% | 78% a 85% | sem fonte conferida |
-| Faltas | 13,4 | 25,9 na La Liga | [1] |
-| Amarelos | 2,8 | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,35 | menos | sem fonte conferida |
-| Escanteios | 5,4 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 0,3 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 63,5 min | cerca de 55 min | [1] |
-| Distância por jogador de linha | 10,1 km | 9,6 a 10,3 km | [4] |
+| Gols | 2,63 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 37%, 25%, 38% | há vantagem do mandante, que o motor não tem | |
+| Finalizações | 22,8 | cerca de 25 | sem fonte conferida |
+| No alvo | 41% | cerca de um terço | sem fonte conferida |
+| Passes | 1.120 | 849 a 941 | [2] |
+| Acerto de passe | 73% | 78% a 85% | sem fonte conferida |
+| Faltas | 20,0 | 25,9 na La Liga | [1] |
+| Amarelos | 3,3 | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,27 | menos | sem fonte conferida |
+| Escanteios | 5,3 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 0,4 | 3 a 4 | sem fonte conferida |
+| Bola em jogo | 57,2 min | cerca de 55 min | [1] |
+| Distância por jogador de linha | 9,8 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
-**Fora do real, a corrigir:** faltas, escanteios e impedimentos de menos; passes de mais; poucas bolas altas e cabeceios. A faixa do teste automático é larga: pega regressão, não prova realismo.
+**Fora do real, a corrigir:** escanteios e impedimentos de menos, passes ainda de mais e errados demais, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
 
 ## Os atributos decidem?
 
-Em conjunto, sim. Com 0,2 a mais em todos os atributos, o mandante passou de 38,5% para 51% de vitórias e o rival caiu de 34,4% para 14,6%, em 96 partidas com as mesmas sementes (`wfe_lab 96 9000 0.2`).
+Em conjunto, sim. Com 0,2 a mais em todos, o mandante faz 2,68 gols contra 0,70, vence 77% e perde 10%. Um de cada vez, depende. Médias de 600 partidas por linha, mesmas sementes (`wfe_lab 600 9000 0.2 <atributo>`); sem vantagem nenhuma o saldo já é +0,08, por acaso das sementes, e o erro de cada saldo é de cerca de 0,07:
 
-**Um de cada vez, ainda não.** Com 0,2 a mais em um só atributo, nenhum teve efeito que se separe do acaso em 96 partidas; passe e força até saíram piores. Cada número traz erro de cerca de 0,2 gol, então falta uma amostra maior e, provavelmente, dar mais peso a cada atributo. Vale antes de treino e mercado, que mexem em atributos isolados.
+| Só este atributo, +0,2 | Saldo de gols por jogo | Vitórias e derrotas |
+|---|---|---|
+| Calma | +0,36 | 45% e 29% |
+| Finalização | +0,34 | 47% e 33% |
+| Drible | +0,31 | 46% e 33% |
+| Passe | +0,19 | 41% e 32% |
+| Goleiro | +0,14 | 41% e 33% |
+| Fôlego | +0,12 | 41% e 35% |
+| Força | +0,08 | 40% e 34% |
+| Desarme | +0,05 | 37% e 35% |
+| Posicionamento | +0,04 | 38% e 38% |
+
+Só calma, finalização e drible se separam com folga desse acaso; passe fica no limite. Os demais ainda pesam pouco ou nada: treino e mercado não devem cobrar por eles até isso mudar.
+
+## Por que o jogador fez isso?
+
+`Match::watch` anota cada decisão com a bola: o que o jogador viu, as jogadas avaliadas, a chance e o valor de cada uma, o erro de avaliação, a escolhida e o que aconteceu. O registro não é estado: não entra no hash, no checkpoint nem no sorteio, e um teste compara a partida observada com a não observada. Nada fica gravado no banco: a explicação sai da partida refeita e conferida, como o replay.
+
+```
+node src/app/decisions.ts <partida>               resumo e as cinco decisões mais estranhas
+node src/app/decisions.ts <partida> 12:30         os 10 segundos em volta
+node src/app/decisions.ts <partida> 12:30 13:10   o trecho
+build/wfe_audit 40                                 esperado contra acontecido, em 40 partidas
+```
+
+Para **ver** a partida de cima: `build/wfe_view sim-core/tools/view.html partida.html <semente>` grava uma página com campo, jogadores, bola, lances e números. É depurador da equipe com elencos fictícios, não o cliente 3D.
+
+- **Uso interno.** `decisions.ts` mostra a leitura dos dois times, então não há rota pública.
+- **"Funcionou"** quer dizer: passe tocado por um companheiro, condução que segue com o mesmo jogador, finalização que vira gol. Falta sofrida conta como não funcionou. Chutão não é julgado.
+- **Os avisos** (chance baixa, escolha bem abaixo da melhor, chutão sem pressão, finalização dispensada) usam limites provisórios. Servem para achar o que olhar, não provam erro.
+- **Fora do registro:** movimento sem a bola, goleiro e desarme. Decisões de clube na virada de temporada têm registro próprio, em `contracts.season_decision`. Treinador, agente e dirigente de IA ainda não existem.
 
 ## Parâmetros iniciais
 

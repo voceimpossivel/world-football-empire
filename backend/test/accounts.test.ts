@@ -121,7 +121,7 @@ test('perfil: apelido único, sem diferenciar maiúsculas, e validado', async (t
 
 test('presença: só colegas de clube veem, e ela expira', async (t) => {
   const { db, s, call, login } = await start(t);
-  await db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'youth_coordinator')`, [s.users[1], s.clubs[0]]);
+  await db.query(`UPDATE permissions.club_role SET club_id = $2, role = 'youth_coordinator' WHERE user_id = $1`, [s.users[1], s.clubs[0]]);
   const a = await login('coach0'), b = await login('coach1'), out = await login('estranho');
   const see = async (token: string) => {
     const r = await call('GET', `/v1/clubs/${s.clubs[0]}/presence`, { token });
@@ -174,7 +174,7 @@ test('limite de tentativas de login e de uso', async (t) => {
 });
 
 test('todas as rotas não públicas recusam quem não entrou', async (t) => {
-  const { call } = await start(t, { strangerLimit: new RateLimiter(1000, 1000) }); // três tentativas por rota passam do limite normal
+  const { call } = await start(t, { strangerLimit: new RateLimiter(1000, 1000) });
   const { routes } = await import('../src/api/v1.ts');
   let n = 0;
   for (const r of Object.values(routes)) {
@@ -183,7 +183,7 @@ test('todas as rotas não públicas recusam quem não entrou', async (t) => {
     const path = r.path.replace(/\{\w+\}/g, '1');
     for (const token of [null, 'x', `wfe_s_${'A'.repeat(43)}`]) assert.equal((await call(r.method, path, { token })).status, 401, `${r.method} ${path}`);
   }
-  assert.equal(n, 34);
+  assert.equal(n, 46);
 });
 
 test('processo real: entra, reinicia e a sessão continua valendo', async (t) => {

@@ -49,6 +49,7 @@ void Match::checkBounds() {
 
 void Match::award(int team, bool ownGoal, Id s) {
   ++score_[team];
+  if (watch_ && !watch_->empty()) resolveDecision(watch_->back().team == team ? "goal" : "conceded", -1);
   std::string detail = who(s.team, s.i);
   if (ownGoal) {
     detail += " own=1";
@@ -87,12 +88,12 @@ void Match::foul(int t, int i, Id victim, double severity) {
   for (int j = 1; j < kOnPitch; ++j)
     if (j != i && field_[t][j].active && own(victim.team, field_[t][j].pos).x > q.x - 1) ++behind;
   const bool penalty = inOwnBox(t, at) && std::fabs(at.x) < halfL();
-  const bool denied = behind == 0 && q.x > halfL() - 35 && std::fabs(q.y) < 18;
+  const bool denied = behind == 0 && q.x > halfL() - 30 && std::fabs(q.y) < 15;
   const bool promising = worth(q) > 0.035;
   // Tentou jogar a bola dentro da área: o pênalti já pune, e o vermelho vira amarelo.
-  if ((denied && !penalty) || severity > 1.55) {
+  if ((denied && !penalty) || severity > 1.75) {
     f.active = false;
-    emit("red_card", t, "player=" + std::to_string(f.roster) + (severity > 1.55 ? " reason=serious_foul" : " reason=denied_goal"));
+    emit("red_card", t, "player=" + std::to_string(f.roster) + (severity > 1.75 ? " reason=serious_foul" : " reason=denied_goal"));
   } else if (denied || severity > (promising ? 0.84 : 1.02)) {
     emit("yellow_card", t, "player=" + std::to_string(f.roster));
     if (++f.yellows == 2) {
@@ -139,6 +140,7 @@ int Match::pickTaker(Restart r, int team, Vec3 spot) const {
 
 void Match::beginRestart(Restart r, int team, Vec3 spot, double seconds) {
   endPass(-1, -1);
+  if (watch_ && !watch_->empty()) resolveDecision(watch_->back().team == team ? "restart_for" : "restart_against", -1);
   makeSubstitutions();
   ball_ = Ball{};
   ball_.pos = {spot.x, spot.y, kBallRadius};

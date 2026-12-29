@@ -1,6 +1,8 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { createUniverse } from '../../modules/world/contract.ts';
 import { UNIVERSE_STEPS } from '../universe-version.ts';
+import { openWindows } from '../../modules/transfers/contract.ts';
+import { MARKET } from '../world/market-rules.ts';
 import { openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { ATTRIBUTES, CATEGORIES, type Category, type UniversePlan } from './generate.ts';
 
@@ -68,6 +70,8 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
 
   await openAccounts(tx, clubIds);
   await postMany(tx, plan.clubs.map((c, i) => ({ clubId: clubIds[i]!, worldDay: day, description: 'Saldo de abertura', idempotencyKey: 'opening-balance', entries: c.opening })));
+
+  await openWindows(tx, universe_id, MARKET.windows);
 
   // Catálogo comum a todos os universos e imutável: reaproveita, mas nunca aceita um homônimo com valores diferentes.
   const rules = new Map<Category, string>();

@@ -7,6 +7,7 @@ import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Timeline } from '../ui/timeline.tsx';
 import { Bar, Loaded, PageTitle, Panel, Select } from '../ui/kit.tsx';
+import { ProposeFor } from './transfers.tsx';
 
 type History = NonNullable<Routes['getPlayer']['response']['attributeHistory']>;
 function Evolution({ history, today, position }: { history: History; today: string; position: string }) {
@@ -41,6 +42,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       return (
         <>
           <PageTitle sub={<p className="lede">{i18n.code('position', p.position)}{p.club && <>, <Link to={href.club(p.club.id)}>{p.club.name}</Link></>}{p.team && ` (${i18n.code('category', p.team.category)})`}{p.retired && `, ${t('player.retired')}`}</p>}>{p.name}</PageTitle>
+          {p.club && <ProposeFor target={{ id: p.id, name: p.name, club: p.club.name }} universeId={p.universeId} clubId={p.club.id} />}
           <Panel title={t('player.facts')}><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
           <Panel title={t('player.attributes')} aside={now && <p className="hint">{t('player.measured', { day: i18n.day(now.effectiveOn) })}</p>}>
             {!now ? <p>{t(p.attributeHistory ? 'player.noAttributes' : 'player.hiddenAttributes')}</p> : (
@@ -51,6 +53,14 @@ export function PlayerPage({ playerId }: { playerId: string }) {
             )}
           </Panel>
           {grew && <Evolution history={p.attributeHistory!} today={p.currentDay} position={p.position} />}
+          {p.injuries && (
+            <Panel title={t('injury.title')}>{!p.injuries.length ? <p className="hint">{t('injury.never')}</p> : (
+              <div className="table-wrap"><table>
+                <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('injury.injury')}</th><th scope="col">{t('injury.severity')}</th><th scope="col">{t('injury.origin')}</th><th scope="col">{t('injury.back')}</th></tr></thead>
+                <tbody>{p.injuries.map((x, i) => <tr key={i}><th scope="row">{i18n.day(x.injuredOn)}</th><td>{i18n.code('injury.type', x.type)}{x.recurrence && <span className="hint"> ({t('injury.recurrence')})</span>}</td><td>{i18n.code('injury.severity', x.severity)}</td><td>{x.matchId ? <Link to={href.match(x.matchId)}>{i18n.code('injury.origin', x.origin)}</Link> : i18n.code('injury.origin', x.origin)}</td><td>{x.returnedOn ? i18n.day(x.returnedOn) : t('injury.expected', { from: i18n.day(x.expectedFrom), to: i18n.day(x.expectedTo) })}</td></tr>)}</tbody>
+              </table></div>
+            )}</Panel>
+          )}
           {p.potentialEstimates.length > 0 && (
             <Panel title={t('player.potential')}>
               <p className="hint">{t('player.potentialHint')}</p>

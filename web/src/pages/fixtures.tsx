@@ -41,8 +41,8 @@ export function FixturesSection({ clubId, today, teams }: { clubId: string; toda
   const { t } = i18n;
   const [from, setFrom] = useState(() => monthStart(today));
   const [team, setTeam] = useState('');
-  const list = usePages('getClubFixtures', { params: { clubId }, query: { from, to: addDays(monthStart(from, 1), -1), limit: '100' } }, WORLD_REFRESH);
-  const shown = list.pages.flatMap((p) => p.fixtures).filter((f) => !team || f.teamId === team);
+  const list = usePages('getClubFixtures', { params: { clubId }, query: { from, to: addDays(monthStart(from, 1), -1), limit: '100', ...(team && { teamId: team }) } }, WORLD_REFRESH);
+  const shown = list.pages.flatMap((p) => p.fixtures);
   return (
     <>
       <div className="filters">

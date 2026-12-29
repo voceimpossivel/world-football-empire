@@ -89,7 +89,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
             </tr></thead>
             <tbody>{list.map((p) => (
               <tr key={p.id}>
-                <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link></th>
+                <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}</th>
                 <td title={i18n.code('position', p.position)}>{i18n.code('position.short', p.position)}{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td className="num">{p.age}</td>
                 <td className="num">{p.condition === null ? '–' : i18n.percent(p.condition)}</td>

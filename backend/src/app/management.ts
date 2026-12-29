@@ -3,6 +3,7 @@ import { AppError } from '../platform/errors.ts';
 import { teamHead, teamHeads, type TeamHead } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { conditionsOf, plansOn, setTrainingPlan, squadOn, squadsOn, type Focus } from '../modules/academy/contract.ts';
+import { injuriesOn } from '../modules/medical/contract.ts';
 import { employersOn } from '../modules/contracts/contract.ts';
 import { traitsOf, type PlayerTraits } from '../modules/players/contract.ts';
 import { handlesOf } from '../modules/identity/contract.ts';
@@ -11,7 +12,7 @@ import { snapshot } from './reads.ts';
 
 /** Vagas dos titulares no 4-4-2, na ordem em que o motor recebe o elenco. Em outra formação, o motor redistribui as mesmas vagas. */
 export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
-export const PROBLEMS = ['retired', 'not_in_squad', 'no_contract', 'wrong_gender', 'over_age', 'not_goalkeeper', 'goalkeeper_outfield'] as const;
+export const PROBLEMS = ['retired', 'not_in_squad', 'no_contract', 'wrong_gender', 'over_age', 'injured', 'not_goalkeeper', 'goalkeeper_outfield'] as const;
 export type Problem = (typeof PROBLEMS)[number];
 
 type Action = 'lineup.edit' | 'training.edit';
@@ -37,7 +38,7 @@ async function editable(tx: Tx, userId: string, teamId: string, action: Action):
 /** Por que um atleta não pode ocupar a vaga no dia; nulo se pode. slot de 11 em diante é banco. */
 type Check = (team: TeamHead, playerId: string, slot: number) => Problem | null;
 async function checker(tx: Tx, teamIds: readonly string[], playerIds: readonly string[], day: string): Promise<{ check: Check; traits: Map<string, PlayerTraits> }> {
-  const traits = await traitsOf(tx, playerIds), squads = await squadsOn(tx, teamIds, day), employers = await employersOn(tx, playerIds, day);
+  const traits = await traitsOf(tx, playerIds), squads = await squadsOn(tx, teamIds, day), employers = await employersOn(tx, playerIds, day), injured = await injuriesOn(tx, playerIds, day);
   const year = Number(day.slice(0, 4));
   const check: Check = (team, id, slot) => {
     const p = traits.get(id);
@@ -46,6 +47,7 @@ async function checker(tx: Tx, teamIds: readonly string[], playerIds: readonly s
     if (employers.get(id) !== team.clubId) return 'no_contract';
     if (p.gender !== team.gender) return 'wrong_gender';
     if (team.maxAge !== null && year - p.birthYear > team.maxAge) return 'over_age'; // pelo ano de nascimento, como em matches.check_lineup
+    if (injured.has(id)) return 'injured';
     if (slot === 0 && p.position !== 'GK') return 'not_goalkeeper';
     if (slot > 0 && slot < SLOTS.length && p.position === 'GK') return 'goalkeeper_outfield';
     return null;
