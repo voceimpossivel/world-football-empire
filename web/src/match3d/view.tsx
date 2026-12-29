@@ -4,7 +4,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { matchMinute, parseDetail } from '../app/game.ts';
+import { matchMinute, parseDetail, varKey } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
 import type { PlayEvent } from './actions.ts';
@@ -14,7 +14,7 @@ import { CAMERAS, Viewer, type CameraMode, type Status } from './viewer.ts';
 
 type Match = Routes['getMatch']['response'];
 type Replay = Routes['getReplay']['response'];
-const START: Status = { tick: 0, score: null, waiting: true };
+const START: Status = { tick: 0, score: null, waiting: true, still: false };
 
 /** Cria a cena uma vez, com o canvas que está na tela, e a desfaz ao sair. */
 function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v: Viewer) => void }): { canvas: RefObject<HTMLCanvasElement | null>; label: RefObject<HTMLSpanElement | null>; viewer: Viewer | null; failed: boolean; status: Status } {
@@ -41,7 +41,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
   const { t } = i18n;
   const box = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<CameraMode>('tv'), [full, setFull] = useState(false);
-  const { viewer, status: { tick, score, waiting } } = view;
+  const { viewer, status: { tick, score, waiting, still } } = view;
   useEffect(() => { if (viewer) { viewer.camera = camera; viewer.cut(); } }, [viewer, camera]);
   useEffect(() => { if (viewer) viewer.events = events; }, [viewer, events]);
   useEffect(() => {
@@ -53,6 +53,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
   const call = callAt(events, tick, speed), side = call?.side, d = parseDetail(call?.detail ?? '');
   // No gol contra, o autor está do outro lado.
   const by = side && match[d('own') === 1 ? (side === 'home' ? 'away' : 'home') : side].lineup.find((p) => p.rosterIndex === d('player'))?.name;
+  const ruling = call && varKey(call.type, call.detail);
   return (
     <div className="pitch3d" ref={box}>
       <div className="scene">
@@ -61,7 +62,8 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
           <span className="who" ref={view.label} hidden />
           {score && <p className="board"><Crest club={match.home} size="s" /><span className="team">{match.home.name}</span><b>{score[0]}–{score[1]}</b><span className="team">{match.away.name}</span><Crest club={match.away} size="s" /><span className="time">{t('match.minute', { n: matchMinute(tick) })}</span></p>}
           {badge && <p className="badge">{badge}</p>}
-          {call && side && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.endsWith('_card') ? <i /> : <Crest club={match[side]} size={call.type === 'goal' ? 'l' : 'm'} />}<span><strong>{i18n.code('event', call.type)}</strong>{by ?? match[side].name}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
+          {call && side && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.startsWith('var_') ? <em>{t('var.mark')}</em> : call.type.endsWith('_card') ? <i /> : <Crest club={match[side]} size={call.type === 'goal' ? 'l' : 'm'} />}<span><strong>{ruling ? t(ruling) : i18n.code('event', call.type)}</strong>{by ?? match[side].name}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
+          {still && <p className="legend"><span><i data-line="last" />{t('pitch.line.last')}</span><span><i data-line="ahead" />{t('pitch.line.ahead')}</span></p>}
           {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}
         </div>
       </div>

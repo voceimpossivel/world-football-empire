@@ -205,6 +205,13 @@ export function marker(): Mesh {
   return m;
 }
 
+/** Faixa de um lado ao outro do campo, para a imagem do impedimento. */
+export function offsideLine(pitch: Pitch, colour: string): Mesh {
+  const m = new Mesh(new PlaneGeometry(0.14, pitch.width), new MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.92, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.025; m.visible = false;
+  return m;
+}
+
 export function disposeAll(root: Object3D): void {
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;

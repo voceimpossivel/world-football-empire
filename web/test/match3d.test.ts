@@ -6,6 +6,8 @@ import { Actions } from '../src/match3d/actions.ts';
 import { readPlayer } from '../src/match3d/asset.ts';
 import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, Track } from '../src/match3d/frames.ts';
+import { stillOf } from '../src/match3d/review.ts';
+import { varKey } from '../src/app/game.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
@@ -114,6 +116,18 @@ test('melhores momentos juntam trechos vizinhos; avisos do árbitro têm ordem d
   assert.equal(callAt(events, 960, 1)?.type, 'offside');
   assert.equal(callAt(events, 1200, 1), null);
   assert.equal(callAt(events, 1200, 8)?.type, 'offside');
+});
+
+test('VAR: o aviso fica até a decisão, e o impedimento só tem linha com as medidas do motor', () => {
+  const e = (tick: number, type: string, detail = '') => ({ tick, type, side: 'home' as const, detail });
+  const events = [e(100, 'var_check', 'reason=goal of=90 player=9'), e(1600, 'var_decision', 'reason=goal of=90 result=overturned player=9'), e(1600, 'offside', 'player=9 pass=60 line=-3512 x=-3540')];
+  assert.equal(callAt(events, 1500, 1)?.type, 'var_check');
+  assert.equal(callAt(events, 1600, 1)?.type, 'var_decision');
+  assert.equal(callAt(events, 1900, 1), null, 'a revisão encerrada não volta');
+  assert.deepEqual(events.map((x) => varKey(x.type, x.detail)), ['var.goal.check', 'var.goal.overturned', null]);
+  assert.equal(varKey('var_decision', 'reason=other of=1 result=confirmed'), null);
+  assert.deepEqual(stillOf(events[2]!), { tick: 1600, pass: 60, line: -35.12, x: -35.4 });
+  for (const d of ['player=9', 'player=9 pass=60 line=10', 'pass=1700 line=1 x=2', 'pass=a line=1 x=2']) assert.equal(stillOf(e(1600, 'offside', d)), null, d);
 });
 
 test('uniformes: os dois times e os goleiros nunca se confundem', () => {

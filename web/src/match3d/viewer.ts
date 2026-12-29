@@ -7,16 +7,19 @@ import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './fra
 import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
 import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
-import { ball as makeBall, disposeAll, goal, grass, lines, marker, sky, stadium, type Pitch } from './stadium.ts';
+import { stillOf, type Still } from './review.ts';
+import { ball as makeBall, disposeAll, goal, grass, lines, marker, offsideLine, sky, stadium, type Pitch } from './stadium.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
 export type CameraMode = (typeof CAMERAS)[number];
 export interface Entrant { rosterIndex: number; playerId: string; name: string }
 export interface ViewerSide extends ClubLook { lineup: readonly Entrant[] }
-export interface Status { tick: number; score: [number, number] | null; /** Falta quadro para continuar. */ waiting: boolean }
+export interface Status { tick: number; score: [number, number] | null; /** Falta quadro para continuar. */ waiting: boolean; /** Mostrando a imagem parada do impedimento. */ still: boolean }
 
 /** Segundos parados no instante do gol: a simulação recoloca os times para a saída no mesmo tick, e sem a pausa ninguém veria a bola entrar. */
 const CHEER = 2.6, FRAME = 2;
+/** Segundos da imagem do impedimento, e até que velocidade ela aparece ao vivo: acima disso, perderia jogo demais. */
+const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
 /** Do melhor ao mais leve: resolução máxima e sombra. */
 const LEVELS = [{ ratio: 2, shadow: true }, { ratio: 1.5, shadow: true }, { ratio: 1, shadow: true }, { ratio: 1, shadow: false }, { ratio: 0.7, shadow: false }, { ratio: 0.5, shadow: false }] as const;
@@ -65,6 +68,10 @@ export class Viewer {
   #goals: number[] = [];
   /** Gol em exibição: o tick dele e há quanto tempo a imagem está parada. */
   #hold: { tick: number; for: number } | null = null;
+  #stills: Still[] = [];
+  /** Impedimento em exibição: a imagem do passe e há quanto tempo está na tela. */
+  #still: { of: Still; for: number } | null = null;
+  readonly #lines: [Object3D, Object3D];
   #cut = true;
   #last = 0;
   #request = 0;
@@ -91,8 +98,8 @@ export class Viewer {
     mine.minFilter = LinearMipmapLinearFilter; mine.magFilter = LinearFilter; mine.anisotropy = 4; mine.needsUpdate = true;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#c9d9e6', 140, 420);
-    this.#ball = makeBall(BALL * SEEN); this.#ring = marker();
-    s.add(sky(), new HemisphereLight('#dcebff', '#5f7a4a', 1.5), grass(o.pitch), lines(o.pitch), goal(o.pitch, 1), goal(o.pitch, -1), stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name]), this.#ball, this.#ring, this.#sun, this.#sun.target);
+    this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
+    s.add(sky(), new HemisphereLight('#dcebff', '#5f7a4a', 1.5), grass(o.pitch), lines(o.pitch), goal(o.pitch, 1), goal(o.pitch, -1), stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name]), this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     const sun = this.#sun;
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
     Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 36, bottom: -36, near: 10, far: 160 });
@@ -108,9 +115,9 @@ export class Viewer {
     this.#fit();
     this.#request = requestAnimationFrame(this.#frame);
   }
-  set events(list: readonly PlayEvent[]) { this.#actions.events = list; this.#goals = list.filter((e) => e.type === 'goal').map((e) => e.tick); }
+  set events(list: readonly PlayEvent[]) { this.#actions.events = list; this.#goals = list.filter((e) => e.type === 'goal').map((e) => e.tick); this.#stills = list.map(stillOf).filter((s) => s !== null); }
   /** Vai direto para um instante. */
-  seek(tick: number): void { this.#hold = null; this.clock.tick = tick; this.#jump(); }
+  seek(tick: number): void { this.#hold = null; this.#still = null; this.clock.tick = tick; this.#jump(); }
   /** Próximo quadro sem transição: câmera corta e ninguém desliza até o lugar. */
   #jump(): void { this.#cut = true; for (const m of this.#men) m.motion.reset(); }
 
@@ -140,21 +147,27 @@ export class Viewer {
     if (this.#last) this.#pace(at - this.#last);
     this.#last = at;
     const reach = this.live ? this.track.last : this.track.reach(this.clock.tick);
-    const hold = this.#hold;
-    if (hold) { if (this.live || this.playing) hold.for += dt; if (hold.for > CHEER) { this.#hold = null; this.clock.tick = hold.tick; this.#jump(); } }
+    const hold = this.#hold, still = this.#still;
+    if (still) { if (this.live || this.playing) still.for += dt; if (still.for > LINES) { this.#still = null; this.#jump(); } }
+    else if (hold) { if (this.live || this.playing) hold.for += dt; if (hold.for > CHEER) { this.#hold = null; this.clock.tick = hold.tick; this.#jump(); } }
     else if (this.live) this.clock.follow(dt, this.speed, this.track.last); else if (this.playing) this.clock.play(dt, this.speed, reach);
     // Passou por um gol agora: fica no último quadro antes da recolocação.
     const scored = this.#hold || this.clock.tick - before > 10 * TICKS ? undefined : this.#goals.find((g) => g > before && g <= this.clock.tick);
     if (scored !== undefined) { this.#hold = { tick: scored, for: 0 }; this.clock.tick = scored - FRAME; }
+    // Passou por um impedimento medido: mostra o instante do passe, se ele estiver na memória, e volta de onde parou.
+    if (!this.#hold && !this.#still && this.clock.tick - before <= 10 * TICKS && !(this.live && this.speed > CALM)) {
+      const of = this.#stills.find((s) => s.tick > before && s.tick <= this.clock.tick && this.track.reach(s.pass) !== null);
+      if (of) { this.#still = { of, for: 0 }; this.#jump(); }
+    }
     const tick = this.clock.tick, waiting = reach === null || (!this.live && this.playing && tick >= reach);
-    if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting }); }
+    if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null }); }
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
-    if (!this.#seen || reach === null || !this.track.sample(tick, this.#now)) return;
+    if (!this.#seen || reach === null || !this.track.sample(this.#still?.of.pass ?? tick, this.#now)) return;
     this.#draw(dt, Math.max(0, tick - before) / TICKS);
   };
 
   #draw(dt: number, game: number): void {
-    const m = this.#now, b = m.ball, still = this.#hold !== null, acts = this.#actions.read(m, Math.min(4, Math.max(1, this.speed / 1.5)), this.#hold);
+    const m = this.#now, b = m.ball, still = this.#hold !== null || this.#still !== null, acts = this.#actions.read(m, Math.min(4, Math.max(1, this.speed / 1.5)), this.#hold);
     const hold = nearest(m, 2.2), inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
     m.players.forEach((p, i) => {
       const man = this.#men[i]!;
@@ -168,7 +181,9 @@ export class Viewer {
     if (inHands && hold >= 0) this.#men[hold]!.figure.hands(this.#ball.position); else this.#ball.position.set(b.x, b.z + BALL * SEEN, -b.y);
     const moved = this.#ball.position.clone().sub(from), far = moved.length();
     if (far > 1e-4 && far < 5) this.#ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(moved.z, 0, -moved.x).normalize(), Math.min(1.2, far / BALL)));
-    this.#who(dt);
+    if (this.#still) { this.#carrier = -1; this.#ring.visible = false; } else this.#who(dt);
+    const marks = this.#still?.of;
+    this.#lines.forEach((l, i) => { l.visible = marks !== undefined; if (marks) l.position.x = i ? marks.x : marks.line; });
     this.#shoot(dt);
     this.#renderer.render(this.#scene, this.#view);
     this.#tag();
@@ -204,6 +219,9 @@ export class Viewer {
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
     }
+    // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
+    const marks = this.#still?.of;
+    if (marks) { const at = (marks.line + marks.x) / 2; eye.set(at, 15, W + 21); look.set(at, 0.5, z * 0.4); wide = 34; }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan((wide * (0.45 + 0.55 * narrow)) / v.aspect / 2 / dist) * 180) / Math.PI);
     const k = this.#cut ? 1 : 1 - Math.exp(-dt * (this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));

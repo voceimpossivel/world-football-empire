@@ -6,7 +6,7 @@ export const PLAYERS = 22;
 const BASE = 16 + PLAYERS * 9;
 export const TICKS = 50;
 
-export const PHASE = { play: 0, restart: 1, keeperHolds: 2 } as const;
+export const PHASE = { play: 0, restart: 1, keeperHolds: 2, review: 3 } as const;
 export const RESTART = { kickOff: 0, throwIn: 1, goalKick: 2, corner: 3, indirect: 4, direct: 5, penalty: 6 } as const;
 
 export interface Body { on: boolean; roster: number; x: number; y: number; vx: number; vy: number }

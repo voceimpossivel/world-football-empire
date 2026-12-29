@@ -38,8 +38,13 @@ export function parseDetail(detail: string): (key: string) => number | null {
   return (key) => (/^\d{1,3}$/.test(f.get(key) ?? '') ? Number(f.get(key)) : null);
 }
 export const redReason = (detail: string): string | null => / reason=([a-z_]+)$/.exec(detail)?.[1] ?? null;
+/** Texto de uma revisão do VAR: o que se revê e, na decisão, o que ficou. Nulo se o motor mandar algo que esta versão não conhece. */
+export function varKey(type: string, detail: string): `var.${'goal' | 'penalty' | 'red_card'}.${'check' | 'confirmed' | 'overturned'}` | null {
+  const reason = /(?:^| )reason=(goal|penalty|red_card)(?: |$)/.exec(detail)?.[1], result = type === 'var_check' ? 'check' : /(?:^| )result=(confirmed|overturned)(?: |$)/.exec(detail)?.[1];
+  return reason && result ? `var.${reason as 'goal'}.${result as 'check'}` : null;
+}
 /** Lances que contam a história do jogo. O resto fica em "todos os lances". */
-export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected']);
+export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'var_decision', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected']);
 /** Números da partida contados pelos lances da súmula. */
 export const COUNTED = ['shot', 'save', 'corner', 'foul', 'offside', 'yellow_card', 'red_card'] as const;
 export function countEvents(events: readonly { type: string; side: 'home' | 'away' | null }[]): { type: (typeof COUNTED)[number]; home: number; away: number }[] {

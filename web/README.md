@@ -23,6 +23,8 @@ React e TypeScript. Mostra e altera dados do jogo pela API v1; não simula parti
 
 `src/match3d/panel.tsx` é a porta de entrada; o resto só é baixado quando alguém assiste. `viewer.ts` não conhece React. `public/match3d/player.bin` e `player.webp` saem de `scripts/build-player-3d.py`, que diz no topo do que precisa; origem e licenças em `public/match3d/CREDITS.md`. Nada de escudo, uniforme ou rosto oficial.
 
+Impedimento com `pass`, `line` e `x` no detalhe para a imagem no instante do passe e desenha as duas linhas (`review.ts`); sem essas medidas, só o aviso. `var_check` fica na tela até o `var_decision`. O motor ainda não manda esses dados: a tela foi conferida com medidas tiradas dos quadros.
+
 ## Configuração
 
 `dist/config.json` diz qual provedor de login usar e pode ser trocado sem recompilar. A chave é a publicável do Supabase, feita para ir ao navegador; não é segredo.

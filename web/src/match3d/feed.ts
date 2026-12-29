@@ -59,17 +59,18 @@ export class Reel {
 }
 
 /** Decisões do árbitro que aparecem sobre o campo, da que mais importa para a que menos, e por quantos segundos. */
-const CALLS: Record<string, number> = { goal: 5, red_card: 5, penalty: 4, yellow_card: 4, offside: 3, foul: 2 };
+const CALLS: Record<string, number> = { goal: 5, red_card: 5, penalty: 4, yellow_card: 4, var_decision: 4, var_check: 60, offside: 3, foul: 2 };
 /** O aviso a mostrar em um instante. Na partida acelerada dura mais tempo de jogo, para dar tempo de ler. */
 export function callAt<E extends { tick: number; type: string; side: 'home' | 'away' | null }>(events: readonly E[], tick: number, speed: number): E | null {
-  const now = events.filter((e) => e.side && tick >= e.tick && tick - e.tick < (CALLS[e.type] ?? 0) * TICKS * Math.max(1, speed));
+  const ruled = events.findLast((e) => e.type === 'var_decision' && e.tick <= tick)?.tick ?? -1;
+  const now = events.filter((e) => e.side && tick >= e.tick && tick - e.tick < (CALLS[e.type] ?? 0) * TICKS * Math.max(1, speed) && !(e.type === 'var_check' && e.tick <= ruled));
   // Falta e cartão chegam juntos: vale o que pesa mais. Fora isso, vale o mais novo.
   const last = now.at(-1)?.tick ?? 0;
   return Object.keys(CALLS).map((type) => now.findLast((e) => e.type === type && last - e.tick < 2 * TICKS)).find((e) => e) ?? null;
 }
 
 export interface Clip { fromTick: number; toTick: number }
-const BEST = new Set(['goal', 'penalty', 'red_card', 'save', 'woodwork']);
+const BEST = new Set(['goal', 'penalty', 'red_card', 'save', 'woodwork', 'var_decision']);
 /** Melhores momentos: os trechos que o servidor recorta em volta de cada lance, juntando os que se sobrepõem. */
 export function highlights(events: readonly { type: string; clip: Clip }[]): Clip[] {
   const out: Clip[] = [];
