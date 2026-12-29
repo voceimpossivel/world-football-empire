@@ -3,6 +3,7 @@ import { AppError } from '../platform/errors.ts';
 import { teamHead, teamHeads, type TeamHead } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { conditionsOf, plansOn, setTrainingPlan, squadOn, squadsOn, type Focus } from '../modules/academy/contract.ts';
+import { unregisteredNext } from './world/registration.ts';
 import { suspendedNext } from '../modules/discipline/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { employersOn } from '../modules/contracts/contract.ts';
@@ -14,7 +15,7 @@ import { mustSee, snapshot } from './reads.ts';
 
 /** Vagas dos titulares no 4-4-2, na ordem em que o motor recebe o elenco. Em outra formação cada um fica do seu lado: no 4-3-3 o primeiro atacante joga de meia; no 3-5-2 o lateral-esquerdo fecha a zaga e o ponta-direita vai por dentro. */
 export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
-export const PROBLEMS = ['retired', 'not_in_squad', 'no_contract', 'wrong_gender', 'over_age', 'injured', 'suspended', 'not_goalkeeper', 'goalkeeper_outfield'] as const;
+export const PROBLEMS = ['retired', 'not_in_squad', 'no_contract', 'wrong_gender', 'over_age', 'injured', 'suspended', 'unregistered', 'not_goalkeeper', 'goalkeeper_outfield'] as const;
 export type Problem = (typeof PROBLEMS)[number];
 
 type Action = 'lineup.edit' | 'training.edit';
@@ -42,7 +43,7 @@ async function editable(tx: Tx, userId: string, teamId: string, action: Action):
 /** Por que um atleta não pode ocupar a vaga no dia; nulo se pode. slot de 11 em diante é banco. */
 type Check = (team: TeamHead, playerId: string, slot: number) => Problem | null;
 async function checker(tx: Tx, teamIds: readonly string[], playerIds: readonly string[], day: string): Promise<{ check: Check; traits: Map<string, PlayerTraits> }> {
-  const traits = await traitsOf(tx, playerIds), squads = await squadsOn(tx, teamIds, day), employers = await employersOn(tx, playerIds, day), injured = await injuriesOn(tx, playerIds, day), suspended = await suspendedNext(tx, teamIds, day);
+  const traits = await traitsOf(tx, playerIds), squads = await squadsOn(tx, teamIds, day), employers = await employersOn(tx, playerIds, day), injured = await injuriesOn(tx, playerIds, day), suspended = await suspendedNext(tx, teamIds, day), unregistered = await unregisteredNext(tx, teamIds, day);
   const year = Number(day.slice(0, 4));
   const check: Check = (team, id, slot) => {
     const p = traits.get(id);
@@ -53,6 +54,7 @@ async function checker(tx: Tx, teamIds: readonly string[], playerIds: readonly s
     if (team.maxAge !== null && year - p.birthYear > team.maxAge) return 'over_age'; // pelo ano de nascimento, como em matches.check_lineup
     if (injured.has(id)) return 'injured';
     if (suspended.get(team.id)?.has(id)) return 'suspended'; // só no campeonato do próximo jogo da equipe
+    if (unregistered.get(team.id)?.has(id)) return 'unregistered'; // idem
     if (slot === 0 && p.position !== 'GK') return 'not_goalkeeper';
     if (slot > 0 && slot < SLOTS.length && p.position === 'GK') return 'goalkeeper_outfield';
     return null;
