@@ -2,10 +2,12 @@
   "country": "KAZ",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393444111"
+    "https://en.wikipedia.org/w/index.php?oldid=1393444111",
+    "https://en.wikipedia.org/w/index.php?oldid=1372085138"
   ],
   "competitions": [
-    {"competition": "Premier Liga", "season": 2026, "tier": 1, "entries": {"clubes": ["kaz-kairat", "kaz-astana", "kaz-zhenis", "kaz-ordabasy", "kaz-aktobe", "kaz-irtysh", "kaz-kyzylzhar", "kaz-altai", "kaz-atyrau", "kaz-elimai", "kaz-kaisar", "kaz-tobol", "kaz-caspiy", "kaz-okzhetpes", "kaz-zhetysu", "kaz-ulytau"]}}
+    {"competition": "Premier Liga", "season": 2026, "tier": 1, "entries": {"clubes": ["kaz-kairat", "kaz-astana", "kaz-zhenis", "kaz-ordabasy", "kaz-aktobe", "kaz-irtysh", "kaz-kyzylzhar", "kaz-altai", "kaz-atyrau", "kaz-elimai", "kaz-kaisar", "kaz-tobol", "kaz-caspiy", "kaz-okzhetpes", "kaz-zhetysu", "kaz-ulytau"]}},
+    {"competition": "First League", "season": 2025, "tier": 2, "entries": {"clubes": ["kaz-aktobe-2", "kaz-akas", "kaz-altai", "kaz-irtysh", "kaz-caspiy", "kaz-ekibastuz", "kaz-jetisay", "kaz-kairat-zhastar", "kaz-khan-tengri", "kaz-ontustik-akademia", "kaz-shakhter", "kaz-sd-family", "kaz-taraz", "kaz-turkestan"]}}
   ],
   "clubs": [
     {"id": "kaz-kairat", "name": "Kairat", "short": "KAI", "region": "75", "city": "Almaty", "founded": 1954, "stadium": "Central Stadium", "capacity": 23804, "colours": ["#FFDD00", "#000000"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q420594"},
@@ -23,6 +25,17 @@
     {"id": "kaz-caspiy", "name": "Caspiy", "short": "CAS", "region": "47", "city": "Aktau", "founded": 1962, "stadium": "Zhastar Stadium", "capacity": 5000, "colours": ["#000055", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q1735177"},
     {"id": "kaz-okzhetpes", "name": "Okzhetpes", "short": "OKZ", "region": "11", "city": "Kokshetau", "founded": 1957, "stadium": "Torpedo Stadium", "capacity": 4100, "colours": ["#FFFFFF", "#53B8F2"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q931971"},
     {"id": "kaz-zhetysu", "name": "Zhetysu", "short": "ZHT", "region": "33", "city": "Taldykorgan", "founded": 1981, "stadium": "Samat Suyumbayev Stadium", "capacity": 4000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q546557"},
-    {"id": "kaz-ulytau", "name": "Ulytau", "short": "ULY", "region": "62", "city": "Jezkazgan", "founded": 1967, "stadium": "Metallurg Stadium", "capacity": 2500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1046326"}
+    {"id": "kaz-ulytau", "name": "Ulytau", "short": "ULY", "region": "62", "city": "Jezkazgan", "founded": 1967, "stadium": "Metallurg Stadium", "capacity": 2500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1046326"},
+    {"id": "kaz-aktobe-2", "name": "Aktobe-2", "short": "AKO", "region": null, "city": "Aktobe", "founded": null, "stadium": "Central Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null, "reserve": true},
+    {"id": "kaz-akas", "name": "Akas", "short": "AKA", "region": null, "city": "Almaty", "founded": null, "stadium": "Zhas Kyran stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "kaz-ekibastuz", "name": "Ekibastuz", "short": "EKI", "region": null, "city": "Ekibastuz", "founded": 2003, "stadium": "Shakhtyor Stadium", "capacity": null, "colours": ["#00B8F8", "#003153"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q2655709"},
+    {"id": "kaz-jetisay", "name": "Jetisay", "short": "JET", "region": null, "city": "Zhetisay", "founded": null, "stadium": "Central Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "kaz-kairat-zhastar", "name": "Kairat-Zhastar", "short": "KAZ", "region": null, "city": "Almaty", "founded": 2010, "stadium": "Central Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q4208716", "reserve": true},
+    {"id": "kaz-khan-tengri", "name": "Khan Tengri", "short": "KHA", "region": null, "city": "Almaty", "founded": null, "stadium": "Khan Tengri Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "kaz-ontustik-akademia", "name": "Oñtüstik Akademia", "short": "ONT", "region": null, "city": "Shymkent", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "kaz-shakhter", "name": "Shakhter", "short": "SHA", "region": null, "city": "Karaganda", "founded": 1958, "stadium": "Shakhter Stadium", "capacity": 19000, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q740666"},
+    {"id": "kaz-sd-family", "name": "SD Family", "short": "SDF", "region": null, "city": "Astana", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "kaz-taraz", "name": "Taraz", "short": "TAR", "region": null, "city": "Taraz", "founded": 1960, "stadium": "Central Stadium", "capacity": 12525, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q1042829"},
+    {"id": "kaz-turkestan", "name": "Turkestan", "short": "TUR", "region": null, "city": "Shymkent", "founded": 1990, "stadium": "Kazhymukan Munaitpasov Stadium", "capacity": 37000, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q1046342"}
   ]
 }
