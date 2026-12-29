@@ -83,6 +83,8 @@ export interface Regulation {
   champion: Source;
   /** Vagas, acessos e quedas que o torneio decide. */
   awards?: Readonly<Record<string, readonly Source[]>>;
+  /** Vagas que dependem também de outros torneios. Só indicam a zona na tabela: quem decide é o mundo, no fim do ano. */
+  outlook?: Readonly<Record<string, readonly Source[]>>;
   /** Sem o campo, vale DEFAULT_CONDUCT. */
   conduct?: Conduct;
   /** Sem o campo, qualquer atleta do clube joga a qualquer momento. */
@@ -158,6 +160,33 @@ export function sourceSize(reg: Regulation, size: ReadonlyMap<string, number>, s
   return cut === undefined ? all : cut <= all ? cut : fail(`vagas demais em ${s.stage}`);
 }
 
+/** O que uma faixa de colocações dá, inclusive. */
+export interface Zone {
+  from: number; to: number;
+  /** champion: título. stage: a fase `key` do mesmo torneio. award: a vaga `key`. */
+  leads: 'champion' | 'stage' | 'award'; key: string | null;
+  /** Só tantos, os de melhor ou os de pior campanha entre os grupos; nulo se a faixa inteira. */
+  best: number | null; worst: number | null;
+  /** Falso: a vaga também depende de outros torneios. */
+  certain: boolean;
+}
+/** Zonas da tabela de cada fase de grupos, pela chave dela, e da tabela anual. */
+export function zonesOf(reg: Regulation): { stages: Record<string, Zone[]>; annual: Zone[] } {
+  const out = { stages: {} as Record<string, Zone[]>, annual: [] as Zone[] };
+  const add = (sources: readonly Source[], leads: Zone['leads'], k: string | null, certain = true): void => {
+    for (const s of sources) if ('from' in s) ('annual' in s ? out.annual : (out.stages[s.stage] ??= [])).push({ from: s.from, to: s.to, leads, key: k, best: 'best' in s ? s.best ?? null : null, worst: 'worst' in s ? s.worst : null, certain });
+  };
+  add([reg.champion], 'champion', null);
+  for (const s of reg.stages) add(s.from, 'stage', s.key);
+  for (const [k, l] of Object.entries(reg.awards ?? {})) add(l, 'award', k);
+  for (const [k, l] of Object.entries(reg.outlook ?? {})) add(l, 'award', k, false);
+  // Faixa que pega a tabela inteira não separa ninguém: é só a fase seguinte com os mesmos clubes.
+  const sizes = stageSizes(reg);
+  for (const s of reg.stages) if (s.kind === 'groups' && out.stages[s.key]) out.stages[s.key] = out.stages[s.key]!.filter((z) => z.to - z.from + 1 < sizes.get(s.key)! / tablesOf(s) || z.best !== null || z.worst !== null);
+  for (const l of [...Object.values(out.stages), out.annual]) l.sort((a, b) => a.from - b.from || a.to - b.to);
+  return out;
+}
+
 /** Quantos participantes cada fase recebe. Lança se o regulamento não fecha: é erro de quem o escreveu. */
 export function stageSizes(reg: Regulation): Map<string, number> {
   const size = new Map<string, number>(), fail = (why: string): never => { throw new RangeError(`${reg.name}: ${why}`); };
@@ -189,7 +218,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
   for (const s of reg.stages) if (s.kind === 'knockout') for (const p of [s.apart, typeof s.host === 'object' ? s.host.pool : undefined]) if (p !== undefined && !(p in reg.pools)) fail(`caminho ${p} não existe`);
   for (const k of reg.annual ?? []) { const s = reg.stages.find((x) => x.key === k); if (s?.kind !== 'groups' || tablesOf(s) !== 1 || s.beside || size.get(k) !== size.get(reg.annual![0]!)) fail(`${k} não soma na tabela anual`); }
   if (count(reg.champion) !== 1) fail('o campeão não é um só');
-  for (const list of Object.values(reg.awards ?? {})) list.forEach(count);
+  for (const list of [...Object.values(reg.awards ?? {}), ...Object.values(reg.outlook ?? {})]) list.forEach(count);
   return size;
 }
 

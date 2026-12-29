@@ -52,7 +52,7 @@ export const SERIE_A: Published = {
   name: 'Série A', version: 2027, pools: { clubes: 20 }, stages: [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs: 2, table: BRAZIL }],
   conduct: { ...CBF, foreigners: 8, varFrom: 'liga' },
   registration: { until: { stage: 'liga', round: 30 }, maxClubs: 2 },
-  champion: at('liga', 1), awards: { libertadores_grupos: [at('liga', 1, 4)], libertadores_previa: [at('liga', 5)], relegated: [at('liga', 17, 20)] },
+  champion: at('liga', 1), awards: { libertadores_grupos: [at('liga', 1, 4)], libertadores_previa: [at('liga', 5)], relegated: [at('liga', 17, 20)] }, outlook: { sudamericana: [at('liga', 6, 11)] },
   sources: [RGC, 'https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf'],
   simplified: ['as listas A e B, o teto de 50 inscritos e as oito trocas até a rodada 32 não são aplicados', NO_CARDS, 'as vagas da Copa do Brasil e da Sul-Americana, que dependem de quem já se classificou, são decididas fora do torneio'],
 };
