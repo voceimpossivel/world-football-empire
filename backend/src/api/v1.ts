@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
-import { STYLES } from '../modules/staff/contract.ts';
+import { IDOL_LINES, STYLES } from '../modules/staff/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
@@ -125,6 +125,13 @@ export const Club = z.strictObject({
   teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
   // Treinador fictício. Decide enquanto o clube é da IA. Nulo só em universo antigo que ainda não abriu um dia.
   coach: z.strictObject({ name: z.string(), style: z.enum(STYLES) }).nullable(),
+});
+// Fatos de fora de campo. history: texto em português, só em clube real; source: a página de onde vieram os fatos.
+// idols: ex-atletas reais; anos nulos quando nenhuma fonte os confirma. Falecido aparece na história e não pode ser chamado para nada.
+export const ClubAbout = z.strictObject({
+  city: z.string().nullable(), region: z.string().nullable(), foundedYear: z.int().nullable(), foundedOn: day.nullable(), stadium: z.strictObject({ name: z.string(), capacity: z.int().positive() }).nullable(),
+  history: z.strictObject({ text: z.string(), source: z.string() }).nullable(),
+  idols: z.array(z.strictObject({ id, name: z.string(), line: z.enum(IDOL_LINES), fromYear: z.int().nullable(), toYear: z.int().nullable(), deceased: z.boolean() })),
 });
 export const Squad = z.strictObject({
   ...teamRef, currentDay: day,
@@ -453,6 +460,7 @@ export const routes = {
   getTraining: route('GET', '/v1/teams/{teamId}/training', 200, TeamParams, null, Training),
   putTraining: route('PUT', '/v1/teams/{teamId}/training', 200, TeamParams, NewTraining, Training),
   getClubCompetitions: route('GET', '/v1/clubs/{clubId}/competitions', 200, ClubParams, null, ClubCompetitions, true, ClubCompetitionsQuery),
+  getClubAbout: route('GET', '/v1/clubs/{clubId}/about', 200, ClubParams, null, ClubAbout),
   getClubHistory: route('GET', '/v1/clubs/{clubId}/history', 200, ClubParams, null, ClubHistory),
   getClubContracts: route('GET', '/v1/clubs/{clubId}/contracts', 200, ClubParams, null, ClubContracts),
   getSeasonPreview: route('GET', '/v1/clubs/{clubId}/season-preview', 200, ClubParams, null, SeasonPreview),

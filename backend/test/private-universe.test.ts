@@ -37,7 +37,7 @@ test('universo particular: para quem não tem cargo nele, toda rota responde com
     if (said(a) !== said(b)) seen.push(`${name}: ${said(a)} x ${said(b)}`);
   }
   assert.deepEqual(seen, []);
-  for (const name of ['getClub', 'getClubFixtures', 'getClubCompetitions', 'getClubHistory', 'getStandings', 'getPlayer', 'getUniverseClubs', 'getUniverseNews', 'getClubNews', 'getMatch']) assert.equal((await ask(name, real, insider)).status, 200, name);
+  for (const name of ['getClub', 'getClubFixtures', 'getClubCompetitions', 'getClubHistory', 'getClubAbout', 'getStandings', 'getPlayer', 'getUniverseClubs', 'getUniverseNews', 'getClubNews', 'getMatch']) assert.equal((await ask(name, real, insider)).status, 200, name);
   // Ao vivo e na presença, quem confere é a mesma função do replay; aqui o servidor de partida é falso.
   const [me, own] = [(await x.call('GET', '/v1/me', { token: stranger })).body['id'], s.users[0]!];
   await assert.rejects(inTx(db, (tx) => viewer(tx, s.match, me)), /match_not_found/);

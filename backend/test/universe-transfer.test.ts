@@ -59,6 +59,8 @@ async function rich(t: TestContext, db: Db) {
   });
   await db.query(`INSERT INTO academy.training_session (team_id, world_day, focus, intensity) VALUES ($1,'2027-01-12','passe',60)`, [game.team]);
   await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, min(id), max(id), '2027-01-15' FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u]);
+  await db.query(`UPDATE clubs.club SET region = 'SP', founded_on = make_date(founded_year, 5, 1), history = 'História de teste.', history_source = 'https://exemplo.test/' WHERE id = $1`, [game.club]);
+  await db.query(`INSERT INTO staff.idol (universe_id, club_id, name, line, from_year, to_year, deceased, content_origin) VALUES ($1,$2,'Ídolo de Teste','GK',1980,1990,true,'procedural')`, [u, game.club]);
   await runTo(db, u, '2027-01-15');
   await advanceDay(db, u, { checkpoint: async (p) => { if (p === 'created') await db.query(`UPDATE matches.match SET status = 'void'`); } });
 

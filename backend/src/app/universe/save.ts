@@ -1,6 +1,7 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { createUniverse } from '../../modules/world/contract.ts';
 import { UNIVERSE_STEPS } from '../universe-version.ts';
+import { saveIdols } from '../../modules/staff/contract.ts';
 import { openWindows } from '../../modules/transfers/contract.ts';
 import { MARKET } from '../world/market-rules.ts';
 import { openAccounts, postMany } from '../../modules/finance/contract.ts';
@@ -47,8 +48,9 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
   await insert(tx, 'clubs.club', plan.clubs.map((c, i) => ({
     id: clubIds[i], universe_id, country_id: countryIds[c.country], name: c.name, short_name: c.shortName, control: 'ai', content_origin: c.origin ?? 'procedural',
     reputation: c.reputation, profile: c.profile, primary_color: c.primaryColor, secondary_color: c.secondaryColor, city: c.city, founded_year: c.foundedYear,
-    stadium_name: c.stadium, stadium_capacity: c.capacity,
+    stadium_name: c.stadium, stadium_capacity: c.capacity, region: c.region ?? null, founded_on: c.foundedOn ?? null, history: c.history?.text ?? null, history_source: c.history?.source ?? null,
   })));
+  await saveIdols(tx, universe_id, plan.clubs.flatMap((c, i) => (c.idols ?? []).map((p) => ({ clubId: clubIds[i]!, name: p.name, line: p.line, fromYear: p.fromYear ?? null, toYear: p.toYear ?? null, deceased: p.deceased ?? false }))));
   const teamIds = await reserve(tx, 'clubs.team', clubIds.length * CATEGORIES.length);
   const team = (club: number, category: Category): string => teamIds[club * CATEGORIES.length + CATEGORIES.indexOf(category)]!;
   await insert(tx, 'clubs.team', plan.clubs.flatMap((_, i) => CATEGORIES.map((category) => ({ id: team(i, category), universe_id, club_id: clubIds[i], category }))));

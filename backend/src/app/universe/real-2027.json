@@ -30,7 +30,7 @@
     {"code": "PAN", "name": "Panamá", "confederation": "América do Norte e Central"}
   ],
   "clubs": [
-    {"name": "Athletico Paranaense", "short": "CAP", "tier": 1, "city": "Curitiba", "founded": 1924, "stadium": "Arena da Baixada", "capacity": 42372, "reputation": 70, "profile": "developer", "colours": ["#C8102E", "#111111"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Athletico Paranaense", "short": "CAP", "tier": 1, "city": "Curitiba", "region": "PR", "founded": 1924, "stadium": "Arena da Baixada", "capacity": 42372, "reputation": 70, "profile": "developer", "colours": ["#C8102E", "#111111"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Mycael", "pos": "GK", "yearGuess": 2004},
       {"name": "Gilberto dos Santos", "pos": "DF"},
       {"name": "Léo Pelé", "pos": "DF"},
@@ -63,7 +63,7 @@
       {"name": "Renan Peixoto", "pos": "ST"},
       {"name": "Luan Cândido", "pos": "DF", "birth": "2001-02-02", "height": 177}
     ]},
-    {"name": "Atlético Mineiro", "short": "CAM", "tier": 1, "city": "Belo Horizonte", "founded": 1908, "stadium": "Arena do Galo", "capacity": 44892, "reputation": 77, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-09-13", "players": [
+    {"name": "Atlético Mineiro", "short": "CAM", "tier": 1, "city": "Belo Horizonte", "region": "MG", "founded": 1908, "stadium": "Arena do Galo", "capacity": 44892, "reputation": 77, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-09-13", "players": [
       {"name": "Gabriel Delfim", "pos": "GK"},
       {"name": "Natanael", "pos": "RB", "yearGuess": 2001},
       {"name": "Léo Duarte", "pos": "CB", "birth": "1996-07-17", "height": 183},
@@ -101,7 +101,7 @@
       {"name": "Murillo Fernandes", "pos": "FW"},
       {"name": "Kaio Assis", "pos": "GK"}
     ]},
-    {"name": "Bahia", "short": "BAH", "tier": 1, "city": "Salvador", "founded": 1931, "stadium": "Arena Fonte Nova", "capacity": 50052, "reputation": 77, "profile": "investor", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": null, "players": [
+    {"name": "Bahia", "short": "BAH", "tier": 1, "city": "Salvador", "region": "BA", "founded": 1931, "stadium": "Arena Fonte Nova", "capacity": 50052, "reputation": 77, "profile": "investor", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": null, "players": [
       {"name": "Ronaldo", "pos": "GK"},
       {"name": "Marco Moreno", "pos": "DF", "country": "ESP", "birth": "2001-02-20", "height": 190},
       {"name": "Kanu", "pos": "CB", "yearGuess": 1997},
@@ -130,7 +130,7 @@
       {"name": "Dell", "pos": "FW"},
       {"name": "Lautaro López", "pos": "MF", "country": "ARG"}
     ]},
-    {"name": "Corinthians", "short": "COR", "tier": 1, "city": "São Paulo", "founded": 1910, "stadium": "Arena Corinthians", "capacity": 47252, "reputation": 78, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
+    {"name": "Corinthians", "short": "COR", "tier": 1, "city": "São Paulo", "region": "SP", "founded": 1910, "stadium": "Arena Corinthians", "capacity": 47252, "reputation": 78, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Hugo Souza", "pos": "GK", "birth": "1999-01-31", "height": 196, "star": 1},
       {"name": "Matheuzinho", "pos": "RB", "yearGuess": 2000},
       {"name": "Gabriel Paulista", "pos": "CB", "birth": "1990-11-26", "height": 185},
@@ -164,7 +164,7 @@
       {"name": "Jesse Lingard", "pos": "AM", "country": "ENG", "birth": "1992-12-15", "height": 175},
       {"name": "Alex Santana", "pos": "CM", "yearGuess": 1995}
     ]},
-    {"name": "Coritiba", "short": "CFC", "tier": 1, "city": "Curitiba", "founded": 1909, "stadium": "Couto Pereira", "capacity": 40502, "reputation": 65, "profile": "rebuilding", "colours": ["#00693E", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Coritiba", "short": "CFC", "tier": 1, "city": "Curitiba", "region": "PR", "founded": 1909, "stadium": "Couto Pereira", "capacity": 40502, "reputation": 65, "profile": "rebuilding", "colours": ["#00693E", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Pedro Morisco", "pos": "GK", "yearGuess": 2004},
       {"name": "Tinga", "pos": "RB", "yearGuess": 1993},
       {"name": "Maicon", "pos": "CB", "yearGuess": 1988},
@@ -191,7 +191,7 @@
       {"name": "Lucas Taverna", "pos": "DF"},
       {"name": "Rodrigo Rodrigues", "pos": "FW"}
     ]},
-    {"name": "Cruzeiro", "short": "CRU", "tier": 1, "city": "Belo Horizonte", "founded": 1921, "stadium": "Mineirão", "capacity": 66658, "reputation": 82, "profile": "buyer", "colours": ["#003DA5", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
+    {"name": "Cruzeiro", "short": "CRU", "tier": 1, "city": "Belo Horizonte", "region": "MG", "founded": 1921, "stadium": "Mineirão", "capacity": 66658, "reputation": 82, "profile": "buyer", "colours": ["#003DA5", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Cássio", "pos": "GK", "birth": "1987-06-06", "height": 195},
       {"name": "Kauã Moraes", "pos": "RB", "yearGuess": 2006},
       {"name": "Zé Lucas", "pos": "MF"},
@@ -225,7 +225,7 @@
       {"name": "Luciano Rodríguez", "pos": "ST", "country": "URU", "yearGuess": 2003},
       {"name": "Keny Arroyo", "pos": "LW", "country": "ECU", "yearGuess": 2006}
     ]},
-    {"name": "Flamengo", "short": "FLA", "tier": 1, "city": "Rio de Janeiro", "founded": 1895, "stadium": "Maracanã", "capacity": 78838, "reputation": 90, "profile": "buyer", "colours": ["#C8102E", "#111111"], "squadAsOf": "2026-09-19", "players": [
+    {"name": "Flamengo", "short": "FLA", "tier": 1, "city": "Rio de Janeiro", "region": "RJ", "founded": 1895, "stadium": "Maracanã", "capacity": 78838, "reputation": 90, "profile": "buyer", "colours": ["#C8102E", "#111111"], "squadAsOf": "2026-09-19", "players": [
       {"name": "Agustín Rossi", "pos": "GK", "country": "ARG", "yearGuess": 1995, "star": 1},
       {"name": "Guillermo Varela", "pos": "RB", "country": "URU", "birth": "1993-03-24", "height": 171},
       {"name": "Léo Ortiz", "pos": "CB", "yearGuess": 1996, "star": 1},
@@ -254,7 +254,7 @@
       {"name": "Evertton Araújo", "pos": "DM", "yearGuess": 2003},
       {"name": "João Victor", "pos": "DF"}
     ]},
-    {"name": "Fluminense", "short": "FLU", "tier": 1, "city": "Rio de Janeiro", "founded": 1902, "stadium": "Maracanã", "capacity": 78838, "reputation": 79, "profile": "traditional", "colours": ["#7B1E3A", "#006B3F"], "squadAsOf": "2026-12-22", "players": [
+    {"name": "Fluminense", "short": "FLU", "tier": 1, "city": "Rio de Janeiro", "region": "RJ", "founded": 1902, "stadium": "Maracanã", "capacity": 78838, "reputation": 79, "profile": "traditional", "colours": ["#7B1E3A", "#006B3F"], "squadAsOf": "2026-12-22", "players": [
       {"name": "Fábio", "pos": "GK", "yearGuess": 1980, "star": 1},
       {"name": "Samuel Xavier", "pos": "RB", "yearGuess": 1990},
       {"name": "Thiago Silva", "pos": "CB", "birth": "1984-09-22", "height": 183, "star": 1},
@@ -285,7 +285,7 @@
       {"name": "Otávio", "pos": "DM", "birth": "1994-05-04", "height": 176},
       {"name": "Vitor Eudes", "pos": "GK", "birth": "1998-10-21", "height": 195}
     ]},
-    {"name": "Fortaleza", "short": "FOR", "tier": 1, "city": "Fortaleza", "founded": 1918, "stadium": "Castelão", "capacity": 57876, "reputation": 66, "profile": "rebuilding", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": "2025-12-08", "players": [
+    {"name": "Fortaleza", "short": "FOR", "tier": 1, "city": "Fortaleza", "region": "CE", "founded": 1918, "stadium": "Castelão", "capacity": 57876, "reputation": 66, "profile": "rebuilding", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": "2025-12-08", "players": [
       {"name": "João Ricardo", "pos": "GK", "yearGuess": 1988},
       {"name": "Lucas Gazal", "pos": "DF"},
       {"name": "Luan Freitas", "pos": "DF"},
@@ -322,7 +322,7 @@
       {"name": "Cristovam", "pos": "DF"},
       {"name": "Iarley", "pos": "FW"}
     ]},
-    {"name": "Grêmio", "short": "GRE", "tier": 1, "city": "Porto Alegre", "founded": 1903, "stadium": "Arena do Grêmio", "capacity": 60540, "reputation": 76, "profile": "traditional", "colours": ["#0D80BF", "#111111"], "squadAsOf": "2026-12-20", "players": [
+    {"name": "Grêmio", "short": "GRE", "tier": 1, "city": "Porto Alegre", "region": "RS", "founded": 1903, "stadium": "Arena do Grêmio", "capacity": 60540, "reputation": 76, "profile": "traditional", "colours": ["#0D80BF", "#111111"], "squadAsOf": "2026-12-20", "players": [
       {"name": "Weverton", "pos": "GK", "birth": "1987-12-13", "height": 189},
       {"name": "Fabián Balbuena", "pos": "CB", "country": "PAR", "birth": "1991-08-23", "height": 188},
       {"name": "Wagner Leonardo", "pos": "CB", "birth": "1999-07-23", "height": 183},
@@ -359,7 +359,7 @@
       {"name": "Jardiel", "pos": "FW"},
       {"name": "Cristian Olivera", "pos": "RW", "country": "URU", "birth": "2002-04-17", "height": 170}
     ]},
-    {"name": "Juventude", "short": "JUV", "tier": 1, "city": "Caxias do Sul", "founded": 1913, "stadium": "Alfredo Jaconi", "capacity": 19924, "reputation": 59, "profile": "seller", "colours": ["#00693E", "#FFFFFF"], "squadAsOf": "2026-12-22", "players": [
+    {"name": "Juventude", "short": "JUV", "tier": 1, "city": "Caxias do Sul", "region": "RS", "founded": 1913, "stadium": "Alfredo Jaconi", "capacity": 19924, "reputation": 59, "profile": "seller", "colours": ["#00693E", "#FFFFFF"], "squadAsOf": "2026-12-22", "players": [
       {"name": "Raí Ramos", "pos": "RB", "yearGuess": 1994},
       {"name": "Titi", "pos": "CB", "birth": "1988-03-12", "height": 187},
       {"name": "Messias", "pos": "CB", "yearGuess": 1994},
@@ -398,7 +398,7 @@
       {"name": "Luiz Eduardo", "pos": "DF"},
       {"name": "Thiaguinho", "pos": "FW"}
     ]},
-    {"name": "Mirassol", "short": "MIR", "tier": 1, "city": "Mirassol", "founded": 1925, "stadium": "Campos Maia", "capacity": 15000, "reputation": 66, "profile": "conservative", "colours": ["#FFD100", "#006B3F"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Mirassol", "short": "MIR", "tier": 1, "city": "Mirassol", "region": "SP", "founded": 1925, "stadium": "Campos Maia", "capacity": 15000, "reputation": 66, "profile": "conservative", "colours": ["#FFD100", "#006B3F"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Lucas Oliveira", "pos": "CB", "birth": "1996-02-02", "height": 187},
       {"name": "Willian Machado", "pos": "DF"},
       {"name": "Reinaldo", "pos": "LB", "yearGuess": 1989, "star": 1},
@@ -421,7 +421,7 @@
       {"name": "Edson Carioca", "pos": "FW"},
       {"name": "Zé Roberto", "pos": "FW"}
     ]},
-    {"name": "Novorizontino", "short": "NOV", "tier": 1, "city": "Novo Horizonte", "founded": 2010, "stadium": "Jorge Ismael de Biasi", "capacity": 16000, "reputation": 58, "profile": "conservative", "colours": ["#FFD100", "#111111"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Novorizontino", "short": "NOV", "tier": 1, "city": "Novo Horizonte", "region": "SP", "founded": 2010, "stadium": "Jorge Ismael de Biasi", "capacity": 16000, "reputation": 58, "profile": "conservative", "colours": ["#FFD100", "#111111"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Madson", "pos": "RB", "yearGuess": 1992},
       {"name": "Patrick", "pos": "CB"},
       {"name": "Sander", "pos": "LB", "yearGuess": 1990},
@@ -463,7 +463,7 @@
       {"name": "Gabriel Correia", "pos": "DF"},
       {"name": "Bruno Santana", "pos": "DF"}
     ]},
-    {"name": "Palmeiras", "short": "PAL", "tier": 1, "city": "São Paulo", "founded": 1914, "stadium": "Arena Palestra Itália", "capacity": 43713, "reputation": 89, "profile": "investor", "colours": ["#006437", "#FFFFFF"], "squadAsOf": "2026-09-01", "players": [
+    {"name": "Palmeiras", "short": "PAL", "tier": 1, "city": "São Paulo", "region": "SP", "founded": 1914, "stadium": "Arena Palestra Itália", "capacity": 43713, "reputation": 89, "profile": "investor", "colours": ["#006437", "#FFFFFF"], "squadAsOf": "2026-09-01", "players": [
       {"name": "Carlos Miguel", "pos": "GK", "yearGuess": 1998},
       {"name": "Alexander Barboza", "pos": "CB", "country": "ARG", "yearGuess": 1995},
       {"name": "Bruno Fuchs", "pos": "CB", "birth": "1999-04-01", "height": 190},
@@ -491,7 +491,7 @@
       {"name": "Arthur Gabriel", "pos": "DF"},
       {"name": "Fabiano", "pos": "FW"}
     ]},
-    {"name": "Red Bull Bragantino", "short": "RBB", "tier": 1, "city": "Bragança Paulista", "founded": 1928, "stadium": "Cícero de Souza Marques", "capacity": 12000, "reputation": 70, "profile": "developer", "colours": ["#FFFFFF", "#D2003C"], "squadAsOf": "2026-09-22", "players": [
+    {"name": "Red Bull Bragantino", "short": "RBB", "tier": 1, "city": "Bragança Paulista", "region": "SP", "founded": 1928, "stadium": "Cícero de Souza Marques", "capacity": 12000, "reputation": 70, "profile": "developer", "colours": ["#FFFFFF", "#D2003C"], "squadAsOf": "2026-09-22", "players": [
       {"name": "Cleiton", "pos": "GK", "yearGuess": 1997},
       {"name": "Guzmán Rodríguez", "pos": "DF", "country": "URU"},
       {"name": "Eduardo Santos", "pos": "CB", "birth": "1997-11-28", "height": 194},
@@ -532,7 +532,7 @@
       {"name": "Marquinhos", "pos": "MF"},
       {"name": "Jhuan Nunes", "pos": "FW"}
     ]},
-    {"name": "Santos", "short": "SAN", "tier": 1, "city": "Santos", "founded": 1912, "stadium": "Vila Belmiro", "capacity": 16068, "reputation": 74, "profile": "indebted", "colours": ["#FFFFFF", "#111111"], "squadAsOf": "2026-12-13", "players": [
+    {"name": "Santos", "short": "SAN", "tier": 1, "city": "Santos", "region": "SP", "founded": 1912, "stadium": "Vila Belmiro", "capacity": 16068, "reputation": 74, "profile": "indebted", "colours": ["#FFFFFF", "#111111"], "squadAsOf": "2026-12-13", "players": [
       {"name": "Diógenes", "pos": "GK", "yearGuess": 2001},
       {"name": "Vinicius Lira", "pos": "LB", "yearGuess": 2007},
       {"name": "Lucas Veríssimo", "pos": "CB", "birth": "1995-07-02", "height": 188},
@@ -571,7 +571,7 @@
       {"name": "João Pedro", "pos": "GK"},
       {"name": "Samuel Pierri", "pos": "MF"}
     ]},
-    {"name": "São Paulo", "short": "SAO", "tier": 1, "city": "São Paulo", "founded": 1930, "stadium": "Morumbi", "capacity": 66671, "reputation": 76, "profile": "indebted", "colours": ["#FFFFFF", "#E30613"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "São Paulo", "short": "SAO", "tier": 1, "city": "São Paulo", "region": "SP", "founded": 1930, "stadium": "Morumbi", "capacity": 66671, "reputation": 76, "profile": "indebted", "colours": ["#FFFFFF", "#E30613"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Robert Arboleda", "pos": "CB", "country": "ECU", "birth": "1991-10-22", "height": 180},
       {"name": "Lucas Moura", "pos": "AM", "birth": "1992-08-13", "height": 172, "star": 1},
       {"name": "Marcos Antônio", "pos": "CM", "birth": "2000-06-13", "height": 166},
@@ -593,7 +593,7 @@
       {"name": "Carlos Coronel", "pos": "GK", "country": "PAR", "yearGuess": 1996},
       {"name": "Pedro Lima", "pos": "DF"}
     ]},
-    {"name": "Vasco da Gama", "short": "VAS", "tier": 1, "city": "Rio de Janeiro", "founded": 1898, "stadium": "São Januário", "capacity": 24584, "reputation": 73, "profile": "rebuilding", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-13", "players": [
+    {"name": "Vasco da Gama", "short": "VAS", "tier": 1, "city": "Rio de Janeiro", "region": "RJ", "founded": 1898, "stadium": "São Januário", "capacity": 24584, "reputation": 73, "profile": "rebuilding", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-13", "players": [
       {"name": "Léo Jardim", "pos": "GK", "birth": "1995-03-20", "height": 188, "star": 1},
       {"name": "Puma Rodríguez", "pos": "RB", "country": "URU", "yearGuess": 1997},
       {"name": "Alan Saldivia", "pos": "CB", "country": "URU", "yearGuess": 2002},
@@ -625,7 +625,7 @@
       {"name": "Cauan Barros", "pos": "DM", "yearGuess": 2004},
       {"name": "Paulo Henrique", "pos": "RB", "yearGuess": 1996, "star": 1}
     ]},
-    {"name": "Vila Nova", "short": "VIL", "tier": 1, "city": "Goiânia", "founded": 1943, "stadium": "Onésio Brasileiro Alvarenga", "capacity": 6500, "reputation": 56, "profile": "conservative", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Vila Nova", "short": "VIL", "tier": 1, "city": "Goiânia", "region": "GO", "founded": 1943, "stadium": "Onésio Brasileiro Alvarenga", "capacity": 6500, "reputation": 56, "profile": "conservative", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Helton Leite", "pos": "GK", "birth": "1990-11-02", "height": 196},
       {"name": "Tiago Pagnussat", "pos": "CB", "yearGuess": 1990},
       {"name": "Douglas Mendes", "pos": "DF"},
@@ -675,7 +675,7 @@
       {"name": "Marco Antônio", "pos": "MF"},
       {"name": "Gustavo Puskas", "pos": "FW"}
     ]},
-    {"name": "Vitória", "short": "VIT", "tier": 1, "city": "Salvador", "founded": 1899, "stadium": "Barradão", "capacity": 30793, "reputation": 66, "profile": "seller", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Vitória", "short": "VIT", "tier": 1, "city": "Salvador", "region": "BA", "founded": 1899, "stadium": "Barradão", "capacity": 30793, "reputation": 66, "profile": "seller", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Lucas Arcanjo", "pos": "GK", "yearGuess": 1998},
       {"name": "Emanuel Brítez", "pos": "CB", "country": "ARG", "yearGuess": 1992},
       {"name": "Darlan", "pos": "DF"},
@@ -713,7 +713,7 @@
       {"name": "Mateus Silva", "pos": "DF"},
       {"name": "Pablo Baianinho", "pos": "MF"}
     ]},
-    {"name": "Athletic", "short": "ATH", "tier": 2, "city": "São João del-Rei", "founded": 1909, "stadium": "Joaquim Portugal", "capacity": 6000, "reputation": 46, "profile": "developer", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-04-15", "players": [
+    {"name": "Athletic", "short": "ATH", "tier": 2, "city": "São João del-Rei", "region": "MG", "founded": 1909, "stadium": "Joaquim Portugal", "capacity": 6000, "reputation": 46, "profile": "developer", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-04-15", "players": [
       {"name": "Eduardo Freire", "pos": "GK"},
       {"name": "Glauco", "pos": "GK"},
       {"name": "Jhonatan Luiz", "pos": "GK"},
@@ -747,7 +747,7 @@
       {"name": "Ruan Assis", "pos": "FW"},
       {"name": "Samuel Otusanya", "pos": "FW", "country": "NGA"}
     ]},
-    {"name": "Atlético Goianiense", "short": "ACG", "tier": 2, "city": "Goiânia", "founded": 1937, "stadium": "Antônio Accioly", "capacity": 12500, "reputation": 56, "profile": "seller", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-10-20", "players": [
+    {"name": "Atlético Goianiense", "short": "ACG", "tier": 2, "city": "Goiânia", "region": "GO", "founded": 1937, "stadium": "Antônio Accioly", "capacity": 12500, "reputation": 56, "profile": "seller", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-10-20", "players": [
       {"name": "Léo Rosa", "pos": "GK"},
       {"name": "Paulo Henrique", "pos": "GK"},
       {"name": "Paulo Vítor", "pos": "GK", "yearGuess": 1988},
@@ -790,7 +790,7 @@
       {"name": "Kaio Gois", "pos": "MF"},
       {"name": "Alan", "pos": "FW"}
     ]},
-    {"name": "Botafogo", "short": "BOT", "tier": 2, "city": "Rio de Janeiro", "founded": 1894, "stadium": "Nilton Santos", "capacity": 44661, "reputation": 72, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-09-22", "players": [
+    {"name": "Botafogo", "short": "BOT", "tier": 2, "city": "Rio de Janeiro", "region": "RJ", "founded": 1894, "stadium": "Nilton Santos", "capacity": 44661, "reputation": 72, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-09-22", "players": [
       {"name": "Vitinho", "pos": "RB", "yearGuess": 1999},
       {"name": "Arthur Chaves", "pos": "DF"},
       {"name": "Mateo Ponte", "pos": "RB", "country": "URU", "yearGuess": 2003},
@@ -824,7 +824,7 @@
       {"name": "Danilo Pereira", "pos": "FW"},
       {"name": "Domingos Andrade", "pos": "MF", "country": "ANG"}
     ]},
-    {"name": "Botafogo-SP", "short": "BSP", "tier": 2, "city": "Ribeirão Preto", "founded": 1918, "stadium": "Santa Cruz", "capacity": 29292, "reputation": 46, "profile": "conservative", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Botafogo-SP", "short": "BSP", "tier": 2, "city": "Ribeirão Preto", "region": "SP", "founded": 1918, "stadium": "Santa Cruz", "capacity": 29292, "reputation": 46, "profile": "conservative", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Victor Souza", "pos": "GK", "yearGuess": 1992},
       {"name": "Jonathan", "pos": "DF"},
       {"name": "Gustavo Vilar", "pos": "DF"},
@@ -855,7 +855,7 @@
       {"name": "Derek", "pos": "FW"},
       {"name": "Iago Morais", "pos": "FW"}
     ]},
-    {"name": "Ceará", "short": "CEA", "tier": 2, "city": "Fortaleza", "founded": 1914, "stadium": "Castelão", "capacity": 57876, "reputation": 61, "profile": "traditional", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-18", "players": [
+    {"name": "Ceará", "short": "CEA", "tier": 2, "city": "Fortaleza", "region": "CE", "founded": 1914, "stadium": "Castelão", "capacity": 57876, "reputation": 61, "profile": "traditional", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-18", "players": [
       {"name": "Richard", "pos": "GK"},
       {"name": "Rafael Ramos", "pos": "RB", "country": "POR", "birth": "1995-01-09", "height": 170},
       {"name": "Thalisson", "pos": "DF"},
@@ -875,7 +875,7 @@
       {"name": "Vina", "pos": "AM", "yearGuess": 1991},
       {"name": "Éder", "pos": "CB", "yearGuess": 1995}
     ]},
-    {"name": "Chapecoense", "short": "CHA", "tier": 2, "city": "Chapecó", "founded": 1973, "stadium": "Arena Condá", "capacity": 20089, "reputation": 54, "profile": "rebuilding", "colours": ["#00843D", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Chapecoense", "short": "CHA", "tier": 2, "city": "Chapecó", "region": "SC", "founded": 1973, "stadium": "Arena Condá", "capacity": 20089, "reputation": 54, "profile": "rebuilding", "colours": ["#00843D", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Eduardo Doma", "pos": "DF"},
       {"name": "Heitor", "pos": "DF"},
       {"name": "Mancha", "pos": "DF"},
@@ -913,7 +913,7 @@
       {"name": "Mailson", "pos": "FW"},
       {"name": "Jonathan Palacios", "pos": "FW", "country": "COL"}
     ]},
-    {"name": "CRB", "short": "CRB", "tier": 2, "city": "Maceió", "founded": 1912, "stadium": "Rei Pelé", "capacity": 17126, "reputation": 50, "profile": "conservative", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-04-15", "players": [
+    {"name": "CRB", "short": "CRB", "tier": 2, "city": "Maceió", "region": "AL", "founded": 1912, "stadium": "Rei Pelé", "capacity": 17126, "reputation": 50, "profile": "conservative", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-04-15", "players": [
       {"name": "Vitor Caetano", "pos": "GK"},
       {"name": "Crystopher", "pos": "MF"},
       {"name": "João Neto", "pos": "FW", "birth": "2003-05-21", "height": 179},
@@ -940,7 +940,7 @@
       {"name": "Robert Santos", "pos": "MF"},
       {"name": "Carlos Hernández", "pos": "FW", "country": "PAN"}
     ]},
-    {"name": "Criciúma", "short": "CRI", "tier": 2, "city": "Criciúma", "founded": 1947, "stadium": "Heriberto Hülse", "capacity": 19225, "reputation": 56, "profile": "traditional", "colours": ["#FFC20E", "#111111"], "squadAsOf": "2026-12-21", "players": [
+    {"name": "Criciúma", "short": "CRI", "tier": 2, "city": "Criciúma", "region": "SC", "founded": 1947, "stadium": "Heriberto Hülse", "capacity": 19225, "reputation": 56, "profile": "traditional", "colours": ["#FFC20E", "#111111"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Alisson", "pos": "GK", "yearGuess": 1996},
       {"name": "Rodrigo", "pos": "DF"},
       {"name": "Luciano Castán", "pos": "CB", "yearGuess": 1989},
@@ -969,7 +969,7 @@
       {"name": "Rómulo Otero", "pos": "AM", "country": "VEN", "birth": "1992-11-09", "height": 165},
       {"name": "Willean Lepo", "pos": "DF"}
     ]},
-    {"name": "Cuiabá", "short": "CUI", "tier": 2, "city": "Cuiabá", "founded": 2001, "stadium": "Arena Pantanal", "capacity": 44000, "reputation": 52, "profile": "seller", "colours": ["#006B3F", "#FFD100"], "squadAsOf": "2026-09-22", "players": [
+    {"name": "Cuiabá", "short": "CUI", "tier": 2, "city": "Cuiabá", "region": "MT", "founded": 2001, "stadium": "Arena Pantanal", "capacity": 44000, "reputation": 52, "profile": "seller", "colours": ["#006B3F", "#FFD100"], "squadAsOf": "2026-09-22", "players": [
       {"name": "João Carlos", "pos": "GK", "yearGuess": 1988},
       {"name": "Vitor Mendes", "pos": "DF"},
       {"name": "Ramon", "pos": "FW"},
@@ -996,7 +996,7 @@
       {"name": "Pedro Henrique", "pos": "FW"},
       {"name": "Luiz Otávio", "pos": "MF"}
     ]},
-    {"name": "Ferroviária", "short": "AFE", "tier": 2, "city": "Araraquara", "founded": 1950, "stadium": "Fonte Luminosa", "capacity": 20000, "reputation": 44, "profile": "developer", "colours": ["#7A1531", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
+    {"name": "Ferroviária", "short": "AFE", "tier": 2, "city": "Araraquara", "region": "SP", "founded": 1950, "stadium": "Fonte Luminosa", "capacity": 20000, "reputation": 44, "profile": "developer", "colours": ["#7A1531", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Lucas Rodrigues", "pos": "DF"},
       {"name": "Erik", "pos": "DF"},
       {"name": "Ricardinho", "pos": "MF"},
@@ -1026,7 +1026,7 @@
       {"name": "Jáderson", "pos": "MF"},
       {"name": "Pedro Vitor", "pos": "FW"}
     ]},
-    {"name": "Goiás", "short": "GOI", "tier": 2, "city": "Goiânia", "founded": 1943, "stadium": "Serrinha", "capacity": 14450, "reputation": 57, "profile": "traditional", "colours": ["#00693E", "#FFFFFF"], "squadAsOf": "2026-12-17", "players": [
+    {"name": "Goiás", "short": "GOI", "tier": 2, "city": "Goiânia", "region": "GO", "founded": 1943, "stadium": "Serrinha", "capacity": 14450, "reputation": 57, "profile": "traditional", "colours": ["#00693E", "#FFFFFF"], "squadAsOf": "2026-12-17", "players": [
       {"name": "Rodrigo Soares", "pos": "RB", "birth": "1992-12-26", "height": 176},
       {"name": "Ramon Menezes", "pos": "CB", "yearGuess": 1995},
       {"name": "Nicolas Vichiatto", "pos": "DF"},
@@ -1052,7 +1052,7 @@
       {"name": "Willie", "pos": "FW"},
       {"name": "Murillo Victorio", "pos": "GK"}
     ]},
-    {"name": "Inter de Limeira", "short": "ILI", "tier": 2, "city": "Limeira", "founded": 1913, "stadium": "Major Levy Sobrinho", "capacity": 23475, "reputation": 41, "profile": "conservative", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-08-20", "players": [
+    {"name": "Inter de Limeira", "short": "ILI", "tier": 2, "city": "Limeira", "region": "SP", "founded": 1913, "stadium": "Major Levy Sobrinho", "capacity": 23475, "reputation": 41, "profile": "conservative", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-08-20", "players": [
       {"name": "Saulo", "pos": "GK"},
       {"name": "Yan Silva", "pos": "DF"},
       {"name": "Lucas Santos", "pos": "DF"},
@@ -1088,7 +1088,7 @@
       {"name": "César Morais", "pos": "DF"},
       {"name": "Alef", "pos": "MF"}
     ]},
-    {"name": "Internacional", "short": "INT", "tier": 2, "city": "Porto Alegre", "founded": 1909, "stadium": "Beira-Rio", "capacity": 49055, "reputation": 73, "profile": "indebted", "colours": ["#C8102E", "#FFFFFF"], "squadAsOf": "2026-12-22", "players": [
+    {"name": "Internacional", "short": "INT", "tier": 2, "city": "Porto Alegre", "region": "RS", "founded": 1909, "stadium": "Beira-Rio", "capacity": 49055, "reputation": 73, "profile": "indebted", "colours": ["#C8102E", "#FFFFFF"], "squadAsOf": "2026-12-22", "players": [
       {"name": "Anthoni", "pos": "GK", "yearGuess": 2002},
       {"name": "Kauan Jesus", "pos": "GK"},
       {"name": "Matheus Cunha", "pos": "GK"},
@@ -1127,7 +1127,7 @@
       {"name": "João Bezerra", "pos": "FW"},
       {"name": "Fabrício Prado", "pos": "FW"}
     ]},
-    {"name": "Maringá", "short": "MGA", "tier": 2, "city": "Maringá", "founded": 2010, "stadium": "Willie Davids", "capacity": 16226, "reputation": 42, "profile": "developer", "colours": ["#111111", "#D2122E"], "squadAsOf": null, "players": [
+    {"name": "Maringá", "short": "MGA", "tier": 2, "city": "Maringá", "region": "PR", "founded": 2010, "stadium": "Willie Davids", "capacity": 16226, "reputation": 42, "profile": "developer", "colours": ["#111111", "#D2122E"], "squadAsOf": null, "players": [
       {"name": "Dheimison", "pos": "GK"},
       {"name": "Marcos Vinícius", "pos": "DF"},
       {"name": "Carlão", "pos": "DF"},
@@ -1160,7 +1160,7 @@
       {"name": "Davison Dutra", "pos": "DF"},
       {"name": "Kalani", "pos": "FW"}
     ]},
-    {"name": "Náutico", "short": "NAU", "tier": 2, "city": "Recife", "founded": 1901, "stadium": "Aflitos", "capacity": 22856, "reputation": 50, "profile": "traditional", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
+    {"name": "Náutico", "short": "NAU", "tier": 2, "city": "Recife", "region": "PE", "founded": 1901, "stadium": "Aflitos", "capacity": 22856, "reputation": 50, "profile": "traditional", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Muriel", "pos": "GK", "yearGuess": 1987},
       {"name": "Arnaldo", "pos": "RB", "yearGuess": 1992},
       {"name": "Betão", "pos": "DF"},
@@ -1201,7 +1201,7 @@
       {"name": "Alemão", "pos": "DF"},
       {"name": "Kayon", "pos": "FW"}
     ]},
-    {"name": "Operário Ferroviário", "short": "OPE", "tier": 2, "city": "Ponta Grossa", "founded": 1912, "stadium": "Germano Krüger", "capacity": 10632, "reputation": 49, "profile": "conservative", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-25", "players": [
+    {"name": "Operário Ferroviário", "short": "OPE", "tier": 2, "city": "Ponta Grossa", "region": "PR", "founded": 1912, "stadium": "Germano Krüger", "capacity": 10632, "reputation": 49, "profile": "conservative", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-25", "players": [
       {"name": "Elias Curzel", "pos": "GK"},
       {"name": "Mikael Doka", "pos": "DF"},
       {"name": "William Klaus", "pos": "DF"},
@@ -1230,7 +1230,7 @@
       {"name": "Maxwell", "pos": "FW"},
       {"name": "Pablo", "pos": "FW"}
     ]},
-    {"name": "Remo", "short": "REM", "tier": 2, "city": "Belém", "founded": 1905, "stadium": "Mangueirão", "capacity": 53645, "reputation": 57, "profile": "buyer", "colours": ["#0A1F44", "#FFFFFF"], "squadAsOf": "2026-12-17", "players": [
+    {"name": "Remo", "short": "REM", "tier": 2, "city": "Belém", "region": "PA", "founded": 1905, "stadium": "Mangueirão", "capacity": 53645, "reputation": 57, "profile": "buyer", "colours": ["#0A1F44", "#FFFFFF"], "squadAsOf": "2026-12-17", "players": [
       {"name": "Matheus Felipe", "pos": "DF"},
       {"name": "Jajá", "pos": "FW", "birth": "2001-04-15", "height": 180},
       {"name": "Ítalo Carvalho", "pos": "FW"},
@@ -1252,7 +1252,7 @@
       {"name": "Paulo Henrique", "pos": "FW"},
       {"name": "Miguel", "pos": "MF"}
     ]},
-    {"name": "Santa Cruz", "short": "STA", "tier": 2, "city": "Recife", "founded": 1914, "stadium": "Arruda", "capacity": 60044, "reputation": 46, "profile": "rebuilding", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-25", "players": [
+    {"name": "Santa Cruz", "short": "STA", "tier": 2, "city": "Recife", "region": "PE", "founded": 1914, "stadium": "Arruda", "capacity": 60044, "reputation": 46, "profile": "rebuilding", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-25", "players": [
       {"name": "Thiago Ennes", "pos": "DF"},
       {"name": "Eurico", "pos": "DF"},
       {"name": "William Alves", "pos": "CB", "yearGuess": 1987},
@@ -1274,7 +1274,7 @@
       {"name": "Kauan Lindes", "pos": "MF"},
       {"name": "Andre Shinyashiki", "pos": "ST", "yearGuess": 1997}
     ]},
-    {"name": "São Bernardo", "short": "SBE", "tier": 2, "city": "São Bernardo do Campo", "founded": 2004, "stadium": "Primeiro de Maio", "capacity": 15159, "reputation": 45, "profile": "investor", "colours": ["#FFD100", "#111111"], "squadAsOf": null, "players": [
+    {"name": "São Bernardo", "short": "SBE", "tier": 2, "city": "São Bernardo do Campo", "region": "SP", "founded": 2004, "stadium": "Primeiro de Maio", "capacity": 15159, "reputation": 45, "profile": "investor", "colours": ["#FFD100", "#111111"], "squadAsOf": null, "players": [
       {"name": "Hélder Maciel", "pos": "?"},
       {"name": "Daniel Davi", "pos": "?"},
       {"name": "Hyoran", "pos": "AM", "yearGuess": 1993},
@@ -1299,7 +1299,7 @@
       {"name": "Júnior Oliveira", "pos": "GK"},
       {"name": "Alef Manga", "pos": "ST", "yearGuess": 1994}
     ]},
-    {"name": "Sport", "short": "SPO", "tier": 2, "city": "Recife", "founded": 1905, "stadium": "Ilha do Retiro", "capacity": 32983, "reputation": 60, "profile": "rebuilding", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-18", "players": [
+    {"name": "Sport", "short": "SPO", "tier": 2, "city": "Recife", "region": "PE", "founded": 1905, "stadium": "Ilha do Retiro", "capacity": 32983, "reputation": 60, "profile": "rebuilding", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-18", "players": [
       {"name": "Denis", "pos": "GK", "birth": "1987-04-14", "height": 188},
       {"name": "Brenno", "pos": "GK", "birth": "1999-04-01", "height": 188},
       {"name": "Thiago Couto", "pos": "GK"},

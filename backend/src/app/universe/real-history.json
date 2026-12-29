@@ -1,0 +1,1333 @@
+[
+ {
+  "club": "Athletico Paranaense",
+  "foundedOn": "1924-03-26",
+  "source": "https://pt.wikipedia.org/wiki/Club_Athletico_Paranaense",
+  "history": "Nasceu da fusão entre Internacional e América, dois clubes de Curitiba. O apelido Furacão vem de 1949, quando goleou uma série de onze adversários seguidos. Foi campeão brasileiro em 2001 e ganhou a Copa Sul-Americana em 2018 e 2021 e a Copa do Brasil em 2019.",
+  "idols": [
+   {
+    "name": "Sicupira",
+    "line": "FW"
+   },
+   {
+    "name": "Caju",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Assis",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Alex Mineiro",
+    "line": "FW"
+   },
+   {
+    "name": "Kléberson",
+    "line": "MF"
+   },
+   {
+    "name": "Washington Stecanela",
+    "line": "FW"
+   },
+   {
+    "name": "Paulo Rink",
+    "line": "FW"
+   },
+   {
+    "name": "Ricardo Pinto",
+    "line": "GK"
+   }
+  ]
+ },
+ {
+  "club": "Atlético Mineiro",
+  "foundedOn": "1908-03-25",
+  "source": "https://pt.wikipedia.org/wiki/Clube_Atlético_Mineiro",
+  "history": "Foi fundado por um grupo de estudantes de Belo Horizonte. Uma excursão à Europa em 1950, com jogos sobre a neve, rendeu o título simbólico de Campeão do Gelo. Conquistou o Brasileirão em 1971 e 2021 e a Libertadores em 2013, decidida nos pênaltis contra o Olimpia.",
+  "idols": [
+   {
+    "name": "Reinaldo Lima",
+    "line": "FW"
+   },
+   {
+    "name": "Toninho Cerezo",
+    "line": "MF"
+   },
+   {
+    "name": "João Leite",
+    "line": "GK"
+   },
+   {
+    "name": "Éder Aleixo",
+    "line": "FW"
+   },
+   {
+    "name": "Luizinho",
+    "line": "DF"
+   },
+   {
+    "name": "Dadá Maravilha",
+    "line": "FW"
+   },
+   {
+    "name": "Marques",
+    "line": "FW"
+   },
+   {
+    "name": "Victor",
+    "line": "GK"
+   }
+  ]
+ },
+ {
+  "club": "Bahia",
+  "foundedOn": "1931-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_Bahia",
+  "history": "Surgiu quando dois clubes sociais de Salvador fecharam seus departamentos de futebol e os jogadores decidiram continuar juntos. Foi o primeiro campeão da Taça Brasil, em 1959, ao vencer o Santos no jogo de desempate. Voltou a ser campeão nacional em 1988.",
+  "idols": [
+   {
+    "name": "Bobô",
+    "line": "MF"
+   },
+   {
+    "name": "Charles Fabian",
+    "line": "FW"
+   },
+   {
+    "name": "Beijoca",
+    "line": "FW"
+   },
+   {
+    "name": "Baiaco",
+    "line": "MF"
+   },
+   {
+    "name": "Léo Briglia",
+    "line": "FW",
+    "deceased": true
+   }
+  ]
+ },
+ {
+  "club": "Corinthians",
+  "foundedOn": "1910-09-01",
+  "source": "https://pt.wikipedia.org/wiki/Sport_Club_Corinthians_Paulista",
+  "history": "Cinco operários do Bom Retiro fundaram o clube, com nome inspirado no Corinthian inglês, que havia passado pelo Brasil. O título paulista de 1977 encerrou uma espera de 23 anos. Ganhou a Libertadores de 2012 sem perder e foi campeão mundial em 2000 e 2012.",
+  "idols": [
+   {
+    "name": "Rivellino",
+    "line": "MF"
+   },
+   {
+    "name": "Sócrates",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Wladimir",
+    "line": "DF"
+   },
+   {
+    "name": "Basílio",
+    "line": "MF"
+   },
+   {
+    "name": "Biro-Biro",
+    "line": "MF"
+   },
+   {
+    "name": "Zenon",
+    "line": "MF"
+   },
+   {
+    "name": "Casagrande",
+    "line": "FW"
+   },
+   {
+    "name": "Ronaldo Giovanelli",
+    "line": "GK"
+   },
+   {
+    "name": "Neto",
+    "line": "MF"
+   },
+   {
+    "name": "Marcelinho Carioca",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Coritiba",
+  "foundedOn": "1909-10-12",
+  "source": "https://pt.wikipedia.org/wiki/Coritiba_Foot_Ball_Club",
+  "history": "Começou com jovens de origem alemã que se reuniam em um clube de ginástica de Curitiba. Seu maior título é o Brasileirão de 1985, decidido nos pênaltis contra o Bangu, no Maracanã. Em 2011 emendou 24 vitórias seguidas.",
+  "idols": [
+   {
+    "name": "Dirceu Krüger",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Rafael Cammarota",
+    "line": "GK"
+   },
+   {
+    "name": "Lela",
+    "line": "FW"
+   },
+   {
+    "name": "Alex",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Cruzeiro",
+  "foundedOn": "1921-01-02",
+  "source": "https://pt.wikipedia.org/wiki/Cruzeiro_Esporte_Clube",
+  "history": "Foi criado pela comunidade italiana de Belo Horizonte com o nome de Palestra Itália e virou Cruzeiro em 1942, durante a guerra. Venceu o Santos de Pelé na final da Taça Brasil de 1966. Em 2003 ganhou no mesmo ano o estadual, a Copa do Brasil e o Brasileirão.",
+  "idols": [
+   {
+    "name": "Tostão",
+    "line": "FW"
+   },
+   {
+    "name": "Dirceu Lopes",
+    "line": "MF"
+   },
+   {
+    "name": "Wilson Piazza",
+    "line": "MF"
+   },
+   {
+    "name": "Raul Plassmann",
+    "line": "GK"
+   },
+   {
+    "name": "Nelinho",
+    "line": "DF"
+   },
+   {
+    "name": "Joãozinho",
+    "line": "FW"
+   },
+   {
+    "name": "Palhinha",
+    "line": "FW"
+   },
+   {
+    "name": "Sorín",
+    "line": "DF"
+   },
+   {
+    "name": "Alex",
+    "line": "MF"
+   },
+   {
+    "name": "Marcelo Ramos",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Flamengo",
+  "foundedOn": "1895-11-17",
+  "source": "https://pt.wikipedia.org/wiki/Clube_de_Regatas_do_Flamengo",
+  "history": "Nasceu como grupo de remo na Praia do Flamengo e comemora o aniversário em 15 de novembro. Em 1981, com a geração de Zico, ganhou a Libertadores e o Mundial. O urubu virou mascote depois que um torcedor soltou a ave no Maracanã, em 1969.",
+  "idols": [
+   {
+    "name": "Zico",
+    "line": "MF"
+   },
+   {
+    "name": "Júnior",
+    "line": "DF"
+   },
+   {
+    "name": "Leandro",
+    "line": "DF"
+   },
+   {
+    "name": "Andrade",
+    "line": "MF"
+   },
+   {
+    "name": "Adílio",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Nunes",
+    "line": "FW"
+   },
+   {
+    "name": "Carlinhos",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Zagallo",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Dejan Petković",
+    "line": "MF"
+   },
+   {
+    "name": "Adriano Imperador",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Fluminense",
+  "foundedOn": "1902-07-21",
+  "source": "https://pt.wikipedia.org/wiki/Fluminense_Football_Club",
+  "history": "Foi fundado por um grupo liderado por Oscar Cox, um dos pioneiros do futebol no Rio de Janeiro. Ganhou invicto a Copa Rio de 1952 e foi campeão brasileiro em 1970, 1984, 2010 e 2012. Conquistou a primeira Libertadores em 2023, contra o Boca Juniors.",
+  "idols": [
+   {
+    "name": "Castilho",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Telê Santana",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Waldo",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Rivellino",
+    "line": "MF"
+   },
+   {
+    "name": "Romerito",
+    "line": "MF"
+   },
+   {
+    "name": "Assis",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Washington",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Branco",
+    "line": "DF"
+   },
+   {
+    "name": "Ricardo Gomes",
+    "line": "DF"
+   },
+   {
+    "name": "Darío Conca",
+    "line": "MF"
+   },
+   {
+    "name": "Fred Guedes",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Fortaleza",
+  "foundedOn": "1918-10-18",
+  "source": "https://pt.wikipedia.org/wiki/Fortaleza_Esporte_Clube",
+  "history": "Tem Alcides Santos como principal fundador. Venceu a Série B em 2018 e a Copa do Nordeste em 2019, 2022 e 2024. Em 2023 chegou à final da Copa Sul-Americana e perdeu nos pênaltis para a LDU.",
+  "idols": [
+   {
+    "name": "Clodoaldo",
+    "line": "FW"
+   },
+   {
+    "name": "Rinaldo",
+    "line": "FW"
+   },
+   {
+    "name": "Ronaldo Angelim",
+    "line": "DF"
+   }
+  ]
+ },
+ {
+  "club": "Grêmio",
+  "foundedOn": "1903-09-15",
+  "source": "https://pt.wikipedia.org/wiki/Grêmio_Foot-Ball_Porto_Alegrense",
+  "history": "Surgiu dias depois de uma exibição do Sport Club Rio Grande que empolgou Porto Alegre. Em 1983 ganhou a Libertadores e o Mundial, em Tóquio, com gol na prorrogação. Voltou a vencer a Libertadores em 1995 e 2017.",
+  "idols": [
+   {
+    "name": "Eurico Lara",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Everaldo Marques",
+    "line": "DF",
+    "deceased": true
+   },
+   {
+    "name": "Tarciso",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Renato Portaluppi",
+    "line": "FW"
+   },
+   {
+    "name": "Hugo de León",
+    "line": "DF"
+   },
+   {
+    "name": "Mazaropi",
+    "line": "GK"
+   },
+   {
+    "name": "Baltazar",
+    "line": "FW"
+   },
+   {
+    "name": "Danrlei",
+    "line": "GK"
+   },
+   {
+    "name": "Dinho",
+    "line": "MF"
+   },
+   {
+    "name": "Paulo Nunes",
+    "line": "FW"
+   },
+   {
+    "name": "Jardel",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Juventude",
+  "foundedOn": "1913-06-29",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_Juventude",
+  "history": "Nasceu de uma divisão entre sócios de um clube social de Caxias do Sul. Foi campeão gaúcho invicto em 1998 e da Copa do Brasil em 1999. Com esse título, jogou a Libertadores de 2000.",
+  "idols": [
+   {
+    "name": "Alfredo Jaconi",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Lauro",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Mirassol",
+  "foundedOn": "1925-11-09",
+  "source": "https://pt.wikipedia.org/wiki/Mirassol_Futebol_Clube",
+  "history": "Começou como uma seleção da cidade, montada para inaugurar o estádio local. Ganhou a Série D em 2020 e a Série C em 2022. Com o vice da Série B em 2024, chegou pela primeira vez à Série A.",
+  "idols": []
+ },
+ {
+  "club": "Novorizontino",
+  "foundedOn": "2010-03-01",
+  "source": "https://pt.wikipedia.org/wiki/Grêmio_Novorizontino",
+  "history": "Foi criado para devolver o futebol profissional a Novo Horizonte, depois da falência do antigo clube da cidade, em 1999. Chegou à elite paulista em 2015 e à Série B em 2021. Em 2024 eliminou o São Paulo nos pênaltis, no Morumbi, e foi semifinalista do estadual.",
+  "idols": []
+ },
+ {
+  "club": "Palmeiras",
+  "foundedOn": "1914-08-26",
+  "source": "https://pt.wikipedia.org/wiki/Sociedade_Esportiva_Palmeiras",
+  "history": "Imigrantes italianos fundaram o clube como Palestra Itália, nome trocado em 1942, durante a guerra. Ganhou a Copa Rio de 1951, contra a Juventus, no Maracanã. Foi campeão da Libertadores em 1999, 2020 e 2021.",
+  "idols": [
+   {
+    "name": "Ademir da Guia",
+    "line": "MF"
+   },
+   {
+    "name": "Olegário \"Dudu\" Tolói",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Luís Pereira",
+    "line": "DF"
+   },
+   {
+    "name": "Leivinha",
+    "line": "FW"
+   },
+   {
+    "name": "César Maluco",
+    "line": "FW"
+   },
+   {
+    "name": "Émerson Leão",
+    "line": "GK"
+   },
+   {
+    "name": "Oberdan Cattani",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Djalma Santos",
+    "line": "DF",
+    "deceased": true
+   },
+   {
+    "name": "Evair",
+    "line": "FW"
+   },
+   {
+    "name": "César Sampaio",
+    "line": "MF"
+   },
+   {
+    "name": "Zinho",
+    "line": "MF"
+   },
+   {
+    "name": "Edmundo",
+    "line": "FW"
+   },
+   {
+    "name": "Alex",
+    "line": "MF"
+   },
+   {
+    "name": "Marcos",
+    "line": "GK"
+   }
+  ]
+ },
+ {
+  "club": "Red Bull Bragantino",
+  "foundedOn": "1928-01-08",
+  "source": "https://pt.wikipedia.org/wiki/Red_Bull_Bragantino",
+  "history": "Nasceu Clube Atlético Bragantino, de uma separação dentro de outro clube da cidade. Foi campeão paulista em 1990 e vice brasileiro em 1991. Em 2019 fez a parceria que mudou seu nome e venceu a Série B.",
+  "idols": [
+   {
+    "name": "Gil Baiano",
+    "line": "DF"
+   },
+   {
+    "name": "Mauro Silva",
+    "line": "MF"
+   },
+   {
+    "name": "Mazinho Oliveira",
+    "line": "FW"
+   },
+   {
+    "name": "Sílvio",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Santos",
+  "foundedOn": "1912-04-14",
+  "source": "https://pt.wikipedia.org/wiki/Santos_Futebol_Clube",
+  "history": "Três esportistas da cidade convocaram a reunião de fundação. Com Pelé, que chegou em 1956, ganhou a Libertadores e o Mundial em 1962 e 1963. Voltou a vencer a Libertadores em 2011.",
+  "idols": [
+   {
+    "name": "Pelé",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Pepe Macia",
+    "line": "FW"
+   },
+   {
+    "name": "Coutinho",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Zito",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Gylmar",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Carlos Alberto Torres",
+    "line": "DF",
+    "deceased": true
+   },
+   {
+    "name": "Clodoaldo",
+    "line": "MF"
+   },
+   {
+    "name": "Edu",
+    "line": "FW"
+   },
+   {
+    "name": "Juary",
+    "line": "FW"
+   },
+   {
+    "name": "Giovanni",
+    "line": "MF"
+   },
+   {
+    "name": "Elano",
+    "line": "MF"
+   },
+   {
+    "name": "Renato Florêncio",
+    "line": "MF"
+   },
+   {
+    "name": "Léo",
+    "line": "DF"
+   }
+  ]
+ },
+ {
+  "club": "São Paulo",
+  "foundedOn": "1930-01-25",
+  "source": "https://pt.wikipedia.org/wiki/São_Paulo_Futebol_Clube",
+  "history": "Reuniu jogadores e dirigentes do Paulistano e da Associação Atlética das Palmeiras; foi refundado em 1935. Ganhou a Libertadores e o Mundial em 1992, 1993 e 2005. Entre 2006 e 2008 foi campeão brasileiro três vezes seguidas.",
+  "idols": [
+   {
+    "name": "Leônidas da Silva",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Canhoteiro",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Roberto Dias",
+    "line": "DF",
+    "deceased": true
+   },
+   {
+    "name": "Pedro Virgílio Rocha",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Darío Pereyra",
+    "line": "DF"
+   },
+   {
+    "name": "Oscar",
+    "line": "DF"
+   },
+   {
+    "name": "Serginho Chulapa",
+    "line": "FW"
+   },
+   {
+    "name": "Careca",
+    "line": "FW"
+   },
+   {
+    "name": "Müller",
+    "line": "FW"
+   },
+   {
+    "name": "Zetti",
+    "line": "GK"
+   },
+   {
+    "name": "Raí",
+    "line": "MF"
+   },
+   {
+    "name": "Kaká",
+    "line": "MF"
+   },
+   {
+    "name": "Diego Lugano",
+    "line": "DF"
+   },
+   {
+    "name": "Rogério Ceni",
+    "line": "GK"
+   }
+  ]
+ },
+ {
+  "club": "Vasco da Gama",
+  "foundedOn": "1898-08-21",
+  "source": "https://pt.wikipedia.org/wiki/Club_de_Regatas_Vasco_da_Gama",
+  "history": "Foi fundado para o remo, em grande parte por portugueses e descendentes. Em 1923 ganhou o Carioca com jogadores negros e operários; no ano seguinte, recusou por carta afastá-los para entrar em outra liga. Venceu a Libertadores em 1998, ano de seu centenário.",
+  "idols": [
+   {
+    "name": "Barbosa",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Ademir de Menezes",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Bellini",
+    "line": "DF",
+    "deceased": true
+   },
+   {
+    "name": "Roberto Dinamite",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Mazaropi",
+    "line": "GK"
+   },
+   {
+    "name": "Geovani",
+    "line": "MF"
+   },
+   {
+    "name": "Romário",
+    "line": "FW"
+   },
+   {
+    "name": "Edmundo",
+    "line": "FW"
+   },
+   {
+    "name": "Carlos Germano",
+    "line": "GK"
+   },
+   {
+    "name": "Mauro Galvão",
+    "line": "DF"
+   },
+   {
+    "name": "Felipe",
+    "line": "MF"
+   },
+   {
+    "name": "Juninho Pernambucano",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Vila Nova",
+  "foundedOn": "1943-07-29",
+  "source": "https://pt.wikipedia.org/wiki/Vila_Nova_Futebol_Clube",
+  "history": "Leva o nome do bairro de Goiânia onde nasceu. Ganhou a Série C em 1996, sem perder, e de novo em 2015 e 2020. Em 1999 virou sobre o rival Goiás um jogo que perdia por 3 a 0 e venceu por 5 a 3.",
+  "idols": [
+   {
+    "name": "Túlio Maravilha",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Vitória",
+  "foundedOn": "1899-05-13",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_Vitória",
+  "history": "Começou como clube de críquete, criado por jovens do Corredor da Vitória, em Salvador. Foi vice-campeão brasileiro em 1993 e da Copa do Brasil em 2010. Seu primeiro título nacional foi a Série B de 2023.",
+  "idols": [
+   {
+    "name": "Osni",
+    "line": "FW"
+   },
+   {
+    "name": "André Catimba",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Mário Sérgio",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Dida",
+    "line": "GK"
+   },
+   {
+    "name": "Vampeta",
+    "line": "MF"
+   },
+   {
+    "name": "Alexandro \"Alex\" Alves",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Ramon Menezes Hubner",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Athletic",
+  "foundedOn": "1909-06-27",
+  "source": "https://en.wikipedia.org/wiki/Athletic_Club_(MG)",
+  "history": "É o clube centenário de São João del-Rei. Voltou ao futebol profissional em 2018, depois de cerca de 50 anos longe dele. Subiu da Série D à Série B entre 2023 e 2024.",
+  "idols": []
+ },
+ {
+  "club": "Atlético Goianiense",
+  "foundedOn": "1937-04-02",
+  "source": "https://pt.wikipedia.org/wiki/Atlético_Clube_Goianiense",
+  "history": "Escolheu o vermelho e o preto inspirado no Flamengo. Em 2001, a demolição de seu estádio para dar lugar a um shopping foi interrompida, e ele acabou reconstruído. Ganhou a Série C em 1990 e 2008 e a Série B em 2016.",
+  "idols": [
+   {
+    "name": "Márcio",
+    "line": "GK"
+   },
+   {
+    "name": "Baltazar",
+    "line": "FW"
+   },
+   {
+    "name": "Valdeir",
+    "line": "FW"
+   },
+   {
+    "name": "Anailson",
+    "line": "MF"
+   },
+   {
+    "name": "Lindomar",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Botafogo",
+  "foundedOn": "1894-07-01",
+  "source": "https://pt.wikipedia.org/wiki/Botafogo_de_Futebol_e_Regatas",
+  "history": "Resulta da união, em 1942, de um clube de regatas de 1894 com um de futebol de 1904. Nas décadas de 1950 e 1960 teve Garrincha, Didi e Nilton Santos. Foi campeão brasileiro em 1968 e 1995 e ganhou a Libertadores em 2024.",
+  "idols": [
+   {
+    "name": "Heleno de Freitas",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Nilton Santos",
+    "line": "DF",
+    "deceased": true
+   },
+   {
+    "name": "Garrincha",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Didi",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Quarentinha",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Gérson Nunes",
+    "line": "MF"
+   },
+   {
+    "name": "Jairzinho",
+    "line": "FW"
+   },
+   {
+    "name": "Paulo César Caju",
+    "line": "FW"
+   },
+   {
+    "name": "Mendonça",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Maurício Anastácio",
+    "line": "FW"
+   },
+   {
+    "name": "Túlio Maravilha",
+    "line": "FW"
+   },
+   {
+    "name": "Gonçalves",
+    "line": "DF"
+   },
+   {
+    "name": "Loco Abreu",
+    "line": "FW"
+   },
+   {
+    "name": "Jefferson",
+    "line": "GK"
+   }
+  ]
+ },
+ {
+  "club": "Botafogo-SP",
+  "foundedOn": "1918-10-12",
+  "source": "https://pt.wikipedia.org/wiki/Botafogo_Futebol_Clube_(Ribeirão_Preto)",
+  "history": "Uniu três clubes da Vila Tibério, em Ribeirão Preto. Revelou os irmãos Sócrates e Raí. Em 2015 ganhou a Série D, seu primeiro título nacional.",
+  "idols": [
+   {
+    "name": "Sócrates",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Raí",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Ceará",
+  "foundedOn": "1914-06-02",
+  "source": "https://pt.wikipedia.org/wiki/Ceará_Sporting_Club",
+  "history": "Nasceu Rio Branco e adotou o nome atual um ano depois. Foi vice da Copa do Brasil em 1994. Ganhou a Copa do Nordeste em 2015, 2020 e 2023.",
+  "idols": [
+   {
+    "name": "Gildo",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Dimas Filgueiras",
+    "line": "DF",
+    "deceased": true
+   },
+   {
+    "name": "Sérgio Alves",
+    "line": "FW"
+   },
+   {
+    "name": "Mota",
+    "line": "FW"
+   },
+   {
+    "name": "Pedro Iarley",
+    "line": "FW"
+   },
+   {
+    "name": "Magno Alves",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Chapecoense",
+  "foundedOn": "1973-05-10",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Chapecoense_de_Futebol",
+  "history": "Uniu dois clubes para devolver o futebol profissional a Chapecó. Em novembro de 2016, o avião que levava o time para a final da Copa Sul-Americana caiu perto de Medellín e matou 71 pessoas; o clube foi declarado campeão. Ganhou a Série B em 2020.",
+  "idols": [
+   {
+    "name": "Nivaldo",
+    "line": "GK"
+   },
+   {
+    "name": "Bruno Rangel",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Danilo Padilha",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Neto",
+    "line": "DF"
+   },
+   {
+    "name": "Jakson Follmann",
+    "line": "GK"
+   }
+  ]
+ },
+ {
+  "club": "CRB",
+  "foundedOn": "1912-09-20",
+  "source": "https://pt.wikipedia.org/wiki/Clube_de_Regatas_Brasil",
+  "history": "Foi criado para o remo na Pajuçara, em Maceió, e adotou o futebol em 1916. Goleou o rival CSA por 6 a 0 em 1939. Foi vice-campeão da Copa do Nordeste em 1994 e 2024.",
+  "idols": [
+   {
+    "name": "Joãozinho Paulista",
+    "line": "FW"
+   },
+   {
+    "name": "Inha",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Criciúma",
+  "foundedOn": "1947-05-13",
+  "source": "https://pt.wikipedia.org/wiki/Criciúma_Esporte_Clube",
+  "history": "Nasceu Comerciário e adotou o nome da cidade em 1978. Ganhou a Copa do Brasil de 1991 sem perder e chegou às quartas da Libertadores no ano seguinte. Venceu a Série B em 2002.",
+  "idols": [
+   {
+    "name": "Itá",
+    "line": "DF"
+   },
+   {
+    "name": "Roberto Cavalo",
+    "line": "MF"
+   },
+   {
+    "name": "Grizzo",
+    "line": "MF"
+   },
+   {
+    "name": "Jairo Lenzi",
+    "line": "FW"
+   },
+   {
+    "name": "Soares",
+    "line": "FW"
+   },
+   {
+    "name": "Paulo Baier",
+    "line": "MF"
+   },
+   {
+    "name": "Valdomiro",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Cuiabá",
+  "foundedOn": "2001-12-12",
+  "source": "https://pt.wikipedia.org/wiki/Cuiabá_Esporte_Clube",
+  "history": "Foi fundado pelo ex-atacante Gaúcho como escolinha de futebol e virou time profissional em 2003. Ganhou a Copa Verde em 2015 e 2019. Subiu à Série A pela primeira vez no fim da Série B de 2020.",
+  "idols": []
+ },
+ {
+  "club": "Ferroviária",
+  "foundedOn": "1950-04-12",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Ferroviária_de_Esportes",
+  "history": "Foi criada por funcionários da Estrada de Ferro Araraquara. Chegou à elite paulista em 1956, com a vitória que decidiu a segunda divisão. Ganhou a Copa Paulista em 2006 e 2017.",
+  "idols": [
+   {
+    "name": "Bazzani",
+    "line": "MF",
+    "deceased": true
+   }
+  ]
+ },
+ {
+  "club": "Goiás",
+  "foundedOn": "1943-04-06",
+  "source": "https://pt.wikipedia.org/wiki/Goiás_Esporte_Clube",
+  "history": "Os irmãos Carlos e Lino Barsi lideraram a fundação, em Goiânia. Ganhou a Série B em 1999 e 2012 e foi terceiro na Série A de 2005. Em 2010 perdeu nos pênaltis a final da Copa Sul-Americana para o Independiente.",
+  "idols": [
+   {
+    "name": "Luvanor",
+    "line": "MF"
+   },
+   {
+    "name": "Zé Teodoro",
+    "line": "DF"
+   },
+   {
+    "name": "Túlio Maravilha",
+    "line": "FW"
+   },
+   {
+    "name": "Araújo",
+    "line": "FW"
+   },
+   {
+    "name": "Fernandão",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Dill",
+    "line": "FW"
+   },
+   {
+    "name": "Dimba",
+    "line": "FW"
+   },
+   {
+    "name": "Harlei",
+    "line": "GK"
+   }
+  ]
+ },
+ {
+  "club": "Inter de Limeira",
+  "foundedOn": "1913-10-05",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Atlética_Internacional_(Limeira)",
+  "history": "Resultou da união de dois times amadores, com nome em homenagem aos imigrantes da cidade. Em 1986 foi campeã paulista ao vencer o Palmeiras na final. Ganhou a segunda divisão nacional em 1988.",
+  "idols": [
+   {
+    "name": "Kita",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Tato",
+    "line": "FW"
+   },
+   {
+    "name": "Gilberto Costa",
+    "line": "MF"
+   },
+   {
+    "name": "Bolívar",
+    "line": "DF"
+   }
+  ]
+ },
+ {
+  "club": "Internacional",
+  "foundedOn": "1909-04-04",
+  "source": "https://pt.wikipedia.org/wiki/Sport_Club_Internacional",
+  "history": "Os irmãos Poppe quiseram um clube aberto a todos, em Porto Alegre. Foi campeão brasileiro em 1975, 1976 e 1979, a última vez sem perder. Ganhou a Libertadores em 2006 e 2010 e o Mundial em 2006.",
+  "idols": [
+   {
+    "name": "Tesourinha",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Larry",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Claudiomiro",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Manga",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Elías Figueroa",
+    "line": "DF"
+   },
+   {
+    "name": "Carpegiani",
+    "line": "MF"
+   },
+   {
+    "name": "Valdomiro",
+    "line": "FW"
+   },
+   {
+    "name": "Falcão",
+    "line": "MF"
+   },
+   {
+    "name": "Fernandão",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Clemer",
+    "line": "GK"
+   },
+   {
+    "name": "Marcos \"Índio\"",
+    "line": "DF"
+   },
+   {
+    "name": "Pedro Iarley",
+    "line": "FW"
+   },
+   {
+    "name": "D'Alessandro",
+    "line": "MF"
+   }
+  ]
+ },
+ {
+  "club": "Maringá",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Maringá_Futebol_Clube",
+  "history": "Tem origem em um projeto social do Jardim Alvorada, em Maringá. Em 2014, na estreia na elite paranaense, chegou à final e perdeu nos pênaltis. Em 2023 venceu o Flamengo por 2 a 0 pela Copa do Brasil, em casa, e caiu na volta.",
+  "idols": []
+ },
+ {
+  "club": "Náutico",
+  "foundedOn": "1901-04-07",
+  "source": "https://pt.wikipedia.org/wiki/Clube_Náutico_Capibaribe",
+  "history": "Vem do remo, da união de grupos de remadores do Recife. Ganhou seis estaduais seguidos entre 1963 e 1968 e foi vice da Taça Brasil em 1967. Venceu a Série C em 2019.",
+  "idols": [
+   {
+    "name": "Bita",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Salomão",
+    "line": "MF"
+   },
+   {
+    "name": "Neneca",
+    "line": "GK",
+    "deceased": true
+   },
+   {
+    "name": "Jorge Mendonça",
+    "line": "MF",
+    "deceased": true
+   },
+   {
+    "name": "Baiano",
+    "line": "FW"
+   },
+   {
+    "name": "Kuki",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Operário Ferroviário",
+  "foundedOn": "1912-05-01",
+  "source": "https://pt.wikipedia.org/wiki/Operário_Ferroviário_Esporte_Clube",
+  "history": "Foi formado por ferroviários de Ponta Grossa, e a data oficial é o Dia do Trabalhador. Ganhou o estadual pela primeira vez em 2015. Venceu a Série D em 2017 e a Série C em 2018.",
+  "idols": []
+ },
+ {
+  "club": "Remo",
+  "foundedOn": "1905-02-05",
+  "source": "https://pt.wikipedia.org/wiki/Clube_do_Remo",
+  "history": "Nasceu Grupo do Remo, criado por dissidentes de outro clube de Belém. Ganhou sete estaduais seguidos entre 1913 e 1919. Venceu a Série C em 2005 e a Copa Verde em 2021.",
+  "idols": [
+   {
+    "name": "Alcino",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Bira",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Dadinho",
+    "line": "FW"
+   },
+   {
+    "name": "Mesquita",
+    "line": "MF"
+   },
+   {
+    "name": "Agnaldo",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "Santa Cruz",
+  "foundedOn": "1914-02-03",
+  "source": "https://pt.wikipedia.org/wiki/Santa_Cruz_Futebol_Clube",
+  "history": "Foi fundado por onze garotos que jogavam bola no pátio da Igreja de Santa Cruz, no Recife. Em 1934 venceu a Seleção Brasileira por 3 a 2. Ganhou a Série C em 2013 e a Copa do Nordeste em 2016.",
+  "idols": [
+   {
+    "name": "Tará",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Luciano Veloso",
+    "line": "FW"
+   },
+   {
+    "name": "Givanildo Oliveira",
+    "line": "MF"
+   },
+   {
+    "name": "Ramon Ramos",
+    "line": "FW"
+   },
+   {
+    "name": "Fumanchu",
+    "line": "FW"
+   },
+   {
+    "name": "Nunes",
+    "line": "FW"
+   },
+   {
+    "name": "Tiago Cardoso",
+    "line": "GK"
+   },
+   {
+    "name": "Grafite",
+    "line": "FW"
+   }
+  ]
+ },
+ {
+  "club": "São Bernardo",
+  "foundedOn": "2004-12-20",
+  "source": "https://pt.wikipedia.org/wiki/São_Bernardo_Futebol_Clube",
+  "history": "É um clube-empresa desde o começo, em São Bernardo do Campo. Ganhou a segunda divisão paulista em 2012 e 2021 e a Copa Paulista em 2013 e 2021. Subiu à Série C em 2022.",
+  "idols": []
+ },
+ {
+  "club": "Sport",
+  "foundedOn": "1905-05-13",
+  "source": "https://pt.wikipedia.org/wiki/Sport_Club_do_Recife",
+  "history": "Foi fundado por Guilherme de Aquino Fonseca, no Recife. O leão do símbolo lembra um troféu ganho em Belém em 1919. Foi campeão brasileiro em 1987 e da Copa do Brasil em 2008.",
+  "idols": [
+   {
+    "name": "Ribamar",
+    "line": "MF"
+   },
+   {
+    "name": "Roberto Coração de Leão",
+    "line": "FW"
+   },
+   {
+    "name": "Leonardo",
+    "line": "FW",
+    "deceased": true
+   },
+   {
+    "name": "Alessandro \"Magrão\" Rosa",
+    "line": "GK"
+   },
+   {
+    "name": "Durval",
+    "line": "DF"
+   },
+   {
+    "name": "Diego Souza",
+    "line": "MF"
+   }
+  ]
+ }
+]

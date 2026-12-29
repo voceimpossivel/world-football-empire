@@ -25,6 +25,7 @@ export async function story(db: Db, universeId: string): Promise<Record<string, 
       FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club h ON h.id = t.club_id
       JOIN clubs.team s ON s.id = f.away_team_id JOIN clubs.club a ON a.id = s.club_id WHERE f.universe_id = $1`,
     treinadores: `SELECT c.name, s.name, s.style, s.reputation FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.universe_id = $1`,
+    idolos: `SELECT c.name, c.region, c.founded_on, c.history, i.name, i.line, i.from_year, i.to_year, i.deceased, i.content_origin FROM staff.idol i JOIN clubs.club c ON c.id = i.club_id WHERE i.universe_id = $1`,
     planos: `SELECT f.world_day, s.name, t.category, to_jsonb(p) - '{match_id,coach_id}'::text[] FROM staff.match_plan p JOIN staff.coach s ON s.id = p.coach_id JOIN matches.match m ON m.id = p.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id WHERE s.universe_id = $1`,
     ordens: `SELECT f.world_day, c.name, t.category, x.side, x.seq, x.received_tick, x.type, x.a, x.b FROM matches.command x JOIN matches.match m ON m.id = x.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club c ON c.id = t.club_id WHERE f.universe_id = $1`,
     calendario: `SELECT f.world_day, h.name, a.name, t.category, f.round, f.slot, f.attempt FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club h ON h.id = t.club_id

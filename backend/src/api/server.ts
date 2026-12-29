@@ -148,6 +148,7 @@ export function createApi(deps: Deps): Server {
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
     getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
+    getClubAbout: ({ auth, params }) => reads.clubAbout(db, auth.userId, params.clubId),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
     getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,
