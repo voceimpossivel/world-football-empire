@@ -22,6 +22,8 @@ export interface GroupStage {
   most?: Readonly<Record<string, number>>;
   /** Grupos regionais, sem potes: vizinhos nesta ordem de regiões ficam juntos. */
   near?: readonly string[];
+  /** Sem mandante de verdade: ninguém tem a torcida a favor. */
+  neutral?: true;
 }
 export interface KnockoutStage {
   key: string; kind: 'knockout'; from: readonly Source[]; legs: 1 | 2; tie: readonly TieBreak[];
@@ -35,6 +37,8 @@ export interface KnockoutStage {
   apart?: string;
   /** Mando do jogo único, ou do jogo de volta. draw: sorteado. pool: de quem entrou por este caminho; entre os outros, sorteado. */
   host: 'merit' | 'draw' | { pool: string };
+  /** Campo neutro: o mando só decide quem aparece primeiro. */
+  neutral?: true;
 }
 export type Stage = GroupStage | KnockoutStage;
 /** O que vale para os atletas em cada jogo do campeonato. */
@@ -47,6 +51,8 @@ export interface Conduct {
   bench: number;
   /** Estrangeiros relacionados por partida; sem o campo, não há limite. */
   foreigners?: number;
+  /** Primeira fase com árbitro de vídeo; vale dela em diante. Sem o campo, não há. */
+  varFrom?: string;
 }
 export interface Regulation {
   name: string; version: number;
@@ -67,6 +73,14 @@ export function periodOf(r: Regulation | null, stage: string | null): number {
   const last = r?.stages.findIndex((s) => s.key === stage) ?? -1;
   return r?.stages.filter((s, i) => i <= last && r.conduct?.clearBefore?.includes(s.key)).length ?? 0;
 }
+/** Sem regulamento próprio, só o futebol adulto da primeira divisão e das copas tem árbitro de vídeo. Amistoso não tem. */
+export function hasVar(r: Regulation | null, stage: string | null, c: { category: string; format: string; tier: number | null } | null): boolean {
+  if (!c) return false;
+  if (!r) return c.category.endsWith('_first') && (c.format === 'cup' || (c.tier ?? 1) === 1);
+  const at = (k: string | null | undefined): number => r.stages.findIndex((s) => s.key === k), from = at(r.conduct?.varFrom);
+  return from >= 0 && at(stage) >= from;
+}
+export const isNeutral = (r: Regulation | null, stage: string | null): boolean => r?.stages.find((s) => s.key === stage)?.neutral === true;
 /** seed: força dentro do torneio, 1 é a maior. */
 export interface Entrant { teamId: string; pool: string; seed: number; country: string; region?: string | null }
 /** round conta ao longo do torneio inteiro; leg é 2 só no jogo de volta. */
@@ -106,7 +120,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
   };
   const c = reg.conduct;
   if (c && (![c.yellows, c.bench].every((n) => Number.isInteger(n) && n > 0) || !Number.isInteger(c.foreigners ?? 0) || (c.foreigners ?? 0) < 0)) fail('conduta inválida');
-  for (const k of c?.clearBefore ?? []) if (!reg.stages.some((s) => s.key === k)) fail(`fase ${k} não existe`);
+  for (const k of [...(c?.clearBefore ?? []), ...(c?.varFrom === undefined ? [] : [c.varFrom])]) if (!reg.stages.some((s) => s.key === k)) fail(`fase ${k} não existe`);
   const used = new Set<string>();
   for (const s of reg.stages) {
     if (size.has(s.key)) fail(`fase ${s.key} repetida`);

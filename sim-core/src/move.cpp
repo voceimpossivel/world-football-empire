@@ -8,10 +8,12 @@ namespace wfe {
 namespace {
 
 struct Slot { double x, y; };  // x: 0 próprio gol .. 1 gol rival; y: -0.5 .. 0.5
+// A ordem é sempre goleiro, lateral-direito, dois zagueiros, lateral-esquerdo, ponta-direita, dois meias, ponta-esquerda, dois atacantes.
+// No 4-3-3 o primeiro atacante joga de meia; no 3-5-2 o lateral-esquerdo fecha a zaga e o ponta-direita vai por dentro.
 constexpr Slot kFormations[3][kOnPitch] = {
     {{.04, 0}, {.22, -.36}, {.18, -.13}, {.18, .13}, {.22, .36}, {.45, -.36}, {.42, -.12}, {.42, .12}, {.45, .36}, {.68, -.12}, {.68, .12}},
-    {{.04, 0}, {.22, -.36}, {.18, -.13}, {.18, .13}, {.22, .36}, {.38, 0}, {.48, -.20}, {.48, .20}, {.70, -.36}, {.74, 0}, {.70, .36}},
-    {{.04, 0}, {.18, -.22}, {.16, 0}, {.18, .22}, {.45, -.42}, {.40, -.16}, {.38, 0}, {.40, .16}, {.45, .42}, {.68, -.12}, {.68, .12}},
+    {{.04, 0}, {.22, -.36}, {.18, -.13}, {.18, .13}, {.22, .36}, {.60, -.36}, {.38, 0}, {.48, .20}, {.60, .36}, {.48, -.20}, {.68, 0}},
+    {{.04, 0}, {.45, -.42}, {.19, -.30}, {.16, 0}, {.19, .30}, {.40, -.16}, {.38, 0}, {.40, .16}, {.45, .42}, {.68, -.12}, {.68, .12}},
 };
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
 constexpr double kBoards = 5.0;     // m, da linha às placas
@@ -80,6 +82,12 @@ Match::Reach Match::reachBall(int t, int i) const {
 
 void Match::decideMovement() {
   if (play_.phase == Phase::Restart) return restartShape();
+  if (play_.phase == Phase::Review) {  // todos esperam a decisão onde estão
+    for (int t = 0; t < 2; ++t)
+      for (int i = 0; i < kOnPitch; ++i)
+        if (field_[t][i].active) order(t, i, inField(field_[t][i].pos), 0.2);
+    return;
+  }
   if (play_.phase == Phase::KeeperHolds) {
     order(play_.team, play_.taker, field_[play_.team][play_.taker].pos, 0.3);
     attackShape(play_.team);
