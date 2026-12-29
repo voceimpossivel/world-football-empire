@@ -12,7 +12,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 174 clubes do Brasil de 2027, nas Séries A a D, e 1.553 profissionais com nome verdadeiro; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 174 clubes do Brasil de 2027, nas Séries A a D, e 1.565 profissionais com nome verdadeiro; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada tem jogo extra com mando invertido; novo empate, sorteio.

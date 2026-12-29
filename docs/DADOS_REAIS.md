@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão tem 174 clubes reais do Brasil em 2027: as Séries A, B, C e D (20, 20, 24 e 96) e 14 sem divisão nacional, classificados para a Copa do Brasil. Os 40 das Séries A e B têm elenco real; 17 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.553 profissionais reais**. Nos outros 109, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. Abaixo da Série B não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 174 clubes reais do Brasil em 2027: as Séries A, B, C e D (20, 20, 24 e 96) e 14 sem divisão nacional, classificados para a Copa do Brasil. Os 40 das Séries A e B têm elenco real; 17 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.565 profissionais reais**. Nos outros 109, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. Abaixo da Série B não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os elencos das Séries A e B, de fim de 2026, têm 1.204 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
@@ -33,12 +33,12 @@ Continuam inventados: os treinadores, os atletas das bases (de propósito, para 
 
 ## Séries C e D
 
-São 349 atletas de 25 clubes, com o `id` do [catálogo](CLUBES_REAIS.md), lidos em 29/12/2026. `source` traz a página do elenco e `squadAsOf`, a data que ela dá.
+São 361 atletas de 25 clubes, com o `id` do [catálogo](CLUBES_REAIS.md), lidos em 29/12/2026. `source` traz a página do elenco e `squadAsOf`, a data que ela dá.
 
 | | Clubes com atletas reais | Atletas reais | Nascimento | Só o ano | Só prova de maioridade |
 |---|---|---|---|---|---|
-| Série C | 17 de 24 | 241 | 222 | 17 | 2 |
-| Série D | 8 de 96 | 108 | 107 | 0 | 1 |
+| Série C | 17 de 24 | 243 | 222 | 17 | 4 |
+| Série D | 8 de 96 | 118 | 107 | 0 | 11 |
 
 - **Nome real só com prova de que a pessoa é maior de 18 anos**, e um teste confere uma a uma: nascimento, ano ou presença num elenco profissional de 2024 (`seenPro`; o contrato profissional só é permitido a partir dos 16). Quase 500 atletas dos elencos lidos ficaram de fora por falta dessa prova, não por serem menores. O lugar deles é de atletas inventados.
 - **Elencos:** da Wikipédia em português ou inglês, só com data de 2026, e dos sites oficiais do Floresta (7/12/2026) e do Figueirense (16/1/2026, já bem desatualizado). O do Velo Clube é de fevereiro. Nesses dois, parte dos atletas já deve ter saído.

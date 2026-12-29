@@ -103,7 +103,8 @@
       {"name": "Phillipe Guimarães", "pos": "MF", "birth": "1991-03-18", "wikidata": "Q25316369"},
       {"name": "Geuvânio", "pos": "FW", "birth": "1992-04-05", "wikidata": "Q5554895", "height": 178},
       {"name": "Vinícius Leite", "pos": "FW", "birth": "1993-10-25", "wikidata": "Q110550924"},
-      {"name": "Ronaldo", "pos": "FW", "birth": "1991-04-10", "wikidata": "Q17219331", "height": 185}
+      {"name": "Ronaldo", "pos": "FW", "birth": "1991-04-10", "wikidata": "Q17219331", "height": 185},
+      {"name": "Ezequiel", "pos": "FW", "seenPro": "2024-11-22"}
     ]},
     {"id": "bra-volta-redonda", "squadAsOf": "2026-09-01", "source": "https://en.wikipedia.org/wiki/Volta_Redonda_FC", "players": [
       {"name": "Wellington Silva", "pos": "DF", "birth": "1988-03-06", "wikidata": "Q7981493", "height": 177},
@@ -113,6 +114,7 @@
       {"name": "Matheus Régis", "pos": "FW", "birth": "1999-08-11", "wikidata": "Q124850138"},
       {"name": "Lucas Rocha", "pos": "DF", "birth": "1995-06-19", "wikidata": "Q63283662"},
       {"name": "Du Fernandes", "pos": "MF", "birth": "2001-06-11", "wikidata": "Q110820128"},
+      {"name": "Henrique Silva", "pos": "MF", "seenPro": "2024-11-28"},
       {"name": "Rafael Furtado", "pos": "FW", "birth": "1999-12-09", "wikidata": "Q99503230"}
     ]},
     {"id": "bra-brusque", "squadAsOf": "2026-08-20", "source": "https://en.wikipedia.org/wiki/Brusque_Futebol_Clube", "players": [
@@ -229,11 +231,13 @@
     ]},
     {"id": "bra-confianca", "squadAsOf": "2026-11-01", "source": "https://en.wikipedia.org/wiki/Associação_Desportiva_Confiança", "players": [
       {"name": "Ícaro", "pos": "DF", "birth": "1993-08-05", "wikidata": "Q27915101"},
+      {"name": "Marcelo", "pos": "DF", "seenPro": "2024-11-17"},
       {"name": "Weriton", "pos": "DF", "birth": "1992-02-28", "wikidata": "Q26923891"},
       {"name": "Kelvyn", "pos": "DF", "birth": "1999-05-07", "wikidata": "Q100795784", "height": 175},
       {"name": "Guilherme Nunes", "pos": "MF", "birth": "1998-07-12", "wikidata": "Q49385977", "height": 177},
       {"name": "Madison", "pos": "MF", "birth": "1998-07-08", "wikidata": "Q65666319"},
       {"name": "Fabrício Oya", "pos": "MF", "birth": "1999-07-23", "wikidata": "Q61000860"},
+      {"name": "Lorran", "pos": "MF", "seenPro": "2024-11-17"},
       {"name": "Iago", "pos": "FW", "birth": "1996-03-11", "wikidata": "Q66642693", "byName": true},
       {"name": "Sassá", "pos": "FW", "birth": "1994-01-11", "wikidata": "Q15831092", "height": 174}
     ]},
@@ -268,21 +272,28 @@
     ]},
     {"id": "bra-joinville", "squadAsOf": "2026-12-28", "source": "https://en.wikipedia.org/wiki/Joinville_Esporte_Clube", "players": [
       {"name": "Jhonatan", "pos": "GK", "birth": "1991-05-08", "wikidata": "Q45189346", "byName": true, "height": 189},
+      {"name": "Felipe", "pos": "GK", "seenPro": "2024-11-22"},
+      {"name": "Samuel Pires", "pos": "GK", "seenPro": "2024-11-22"},
       {"name": "Danrlei", "pos": "DF", "birth": "1994-08-01", "wikidata": "Q27671199"},
       {"name": "Jaime", "pos": "DF", "birth": "1990-02-26", "wikidata": "Q26758632"},
       {"name": "Ligger", "pos": "DF", "birth": "1988-05-18", "wikidata": "Q17318725", "height": 186},
       {"name": "Everton Silva", "pos": "DF", "birth": "1988-08-04", "wikidata": "Q5417414"},
+      {"name": "Robertinho", "pos": "DF", "seenPro": "2024-11-22"},
       {"name": "Diego", "pos": "DF", "birth": "1995-09-21", "wikidata": "Q28464370", "height": 183},
       {"name": "Fernandinho", "pos": "DF", "birth": "1981-04-16", "wikidata": "Q3742879", "height": 172},
       {"name": "Matheus Bertotto", "pos": "MF", "birth": "1993-06-15", "wikidata": "Q18277534", "height": 189},
       {"name": "Diones", "pos": "MF", "birth": "1985-06-21", "wikidata": "Q10266655"},
+      {"name": "Kadu", "pos": "MF", "seenPro": "2024-11-22"},
       {"name": "Naldo", "pos": "MF", "birth": "1990-05-13", "wikidata": "Q43883907", "height": 185},
       {"name": "Paulinho Dias", "pos": "MF", "birth": "1988-05-13", "wikidata": "Q7155115", "height": 174},
       {"name": "Tinga", "pos": "MF", "birth": "1990-10-12", "wikidata": "Q6701487"},
       {"name": "Bruno Farias", "pos": "MF", "birth": "1987-11-20", "wikidata": "Q4979159"},
       {"name": "Bruno Ribeiro", "pos": "MF", "birth": "1983-04-01", "wikidata": "Q2015372", "height": 171},
       {"name": "Carlos Alberto", "pos": "MF", "birth": "1988-02-22", "wikidata": "Q5041714", "height": 174},
+      {"name": "Juninho", "pos": "MF", "seenPro": "2024-11-22"},
+      {"name": "Mateus Silva", "pos": "MF", "seenPro": "2024-11-22"},
       {"name": "Thomás", "pos": "MF", "birth": "1993-02-24", "wikidata": "Q3990762", "height": 179},
+      {"name": "Adriano", "pos": "FW", "seenPro": "2024-11-22"},
       {"name": "Fernando Viana", "pos": "FW", "birth": "1992-02-20", "wikidata": "Q28377758", "height": 180},
       {"name": "Giva", "pos": "FW", "birth": "1993-01-03", "wikidata": "Q5565583"},
       {"name": "Heliardo", "pos": "FW", "birth": "1991-12-14", "wikidata": "Q29052606", "height": 190},
@@ -339,6 +350,7 @@
     {"id": "bra-capivariano", "squadAsOf": "2026-12-27", "source": "https://en.wikipedia.org/wiki/Capivariano_Futebol_Clube", "players": [
       {"name": "Matheus Teixeira", "pos": "GK", "birth": "1999-03-08", "wikidata": "Q59207125", "height": 188},
       {"name": "Leonan", "pos": "DF", "birth": "2000-08-25", "wikidata": "Q134287005"},
+      {"name": "Wendel Lomar", "pos": "DF", "seenPro": "2024-11-15"},
       {"name": "Diogo Mateus", "pos": "DF", "birth": "1993-02-13", "wikidata": "Q23771987", "height": 172},
       {"name": "Bruno Silva", "pos": "MF", "birth": "1988-02-15", "wikidata": "Q4979444", "height": 183},
       {"name": "João Victor Balão", "pos": "MF", "birth": "2003-01-07", "wikidata": "Q120989639"},
