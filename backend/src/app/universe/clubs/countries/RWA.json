@@ -1,0 +1,28 @@
+{
+  "country": "RWA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242568353"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["rwa-rayon-sports-fc", "rwa-apr-fc", "rwa-as-kigali", "rwa-mukura-victory-sfc", "rwa-amagaju-fc", "rwa-bugesera-fc", "rwa-etincelles-fc", "rwa-gasogi-united-fc", "rwa-gicumbi-fc", "rwa-gorilla-fc", "rwa-kiyovu-sa", "rwa-marines-fc", "rwa-etoile-de-l-est-fc", "rwa-musanze-fc", "rwa-sunrise-fc", "rwa-police-fc"]}}
+  ],
+  "clubs": [
+    {"id": "rwa-rayon-sports-fc", "name": "Rayon Sports FC", "short": "RSF", "region": "05", "city": "Quigali", "founded": 1968, "stadium": "Stade Amahoro", "capacity": 25000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q2635703"},
+    {"id": "rwa-apr-fc", "name": "APR FC", "short": "APR", "region": "01", "city": "Quigali", "founded": 1993, "stadium": "Stade Régional Nyamirambo", "capacity": 22000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q296266"},
+    {"id": "rwa-as-kigali", "name": "AS Kigali", "short": "ASK", "region": "01", "city": "Quigali", "founded": 1999, "stadium": "Stade Pelé de Kigali", "capacity": 22000, "colours": ["#FFD100", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q2868087"},
+    {"id": "rwa-mukura-victory-sfc", "name": "Mukura Victory SFC", "short": "MVS", "region": "05", "city": "Butare", "founded": 1963, "stadium": "Stade Huye", "capacity": 15000, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q3327579"},
+    {"id": "rwa-amagaju-fc", "name": "Amagaju FC", "short": "AMA", "region": "05", "city": "Gikongoro", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "rwa-bugesera-fc", "name": "Bugesera FC", "short": "BUG", "region": "02", "city": "Nyamata", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "rwa-etincelles-fc", "name": "Etincelles FC", "short": "ETI", "region": "04", "city": "Gisenyi", "founded": 1962, "stadium": "Stade Gisenyi", "capacity": 5000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q3059343"},
+    {"id": "rwa-gasogi-united-fc", "name": "Gasogi United FC", "short": "GUF", "region": "01", "city": "Quigali", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "rwa-gicumbi-fc", "name": "Gicumbi FC", "short": "GIC", "region": "03", "city": "Byumba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "rwa-gorilla-fc", "name": "Gorilla FC", "short": "GOR", "region": "01", "city": "Quigali", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "rwa-kiyovu-sa", "name": "Kiyovu SA", "short": "KIY", "region": "01", "city": "Quigali", "founded": 1964, "stadium": "Stade Mumena", "capacity": 6000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q3174756"},
+    {"id": "rwa-marines-fc", "name": "Marines FC", "short": "MAR", "region": "04", "city": "Gisenyi", "founded": null, "stadium": "Stade Umuganda", "capacity": 5000, "colours": ["#FFFFFF", "#D0021B"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q3293273"},
+    {"id": "rwa-etoile-de-l-est-fc", "name": "Étoile de l'Est FC", "short": "EDL", "region": "02", "city": "Kibungo", "founded": null, "stadium": "Stade Ngoma", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "rwa-musanze-fc", "name": "Musanze FC", "short": "MUS", "region": "03", "city": "Ruhengeri", "founded": null, "stadium": "Stade Ubworoherane", "capacity": 4000, "colours": ["#E00000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q16845390"},
+    {"id": "rwa-sunrise-fc", "name": "Sunrise FC", "short": "SUN", "region": "02", "city": "Nyagatare", "founded": null, "stadium": "Stade du district de Nyagatare", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "rwa-police-fc", "name": "Police FC", "short": "POL", "region": "01", "city": "Kibungo", "founded": 2000, "stadium": "Stade Kicukiro", "capacity": 1000, "colours": ["#FFFFFF", "#284D94"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q7209450"}
+  ]
+}

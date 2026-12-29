@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. Hoje os campeonatos do jogo ainda não leem este catálogo: ele é a fonte de participantes para ligá-los.
 
 <!-- tabela gerada -->
-**5080 clubes em 135 países e 251 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27).
+**5874 clubes em 184 países e 302 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27).
 
 | País | Clubes | Divisões |
 |---|---|---|
@@ -13,10 +13,12 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Alemanha (`GER`) | 147 | Bundesliga (18); 2. Bundesliga (18); 3. Liga (20); Regionalliga (91) |
 | Andorra (`AND`) | 10 | Primeira Divisão (10, 2026) |
 | Angola (`ANG`) | 16 | Girabola (16, 2026) |
+| Antígua e Barbuda (`ATG`) | 16 | Premier Division (16, 2023) |
 | Arábia Saudita (`KSA`) | 65 | Pro League (18); First Division League (18, 2026); Second Division League (32, 2026) |
 | Argélia (`ALG`) | 49 | Ligue 1 (16); Ligue 2 (33) |
 | Argentina (`ARG`) | 101 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
 | Armênia (`ARM`) | 12 | Premier Liga (12) |
+| Aruba (`ARU`) | 11 | Division di Honor (11) |
 | Austrália (`AUS`) | 12 | A-League Men (12) |
 | Áustria (`AUT`) | 28 | Bundesliga (12); 2. Liga (16) |
 | Azerbaijão (`AZE`) | 21 | Premier Liga (12); Primeira Divisão (10, 2026) |
@@ -24,25 +26,38 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Bangladesh (`BAN`) | 13 | Football League (13) |
 | Belarus (`BLR`) | 31 | Premier Liga (16, 2026); Primeira Liga (18, 2025) |
 | Bélgica (`BEL`) | 59 | Pro League (18); Challenger Pro League (15); Division 1 (28) |
+| Belize (`BLZ`) | 8 | Premier League (8, 2023) |
+| Benim (`BEN`) | 18 | Ligue 1 (18) |
 | Bolívia (`BOL`) | 16 | División Profesional (16) |
 | Bósnia e Herzegovina (`BIH`) | 35 | Premijer Liga (10); Primeira Liga da Federação (14, 2026); Primeira Liga da República Sérvia (13, 2026) |
 | Botsuana (`BOT`) | 16 | Premier League (16, 2026) |
-| Brasil (`BRA`) | 381 | Série A (20); Série B (20); Série C (24); Série D (96) Mais Copa do Brasil, Supercopa Rei e estaduais, abaixo |
+| Brasil (`BRA`) | 403 | Série A (20); Série B (20); Série C (24); Série D (96) Mais Copa do Brasil, Supercopa Rei e estaduais, abaixo |
 | Brunei (`BRU`) | 13 | Super League (13) |
 | Bulgária (`BUL`) | 32 | Primeira Liga (14); Segunda Liga (18) |
+| Burkina Faso (`BFA`) | 16 | Première Division (16) |
+| Burundi (`BDI`) | 16 | Primus League (16) |
 | Butão (`BHU`) | 10 | Premier League (10, 2025) |
+| Cabo Verde (`CPV`) | 12 | Campeonato Nacional (12, 2026) |
+| Camarões (`CMR`) | 28 | Elite One (14); Elite Two (16, 2026) |
 | Camboja (`CAM`) | 11 | Premier League (11) |
 | Canadá (`CAN`) | 8 | Canadian Premier League (8, 2026) |
 | Catar (`QAT`) | 12 | Stars League (12) |
 | Cazaquistão (`KAZ`) | 16 | Premier Liga (16, 2026) |
+| Chade (`CHA`) | 12 | Ligue 1 (12) |
 | Chile (`CHI`) | 44 | Liga de Primera (16); Liga de Ascenso (16, 2026); Segunda División (14, 2026) |
 | China (`CHN`) | 56 | Super League (16, 2026); League One (16, 2026); League Two (24, 2026) |
 | Chipre (`CYP`) | 27 | Primeira Divisão (14); Segunda Divisão (16, 2026) |
 | Colômbia (`COL`) | 36 | Liga DIMAYOR (20); Torneo DIMAYOR (16) |
+| Comores (`COM`) | 30 | Championnat D1 (30) |
+| Congo (`CGO`) | 18 | Ligue 1 (18) |
 | Coreia do Sul (`KOR`) | 42 | K League 1 (12, 2026); K League 2 (17, 2026); K3 League (15, 2025) |
 | Costa Rica (`CRC`) | 10 | Primera División (10, 2026) |
+| Costa do Marfim (`CIV`) | 16 | Ligue 1 (16) |
 | Croácia (`CRO`) | 26 | HNL (10); Prva NL (16) |
+| Cuba (`CUB`) | 16 | Campeonato Nacional (16, 2026) |
+| Curaçao (`CUW`) | 10 | Promé Divishon (10, 2022) |
 | Dinamarca (`DEN`) | 48 | Superliga (12); 1ª Divisão (12); 2ª Divisão (12); 3ª Divisão (12) |
+| Djibuti (`DJI`) | 10 | Première Division (10) |
 | Egito (`EGY`) | 20 | Premier League (20) |
 | El Salvador (`SLV`) | 12 | Primera División (12) |
 | Emirados Árabes (`UAE`) | 14 | Pro League (14) |
@@ -51,17 +66,26 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Eslováquia (`SVK`) | 28 | Primeira Liga (12); 2. Liga (16) |
 | Eslovênia (`SVN`) | 24 | PrvaLiga (10); Segunda Liga (16, 2026) |
 | Espanha (`ESP`) | 496 | La Liga (20); Segunda División (22); Primera Federación (40); Segunda Federación (90); Tercera Federación (324) |
+| Essuatíni (`SWZ`) | 16 | Premier League (16) |
 | Estados Unidos (`USA`) | 102 | Major League Soccer (30, 2026); USL Championship (25, 2026); USL League One (17, 2026); MLS Next Pro (30, 2026) |
 | Estônia (`EST`) | 20 | Meistriliiga (10, 2026); Esiliiga (10, 2026) |
+| Etiópia (`ETH`) | 18 | Premier League (18) |
 | Fiji (`FIJ`) | 10 | Premier League (10, 2026) |
 | Filipinas (`PHI`) | 10 | Philippines Football League (10) |
 | Finlândia (`FIN`) | 33 | Veikkausliiga (12, 2026); Ykkösliiga (10, 2026); Ykkönen (12, 2026) |
 | França (`FRA`) | 101 | Ligue 1 (18); Ligue 2 (18); Ligue 3 (18); National 1 (49) |
+| Gabão (`GAB`) | 14 | National Foot 1 (14) |
+| Gâmbia (`GAM`) | 16 | GFA League (16) |
 | Gana (`GHA`) | 18 | Premier League (18) |
 | Geórgia (`GEO`) | 17 | Erovnuli Liga (10, 2026); Erovnuli Liga 2 (10, 2025) |
 | Gibraltar (`GIB`) | 11 | Football League (11) |
 | Grécia (`GRE`) | 30 | Super League (14); Super League 2 (16) |
+| Guam (`GUM`) | 8 | Soccer League (8, 2026) |
 | Guatemala (`GUA`) | 12 | Liga Nacional (12, 2026) |
+| Guiné (`GUI`) | 14 | Ligue 1 (14, 2026) |
+| Guiné Equatorial (`EQG`) | 24 | Liga Nacional (24, 2026) |
+| Guiné-Bissau (`GNB`) | 16 | Campeonato Nacional (16) |
+| Haiti (`HAI`) | 12 | Ligue Haïtienne (12) |
 | Holanda (`NED`) | 92 | Eredivisie (18); Eerste Divisie (20); Tweede Divisie (18); Derde Divisie (36) |
 | Honduras (`HON`) | 12 | Liga Nacional (12) |
 | Hong Kong (`HKG`) | 11 | Premier League (11) |
@@ -88,40 +112,62 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Lesoto (`LES`) | 16 | Premier League (16) |
 | Letônia (`LVA`) | 24 | Virslīga (10, 2026); Primeira Liga (14, 2026) |
 | Líbano (`LBN`) | 12 | Premier League (12) |
+| Libéria (`LBR`) | 18 | First Division (18) |
+| Líbia (`LBY`) | 28 | Premier League (28) |
 | Lituânia (`LTU`) | 10 | TOPLYGA (10, 2026) |
 | Luxemburgo (`LUX`) | 32 | Divisão Nacional (16); Divisão de Honra (16) |
+| Macau (`MAC`) | 10 | Liga de Elite (10, 2026) |
 | Macedônia do Norte (`MKD`) | 24 | Primeira Liga (10); Segunda Liga (14) |
+| Madagascar (`MAD`) | 24 | Pro League (24) |
 | Malásia (`MAS`) | 12 | Super League (12) |
+| Maláui (`MWI`) | 16 | Super League (16) |
 | Maldivas (`MDV`) | 10 | Premier League (10) |
+| Mali (`MLI`) | 14 | Première Division (14) |
 | Malta (`MLT`) | 28 | Premier League (12); Challenge League (16) |
 | Marrocos (`MAR`) | 32 | Botola Pro (16); Botola Pro 2 (16) |
+| Maurício (`MRI`) | 10 | Super League (10) |
+| Mauritânia (`MTN`) | 14 | Super D1 (14) |
 | México (`MEX`) | 34 | Liga MX (18); Liga de Expansión MX (16) |
 | Mianmar (`MYA`) | 8 | National League (8) |
+| Moçambique (`MOZ`) | 14 | Moçambola (14, 2026) |
 | Moldávia (`MDA`) | 20 | Super Liga (8); Liga 1 (14) |
 | Mongólia (`MNG`) | 9 | Premier League (9, 2026) |
 | Montenegro (`MNE`) | 19 | Primeira Liga (10); Segunda Liga (10, 2026) |
 | Namíbia (`NAM`) | 16 | Premiership (16, 2026) |
 | Nepal (`NEP`) | 7 | Super League (7, 2025) |
 | Nicarágua (`NCA`) | 10 | Primera División (10) |
+| Níger (`NIG`) | 16 | Super Ligue (16) |
 | Nigéria (`NGA`) | 57 | Premier Football League (20); National League (37) |
 | Noruega (`NOR`) | 60 | Eliteserien (16, 2026); 1ª Divisão (16, 2026); 2ª Divisão (28, 2026) |
 | Nova Zelândia (`NZL`) | 12 | National League (12, 2026) |
+| Omã (`OMA`) | 14 | Professional League (14) |
 | País de Gales (`WAL`) | 42 | Cymru Premier (16); Cymru North (16, 2026); Cymru South (16, 2026) |
+| Panamá (`PAN`) | 12 | Liga Panameña de Fútbol (12, 2026) |
 | Paraguai (`PAR`) | 26 | Copa de Primera (12); División Intermedia (16, 2026) |
 | Peru (`PER`) | 72 | Liga 1 (18); Liga 2 (18); Liga 3 (37, 2026) |
 | Polônia (`POL`) | 54 | Ekstraklasa (18); I liga (18); II liga (18) |
+| Porto Rico (`PUR`) | 8 | Liga Puerto Rico (8, 2025) |
 | Portugal (`POR`) | 112 | Primeira Liga (18); Liga Portugal 2 (18); Liga 3 (20); Campeonato de Portugal (56) |
 | Quênia (`KEN`) | 18 | Premier League (18, 2026) |
 | Quirguistão (`KGZ`) | 16 | Premier League (16, 2026) |
 | RD Congo (`COD`) | 30 | Linafoot (30, 2026) |
+| República Centro-Africana (`CTA`) | 12 | Ligue 1 (12, 2026) |
 | República Dominicana (`DOM`) | 10 | Liga Dominicana (10, 2026) |
 | Romênia (`ROU`) | 142 | Liga I (16); Liga II (22); Liga III (104) |
+| Ruanda (`RWA`) | 16 | Premier League (16) |
 | Rússia (`RUS`) | 51 | Premier Liga (16); Primeira Liga (18); Segunda Liga, Divisão A (17) |
 | San Marino (`SMR`) | 16 | Campeonato (16, 2026) |
+| São Tomé e Príncipe (`STP`) | 18 | Campeonato Nacional (18, 2026) |
 | Seicheles (`SEY`) | 10 | Premier League (10, 2026) |
+| Senegal (`SEN`) | 32 | Ligue 1 (16); Ligue 2 (16) |
+| Serra Leoa (`SLE`) | 16 | Premier League (16) |
 | Sérvia (`SRB`) | 30 | Superliga (14); Prva Liga (16) |
 | Singapura (`SGP`) | 8 | Premier League (8) |
 | Síria (`SYR`) | 14 | Premier League (14) |
+| Somália (`SOM`) | 12 | Premier League (12, 2026) |
+| Sri Lanka (`SRI`) | 10 | Super League (10, 2026) |
+| Sudão (`SDN`) | 33 | Premier League (33) |
+| Sudão do Sul (`SSD`) | 14 | Premier League (14) |
 | Suécia (`SWE`) | 32 | Allsvenskan (16, 2026); Superettan (16, 2026) |
 | Suíça (`SUI`) | 40 | Super League (12); Challenge League (10); Promotion League (18) |
 | Suriname (`SUR`) | 10 | Major League (10, 2025) |
@@ -131,6 +177,9 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Tajiquistão (`TJK`) | 12 | Higher League (12, 2026) |
 | Tanzânia (`TAN`) | 16 | Premier League (16, 2026) |
 | Tchéquia (`CZE`) | 32 | Primeira Liga (16); Liga Nacional (16) |
+| Timor-Leste (`TLS`) | 10 | Primeira Divisão (10, 2026) |
+| Togo (`TOG`) | 14 | Première Division (14) |
+| Trinidad e Tobago (`TRI`) | 12 | Premier Football League (12) |
 | Tunísia (`TUN`) | 16 | Ligue 1 (16) |
 | Turcomenistão (`TKM`) | 8 | Ýokary Liga (8, 2026) |
 | Turquia (`TUR`) | 76 | Süper Lig (18); 1. Lig (20); 2. Lig (38) |
@@ -150,17 +199,17 @@ Uma divisão marcada 2026 é a lista mais recente encontrada, não a de 2027: um
 
 ### Estaduais do Brasil
 
-São 32 listas de 20 estados; cada uma traz `region` (estado) e `level` (divisão dentro dele). Vale a lista mais nova: 14 são de 2027, 17 de 2026 e a do Piauí é de 2025.
+São 36 listas de 23 estados; cada uma traz `region` (estado) e `level` (divisão dentro dele). Vale a lista mais nova: 15 são de 2027, 17 de 2026, as do Piauí e as duas de Mato Grosso do Sul são de 2025 e a do Tocantins é de 2024.
 
 | Divisões com lista | Estados |
 |---|---|
 | Quatro | RJ |
 | Três | MG, SC |
-| Duas | AM, BA, PR, RS, SP |
-| Só a primeira | AC, AL, CE, ES, GO, PA, PB, PE, PI, RO, RR, SE |
-| Nenhuma, por falta de lista atual na fonte | AP, DF, MA, MS, MT, RN, TO |
+| Duas | AM, BA, MS, PR, RS, SP |
+| Só a primeira | AC, AL, CE, ES, GO, MA, PA, PB, PE, PI, RO, RR, SE, TO |
+| Nenhuma, por falta de lista atual na fonte | AP, DF, MT, RN |
 
-Os estados sem lista só têm aqui os clubes das competições nacionais. Faltam também as Séries A3 e A4 de São Paulo. Em Pernambuco as duas divisões foram unificadas em 2026–27 (31 clubes).
+Os estados sem lista só têm aqui os clubes das competições nacionais. Faltam também as Séries A3 e A4 de São Paulo. Em Pernambuco as duas divisões foram unificadas em 2026–27 (31 clubes); os dez da fase que decide o título estão em `Campeonato Pernambucano, fase principal`, sem `level`. O Cearense de 2026 continua no arquivo, também sem `level`, ao lado do de 2027.
 
 Não há escudo, uniforme, foto nem elenco. Nenhum clube autorizou ou patrocina o projeto. **Antes de publicar ou vender o jogo, os nomes precisam de licença ou de parecer jurídico.**
 
@@ -169,7 +218,7 @@ Não há escudo, uniforme, foto nem elenco. Nenhum clube autorizou ou patrocina 
 | Dado | Fonte |
 |---|---|
 | Participantes, cidade e estado | páginas de 2027 na Wikipédia em português; `sources` guarda a versão exata lida em `readOn` |
-| Participantes dos outros países e torneios da CONMEBOL e da UEFA | páginas da temporada na Wikipédia em inglês |
+| Participantes dos outros países e torneios da CONMEBOL e da UEFA | páginas da temporada na Wikipédia em inglês; em francês ou espanhol nos 49 países do segundo lote, quase todos da África e do Caribe |
 | Estado ou província fora do Brasil | Wikidata, pela cidade; cinco preenchidos à mão |
 | Ranking | nos clubes da Libertadores de fora do Brasil, o da CONMEBOL de 14/12/2026; no Brasil, o Ranking Nacional de Clubes de 2027 da CBF, pela Wikipédia |
 | Estádio e capacidade | tabela da competição (na Série D, a referência de 2026) e, sem ela, a página do clube |
@@ -182,17 +231,21 @@ O texto da Wikipédia é CC BY-SA 4.0; daqui saem só os fatos. Nada vem do Tran
 
 ## Limites conhecidos
 
-- Campo sem informação fica nulo. No Brasil: 7 clubes sem estádio, 58 sem capacidade, 13 sem fundação e 15 sem cores.
+- Campo sem informação fica nulo. No Brasil: 14 clubes sem estádio, 74 sem capacidade, 16 sem fundação e 18 sem cores.
 - Clube fora das quatro séries nacionais tem `tier` nulo, e a reputação vem só da divisão estadual.
+- No Tocantins, a ficha achada para o Tocantins era a do clube de Imperatriz; os campos dele ficaram nulos.
 - Três cidades foram corrigidas à mão: Niteroiense, Barra Mansa e Grapiúna.
 - A Wikipédia e a Wikidata divergem no ano de fundação de 9 clubes, em geral por refundação; vale a Wikipédia.
 - A capacidade do Canarinho, do São Raimundo-RR, foi corrigida: a tabela da Série D repetia a do Castelão do Maranhão.
 - Mandos da Série D de 2027 ainda não foram publicados; os estádios podem mudar.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 272 clubes sem estádio, 720 sem capacidade, 423 sem fundação, 699 sem cores, 297 sem cidade e 459 sem estado ou província.
-- 214 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 553 clubes sem estádio, 1.102 sem capacidade, 849 sem fundação, 1.114 sem cores, 355 sem cidade e 637 sem estado ou província.
+- 217 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
-- Cerca de 75 países da FIFA ainda não têm arquivo, por falta de lista recente em inglês; entre eles Costa do Marfim, Senegal, Camarões, Mali, Panamá, Omã e Etiópia. Em muitos países faltam as divisões de baixo.
-- O nome do clube é o usado na Wikipédia em inglês; acentos e formas locais podem diferir.
+- 27 países da FIFA ainda não têm arquivo, por falta de lista em inglês, francês ou espanhol; entre eles Coreia do Norte, Paquistão, Palestina, Eritreia, Guiana, Papua-Nova Guiné e Liechtenstein, que não tem liga própria. Em muitos países faltam as divisões de baixo.
+- As listas de Belize e Antígua são de 2022–23 e a de Curaçao é de 2022; a de Porto Rico é de 2025.
+- Al Hilal e Al Merreikh, do Sudão, jogam como convidados em Ruanda em 2026–27; aqui só aparecem no Sudão.
+- Sem lista completa de 2026–27, Guiné, Somália, Guiné Equatorial e República Centro-Africana usam a de 2025–26.
+- O nome do clube é o usado na Wikipédia em que a lista foi lida; acentos e formas locais podem diferir.
 - A Sul-Americana está na ordem das vagas de cada país, sem ranking.
 - No Brasil, clubes sem posição no ranking ficam no fim das listas, em ordem alfabética.
 
