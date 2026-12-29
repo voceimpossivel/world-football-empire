@@ -5,6 +5,7 @@ import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readPlayer, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
 import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
+import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
 import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
@@ -13,7 +14,7 @@ import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import type { Pitch } from './paint.ts';
-import { ball as makeBall, contacts, STREAKS, streaks, disposeAll, goal, marker, offsideLine, type Screens, openingOf, seatsOf, stadium } from './stadium.ts';
+import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, openingOf, seatsOf, stadium } from './stadium.ts';
 import { grass } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
@@ -53,6 +54,7 @@ export class Viewer {
   readonly #view = new PerspectiveCamera(28, 16 / 9, 0.5, 900);
   readonly #sun = sun();
   readonly #crowd: Crowd;
+  readonly #bench: Crowd;
   readonly #contacts: InstancedMesh;
   readonly #weak: boolean;
   readonly #roof: Opening;
@@ -70,6 +72,12 @@ export class Viewer {
   readonly #squad: Squad;
   readonly #men: { figure: Figure; motion: Motion; roster: number }[];
   readonly #actions: Actions;
+  readonly #officials = new Officials();
+  /** Há quantos segundos se comemora. */ #glad = 0;
+  readonly #coaches: { figure: Figure; motion: Motion }[];
+  /** Todos os que não jogam. */
+  readonly #extras: { figure: Figure; motion: Motion }[];
+  readonly #judges: { figure: Figure; motion: Motion; prop: ReturnType<typeof handheld> }[];
   readonly #now = emptyMoment();
   readonly #after = emptyMoment();
   readonly #pitch: Pitch;
@@ -130,15 +138,28 @@ export class Viewer {
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 130, 520); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const roof = this.#roof = openingOf(o.pitch), turf = grass(o.pitch, roof);
-    this.#contacts = contacts(PLAYERS);
+    this.#contacts = contacts(PLAYERS + 5);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
-    this.#sky = sky(); this.#streaks = streaks(PLAYERS);
+    this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5);
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, mine, folds, roof);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); s.add(this.#crowd.mesh, this.#squad.root);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
+    const plain = nameSheet([]); this.#sheets.push(plain.texture);
+    this.#judges = this.#officials.men.map((_, i) => {
+      const figure = this.#squad.create(), prop = handheld(i ? 'flag' : 'card');
+      figure.dress(kits.referee, { ...lookOf(`${o.home.name}|${o.away.name}|${i}`), boots: '#16181c' }, plain.texture, [0, 0, 0, 0]); figure.carry(prop.root);
+      return { figure, motion: new Motion(asset), prop };
+    });
+    // Um técnico de cada lado, de roupa escura, em pé na área dele. É figura genérica, não o treinador do clube.
+    this.#coaches = this.#sides.map((side, i) => {
+      const figure = this.#squad.create(), suit = i ? '#23262d' : '#1b2438';
+      figure.dress({ ...kits.referee, shirt: suit, trim: suit, ink: suit, edge: suit, shorts: '#191c22', socks: '#191c22' }, { ...lookOf(`${side.name}|banco`), boots: '#101114' }, plain.texture, [0, 0, 0, 0]); figure.trousers();
+      return { figure, motion: new Motion(asset) };
+    });
+    this.#extras = [...this.#judges, ...this.#coaches];
     const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => ({ name: shirtName(p.name), number: p.rosterIndex + 1 }))); this.#sheets.push(sheet.texture); return { list, sheet }; });
     this.#dress = (i, roster) => {
       const home = i < 11, { list, sheet } = sheets[home ? 0 : 1]!, at = list.findIndex((p) => p.rosterIndex === roster), keeper = i % 11 === 0;
@@ -166,7 +187,7 @@ export class Viewer {
   seek(tick: number): void { this.#show.clear(); this.#still = null; this.clock.tick = tick; this.#jump(); }
   get #hold() { return this.#show.hold; }
   /** Próximo quadro sem transição: câmera corta e ninguém desliza até o lugar. */
-  #jump(): void { this.#cut = true; for (const m of this.#men) m.motion.reset(); }
+  #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); this.#officials.reset(); }
 
   #fit(): void {
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd } = LEVELS[this.#level]!;
@@ -258,21 +279,35 @@ export class Viewer {
       man.motion.step({ dt, game, vx: still ? 0 : p.vx, vy: still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
       man.figure.pose(man.motion, p.x, p.y);
     });
+    this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
+    this.#officials.men.forEach((o, i) => {
+      const j = this.#judges[i]!;
+      j.motion.step({ dt, game, vx: o.vx, vy: o.vy, bx: b.x - o.x, by: b.y - o.y, keeper: false, action: o.action, aim: null });
+      j.figure.pose(j.motion, o.x, o.y);
+      j.prop.root.visible = o.holds !== null; if (o.holds === 'yellow' || o.holds === 'red') j.prop.colour(o.holds === 'red' ? '#d81e2c' : '#ffd400');
+    });
+    const party = this.#hold ? this.#party : null;
+    this.#glad = party ? this.#glad + dt : 0;
+    this.#coaches.forEach((c, i) => {
+      const x = i ? 7.5 : -7.5, y = this.#pitch.width / 2 + 2.1;
+      c.motion.step({ dt, game, vx: 0, vy: 0, bx: b.x - x, by: b.y - y, keeper: false, action: party === (i ? 'away' : 'home') ? { kind: 'cheer', at: this.#glad } : null, aim: null });
+      c.figure.pose(c.motion, x, y);
+    });
+    const all = [...this.#men, ...this.#extras];
     // Pés no ar, sombra de contato mais fraca e larga.
-    this.#men.forEach((man, i) => {
+    all.forEach((man, i) => {
       const at = man.figure.root.position, lying = Math.min(1, Math.abs(Math.sin(man.motion.roll)) + Math.max(0, -man.motion.hips[1]! * 1.6)), size = man.figure.root.visible ? 1.15 + lying * 0.9 : 0;
       this.#contacts.setMatrixAt(i, this.#spot.makeScale(size, 1, size).setPosition(at.x, 0.016, at.z));
     });
     this.#contacts.instanceMatrix.needsUpdate = true;
     if (this.#streaks.visible) {
-      this.#men.forEach((man, i) => {
+      all.forEach((man, i) => {
         const at = man.figure.root.position, tall = man.figure.root.visible ? 1 - 0.7 * Math.min(1, Math.abs(Math.sin(man.motion.roll))) : 0;
         for (let k = 0; k < STREAKS; k++) this.#streaks.setMatrixAt(i * STREAKS + k, this.#spot.makeRotationFromEuler(this.#turn.set(0, 0.75 + k * 1.75, 0)).scale(this.#size.set(2.1 * tall, 1, 0.75 * tall)).setPosition(at.x, 0.014, at.z));
       });
       this.#streaks.instanceMatrix.needsUpdate = true;
     }
-    const party = this.#hold ? this.#party : null;
-    this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03);
+    this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03); this.#bench.step(dt, party === 'home' ? 1 : 0, party === 'away' ? 1 : 0);
     const from = this.#ball.position.clone();
     if (inHands && hold >= 0) this.#men[hold]!.figure.hands(this.#ball.position); else this.#ball.position.set(b.x, b.z + BALL * SEEN, -b.y);
     this.#net();
@@ -303,7 +338,7 @@ export class Viewer {
   #gauge(): void {
     const v = this.#view, d = Math.max(1, this.#eye.distanceTo(this.#look)), tall = (1.8 / (2 * d * Math.tan((v.fov * Math.PI) / 360))) * this.#renderer.domElement.height;
     const far = this.#weak || tall < (this.#far ? 150 : 125);
-    if (far !== this.#far) { this.#far = far; for (const m of this.#men) m.figure.far(far); }
+    if (far !== this.#far) { this.#far = far; for (const m of [...this.#men, ...this.#extras]) m.figure.far(far); }
   }
 
   /** Quem está com a bola. Só troca quando outro fica claramente com ela. */
@@ -360,8 +395,8 @@ export class Viewer {
 
   dispose(): void {
     this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
-    for (const m of this.#men) m.figure.dispose();
+    for (const m of [...this.#men, ...this.#extras]) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
-    disposeAll(this.#scene); this.#crowd.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
+    disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
   }
 }

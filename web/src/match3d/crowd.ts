@@ -13,7 +13,7 @@ const COLS = 16, VISITORS = 24, KINDS = 32, CELL = { w: 64, h: 128, wide: 1.15, 
 const CLOTHES = ['#e6e3dc', '#23262d', '#7c8696', '#3f6fa8', '#2f4668', '#8c93a0', '#a83232', '#3e6a4c', '#f4f2ee', '#15171b'];
 
 /** Quatro fileiras: 32 pessoas paradas e as mesmas 32 comemorando. Um quarto delas veste a cor do visitante. */
-function portraits(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[]): WebGLRenderTarget {
+function portraits(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[], bench: boolean): WebGLRenderTarget {
   const rt = new WebGLRenderTarget(COLS * CELL.w, 4 * CELL.h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, samples: 4 });
   rt.texture.colorSpace = SRGBColorSpace; rt.texture.anisotropy = 4;
   const s = new Scene(), top = new DirectionalLight('#ffffff', 1.7), blank = nameSheet([]), roll = dice(41), view = new OrthographicCamera(-CELL.wide / 2, CELL.wide / 2, CELL.tall - 0.05, -0.05, -5, 5);
@@ -22,11 +22,13 @@ function portraits(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { h
   r.toneMapping = 0; r.shadowMap.enabled = false; r.setClearAlpha(0); r.setRenderTarget(rt); r.clear(); r.autoClear = false;
   rt.scissorTest = true;
   for (const i of only) {
-    const f = squad.create(), team = i < 24 ? kits.home : kits.away, pick = () => CLOTHES[Math.floor(roll() * CLOTHES.length)]!, fan = i < 17 || (i >= 24 && i < 30), shirt = fan ? team.shirt : pick(), pants = ['#1d2431', '#2c2c30', '#3b4a63', '#57504a'][i % 4]!;
+    const f = squad.create(), team = i < 24 ? kits.home : kits.away, pick = () => staff ? '#1b2130' : CLOTHES[Math.floor(roll() * CLOTHES.length)]!, staff = bench && i % 8 === 7, fan = bench ? !staff : i < 17 || (i >= 24 && i < 30), shirt = fan ? team.shirt : pick(), pants = bench && fan ? team.shorts : ['#1d2431', '#2c2c30', '#3b4a63', '#57504a'][i % 4]!;
     f.dress({ shirt, trim: fan ? team.trim : shirt, ink: shirt, edge: shirt, pattern: fan ? team.pattern : 0, shorts: pants, socks: pants }, { ...lookOf(`fan${i * 13}`), boots: '#1c1c1e' }, blank.texture, [0, 0, 0, 0]);
+    // Calça na maior parte da arquibancada e na comissão técnica.
+    if (staff || (!bench && i % 5 !== 0)) f.trousers();
     s.add(f.root);
     for (const wild of [0, 1]) {
-      const m = new Motion(asset), a: Action | null = wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : null, turn = (roll() - 0.5) * 0.7;
+      const m = new Motion(asset), a: Action | null = wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : bench ? { kind: 'sit', at: 0 } : null, turn = (roll() - 0.5) * 0.7;
       for (let n = 0; n < 30; n++) m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: Math.sin(turn), by: -Math.cos(turn), keeper: false, action: a, aim: null });
       f.pose(m, 0, 0);
       const x = (i % COLS) * CELL.w, y = (Math.floor(i / COLS) + wild * 2) * CELL.h;
@@ -46,15 +48,15 @@ export class Crowd {
   readonly #geometry = new InstancedBufferGeometry();
   readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, uNight: { value: 0 } };
   readonly #total: number;
-  constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Poucas pessoas diferentes: sem placa de vídeo, fotografar cada uma leva décimos de segundo. */ few: boolean) {
-    const all = Array.from({ length: KINDS }, (_, i) => i), only = few ? [0, 1, 2, 18, 19, 24, 25] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
+  constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Poucas pessoas diferentes: sem placa de vídeo, fotografar cada uma leva décimos de segundo. */ few: boolean, /** Reservas e comissão: sentados, com o uniforme do time, e em pé só no gol. */ bench = false) {
+    const all = Array.from({ length: KINDS }, (_, i) => i), only = bench ? (few ? [0, 1, 7, 24, 25, 31] : [0, 1, 2, 3, 4, 5, 6, 7, 24, 25, 26, 27, 28, 29, 30, 31]) : few ? [0, 1, 2, 18, 19, 24, 25] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
     this.#u.uNight = roof.night;
-    this.#rt = portraits(r, squad, asset, kits, only); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
+    this.#rt = portraits(r, squad, asset, kits, only, bench); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
     // Embaralhados: tirar gente em aparelho lento deixa falhas espalhadas, e não um setor vazio.
     const roll = dice(97), g = this.#geometry;
-    for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
+    if (!bench) for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
     const at = new Float32Array(seats.length * 4), who = new Float32Array(seats.length * 2);
-    seats.forEach((p, i) => { at.set([p.x, p.y, p.z, 0.92 + roll() * 0.14], i * 4); who.set([p.away ? away[Math.floor(roll() * away.length)]! : home[Math.floor(roll() * home.length)]!, roll()], i * 2); });
+    seats.forEach((p, i) => { at.set([p.x, p.y, p.z, 0.92 + roll() * 0.14], i * 4); who.set([p.away ? away[bench ? i % away.length : Math.floor(roll() * away.length)]! : home[bench ? i % home.length : Math.floor(roll() * home.length)]!, roll()], i * 2); });
     g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('who', new InstancedBufferAttribute(who, 2));
     g.instanceCount = seats.length;

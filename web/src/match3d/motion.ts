@@ -5,7 +5,8 @@ import type { Clip, PlayerAsset } from './asset.ts';
 export type Action =
   | { kind: 'kick'; /** Segundos de jogo desde o toque; negativo antes dele. */ at: number; power: number; left: boolean }
   | { kind: 'head' | 'fall' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number }
-  | { kind: 'throw' | 'hold' | 'wings' | 'cheer'; at: number };
+  | { kind: 'raise'; at: number; /** Segundos que faltam para baixar o braço. */ left: number }
+  | { kind: 'throw' | 'hold' | 'wings' | 'cheer' | 'sit'; at: number };
 
 export interface Step {
   dt: number; /** Segundos de jogo desde o último quadro. */
@@ -28,6 +29,7 @@ const FASTEST = 2.6;
 const REST = 0.25;
 const LADDER = ['walk', 'jog', 'run', 'sprint'] as const;
 /** Quanto do corpo cada movimento comanda. */
+const RIGHT = new Set(['clavicleR', 'armR', 'forearmR', 'handR']);
 const UPPER = new Set(['waist', 'spine', 'chest', 'neck', 'head', 'clavicleL', 'armL', 'forearmL', 'handL', 'clavicleR', 'armR', 'forearmR', 'handR']);
 
 export class Motion {
@@ -41,6 +43,7 @@ export class Motion {
   readonly #a: PlayerAsset;
   readonly #n: number;
   readonly #upper: boolean[];
+  readonly #right: boolean[];
   #phase = Math.random();
   #idle = Math.random() * 3;
   #speed = 0;
@@ -51,7 +54,7 @@ export class Motion {
   /** Para onde a cabeça se vira, a partir do peito. */ #gaze = 0;
   readonly #neck: number;
   readonly #head: number;
-  constructor(asset: PlayerAsset) { this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
+  constructor(asset: PlayerAsset) { this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#right = asset.bones.map((b) => RIGHT.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
 
   /** Depois de um salto no tempo: nada de girar ou frear devagar até a situação nova. */
   reset(): void { this.#fresh = true; }
@@ -75,6 +78,7 @@ export class Motion {
     // Quatérnios somados precisam voltar ao tamanho 1.
     for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
+    if (s.action?.kind === 'sit') this.#sit();
     const party = s.action?.kind === 'wings' || s.action?.kind === 'cheer' ? smooth(0.4, 0.9, s.action.at) : 0;
     if (party > 0) { this.#lift(this.#neck, 0.22 * party); this.#lift(this.#head, 0.28 * party); }
   }
@@ -91,6 +95,16 @@ export class Motion {
     if (live || this.#fresh) this.#was = [s.vx, s.vy];
     const near = smooth(0.4, 1.2, Math.hypot(s.bx, s.by)), want = down || s.action?.kind === 'wings' ? 0 : clamp(turnBetween(h, headingOf(s.bx, s.by)), -1.15, 1.15) * near;
     this.#gaze += (want - this.#gaze) * Math.min(ease, this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
+  }
+  /** Sentado no banco: coxas para a frente, canelas para baixo e mãos nas pernas. */
+  #sit(): void {
+    const q = this.quat, bone = (n: string) => this.#a.bones.findIndex((b) => b.name === n), bend = (n: string, x: number) => { const o = bone(n) * 4; q[o] = Math.sin(x / 2); q[o + 1] = q[o + 2] = 0; q[o + 3] = Math.cos(x / 2); };
+    bend('hips', 0); this.hips.set([0, -0.4, 0]);
+    for (const s of ['L', 'R']) { bend(`thigh${s}`, -1.5); bend(`shin${s}`, 1.5); bend(`foot${s}`, 0); this.#lift(bone(`arm${s}`), 0.35);
+      // O cotovelo dobra para a frente, seja qual for a abertura do braço em repouso.
+      const e = this.#a.bones[bone(`forearm${s}`)]!.at, h = this.#a.bones[bone(`hand${s}`)]!.at, dx = h[0] - e[0], dy = h[1] - e[1], l = Math.hypot(dx, dy), o = bone(`forearm${s}`) * 4, k = Math.sin(0.45);
+      q[o] = (dy / l) * k; q[o + 1] = (-dx / l) * k; q[o + 2] = 0; q[o + 3] = Math.cos(0.45);
+    }
   }
   /** Levanta o rosto: na comemoração gravada a pessoa olhava para o chão. */
   #lift(bone: number, angle: number): void {
@@ -138,13 +152,13 @@ export class Motion {
     for (let j = 0; j < 3; j++) this.hips[j]! += (hips[a * 3 + j]! * (1 - k) + hips[b * 3 + j]! * k) * w;
   }
   /** Passa o corpo, ou só da cintura para cima, para outro movimento com força `w`. */
-  #over(name: string, at: number, w: number, upper = false): void {
+  #over(name: string, at: number, w: number, upper: boolean | readonly boolean[] = false): void {
     if (w <= 0) return;
-    const clip = this.#a.clips[name]!, before = this.quat.slice(), hips = this.hips.slice();
-    for (let j = 0; j < this.#n; j++) { const keep = upper && !this.#upper[j] ? 1 : 1 - w; for (let i = 0; i < 4; i++) this.quat[j * 4 + i]! *= keep; }
-    for (let i = 0; i < 3; i++) this.hips[i]! *= upper ? 1 : 1 - w;
+    const part = upper === true ? this.#upper : upper, clip = this.#a.clips[name]!, before = this.quat.slice(), hips = this.hips.slice();
+    for (let j = 0; j < this.#n; j++) { const keep = part && !part[j] ? 1 : 1 - w; for (let i = 0; i < 4; i++) this.quat[j * 4 + i]! *= keep; }
+    for (let i = 0; i < 3; i++) this.hips[i]! *= part ? 1 : 1 - w;
     this.#blend(clip, clamp(at, 0, 1), w);
-    if (upper) { for (let j = 0; j < this.#n; j++) if (!this.#upper[j]) for (let i = 0; i < 4; i++) this.quat[j * 4 + i] = before[j * 4 + i]!; this.hips.set(hips); }
+    if (part) { for (let j = 0; j < this.#n; j++) if (!part[j]) for (let i = 0; i < 4; i++) this.quat[j * 4 + i] = before[j * 4 + i]!; this.hips.set(hips); }
   }
 
   #act(s: Step): void {
@@ -171,6 +185,8 @@ export class Motion {
       }
       case 'fall': this.#over('getup', 0.12 + 0.88 * smooth(0.5, 2.6, a.at), smooth(0, 0.3, a.at) * (1 - smooth(2.3, 2.9, a.at))); return;
       case 'throw': case 'hold': this.#over('reach', a.kind === 'throw' ? 0.5 : 0.12, smooth(0, 0.2, a.at), true); return;
+      case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
+      case 'sit': return;
       case 'wings': this.#over('wings', this.#pingPong(c['wings']!, a.at), smooth(0.4, 0.9, a.at) * (1 - smooth(7, 8, a.at)), true); return;
       case 'cheer': this.#over('reach', 0.5 + 0.1 * Math.sin(a.at * 6), smooth(0.4, 0.9, a.at) * (1 - smooth(5, 6, a.at)), true); return;
     }

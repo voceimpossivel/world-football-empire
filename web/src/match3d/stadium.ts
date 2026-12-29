@@ -1,5 +1,5 @@
 /** Campo com as medidas da simulação, traves, rede e um estádio genérico. Nada aqui representa um estádio de verdade. */
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, type IUniform, type Material, type Texture } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, Vector3, type IUniform, type Material, type Texture } from 'three';
 import { contrast } from '../app/identity.ts';
 import type { Seat } from './crowd.ts';
 import { apart } from './kit.ts';
@@ -201,6 +201,8 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   return g;
 }
 
+/** Oito pessoas em cada banco: sete reservas e alguém da comissão. O mandante fica à esquerda da câmera. */
+export const benchSeats = (p: Pitch): Seat[] => [-1, 1].flatMap((s) => Array.from({ length: 8 }, (_, i) => ({ x: s * 14 - 4.5 + 0.55 + (i + 2) * 0.72, y: 0, z: -(p.width / 2 + 3.2) - 0.55, away: s > 0 })));
 /** Os dois bancos de reservas, com cobertura curva, atrás da linha lateral do outro lado da câmera. */
 function benches(p: Pitch, colours: readonly string[], roof: Opening): Group {
   const g = new Group(), glass = underRoof(new MeshStandardMaterial({ color: '#b9cbd8', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.38, side: DoubleSide }), roof), frame = underRoof(new MeshStandardMaterial({ color: '#e9ecef', roughness: 0.4, metalness: 0.4 }), roof);
@@ -251,6 +253,14 @@ export function streaks(n: number): InstancedMesh {
   const m = new InstancedMesh(new PlaneGeometry(1, 1).translate(0.5, 0, 0).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: soft, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), n * STREAKS);
   m.frustumCulled = false; m.visible = false;
   return m;
+}
+/** Cartão ou bandeirinha, para a mão direita. O punho aponta para baixo e para a frente no corpo em repouso. */
+export function handheld(what: 'flag' | 'card'): { root: Object3D; colour: (hex: string) => void } {
+  const root = new Object3D(), m = new MeshStandardMaterial({ color: '#ffd400', roughness: 0.6, side: DoubleSide });
+  const along = new Object3D(); along.position.set(-0.05, -0.05, 0.075); along.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(-0.502, -0.48, 0.716).normalize()); root.add(along);
+  if (what === 'card') { const c = new Mesh(new BoxGeometry(0.085, 0.12, 0.004), m); c.position.y = 0.1; along.add(c); }
+  else { const pole = new Mesh(new CylinderGeometry(0.008, 0.008, 0.55, 6), new MeshStandardMaterial({ color: '#1a1a1a' })), cloth = new Mesh(new PlaneGeometry(0.34, 0.3, 4, 1), m); pole.position.y = 0.2; cloth.position.x = 0.17; const turn = new Object3D(); turn.position.y = 0.33; turn.rotation.y = 0.9; turn.add(cloth); along.add(pole, turn); m.color.set('#ff7a00'); for (const x of [pole, cloth]) x.castShadow = true; }
+  return { root, colour: (hex) => { m.color.set(hex); } };
 }
 /** Marca no chão de quem está com a bola. */
 export function marker(): Mesh {

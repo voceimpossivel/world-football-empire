@@ -138,12 +138,13 @@ export class Figure {
   readonly #bones: Bone[];
   readonly #mesh: SkinnedMesh;
   readonly #hips: number;
+  readonly #hem: number;
   readonly #geometry: BufferGeometry[];
   readonly #light: BufferGeometry[];
   #style = 0;
   readonly #u: Record<string, IUniform>;
   constructor(asset: PlayerAsset, geometry: BufferGeometry[], light: BufferGeometry[], inverse: Matrix4[], atlas: Texture, cloth: Texture, hips: number, roof: Opening) {
-    this.#hips = hips; this.#geometry = geometry; this.#light = light;
+    this.#hips = hips; this.#hem = asset.hem; this.#geometry = geometry; this.#light = light;
     this.#bones = asset.bones.map((b) => { const o = new Bone(); o.name = b.name; return o; });
     asset.bones.forEach((b, i) => {
       const up = asset.bones[b.parent], o = this.#bones[i]!;
@@ -186,6 +187,10 @@ export class Figure {
     this.#bones[0]!.position.set(m.hips[0]!, this.#hips + m.hips[1]!, m.hips[2]!);
     for (let i = 0; i < this.#bones.length; i++) this.#bones[i]!.quaternion.fromArray(m.quat, i * 4);
   }
+  /** Calça comprida no lugar do meião. O calção e o meião precisam ser da mesma cor. */
+  trousers(): void { this.#u['uSock']!.value = this.#hem + 0.06; }
+  /** Prende um objeto na mão direita: cartão, bandeira. */
+  carry(o: Object3D): void { this.#bones.find((b) => b.name === 'handR')!.add(o); }
   /** Meio das duas mãos, no campo. */
   hands(out: Vector3): Vector3 {
     this.root.updateMatrixWorld();

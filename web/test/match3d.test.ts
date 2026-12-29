@@ -6,12 +6,14 @@ import { Actions } from '../src/match3d/actions.ts';
 import { readPlayer } from '../src/match3d/asset.ts';
 import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
-import { openingOf, seatsOf } from '../src/match3d/stadium.ts';
+import { Motion } from '../src/match3d/motion.ts';
+import { benchSeats, openingOf, seatsOf } from '../src/match3d/stadium.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
 import { darkAt } from '../src/match3d/daylight.ts';
 import { GoalShow } from '../src/match3d/goalshow.ts';
 import { cuesBetween, tension } from '../src/match3d/sound.ts';
+import { lineOf, Officials } from '../src/match3d/officials.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
@@ -116,6 +118,34 @@ test('som: apito, chute e trave na hora certa, sem repetir nem disparar tudo em 
   const m = emptyMoment(); assert.equal(tension(m, 52.5), 0); m.ball.x = 48; m.ball.vx = 20; assert.ok(tension(m, 52.5) > 0.6);
 });
 
+test('arbitragem: acompanha a jogada sem correr demais, assistentes na linha da defesa, cartão e bandeira na hora', () => {
+  const m = emptyMoment(), o = new Officials(), [L, W] = [52.5, 34], ev = (type: string) => [{ tick: 100, type, side: 'home' as const, detail: '' }];
+  m.players.forEach((p, i) => { const home = i < 11; p.x = (home ? -1 : 1) * (i % 11 === 0 ? 50 : 30 - (i % 11)); p.y = (i % 11) * 5 - 25; });
+  assert.equal(lineOf(m, 1), 29); assert.equal(lineOf(m, -1), 29);
+  m.tick = 50; m.ball.x = 40; o.step(m, [], 0.02, L, W);
+  assert.deepEqual([o.men[1].x, o.men[2].x], [40, -29], 'a bola além da defesa puxa o assistente');
+  let fastest = 0;
+  for (let i = 0; i < 600; i++) { m.ball.x = 40 * Math.cos(i / 90); m.ball.y = 25 * Math.sin(i / 60); const was = { ...o.men[0] }; o.step(m, [], 0.04, L, W); fastest = Math.max(fastest, Math.hypot(o.men[0].x - was.x, o.men[0].y - was.y) / 0.04); }
+  assert.ok(fastest > 2 && fastest < 7.3, `${fastest} m/s`);
+  assert.ok(Math.abs(o.men[1].y) > W && Math.abs(o.men[2].y) > W, 'assistentes fora do campo');
+  m.ball.x = 20; m.tick = 130;
+  o.step(m, [...ev('foul'), ...ev('yellow_card')], 0.04, L, W); assert.equal(o.men[0].holds, 'yellow'); assert.equal(o.men[0].action?.kind, 'raise'); assert.ok(!o.men[1].action);
+  o.step(m, ev('offside'), 0.04, L, W); assert.equal(o.men[0].holds, null); assert.equal(o.men[1].action?.kind, 'raise'); assert.ok(!o.men[2].action);
+  m.tick = 400; o.step(m, ev('offside'), 0.04, L, W); assert.equal(o.men[1].action, null);
+});
+
+test('banco: oito pessoas de cada time atrás da linha lateral, e quem senta dobra os joelhos', () => {
+  const seats = benchSeats({ length: 105, width: 68 });
+  assert.deepEqual([seats.filter((s) => !s.away).length, seats.filter((s) => s.away).length], [8, 8]);
+  assert.ok(seats.every((s) => s.z < -35 && (s.x > 0) === s.away));
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer), m = new Motion(a);
+  m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: 0, by: -1, keeper: false, action: { kind: 'sit', at: 0 }, aim: null });
+  const x = (n: string) => m.quat[a.bones.findIndex((k) => k.name === n) * 4]!;
+  for (const s of ['L', 'R']) { assert.ok(x(`thigh${s}`) < -0.6); assert.ok(x(`shin${s}`) > 0.6); }
+  assert.ok(m.hips[1]! < -0.3);
+  for (let i = 0; i < m.quat.length; i += 4) assert.ok(Math.abs(Math.hypot(...m.quat.slice(i, i + 4)) - 1) < 1e-3);
+});
+
 test('luz: noite das 18h às 6h, na hora do jogo', () => {
   const at = (h: number) => { const d = new Date(2026, 5, 1, h); return d.toISOString(); };
   assert.deepEqual([null, at(16), at(18), at(21), at(3), at(9)].map(darkAt), [false, false, true, true, true, false]);
@@ -186,6 +216,7 @@ test('uniformes: os dois times e os goleiros nunca se confundem', () => {
     if (h === a) continue;
     const k = kitsFor(h, a);
     assert.ok(apart(k.home.shirt, k.away.shirt) > 90, `${h.name} x ${a.name}: ${k.home.shirt} ${k.away.shirt}`);
+    assert.ok(Math.min(apart(k.referee.shirt, k.home.shirt), apart(k.referee.shirt, k.away.shirt)) > 90, `árbitro em ${h.name} x ${a.name}`);
     for (const g of [k.homeKeeper, k.awayKeeper]) for (const s of [k.home, k.away]) assert.ok(apart(g.shirt, s.shirt) > 60, `goleiro em ${h.name} x ${a.name}`);
   }
 });
