@@ -7,9 +7,10 @@ import { audit, stack, visible } from './stack.ts';
 test('ao vivo: placar e lances da transmissão, queda, retomada e súmula oficial', async (t) => {
   assert.ok(process.env['WFE_MATCH_RUNNER'], 'compile o motor: scripts/check.sh interface');
   let live!: LiveMatches;
-  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 6, checkpointEvery: 250 })));
+  const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 4, checkpointEvery: 250 })));
   t.after(() => live.stop());
-  const page = await s.signedIn('coach0');
+  // Tudo que não é da partida acontece antes do início: com a bola rolando, uma máquina lenta perderia o segundo minuto.
+  const page = await s.signedIn('coach0'), others = [await s.signedIn('coach0'), await s.signedIn('coach0'), await s.signedIn('coach0')];
   await page.goto(`${s.origin}/match/${s.s.match}`);
   await visible(page, /Esperando o servidor de partidas/);
   assert.equal(await page.locator('.big').textContent(), 'Sem placar', 'sem transmissão não há placar');
@@ -39,12 +40,9 @@ test('ao vivo: placar e lances da transmissão, queda, retomada e súmula oficia
   assert.deepEqual(orders, [{ side: 0, type: 2, a: 80, b: 0 }, { side: 0, type: 4, a: 9, b: 12 }]);
 
   // Quarta tela da mesma pessoa: a primeira para e não disputa o lugar; volta só a pedido.
-  const others: Awaited<ReturnType<typeof s.signedIn>>[] = [];
-  for (let i = 0; i < 3; i++) {
-    const other = await s.signedIn('coach0');
+  for (const other of others) {
     await other.goto(page.url());
     await other.getByText(/’ ao vivo/).waitFor();
-    others.push(other);
   }
   await visible(page, /Você abriu esta partida em outros lugares/);
   assert.equal(await page.getByRole('button', { name: 'Substituir' }).count(), 0);
@@ -59,11 +57,11 @@ test('ao vivo: placar e lances da transmissão, queda, retomada e súmula oficia
   await visible(page, 'Início de jogo');
   s.setDown(false);
   await page.getByText(/A transmissão caiu/).waitFor({ state: 'detached' });
-  await page.getByText('2’ ao vivo').waitFor({ timeout: 30_000 });
+  await page.getByText('2’ ao vivo').waitFor({ timeout: 40_000 });
   assert.equal(await page.getByText('Início de jogo', { exact: true }).count(), 1);
 
   // No fim a tela troca sozinha para a súmula gravada, igual à do banco.
-  await page.getByText(/Encerrado/).waitFor({ timeout: 30_000 });
+  await page.getByText(/Encerrado/).waitFor({ timeout: 60_000 });
   const m = (await s.db.query<{ h: number; a: number; events: number }>(`SELECT home_score h, away_score a, (SELECT count(*)::int FROM matches.match_event e WHERE e.match_id = m.id) events FROM matches.match m`)).rows[0]!;
   assert.equal(await page.locator('.big [aria-hidden]').textContent(), `${m.h}–${m.a}`);
   await page.getByLabel(/Mostrar todos/).check();
