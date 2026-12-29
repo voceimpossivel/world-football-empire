@@ -541,7 +541,7 @@ export const ptBR = {
   'var.red_card.confirmed': 'Expulsão: decisão mantida',
   'var.red_card.overturned': 'Expulsão: decisão mudada',
   'pitch.line.last': 'Linha do impedimento',
-  'pitch.line.ahead': 'Jogador adiantado',
+  'pitch.line.ahead': 'Atacante',
   'fixtures.win': 'vitória',
   'fixtures.draw': 'empate',
   'fixtures.loss': 'derrota',

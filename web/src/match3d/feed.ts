@@ -70,7 +70,7 @@ export function callAt<E extends { tick: number; type: string; side: 'home' | 'a
 }
 
 export interface Clip { fromTick: number; toTick: number }
-const BEST = new Set(['goal', 'penalty', 'red_card', 'save', 'woodwork', 'var_decision']);
+const BEST = new Set(['goal', 'penalty', 'red_card', 'save', 'woodwork', 'var_check', 'var_decision']);
 /** Melhores momentos: os trechos que o servidor recorta em volta de cada lance, juntando os que se sobrepõem. */
 export function highlights(events: readonly { type: string; clip: Clip }[]): Clip[] {
   const out: Clip[] = [];

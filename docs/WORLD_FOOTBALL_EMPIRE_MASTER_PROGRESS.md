@@ -115,7 +115,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Notícias do clube e do mundo; situação financeira, aviso de atraso e plano de recuperação
 - [x] Partida em 3D no navegador: ao vivo, melhores momentos e partida inteira, com quatro câmeras, no PC e no celular
 - [x] Visual mais realista na partida em 3D (pedido de 29/12/2026): sombras, sombra da cobertura no campo, gramado, estádio com torcida, pele e tecido. Falta medir em aparelho real
-- [ ] Revisão do VAR e linha de impedimento no campo em 3D: esperam os lances novos do motor
+- [x] Revisão do VAR, com o lance repetido, e linha de impedimento no campo em 3D; aparecem quando o motor novo (PR 9) entrar
 - [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
 - [x] `scripts/play.sh`: abre banco, servidor, um mundo pequeno e a interface com um comando
 - [x] Partida do calendário ao vivo, com hora marcada, quando o universo tem ritmo; sem ritmo, o dia passa de uma vez

@@ -9,11 +9,11 @@ import { lookOf, nameSheet, type Squad } from './players.ts';
 
 /** Um lugar na arquibancada: posição dos pés e se é da ala visitante. */
 export interface Seat { x: number; y: number; z: number; away: boolean }
-const COLS = 16, KINDS = 32, CELL = { w: 64, h: 128, wide: 1.15, tall: 2.3 };
+const COLS = 16, VISITORS = 24, KINDS = 32, CELL = { w: 64, h: 128, wide: 1.15, tall: 2.3 };
 const CLOTHES = ['#e6e3dc', '#23262d', '#7c8696', '#3f6fa8', '#2f4668', '#8c93a0', '#a83232', '#3e6a4c', '#f4f2ee', '#15171b'];
 
 /** Quatro fileiras: 32 pessoas paradas e as mesmas 32 comemorando. Um quarto delas veste a cor do visitante. */
-function portraits(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }): WebGLRenderTarget {
+function portraits(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[]): WebGLRenderTarget {
   const rt = new WebGLRenderTarget(COLS * CELL.w, 4 * CELL.h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, samples: 4 });
   rt.texture.colorSpace = SRGBColorSpace; rt.texture.anisotropy = 4;
   const s = new Scene(), top = new DirectionalLight('#ffffff', 1.7), blank = nameSheet([]), roll = dice(41), view = new OrthographicCamera(-CELL.wide / 2, CELL.wide / 2, CELL.tall - 0.05, -0.05, -5, 5);
@@ -21,7 +21,7 @@ function portraits(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { h
   const old = { target: r.getRenderTarget(), tone: r.toneMapping, shadow: r.shadowMap.enabled, clear: r.getClearAlpha(), auto: r.autoClear };
   r.toneMapping = 0; r.shadowMap.enabled = false; r.setClearAlpha(0); r.setRenderTarget(rt); r.clear(); r.autoClear = false;
   rt.scissorTest = true;
-  for (let i = 0; i < KINDS; i++) {
+  for (const i of only) {
     const f = squad.create(), team = i < 24 ? kits.home : kits.away, pick = () => CLOTHES[Math.floor(roll() * CLOTHES.length)]!, fan = i < 17 || (i >= 24 && i < 30), shirt = fan ? team.shirt : pick(), pants = ['#1d2431', '#2c2c30', '#3b4a63', '#57504a'][i % 4]!;
     f.dress({ shirt, trim: fan ? team.trim : shirt, ink: shirt, edge: shirt, pattern: fan ? team.pattern : 0, shorts: pants, socks: pants }, { ...lookOf(`fan${i * 13}`), boots: '#1c1c1e' }, blank.texture, [0, 0, 0, 0]);
     s.add(f.root);
@@ -46,13 +46,14 @@ export class Crowd {
   readonly #geometry = new InstancedBufferGeometry();
   readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] } };
   readonly #total: number;
-  constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening) {
-    this.#rt = portraits(r, squad, asset, kits); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
+  constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Poucas pessoas diferentes: sem placa de vídeo, fotografar cada uma leva décimos de segundo. */ few: boolean) {
+    const all = Array.from({ length: KINDS }, (_, i) => i), only = few ? [0, 1, 2, 18, 19, 24, 25] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
+    this.#rt = portraits(r, squad, asset, kits, only); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
     // Embaralhados: tirar gente em aparelho lento deixa falhas espalhadas, e não um setor vazio.
     const roll = dice(97), g = this.#geometry;
     for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
     const at = new Float32Array(seats.length * 4), who = new Float32Array(seats.length * 2);
-    seats.forEach((p, i) => { at.set([p.x, p.y, p.z, 0.92 + roll() * 0.14], i * 4); who.set([p.away ? 24 + Math.floor(roll() * 8) : Math.floor(roll() * 24), roll()], i * 2); });
+    seats.forEach((p, i) => { at.set([p.x, p.y, p.z, 0.92 + roll() * 0.14], i * 4); who.set([p.away ? away[Math.floor(roll() * away.length)]! : home[Math.floor(roll() * home.length)]!, roll()], i * 2); });
     g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('who', new InstancedBufferAttribute(who, 2));
     g.instanceCount = seats.length;

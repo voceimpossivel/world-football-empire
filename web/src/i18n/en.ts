@@ -542,7 +542,7 @@ export const en: Messages = {
   'var.red_card.confirmed': 'Red card: decision stands',
   'var.red_card.overturned': 'Red card: decision changed',
   'pitch.line.last': 'Offside line',
-  'pitch.line.ahead': 'Player ahead',
+  'pitch.line.ahead': 'Attacker',
   'fixtures.win': 'win',
   'fixtures.draw': 'draw',
   'fixtures.loss': 'loss',

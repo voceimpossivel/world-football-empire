@@ -1,5 +1,5 @@
 /** Luz da cena: um sol baixo, o reflexo do céu e do gramado, e a sombra que a cobertura do estádio faz no campo. */
-import { BackSide, BoxGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, PlaneGeometry, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, Vector3, type Material, type Texture, type WebGLRenderer } from 'three';
+import { BackSide, BoxGeometry, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, Vector3, type Material, type Texture, type WebGLRenderer } from 'three';
 
 /** Do campo para o sol: de lado e um pouco por trás, para o corpo ter claro e escuro e a sombra vir para a câmera. */
 export const SUN = new Vector3(-36, 38, -34).normalize();
@@ -36,6 +36,16 @@ export function underRoof<M extends Material>(m: M, o: Opening): M {
 }
 const LIGHTS = (): string => ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= sky;');
 
+/** Sem placa de vídeo o navegador desenha pelo processador, dezenas de vezes mais devagar. */
+export function softwareOnly(): boolean {
+  const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return /swiftshader|llvmpipe|software|basic render/i.test(name);
+}
+/** O mesmo claro de céu e grama do reflexo, em uma conta só. */
+export const plainSky = (): HemisphereLight => new HemisphereLight('#dfe6ee', '#66763f', 2.4);
+
 export function sun(): DirectionalLight {
   const l = new DirectionalLight('#ffe9c4', 5.2);
   l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0003; l.shadow.normalBias = 0.025; l.shadow.radius = 2.2;
@@ -59,7 +69,7 @@ export function surroundings(r: WebGLRenderer): Texture {
   const stand = new Mesh(new BoxGeometry(170, 34, 130), [wall, wall, new MeshBasicMaterial({ visible: false }), floor, wall, wall]), grass = new Mesh(new PlaneGeometry(170, 130), floor);
   stand.position.y = 14; grass.rotation.x = -Math.PI / 2; grass.position.y = -2;
   s.add(dome, stand, grass);
-  const out = gen.fromScene(s, 0.03, 0.5, 900);
+  const out = gen.fromScene(s, 0.03, 0.5, 900, { size: 64 });
   gen.dispose(); for (const m of [dome, stand, grass]) { m.geometry.dispose(); for (const x of [m.material].flat()) x.dispose(); }
   return out.texture;
 }

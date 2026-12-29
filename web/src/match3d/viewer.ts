@@ -7,9 +7,9 @@ import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './fra
 import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
 import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
-import { stillOf, type Still } from './review.ts';
+import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { Crowd } from './crowd.ts';
-import { SUN, sky, sun, surroundings } from './light.ts';
+import { plainSky, softwareOnly, SUN, sky, sun, surroundings } from './light.ts';
 import type { Pitch } from './paint.ts';
 import { ball as makeBall, contacts, disposeAll, goal, lines, marker, offsideLine, openingOf, seatsOf, stadium } from './stadium.ts';
 import { grass } from './turf.ts';
@@ -54,7 +54,7 @@ export class Viewer {
   readonly #sun = sun();
   readonly #crowd: Crowd;
   readonly #contacts: InstancedMesh;
-  readonly #around: Texture;
+  readonly #around: Texture | null;
   readonly #ball: Object3D;
   readonly #ring: Object3D;
   readonly #squad: Squad;
@@ -76,6 +76,9 @@ export class Viewer {
   /** Gol em exibição: o tick dele e há quanto tempo a imagem está parada. */
   #hold: { tick: number; for: number } | null = null;
   #stills: Still[] = [];
+  #reviews: Review[] = [];
+  /** Tick mostrado no último desenho. */
+  #shown = 0;
   /** Impedimento em exibição: a imagem do passe e há quanto tempo está na tela. */
   #still: { of: Still; for: number } | null = null;
   readonly #lines: [Object3D, Object3D];
@@ -107,18 +110,18 @@ export class Viewer {
   private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, asset: PlayerAsset, atlas: Texture, cloth: Texture) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
-    const r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: !weak, powerPreference: 'high-performance' });
     r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     // As texturas morrem com a cena; as imagens ficam guardadas.
     const [mine, folds] = [atlas, cloth].map((x) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; }) as [Texture, Texture];
     const kits = kitsFor(o.home, o.away), s = this.#scene;
-    s.fog = new Fog('#b9c9d6', 130, 520); this.#around = surroundings(r); s.environment = this.#around; s.environmentIntensity = 1.4;
+    s.fog = new Fog('#b9c9d6', 130, 520); this.#around = weak ? null : surroundings(r); s.environment = this.#around; s.environmentIntensity = 1.4; if (weak) s.add(plainSky());
     const roof = openingOf(o.pitch), turf = grass(o.pitch, roof), leaf = (turf.userData['more'] as CanvasTexture[])[0]!;
     this.#contacts = contacts(PLAYERS);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     s.add(sky(), turf, lines(o.pitch, roof, leaf), goal(o.pitch, 1, roof), goal(o.pitch, -1, roof), stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof), this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, mine, folds, roof);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof); s.add(this.#crowd.mesh, this.#squad.root);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); s.add(this.#crowd.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => shirtName(p.name))); this.#sheets.push(sheet.texture); return { list, sheet }; });
     this.#dress = (i, roster) => {
@@ -127,13 +130,11 @@ export class Viewer {
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
-    // Sem placa de vídeo o navegador desenha pelo processador: já começa no mais leve.
-    const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
-    if (info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) this.#level = LEVELS.length - 1;
+    if (weak) this.#level = LEVELS.length - 1;
     this.#fit();
     this.#request = requestAnimationFrame(this.#frame);
   }
-  set events(list: readonly PlayEvent[]) { this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#goals = goals.map((e) => e.tick); this.#scored = new Map(goals.map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); }
+  set events(list: readonly PlayEvent[]) { this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#goals = goals.map((e) => e.tick); this.#scored = new Map(goals.map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); this.#reviews = reviewsOf(list); }
   /** Vai direto para um instante. */
   seek(tick: number): void { this.#hold = null; this.#still = null; this.clock.tick = tick; this.#jump(); }
   /** Próximo quadro sem transição: câmera corta e ninguém desliza até o lugar. */
@@ -183,14 +184,24 @@ export class Viewer {
     const tick = this.clock.tick, waiting = reach === null || (!this.live && this.playing && tick >= reach);
     if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null }); }
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
-    if (!this.#seen || reach === null || !this.track.sample(this.#still?.of.pass ?? tick, this.#now)) return;
-    this.#owed[0] += dt; this.#owed[1] += Math.max(0, tick - before) / TICKS;
+    if (!this.#seen || reach === null || !this.track.sample(this.#screen(tick), this.#now)) return;
+    const seen = this.#now.tick, step = seen - this.#shown;
+    this.#shown = seen;
+    // Do campo parado para o lance revisto, e de volta: corte.
+    if (Math.abs(step) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
+    this.#owed[0] += dt; this.#owed[1] += Math.min(1, Math.max(0, step) / TICKS);
     if (at - this.#drawn < this.#rest) return;
     const [real, game] = this.#owed;
     this.#drawn = at; this.#owed = [0, 0];
     this.#draw(real, game);
   };
 
+  /** O tick que vai para a tela: o do relógio, o do passe no impedimento ou o do lance em revisão, se ainda estiver na memória. */
+  #screen(tick: number): number {
+    if (this.#still) return this.#still.of.pass;
+    const r = this.#hold || this.speed > CALM ? undefined : this.#reviews.find((x) => tick >= x.from + TICKS && tick < x.to), at = r ? reviewed(r, tick) : tick;
+    return r && this.track.reach(at) === null ? tick : at;
+  }
   #draw(dt: number, game: number): void {
     const m = this.#now, b = m.ball, still = this.#hold !== null || this.#still !== null, acts = this.#actions.read(m, Math.min(4, Math.max(1, this.speed / 1.5)), this.#hold);
     const hold = nearest(m, 2.2), inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
@@ -254,7 +265,10 @@ export class Viewer {
     }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
-    if (marks) { const at = (marks.line + marks.x) / 2; eye.set(at, 15, W + 21); look.set(at, 0.5, z * 0.4); wide = 34; }
+    if (marks) {
+      const at = (marks.line + marks.x) / 2, body = this.#now.players.find((p, i) => p.roster === marks.player && (i < 11) === marks.home), deep = body ? -body.y : z;
+      eye.set(at, 13, Math.min(W + 20, deep + 40)); look.set(at, 0.6, deep); wide = Math.min(34, 13 + Math.abs(marks.line - marks.x) * 5);
+    }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan((wide * (0.45 + 0.55 * narrow)) / v.aspect / 2 / dist) * 180) / Math.PI);
     const k = this.#cut ? 1 : 1 - Math.exp(-dt * (this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
@@ -271,6 +285,6 @@ export class Viewer {
     cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
     for (const m of this.#men) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
-    disposeAll(this.#scene); this.#crowd.dispose(); this.#around.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
+    disposeAll(this.#scene); this.#crowd.dispose(); this.#around?.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
   }
 }

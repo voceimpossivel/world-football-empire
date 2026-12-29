@@ -542,7 +542,7 @@ export const es: Messages = {
   'var.red_card.confirmed': 'Expulsión: decisión mantenida',
   'var.red_card.overturned': 'Expulsión: decisión cambiada',
   'pitch.line.last': 'Línea del fuera de juego',
-  'pitch.line.ahead': 'Jugador adelantado',
+  'pitch.line.ahead': 'Atacante',
   'fixtures.win': 'victoria',
   'fixtures.draw': 'empate',
   'fixtures.loss': 'derrota',

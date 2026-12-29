@@ -7,7 +7,7 @@ import { readPlayer } from '../src/match3d/asset.ts';
 import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, Track } from '../src/match3d/frames.ts';
 import { openingOf, seatsOf } from '../src/match3d/stadium.ts';
-import { stillOf } from '../src/match3d/review.ts';
+import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey } from '../src/app/game.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
 
@@ -127,7 +127,11 @@ test('VAR: o aviso fica até a decisão, e o impedimento só tem linha com as me
   assert.equal(callAt(events, 1900, 1), null, 'a revisão encerrada não volta');
   assert.deepEqual(events.map((x) => varKey(x.type, x.detail)), ['var.goal.check', 'var.goal.overturned', null]);
   assert.equal(varKey('var_decision', 'reason=other of=1 result=confirmed'), null);
-  assert.deepEqual(stillOf(events[2]!), { tick: 1600, pass: 60, line: -35.12, x: -35.4 });
+  assert.deepEqual(stillOf(events[2]!), { home: true, player: 9, tick: 1600, pass: 60, line: -35.12, x: -35.4 });
+  assert.deepEqual(reviewsOf(events), [{ from: 100, to: 1600, of: 90 }]);
+  assert.deepEqual(reviewsOf(events.slice(0, 1)), [{ from: 100, to: Infinity, of: 90 }], 'ao vivo a decisão ainda não chegou');
+  const review = { from: 1000, to: 3500, of: 1000 };
+  assert.deepEqual([1000, 1400, 1460].map((x) => reviewed(review, x)), [800, 1000, 800], 'recomeça o lance');
   for (const d of ['player=9', 'player=9 pass=60 line=10', 'pass=1700 line=1 x=2', 'pass=a line=1 x=2']) assert.equal(stillOf(e(1600, 'offside', d)), null, d);
 });
 
