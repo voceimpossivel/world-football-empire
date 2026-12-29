@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { ApiError } from '../api/client.ts';
+import { Link, useUi } from '../app/context.tsx';
+import { useAction, useQuery } from '../app/data.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { Button, Check, Confirm, Empty, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Deal } from './deal.tsx';
+
+type Contracts = Routes['getClubContracts']['response'];
+type Contract = Contracts['contracts'][number];
+type Team = { id: string; category: string };
+type Doing = { what: 'renew' | 'release' | 'move'; c: Contract };
+
+function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; reload: () => Promise<void>; onClose: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const { busy, error, run } = useAction();
+  const confirm = async () => {
+    const ok = await run(async (call) => {
+      // A multa mudou, ou alguém renovou antes: relê para a pessoa decidir com o valor certo.
+      try { await call('releasePlayer', { params: { clubId, playerId: c.player.id }, body: { contractId: c.contractId, severanceCents: c.severanceCents! } }); }
+      catch (e) { if (e instanceof ApiError && e.code === 'version_conflict') await reload(); throw e; }
+      await reload();
+    });
+    if (ok) { say(t('contracts.released', { player: c.player.name })); onClose(); }
+  };
+  return (
+    <Confirm danger title={t('contracts.releaseTitle', { player: c.player.name })} action={t('contracts.release')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
+      <p>{t('contracts.releaseText', { value: i18n.money(c.severanceCents!) })}</p>{c.injured && <p>{t('contracts.releaseInjured')}</p>}
+    </Confirm>
+  );
+}
+
+function Move({ clubId, c, teams, reload, onClose }: { clubId: string; c: Contract; teams: Team[]; reload: () => Promise<void>; onClose: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const from = teams.find((x) => x.category === c.category)!, options = teams.filter((x) => x !== from && x.category.startsWith('men_'));
+  const [to, setTo] = useState(options[0]!.id);
+  const { busy, error, run } = useAction();
+  const confirm = async () => {
+    let lineup = false;
+    const ok = await run(async (call) => { lineup = (await call('movePlayer', { params: { clubId, playerId: c.player.id }, body: { fromTeamId: from.id, toTeamId: to } })).inSavedLineup; await reload(); });
+    if (ok) { say(t(lineup ? 'contracts.movedLineup' : 'contracts.moved', { player: c.player.name })); onClose(); }
+  };
+  return (
+    <Confirm title={t('contracts.moveTitle', { player: c.player.name })} action={t('contracts.move')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
+      <p>{t('contracts.moveText')}</p>
+      <Select label={t('transfers.team')} value={to} options={options.map((x) => [x.id, i18n.code('category', x.category)] as const)} onChange={setTo} />
+    </Confirm>
+  );
+}
+
+/** O que o jogo faria na virada com o que ninguém decidiu. É conta do servidor, com o elenco de hoje. */
+function Preview({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [shown, show] = useState<'leaving' | 'all'>('leaving');
+  const query = useQuery('getSeasonPreview', { params: { clubId } }, WORLD_REFRESH);
+  return (
+    <Panel title={t('preview.title')}>
+      <Loaded query={query}>{(d) => {
+        const players = d.players.filter((p) => shown === 'all' || p.outcome !== 'renewed'), short = d.teams.filter((x) => x.missing > 0);
+        return (
+          <>
+            <p className="hint">{t('preview.hint', { day: i18n.day(d.turnsOn) })}</p>
+            {short.length > 0 && <Notice kind="info"><p>{t('preview.missing', { teams: short.map((x) => `${i18n.code('category', x.category)}: ${x.missing}`).join('; ') })}</p></Notice>}
+            <div className="filters"><Select label={t('preview.show')} value={shown} options={[['leaving', t('preview.leaving')], ['all', t('preview.all')]] as const} onChange={show} /></div>
+            {!players.length ? <p role="status">{t('preview.none')}</p> : (
+              <TableWrap><table>
+                <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('preview.outcome')}</th><th scope="col">{t('preview.reason')}</th><th scope="col">{t('preview.contract')}</th></tr></thead>
+                <tbody>{players.map((p) => (
+                  <tr key={p.player.id}>
+                    <th scope="row"><Link to={href.player(p.player.id)}>{p.player.name}</Link> <span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}</span></th>
+                    <td>{i18n.code('category', p.category)}</td>
+                    <td>{i18n.code('preview.outcome', p.outcome)}{p.toCategory && p.toCategory !== p.category && ` (${i18n.code('category', p.toCategory)})`}{p.mayRetire && <span className="hint"> {t('preview.mayRetire')}</span>}</td>
+                    <td>{i18n.code('preview.reason', p.reason)}</td>
+                    <td>{p.contract ? `${t('transfers.contractUntil', { day: i18n.day(p.contract.endsOn) })}, ${i18n.money(p.contract.wageCentsMonth)}` : '–'}</td>
+                  </tr>
+                ))}</tbody>
+              </table></TableWrap>
+            )}
+          </>
+        );
+      }}</Loaded>
+    </Panel>
+  );
+}
+
+export function ContractsSection({ clubId, teams, canMove }: { clubId: string; teams: Team[]; canMove: boolean }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH);
+  const [ending, setEnding] = useState(false);
+  const [category, setCategory] = useState('');
+  const [doing, set] = useState<Doing | null>(null);
+  return (
+    <Loaded query={query}>{(d) => {
+      const shown = d.contracts.filter((c) => (!ending || c.endsThisSeason) && (!category || c.category === category));
+      // Releu a lista com o diálogo aberto: ele passa a mostrar o contrato de agora.
+      const now = doing && d.contracts.find((c) => c.player.id === doing.c.player.id), close = () => set(null), acts = d.canManage || canMove;
+      const act = (what: Doing['what'], c: Contract) => <Button key={what} kind="quiet" aria-label={t(`contracts.${what}One`, { player: c.player.name })} onClick={() => set({ what, c })}>{t(`contracts.${what}`)}</Button>;
+      return (
+        <div className="stack">
+          <Panel title={t('contracts.wages')}>
+            <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
+            <p className="hint">{t('contracts.limitHint')}{d.debtAgreement && ` ${t('contracts.debt')}`}</p>
+          </Panel>
+          <Panel title={t('contracts.title')}>
+            <p className="hint">{t('contracts.tomorrow')}</p>
+            <div className="filters">
+              <Select label={t('club.team')} value={category} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.category, i18n.code('category', x.category)] as const)]} onChange={setCategory} />
+              <Check label={t('contracts.ending')} checked={ending} onChange={setEnding} />
+            </div>
+            {!shown.length ? <Empty title={t('contracts.none')}><p>{t('contracts.noneHint')}</p></Empty> : (
+              <TableWrap><table>
+                <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('contracts.until')}</th><th scope="col" className="num">{t('transfers.wage')}</th>{acts && <th scope="col">{t('members.action')}</th>}</tr></thead>
+                <tbody>{shown.map((c) => {
+                  const started = c.startsOn <= d.currentDay;
+                  return (
+                    <tr key={c.contractId}>
+                      <th scope="row"><Link to={href.player(c.player.id)}>{c.player.name}</Link> <span className="hint">{i18n.code('position.short', c.player.position)}{c.injured && `, ${t('injury.injured')}`}</span></th>
+                      <td>{c.category ? i18n.code('category', c.category) : '–'}</td><td className="num">{c.player.age}</td>
+                      <td className="day">{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td className="num">{i18n.money(c.wageCentsMonth)}</td>
+                      {acts && <td><div className="actions tight">{d.canManage && started && act('renew', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</div></td>}
+                    </tr>
+                  );
+                })}</tbody>
+              </table></TableWrap>
+            )}
+          </Panel>
+          <Preview clubId={clubId} />
+          {now && doing.what === 'renew' && <Deal title={t('contracts.renewTitle', { player: now.player.name })} wage={now.wageCentsMonth} seasons={Math.min(5, Number(now.endsOn.slice(0, 4)) - Number(d.currentDay.slice(0, 4)) + 2)} offersLeft={now.offersLeft} onClose={() => { close(); void query.reload(); }}
+            extra={<p className="hint">{t('contracts.renewHint', { day: i18n.day(now.endsOn) })}</p>}
+            send={(call, terms) => call('renewContract', { params: { clubId, playerId: now.player.id }, body: { contractId: now.contractId, ...terms } })}
+            onSigned={(a) => { say(t('contracts.renewed', { player: now.player.name, day: i18n.day(a.contractEndsOn) })); close(); void query.reload(); }} />}
+          {now && doing.what === 'release' && now.severanceCents !== null && <Release clubId={clubId} c={now} reload={query.reload} onClose={close} />}
+          {now && doing.what === 'move' && now.category && <Move clubId={clubId} c={now} teams={teams} reload={query.reload} onClose={close} />}
+        </div>
+      );
+    }}</Loaded>
+  );
+}

@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { Link, useUi } from '../app/context.tsx';
+import { useQuery } from '../app/data.ts';
+import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { Bar, Empty, Field, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
+
+type View = 'attributes' | 'contracts';
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Valor de ordenação. Falta de dado vai sempre para o fim. */
+function sortValue(p: SquadPlayer, by: string): string | number | bigint | null {
+  switch (by) {
+    case 'name': return p.name;
+    case 'position': return POSITIONS.indexOf(p.position);
+    case 'condition': return p.condition;
+    case 'age': return p.birthDate;
+    case 'ends': return p.contract?.endsOn ?? null;
+    case 'wage': return p.contract?.wageCentsMonth == null ? null : BigInt(p.contract.wageCentsMonth);
+    default: return p.attributes?.[by as (typeof ATTRIBUTES)[number]] ?? null;
+  }
+}
+export function sorted(players: readonly SquadPlayer[], { by, down }: { by: string; down: boolean }, locale: string): SquadPlayer[] {
+  // Mais velho nasceu antes: a idade ordena pelo nascimento, ao contrário.
+  const way = (down ? -1 : 1) * (by === 'age' ? -1 : 1);
+  return players.map((p) => [p, sortValue(p, by)] as const).sort(([p, a], [q, b]) => {
+    if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+    return way * (typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b, locale) : a < b ? -1 : a > b ? 1 : 0) || p.name.localeCompare(q.name, locale);
+  }).map(([p]) => p);
+}
+
+/** Dois atletas lado a lado. A diferença é do primeiro para o segundo. */
+function Compare({ players }: { players: readonly SquadPlayer[] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [ids, setIds] = useState<readonly [string, string]>(['', '']);
+  const known = sorted(players.filter((p) => p.attributes), { by: 'name', down: false }, i18n.locale);
+  if (known.length < 2) return null;
+  const [a, b] = ids.map((id) => known.find((p) => p.id === id));
+  const choose = (i: 0 | 1) => (
+    <Select label={t(i ? 'compare.second' : 'compare.first')} value={ids[i] && known.some((p) => p.id === ids[i]) ? ids[i] : ''} onChange={(id) => setIds(i ? [ids[0], id] : [id, ids[1]])}
+      options={[['', t('compare.choose')], ...known.filter((p) => p.id !== ids[i ? 0 : 1]).map((p) => [p.id, `${p.name}, ${i18n.code('position.short', p.position)}`] as const)]} />
+  );
+  const cell = (v: number, share = v) => <td className="with-bar"><span className="num">{share === v ? v : i18n.percent(v)}</span><Bar value={share} /></td>;
+  return (
+    <Panel title={t('compare.title')}>
+      <div className="filters">{choose(0)}{choose(1)}</div>
+      {a?.attributes && b?.attributes ? (
+        <TableWrap><table className="compare">
+          <thead><tr><th scope="col">{t('player.attribute')}</th>{[a, b].map((p) => <th key={p.id} scope="col"><Link to={href.player(p.id)}>{p.name}</Link></th>)}<th scope="col" className="num">{t('compare.difference')}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">{t('squad.age')}</th><td className="with-bar"><span className="num">{a.age}</span></td><td className="with-bar"><span className="num">{b.age}</span></td><td className="num">{i18n.signed(a.age - b.age)}</td></tr>
+            {a.condition !== null && b.condition !== null && <tr><th scope="row">{t('squad.condition')}</th>{cell(a.condition, a.condition * 100)}{cell(b.condition, b.condition * 100)}<td className="num">{i18n.signed(Math.round(a.condition * 100) - Math.round(b.condition * 100))}</td></tr>}
+            {ATTRIBUTES.map((k) => <tr key={k}><th scope="row">{t(`attribute.${k}`)}</th>{cell(a.attributes![k])}{cell(b.attributes![k])}<td className="num">{i18n.signed(a.attributes![k] - b.attributes![k])}</td></tr>)}
+          </tbody>
+        </table></TableWrap>
+      ) : <p className="hint">{t('compare.hint')}</p>}
+    </Panel>
+  );
+}
+
+export function SquadSection({ teamId }: { teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH);
+  const [view, setView] = useState<View>('attributes');
+  const [search, setSearch] = useState('');
+  const [position, setPosition] = useState('');
+  const [sort, setSort] = useState<{ by: string; down: boolean }>({ by: 'position', down: false });
+  return (
+    <Loaded query={squad}>{({ players }) => {
+      if (!players.length) return <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty>;
+      const list = sorted(players.filter((p) => plain(p.name).includes(plain(search.trim())) && (!position || p.position === position || p.secondaryPositions.includes(position))), sort, i18n.locale);
+      // Números começam do maior: é o que se procura ao clicar.
+      const head = (by: string, text: string, title?: string) => <SortHead key={by} by={by} num={!['name', 'position', 'ends'].includes(by)} sort={sort.by === by ? sort : { by: sort.by, down: !['name', 'position', 'ends'].includes(by) }} onSort={setSort} {...(title ? { title } : {})}>{text}</SortHead>;
+      return (
+        <>
+          <div className="filters">
+            <Field label={t('squad.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
+            <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')]]} onChange={setView} />
+          </div>
+          <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
+          <TableWrap><table className="squad">
+            <thead><tr>
+              {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}
+              {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
+            </tr></thead>
+            <tbody>{list.map((p) => (
+              <tr key={p.id}>
+                <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}</th>
+                <td title={i18n.code('position', p.position)}>{i18n.code('position.short', p.position)}{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
+                <td className="num">{p.age}</td>
+                <td className="num">{p.condition === null ? '–' : i18n.percent(p.condition)}</td>
+                {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} className="heat" style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
+                  <td className="day">{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
+                  <td className="num">{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
+                  <td>{t(`foot.${p.preferredFoot}`)}</td></>}
+              </tr>
+            ))}</tbody>
+          </table></TableWrap>
+          <Compare players={players} />
+        </>
+      );
+    }}</Loaded>
+  );
+}

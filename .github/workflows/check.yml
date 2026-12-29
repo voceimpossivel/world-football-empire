@@ -19,8 +19,25 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - run: ./scripts/check.sh
+      - run: ./scripts/check.sh servidor
       - run: ./scripts/determinism.sh
+  # Separado para não disputar tempo com os testes do servidor.
+  interface:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wfe, POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U wfe" --health-interval 2s --health-timeout 2s --health-retries 30
+    env:
+      WFE_TEST_DATABASE_URL: postgresql://wfe@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: ./scripts/check.sh interface
   # Outras plataformas precisam reproduzir as mesmas partidas de referência.
   windows-golden:
     runs-on: windows-latest

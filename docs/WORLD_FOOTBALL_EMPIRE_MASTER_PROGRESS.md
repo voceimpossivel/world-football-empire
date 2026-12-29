@@ -33,7 +33,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Limite de tentativas, em memória, para um processo
 - [x] Provedor escolhido: Supabase Auth, projeto criado em São Paulo no plano gratuito
 - [ ] Login de ponta a ponta com o provedor real; as chaves públicas dele ainda não foram conferidas
-- [ ] Entrada por um cliente real; não há tela de login
+- [x] Tela de entrada, criação de conta e recuperação de senha (testadas com provedor local, não com o Supabase real)
 - [ ] Ambiente publicado com HTTPS
 
 ## Falta em cada etapa
@@ -51,11 +51,11 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
 | 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia | elegibilidade além de idade e gênero; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
-| 10 Interface principal | telas em React em outra branch, ainda não juntada | juntar; telas de contratos, copa, notícias e prazos |
+| 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
 | 11 a 14 Unreal, estádios, jogadores 3D, locomoção | nada | tudo; antes, conferir a máquina Windows |
 | 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles, acréscimos, vantagem, VAR; 3D |
 | 21 e 22 IA individual e coletiva | decisão por valor estimado; formação, linha, largura e intensidade | corrigir a fraqueza do jogo direto; reação do treinador de IA ao placar |
-| 23 Editor tático | ordens e escalação por rota | editor, funções por jogador e jogadas ensaiadas |
+| 23 Editor tático | escalação, formação e ordens na interface, antes e durante o jogo | funções por jogador e jogadas ensaiadas |
 | 24 Adaptação adversária | nada | tudo |
 | 25 Atributos e personalidade | efeito de cada atributo medido | peso para os que decidem pouco; personalidade |
 | 26 Fadiga e condição mental | cansaço no jogo e na semana | condição mental |
@@ -92,6 +92,37 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 
 Rotas em `docs/api/v1.json`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
 
+## Etapa 10
+
+Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que a API já entrega.
+
+- [x] Design system: tema claro e escuro, alto contraste, texto de 90% a 200%, componentes de formulário, tabela, aviso e diálogo
+- [x] Navegação por endereço, menu, busca de telas e atalhos; tudo utilizável só com o teclado
+- [x] Português, inglês e espanhol, com o idioma gravado na conta
+- [x] Conta ligada à API: apelido, aparelhos, exportação e exclusão
+- [x] Clube: cargos e presença de quem administra
+- [x] Resumo das equipes na visão geral: atletas, condição média, contratos acabando e situação da escalação
+- [x] Escolher, assumir e deixar um clube do universo oficial
+- [x] Elenco com busca, filtro e ordenação; ficha do atleta com atributos e potencial em faixa
+- [x] Escalação, reservas e ordens iniciais, com conflito de versão e motivo da recusa em cada vaga
+- [x] Plano de treino da próxima semana e condição física
+- [x] Jogos por mês, súmula com lances e números, competições e classificação; partida sem placar aparece como sem placar
+- [x] Partida ao vivo: placar, minuto e lances pela transmissão do servidor, com retomada depois de queda
+- [x] Ordens durante a partida: formação, defesa, largura, intensidade e substituição, para quem tem o cargo
+- [x] Finanças pelo razão do clube, com o caixa ao longo do tempo
+- [x] Gráfico de evolução de cada atributo do atleta
+- [x] Cargos e convites, mercado de transferências e lesões na interface
+- [x] Notícias do clube e do mundo; situação financeira, aviso de atraso e plano de recuperação
+- [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
+- [x] `scripts/play.sh`: abre banco, servidor, um mundo pequeno e a interface com um comando
+- [x] Partida do calendário ao vivo, com hora marcada, quando o universo tem ritmo; sem ritmo, o dia passa de uma vez
+- [x] Renovação, dispensa, mudança de equipe, atletas sem clube e prévia da próxima temporada
+- [x] Copas em chave, campeões, edições anteriores e títulos do clube
+- [x] Comparação de dois atletas do elenco lado a lado
+- [ ] Comparação com atletas de outros clubes, painéis configuráveis e visões por cargo
+- [ ] Controle de jogo, paletas para daltonismo, controles remapeáveis e legendas (seção 34)
+- [ ] Teste com leitor de tela por uma pessoa e revisão dos textos em inglês e espanhol por nativos
+
 ## Futebol sem gráficos (marco F2, etapas 15 a 22, 25 e 26)
 
 - [x] Domínio, condução, passe, finalização, desarme, cabeceio e goleiro
@@ -121,13 +152,21 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [x] Fase A: hash do estado inteiro, trilha, primeira divergência, travas numéricas, versões
 - [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência, transmissão ao vivo com reconexão
 - [x] Fase E: soma das migrações, versão por universo, exportação e importação conferidas
-- [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador e rotas do painel; falta a tela
+- [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador, rotas e tela de operação (`/operations`, no menu de quem é operador)
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
 - [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
 - [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); dez temporadas de mercado e trinta de dívidas e reputação em universo pequeno, com placar do motor de teste; faltam temporadas longas com o motor real e as decisões de treinador e dirigentes
 
 ## Registro
 
+- 29/12/2026: contratos, copas, histórico e partidas do mundo ao vivo na interface; corrigidos os 15 defeitos da revisão independente.
+- 29/12/2026: notícias e situação financeira na interface.
+- 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
+- 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: mercado, cargos e lesões na interface (etapa 10).
+- 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
+- 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.
+- 29/12/2026: tela de operação na interface: alertas, servidor, investigação de partida e registro de ações.
 - 29/12/2026: mundo no servidor, segunda parte (migrações 0019 e 0040 a 0044): acordo de dívida e reputação, imprensa, limites contra conluio, mundo que anda sozinho com partidas ao vivo, contratos decididos pela pessoa e copa nacional.
 - 29/12/2026: mundo no servidor (migrações 0006 a 0018): universo gerado, competições, relógio, evolução, lesões, economia, virada, mercado, cargos por convite e exportação de universo vivido.
 - 29/12/2026: futebol no motor (regras 2): partidas inteiras com placar que nasce da bola cruzando a linha.

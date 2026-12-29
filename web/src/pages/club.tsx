@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { Link, navigate, useUi } from '../app/context.tsx';
+import { useAction, useQuery } from '../app/data.ts';
+import { addDays } from '../app/game.ts';
+import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
+import { href, type Section, type TeamSection } from '../app/paths.ts';
+import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
+import { CompetitionsSection } from './competitions.tsx';
+import { ContractsSection } from './contracts.tsx';
+import { FinanceSection } from './finance.tsx';
+import { FixtureTable, FixturesSection } from './fixtures.tsx';
+import { LineupSection } from './lineup.tsx';
+import { MembersPanel } from './members.tsx';
+import { NewsSection } from './news.tsx';
+import { WorldClock } from './pace.tsx';
+import { SquadSection } from './squad.tsx';
+import { Teams } from './teams.tsx';
+import { TrainingSection } from './training.tsx';
+import { PendingOffers, TransfersSection } from './transfers.tsx';
+
+type Club = Routes['getClub']['response'];
+/** O que cada tela pede. Sem a permissão, ela nem aparece no menu; o servidor recusa de qualquer forma. */
+const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
+export const canOpen = (mine: MyClub | undefined, s: Section): boolean => { const need = NEEDS[s]; return !need || (mine?.permissions.includes(need) ?? false); };
+
+const SPAN = 90, SHOWN = 5;
+function Matches({ club }: { club: Club }) {
+  const { i18n: { t } } = useUi();
+  const today = club.currentDay, params = { clubId: club.id };
+  // O dia corrente fica nos próximos jogos até o mundo passar dele.
+  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN) } }, WORLD_REFRESH);
+  const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: addDays(today, -1), limit: '100' } }, WORLD_REFRESH);
+  return (
+    <>
+      <Panel title={t('club.next')}><Loaded query={next}>{({ fixtures }) => (fixtures.length ? <FixtureTable fixtures={fixtures} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
+      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter((f) => f.match).slice(-SHOWN).reverse(); return played.length ? <FixtureTable fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
+    </>
+  );
+}
+
+function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
+  const { i18n: { t }, say } = useUi();
+  const { reloadClubs } = useMe();
+  const [asking, ask] = useState(false);
+  const { busy, error, run, clear } = useAction();
+  const close = () => { ask(false); clear(); };
+  const confirm = async () => {
+    if (await run(async (call) => { await call('claimClub', { params: { clubId: club.id } }); await Promise.all([reloadClubs(), reload()]); })) { ask(false); say(t('claim.done', { club: club.name })); }
+  };
+  return (
+    <>
+      <div className="actions"><Button kind="primary" onClick={() => ask(true)}>{t('claim.action')}</Button></div>
+      {asking && <Confirm title={t('claim.title', { club: club.name })} action={t('claim.confirm')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('claim.explain')}</p></Confirm>}
+    </>
+  );
+}
+
+function Release({ club }: { club: Club }) {
+  const { i18n: { t }, say } = useUi();
+  const { reloadClubs } = useMe();
+  const [asking, ask] = useState(false);
+  const { busy, error, run, clear } = useAction();
+  const confirm = async () => {
+    if (await run(async (call) => { await call('releaseClub', { params: { clubId: club.id } }); await reloadClubs(); })) { say(t('release.done', { club: club.name })); navigate(href.home()); }
+  };
+  return (
+    <Panel title={t('release.title')}>
+      <p>{t('release.explain')}</p>
+      <div className="actions"><Button kind="danger" onClick={() => ask(true)}>{t('release.action')}</Button></div>
+      {asking && <Confirm danger title={t('release.ask', { club: club.name })} action={t('release.confirm')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={() => { ask(false); clear(); }}><p>{t('release.explain')}</p></Confirm>}
+    </Panel>
+  );
+}
+
+function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined; reload: () => Promise<void> }) {
+  const { i18n: { t, code } } = useUi();
+  return (
+    <>
+      {club.coach && <p>{t('club.coach', { name: club.coach.name, style: code('style', club.coach.style) })}</p>}
+      {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
+      {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+      {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}
+      {club.pace && <WorldClock pace={club.pace} today={club.currentDay} />}
+      <Matches club={club} />
+      {mine && <MembersPanel clubId={club.id} club={club.name} />}
+      {mine?.roles.includes('owner') && <Release club={club} />}
+    </>
+  );
+}
+
+function TeamTabs({ club, section, teamId }: { club: Club; section: TeamSection; teamId: string }) {
+  const { i18n } = useUi();
+  if (club.teams.length < 2) return null;
+  return <nav className="tabs" aria-label={i18n.t('club.teams')}><ul>{club.teams.map((x) => <li key={x.id}><Link to={href.team(club.id, section, x.id)} aria-current={x.id === teamId ? 'page' : undefined}>{i18n.code('category', x.category)}</Link></li>)}</ul></nav>;
+}
+
+export function ClubPage({ clubId, section, teamId }: { clubId: string; section: Section; teamId: string | null }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const mine = useMe().clubs.find((c) => c.id === clubId);
+  const query = useQuery('getClub', { params: { clubId } }, WORLD_REFRESH);
+  // Assumir ou deixar o clube em outro aparelho muda o que esta tela pode mostrar.
+  const { reload } = query;
+  useEffect(() => { void reload(); }, [mine?.roles.join(), reload]);
+  return (
+    <Loaded query={query}>{(club) => {
+      const team = teamId ?? club.teams[0]?.id;
+      const page: TeamSection | null = section === 'squad' || section === 'lineup' || section === 'training' ? section : null;
+      // Endereço montado à mão com a equipe de outro clube.
+      const stray = teamId !== null && !club.teams.some((x) => x.id === teamId);
+      const where = `${club.country.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`;
+      return (
+        <>
+          <PageTitle sub={<p className="lede">{section === 'overview' ? `${where}${mine ? ` ${t('club.role')}: ${mine.roles.map((r) => i18n.code('role', r)).join(', ')}.` : ''}` : `${club.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`}</p>}>{section === 'overview' ? club.name : t(`section.${section}`)}</PageTitle>
+          {section === 'overview' && <Overview club={club} mine={mine} reload={reload} />}
+          {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
+          {section === 'competitions' && <CompetitionsSection clubId={clubId} />}
+          {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} />}
+          {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
+            <>
+              {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
+              {section === 'contracts' && <ContractsSection clubId={clubId} teams={club.teams} canMove={mine?.permissions.includes('squad.move') ?? false} />}
+              {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
+              {page && stray && <Empty title={t('notFound.title')}><p><Link to={href.club(clubId, section)}>{t('club.backToTeams')}</Link></p></Empty>}
+              {page && !stray && (!team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
+                <>
+                  <TeamTabs club={club} section={page} teamId={team} />
+                  {section === 'squad' && <SquadSection key={team} teamId={team} />}
+                  {section === 'lineup' && <LineupSection key={team} teamId={team} deadline={club.pace?.lineups ?? null} />}
+                  {section === 'training' && <TrainingSection key={team} teamId={team} />}
+                </>
+              ))}
+            </>
+          )}
+        </>
+      );
+    }}</Loaded>
+  );
+}
