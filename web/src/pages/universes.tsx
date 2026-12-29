@@ -23,7 +23,7 @@ function Clubs({ universe }: { universe: Universe }) {
           <thead><tr><th scope="col">{t('club.club')}</th><th scope="col">{t('universes.country')}</th><th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>
           <tbody>{list.pages.flatMap((p) => p.clubs).map((c) => (
             <tr key={c.id}>
-              <th scope="row"><Link to={href.club(c.id)}><ClubName name={c.name} /></Link></th><td>{c.country.name}</td><td>{c.division?.name ?? t('app.none')}</td><td className="num fresh">{c.reputation}<Bar value={c.reputation} /></td>
+              <th scope="row"><Link to={href.club(c.id)}><ClubName club={c} /></Link></th><td>{c.country.name}</td><td>{c.division?.name ?? t('app.none')}</td><td className="num fresh">{c.reputation}<Bar value={c.reputation} /></td>
               <td>{t(`universes.control.${c.control}`)}</td>
             </tr>
           ))}</tbody>

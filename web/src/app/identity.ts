@@ -1,10 +1,13 @@
 /**
- * Escudo e uniforme de cada clube. O servidor ainda não guarda cores nem escudos: a identidade é um desenho feito a partir do nome,
- * sempre o mesmo para o mesmo clube, em qualquer aparelho. Quando a API mandar cores, só esta função muda.
+ * Escudo e uniforme de cada clube: um desenho genérico feito a partir do nome, sempre o mesmo para o mesmo clube, em qualquer aparelho.
+ * As cores são as que a API manda junto do clube; sem elas, também saem do nome.
  */
 export const PATTERNS = ['plain', 'stripes', 'hoops', 'halves', 'sash', 'band', 'cross', 'chevron'] as const;
 export const SHAPES = ['shield', 'round', 'pointed', 'square', 'swiss'] as const;
-export interface Identity { main: string; second: string; pattern: (typeof PATTERNS)[number]; shape: (typeof SHAPES)[number]; initials: string }
+export interface Identity { main: string; second: string; /** Cor das letras sobre `main`. */ ink: string; pattern: (typeof PATTERNS)[number]; shape: (typeof SHAPES)[number]; initials: string }
+
+/** Qualquer clube que a API devolve serve. */
+export interface ClubLook { name: string; colours?: { main: string; second: string } | undefined }
 
 /** Pares que se distinguem entre si também em tons de cinza. */
 const COLOURS = [
@@ -27,17 +30,32 @@ export function initialsOf(name: string): string {
   return (words.length > 1 ? words.slice(0, 3).map((w) => [...w][0]) : [...(words[0] ?? '')].slice(0, 2)).join('').toUpperCase();
 }
 
-export function identityOf(name: string): Identity {
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+export function identityOf({ name, colours }: ClubLook): Identity {
   // Sem clube: camisa neutra.
-  if (!name) return { main: '#8796aa', second: '#dfe6ee', pattern: 'plain', shape: 'shield', initials: '' };
-  const h = hash(name), [main, second] = COLOURS[h % COLOURS.length]!;
-  return { main, second, pattern: PATTERNS[(h >>> 8) % PATTERNS.length]!, shape: SHAPES[(h >>> 16) % SHAPES.length]!, initials: initialsOf(name) };
+  if (!name) return { main: '#8796aa', second: '#dfe6ee', ink: '#10131a', pattern: 'plain', shape: 'shield', initials: '' };
+  const h = hash(name), [main, second] = colours ? [colours.main, colours.second] : COLOURS[h % COLOURS.length]!;
+  // Vermelho com preto, por exemplo, não se lê: as letras vão para branco ou preto.
+  const ink = contrast(main, second) >= 3 ? second : contrast(main, '#ffffff') >= contrast(main, '#10131a') ? '#ffffff' : '#10131a';
+  return { main, second, ink, pattern: PATTERNS[(h >>> 8) % PATTERNS.length]!, shape: SHAPES[(h >>> 16) % SHAPES.length]!, initials: initialsOf(name) };
 }
 
 export type Line = 'gk' | 'def' | 'mid' | 'att';
 export const lineOf = (position: string): Line => (position === 'GK' ? 'gk' : ['RB', 'CB', 'LB'].includes(position) ? 'def' : ['DM', 'CM', 'AM'].includes(position) ? 'mid' : 'att');
-/** "Cleclino Vatreira Nunes" vira "C. Nunes": cabe na camisa. O nome inteiro fica no seletor e na ficha. */
+const FAMILY = new Set(['júnior', 'junior', 'jr', 'jr.', 'neto', 'filho', 'sobrinho']);
+/** Nome que cabe na camisa fica inteiro ("Alan Patrick"); "Cleclino Vatreira Nunes" vira "C. Nunes". O nome inteiro fica no seletor e na ficha. */
 export function shirtName(name: string): string {
   const words = name.split(/\s+/).filter(Boolean);
-  return words.length < 2 ? name : `${[...words[0]!][0]}. ${words.at(-1)}`;
+  const whole = words.join(' ');
+  if (words.length < 2 || whole.length <= 13) return whole;
+  const last = words.length > 2 && FAMILY.has(words.at(-1)!.toLowerCase()) ? words.slice(-2).join(' ') : words.at(-1);
+  return `${[...words[0]!][0]}. ${last}`;
 }

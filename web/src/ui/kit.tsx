@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAtt
 import { ApiError } from '../api/client.ts';
 import { LoginError } from '../api/login.ts';
 import { usePath, useUi } from '../app/context.tsx';
+import type { ClubLook } from '../app/identity.ts';
 import { Hero } from './club.tsx';
 import type { Query } from '../app/data.ts';
 
@@ -168,7 +169,7 @@ export function Dialog({ title, onClose, children, className = '' }: { title: st
 let focusedPath = location.pathname;
 /** Trocar de tela leva o foco ao título, como um carregamento de página faria, mesmo quando o título só chega depois dos dados. */
 /** Com clube, vira o cabeçalho dele: escudo e cores. */
-export function PageTitle({ children, sub, club, small, art }: { children: string; sub?: ReactNode; club?: string | undefined; small?: boolean; art?: ReactNode }) {
+export function PageTitle({ children, sub, club, small, art }: { children: string; sub?: ReactNode; club?: ClubLook | undefined; small?: boolean; art?: ReactNode }) {
   const { i18n: { t } } = useUi();
   const path = usePath();
   const ref = useRef<HTMLHeadingElement>(null);

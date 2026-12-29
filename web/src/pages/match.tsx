@@ -55,7 +55,7 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
         {key.length < events.length && <Check label={t('match.allEvents', { n: events.length })} checked={all} onChange={setAll} />}
         <ol className="events">{(live ? shown.reverse() : shown).map(([e, i]) => (
           <li key={i} className={e.type === 'goal' ? 'goal' : undefined} data-type={e.type}>
-            <span className="num">{t('match.minute', { n: matchMinute(e.tick) })}</span>{e.side ? <Crest club={match[e.side].name} size="s" /> : <span />}
+            <span className="num">{t('match.minute', { n: matchMinute(e.tick) })}</span>{e.side ? <Crest club={match[e.side]} size="s" /> : <span />}
             <span><strong>{i18n.code('event', e.type)}</strong>{e.side && ` (${match[e.side].name})`}{who(e) && `: ${who(e)}`}</span>
           </li>
         ))}</ol>
@@ -77,12 +77,12 @@ function Result({ match: m, score, children }: { match: Match; score: Match['sco
   const { i18n: { t } } = useUi();
   return (
     <div className="result">
-      <p><Crest club={m.home.name} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
+      <p><Crest club={m.home} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
       <div className="middle">
         <p className="big">{score ? <><span className="sr">{t('match.scoreSpoken', { home: score.home, away: score.away })}</span><span aria-hidden="true">{score.home}–{score.away}</span></> : <span className="no-score">{t('match.noScore')}</span>}</p>
         {children}
       </div>
-      <p><Crest club={m.away.name} size="xl" /><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
+      <p><Crest club={m.away} size="xl" /><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
     </div>
   );
 }
@@ -138,7 +138,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
         )}
         <div className="columns">{(['home', 'away'] as const).map((s) => (
           <Panel key={s} title={m[s].name}>
-            {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><span className="with-shirt"><Shirt club={m[s].name} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)}>{p.name}</Link></span>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}
+            {m[s].lineup.length ? <ol className="roster">{m[s].lineup.map((p) => <li key={p.playerId} className={p.rosterIndex === 11 ? 'bench-start' : undefined}><span className="with-shirt"><Shirt club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)}>{p.name}</Link></span>{p.rosterIndex > 10 && <span className="hint">{t('match.reserve')}</span>}</li>)}</ol> : <p className="hint">{t('match.noLineup')}</p>}
           </Panel>
         ))}</div>
         <p className="hint">{t('match.noVideo')}</p>

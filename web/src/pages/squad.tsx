@@ -4,7 +4,7 @@ import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Position, Shirt, useClubName } from '../ui/club.tsx';
+import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Bar, Empty, Field, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts';
@@ -64,7 +64,7 @@ function Compare({ players }: { players: readonly SquadPlayer[] }) {
 export function SquadSection({ teamId }: { teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubName();
+  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubLook();
   const [view, setView] = useState<View>('attributes');
   const [search, setSearch] = useState('');
   const [position, setPosition] = useState('');

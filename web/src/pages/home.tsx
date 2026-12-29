@@ -20,7 +20,7 @@ export function HomePage() {
       {!clubs.length && <Empty title={t('home.empty')}><p>{t('home.emptyHint')}</p></Empty>}
       <ul className="clubs">
         {clubs.map((c) => (
-          <li key={c.id}><Link to={href.club(c.id)} style={{ '--main': identityOf(c.name).main, '--second': identityOf(c.name).second } as object}><Crest club={c.name} size="xl" /><span><strong>{c.name}</strong><span>{c.roles.map((r) => i18n.code('role', r)).join(', ')}</span><span>{i18n.day(c.currentDay)}</span></span></Link></li>
+          <li key={c.id}><Link to={href.club(c.id)} style={{ '--main': identityOf(c).main, '--second': identityOf(c).second } as object}><Crest club={c} size="xl" /><span><strong>{c.name}</strong><span>{c.roles.map((r) => i18n.code('role', r)).join(', ')}</span><span>{i18n.day(c.currentDay)}</span></span></Link></li>
         ))}
       </ul>
       {clubs.map((c) => <NextOf key={c.id} club={c} />)}

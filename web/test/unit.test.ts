@@ -6,7 +6,7 @@ import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
-import { identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
+import { contrast, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -211,11 +211,20 @@ test('quantia digitada: inteira, com milhar em qualquer idioma, nunca lida errad
 });
 
 test('identidade do clube: igual em qualquer aparelho, variada e com iniciais que cabem no escudo', () => {
-  assert.deepEqual(identityOf('Náutico Cadave'), identityOf('Náutico Cadave'));
+  assert.deepEqual(identityOf({ name: 'Náutico Cadave' }), identityOf({ name: 'Náutico Cadave' }));
   assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', ''].map(initialsOf), ['AF', 'JU', 'RPM', '']);
-  const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf(`Clube ${i}`); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
+  const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf({ name: `Clube ${i}` }); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
   assert.ok(looks.size > 150, `${looks.size} de 200`);
-  assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Xeas  Felli'].map(shirtName), ['C. Nunes', 'Dico', 'X. Felli']);
+  assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map(shirtName), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
+});
+
+test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {
+  const name = 'Náutico Cadave', own = identityOf({ name }), sent = identityOf({ name, colours: { main: '#C8102E', second: '#000000' } });
+  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink }, own);
+  assert.deepEqual([sent.main, sent.second], ['#C8102E', '#000000']);
+  for (const main of ['#C8102E', '#000000', '#FFFFFF', '#F2B705', '#777777', '#1F2937']) for (const second of ['#000000', '#FFFFFF', '#C8102E']) {
+    assert.ok(contrast(main, identityOf({ name, colours: { main, second } }).ink) >= 3, `${main} ${second}`);
+  }
 });
 
 test('campo da escalação: as mesmas posições do motor', () => {

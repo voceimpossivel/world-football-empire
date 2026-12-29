@@ -5,7 +5,7 @@ import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
 import { FORMATIONS, SLOTS, draftOf, fillByPosition, lineupProblems, meanCondition, place, type Draft, type Formation, type LineupData, type SquadPlayer } from '../app/game.ts';
-import { Position, Shirt, useClubName } from '../ui/club.tsx';
+import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
 /** Vem do clube, que relê sozinho: a escalação não relê enquanto a pessoa edita. */
@@ -19,7 +19,7 @@ const ORDERS = ['line', 'width', 'intensity'] as const;
 function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick }: { at?: readonly [number, number] | undefined; label: string; slot: string | null; value: string | null; squad: SquadPlayer[]; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const id = `slot-${label.replace(/\W+/g, '-')}`, club = useClubName();
+  const id = `slot-${label.replace(/\W+/g, '-')}`, club = useClubLook();
   const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);

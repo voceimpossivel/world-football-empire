@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
-import { lineOf } from '../app/identity.ts';
+import { lineOf, type ClubLook } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Position, Shirt } from '../ui/club.tsx';
 import { Bar } from '../ui/kit.tsx';
@@ -8,7 +8,7 @@ import { Bar } from '../ui/kit.tsx';
 interface OnMarket { id: string; name: string; age: number; position: string; level: { low: number; high: number } }
 
 /** Ficha de um atleta à venda ou livre. O nível é sempre a faixa que os observadores enxergam, nunca um número exato. */
-export function MarketCard({ player: p, club, from, price, action }: { player: OnMarket; club: string; from: ReactNode; price: readonly [string, string]; action: ReactNode }) {
+export function MarketCard({ player: p, club, from, price, action }: { player: OnMarket; club: ClubLook; from: ReactNode; price: readonly [string, string]; action: ReactNode }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (

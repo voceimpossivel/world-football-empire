@@ -34,7 +34,7 @@ export function FreeAgents({ clubId, universeId }: { clubId: string; universeId:
         if (!players.length) return <p role="status">{t('free.none')}</p>;
         return (
           <ul className="market">{players.map((p) => (
-            <MarketCard key={p.id} player={p} club="" price={[t('free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
+            <MarketCard key={p.id} player={p} club={{ name: '' }} price={[t('free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
               action={can && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
           ))}</ul>
         );
