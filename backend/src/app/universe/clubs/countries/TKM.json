@@ -1,0 +1,20 @@
+{
+  "country": "TKM",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391309155"
+  ],
+  "competitions": [
+    {"competition": "Ýokary Liga", "season": 2026, "tier": 1, "entries": {"clubes": ["tkm-kopetdag", "tkm-ahal", "tkm-asgabat", "tkm-altyn-asyr", "tkm-merw", "tkm-nebitci", "tkm-arkadag", "tkm-sagadam"]}}
+  ],
+  "clubs": [
+    {"id": "tkm-kopetdag", "name": "Köpetdag", "short": "KOP", "region": "S", "city": "Ashgabat", "founded": 1947, "stadium": "Köpetdag Stadium", "capacity": 26000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q1302085"},
+    {"id": "tkm-ahal", "name": "Ahal", "short": "AHA", "region": "A", "city": "Anau", "founded": 1989, "stadium": "Ashgabat Stadium", "capacity": 20000, "colours": ["#008800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q4072902"},
+    {"id": "tkm-asgabat", "name": "Aşgabat", "short": "ASG", "region": "S", "city": "Ashgabat", "founded": 2006, "stadium": "Ashgabat Stadium", "capacity": 20000, "colours": ["#009F6B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q606103"},
+    {"id": "tkm-altyn-asyr", "name": "Altyn Asyr", "short": "ALT", "region": "S", "city": "Ashgabat", "founded": 2008, "stadium": "Buzmeyin Sport Complex", "capacity": 10000, "colours": ["#041789", "#051789"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2603717"},
+    {"id": "tkm-merw", "name": "Merw", "short": "MER", "region": null, "city": "Mary", "founded": 1991, "stadium": "Mary Sport Complex", "capacity": 10000, "colours": ["#FEDF00", "#000000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2578529"},
+    {"id": "tkm-nebitci", "name": "Nebitçi", "short": "NEB", "region": "B", "city": "Balkanabat", "founded": 1990, "stadium": "Balkanabat Sport Complex", "capacity": 10000, "colours": ["#696969", "#000000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2370462"},
+    {"id": "tkm-arkadag", "name": "Arkadag", "short": "ARK", "region": "A", "city": "Arkadag", "founded": 2023, "stadium": "Nusaý Stadium", "capacity": 3000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q118435445"},
+    {"id": "tkm-sagadam", "name": "Şagadam", "short": "SAG", "region": "B", "city": "Türkmenbaşy", "founded": 1949, "stadium": "Şagadam Stadium", "capacity": 1500, "colours": ["#2049B7", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q2578534"}
+  ]
+}

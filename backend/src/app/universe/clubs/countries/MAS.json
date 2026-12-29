@@ -1,0 +1,24 @@
+{
+  "country": "MAS",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393546943"
+  ],
+  "competitions": [
+    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mas-johor-darul-ta-zim", "mas-melaka", "mas-sabah", "mas-terengganu", "mas-dpmm", "mas-kelantan-red-warrior", "mas-negeri-sembilan", "mas-kuala-lumpur-city", "mas-kuching-city", "mas-penang", "mas-star-city", "mas-selangor"]}}
+  ],
+  "clubs": [
+    {"id": "mas-johor-darul-ta-zim", "name": "Johor Darul Ta'zim", "short": "JDT", "region": "01", "city": "Iskandar Puteri", "founded": 1972, "stadium": "Sultan Ibrahim Stadium", "capacity": 40000, "colours": ["#002366", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q72521"},
+    {"id": "mas-melaka", "name": "Melaka", "short": "MEL", "region": null, "city": "Krubong", "founded": 2022, "stadium": "Hang Jebat Stadium", "capacity": 40000, "colours": ["#FF0000", "#000060"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q116196905"},
+    {"id": "mas-sabah", "name": "Sabah", "short": "SAB", "region": "12", "city": "Kota Kinabalu", "founded": 1950, "stadium": "Likas Stadium", "capacity": 35000, "colours": null, "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q3099791"},
+    {"id": "mas-terengganu", "name": "Terengganu", "short": "TER", "region": "11", "city": "Kuala Nerus", "founded": 1956, "stadium": "Sultan Mizan Zainal Abidin Stadium", "capacity": 50000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q1395647"},
+    {"id": "mas-dpmm", "name": "DPMM", "short": "DPM", "region": "BM", "city": "Bandar Seri Begawan", "founded": 2000, "stadium": "Hassanal Bolkiah National Stadium", "capacity": 28000, "colours": null, "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q2719759"},
+    {"id": "mas-kelantan-red-warrior", "name": "Kelantan Red Warrior", "short": "KRW", "region": "03", "city": "Kota Bharu", "founded": 2024, "stadium": "Sultan Muhammad IV Stadium", "capacity": 30000, "colours": ["#C40234", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q131686593"},
+    {"id": "mas-negeri-sembilan", "name": "Negeri Sembilan", "short": "NEG", "region": "05", "city": "Seremban", "founded": 1923, "stadium": "Tuanku Abdul Rahman Stadium", "capacity": 30412, "colours": null, "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q288031"},
+    {"id": "mas-kuala-lumpur-city", "name": "Kuala Lumpur City", "short": "KLC", "region": "14", "city": "Cheras", "founded": 1974, "stadium": "Kuala Lumpur Stadium", "capacity": 18000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q25427474"},
+    {"id": "mas-kuching-city", "name": "Kuching City", "short": "KUC", "region": "13", "city": "Kuching", "founded": 2015, "stadium": "Taha Ariffin Stadium", "capacity": 17584, "colours": ["#FFFFFF", "#00573F"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q24908591"},
+    {"id": "mas-penang", "name": "Penang", "short": "PEN", "region": "07", "city": "George Town", "founded": 1920, "stadium": "City Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q918609"},
+    {"id": "mas-star-city", "name": "Star City", "short": "STA", "region": "09", "city": "Kangar", "founded": 2015, "stadium": "Tuanku Syed Putra Stadium", "capacity": 20000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q96381982"},
+    {"id": "mas-selangor", "name": "Selangor", "short": "SEL", "region": "10", "city": "Petaling Jaya", "founded": 1906, "stadium": "MBPJ Stadium", "capacity": 10661, "colours": ["#EF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q1835695"}
+  ]
+}

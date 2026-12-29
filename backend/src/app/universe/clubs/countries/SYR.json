@@ -1,0 +1,26 @@
+{
+  "country": "SYR",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393486287"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["syr-al-karamah", "syr-homs-al-fidaa", "syr-hutteen", "syr-tishreen", "syr-al-hurriya", "syr-al-ittihad-ahli", "syr-al-jaish", "syr-al-nawair", "syr-al-taliya", "syr-al-fotuwa", "syr-al-shorta", "syr-al-wahda", "syr-damascus-al-ahli", "syr-qamishli"]}}
+  ],
+  "clubs": [
+    {"id": "syr-al-karamah", "name": "Al-Karamah", "short": "ALK", "region": "HI", "city": "Homs", "founded": 1928, "stadium": "Khalid ibn al-Walid Stadium", "capacity": 32000, "colours": ["#333399", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q283808"},
+    {"id": "syr-homs-al-fidaa", "name": "Homs Al-Fidaa", "short": "HAF", "region": "HI", "city": "Homs", "founded": 1937, "stadium": "Khalid ibn al-Walid Stadium", "capacity": 32000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2829424"},
+    {"id": "syr-hutteen", "name": "Hutteen", "short": "HUT", "region": "LA", "city": "Latakia", "founded": 1945, "stadium": "Latakia Municipal Stadium", "capacity": 28000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1532185"},
+    {"id": "syr-tishreen", "name": "Tishreen", "short": "TIS", "region": "LA", "city": "Latakia", "founded": 1947, "stadium": "Latakia Municipal Stadium", "capacity": 28000, "colours": ["#FFFF00", "#FF0000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1759571"},
+    {"id": "syr-al-hurriya", "name": "Al-Hurriya", "short": "ALH", "region": "HL", "city": "Aleppo", "founded": 1952, "stadium": "Al-Hamadaniah Stadium", "capacity": 15000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q288544"},
+    {"id": "syr-al-ittihad-ahli", "name": "Al-Ittihad Ahli", "short": "AIA", "region": "HL", "city": "Aleppo", "founded": 1949, "stadium": "Al-Hamadaniah Stadium", "capacity": 15000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q284442"},
+    {"id": "syr-al-jaish", "name": "Al-Jaish", "short": "ALJ", "region": "DI", "city": "Damascus", "founded": 1947, "stadium": "Al-Fayhaa Stadium", "capacity": 15000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q285711"},
+    {"id": "syr-al-nawair", "name": "Al-Nawair", "short": "ALN", "region": "HM", "city": "Hama", "founded": 1945, "stadium": "Hama Municipal Stadium", "capacity": 22000, "colours": ["#333399", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q4120032"},
+    {"id": "syr-al-taliya", "name": "Al-Taliya", "short": "ALT", "region": "HM", "city": "Hama", "founded": 1941, "stadium": "Hama Municipal Stadium", "capacity": 22000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q292199"},
+    {"id": "syr-al-fotuwa", "name": "Al-Fotuwa", "short": "ALF", "region": "DY", "city": "Deir ez-Zor", "founded": 1930, "stadium": "Deir ez-Zor Municipal Stadium", "capacity": 13000, "colours": ["#BF40BF", "#301934"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q286618"},
+    {"id": "syr-al-shorta", "name": "Al-Shorta", "short": "ALS", "region": "DI", "city": "Damascus", "founded": 1947, "stadium": "Al-Jalaa Stadium", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q286289"},
+    {"id": "syr-al-wahda", "name": "Al-Wahda", "short": "ALW", "region": "DI", "city": "Damascus", "founded": 1928, "stadium": "Al-Jalaa Stadium", "capacity": 10000, "colours": ["#FF5F00", "#000000"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q181868"},
+    {"id": "syr-damascus-al-ahli", "name": "Damascus Al-Ahli", "short": "DAA", "region": "DI", "city": "Damascus", "founded": 1932, "stadium": "Al-Jalaa Stadium", "capacity": 10000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q281422"},
+    {"id": "syr-qamishli", "name": "Qamishli", "short": "QAM", "region": "HA", "city": "Qamishli", "founded": 2015, "stadium": "Martyrs of 12 March Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q141724833"}
+  ]
+}

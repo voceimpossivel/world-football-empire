@@ -1,0 +1,28 @@
+{
+  "country": "KAZ",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393444111"
+  ],
+  "competitions": [
+    {"competition": "Premier Liga", "season": 2026, "tier": 1, "entries": {"clubes": ["kaz-kairat", "kaz-astana", "kaz-zhenis", "kaz-ordabasy", "kaz-aktobe", "kaz-irtysh", "kaz-kyzylzhar", "kaz-altai", "kaz-atyrau", "kaz-elimai", "kaz-kaisar", "kaz-tobol", "kaz-caspiy", "kaz-okzhetpes", "kaz-zhetysu", "kaz-ulytau"]}}
+  ],
+  "clubs": [
+    {"id": "kaz-kairat", "name": "Kairat", "short": "KAI", "region": "75", "city": "Almaty", "founded": 1954, "stadium": "Central Stadium", "capacity": 23804, "colours": ["#FFDD00", "#000000"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q420594"},
+    {"id": "kaz-astana", "name": "Astana", "short": "AST", "region": "71", "city": "Astana", "founded": 2009, "stadium": "Astana Arena", "capacity": 30200, "colours": ["#FFEF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q779698"},
+    {"id": "kaz-zhenis", "name": "Zhenis", "short": "ZHE", "region": "71", "city": "Astana", "founded": 1964, "stadium": "Astana Arena", "capacity": 30200, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q753004"},
+    {"id": "kaz-ordabasy", "name": "Ordabasy", "short": "ORD", "region": "79", "city": "Shymkent", "founded": 1949, "stadium": "Kazhymukan Munaitpasov Stadium", "capacity": 20000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 45, "wikidata": "Q849889"},
+    {"id": "kaz-aktobe", "name": "Aktobe", "short": "AKT", "region": "15", "city": "Aktobe", "founded": 1967, "stadium": "Central Stadium", "capacity": 12729, "colours": ["#EF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q194170"},
+    {"id": "kaz-irtysh", "name": "Irtysh", "short": "IRT", "region": "55", "city": "Pavlodar", "founded": 1965, "stadium": "Central Stadium", "capacity": 12000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q723483"},
+    {"id": "kaz-kyzylzhar", "name": "Kyzylzhar", "short": "KYZ", "region": "59", "city": "Petropavl", "founded": 1968, "stadium": "Karasai Stadium", "capacity": 11000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q630939"},
+    {"id": "kaz-altai", "name": "Altai", "short": "ALT", "region": "63", "city": "Oskemen", "founded": 2016, "stadium": "Vostok Stadium", "capacity": 8500, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q23057839"},
+    {"id": "kaz-atyrau", "name": "Atyrau", "short": "ATY", "region": "23", "city": "Atyrau", "founded": 1980, "stadium": "Munaishy Stadium", "capacity": 8900, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q733451"},
+    {"id": "kaz-elimai", "name": "Elimai", "short": "ELI", "region": "10", "city": "Semey", "founded": 1964, "stadium": "Spartak Stadium", "capacity": 8000, "colours": ["#00924F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q933068"},
+    {"id": "kaz-kaisar", "name": "Kaisar", "short": "KAS", "region": "43", "city": "Kyzylorda", "founded": 1968, "stadium": "Gany Muratbayev Stadium", "capacity": 7500, "colours": ["#EF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q740568"},
+    {"id": "kaz-tobol", "name": "Tobol", "short": "TOB", "region": "39", "city": "Kostanay", "founded": 1967, "stadium": "Central Stadium", "capacity": 9500, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q477814"},
+    {"id": "kaz-caspiy", "name": "Caspiy", "short": "CAS", "region": "47", "city": "Aktau", "founded": 1962, "stadium": "Zhastar Stadium", "capacity": 5000, "colours": ["#000055", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q1735177"},
+    {"id": "kaz-okzhetpes", "name": "Okzhetpes", "short": "OKZ", "region": "11", "city": "Kokshetau", "founded": 1957, "stadium": "Torpedo Stadium", "capacity": 4100, "colours": ["#FFFFFF", "#53B8F2"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q931971"},
+    {"id": "kaz-zhetysu", "name": "Zhetysu", "short": "ZHT", "region": "33", "city": "Taldykorgan", "founded": 1981, "stadium": "Samat Suyumbayev Stadium", "capacity": 4000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q546557"},
+    {"id": "kaz-ulytau", "name": "Ulytau", "short": "ULY", "region": "62", "city": "Jezkazgan", "founded": 1967, "stadium": "Metallurg Stadium", "capacity": 2500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1046326"}
+  ]
+}
