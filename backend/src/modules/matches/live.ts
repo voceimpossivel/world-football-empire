@@ -5,6 +5,7 @@ import { audit } from '../../platform/audit.ts';
 import { counter, histogram, LATENCY, SERVER_NAME } from '../../platform/metrics.ts';
 import { BadCheckpoint, EngineSession, runMatch, type Advance, type EngineCommand } from '../engine/contract.ts';
 import { engineInput, lockMatch, requireCoach, saveResult, submitCommand, type CommandInput } from './service.ts';
+import { Broadcast, type LiveEvent, type Watcher } from './broadcast.ts';
 import { decide, POLICIES, type Control, type Mode, type RollbackReason } from './policy.ts';
 
 const SAFE = 5;               // ticks entre pontos seguros
@@ -52,6 +53,9 @@ export class LiveMatch {
   #seen: [number | null, number | null] = [null, null];
   #queue: Promise<unknown> = Promise.resolve();
   #failed: Error | undefined;
+  #air = new Broadcast('0', []);
+  #told = 0;                  // eventos já contados
+  #unsaved: (LiveEvent & { ordinal: number })[] = [];
 
   readonly db: Db;
   readonly matchId: string;
@@ -69,7 +73,7 @@ export class LiveMatch {
   /** Assume a partida: último checkpoint válido + registro de comandos, refeitos até o horizonte já publicado. */
   static async open(db: Db, matchId: string, o: LiveOptions = {}): Promise<LiveMatch> {
     const live = new LiveMatch(db, matchId, o);
-    const { input, saved, rules } = await inTx(db, async (tx) => {
+    const { input, saved, rules, epoch, past } = await inTx(db, async (tx) => {
       const m = await lockMatch(tx, matchId);
       if (m.status !== 'live') throw new AppError('match_not_live');
       const row = (await tx.query<{ horizon: string; recoveries: number }>(
@@ -92,6 +96,8 @@ export class LiveMatch {
       return {
         input: await engineInput(tx, m), rules: m.engine_rules_version,
         saved: (await tx.query<{ tick: number; hash: string; state: Buffer }>('SELECT tick::int, hash, state FROM matches.checkpoint WHERE match_id = $1 ORDER BY tick DESC', [matchId])).rows,
+        epoch: (await tx.query<{ id: string }>('SELECT coalesce(max(id), 0) id FROM matches.rollback WHERE match_id = $1', [matchId])).rows[0]!.id,
+        past: (await tx.query<LiveEvent & { checkpoint_tick: number }>('SELECT tick::int, type, team, seq, detail, checkpoint_tick::int FROM matches.live_event WHERE match_id = $1 ORDER BY ordinal', [matchId])).rows,
       };
     });
     try {
@@ -108,8 +114,11 @@ export class LiveMatch {
       }
       if (live.#session.rulesVersion !== rules) throw new Error(`engine rules ${live.#session.rulesVersion}, match expects ${rules}`);
       live.head = live.resumedFrom = live.#session.tick;
+      const known = past.filter((e) => e.checkpoint_tick <= live.resumedFrom).map(({ checkpoint_tick: _, ...e }) => e);
+      live.#air = new Broadcast(epoch, known);
+      live.#told = known.length;
       for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE) live.#session.send(c);
-      live.last = await live.#session.advance(live.head); // quadro atual, mesmo sem nada a refazer
+      live.#tell(await live.#session.advance(live.head)); // quadro atual, mesmo sem nada a refazer
       await live.advanceTo(live.#horizon);
       return live;
     } catch (e) {
@@ -138,10 +147,17 @@ export class LiveMatch {
         const block = [...this.#writes].filter(([, tick]) => tick < next).map(([p]) => p);
         if (block.length) { await Promise.allSettled(block); if (this.#failed) throw this.#failed; continue; }
         this.head = next; // daqui em diante, novas ordens recebem tick depois deste trecho
-        this.last = await this.#session.advance(next);
-        if (next % this.#o.checkpointEvery === 0 && !this.last.finished) await this.#checkpoint();
+        const a = await this.#session.advance(next, this.#air.size > 0);
+        this.#tell(a);
+        if (next % this.#o.checkpointEvery === 0 && !a.finished) await this.#checkpoint();
       }
     });
+  }
+
+  #tell(a: Advance): void {
+    this.last = a;
+    for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
+    this.#air.push(a, this.control);
   }
 
   async #reserve(): Promise<void> {
@@ -155,10 +171,15 @@ export class LiveMatch {
   async #checkpoint(): Promise<void> {
     const s = await this.#session.checkpoint();
     const r = await this.db.query(
-      `INSERT INTO matches.checkpoint (match_id, tick, hash, state) SELECT $1, $3, $4, $5 FROM matches.live WHERE match_id = $1 AND owner = $2 FOR SHARE
+      `WITH mine AS (SELECT match_id FROM matches.live WHERE match_id = $1 AND owner = $2 FOR SHARE), told AS (
+         INSERT INTO matches.live_event SELECT match_id, e.ordinal, $3, e.tick, e.type, e.team, e.seq, e.detail
+         FROM mine, jsonb_to_recordset($6::jsonb) e(ordinal int, tick bigint, type text, team smallint, seq int, detail text)
+         ON CONFLICT (match_id, ordinal) DO UPDATE SET checkpoint_tick = least(live_event.checkpoint_tick, excluded.checkpoint_tick))
+       INSERT INTO matches.checkpoint (match_id, tick, hash, state) SELECT match_id, $3, $4, $5 FROM mine
        ON CONFLICT (match_id, tick) DO UPDATE SET hash = excluded.hash, state = excluded.state`,
-      [this.matchId, this.owner, s.tick, s.hash, Buffer.from(s.checkpoint, 'hex')]);
+      [this.matchId, this.owner, s.tick, s.hash, Buffer.from(s.checkpoint, 'hex'), JSON.stringify(this.#unsaved)]);
     if (!r.rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
+    this.#unsaved = [];
   }
 
   /** Grava a ordem no banco antes de simulá-la. O treinador só recebe a confirmação depois disso. */
@@ -217,6 +238,15 @@ export class LiveMatch {
     await this.#present(side).catch((e: Error) => { this.#failed ??= e; throw new AppError('match_server_unavailable'); });
     return { tick: this.last?.tick ?? this.head, control: this.control[side], lastSeq, snapshot: this.last?.snapshot ?? null };
   }
+  /** Passa a transmitir para `w`. Só sai o que já está garantido no banco: nada mostrado aqui muda depois de uma queda. */
+  async watch(w: Watcher, mine: readonly [boolean, boolean], since: string | undefined, info: object): Promise<() => void> {
+    // Entra entre dois avanços: no meio de um, que já foi pedido sem quadros, faltaria um pedaço.
+    try {
+      return await this.#run(async () => this.#air.join(w, mine, since, { tick: this.last!.tick, snapshot: this.last!.snapshot, control: this.control }, { ...info, totalTicks: this.totalTicks }));
+    } catch { throw new AppError('match_server_unavailable'); }
+  }
+  get watchers(): number { return this.#air.size; }
+
   async #present(side: 0 | 1): Promise<void> {
     if (this.#seen[side] === null) return;
     this.#seen[side] = this.#o.now();
@@ -237,6 +267,7 @@ export class LiveMatch {
       await tx.query(`UPDATE matches.match SET status = 'void' WHERE id = $1`, [this.matchId]);
       await this.#cleanup(tx);
     }));
+    if (d.void) this.#air.end('void', null);
     return d.void;
   }
 
@@ -248,6 +279,7 @@ export class LiveMatch {
   }
   async #cleanup(tx: Tx): Promise<void> {
     await tx.query('DELETE FROM matches.checkpoint WHERE match_id = $1', [this.matchId]);
+    await tx.query('DELETE FROM matches.live_event WHERE match_id = $1', [this.matchId]);
     await tx.query('DELETE FROM matches.live WHERE match_id = $1', [this.matchId]);
   }
 
@@ -260,13 +292,15 @@ export class LiveMatch {
       if (!this.last?.finished) throw new Error('match is not over');
       const shown = this.last.hash;
       const r = await runMatch(await inTx(this.db, async (tx) => engineInput(tx, await this.#fence(tx))));
-      return inTx(this.db, async (tx) => {
+      const done = await inTx(this.db, async (tx) => {
         const m = await this.#fence(tx);
         if (r.hash !== shown) throw new Error(`match ${this.matchId}: live result ${shown} is not reproduced by the log (${r.hash})`);
         await saveResult(tx, m, r);
         await this.#cleanup(tx);
         return { hash: r.hash };
       });
+      this.#air.end('completed', done.hash);
+      return done;
     });
   }
 
@@ -274,6 +308,7 @@ export class LiveMatch {
   async stop(): Promise<void> {
     this.#failed ??= new LostMatch('stopped');
     await this.#queue;
+    this.#air.close();
     await this.#session?.close();
     await this.db.query('UPDATE matches.live SET owner = NULL, lease_until = now() WHERE match_id = $1 AND owner = $2', [this.matchId, this.owner]).catch(() => {});
   }
@@ -298,6 +333,7 @@ export function rollback(db: Db, r: { matchId: string; toTick: number; reason: R
     const voided = (await tx.query(
       `INSERT INTO matches.command_void SELECT match_id, side, seq, $3 FROM matches.command WHERE match_id = $1 AND received_tick >= $2 ON CONFLICT DO NOTHING`, [r.matchId, tick, id])).rowCount!;
     await tx.query('DELETE FROM matches.checkpoint WHERE match_id = $1 AND tick > $2', [r.matchId, tick]);
+    await tx.query('DELETE FROM matches.live_event WHERE match_id = $1 AND checkpoint_tick > $2', [r.matchId, tick]);
     await tx.query('UPDATE matches.live SET owner = NULL, lease_until = now(), horizon = $2 WHERE match_id = $1', [r.matchId, tick]);
     await audit(tx, r.actorUserId, 'match.rollback', `match:${r.matchId}`, { fromTick: live.horizon, toTick: tick, reason: r.reason, voided });
     return { tick, voided };

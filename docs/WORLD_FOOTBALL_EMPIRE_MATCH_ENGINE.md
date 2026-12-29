@@ -102,7 +102,9 @@ node src/app/decisions.ts <partida> 12:30 13:10   o trecho
 build/wfe_audit 40                                 esperado contra acontecido, em 40 partidas
 ```
 
-- **Uso interno.** Mostra a leitura dos dois times, então não há rota pública.
+Para **ver** a partida de cima: `build/wfe_view sim-core/tools/view.html partida.html <semente>` grava uma página com campo, jogadores, bola, lances e números. É depurador da equipe com elencos fictícios, não o cliente 3D.
+
+- **Uso interno.** `decisions.ts` mostra a leitura dos dois times, então não há rota pública.
 - **"Funcionou"** quer dizer: passe tocado por um companheiro, condução que segue com o mesmo jogador, finalização que vira gol. Falta sofrida conta como não funcionou. Chutão não é julgado.
 - **Os avisos** (chance baixa, escolha bem abaixo da melhor, chutão sem pressão, finalização dispensada) usam limites provisórios. Servem para achar o que olhar, não provam erro.
 - **Fora do registro:** movimento sem a bola, goleiro e desarme. Decisões de clube na virada de temporada têm registro próprio, em `contracts.season_decision`. Treinador, agente e dirigente de IA ainda não existem.

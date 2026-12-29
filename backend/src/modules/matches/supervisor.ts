@@ -1,7 +1,9 @@
-import type { Db } from '../../platform/db.ts';
+import { inTx, type Db } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { counter, internalErrors, SERVER_NAME } from '../../platform/metrics.ts';
 import { submitCommand, type CommandInput } from './service.ts';
+import type { Watcher } from './broadcast.ts';
+import { teamSheets, viewer } from './viewer.ts';
 import { LiveMatch, LostMatch, TICK_MS, type Attendance, type LiveOptions } from './live.ts';
 
 const resumptions = counter('wfe_match_resumptions_total', 'Partidas retomadas por este processo.');
@@ -120,6 +122,18 @@ export class LiveMatches {
     return submitCommand(this.db, c, 0);
   };
   attend = async (matchId: string, userId: string, side: 0 | 1): Promise<Attendance> => this.#get(matchId).attend(userId, side);
+
+  /** Transmite para `w` até ele sair ou a partida acabar aqui. `since` é o último id que ele recebeu. Devolve como sair. */
+  watch = async (matchId: string, userId: string, since: string | undefined, w: Watcher): Promise<() => void> => {
+    // A permissão vem antes: quem não pode ver um amistoso não descobre nem que ele está no ar.
+    const [v, teams] = await inTx(this.db, async (tx) => { const x = await viewer(tx, matchId, userId); return [x, await teamSheets(tx, x)] as const; });
+    if (v.m.status !== 'live') throw new AppError('match_over');
+    return this.#get(matchId).watch(w, v.mine, since, {
+      matchId, tickRate: 1000 / TICK_MS, pitch: { length: v.m.pitch_length_m, width: v.m.pitch_width_m, surface: v.m.surface }, teams });
+  };
+  /** Ainda pode assistir do mesmo jeito? Um cargo dado ou tirado muda o que se vê. */
+  mayWatch = async (matchId: string, userId: string): Promise<string> => { const v = await inTx(this.db, (tx) => viewer(tx, matchId, userId)); return v.mine.join(); };
+  watchers(): number { return [...this.running.values()].reduce((n, l) => n + l.watchers, 0); }
 
   /** Solta todas as partidas para que outro processo as assuma sem esperar o prazo. */
   async stop(): Promise<void> {

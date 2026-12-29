@@ -1,8 +1,8 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { rolesOf } from '../permissions/contract.ts';
 import { BadCheckpoint, EngineSession, runnerFor, type Decision, type EngineInput } from '../engine/contract.ts';
 import { engineInput, type MatchRow } from './service.ts';
+import { SIDES, teamSheets, viewer, type TeamSheets } from './viewer.ts';
 
 const ALIGN = 10;                    // ponto seguro que também tem quadro
 /** Um quadro-chave por minuto de jogo. Quanto mais longe, menos espaço e mais espera para chegar a um lance. */
@@ -15,7 +15,7 @@ export interface ReplayOrder { tick: number; side: 'home' | 'away'; type: number
 export interface Replay {
   matchId: string; tickRate: number; totalTicks: number; hash: string; engineVersion: string;
   pitch: { length: number; width: number; surface: string };
-  teams: Record<'home' | 'away', { clubId: string; teamId: string; players: string[] }>;
+  teams: TeamSheets;
   events: ReplayEvent[];
   /** Só as ordens do lado de quem pede: a prancheta do adversário não é pública. */
   orders: ReplayOrder[];
@@ -23,32 +23,17 @@ export interface Replay {
 export interface PlayedDecisions { hash: string; totalTicks: number; names: [string[], string[]]; decisions: Decision[] }
 export interface Frames { fromTick: number; every: number; frameBytes: number; count: number; frames: string }
 
-interface Access { m: MatchRow; clubs: [string, string]; teams: [string, string]; mine: [boolean, boolean] }
-const SIDES = ['home', 'away'] as const;
-
-/**
- * Partida de competição é pública depois do apito final; amistoso é só de quem tem cargo em um dos dois clubes.
- * Quem não pode ver recebe a mesma resposta de partida inexistente. Não trava a linha: ela não muda mais.
- */
-async function access(tx: Tx, matchId: string, userId: string): Promise<Access> {
-  const r = (await tx.query<MatchRow & { home_team_id: string; away_team_id: string; home_club: string; away_club: string }>(
-    `SELECT m.*, f.universe_id, f.edition_id, f.home_team_id, f.away_team_id, h.club_id home_club, a.club_id away_club
-     FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team h ON h.id = f.home_team_id JOIN clubs.team a ON a.id = f.away_team_id WHERE m.id = $1`, [matchId])).rows[0];
-  if (!r) throw new AppError('match_not_found');
-  const roles = new Set((await rolesOf(tx, userId)).map((x) => x.clubId));
-  const mine: [boolean, boolean] = [roles.has(r.home_club), roles.has(r.away_club)];
-  if (r.edition_id === null && !mine[0] && !mine[1]) throw new AppError('match_not_found');
-  if (!r.final_hash) throw new AppError('match_not_completed');
-  return { m: r, clubs: [r.home_club, r.away_club], teams: [r.home_team_id, r.away_team_id], mine };
+async function access(tx: Tx, matchId: string, userId: string) {
+  const v = await viewer(tx, matchId, userId);
+  if (!v.m.final_hash) throw new AppError('match_not_completed');
+  return v;
 }
 
 /** Tudo que se sabe da partida sem simular nada. */
 export function getReplay(db: Db, matchId: string, userId: string): Promise<Replay> {
   return inTx(db, async (tx) => {
-    const { m, clubs, teams, mine } = await access(tx, matchId, userId);
+    const v = await access(tx, matchId, userId), { m, mine } = v;
     const total = m.half_seconds * 2 * 50;
-    const line = (await tx.query<{ side: 0 | 1; player_id: string }>('SELECT side, player_id FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index', [matchId])).rows;
-    const team = (s: 0 | 1) => ({ clubId: clubs[s], teamId: teams[s], players: line.filter((l) => l.side === s).map((l) => l.player_id) });
     // Aceite e recusa de ordem fazem parte da prancheta de cada lado.
     const events = (await tx.query<{ tick: number; type: string; side: 0 | 1 | null; detail: string }>(
       'SELECT tick::int, type, side, detail FROM matches.match_event WHERE match_id = $1 ORDER BY ordinal', [matchId])).rows
@@ -59,7 +44,7 @@ export function getReplay(db: Db, matchId: string, userId: string): Promise<Repl
     return {
       matchId, tickRate: 50, totalTicks: total, hash: m.final_hash!, engineVersion: m.engine_version ?? '',
       pitch: { length: m.pitch_length_m, width: m.pitch_width_m, surface: m.surface },
-      teams: { home: team(0), away: team(1) },
+      teams: await teamSheets(tx, v),
       events: events.map((e) => ({ tick: e.tick, type: e.type, side: e.side === null ? null : SIDES[e.side], detail: e.detail,
         clip: { fromTick: Math.max(0, e.tick - CLIP.before), toTick: Math.min(total, e.tick + CLIP.after) } })),
       orders: orders.map((o) => ({ ...o, side: SIDES[o.side] })),
