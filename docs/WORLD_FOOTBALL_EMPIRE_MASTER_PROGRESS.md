@@ -151,7 +151,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Placares da Série A com elencos reais perto do futebol (2,5 gols por jogo, 1,3% de goleadas por cinco ou mais)
 - [ ] Cada atributo, sozinho, voltar a fazer diferença visível
 - [x] Acréscimos, lei da vantagem, prorrogação e disputa de pênaltis cobrada pelos atletas
-- [ ] Prorrogação e pênaltis ligados pelo regulamento de cada competição (o motor e o banco já aceitam)
+- [x] Prorrogação e pênaltis ligados pelo regulamento de cada competição
 - [ ] Lesão como lance, reação do treinador de IA ao placar, posições por atleta
 - [x] Depurador 2D interno (`wfe_view`)
 - [ ] Lote de milhares de partidas
@@ -180,6 +180,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: mata-mata empatado é decidido na própria partida, com prorrogação onde o regulamento manda; acabou o jogo de desempate nas copas.
 - 29/12/2026: Série A nas 38 datas publicadas pela CBF; jogo da liga ou da primeira fase do estadual é remarcado quando cai junto de copa ou torneio continental.
 - 29/12/2026: mais sete estaduais de 2027 no mundo real (PA, MA, MS, RN, PB, ES e AL), com 37 clubes a mais.
 - 29/12/2026: Recopa Sul-Americana no mundo real, nas datas de 2027; na simulação até abril, os jogos do Paulista e da Copa do Brasil do Palmeiras cederam o lugar.

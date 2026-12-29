@@ -50,6 +50,8 @@ export interface KnockoutStage {
    */
   pairing: 'open' | 'seeded' | 'ranked' | 'bracket' | 'national' | 'inside';
   avoid?: 'country' | 'region' | 'group';
+  /** Empate no último jogo leva à prorrogação antes dos pênaltis. */
+  extraTime?: true;
   /** Inscritos por este caminho não se enfrentam. */
   apart?: string;
   /** Decisão de duas vagas que o mesmo clube pode ganhar: se ganha as duas, passa sem jogar. */
@@ -115,6 +117,13 @@ export function hasVar(r: Regulation | null, stage: string | null, c: { category
   if (!r) return c.category.endsWith('_first') && (c.format === 'cup' || (c.tier ?? 1) === 1);
   const at = (k: string | null | undefined): number => r.stages.findIndex((s) => s.key === k), from = at(r.conduct?.varFrom);
   return from >= 0 && at(stage) >= from;
+}
+/** O que o motor joga se o confronto acabar empatado neste jogo. Só no último jogo dele, e só onde o regulamento manda aos pênaltis sem outro critério antes. */
+export function deciderOf(r: Regulation | null, stage: string | null, leg: number, format: string | null): { extraTime: boolean; shootout: boolean } {
+  // Copa sem regulamento próprio: jogo único, direto aos pênaltis.
+  if (!r) return { extraTime: false, shootout: format === 'cup' };
+  const s = r.stages.find((x) => x.key === stage), last = s?.kind === 'knockout' && leg === s.legs && s.tie[0] === 'penalties';
+  return { extraTime: last && s.extraTime === true, shootout: last };
 }
 export const isNeutral = (r: Regulation | null, stage: string | null): boolean => r?.stages.find((s) => s.key === stage)?.neutral === true;
 /** seed: força dentro do torneio, 1 é a maior. */
@@ -476,7 +485,7 @@ function national(teams: readonly string[], country: (t: string) => string, name
 }
 
 /**
- * Disputa de pênaltis provisória, enquanto o motor não joga a dele: cinco cobranças e depois alternadas, com a mesma chance para os dois lados.
+ * Disputa de pênaltis sorteada, só para a partida que o motor não decidiu (regras antigas, ou ida que ainda não tinha placar): cinco cobranças e depois alternadas, com a mesma chance para os dois lados.
  * Não usa atributos dos atletas e não deve ser mostrada como se usasse.
  */
 export function shootout(seed: bigint, round: number, slot: number): [number, number] {
