@@ -4,10 +4,11 @@ import { cupRounds, standings } from '../../modules/competitions/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
+import { clubsWithPost, monthlyPosts, POST_EFFECT, POSTS, type Post } from '../../modules/staff/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, draw, form, leagueContext, marketSize, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type LeagueContext, type Prize,
 } from './economy.ts';
 
@@ -71,7 +72,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
      ${side('f.home_team_id', 'h')} ${side('f.away_team_id', 'a')}
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.attendance x WHERE x.match_id = m.id) ORDER BY m.id`, [universeId, day]);
   if (!games.length) return none;
-  const seed = await seedOf(tx, universeId), { clubs } = await economy(tx, universeId, day, true);
+  const seed = await seedOf(tx, universeId), { clubs } = await economy(tx, universeId, day, true), ambassadors = await clubsWithPost(tx, universeId, 'ambassador', day, day);
   const crowds: Crowd[] = [], postings: Posting[] = [];
   for (const g of games) {
     const home = clubs.get(g.home)!, away = clubs.get(g.away)!;
@@ -82,6 +83,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
       awayForm: form({ points: g.aPoints, played: g.aPlayed }, { points: g.aRecent, played: g.aLast }),
       // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
       luck: draw(`${seed}:publico:${day}:${home.name}`),
+      crowd: ambassadors.has(home.id) ? POST_EFFECT.ambassador : 1,
     });
     crowds.push({ matchId: g.matchId, capacity: home.capacity, spectators });
     const gate = BigInt(spectators) * BigInt(ticketPrice(home, g.friendly)) * 100n;
@@ -123,13 +125,13 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
   }
   const prizes = await leaguePrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam);
   for (const [id, list] of await cupPrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam)) prizes.set(id, [...(prizes.get(id) ?? []), ...list]);
-  const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay);
+  const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay), posts = await monthlyPosts(tx, universeId, firstDay, lastDay);
   const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r])), ends: MonthEnd[] = [];
   const postings = ids.flatMap((id): Posting[] => {
     const c = clubs.get(id)!, b = books.get(id)!, league = c.editionId ? leagues.get(c.editionId)! : null;
     const deal = deals.get(id), base = revenueBase(b.revenueCents, fullYear(b.firstDay, lastDay), projected(c, leagues));
     const drafts = closeBooks(booksOf(b, deal), {
-      label, wages: wages.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
+      label, wages: wages.get(id) ?? 0n, posts: posts.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
       tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, sponsorship: cents(sponsorship(c) / 12),
       stadium: cents(stadiumUpkeep(c) / 12), operations: cents(operatingCost(c) / 12), academy: cents(academyCost(c) / 12),
       creditLimit: deal ? 0n : creditLimit(base), ...(deal ? { installment: b.settlementCents - scheduled(deal, monthsBetween(deal.since, lastDay)) } : {}),
@@ -141,6 +143,13 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
   await postMany(tx, postings);
   await reviewDebts(tx, universeId, lastDay, ends);
   return { closed: true, postings: postings.length };
+}
+
+/** O salário que cada cargo pede hoje neste clube, em centavos por mês. */
+export async function postWages(tx: Tx, universeId: string, clubId: string, day: string): Promise<Record<Post, bigint>> {
+  const { clubs, leagues } = await economy(tx, universeId, day, false), c = clubs.get(clubId)!;
+  const homeGames = (c.editionId ? leagues.get(c.editionId)!.clubs.length - 1 : 0) + 3; // e uns três de copa
+  return Object.fromEntries(POSTS.map((p) => [p, BigInt(postWage(p, c, homeGames, POST_EFFECT[p])) * 100n])) as Record<Post, bigint>;
 }
 
 const booksOf = (b: Position, deal: Recovery | undefined): Books => ({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents, settlement: b.settlementCents, deal: deal ?? null });

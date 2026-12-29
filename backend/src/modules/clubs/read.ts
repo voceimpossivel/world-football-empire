@@ -30,6 +30,17 @@ export async function clubDetail(db: Db | Tx, id: string): Promise<ClubDetail | 
   return rows[0] ?? null;
 }
 
+export interface ClubProfile { city: string | null; region: string | null; foundedYear: number | null; foundedOn: string | null; stadium: { name: string; capacity: number } | null; history: { text: string; source: string } | null }
+/** O que qualquer um sabe do clube fora de campo. */
+export async function clubProfile(db: Db | Tx, id: string): Promise<ClubProfile | null> {
+  const { rows } = await db.query<ClubProfile>(
+    `SELECT city, region, founded_year "foundedYear", founded_on::text "foundedOn",
+       CASE WHEN stadium_name IS NOT NULL THEN json_build_object('name', stadium_name, 'capacity', stadium_capacity) END stadium,
+       CASE WHEN history IS NOT NULL THEN json_build_object('text', history, 'source', history_source) END history
+     FROM clubs.club WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+}
+
 /** Em ordem de id. */
 export async function teamHeads(db: Db | Tx, ids: readonly string[]): Promise<TeamHead[]> {
   const { rows } = await db.query<TeamHead>(

@@ -15,8 +15,8 @@ export const BENCH = 7;
 /** Onde o motor põe cada vaga, cópia de kFormations em sim-core/src/move.cpp. x: 0 é o próprio gol; y negativo é a direita de quem ataca. */
 export const FORMATIONS = {
   '4-4-2': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.45, -.36], [.42, -.12], [.42, .12], [.45, .36], [.68, -.12], [.68, .12]],
-  '4-3-3': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.6, -.36], [.38, 0], [.48, .2], [.6, .36], [.48, -.2], [.68, 0]],
-  '3-5-2': [[.04, 0], [.45, -.42], [.19, -.3], [.16, 0], [.19, .3], [.4, -.16], [.38, 0], [.4, .16], [.45, .42], [.68, -.12], [.68, .12]],
+  '4-3-3': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.38, 0], [.48, -.2], [.48, .2], [.7, -.36], [.74, 0], [.7, .36]],
+  '3-5-2': [[.04, 0], [.18, -.22], [.16, 0], [.18, .22], [.45, -.42], [.4, -.16], [.38, 0], [.4, .16], [.45, .42], [.68, -.12], [.68, .12]],
 } as const;
 export type Formation = keyof typeof FORMATIONS;
 
@@ -38,13 +38,18 @@ export function parseDetail(detail: string): (key: string) => number | null {
   return (key) => (/^\d{1,3}$/.test(f.get(key) ?? '') ? Number(f.get(key)) : null);
 }
 export const redReason = (detail: string): string | null => / reason=([a-z_]+)$/.exec(detail)?.[1] ?? null;
-/** Revisão do VAR: o que é conferido e, na decisão, se mudou. Código desconhecido fica de fora. */
-export function varOf(detail: string): { reason: string | null; result: string | null } {
-  const one = (k: string, known: string) => new RegExp(`(?:^| )${k}=(${known})(?= |$)`).exec(detail)?.[1] ?? null;
-  return { reason: one('reason', 'goal|penalty|red_card'), result: one('result', 'confirmed|overturned') };
+/** Texto de uma revisão do VAR: o que se revê e, na decisão, o que ficou. Nulo se o motor mandar algo que esta versão não conhece. */
+export function varKey(type: string, detail: string): `var.${'goal' | 'penalty' | 'red_card'}.${'check' | 'confirmed' | 'overturned'}` | null {
+  const reason = /(?:^| )reason=(goal|penalty|red_card)(?: |$)/.exec(detail)?.[1], result = type === 'var_check' ? 'check' : /(?:^| )result=(confirmed|overturned)(?: |$)/.exec(detail)?.[1];
+  return reason && result ? `var.${reason as 'goal'}.${result as 'check'}` : null;
+}
+/** De que equipe é o atleta citado na revisão. No pênalti o lance é de quem ataca e o atleta, de quem defende; no gol pode ter sido contra, e o motor não diz: fica sem nome. */
+export function varSide(detail: string, side: 'home' | 'away'): 'home' | 'away' | null {
+  const reason = /(?:^| )reason=([a-z_]+)/.exec(detail)?.[1];
+  return reason === 'red_card' ? side : reason === 'penalty' ? (side === 'home' ? 'away' : 'home') : null;
 }
 /** Lances que contam a história do jogo. O resto fica em "todos os lances". */
-export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected', 'var_check', 'var_decision']);
+export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'var_decision', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected']);
 /** Números da partida contados pelos lances da súmula. */
 export const COUNTED = ['shot', 'save', 'corner', 'foul', 'offside', 'yellow_card', 'red_card'] as const;
 export function countEvents(events: readonly { type: string; side: 'home' | 'away' | null }[]): { type: (typeof COUNTED)[number]; home: number; away: number }[] {
