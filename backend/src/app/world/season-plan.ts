@@ -57,7 +57,7 @@ const BELOW: Partial<Record<Category, Category>> = { men_first: 'men_u20', men_u
  * Personalidade. size e base: tamanho desejado do profissional e do sub-17; youth: peso do potencial estimado;
  * veteran: pontos descontados por ano acima dos 30; payroll: folha que aceita, sobre a de referência.
  */
-const TASTE: Record<Profile, { size: number; base: number; youth: number; veteran: number; payroll: number }> = {
+export const TASTE: Record<Profile, { size: number; base: number; youth: number; veteran: number; payroll: number }> = {
   developer: { size: 24, base: 21, youth: .5, veteran: 1.7, payroll: 1 }, buyer: { size: 26, base: 19, youth: .25, veteran: 1.1, payroll: 1.1 },
   seller: { size: 24, base: 21, youth: .45, veteran: 1.9, payroll: 1 }, indebted: { size: 22, base: 19, youth: .35, veteran: 1.3, payroll: .92 },
   investor: { size: 26, base: 20, youth: .3, veteran: 1.2, payroll: 1.12 }, traditional: { size: 25, base: 20, youth: .3, veteran: .6, payroll: 1.04 },

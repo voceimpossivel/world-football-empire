@@ -1,0 +1,170 @@
+import { inTx, type Db, type Tx } from '../platform/db.ts';
+import { audit } from '../platform/audit.ts';
+import { AppError } from '../platform/errors.ts';
+import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
+import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
+import { playersOn } from '../modules/players/contract.ts';
+import { lockUniverse } from '../modules/world/contract.ts';
+import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
+import type { Category, Position } from './universe/generate.ts';
+import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, settle, type Market, type Obstacle } from './world/market.ts';
+import { MARKET, observe, unfit, value, wageRate } from './world/market-rules.ts';
+import { compareText } from './world/season-plan.ts';
+import { snapshot } from './reads.ts';
+
+const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+async function viewer(tx: Tx, userId: string, clubId: string): Promise<{ universeId: string; day: string; name: string; canNegotiate: boolean }> {
+  const c = (await clubHeads(tx, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  const can = await permissionsOf(tx, userId, clubId);
+  if (!can.includes('transfers.view')) throw new AppError('forbidden');
+  return { universeId: c.universeId, day: c.currentDay, name: c.name, canNegotiate: can.includes('transfers.negotiate') };
+}
+
+/** O que cada lado pode ver: salário e prazo oferecidos ao atleta, e o que ele pediu, são assunto só do comprador. */
+async function views(tx: Tx, clubId: string, day: string, list: readonly Negotiation[]) {
+  const other = (n: Negotiation) => (n.buyerClubId === clubId ? n.sellerClubId : n.buyerClubId);
+  const clubs = new Map((await clubHeads(tx, [...new Set(list.map(other))])).map((c) => [c.id, c]));
+  const people = new Map((await playersOn(tx, [...new Set(list.map((n) => n.playerId))], day)).map((p) => [p.id, p]));
+  const moves = await movesOf(tx, list.map((n) => n.id));
+  return list.map((n) => {
+    const buying = n.buyerClubId === clubId, c = clubs.get(other(n))!, p = people.get(n.playerId)!;
+    return {
+      id: n.id, version: n.version, role: buying ? 'buyer' as const : 'seller' as const, player: { id: p.id, name: p.name, position: p.position, age: p.age },
+      counterpart: { clubId: c.id, name: c.name, shortName: c.shortName }, state: n.state, awaiting: n.awaiting, feeCents: String(n.feeCents),
+      wageCentsMonth: buying ? String(n.wageCentsMonth) : null, contractEndsOn: buying ? shift(n.contractUntil, -1) : null, category: n.toCategory,
+      openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,
+      history: moves.filter((m) => m.negotiationId === n.id).map((m) => ({
+        day: m.madeOn, side: m.side, kind: m.kind, feeCents: m.feeCents, wageCentsMonth: buying ? m.wageCentsMonth : null, reason: m.reason,
+      })),
+    };
+  });
+}
+export type NegotiationView = Awaited<ReturnType<typeof views>>[number];
+
+export const listNegotiations = (db: Db, userId: string, clubId: string, page: { state?: 'open' | 'closed' | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
+  const me = await viewer(tx, userId, clubId);
+  const rows = await clubNegotiations(tx, clubId, { open: page.state && page.state === 'open', before: page.cursor, limit: page.limit + 1 });
+  const list = rows.slice(0, page.limit);
+  return {
+    currentDay: me.day, window: await currentWindow(tx, me.universeId, me.day), canNegotiate: me.canNegotiate,
+    negotiations: await views(tx, clubId, me.day, list), nextCursor: rows.length > list.length ? list.at(-1)!.id : null,
+  };
+});
+
+/** Trava, nesta ordem, os cargos do clube e o universo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio. */
+async function act<T>(db: Db, userId: string, clubId: string, work: (tx: Tx, m: Market) => Promise<T>): Promise<T> {
+  return inTx(db, async (tx) => {
+    await lockClubRoles(tx, clubId, 'use');
+    const c = await clubControl(tx, clubId);
+    if (!c) throw new AppError('club_not_found');
+    if (!(await permissionsOf(tx, userId, clubId)).includes('transfers.negotiate')) throw new AppError('forbidden');
+    const u = await lockUniverse(tx, c.universeId), window = await currentWindow(tx, u.id, u.day);
+    if (!window?.open) throw new AppError('window_closed');
+    return work(tx, await openMarket(tx, u, window));
+  });
+}
+
+/** O obstáculo como erro para quem tentou. */
+function refuse(o: Obstacle): never {
+  if (o === 'no_cash') throw new AppError('insufficient_funds');
+  if (o.includes('.')) throw new AppError('squad_limit', [o]);
+  throw new AppError('player_not_transferable', [o]);
+}
+function until(m: Market, playerId: string, seasons: number): string {
+  if (m.players.get(playerId)!.age < 18 && seasons > MARKET.maxSeasonsMinor) throw new AppError('invalid_request', ['seasons']);
+  return contractEnd(m.year, seasons);
+}
+
+export interface NewProposal { playerId: string; feeCents: string; wageCentsMonth: string; /** Anos civis de contrato, contando o atual. */ seasons: number; category: Category }
+/** Propõe em nome do clube. Clube da IA responde quando o dia fechar; clube de pessoa, quando ela quiser ou o prazo vencer. */
+export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewProposal): Promise<NegotiationView> => act(db, userId, clubId, async (tx, m) => {
+  const target = m.players.get(p.playerId);
+  if (!target) {
+    const known = await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [p.playerId, m.universeId]);
+    throw known.rowCount ? new AppError('player_not_transferable', ['no_contract']) : new AppError('player_not_found');
+  }
+  if (target.clubId === clubId) throw new AppError('player_not_transferable', ['own_player']);
+  const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents) };
+  const blocked = await obstacle(tx, m, deal);
+  if (blocked) refuse(blocked);
+  const end = shift(m.day, MARKET.answerDays);
+  const n = await propose(tx, {
+    ...deal, universeId: m.universeId, windowCode: m.window.code, openedOn: m.day, expiresOn: end < m.window.closesOn ? end : m.window.closesOn, control: 'human',
+    wageCentsMonth: BigInt(p.wageCentsMonth), contractUntil: until(m, p.playerId, p.seasons),
+  });
+  await askPerson(tx, m, n);
+  await audit(tx, userId, 'transfers.propose', `negotiation:${n.id}`, { clubId, playerId: p.playerId, feeCents: p.feeCents });
+  return (await views(tx, clubId, m.day, [n]))[0]!;
+});
+
+export type Answer = { version: number } & (
+  | { action: 'accept' | 'reject' | 'withdraw' }
+  /** Salário e duração são do comprador: o vendedor só fala do preço. */
+  | { action: 'counter'; feeCents: string; wageCentsMonth?: string | undefined; seasons?: number | undefined });
+/**
+ * Responde em nome do clube. version é a que a pessoa leu: se a outra parte falou antes, version_conflict e nada muda.
+ * No aceite o atleta responde na hora, e a transferência inteira acontece, ou não, nesta mesma transação.
+ */
+export const answerTransfer = (db: Db, userId: string, clubId: string, negotiationId: string, a: Answer): Promise<NegotiationView> => act(db, userId, clubId, async (tx, m) => {
+  const n = await negotiation(tx, negotiationId);
+  if (!n || ![n.buyerClubId, n.sellerClubId].includes(clubId)) throw new AppError('negotiation_not_found');
+  if (n.state !== 'open') throw new AppError('negotiation_closed');
+  if (n.version !== a.version) throw new AppError('version_conflict');
+  const side = n.buyerClubId === clubId ? 'buyer' : 'seller', by = { side, control: 'human' } as const;
+  let after: Negotiation;
+  if (a.action === 'withdraw') {
+    if (side !== 'buyer') throw new AppError('invalid_request', ['action']);
+    after = await advance(tx, n, m.day, { kind: 'withdraw', side, control: 'human' });
+  } else {
+    if (n.awaiting !== side) throw new AppError('not_your_turn');
+    if (a.action === 'reject') after = await advance(tx, n, m.day, { kind: 'reject', ...by, reason: 'human_decision' });
+    else {
+      const wrong = side === 'seller' && a.action === 'counter' ? (['wageCentsMonth', 'seasons'] as const).filter((k) => a[k] !== undefined) : [];
+      if (wrong.length) throw new AppError('invalid_request', wrong);
+      const terms: Terms = a.action !== 'counter' ? n : {
+        feeCents: BigInt(a.feeCents), wageCentsMonth: a.wageCentsMonth === undefined ? n.wageCentsMonth : BigInt(a.wageCentsMonth),
+        contractUntil: a.seasons === undefined || !m.players.has(n.playerId) ? n.contractUntil : until(m, n.playerId, a.seasons),
+      };
+      // O que a própria pessoa pode consertar volta como erro, com a conversa ainda aberta; o que é do outro lado, settle resolve.
+      const blocked = await obstacle(tx, m, { ...n, ...terms });
+      if (blocked && (blocked === 'no_cash' ? side === 'buyer' : blocked.startsWith(`${side}.`))) refuse(blocked);
+      if (a.action === 'counter') await askPerson(tx, m, after = await advance(tx, n, m.day, { kind: 'counter', ...by, terms }));
+      else after = await settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
+    }
+  }
+  await audit(tx, userId, `transfers.${a.action}`, `negotiation:${n.id}`, { clubId, state: after.state, feeCents: String(after.feeCents) });
+  return (await views(tx, clubId, m.day, [after]))[0]!;
+});
+
+export interface TargetFilter { position: Position; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number }
+/**
+ * Atletas de outros clubes que podem ser procurados, do melhor ao pior aos olhos deste clube. Nada aqui é o nível verdadeiro: é a faixa que os
+ * observadores do clube enxergam, a mesma que a IA usaria. Atributos, potencial, salário e contrato dos outros não aparecem.
+ */
+export const transferTargets = (db: Db, userId: string, clubId: string, f: TargetFilter) => snapshot(db, async (tx) => {
+  const me = await viewer(tx, userId, clubId), window = await currentWindow(tx, me.universeId, me.day), year = Number(me.day.slice(0, 4));
+  const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [me.universeId])).rows[0]!;
+  const clubs = await marketClubs(tx, me.universeId, false), club = clubs.get(clubId)!, all = await marketPlayers(tx, me.universeId, me.day, window, f.position);
+  const rate = wageRate(all);
+  const found = all.flatMap((p) => {
+    if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
+    const { low, high } = observe(seed, club, p, year), sum = low + high;
+    if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
+    return [{ p, low, high, sum }];
+  }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
+  const page = found.slice(0, f.limit), last = page.at(-1), heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
+  return {
+    currentDay: me.day, window: window satisfies OpenWindow | null,
+    players: page.map(({ p, low, high, sum }) => {
+      const c = heads.get(p.clubId)!;
+      return {
+        id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName }, level: { low, high },
+        // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
+        guideFeeCents: String(Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7),
+      };
+    }),
+    nextCursor: found.length > page.length ? `${last!.sum}_${last!.p.id}` : null,
+  };
+});

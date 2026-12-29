@@ -72,6 +72,14 @@ async function load(tx: Tx, universeId: string, day: string, next: string) {
      JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> $2::date JOIN clubs.team t ON t.id = s.team_id AND t.club_id = c.club_id
      WHERE c.universe_id = $1 AND c.period @> $2::date AND t.category = ANY($3) GROUP BY 1, 2`, [universeId, reference, CATEGORIES])).rows;
   const budgets = new Map(payroll.map((p) => [`${p.club_id}/${p.category}`, Number(p.cents)]));
+  // Transferências anteriores ao primeiro fechamento são desfeitas na conta: vender não encolhe o clube para sempre, nem comprar o engorda.
+  for (const t of (await tx.query<{ club: string; category: Category; cents: string }>(
+    `SELECT x.club, x.category, sum(x.cents)::text cents FROM transfers.transfer t
+     CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
+     WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
+    const k = `${t.club}/${t.category}`;
+    budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
+  }
 
   const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const teamOf = new Map(teams.map((t) => [t.id, t]));

@@ -11,6 +11,7 @@ import { beat } from '../modules/multiplayer/contract.ts';
 import { getReplay, ReplayPlayer, type Attendance, type CommandInput } from '../modules/matches/contract.ts';
 import * as reads from '../app/reads.ts';
 import * as management from '../app/management.ts';
+import * as transfers from '../app/transfers.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
@@ -131,6 +132,13 @@ export function createApi(deps: Deps): Server {
     declineInvite: ({ auth, params }) => clubRoles.declineInvite(db, auth.userId, params.inviteId),
     getUniverses: () => reads.universes(db),
     getUniverseClubs: ({ params, query }) => reads.universeClubs(db, params.universeId, query),
+    getTransfers: async ({ auth, params, query }) => await transfers.listNegotiations(db, auth.userId, params.clubId, query) as Out<Routes['getTransfers']['response']>,
+    proposeTransfer: async ({ auth, params, body }) => await transfers.proposeTransfer(db, auth.userId, params.clubId, body) as Out<Routes['proposeTransfer']['response']>,
+    answerTransfer: async ({ auth, params, body }) => await transfers.answerTransfer(db, auth.userId, params.clubId, params.negotiationId, body) as Out<Routes['answerTransfer']['response']>,
+    getTransferTargets: ({ auth, params, query: { cursor, ...q } }) => {
+      const [sum, id] = cursor?.split('_') ?? [];
+      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
+    },
     getMatch: ({ auth, params }) => reads.match(db, auth.userId, params.matchId),
     submitCommand: ({ auth, params, body }) =>
       deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),

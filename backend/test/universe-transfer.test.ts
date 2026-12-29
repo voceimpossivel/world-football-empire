@@ -10,6 +10,9 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { candidates, pickLineup } from '../src/app/world/lineup.ts';
+import { openMarket, settle } from '../src/app/world/market.ts';
+import { advance, currentWindow, propose } from '../src/modules/transfers/contract.ts';
+import { lockUniverse } from '../src/modules/world/contract.ts';
 import { setTrainingPlan } from '../src/modules/academy/contract.ts';
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
 import { createEdition } from '../src/modules/competitions/contract.ts';
@@ -30,11 +33,11 @@ const print = (db: Db) => inTx(db, fingerprint);
 const post = (db: Db, clubId: string, key: string) => inTx(db, (tx) => postTransaction(tx, { clubId, worldDay: '2027-01-10', description: 'Bilheteria', idempotencyKey: key, entries: [{ account: 'cash', cents: 9007199254740993n }, { account: 'tickets', cents: -9007199254740993n }] }));
 const STEP: UniverseStep = { to: 2, name: 'só do teste', mode: 'assisted', summary: 'nada', apply: async () => {} };
 
-const TINY: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 2 };
+const TINY: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 2, squads: { ...smallUniverse.squads, men_first: 24 } }; // folga para vender alguém
 
 /**
  * Um ano e uma virada vividos por quatro clubes, com ao menos uma linha em cada tabela exportada. O mundo produz quase tudo; à mão, só o que
- * ele não faz sozinho: gente mandando em clube, copa, dívida, trecho desfeito, amistoso anulado, treino avulso e passo de versão.
+ * ele não faz sozinho, ou não faz com certeza: gente mandando em clube, uma transferência, copa, dívida, trecho desfeito, amistoso anulado, treino avulso e passo de versão.
  */
 async function rich(t: TestContext, db: Db) {
   fakeEngine(t);
@@ -61,6 +64,12 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, min(id), max(id), '2027-01-15' FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u]);
   await runTo(db, u, '2027-01-15');
   await advanceDay(db, u, { checkpoint: async (p) => { if (p === 'created') await db.query(`UPDATE matches.match SET status = 'void'`); } });
+
+  await inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!), p = m.squads.get(clubIds[2]!)!.find((x) => x.category === 'men_first' && x.position === 'CM' && !x.moved && x.age > 20)!;
+    const n = await propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: clubIds[3]!, windowCode: m.window.code, openedOn: c.day, expiresOn: c.day, toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01' });
+    assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
+  });
 
   // Na estreia, com a partida aberta: ordens das duas pessoas e um trecho desfeito.
   await runTo(db, u, game.day);
@@ -242,6 +251,7 @@ async function forgery(t: TestContext, dir: string) {
   await forge('world.country', (x) => x.replace('"confederation_id": 1', '"confederation_id": 77'), /divergente em: world\.country/);
   await forge('finance.account', (x) => x.replace(/"balance_cents": -?[1-9]\d*/, '"balance_cents": 7'), /divergente em: finance\.account/);
   await forge('finance.distress', (x) => x.replace('"until": null', '"until": "2028-01-02"'), /divergente em: finance\.distress/);
+  await forge('transfers.transfer', (x) => x.replace('"fee_cents": 100000', '"fee_cents": 100001'), /does not follow its negotiation/);
   await forge('calendar.team_day', (x) => x.replace(/2027-0\d-\d\d/, '2027-12-24'), /divergente em: calendar\.team_day/);
   await forge('competitions.edition', (x) => x.replace(/"champion_team_id": \d+/, '"champion_team_id": 999'), /champion_iff_finished/);
   await forge('world.universe', (x) => x + x.replace('"id": 1', '"id": 2'), /exatamente um universo/);

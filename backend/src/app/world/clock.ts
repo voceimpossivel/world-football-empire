@@ -9,6 +9,7 @@ import { processDay, processWeek, recordMinutes, updateEstimates } from '../../m
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { closeMonth, matchdayRevenue } from './finance.ts';
+import { marketDay } from './market.ts';
 import { turnSeason } from './season.ts';
 import { candidates, pickLineup, toEngine } from './lineup.ts';
 import { reinforce } from './shortage.ts';
@@ -61,6 +62,7 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
     await closeLeagues(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
+    await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     if (u.day.endsWith('-12-31')) await turnSeason(tx, u.id, u.day);
     await o.checkpoint?.('closing');
     return { closedDay: u.day, day: await nextDay(tx, u.id, u.day), ...games };
