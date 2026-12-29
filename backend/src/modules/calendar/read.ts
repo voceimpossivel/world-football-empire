@@ -7,7 +7,7 @@ export interface ClubFixture {
   competition: { id: string; name: string; season: string } | null;
 }
 /** Limites inclusivos. after é a posição do último jogo já entregue. */
-export interface FixturePage { from?: string | undefined; to?: string | undefined; after?: { day: string; id: string } | undefined; limit: number }
+export interface FixturePage { from?: string | undefined; to?: string | undefined; /** Só os jogos desta equipe, vistos por ela. */ teamId?: string | undefined; after?: { day: string; id: string } | undefined; limit: number }
 
 /**
  * Jogos das equipes do clube em ordem de (dia, id). Jogo entre duas equipes do mesmo clube aparece uma vez, pelo lado mandante.
@@ -19,16 +19,16 @@ export async function clubFixtures(db: Db | Tx, clubId: string, p: FixturePage):
   const { rows } = await db.query<ClubFixture>(
     `WITH page AS (
        SELECT DISTINCT x.world_day, x.id FROM clubs.team t CROSS JOIN LATERAL (${cut('home_team_id')} UNION ALL ${cut('away_team_id')}) x
-       WHERE t.club_id = $1 ORDER BY x.world_day, x.id LIMIT $6)
-     SELECT f.id, f.world_day::text "day", own.id "teamId", own.category, CASE WHEN h.club_id = $1 THEN 'home' ELSE 'away' END venue,
+       WHERE t.club_id = $1 AND ($7::bigint IS NULL OR t.id = $7) ORDER BY x.world_day, x.id LIMIT $6)
+     SELECT f.id, f.world_day::text "day", own.id "teamId", own.category, CASE WHEN own.id = h.id THEN 'home' ELSE 'away' END venue,
        json_build_object('clubId', o.id::text, 'name', o.name, 'shortName', o.short_name) opponent,
        CASE WHEN c.id IS NOT NULL THEN json_build_object('id', c.id::text, 'name', c.name, 'season', e.season) END competition
      FROM page JOIN calendar.fixture f ON f.id = page.id
      JOIN clubs.team h ON h.id = f.home_team_id JOIN clubs.team a ON a.id = f.away_team_id
-     JOIN clubs.team own ON own.id = CASE WHEN h.club_id = $1 THEN h.id ELSE a.id END
-     JOIN clubs.club o ON o.id = CASE WHEN h.club_id = $1 THEN a.club_id ELSE h.club_id END
+     JOIN clubs.team own ON own.id = CASE WHEN h.club_id = $1 AND ($7::bigint IS NULL OR h.id = $7) THEN h.id ELSE a.id END
+     JOIN clubs.club o ON o.id = CASE WHEN own.id = h.id THEN a.club_id ELSE h.club_id END
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.competition c ON c.id = e.competition_id
      ORDER BY f.world_day, f.id`,
-    [clubId, p.from ?? '-infinity', p.to ?? 'infinity', p.after?.day ?? '-infinity', p.after?.id ?? '0', p.limit]);
+    [clubId, p.from ?? '-infinity', p.to ?? 'infinity', p.after?.day ?? '-infinity', p.after?.id ?? '0', p.limit, p.teamId ?? null]);
   return rows;
 }

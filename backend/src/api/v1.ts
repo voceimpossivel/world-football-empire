@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
+import { ROLES } from '../modules/permissions/contract.ts';
 
 /** Contrato público v1. Mudança incompatível exige v2; docs/api/v1.json é conferido por teste. */
 const id = z.string().regex(/^[1-9][0-9]{0,17}$/); // bigint como texto: JSON perde precisão acima de 2^53
@@ -38,18 +39,20 @@ export const ReplayFrames = z.strictObject({ fromTick: tick, every: z.int().posi
 const tickText = z.string().regex(/^(0|[1-9][0-9]{0,6})$/);
 
 const time = z.iso.datetime();
+const handle = z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u);
 export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
 export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
 const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
 export const SessionList = z.strictObject({ currentId: z.uuid(), sessions: z.array(SessionInfo) });
 export const Profile = z.strictObject({ id, handle: z.string(), locale: z.string(), createdAt: time });
 export const ProfilePatch = z.strictObject({
-  handle: z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u).refine((h) => !/^(apagado|treinador)-/i.test(h)).optional(),
+  handle: handle.refine((h) => !/^(apagado|treinador)-/i.test(h)).optional(),
   locale: z.enum(['pt-BR', 'en', 'es']).optional(),
 });
 export const AccountExport = z.strictObject({
   profile: Profile, sessions: z.array(SessionInfo), identities: z.array(z.strictObject({ issuer: z.string(), subject: z.string() })),
-  roles: z.array(z.strictObject({ clubId: id, role: z.string() })), activity: z.array(z.strictObject({ action: z.string(), target: z.string(), at: time })),
+  roles: z.array(z.strictObject({ clubId: id, role: z.string() })),
+  invites: z.array(z.strictObject({ clubId: id, role: z.string(), state: z.string(), createdAt: time })), activity: z.array(z.strictObject({ action: z.string(), target: z.string(), at: time })),
 });
 export const Presence = z.strictObject({ status: z.enum(['online', 'busy', 'in_match']) });
 export const ClubPresence = z.strictObject({ members: z.array(z.strictObject({ userId: id, handle: z.string(), status: z.enum(['online', 'busy', 'in_match', 'offline']) })) });
@@ -88,6 +91,7 @@ export const Squad = z.strictObject({
 });
 export const FixturesQuery = z.strictObject({
   from: day.optional(), to: day.optional(), limit,
+  teamId: id.optional(), // só esta equipe do clube
   cursor: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}_[1-9][0-9]{0,17}$/).refine((c) => day.safeParse(c.slice(0, 10)).success).optional(),
 }).refine((q) => !q.from || !q.to || q.from <= q.to, { path: ['to'] });
 export const Fixtures = z.strictObject({
@@ -102,7 +106,8 @@ export const FinanceQuery = z.strictObject({ cursor: id.optional(), limit });
 export const Finance = z.strictObject({
   accounts: z.array(z.strictObject({ code: z.string(), kind: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']), balanceCents: cents })),
   transactions: z.array(z.strictObject({
-    id, worldDay: day, description: z.string(), postedAt: time, entries: z.array(z.strictObject({ account: z.string(), cents })),
+    // code: tipo do lançamento, para traduzir e agrupar (gate, prize, wages, opening_balance...). Podem surgir novos; other é o sem tipo.
+    id, code: z.string(), worldDay: day, description: z.string(), postedAt: time, entries: z.array(z.strictObject({ account: z.string(), cents })),
   })),
   nextCursor: z.string().nullable(),
 });
@@ -174,7 +179,7 @@ export const Player = z.strictObject({
   potentialEstimates: z.array(z.strictObject({ clubId: id, estimatedOn: day, low: rating, high: rating, confidence: z.number().min(0).max(1) })),
 });
 export const Claim = z.strictObject({ clubId: id, replayed: z.boolean() });
-export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day })) });
+export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day, countries: z.array(country) })) });
 export const UniverseClubsQuery = z.strictObject({ country: id.optional(), cursor: id.optional(), limit });
 export const UniverseClubs = z.strictObject({
   clubs: z.array(z.strictObject({
@@ -184,7 +189,24 @@ export const UniverseClubs = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 
+const invite = z.strictObject({ id, userId: id, handle: z.string(), role: z.string(), invitedBy: z.string().nullable(), createdAt: time, expiresAt: time });
+/** grantable: cargos que quem pergunta pode dar e tirar. invites: os abertos; nulo para quem não gere cargos. */
+export const ClubMembers = z.strictObject({
+  members: z.array(z.strictObject({ userId: id, handle: z.string(), roles: z.array(z.strictObject({ role: z.string(), since: time })) })),
+  grantable: z.array(z.string()), invites: z.array(invite).nullable(),
+});
+export const PeopleQuery = z.strictObject({ handle });
+export const People = z.strictObject({ people: z.array(z.strictObject({ userId: id, handle: z.string() })) });
+/** Convida para um cargo; owner transfere o clube quando a pessoa aceitar. userId e handle vêm juntos da busca. */
+export const NewInvite = z.strictObject({ userId: id, handle, role: z.enum(ROLES) });
+export const InviteResult = z.strictObject({ invite, replayed: z.boolean() });
+export const MyInvites = z.strictObject({
+  invites: z.array(z.strictObject({ id, club: z.strictObject(clubHead), role: z.string(), invitedBy: z.string().nullable(), createdAt: time, expiresAt: time })),
+});
+export const Accepted = z.strictObject({ clubId: id, role: z.string(), replayed: z.boolean() });
+
 const none = z.strictObject({});
+const InviteParams = z.strictObject({ inviteId: id });
 const TeamParams = z.strictObject({ teamId: id });
 const ClubParams = z.strictObject({ clubId: id });
 const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null, Q extends z.ZodType = typeof none>(
@@ -214,6 +236,14 @@ export const routes = {
   getPlayer: route('GET', '/v1/players/{playerId}', 200, z.strictObject({ playerId: id }), null, Player),
   claimClub: route('POST', '/v1/clubs/{clubId}/claim', 200, ClubParams, null, Claim),
   releaseClub: route('DELETE', '/v1/clubs/{clubId}/claim', 204, ClubParams, null, null),
+  getClubMembers: route('GET', '/v1/clubs/{clubId}/members', 200, ClubParams, null, ClubMembers),
+  removeRole: route('DELETE', '/v1/clubs/{clubId}/members/{userId}/roles/{role}', 204, z.strictObject({ clubId: id, userId: id, role: z.enum(ROLES) }), null, null),
+  searchPeople: route('GET', '/v1/clubs/{clubId}/people', 200, ClubParams, null, People, true, PeopleQuery),
+  inviteMember: route('POST', '/v1/clubs/{clubId}/invites', 200, ClubParams, NewInvite, InviteResult),
+  cancelInvite: route('DELETE', '/v1/clubs/{clubId}/invites/{inviteId}', 204, z.strictObject({ clubId: id, inviteId: id }), null, null),
+  getMyInvites: route('GET', '/v1/me/invites', 200, none, null, MyInvites),
+  acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
+  declineInvite: route('POST', '/v1/invites/{inviteId}/decline', 204, InviteParams, null, null),
   getUniverses: route('GET', '/v1/universes', 200, none, null, Universes),
   getUniverseClubs: route('GET', '/v1/universes/{universeId}/clubs', 200, z.strictObject({ universeId: id }), null, UniverseClubs, true, UniverseClubsQuery),
   getMatch: route('GET', '/v1/matches/{matchId}', 200, MatchParams, null, Match),

@@ -42,6 +42,7 @@ export async function actingAs(tx: Tx, userId: string, reason: string): Promise<
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
   await actingAs(tx, userId, 'account_deleted');
   await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1', [userId]);
+  await tx.query(`UPDATE permissions.role_invite SET state = 'cancelled' WHERE state = 'pending' AND (user_id = $1 OR invited_by = $1)`, [userId]);
 }
 
 /**
@@ -64,9 +65,14 @@ export const ownedClubs = async (tx: Tx, userId: string): Promise<string[]> =>
 const changed = (tx: Tx, universeId: string, clubId: string, userId: string, role: string, granted: boolean) =>
   publish(tx, { type: 'permissions.role_changed', version: 1, source: 'permissions', universeId, data: { clubId, userId, role, granted } });
 
-export async function grantOwner(tx: Tx, universeId: string, clubId: string, userId: string): Promise<void> {
-  await tx.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [userId, clubId]);
-  await changed(tx, universeId, clubId, userId, 'owner', true);
+export async function grantRole(tx: Tx, universeId: string, clubId: string, userId: string, role: string): Promise<void> {
+  const r = await tx.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3) ON CONFLICT (user_id, club_id, role) DO NOTHING', [userId, clubId, role]);
+  if (r.rowCount) await changed(tx, universeId, clubId, userId, role, true);
+}
+
+export async function revokeRole(tx: Tx, universeId: string, clubId: string, userId: string, role: string): Promise<void> {
+  const r = await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1 AND club_id = $2 AND role = $3', [userId, clubId, role]);
+  if (r.rowCount) await changed(tx, universeId, clubId, userId, role, false);
 }
 
 /** Tira todos do clube e devolve quem saiu. */

@@ -262,7 +262,8 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   await assert.rejects(db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) SELECT user_id, $2, 'owner' FROM permissions.club_role WHERE club_id = $1`, [free, other]), /one_owned_club_per_universe/);
 
   // Devolver: só o dono; os demais papéis e a escalação saem juntos.
-  await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'coach')`, [s.users[1], free]);
+  const helper = await one(db, `INSERT INTO identity.app_user (handle) VALUES ('ajudante') RETURNING id`);
+  await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'coach')`, [helper, free]);
   await inTx(db, async (tx) => {
     await tx.query('INSERT INTO matches.preferred_lineup (team_id, universe_id, version, updated_by) VALUES ($1,$2,1,$3)', [team, s.universe, s.users[1]]);
     await tx.query('INSERT INTO matches.preferred_player SELECT $1, $2, n - 1, p FROM unnest($3::bigint[]) WITH ORDINALITY x (p, n)', [team, s.universe, s.squads[1]!.slice(0, 11)]);
@@ -284,7 +285,7 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   assert.deepEqual([await control(mine), (await db.query('SELECT 1 FROM permissions.club_role WHERE club_id = $1', [mine])).rowCount], ['ai', 0]);
 
   // Escolha do clube: só universos oficiais, em páginas, filtrados por país.
-  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10' }] });
+  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora' }] }] });
   await fails(get(`/v1/universes/${custom}/clubs`), 404, 'universe_not_found');
   const all = `/v1/universes/${s.universe}/clubs`, p1 = (await get(`${all}?limit=3`)).body, p2 = (await get(`${all}?limit=3&cursor=${p1['nextCursor']}`)).body;
   assert.deepEqual([...p1['clubs'], ...p2['clubs']].map((c: any) => c.id), [...s.clubs, free, other]);

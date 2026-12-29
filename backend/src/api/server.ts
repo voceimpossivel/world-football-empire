@@ -6,12 +6,13 @@ import { AppError, toProblem } from '../platform/errors.ts';
 import { counter, histogram, internalErrors, LATENCY } from '../platform/metrics.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
-import { rolesOf } from '../modules/permissions/contract.ts';
+import { invitesTo, rolesOf } from '../modules/permissions/contract.ts';
 import { beat } from '../modules/multiplayer/contract.ts';
 import { getReplay, ReplayPlayer, type Attendance, type CommandInput } from '../modules/matches/contract.ts';
 import * as reads from '../app/reads.ts';
 import * as management from '../app/management.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
+import * as clubRoles from '../app/club-roles.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -29,6 +30,8 @@ export interface Deps {
   userLimit?: RateLimiter;
   /** Pedidos com sessão inválida, por endereço: cada um custa uma consulta ao banco. */
   strangerLimit?: RateLimiter;
+  /** Busca de pessoas e convites, por usuário: o que daria para usar para descobrir contas ou incomodar gente. */
+  peopleLimit?: RateLimiter;
   logError?: (requestId: string, e: unknown) => void;
 }
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
@@ -83,6 +86,7 @@ export function createApi(deps: Deps): Server {
   const userLimit = deps.userLimit ?? new RateLimiter(60, 10);
   const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
+  const peopleLimit = deps.peopleLimit ?? new RateLimiter(20, 20 / 60);
 
   /** Só decide qual limite cobrar; quem autentica é sempre o banco. */
   const known = new Map<string, string>();
@@ -94,7 +98,10 @@ export function createApi(deps: Deps): Server {
     getMe: ({ auth }) => identity.getProfile(db, auth.userId),
     updateMe: ({ auth, body }) => identity.updateProfile(db, auth.userId, body),
     deleteMe: ({ auth }) => identity.deleteAccount(db, auth.userId),
-    exportMe: async ({ auth }) => ({ ...(await identity.exportAccount(db, auth.userId)), roles: await rolesOf(db, auth.userId) }),
+    exportMe: async ({ auth }) => ({
+      ...(await identity.exportAccount(db, auth.userId)), roles: await rolesOf(db, auth.userId),
+      invites: (await invitesTo(db, auth.userId)).map((i) => ({ clubId: i.clubId, role: i.role, state: i.state, createdAt: i.createdAt })),
+    }),
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
     getClubPresence: async ({ auth, params }) => await reads.presence(db, auth.userId, params.clubId) as Out<Routes['getClubPresence']['response']>,
     getMyClubs: ({ auth }) => reads.myClubs(db, auth.userId),
@@ -114,6 +121,14 @@ export function createApi(deps: Deps): Server {
     getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,
     claimClub: ({ auth, params }) => claimClub(db, auth.userId, params.clubId),
     releaseClub: ({ auth, params }) => releaseClub(db, auth.userId, params.clubId),
+    getClubMembers: ({ auth, params }) => clubRoles.members(db, auth.userId, params.clubId),
+    removeRole: ({ auth, params }) => clubRoles.removeRole(db, auth.userId, params.clubId, params.userId, params.role),
+    searchPeople: async ({ auth, params, query }) => { limit(peopleLimit, auth.userId); return clubRoles.searchPeople(db, auth.userId, params.clubId, query.handle); },
+    inviteMember: async ({ auth, params, body }) => { limit(peopleLimit, auth.userId); return clubRoles.inviteMember(db, auth.userId, params.clubId, body); },
+    cancelInvite: ({ auth, params }) => clubRoles.cancelInvite(db, auth.userId, params.clubId, params.inviteId),
+    getMyInvites: ({ auth }) => clubRoles.myInvites(db, auth.userId),
+    acceptInvite: ({ auth, params }) => clubRoles.acceptInvite(db, auth.userId, params.inviteId),
+    declineInvite: ({ auth, params }) => clubRoles.declineInvite(db, auth.userId, params.inviteId),
     getUniverses: () => reads.universes(db),
     getUniverseClubs: ({ params, query }) => reads.universeClubs(db, params.universeId, query),
     getMatch: ({ auth, params }) => reads.match(db, auth.userId, params.matchId),

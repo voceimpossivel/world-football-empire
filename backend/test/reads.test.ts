@@ -30,11 +30,15 @@ async function setup(t: TestContext) {
 test('meus clubes e página do clube', async (t) => {
   const { db, s, get, denied } = await setup(t);
   const user = (await get('/v1/me', 'finance_director')).body['id'];
-  await db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'coach'), ($1,$3,'youth_coordinator')`, [user, s.clubs[0], s.clubs[1]]);
+  // Dois clubes só em universos diferentes.
+  const world2 = await one(db, `INSERT INTO world.universe (name, kind, current_day) VALUES ('Outro','official','2027-03-01') RETURNING id`);
+  const land = await one(db, `INSERT INTO world.country (universe_id, code, name) VALUES ($1,'X','X') RETURNING id`, [world2]);
+  const away = await one(db, `INSERT INTO clubs.club (universe_id, country_id, name, short_name, control, content_origin) VALUES ($1,$2,'Longe','LG','ai','procedural') RETURNING id`, [world2, land]);
+  await db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'coach'), ($1,$3,'youth_coordinator')`, [user, s.clubs[0], away]);
   const mine = await get('/v1/me/clubs', 'finance_director');
   assert.deepEqual(mine.body, { clubs: [
     { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', universeId: s.universe, currentDay: '2027-01-10', roles: ['coach', 'finance_director'], permissions: ['contracts.view', 'finance.post', 'finance.view', 'lineup.edit', 'match.command', 'squad.view', 'training.edit'] },
-    { id: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', universeId: s.universe, currentDay: '2027-01-10', roles: ['youth_coordinator'], permissions: ['lineup.edit_youth', 'squad.view', 'training.edit_youth'] },
+    { id: away, name: 'Longe', shortName: 'LG', universeId: world2, currentDay: '2027-03-01', roles: ['youth_coordinator'], permissions: ['lineup.edit_youth', 'squad.view', 'training.edit_youth'] },
   ] });
   assert.deepEqual((await get('/v1/me/clubs', 'nobody')).body, { clubs: [] });
 
@@ -109,7 +113,15 @@ test('jogos: ordem, filtros, páginas sem falta nem repetição', async (t) => {
   assert.deepEqual([paged, pages], [[cup, s.fixture, inner, ...same], 3]);
   assert.deepEqual((await get(`${base}?from=2027-01-10&to=2027-01-10`)).body['fixtures'].map((f: { id: string }) => f.id), [s.fixture]);
 
-  for (const q of ['limit=0', 'limit=101', 'limit=1e1', 'limit=', 'cursor=2027-02-30_1', 'cursor=x', 'from=0000-01-01', 'from=2027-13-01', 'from=2027-02-01&to=2027-01-01', 'limit=1&limit=2', 'admin=1', '__proto__=1'])
+  // Por equipe: o jogo entre equipes da casa aparece pelo lado de quem foi pedido.
+  const only = async (team: string) => (await get(`${base}?teamId=${team}`)).body['fixtures'].map((f: any) => [f.id, f.teamId, f.venue, f.opponent.clubId]);
+  assert.deepEqual(await only(u17), [[inner, u17, 'away', s.clubs[0]], [same[0], u17, 'home', s.clubs[1]]]);
+  assert.deepEqual((await only(s.teams[0]!)), [[s.fixture, s.teams[0], 'home', s.clubs[1]]]);
+  const p1 = (await get(`${base}?teamId=${u17}&limit=1`)).body, p2 = (await get(`${base}?teamId=${u17}&limit=1&cursor=${p1['nextCursor']}`)).body;
+  assert.deepEqual([p1['fixtures'][0].id, p2['fixtures'][0].id, p2['nextCursor']], [inner, same[0], null]);
+  for (const team of [rival20, '999999']) assert.equal((await get(`${base}?teamId=${team}`)).body['code'], 'team_not_found');
+
+  for (const q of ['teamId=x', 'limit=0', 'limit=101', 'limit=1e1', 'limit=', 'cursor=2027-02-30_1', 'cursor=x', 'from=0000-01-01', 'from=2027-13-01', 'from=2027-02-01&to=2027-01-01', 'limit=1&limit=2', 'admin=1', '__proto__=1'])
     assert.deepEqual((await get(`${base}?${q}`)).body['code'], 'invalid_request', q);
   assert.equal((await get('/v1/me?x=1')).status, 400);
   assert.equal((await get(`${base}?limit=100`)).status, 200);
@@ -127,12 +139,20 @@ test('finanças: saldos e extrato só para quem pode, sem lançamento de outro c
   assert.deepEqual(first.body['accounts'], [{ code: 'cash', kind: 'asset', balanceCents: '9007199254741003' }, { code: 'tickets', kind: 'revenue', balanceCents: '-9007199254741003' }]);
   const { postedAt, ...top } = first.body['transactions'][0];
   assert.ok(Date.parse(postedAt));
-  assert.deepEqual(top, { id: ids[0], worldDay: '2027-01-10', description: 'Bilheteria 5', entries: [{ account: 'cash', cents: '9007199254740993' }, { account: 'tickets', cents: '-9007199254740993' }] });
+  assert.deepEqual(top, { id: ids[0], code: 'other', worldDay: '2027-01-10', description: 'Bilheteria 5', entries: [{ account: 'cash', cents: '9007199254740993' }, { account: 'tickets', cents: '-9007199254740993' }] });
   const rest = await get(`${path}?cursor=${first.body['nextCursor']}`);
   assert.deepEqual([...first.body['transactions'], ...rest.body['transactions']].map((x) => x.id), ids);
   assert.equal(rest.body['nextCursor'], null);
   assert.ok(!ids.includes(alien));
   for (const who of ['coach', 'sporting_director', 'youth_coordinator', 'rival', 'nobody']) await denied(path, who, 403, 'forbidden');
+
+  // O código sai da chave do razão, sem o prefixo de importação nem ids.
+  const keys: [string, string][] = [['opening-balance', 'opening_balance'], ['gate:987654', 'gate'], ['imported:3f0c:gate:987654', 'gate'], ['prize:2027:Liga: Série A', 'prize'],
+    ['month:2027-01:wages', 'wages'], ['imported:3f0c:month:2027-01:arrears', 'arrears'], ['987654', 'other'], ['match987654:x', 'other'], ['month:2027-01', 'other'], ['', 'other']];
+  for (const [idempotencyKey] of keys) await inTx(db, (tx) => postTransaction(tx, { clubId: s.clubs[0]!, worldDay: '2027-01-10', description: 'x', idempotencyKey, entries: [{ account: 'cash', cents: 1n }, { account: 'tickets', cents: -1n }] }));
+  const page = (await get(`${path}?limit=${keys.length}`)).body['transactions'];
+  assert.deepEqual(page.map((x: { code: string }) => x.code).reverse(), keys.map(([, code]) => code));
+  assert.doesNotMatch(JSON.stringify(page), /987654|3f0c|imported/);
 });
 
 test('partida: escalações para os dois lados, ordens táticas só do próprio', async (t) => {

@@ -51,6 +51,7 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
 
 export const fixtures = (db: Db, clubId: string, page: FixturePage) => snapshot(db, async (tx) => {
   await requireClub(tx, clubId);
+  if (page.teamId && (await teamHead(tx, page.teamId))?.clubId !== clubId) throw new AppError('team_not_found');
   const rows = await clubFixtures(tx, clubId, { ...page, limit: page.limit + 1 }); // um a mais só para saber se há próxima página
   const list = rows.slice(0, page.limit), last = list.at(-1);
   const played = new Map((await matchesOfFixtures(tx, list.map((f) => f.id))).map(({ fixtureId, ...m }) => [fixtureId, m]));

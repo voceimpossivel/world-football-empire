@@ -15,6 +15,9 @@ export const ERRORS = {
   universe_not_found: { status: 404, retry: false },
   match_not_found: { status: 404, retry: false },
   session_not_found: { status: 404, retry: false },
+  invite_not_found: { status: 404, retry: false },
+  /** Também quando o apelido não é o daquele número: a resposta não diz qual dos dois existe. */
+  user_not_found: { status: 404, retry: false },
   login_token_used: { status: 409, retry: false },
   handle_taken: { status: 409, retry: false },
   /** Outra pessoa gravou antes: leia de novo antes de decidir. */
@@ -22,6 +25,13 @@ export const ERRORS = {
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
   already_has_club: { status: 409, retry: false },
+  role_already_held: { status: 409, retry: false },
+  /** O proprietário não sai: larga o clube ou o transfere. */
+  last_owner: { status: 409, retry: false },
+  /** Recusado, cancelado, vencido, ou quem convidou já não pode dar o cargo. */
+  invite_closed: { status: 409, retry: false },
+  invite_limit: { status: 409, retry: false },
+  transfer_pending: { status: 409, retry: false },
   match_not_live: { status: 409, retry: false },
   match_not_completed: { status: 409, retry: false },
   replay_unavailable: { status: 409, retry: false },

@@ -2,7 +2,7 @@ import type { Db, Tx } from '../../platform/db.ts';
 
 export interface AccountBalance { code: string; kind: string; balanceCents: string }
 export interface Statement {
-  id: string; worldDay: string; description: string; postedAt: string;
+  id: string; code: string; worldDay: string; description: string; postedAt: string;
   entries: { account: string; cents: string }[];
 }
 
@@ -13,14 +13,24 @@ export async function balances(db: Db | Tx, clubId: string): Promise<AccountBala
   return rows;
 }
 
+/**
+ * O tipo do lançamento, pela chave natural: gate:<partida> é gate, month:<mês>:wages é wages. O resto da chave não sai daqui, porque pode ter
+ * id interno, desta instalação ou da de origem de um universo importado. Chave fora do padrão é other.
+ */
+export function codeOf(idempotencyKey: string): string {
+  const [head, , detail] = idempotencyKey.replace(/^imported:[^:]*:/, '').split(':');
+  const code = head === 'month' ? detail : head;
+  return code && /^[a-z]+([_-][a-z]+)*$/.test(code) ? code.replaceAll('-', '_') : 'other';
+}
+
 /** Do mais recente para o mais antigo, na ordem de registro. before: id do último lançamento já entregue. */
 export async function transactions(db: Db | Tx, clubId: string, before: string | undefined, limit: number): Promise<Statement[]> {
-  const { rows } = await db.query<Omit<Statement, 'postedAt'> & { at: Date }>(
-    `SELECT t.id, t.world_day::text "worldDay", t.description, t.posted_at "at",
+  const { rows } = await db.query<Omit<Statement, 'postedAt' | 'code'> & { at: Date; key: string }>(
+    `SELECT t.id, t.world_day::text "worldDay", t.description, t.posted_at "at", t.idempotency_key "key",
        (SELECT json_agg(json_build_object('account', a.code, 'cents', e.amount_cents::text) ORDER BY e.id)
         FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE e.transaction_id = t.id) entries
      FROM finance.transaction t WHERE t.club_id = $1 AND ($2::bigint IS NULL OR t.id < $2) ORDER BY t.id DESC LIMIT $3`, [clubId, before ?? null, limit]);
-  return rows.map(({ at, ...r }) => ({ ...r, postedAt: at.toISOString() }));
+  return rows.map(({ at, key, ...r }) => ({ ...r, code: codeOf(key), postedAt: at.toISOString() }));
 }
 
 export interface Position {
