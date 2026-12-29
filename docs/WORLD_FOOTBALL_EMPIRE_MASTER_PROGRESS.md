@@ -52,7 +52,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com nove regulamentos reais, jogados no servidor em teste; suspensão por cartões em todas as competições | ligar ao mundo os estaduais e os torneios da Conmebol; prazos de inscrição; seleções; os demais campeonatos; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
-| 11 a 14 Unreal, estádios, jogadores 3D, locomoção | partida em 3D no navegador, ao vivo e na repetição (`web/src/match3d`) | revisão da pessoa, medida em aparelhos reais, som, árbitros em campo, estádios diferentes; Unreal |
+| 11 a 14 Unreal, estádios, jogadores 3D, locomoção | partida em 3D no navegador, ao vivo e na repetição (`web/src/match3d`) | revisão da pessoa, medida em aparelhos reais, estádios diferentes; Unreal |
 | 15 a 20 Bola, domínio, passes, dribles, finalizações, goleiros e arbitragem | futebol completo no motor, sem gráficos (seção abaixo) | calibração, repertório de dribles, acréscimos, vantagem; 3D |
 | 21 e 22 IA individual e coletiva | decisão por valor estimado; formação, linha, largura e intensidade | corrigir a fraqueza do jogo direto; reação do treinador de IA ao placar |
 | 23 Editor tático | escalação, formação e ordens na interface, antes e durante o jogo | funções por jogador e jogadas ensaiadas |
@@ -115,6 +115,9 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Notícias do clube e do mundo; situação financeira, aviso de atraso e plano de recuperação
 - [x] Partida em 3D no navegador: ao vivo, melhores momentos e partida inteira, com quatro câmeras, no PC e no celular
 - [x] Visual mais realista na partida em 3D (pedido de 29/12/2026): sombras, sombra da cobertura no campo, gramado, estádio com torcida, pele e tecido. Falta medir em aparelho real
+- [x] Partida em 3D: jogo à noite, número nas camisas, luvas e mergulho do goleiro, corpo que inclina e cabeça que segue a bola, rede que estica, autor do gol de perto e gol em câmera lenta. Falta medir em aparelho real
+- [x] Som da partida em 3D, gerado no aparelho e ligado por botão, e telões com o placar no estádio
+- [x] Árbitro e assistentes na partida em 3D, com cartão e bandeira nos lances do motor; reservas no banco e técnico na área, todos figuras genéricas. A posição da arbitragem é só imagem: o motor não a simula
 - [x] Revisão do VAR, com o lance repetido, e linha de impedimento no campo em 3D; aparecem quando o motor novo (PR 9) entrar
 - [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
 - [x] `scripts/play.sh`: abre banco, servidor, um mundo pequeno e a interface com um comando
@@ -167,15 +170,19 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 ## Registro
 
 - 29/12/2026: visual novo da interface, a pedido do dono do projeto: campo com camisas na escalação, fichas no mercado, escudos e cores genéricos por clube, placar com escudos, tema noturno como padrão.
+- 29/12/2026: tela de história do clube, com fundação, estádio, texto com fonte e ídolos; quem gere cargos chama e encerra ídolos como embaixador ou coordenador da base.
 - 29/12/2026: contratos, copas, histórico e partidas do mundo ao vivo na interface; corrigidos os 15 defeitos da revisão independente.
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: dez campeonatos estaduais de 2027 no mundo real, com 24 clubes a mais (migração 0052).
 - 29/12/2026: Copa do Brasil e Supercopa reais no mundo, no lugar da copa nacional inventada.
 - 29/12/2026: Séries A, B, C e D do Brasil no mundo real, com 174 clubes, calendário de 2027 e acesso e queda (migração 0051).
+- 29/12/2026: atletas reais em 17 clubes da Série C e 8 da D, 361 com prova de maioridade (`real-lower-2027.json`).
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.
+- 29/12/2026: prazo de inscrição e limite de clubes por atleta em cada campeonato. A inscrição é automática; listas A e B e trocas por fase ainda não existem.
 - 29/12/2026: mercado, cargos e lesões na interface (etapa 10).
 - 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.

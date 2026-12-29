@@ -9,12 +9,15 @@ import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
 import type { PlayEvent } from './actions.ts';
 import { callAt, clipAt, highlights, Reel, type LiveFeed, type PitchSize } from './feed.ts';
+import { darkAt } from './daylight.ts';
 import { TICKS, type Track } from './frames.ts';
 import { CAMERAS, Viewer, type CameraMode, type Status } from './viewer.ts';
 
 type Match = Routes['getMatch']['response'];
 type Replay = Routes['getReplay']['response'];
-const START: Status = { tick: 0, score: null, waiting: true, still: false };
+const START: Status = { tick: 0, score: null, waiting: true, still: false, again: false };
+
+const LIGHTS = ['auto', 'day', 'night'] as const;
 
 /** Cria a cena uma vez, com o canvas que está na tela, e a desfaz ao sair. */
 function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v: Viewer) => void }): { canvas: RefObject<HTMLCanvasElement | null>; label: RefObject<HTMLSpanElement | null>; viewer: Viewer | null; failed: boolean; status: Status } {
@@ -37,12 +40,14 @@ function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v:
 
 /** O quadro da imagem com o placar. O que está escrito aqui também está em texto na página, então o leitor de tela ouve só o nome da cena. */
 function Stage({ match, view, events, speed, badge, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; controls: ReactNode }) {
-  const { i18n } = useUi();
+  const { i18n, prefs, setPrefs } = useUi();
   const { t } = i18n;
   const box = useRef<HTMLDivElement>(null);
-  const [camera, setCamera] = useState<CameraMode>('tv'), [full, setFull] = useState(false);
-  const { viewer, status: { tick, score, waiting, still } } = view;
+  const [camera, setCamera] = useState<CameraMode>('tv'), [light, setLight] = useState<(typeof LIGHTS)[number]>('auto'), [full, setFull] = useState(false);
+  const { viewer, status: { tick, score, waiting, still, again } } = view;
   useEffect(() => { if (viewer) { viewer.camera = camera; viewer.cut(); } }, [viewer, camera]);
+  useEffect(() => { if (viewer) viewer.night = light === 'auto' ? darkAt(match.kickoffAt) : light === 'night'; }, [viewer, light, match.kickoffAt]);
+  useEffect(() => { if (viewer) viewer.sound = prefs.sound; }, [viewer, prefs.sound]);
   useEffect(() => { if (viewer) viewer.events = events; }, [viewer, events]);
   useEffect(() => {
     const on = () => setFull(document.fullscreenElement === box.current);
@@ -62,7 +67,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
         <div className="overlay" aria-hidden="true">
           <span className="who" ref={view.label} hidden />
           {score && <p className="board"><Crest club={match.home} size="s" /><span className="team">{match.home.name}</span><b>{score[0]}–{score[1]}</b><span className="team">{match.away.name}</span><Crest club={match.away} size="s" /><span className="time">{t('match.minute', { n: matchMinute(tick) })}</span></p>}
-          {badge && <p className="badge">{badge}</p>}
+          {badge && <p className="badge">{again ? t('pitch.slow') : badge}</p>}
           {call && side && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.startsWith('var_') ? <em>{t('var.mark')}</em> : call.type.endsWith('_card') ? <i /> : <Crest club={match[side]} size={call.type === 'goal' ? 'l' : 'm'} />}<span><strong>{ruling ? t(ruling) : i18n.code('event', call.type)}</strong>{by ?? match[side].name}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
           {still && <p className="legend"><span><i data-line="last" />{t('pitch.line.last')}</span><span><i data-line="ahead" />{t('pitch.line.ahead')}</span></p>}
           {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}
@@ -71,6 +76,8 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
       <div className="controls">
         {controls}
         <Select label={t('pitch.camera')} value={camera} options={CAMERAS.map((c) => [c, t(`pitch.camera.${c}`)])} onChange={setCamera} />
+        <Select label={t('pitch.light')} value={light} options={LIGHTS.map((c) => [c, t(`pitch.light.${c}`)])} onChange={setLight} />
+        <Button onClick={() => setPrefs({ sound: !prefs.sound })}>{t(prefs.sound ? 'pitch.mute' : 'pitch.sound')}</Button>
         {document.fullscreenEnabled && <Button onClick={() => void (full ? document.exitFullscreen() : box.current!.requestFullscreen()).catch(() => {})}>{t(full ? 'pitch.exitFull' : 'pitch.full')}</Button>}
       </div>
     </div>
