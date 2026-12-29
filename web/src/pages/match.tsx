@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason, upcoming } from '../app/game.ts';
+import { KEY_EVENTS, countEvents, matchMinute, parseDetail, redReason, upcoming, varOf } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
@@ -25,6 +25,12 @@ function useWho(match: Match): (e: Event) => string {
     if (type === 'command_rejected') return i18n.code('refused', detail);
     const d = parseDetail(detail), player = d('player'), own = d('own') === 1;
     if (type === 'substitution' && d('out') !== null && d('in') !== null) return t('match.swap', { in: name(side, d('in')!), out: name(side, d('out')!) });
+    if (type === 'var_check' || type === 'var_decision') {
+      const { reason, result } = varOf(detail);
+      // No pênalti a equipe é a que ataca, e o atleta é o do outro lado. No gol a súmula não diz se foi contra, então o nome fica para o lance do gol.
+      const accused = player === null || reason === 'goal' || !reason ? '' : name(reason === 'penalty' ? other(side) : side, player);
+      return [reason && i18n.code('var', reason), result && i18n.code('var', result), accused].filter(Boolean).join(', ');
+    }
     if (player === null) return '';
     // side é de quem o gol conta; no gol contra, o autor está do outro lado.
     const parts = [name(own ? other(side) : side, player)];

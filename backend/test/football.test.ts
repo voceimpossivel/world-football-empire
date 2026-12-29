@@ -60,6 +60,8 @@ test('moral, fôlego e torcida gravados na partida chegam ao motor', async (t) =
   assert.equal(a.hash, neutral.hash, 'sem informação vale o neutro');
   await assert.rejects(set('UPDATE matches.lineup SET morale = 1.5'), /check/);
   await set('UPDATE matches.match SET var = true');
+  await assert.rejects(db.query('UPDATE matches.match SET var = false'), /immutable/);
+  await assert.rejects(db.query('UPDATE matches.match SET crowd = 0'), /immutable/);
   const video = await read();
   assert.equal(video.var, true);
   assert.notEqual((await runMatch(video)).hash, b.hash);

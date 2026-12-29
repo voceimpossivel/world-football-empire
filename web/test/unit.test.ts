@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, varOf, type Draft } from '../src/app/game.ts';
 import { contrast, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
@@ -233,4 +233,10 @@ test('campo da escalação: as mesmas posições do motor', () => {
   const table = /kFormations\[3\]\[kOnPitch\] = \{([\s\S]*?)\n\};/.exec(source)![1]!;
   const numbers = [...table.matchAll(/\{(\.\d+), (-?\.?\d+)\}/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.deepEqual(numbers, Object.values(FORMATIONS).flat().map((x) => [...x]));
+});
+
+test('revisão do VAR: o que foi conferido e no que deu', () => {
+  assert.deepEqual(varOf('reason=penalty of=5400 player=9'), { reason: 'penalty', result: null });
+  assert.deepEqual(varOf('reason=red_card of=5400 player=9 result=overturned'), { reason: 'red_card', result: 'overturned' });
+  assert.deepEqual(varOf('reason=outro result=confirmed_x'), { reason: null, result: null });
 });
