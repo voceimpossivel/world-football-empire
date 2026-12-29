@@ -150,6 +150,30 @@ Medido em `d923bde`, com as mesmas sementes e o mesmo motor. Dados em `docs/load
 - **Efeito ruim: o mercado encolheu para menos da metade.** Com a folha perto do limite, sobra menos espaço para contratar. É o próximo ajuste.
 - **Os títulos quase não se espalharam:** em A, B e C, com divisões de 4 clubes, o maior campeão segue com 12 a 24 dos 25. Em D, com 8 clubes, caiu de 18 para 10, com 5 campeões. É um mundo só: não prova que o dinheiro era a causa.
 
+### Títulos com o motor 0.6.0
+
+O domínio de um clube vinha do motor: a diferença de qualidade entre os times pesava demais. O motor 0.6.0 (PR 42) corrigiu. Mundos de teste em `docs/load/temporadas-motor-0.6.0.json`; antes é a tabela de cima, com o motor 0.4.0 e a mesma correção do caixa.
+
+| Títulos por clube, em ordem | Temporadas | Antes | Depois |
+|---|---|---|---|
+| A, primeiro país (4 clubes na divisão) | 25 | 14, 7, 4 | 12, 6, 2, 2, 2, 1 |
+| A, segundo país (4 clubes na divisão) | 25 | 17, 8 | 7, 4, 4, 4, 4, 2 |
+| D (8 clubes na divisão) | 13 | 5, 4, 2, 1, 1 | 5, 4, 2, 2 |
+
+- Em A os campeões dobram ou triplicam. Em D quase nada muda, e uma terceira semente com 8 clubes deu 6 campeões em 10 anos: divisões e amostras pequenas variam muito.
+- Referência: de 2003 a 2026 o Brasileirão teve 9 campeões, e o maior deles venceu 5 vezes.
+
+**Clubes reais do Brasil, temporada 2027, uma semente:**
+
+| Série A | Motor de regras 3 | Motor 0.6.0 | Brasileirão de 2025 |
+|---|---|---|---|
+| Pontos do campeão e do último | 102 e 12 | 71 e 31 | 79 e 17 |
+| Desvio padrão dos pontos | 23,1 | 12,1 | 14,3 |
+| Gols por partida | 5,05 | 2,58 | sem fonte lida |
+| Empates | 11% | 26% | sem fonte lida |
+
+Nas Séries B, C e D saíram 2,15, 1,93 e 2,02 gols por partida. Uma temporada não diz como ficam os títulos no longo prazo.
+
 ### Ajuste do mercado
 
 As três regras acima (dívida em dia, diferença na folha e salário melhorado), em 10 temporadas de 24 clubes com o motor falso dos testes, três sementes:
