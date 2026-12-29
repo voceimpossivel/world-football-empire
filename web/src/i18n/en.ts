@@ -385,6 +385,8 @@ export const en: Messages = {
   'pitch.light.auto': 'By kick-off time',
   'pitch.light.day': 'Day',
   'pitch.light.night': 'Night',
+  'pitch.sound': 'Turn sound on',
+  'pitch.mute': 'Turn sound off',
   'pitch.slow': 'slow motion',
   'pitch.full': 'Full screen',
   'pitch.exitFull': 'Exit full screen',

@@ -75,6 +75,8 @@ export class Motion {
     // Quatérnios somados precisam voltar ao tamanho 1.
     for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
+    const party = s.action?.kind === 'wings' || s.action?.kind === 'cheer' ? smooth(0.4, 0.9, s.action.at) : 0;
+    if (party > 0) { this.#lift(this.#neck, 0.22 * party); this.#lift(this.#head, 0.28 * party); }
   }
 
   /** Peso do corpo, tirado da aceleração, e o olhar na bola. */
@@ -89,6 +91,11 @@ export class Motion {
     if (live || this.#fresh) this.#was = [s.vx, s.vy];
     const near = smooth(0.4, 1.2, Math.hypot(s.bx, s.by)), want = down || s.action?.kind === 'wings' ? 0 : clamp(turnBetween(h, headingOf(s.bx, s.by)), -1.15, 1.15) * near;
     this.#gaze += (want - this.#gaze) * Math.min(ease, this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
+  }
+  /** Levanta o rosto: na comemoração gravada a pessoa olhava para o chão. */
+  #lift(bone: number, angle: number): void {
+    const q = this.quat, o = bone * 4, [c, x] = [Math.cos(-angle / 2), Math.sin(-angle / 2)], [a, b, d, w] = [q[o]!, q[o + 1]!, q[o + 2]!, q[o + 3]!];
+    q[o] = c * a + x * w; q[o + 1] = c * b - x * d; q[o + 2] = c * d + x * b; q[o + 3] = c * w - x * a;
   }
   /** Gira um osso em torno da vertical, por fora do movimento gravado. */
   #twist(bone: number, angle: number): void {

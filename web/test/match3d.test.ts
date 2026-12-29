@@ -11,6 +11,7 @@ import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
 import { darkAt } from '../src/match3d/daylight.ts';
 import { GoalShow } from '../src/match3d/goalshow.ts';
+import { cuesBetween, tension } from '../src/match3d/sound.ts';
 import { apart, kitsFor } from '../src/match3d/kit.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
@@ -101,6 +102,18 @@ test('gol na tela: segura, revê em câmera lenta e segue adiante, uma vez só',
   assert.equal(show.meet(0, 2000), null, 'salto na barra não é passar pelo gol');
   assert.equal(show.meet(499, 501), 498);
   show.clear(); assert.equal(show.meet(499, 501), 498, 'quem volta na barra vê o gol outra vez');
+});
+
+test('som: apito, chute e trave na hora certa, sem repetir nem disparar tudo em um salto', () => {
+  const e = (tick: number, type: string) => ({ tick, type, side: 'home' as const, detail: '' }), k = (tick: number, power: number) => ({ tick, player: 3, kind: 'foot' as const, power, dx: 1, dy: 0 });
+  const events = [e(100, 'foul'), e(200, 'woodwork'), e(300, 'full_time'), e(301, 'throw_in')], strikes = [k(100, 8), k(102, 20)];
+  assert.deepEqual(cuesBetween(events, strikes, 98, 102).map((c) => c.kind), ['whistle', 'kick']);
+  assert.equal(cuesBetween(events, strikes, 98, 102).find((c) => c.kind === 'kick')?.power, 20);
+  assert.deepEqual(cuesBetween(events, strikes, 102, 104), []);
+  assert.deepEqual(cuesBetween(events, strikes, 199, 201).map((c) => c.kind), ['post', 'gasp']);
+  assert.deepEqual(cuesBetween(events, strikes, 299, 301), [{ kind: 'whistle', times: 3 }]);
+  assert.deepEqual(cuesBetween(events, strikes, 0, 400), []); assert.deepEqual(cuesBetween(events, strikes, 150, 90), []);
+  const m = emptyMoment(); assert.equal(tension(m, 52.5), 0); m.ball.x = 48; m.ball.vx = 20; assert.ok(tension(m, 52.5) > 0.6);
 });
 
 test('luz: noite das 18h às 6h, na hora do jogo', () => {

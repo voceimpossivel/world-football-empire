@@ -384,6 +384,8 @@ export const ptBR = {
   'pitch.light.auto': 'Pela hora do jogo',
   'pitch.light.day': 'Dia',
   'pitch.light.night': 'Noite',
+  'pitch.sound': 'Ligar o som',
+  'pitch.mute': 'Desligar o som',
   'pitch.slow': 'câmera lenta',
   'pitch.full': 'Tela cheia',
   'pitch.exitFull': 'Sair da tela cheia',

@@ -10,9 +10,10 @@ import { chalk } from './turf.ts';
 /** Letra branca, ou escura quando o fundo é claro. */
 const inkOn = (hex: string): string => (contrast(hex, '#ffffff') >= 3 ? '#ffffff' : '#10131a');
 /** Medidas da regra 1, as mesmas de sim-core/include/wfe/match.hpp. */
-const GOAL = { half: 3.66, height: 2.44, post: 0.06, depth: 2 }, BOX = { depth: 16.5, half: 20.16 }, SMALL = { depth: 5.5, half: 9.16 }, SPOT = 11, CIRCLE = 9.15, LINE = 0.12;
+const GOAL = { half: 3.66, height: 2.44, post: 0.06, depth: 2 }, BOX = { depth: 16.5, half: 20.16 }, SMALL = { depth: 5.5, half: 9.16 }, SPOT = 11, CIRCLE = 9.15;
 
-export function lines(p: Pitch, roof: Opening, leaf: CanvasTexture): Mesh {
+/** LINE: largura da cal. Com poucos pontos na tela, a medida da regra some de longe e a linha sai tracejada: aí ela é desenhada mais larga. */
+export function lines(p: Pitch, roof: Opening, leaf: CanvasTexture, LINE = 0.12): Mesh {
   const at: number[] = [], L = p.length / 2, W = p.width / 2, y = 0.012;
   const quad = (a: number[], b: number[], c: number[], d: number[]) => at.push(a[0]!, y, a[1]!, b[0]!, y, b[1]!, c[0]!, y, c[1]!, a[0]!, y, a[1]!, c[0]!, y, c[1]!, d[0]!, y, d[1]!);
   const bar = (x1: number, z1: number, x2: number, z2: number) => { const [a, b, c, d] = [Math.min(x1, x2), Math.max(x1, x2), Math.min(z1, z2), Math.max(z1, z2)]; quad([a, d], [b, d], [b, c], [a, c]); };
@@ -133,6 +134,25 @@ export function seatsOf(p: Pitch): Seat[] {
   return out;
 }
 
+/** Os dois telões, com o placar da imagem. */
+export interface Screens { show: (score: readonly [number, number] | null) => void }
+function screens(p: Pitch, colours: readonly string[], clubs: readonly [string, string]): Group {
+  const g = new Group(), W = 1024, H = 384;
+  let last = '';
+  const paint = (c: CanvasRenderingContext2D, score: readonly [number, number] | null) => {
+    c.fillStyle = '#060b14'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
+    clubs.forEach((name, i) => {
+      const x = i * (W / 2); c.fillStyle = colours[i]!; c.fillRect(x + 16, 16, W / 2 - 32, 104); c.fillStyle = inkOn(colours[i]!); c.font = `800 60px 'Archivo Variable', system-ui, sans-serif`; c.fillText(name.toUpperCase(), x + W / 4, 72, W / 2 - 64);
+      if (score) { c.fillStyle = '#fff'; c.font = `800 230px 'Archivo Variable', system-ui, sans-serif`; c.fillText(`${score[i]}`, x + W / 4, 262); }
+    });
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2);
+  };
+  const map = canvasOf(W, H, (c) => paint(c, null)), face = new MeshBasicMaterial({ map, fog: false }), back = new MeshStandardMaterial({ color: '#181b21', roughness: 0.8 });
+  for (const s of [-1, 1]) { const m = new Mesh(new BoxGeometry(17, 6.4, 0.6), [back, back, back, back, face, back]); m.position.set(s * (p.length / 2 + 9 + ROOF.d + 1.2), ROOF.y - 5.4, 0); for (const x of [-6, 6]) { const rod = new Mesh(new BoxGeometry(0.18, 3, 0.18), back); rod.position.set(x, 4.4, 0); m.add(rod); } m.rotation.y = (-s * Math.PI) / 2; g.add(m); }
+  g.userData['screens'] = { show: (score) => { const now = String(score); if (now === last) return; last = now; paint((map.image as HTMLCanvasElement).getContext('2d')!, score); map.needsUpdate = true; } } satisfies Screens;
+  return g;
+}
+
 export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], roof: Opening): Group {
   const g = new Group(), bowl = bowlOf(pitch);
   const solid = (color: string, more: object = {}) => underRoof(new MeshStandardMaterial({ color, roughness: 0.9, side: DoubleSide, ...more }), roof);
@@ -198,6 +218,7 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   const bx = pitch.length / 2 + 5, bz = pitch.width / 2 + 5;
   place(pitch.length - 4, 0, -bz, 0); for (const s of [-1, 1]) { place(24, s * bx, 20, s * -Math.PI / 2); place(24, s * bx, -20, s * -Math.PI / 2); }
   g.add(benches(pitch, colours, roof));
+  const big = screens(pitch, colours, clubs); g.add(big); g.userData['screens'] = big.userData['screens'];
   // Bandeirinhas de escanteio.
   const pole = solid('#f2f2f2'), cloth = solid('#e8402f');
   for (const x of [-1, 1]) for (const z of [-1, 1]) {

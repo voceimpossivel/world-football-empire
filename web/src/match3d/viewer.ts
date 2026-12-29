@@ -9,10 +9,11 @@ import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
 import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
 import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
+import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import type { Pitch } from './paint.ts';
-import { ball as makeBall, contacts, STREAKS, streaks, disposeAll, goal, lines, marker, offsideLine, openingOf, seatsOf, stadium } from './stadium.ts';
+import { ball as makeBall, contacts, STREAKS, streaks, disposeAll, goal, lines, marker, offsideLine, type Screens, openingOf, seatsOf, stadium } from './stadium.ts';
 import { grass } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
@@ -111,6 +112,11 @@ export class Viewer {
   /** Tempo real e de jogo que passou sem desenho. */
   #owed: [number, number] = [0, 0];
   readonly #sight: IntersectionObserver;
+  #sound: Sound | null = null;
+  #list: readonly PlayEvent[] = [];
+  readonly #screens: Screens;
+  /** Linhas do campo na medida da regra e, para imagem de poucos pontos, mais largas. */
+  readonly #chalk: [Object3D, Object3D];
 
   static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
     const [asset, atlas, cloth] = await load();
@@ -130,8 +136,9 @@ export class Viewer {
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#sky = sky(); this.#streaks = streaks(PLAYERS);
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!;
-    s.add(this.#sky, turf, lines(o.pitch, roof, leaf), ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    this.#chalk = [lines(o.pitch, roof, leaf), lines(o.pitch, roof, leaf, 0.3)];
+    s.add(this.#sky, turf, ...this.#chalk, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, mine, folds, roof);
     this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); s.add(this.#crowd.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
@@ -155,7 +162,9 @@ export class Viewer {
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
     if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, mood); s.environmentIntensity = m.around; }
   }
-  set events(list: readonly PlayEvent[]) { this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#show.goals = goals.map((e) => e.tick); this.#scored = new Map(goals.map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); this.#reviews = reviewsOf(list); }
+  /** Só depois de um toque da pessoa: antes disso o navegador não deixa tocar nada. */
+  set sound(on: boolean) { if (on === (this.#sound !== null)) return; if (on) this.#sound = new Sound(); else { this.#sound?.dispose(); this.#sound = null; } }
+  set events(list: readonly PlayEvent[]) { this.#list = list; this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#show.goals = goals.map((e) => e.tick); this.#scored = new Map(goals.map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); this.#reviews = reviewsOf(list); }
   /** Vai direto para um instante. */
   seek(tick: number): void { this.#show.clear(); this.#still = null; this.clock.tick = tick; this.#jump(); }
   get #hold() { return this.#show.hold; }
@@ -168,6 +177,7 @@ export class Viewer {
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
     this.#renderer.setSize(w, h, false);
     this.#sun.castShadow = shadow; this.#crowd.share = crowd;
+    const coarse = ratio < 1; this.#chalk[0].visible = !coarse; this.#chalk[1].visible = coarse;
     this.#view.aspect = w / h;
   }
   /** Aparelho lento perde nitidez antes de perder fluidez. */
@@ -206,9 +216,15 @@ export class Viewer {
     const tick = this.clock.tick, waiting = reach === null || (!this.live && this.playing && tick >= reach);
     if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null, again: (this.#hold?.again ?? null) !== null }); }
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
+    if (!this.#seen || reach === null) this.#sound?.step(false, 0, false, []);
     if (!this.#seen || reach === null || !this.track.sample(this.#screen(tick), this.#now)) return;
     const seen = this.#now.tick, step = seen - this.#shown;
     this.#shown = seen;
+    if (this.#sound) {
+      const joy = this.#hold !== null && this.#hold.again === null && this.#party !== null;
+      this.#sound.step(this.live || this.playing, tension(this.#now, this.#pitch.length / 2), joy, this.#still ? [] : cuesBetween(this.#list, this.track.strikes, seen - step, seen, (this.#now.ball.x - this.#look.x) / 30));
+    }
+    this.#screens.show(this.#hold && this.track.sample(this.#hold.tick + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score);
     // Do campo parado para o lance revisto, e de volta: corte.
     if (Math.abs(step) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     this.#owed[0] += dt; this.#owed[1] += Math.min(1, Math.max(0, step) / TICKS);
@@ -347,7 +363,7 @@ export class Viewer {
   cut(): void { this.#cut = true; }
 
   dispose(): void {
-    cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
+    this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
     for (const m of this.#men) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
     disposeAll(this.#scene); this.#crowd.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();

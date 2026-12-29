@@ -385,6 +385,8 @@ export const es: Messages = {
   'pitch.light.auto': 'Según la hora del partido',
   'pitch.light.day': 'Día',
   'pitch.light.night': 'Noche',
+  'pitch.sound': 'Activar el sonido',
+  'pitch.mute': 'Quitar el sonido',
   'pitch.slow': 'cámara lenta',
   'pitch.full': 'Pantalla completa',
   'pitch.exitFull': 'Salir de pantalla completa',
