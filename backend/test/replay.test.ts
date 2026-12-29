@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { protocol } from '../src/modules/engine/runner.ts';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -138,4 +139,12 @@ test('replay tem vagas limitadas, e a primeira visita simultânea refaz a partid
   for (const x of r) if (x.status === 'rejected') assert.equal(x.reason.code, 'replay_busy');
   assert.equal((await db.query('SELECT 1 FROM matches.replay_keyframe')).rowCount, 4);
   assert.equal((await p.frames(s.match, user, 100, 200)).count, 51, 'as vagas voltam');
+});
+
+test('partida de regras 1 fala o protocolo do motor daquela época', () => {
+  const input = { seed: '1', pitchLength: 105, pitchWidth: 68, halfSeconds: 60, maxSubs: 5, surface: 'dry_grass', rosters: [[], []] as [[], []], commands: [] };
+  const first = (rules: number): string => protocol({ ...input, rules }).split('\n')[0]!;
+  // Sem o campo final, o motor arquivado recusa a linha e uma partida legítima parece adulterada.
+  assert.equal(first(1), 'MATCH 1 105 68 60 5 dry_grass 1');
+  assert.equal(first(2), 'MATCH 1 105 68 60 5 dry_grass');
 });

@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface EngineInput {
+  /** Regras da partida. Só importam para falar com o executável arquivado das regras 1. */
+  rules?: number;
   seed: string; pitchLength: number; pitchWidth: number; halfSeconds: number; maxSubs: number; surface: string;
   rosters: [EnginePlayer[], EnginePlayer[]];
   commands: { receivedTick: string; team: number; seq: number; type: number; a: number; b: number }[];
@@ -48,8 +50,9 @@ export function runnerFor(rules: number, stateFormat: number | null): string | u
 const skills = ({ skills: s }: EnginePlayer): string =>
   s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}` : '';
 
+/** O motor de regras 1 exige mais um campo em MATCH: a máquina de bolas, sempre ligada. O atual ignora esse campo. */
 export const protocol = (i: EngineInput): string => [
-  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface}`,
+  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface}${i.rules === 1 ? ' 1' : ''}`,
   ...i.rosters.flatMap((r, t) => r.map((p) => `PLAYER ${t} ${p.maxSpeed} ${p.accel} ${p.stamina}${skills(p)}`)),
   ...i.commands.map((c) => `CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}`),
   'RUN', '',
