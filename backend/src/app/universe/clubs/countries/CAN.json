@@ -1,0 +1,20 @@
+{
+  "country": "CAN",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391308374"
+  ],
+  "competitions": [
+    {"competition": "Canadian Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["can-atletico-ottawa", "can-forge-fc", "can-hfx-wanderers-fc", "can-vancouver-fc", "can-cavalry-fc", "can-fc-supra-du-quebec", "can-pacific-fc", "can-inter-toronto-fc"]}}
+  ],
+  "clubs": [
+    {"id": "can-atletico-ottawa", "name": "Atlético Ottawa", "short": "ATL", "region": "ON", "city": "Ottawa", "founded": 2020, "stadium": "TD Place Stadium", "capacity": 24000, "colours": ["#FF0000", "#000080"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q84127265"},
+    {"id": "can-forge-fc", "name": "Forge FC", "short": "FOR", "region": "ON", "city": "Hamilton", "founded": 2017, "stadium": "Hamilton Stadium", "capacity": 23218, "colours": ["#D3190B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q55639736"},
+    {"id": "can-hfx-wanderers-fc", "name": "HFX Wanderers FC", "short": "HFX", "region": "NS", "city": "Halifax", "founded": 2018, "stadium": "Wanderers Grounds", "capacity": 7500, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q54944515"},
+    {"id": "can-vancouver-fc", "name": "Vancouver FC", "short": "VAN", "region": "BC", "city": "Langley", "founded": 2022, "stadium": "Willoughby Community Park", "capacity": 6560, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q115104762"},
+    {"id": "can-cavalry-fc", "name": "Cavalry FC", "short": "CAV", "region": "AB", "city": "Foothills County", "founded": 2018, "stadium": "ATCO Field", "capacity": 6000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q53795705"},
+    {"id": "can-fc-supra-du-quebec", "name": "FC Supra du Québec", "short": "FSD", "region": "QC", "city": "Laval", "founded": 2025, "stadium": "Stade Boréale", "capacity": 5581, "colours": ["#1B2F64", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q136387848"},
+    {"id": "can-pacific-fc", "name": "Pacific FC", "short": "PAC", "region": "BC", "city": "Langford", "founded": 2018, "stadium": "Starlight Stadium", "capacity": 6000, "colours": ["#5A0099", "#000000"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q56063575"},
+    {"id": "can-inter-toronto-fc", "name": "Inter Toronto FC", "short": "ITF", "region": "ON", "city": "Toronto", "founded": 2018, "stadium": "York Lions Stadium", "capacity": 4000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q53590124"}
+  ]
+}

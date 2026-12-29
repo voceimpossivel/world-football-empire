@@ -1,0 +1,24 @@
+{
+  "country": "AUS",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393835294"
+  ],
+  "competitions": [
+    {"competition": "A-League Men", "season": 2027, "tier": 1, "entries": {"clubes": ["aus-brisbane-roar", "aus-sydney-fc", "aus-wellington-phoenix", "aus-auckland-fc", "aus-melbourne-city", "aus-melbourne-victory", "aus-newcastle-jets", "aus-western-sydney-wanderers", "aus-adelaide-united", "aus-central-coast-mariners", "aus-macarthur-fc", "aus-perth-glory"]}}
+  ],
+  "clubs": [
+    {"id": "aus-brisbane-roar", "name": "Brisbane Roar", "short": "BRI", "region": "QLD", "city": "Brisbane", "founded": 1957, "stadium": "Suncorp Stadium", "capacity": 52500, "colours": ["#FF6700", "#691F5D"], "tier": 1, "ranking": null, "reputation": 54, "wikidata": "Q839997"},
+    {"id": "aus-sydney-fc", "name": "Sydney FC", "short": "SYD", "region": "NSW", "city": "Sydney", "founded": 2004, "stadium": "Allianz Stadium", "capacity": 42500, "colours": ["#87CEEB", "#1C2A47"], "tier": 1, "ranking": null, "reputation": 53, "wikidata": "Q330143"},
+    {"id": "aus-wellington-phoenix", "name": "Wellington Phoenix", "short": "WEL", "region": "WGN", "city": "Wellington", "founded": 2007, "stadium": "Hnry Stadium", "capacity": 34500, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 53, "wikidata": "Q815890"},
+    {"id": "aus-auckland-fc", "name": "Auckland FC", "short": "AUC", "region": "AUK", "city": "Auckland", "founded": 2024, "stadium": "Go Media Stadium", "capacity": 27700, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q123717355"},
+    {"id": "aus-melbourne-city", "name": "Melbourne City", "short": "MEL", "region": "VIC", "city": "Melbourne", "founded": 2009, "stadium": "AAMI Park", "capacity": 30050, "colours": ["#81C1FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q748725"},
+    {"id": "aus-melbourne-victory", "name": "Melbourne Victory", "short": "MEV", "region": "VIC", "city": "Melbourne", "founded": 2004, "stadium": "AAMI Park", "capacity": 30050, "colours": ["#000947", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q316789"},
+    {"id": "aus-newcastle-jets", "name": "Newcastle Jets", "short": "NEW", "region": "NSW", "city": "Newcastle", "founded": 1999, "stadium": "McDonald Jones Stadium", "capacity": 30000, "colours": ["#B89C5C", "#000040"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q732929"},
+    {"id": "aus-western-sydney-wanderers", "name": "Western Sydney Wanderers", "short": "WSW", "region": "NSW", "city": "Sydney", "founded": 2012, "stadium": "CommBank Stadium", "capacity": 30000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q999035"},
+    {"id": "aus-adelaide-united", "name": "Adelaide United", "short": "ADE", "region": "SA", "city": "Adelaide", "founded": 2003, "stadium": "Coopers Stadium", "capacity": 16500, "colours": ["#DD001F", "#121C33"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q354059"},
+    {"id": "aus-central-coast-mariners", "name": "Central Coast Mariners", "short": "CCM", "region": "NSW", "city": "Gosford", "founded": 2004, "stadium": "Polytec Stadium", "capacity": 20059, "colours": ["#FEDF00", "#000040"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q762294"},
+    {"id": "aus-macarthur-fc", "name": "Macarthur FC", "short": "MAC", "region": "NSW", "city": "Sydney", "founded": 2018, "stadium": "Campbelltown Sports Stadium", "capacity": 17500, "colours": ["#FFFFFF", "#080808"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q59773416"},
+    {"id": "aus-perth-glory", "name": "Perth Glory", "short": "PER", "region": "WA", "city": "Perth", "founded": 1995, "stadium": "HBF Park", "capacity": 20500, "colours": ["#470A68", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q852033"}
+  ]
+}

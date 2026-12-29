@@ -121,6 +121,12 @@ async function cupRun(tx: Tx, e: EditionHead, teamId: string) {
   return { round: last.round, stage, rounds: (await cupCalendar(tx, editionId)).rounds, status };
 }
 
+/** A tabela do último grupo que a equipe disputa ou disputou num torneio em fases. Sem jogos, ninguém tem posição. */
+async function groupOf(tx: Tx, editionId: string, teamId: string): Promise<TableRow[]> {
+  const group = (await stagedProgress(tx, editionId)).stages.flatMap((s) => s.groups).filter((g) => g.some((r) => r.teamId === teamId)).at(-1) ?? [];
+  return group.some((r) => r.played > 0) ? group : group.map((r) => ({ ...r, position: null }));
+}
+
 /** Sem temporada, a mais recente de cada equipe. */
 export const clubCompetitions = (db: Db, userId: string, clubId: string, season?: string) => snapshot(db, async (tx) => {
   await requireClub(tx, userId, clubId);
@@ -130,7 +136,7 @@ export const clubCompetitions = (db: Db, userId: string, clubId: string, season?
   const competitions = [];
   for (const { teamId, category, editionId } of mine) {
     const e = editions.get(editionId)!, league = e.competition.format === 'league';
-    const row = league ? (await tableOf(tx, e)).find((r) => r.teamId === teamId)! : null;
+    const table = league ? await tableOf(tx, e) : e.competition.format === 'staged' ? await groupOf(tx, editionId, teamId) : [], row = table.find((r) => r.teamId === teamId) ?? null;
     competitions.push({
       teamId, category, edition: publicEdition(e), champion: e.championTeamId === null ? null : champions.get(e.championTeamId)!, matchesWithoutScore: scoreless.get(editionId) ?? 0,
       league: row && { position: row.position, played: row.played, points: row.points },

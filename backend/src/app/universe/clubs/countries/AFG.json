@@ -1,0 +1,22 @@
+{
+  "country": "AFG",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391309691"
+  ],
+  "competitions": [
+    {"competition": "Champions League", "season": 2026, "tier": 1, "entries": {"clubes": ["afg-abu-muslim", "afg-aino-mina", "afg-arman", "afg-ettefaq-khanzada", "afg-istiqlal", "afg-jawanan-perouzi", "afg-khurasan", "afg-sarrafan", "afg-sarsabz-yashlar", "afg-sorkh-poshan"]}}
+  ],
+  "clubs": [
+    {"id": "afg-abu-muslim", "name": "Abu Muslim", "short": "ABU", "region": "FRA", "city": "Farah", "founded": 1967, "stadium": "Various", "capacity": null, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q125145853"},
+    {"id": "afg-aino-mina", "name": "Aino Mina", "short": "AIN", "region": "KAN", "city": "Kandahar", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "afg-arman", "name": "Arman", "short": "ARM", "region": "KAB", "city": "Kabul", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "afg-ettefaq-khanzada", "name": "Ettefaq Khanzada", "short": "ETT", "region": "KAN", "city": "Kandahar", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "afg-istiqlal", "name": "Istiqlal", "short": "IST", "region": "KAB", "city": "Kabul", "founded": 2004, "stadium": "AFF Stadium", "capacity": 6000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q122746392"},
+    {"id": "afg-jawanan-perouzi", "name": "Jawanan Perouzi", "short": "JAW", "region": "KAB", "city": "Kabul", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "afg-khurasan", "name": "Khurasan", "short": "KHU", "region": "FYB", "city": "Faryab", "founded": 1997, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q133749790"},
+    {"id": "afg-sarrafan", "name": "Sarrafan", "short": "SAA", "region": "HER", "city": "Herat", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "afg-sarsabz-yashlar", "name": "Sarsabz Yashlar", "short": "SAR", "region": "FYB", "city": "Faryab", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "afg-sorkh-poshan", "name": "Sorkh Poshan", "short": "SOR", "region": "HER", "city": "Herat", "founded": 2014, "stadium": "Various", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q124639444"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "country": "UAE",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393560425"
+  ],
+  "competitions": [
+    {"competition": "Pro League", "season": 2027, "tier": 1, "entries": {"clubes": ["uae-al-jazira", "uae-al-ain", "uae-al-nasr", "uae-al-wahda", "uae-sharjah", "uae-united", "uae-al-wasl", "uae-baniyas", "uae-kalba", "uae-shabab-al-ahli", "uae-ajman", "uae-al-dhafra", "uae-hatta", "uae-khor-fakkan"]}}
+  ],
+  "clubs": [
+    {"id": "uae-al-jazira", "name": "Al Jazira", "short": "ALJ", "region": "AZ", "city": "Abu Dhabi", "founded": 1974, "stadium": "Mohammed bin Zayed Stadium", "capacity": 36186, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 57, "wikidata": "Q429630"},
+    {"id": "uae-al-ain", "name": "Al Ain", "short": "ALA", "region": "AZ", "city": "Al Ain", "founded": 1968, "stadium": "Hazza bin Zayed Stadium", "capacity": 25965, "colours": ["#8754B0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 56, "wikidata": "Q812720"},
+    {"id": "uae-al-nasr", "name": "Al Nasr", "short": "ALN", "region": "DU", "city": "Dubai", "founded": 1945, "stadium": "Al Maktoum Stadium", "capacity": 15058, "colours": ["#0000FF", "#000066"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q812723"},
+    {"id": "uae-al-wahda", "name": "Al Wahda", "short": "ALW", "region": "AZ", "city": "Abu Dhabi", "founded": 1984, "stadium": "Al Nahyan Stadium", "capacity": 15894, "colours": ["#8E1111", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q283767"},
+    {"id": "uae-sharjah", "name": "Sharjah", "short": "SHA", "region": "SH", "city": "Sharjah", "founded": 1966, "stadium": "Sharjah Stadium", "capacity": 16899, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q286801"},
+    {"id": "uae-united", "name": "United", "short": "UNI", "region": "DU", "city": "Dubai", "founded": 2022, "stadium": "Al Maktoum Stadium", "capacity": 15058, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q125216774"},
+    {"id": "uae-al-wasl", "name": "Al Wasl", "short": "AWA", "region": "DU", "city": "Dubai", "founded": 1960, "stadium": "Zabeel Stadium", "capacity": 8439, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 53, "wikidata": "Q520066"},
+    {"id": "uae-baniyas", "name": "Baniyas", "short": "BAN", "region": "AZ", "city": "Abu Dhabi", "founded": 1982, "stadium": "Baniyas Stadium", "capacity": 6927, "colours": ["#9FCDEF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 53, "wikidata": "Q1344302"},
+    {"id": "uae-kalba", "name": "Kalba", "short": "KAL", "region": "SH", "city": "Kalba", "founded": 1972, "stadium": "Ittihad Kalba Stadium", "capacity": 7701, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 53, "wikidata": "Q3804552"},
+    {"id": "uae-shabab-al-ahli", "name": "Shabab Al Ahli", "short": "SAA", "region": "DU", "city": "Dubai", "founded": 1958, "stadium": "Rashid Stadium", "capacity": 8015, "colours": ["#FE3502", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 53, "wikidata": "Q424943"},
+    {"id": "uae-ajman", "name": "Ajman", "short": "AJM", "region": "AJ", "city": "Ajman", "founded": 1974, "stadium": "Ajman Stadium", "capacity": 5141, "colours": ["#FF6600", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q378368"},
+    {"id": "uae-al-dhafra", "name": "Al Dhafra", "short": "ALD", "region": "AZ", "city": "Madinat Zayed", "founded": 2000, "stadium": "Al Dhafra Stadium", "capacity": 5020, "colours": ["#65B7EC", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q426874"},
+    {"id": "uae-hatta", "name": "Hatta", "short": "HAT", "region": "DU", "city": "Hatta", "founded": 1981, "stadium": "Hamdan Bin Rashid Stadium", "capacity": 5141, "colours": ["#75AADB", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q2756902"},
+    {"id": "uae-khor-fakkan", "name": "Khor Fakkan", "short": "KHO", "region": "SH", "city": "Khor Fakkan", "founded": 1981, "stadium": "Saqr bin Mohammed Al Qasimi Stadium", "capacity": 6132, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q6878716"}
+  ]
+}

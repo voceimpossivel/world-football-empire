@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import type { TestContext } from 'node:test';
 import { report } from '../src/app/balance.ts';
-import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
+import { defaultUniverse, smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { connect, migrate } from '../src/platform/db.ts';
@@ -18,6 +18,8 @@ const seed = Number(opt('seed', '1')), seasons = Number(opt('seasons', '5')), ou
 const countries = Number(opt('countries', String(smallUniverse.countries)));
 const config: UniverseConfig = {
   ...smallUniverse, countries, confederations: Math.min(countries, smallUniverse.confederations),
+  // Elenco inicial de 24, como no universo padrão, em vez dos 18 do universo de teste.
+  squads: process.argv.includes('--full-squads') ? defaultUniverse.squads : smallUniverse.squads,
   clubsPerDivision: Number(opt('clubs', String(smallUniverse.clubsPerDivision))),
 };
 const first = Number(config.startDay.slice(0, 4));
@@ -32,6 +34,7 @@ await db.query('SELECT pg_reload_conf()');
 const u = (await foundUniverse(db, config, seed)).universeId;
 
 const clock: { year: number; seconds: number }[] = [];
+const prime: Record<string, number>[] = [];
 let error: string | null = null;
 
 async function save(last: number): Promise<void> {
@@ -42,8 +45,13 @@ async function save(last: number): Promise<void> {
   const goals = (await db.query(`SELECT extract(year FROM f.world_day)::int y, count(*)::int n, avg(home_score + away_score)::float8 goals,
       avg((home_score > away_score)::int)::float8 home, avg((home_score = away_score)::int)::float8 draw
     FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.status = 'completed' GROUP BY 1 ORDER BY 1`)).rows;
+  // Atletas no auge: a média do mundo esconde se ainda nascem craques.
+  prime.push({ year: last, ...(await db.query(`SELECT count(*)::int players, avg(level) mean, stddev(level) deviation, count(*) FILTER (WHERE level >= 80)::int over80, count(*) FILTER (WHERE level >= 75)::int over75
+    FROM players.player p CROSS JOIN LATERAL (SELECT greatest(goalkeeping, (pace + acceleration + stamina + strength + passing + dribbling + finishing + tackling + positioning + composure) / 10.0)::float8 level
+      FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= make_date($2, 12, 31) ORDER BY effective_on DESC LIMIT 1) h
+    WHERE p.universe_id = $1 AND $2 - extract(year FROM p.birth_date) BETWEEN 23 AND 30 AND (p.retired_on IS NULL OR p.retired_on > make_date($2, 12, 31))`, [u, last])).rows[0] });
   const size = (await db.query<{ n: string }>('SELECT pg_database_size(current_database()) n')).rows[0]!.n;
-  writeFileSync(out, JSON.stringify({ seed, config, error, clock, goals, champions, report: await report(db, u, first, last), databaseMb: Math.round(Number(size) / 2 ** 20) }, null, 1));
+  writeFileSync(out, JSON.stringify({ seed, config, error, clock, prime, goals, champions, report: await report(db, u, first, last), databaseMb: Math.round(Number(size) / 2 ** 20) }, null, 1));
 }
 
 try {

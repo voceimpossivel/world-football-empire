@@ -1,0 +1,22 @@
+{
+  "country": "MDV",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393572458"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["mdv-biss-buru-sports-club", "mdv-buru-sports-club", "mdv-club-eagles", "mdv-maziya", "mdv-new-radiant", "mdv-odi-sports-club", "mdv-tc-sports-club", "mdv-victory-sports-club", "mdv-dhidhdhoo-sports", "mdv-gadhdhoo-recreation-club"]}}
+  ],
+  "clubs": [
+    {"id": "mdv-biss-buru-sports-club", "name": "Biss Buru Sports Club", "short": "BBS", "region": "26", "city": "Maafannu", "founded": null, "stadium": "National Football Stadium", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mdv-buru-sports-club", "name": "Buru Sports Club", "short": "BSC", "region": "26", "city": "Machchangolhi", "founded": 2008, "stadium": "National Football Stadium", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q123845710"},
+    {"id": "mdv-club-eagles", "name": "Club Eagles", "short": "CLU", "region": "26", "city": "Maafannu", "founded": 1989, "stadium": "National Football Stadium", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q5136230"},
+    {"id": "mdv-maziya", "name": "Maziya", "short": "MAZ", "region": "26", "city": "West Maafannu", "founded": 1996, "stadium": "National Football Stadium", "capacity": 4000, "colours": ["#32CD32", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q1834746"},
+    {"id": "mdv-new-radiant", "name": "New Radiant", "short": "NEW", "region": "26", "city": "Henveiru", "founded": 1979, "stadium": "National Football Stadium", "capacity": 4000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q1961592"},
+    {"id": "mdv-odi-sports-club", "name": "Odi Sports Club", "short": "ODI", "region": "26", "city": "Galolhu", "founded": 2016, "stadium": "National Football Stadium", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q126870358"},
+    {"id": "mdv-tc-sports-club", "name": "TC Sports Club", "short": "TSC", "region": "26", "city": "Henveiru", "founded": 2004, "stadium": "National Football Stadium", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q19578010"},
+    {"id": "mdv-victory-sports-club", "name": "Victory Sports Club", "short": "VSC", "region": "26", "city": "Galolhu", "founded": 1971, "stadium": "National Football Stadium", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q2304817"},
+    {"id": "mdv-dhidhdhoo-sports", "name": "Dhidhdhoo Sports", "short": "DHI", "region": "07", "city": "HA. Dhidhdhoo", "founded": 2025, "stadium": "Dhidhdhoo Football Stadium", "capacity": 1000, "colours": ["#4B1E8F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q141758644"},
+    {"id": "mdv-gadhdhoo-recreation-club", "name": "Gadhdhoo Recreation Club", "short": "GRC", "region": "28", "city": "GDh. Gadhdhoo", "founded": 2025, "stadium": "Gadhdhoo Football Stadium", "capacity": 1000, "colours": ["#E4002B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q143233295"}
+  ]
+}
