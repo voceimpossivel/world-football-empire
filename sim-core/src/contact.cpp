@@ -85,8 +85,8 @@ void Match::resolveContacts(Vec3 from) {
       double reach = 0;
       if (free) {
         if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !(play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot))
-          reach = z < p.height * 1.35 + 0.15 ? 0.80 + 0.50 * p.goalkeeping : 0;  // braços
-        else if (z < 0.6) reach = 0.85;
+          reach = z < p.height * 1.35 + 0.15 ? 0.56 + 0.90 * p.goalkeeping : 0;  // braços
+        else if (z < 0.6) reach = t == play_.lastTeam ? 0.95 : 0.50;  // o companheiro espera a bola; o rival estica a perna
         else if (z < 1.3) reach = 0.6;
         else if (z < p.height + 0.25 + 0.35 * p.strength) reach = 0.55;           // cabeça, com salto
         // Bola rápida dá menos tempo de esticar a perna; quem lê o jogo se antecipa.
@@ -201,7 +201,7 @@ void Match::control(int t, int i, double difficulty) {
   Runner& r = field_[t][i];
   const PlayerSpec& p = spec(t, i);
   const double tired = 1.0 + 0.35 * (1.0 - r.energy);
-  const double error = (0.25 + 3.4 * difficulty) * (1.25 - p.dribbling) * tired * (1.0 + 0.5 * pressureOn(t, i));
+  const double error = (0.20 + 2.2 * difficulty) * 1.7 * (0.98 - p.dribbling) * tired * (1.0 + 0.5 * pressureOn(t, i));
   Vec3 away{};
   for (int j = 0; j < kOnPitch; ++j) {
     const Runner& o = field_[1 - t][j];
@@ -241,7 +241,7 @@ void Match::keeperTouch(int t, int i, double miss) {
     emit("save", t, where + " shooter=" + std::to_string(field_[shooter.team][shooter.i].roster));
   };
   // Segura quando chega bem e a bola não vem forte demais para suas mãos.
-  const double grip = 7.0 + 13.0 * p.goalkeeping - 8.0 * miss + 1.5 * rng_.gauss();
+  const double grip = 5.2 + 16.0 * p.goalkeeping - 8.0 * miss + 1.5 * rng_.gauss();
   if (pace < grip) {
     saved();
     return keeperCatches(t, i);

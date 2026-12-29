@@ -10,9 +10,9 @@
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
-| Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
-| Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 293 testes: 292 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
+| Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
+| Backend com PostgreSQL 16 | 298 testes: 297 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
 
 ### Motor de mentira
 
