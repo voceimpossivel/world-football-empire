@@ -5,7 +5,8 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, sum, type Draft } from '../src/app/game.ts';
+import { contrast, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
 import { deviceName } from '../src/app/token.ts';
@@ -53,7 +54,7 @@ test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
   for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
-  const d = { theme: 'system', contrast: false, scale: 100, motion: false, keys: true, notify: false };
+  const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
   assert.equal(deviceName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36 Edg/140.0'), 'Edge, Windows');
@@ -207,4 +208,29 @@ test('duração na maior unidade inteira', () => {
 test('quantia digitada: inteira, com milhar em qualquer idioma, nunca lida errado', () => {
   assert.deepEqual(['1500', '1.500.000', '1,500,000', '1 500', '007'].map(centsOf), ['150000', '150000000', '150000000', '150000', '700']);
   assert.deepEqual(['', '0', '1,50', '1.5', '-5', '1e3', '1.500,000', '12.34.567', '9'.repeat(14)].map(centsOf), Array(9).fill(null));
+});
+
+test('identidade do clube: igual em qualquer aparelho, variada e com iniciais que cabem no escudo', () => {
+  assert.deepEqual(identityOf({ name: 'Náutico Cadave' }), identityOf({ name: 'Náutico Cadave' }));
+  assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', ''].map(initialsOf), ['AF', 'JU', 'RPM', '']);
+  const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf({ name: `Clube ${i}` }); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
+  assert.ok(looks.size > 150, `${looks.size} de 200`);
+  assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map(shirtName), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
+});
+
+test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {
+  const name = 'Náutico Cadave', own = identityOf({ name }), sent = identityOf({ name, colours: { main: '#C8102E', second: '#000000' } });
+  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink }, own);
+  assert.deepEqual([sent.main, sent.second], ['#C8102E', '#000000']);
+  for (const main of ['#C8102E', '#000000', '#FFFFFF', '#F2B705', '#777777', '#1F2937']) for (const second of ['#000000', '#FFFFFF', '#C8102E']) {
+    assert.ok(contrast(main, identityOf({ name, colours: { main, second } }).ink) >= 3, `${main} ${second}`);
+  }
+});
+
+test('campo da escalação: as mesmas posições do motor', () => {
+  // Cópia declarada de kFormations: se o motor mudar, este teste avisa.
+  const source = readFileSync(new URL('../../sim-core/src/move.cpp', import.meta.url), 'utf8');
+  const table = /kFormations\[3\]\[kOnPitch\] = \{([\s\S]*?)\n\};/.exec(source)![1]!;
+  const numbers = [...table.matchAll(/\{(\.\d+), (-?\.?\d+)\}/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.deepEqual(numbers, Object.values(FORMATIONS).flat().map((x) => [...x]));
 });
