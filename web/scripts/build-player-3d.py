@@ -150,6 +150,11 @@ def shaped():
     n = normals(shirt); loose = np.clip((1.45 - shirt['pos'][:, 1]) / .25, 0, 1)[:, None]
     shirt['pos'] += n * (.004 + .007 * loose)
 
+    # Na axila o osso de cada ponto muda de uma vez, e o pano rasgaria com o braço erguido: espalha os pesos pelos vizinhos.
+    q_ = shirt['quad']; to = np.vstack([q_[:, [k, (k + 1) % 4]] for k in range(4)]); to = np.vstack([to, to[:, ::-1]])
+    for _ in range(6):
+        sum_ = shirt['w'].copy(); np.add.at(sum_, to[:, 0], shirt['w'][to[:, 1]]); shirt['w'] = sum_ / np.maximum(sum_.sum(1, keepdims=True), 1e-9)
+
     # Gola e punhos: 0,4 na borda, 0 a três centímetros dela. Somado à região, diz onde vai a segunda cor. A barra de baixo fica de fora.
     border = rim(shirt); border = border[border[:, 1] > 1.15]; shirt['trim'] = once('collar', lambda: .4 * np.clip(1 - cKDTree(border).query(shirt['pos'])[0] / .034, 0, 1))
 
@@ -159,18 +164,33 @@ def shaped():
     waist = HEAD[AT['hips'], 1]
     edges = np.vstack([r[(np.abs(r[:, 1] - waist) > .16)] for r in (rim(shirt), rim(shorts))])
     edge = cKDTree(edges).query(body['pos'])[0]
+    # O punho pende ao lado das costelas: para a pele do tronco só contam a gola e a barra, senão ela fura a camisa quando o braço sobe.
+    cuff = (np.abs(edges[:, 0]) > .2) & (edges[:, 1] > 1.2) & (edges[:, 1] < 1.42); trunk = body['w'][:, [AT[a + b] for a in ('arm', 'forearm', 'hand') for b in 'LR']].sum(1) < .75
+    edge = np.where(trunk, cKDTree(edges[~cuff]).query(body['pos'])[0], edge)
     hidden = (near < .07) & (edge > .055) & (body['pos'][:, 1] > HEM) & (body['pos'][:, 1] < HEAD[AT['neck'], 1] + .03)
     ankle = HEAD[AT['footL'], 1]
     hidden |= body['pos'][:, 1] < ankle - .035
     rim_ = rim(boots); hidden |= (cKDTree(boots['pos'][np.unique(boots['quad'])]).query(body['pos'])[0] < .035) & (cKDTree(rim_).query(body['pos'])[0] > .02) & (body['pos'][:, 1] < rim_[:, 1].max() - .01)
     ghost = body['w'].sum(1) < .5  # sem osso: o que a calça cobria
     hidden, ghost = once('hidden', lambda: (hidden, ghost))
+    # O que sobra de pele sob a camisa, na axila e nos ombros, recua três centímetros, para não furar o pano com o braço erguido.
+    body['pos'] = body['pos'] - bn * (.03 * (hidden & (body['pos'][:, 1] > 1.2) & (body['pos'][:, 1] < HEAD[AT['neck'], 1] - .06)))[:, None]
     body = keep(body, ~hidden[body['quad']].all(1) & ~ghost[body['quad']].any(1))
     # Meião: engrossa a canela.
     SOCK = knee - .055
     sock = once('sock', lambda: (body['pos'][:, 1] < SOCK) & (np.abs(body['pos'][:, 0]) < .4))
     body['pos'] += normals(body) * (sock * np.clip((body['pos'][:, 1] - ankle) / .03, -.5, 1) * .006)[:, None]
-    boots['pos'] += normals(boots) * .005
+    # Panturrilha e caneleira: a perna de jogador não é um cano.
+    leg = body['pos']; bump = lambda y, at, wide: np.exp(-((y - at) / wide) ** 2); n_ = normals(body)
+    swell = sock * (bump(leg[:, 1], ankle + (SOCK - ankle) * .70, .075) * np.clip(-n_[:, 2], 0, 1) * .011 + bump(leg[:, 1], ankle + (SOCK - ankle) * .55, .085) * np.clip(n_[:, 2], 0, 1) * .006)
+    body['pos'] = leg + n_ * swell[:, None]
+    boots['pos'] += normals(boots) * .003
+    # Chuteira é mais justa que o tênis do modelo: estreita, baixa e com o bico fino.
+    b_ = boots['pos'].copy(); half, tip = np.quantile(b_[:, 2], .5), b_[:, 2].max(); inner = [np.median(b_[(np.sign(b_[:, 0]) == s) & (b_[:, 1] < ankle), 0]) for s in (1, -1)]
+    def slim(p, more=0.):  # o pé dentro da chuteira encolhe junto, um pouco mais, para não furar
+        low = np.clip((ankle + .01 - p[:, 1]) / .05, 0, 1) * (np.abs(p[:, 0]) < .4); mid = np.where(p[:, 0] > 0, *inner); toe = np.clip((p[:, 2] - half) / (tip - half), 0, 1)
+        return np.stack([mid + (p[:, 0] - mid) * (1 - low * (.12 + .06 * toe + more)), p[:, 1] * (1 - low * (.06 + .16 * toe + more)), p[:, 2]], 1)
+    boots['pos'] = slim(b_); body['pos'] = slim(body['pos'], .14)
     # O calçado traz um pedaço de meia, solto do resto: vai na cor do meião.
     bq = boots['quad']; pair = np.vstack([bq[:, [0, 1]], bq[:, [1, 2]], bq[:, [2, 3]]]); _, piece = connected_components(coo_matrix((np.ones(len(pair)), pair.T), shape=(len(boots['pos']),) * 2))
     high_ = [k for k in np.unique(piece[bq]) if boots['pos'][piece == k, 1].max() > rim_[:, 1].max() - .02]; boots['trim'] = once('socks', lambda: .4 * np.isin(piece, high_))

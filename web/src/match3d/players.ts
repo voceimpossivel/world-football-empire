@@ -1,5 +1,5 @@
 /** Os 22 jogadores em campo: uma malha só, com a cor de cada parte decidida no desenho, e o corpo e o rosto de cada um esculpidos na hora de vestir. */
-import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
 import type { Measure, PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
 import { underRoof, type Opening } from './light.ts';
@@ -86,7 +86,13 @@ if (part == 6 || part == 4) {
   vec2 at = (vRest.xy - vec2(0.085, 0.655)) / vec2(0.125, 0.115);
   if (vRestN.z > 0.2 && at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) { vec4 n = texture2D(uNames, uName.xy + at * vec2(1.0, 0.74) * uName.zw); tone = mix(tone, distance(uInk, uShorts) < 0.35 ? uEdge : uInk, n.a * n.r); }
 }
-else if (part == 3) tone = vRegion > 3.2 ? uSocks : uBoots * shade;
+else if (part == 3) {
+  // Chuteira: sola escura, faixa na lateral e malha fina no cabedal.
+  float sole = 1.0 - edge(vRest.y - 0.017), band = (1.0 - edge(abs(vRest.z + vRest.y * 0.8 - 0.118) - 0.010)) * smoothstep(0.35, 0.6, abs(vRestN.x));
+  float over = abs(abs(vRest.x) - 0.206 - 0.08 * vRest.z) , lace = (1.0 - edge(over - 0.013)) * (1.0 - edge(abs(fract(vRest.z / 0.013) - 0.5) - 0.2)) * step(0.07, vRest.z) * step(vRest.z, 0.135) * smoothstep(0.3, 0.6, vRestN.y);
+  vec3 upper = uBoots * mix(1.0, shade, 0.35) * (0.93 + 0.1 * noise(vRest * 420.0)); float light_ = dot(uBoots, vec3(0.33));
+  tone = vRegion > 3.2 ? uSocks : mix(mix(upper, light_ > 0.35 ? vec3(0.03) : vec3(0.75), max(band, lace)), vec3(0.035), sole);
+}
 else {
   // Olho: branco, íris e pupila, com a sombra da pálpebra em cima.
   vec2 at = vec2(abs(vRest.x) - 0.0303, vRest.y - 1.6888); float r = length(at), ray = noise(vec3(atan(at.y, at.x) * 9.0, r * 900.0, 1.0));
@@ -208,7 +214,7 @@ export class Figure {
     });
     const colour = () => ({ value: new Color() });
     this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
-    const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0 });
+    const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0, side: DoubleSide, shadowSide: FrontSide }); // o avesso da manga aparece com o braço erguido
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.#u);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 atlas;${VERTEX}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest; vRestN = normal; vRegion = region / 40.0; vAtlas = atlas;');

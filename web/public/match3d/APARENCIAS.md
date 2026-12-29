@@ -1,8 +1,8 @@
 # Aparências com referência real
 
-Os atletas desta lista têm tom de pele, cabelo, barba e proporções do rosto **aproximados** a partir de uma foto com licença livre. Não são retratos fiéis nem têm autorização do atleta ou do clube. A foto não vai para o jogo: ela só serviu para escolher os valores de `looks.json`. O corpo é inventado; a altura é a do cadastro, quando há.
+Os atletas desta lista têm tom de pele, cabelo, barba e proporções do rosto **aproximados** a partir de uma foto com licença livre. Não são retratos fiéis nem têm autorização do atleta ou do clube. A foto não vai para o jogo: ela só serviu para escolher os valores de `looks.json`. A altura é a do cadastro e o porte vem do peso publicado na [Wikidata](https://www.wikidata.org/) (CC0), quando há; o resto do corpo é inventado.
 
-Todos os outros têm rosto **inventado**, sorteado do código do atleta. Não se usa aparência real de menor de 18 anos. Para desligar todas as aparências reais de uma vez, troque `enabled` para `false` em `looks.json`; para tirar uma pessoa, apague a linha dela.
+O porte também vale para atletas fora desta lista, quando a Wikidata traz o peso. Todos os outros têm rosto **inventado**, sorteado do código do atleta. Não se usa aparência real de menor de 18 anos. Para desligar todas as aparências reais de uma vez, troque `enabled` para `false` em `looks.json`; para tirar uma pessoa, apague a linha dela.
 
 | Clube | Atleta | Foto | Autor | Licença |
 |---|---|---|---|---|

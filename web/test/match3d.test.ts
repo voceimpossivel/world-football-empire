@@ -207,6 +207,8 @@ test('aparência: a inventada é sempre a mesma, a real vale pelo nome e pelo cl
   assert.equal(lookFor(p('Dois'), 'B', known).skin, '#303030');
   assert.deepEqual(lookFor(p('Dois'), 'C', known).shape, lookOf('a1').shape, 'homônimo de outro clube não herda rosto');
   assert.deepEqual(lookFor(p('Um'), 'A', { ...known, enabled: false }).shape, lookOf('a1').shape);
+  const heavy = lookFor(p('Dois'), 'C', { ...known, builds: { Dois: [{ club: 'C', kg: 95, cm: 180 }] } });
+  assert.ok(heavy.shape['weight']! > 0.5 && heavy.shape['noseLong'] === lookOf('a1').shape['noseLong'], 'o peso só muda o corpo');
   assert.ok(Math.abs(lookFor(p('Um'), 'A', known).height * 1.8 - 1.89) < 1e-9);
 });
 test('aparência: looks.json só usa medidas, cortes e barbas que existem', () => {
