@@ -1099,4 +1099,8 @@ export const es: Messages = {
   'style.counter': 'contraataque',
   'style.wide': 'juego por las bandas',
   'ops.aiCoach': 'Entrenador de la inteligencia artificial',
+  'club.nextOne': "Próximo partido",
+  'lineup.mean.condition': "Condición media del once",
+  'lineup.mean.age': "Edad media",
+  'lineup.mean.height': "Altura media",
 };

@@ -1098,6 +1098,10 @@ export const ptBR = {
   'style.counter': 'contra-ataque',
   'style.wide': 'jogo pelos lados',
   'ops.aiCoach': 'Treinador da inteligência artificial',
+  'club.nextOne': "Próximo jogo",
+  'lineup.mean.condition': "Condição média do onze",
+  'lineup.mean.age': "Idade média",
+  'lineup.mean.height': "Altura média",
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

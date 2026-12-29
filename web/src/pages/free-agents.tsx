@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { Link, useUi } from '../app/context.tsx';
+import { useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
 import { POSITIONS } from '../app/game.ts';
-import { href } from '../app/paths.ts';
-import { Bar, Button, Loaded, More, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Button, Loaded, More, Panel, Select } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
+import { MarketCard } from './market-card.tsx';
 
 type Free = Routes['getFreeAgents']['response']['players'][number];
 type Category = NonNullable<Routes['signFreeAgent']['body']['category']>;
@@ -33,16 +33,10 @@ export function FreeAgents({ clubId, universeId }: { clubId: string; universeId:
         const players = list.pages.flatMap((p) => p.players), can = first.canSign && (first.window?.open ?? false);
         if (!players.length) return <p role="status">{t('free.none')}</p>;
         return (
-          <TableWrap><table>
-            <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('universes.country')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('transfers.level')}</th><th scope="col" className="num">{t('free.wage')}</th>{can && <th scope="col">{t('members.action')}</th>}</tr></thead>
-            <tbody>{players.map((p) => (
-              <tr key={p.id}>
-                <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link></th><td>{countries.find((c) => c.id === p.countryId)?.name ?? '–'}</td><td className="num">{p.age}</td>
-                <td className="with-bar"><span className="num">{t('player.between', { low: p.level.low, high: p.level.high })}</span><Bar value={p.level.high} low={p.level.low} /></td><td className="num">{i18n.money(p.guideWageCentsMonth)}</td>
-                {can && <td><Button kind="quiet" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button></td>}
-              </tr>
-            ))}</tbody>
-          </table></TableWrap>
+          <ul className="market">{players.map((p) => (
+            <MarketCard key={p.id} player={p} club={{ name: '' }} price={[t('free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
+              action={can && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
+          ))}</ul>
         );
       }}</Loaded>
       <More list={list} />

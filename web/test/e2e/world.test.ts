@@ -24,7 +24,7 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   const country = await s.one('SELECT name v FROM world.country WHERE id = $1', [s.u.countryIds[1]]);
   await page.getByLabel('País').selectOption({ label: country });
   await page.waitForFunction(() => document.querySelectorAll('main tbody tr').length === 8);
-  const club = (await table.getByRole('row').nth(1).getByRole('link').textContent())!;
+  const club = (await table.getByRole('row').nth(1).locator('.club-name > span').textContent())!;
   await table.getByRole('link', { name: club }).click();
   await h1(page, club);
   const clubId = page.url().split('/').at(-1)!;
