@@ -155,10 +155,10 @@ Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos tes
 
 | Divisão | Clubes | Em aperto |
 |---|---|---|
-| Série A | 20 | 2 |
-| Série B | 20 | 1 |
-| Série C | 24 | 3 |
-| Série D | 96 | 5 |
-| Sem divisão | 14 | 11 |
+| Série A | 20 | 0 |
+| Série B | 20 | 2 |
+| Série C | 24 | 1 |
+| Série D | 96 | 10 |
+| Sem divisão | 38 | 17 |
 
-Os 14 sem divisão só jogam a copa: pagam folha e estrutura o ano inteiro quase sem bilheteria nem TV. Na vida real eles vivem do estadual, que ainda não existe no jogo. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.
+Sem os estaduais, 11 dos 14 clubes sem divisão terminavam o ano em aperto. Com eles são 17 de 38: a proporção cai, mas eles ainda passam de abril a dezembro pagando folha e estrutura quase sem jogos. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.

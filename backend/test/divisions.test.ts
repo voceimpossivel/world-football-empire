@@ -7,7 +7,7 @@ import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 
 test('datas das divisões: no ano, em ordem, fora das datas FIFA na Série A, e no mesmo dia da semana em outro ano', () => {
-  const divisions = [regulations.SERIE_A, regulations.SERIE_B, regulations.SERIE_C, regulations.SERIE_C_28, regulations.SERIE_D, regulations.COPA_DO_BRASIL, regulations.SUPERCOPA];
+  const divisions = [regulations.SERIE_A, regulations.SERIE_B, regulations.SERIE_C, regulations.SERIE_C_28, regulations.SERIE_D, regulations.COPA_DO_BRASIL, regulations.SUPERCOPA, ...regulations.STATES];
   for (const r of divisions) for (const y of [2027, 2028, 2033, 2040]) {
     const w = windowOf(r, String(y)), days = Object.values(w.stages!).flat();
     assert.ok(days.every((d) => d.startsWith(`${y}-`)), `${r.name} ${y}`);
@@ -39,7 +39,20 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual(ends, [[1, 20, 0, 4], [2, 20, 4, 4], [3, 24, 4, 2], [4, 96, 6, 0]].map(([tier, teams, up, down]) => ({ tier, state: 'finished', teams, up, down })));
   const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
   assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);
-  assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [2, 0]);
+  assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [12, 0]);
+  // Estaduais: todos acabam; quem cai sai se há clube do estado de fora, e o número de clubes não muda.
+  const { rows: states } = await db.query<{ name: string; region: string; season: string; state: string; n: number; down: number; stayed: number; other: number }>(
+    `SELECT c.name, c.region, e.season, e.state, count(*)::int n, (SELECT count(*)::int FROM competitions.award a WHERE a.edition_id = e.id AND a.award = 'relegated') down, count(*) FILTER (WHERE k.region <> c.region)::int other,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM competitions.award a JOIN competitions.edition f ON f.id = a.edition_id WHERE f.competition_id = c.id AND f.season = '2027' AND a.award = 'relegated' AND a.team_id = x.team_id))::int stayed
+     FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id JOIN competitions.entry x ON x.edition_id = e.id JOIN clubs.team t ON t.id = x.team_id JOIN clubs.club k ON k.id = t.club_id
+     WHERE c.region IS NOT NULL GROUP BY c.name, c.region, e.id ORDER BY e.season, c.name`);
+  assert.deepEqual([states.length, new Set(states.map((x) => x.region)).size], [20, 10]);
+  for (const x of states) {
+    const r = regulations.STATES.find((y) => y.name === x.name)!;
+    assert.deepEqual([x.n, x.other, x.state], [r.pools['clubes'], 0, x.season === '2027' ? 'finished' : 'scheduled'], x.name);
+    if (x.season === '2027') assert.ok(x.down >= 1, x.name);
+  }
+  assert.ok(states.some((x) => x.season === '2028' && x.stayed === 0), 'alguém subiu');
   const pools = async (name: string, season: string) => (await db.query<{ p: string }>(
     `SELECT x.pool || ' ' || count(*) || ' ' || coalesce(string_agg(DISTINCT d.tier::text, ',' ORDER BY d.tier::text), '-') p FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
      LEFT JOIN (competitions.entry y JOIN competitions.edition f ON f.id = y.edition_id JOIN competitions.competition d ON d.id = f.competition_id AND d.tier IS NOT NULL) ON y.team_id = x.team_id AND f.season = e.season
@@ -63,4 +76,21 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
      LEFT JOIN (competitions.entry x JOIN competitions.edition f ON f.id = x.edition_id AND f.season = '2028' JOIN competitions.competition d ON d.id = f.competition_id AND d.tier IS NOT NULL AND d.category = 'men_first') ON x.team_id = s.team_id
      WHERE c.category = 'men_first' AND d.tier IS DISTINCT FROM c.tier + CASE s.outcome WHEN 'promoted' THEN -1 WHEN 'relegated' THEN 1 ELSE 0 END`);
   assert.equal(wrong.length, 0);
+});
+
+test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém joga com menos de três dias de descanso', async (t) => {
+  const db = await freshDb(t);
+  await foundUniverse(db, 'real', 11, { name: 'Brasil' });
+  const { rows: tight } = await db.query(`SELECT 1 FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) gap FROM calendar.team_day) x WHERE gap < 3`);
+  assert.equal(tight.length, 0);
+  // O estadual não tira a Copa do Brasil da data: só joga em outro dia quem está nos dois.
+  const { rows: copa } = await db.query<{ share: number }>(`SELECT avg((f.world_day = d.days[f.round])::int)::float share FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+     JOIN calendar.stage_days d ON d.edition_id = e.id AND d.stage = f.stage WHERE c.region IS NOT NULL`);
+  assert.ok(copa[0]!.share > .7, `só ${copa[0]!.share} dos jogos de estadual na data-base`);
+  const { rows } = await db.query<{ name: string; region: string | null; stage: string; far: number; exact: number; late: string }>(
+    `SELECT c.name, c.region, f.stage, max(abs(f.world_day - d.days[f.round]))::int far, round(avg((f.world_day = d.days[f.round])::int) * 100)::int exact, max(f.world_day)::text late FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+     JOIN calendar.stage_days d ON d.edition_id = e.id AND d.stage = f.stage WHERE c.region IS NOT NULL OR c.name = 'Série A do Brasil' GROUP BY 1, 2, 3 ORDER BY 1`);
+  assert.equal(rows.length, 11);
+  t.diagnostic(rows.map((r) => `${r.name}: ${r.exact}% na data-base, até ${r.far} dias dela, último em ${r.late}`).join('; '));
+  for (const r of rows) if (r.region) assert.ok(r.late <= '2027-02-28', `${r.name}: ${r.late}`);
 });

@@ -2,10 +2,12 @@
   "country": "MNG",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391307883"
+    "https://en.wikipedia.org/w/index.php?oldid=1391307883",
+    "https://www.rsssf.org/tablesm/mong2026.html"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["mng-bishrelt-khoromkhon", "mng-deren", "mng-erchim", "mng-hunters-mongolia", "mng-khovdyn-khuleguud", "mng-sp-falcons", "mng-tuv-azarganuud", "mng-ulaanbaatar", "mng-khangarid"]}}
+    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["mng-bishrelt-khoromkhon", "mng-deren", "mng-erchim", "mng-hunters-mongolia", "mng-khovdyn-khuleguud", "mng-sp-falcons", "mng-tuv-azarganuud", "mng-ulaanbaatar", "mng-khangarid"]}},
+    {"competition": "National First League", "season": 2026, "tier": 2, "entries": {"clubes": ["mng-ward-fc", "mng-deren-2", "mng-erchim", "mng-bavarians-fc", "mng-justjohn-alliance-fc", "mng-bch-lions", "mng-darkhan-city", "mng-khad", "mng-dmu"]}}
   ],
   "clubs": [
     {"id": "mng-bishrelt-khoromkhon", "name": "Bishrelt Khoromkhon", "short": "BIS", "region": "1", "city": "Ulaanbaatar", "founded": 1999, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#0000CC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q6402386"},
@@ -16,6 +18,14 @@
     {"id": "mng-sp-falcons", "name": "SP Falcons", "short": "SPF", "region": "1", "city": "Ulaanbaatar", "founded": 2003, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q44879"},
     {"id": "mng-tuv-azarganuud", "name": "Tuv Azarganuud", "short": "TUV", "region": "047", "city": "Töv Province", "founded": 2018, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#ED1B24", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q106854797"},
     {"id": "mng-ulaanbaatar", "name": "Ulaanbaatar", "short": "ULA", "region": "1", "city": "Ulaanbaatar", "founded": 2010, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q5425212"},
-    {"id": "mng-khangarid", "name": "Khangarid", "short": "KHA", "region": "035", "city": "Erdenet", "founded": 1996, "stadium": "Erdenet Stadium", "capacity": 3000, "colours": ["#50D050", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q23924"}
+    {"id": "mng-khangarid", "name": "Khangarid", "short": "KHA", "region": "035", "city": "Erdenet", "founded": 1996, "stadium": "Erdenet Stadium", "capacity": 3000, "colours": ["#50D050", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q23924"},
+    {"id": "mng-ward-fc", "name": "Ward FC", "short": "WAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "mng-deren-2", "name": "Deren-2", "short": "DEE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "mng-bavarians-fc", "name": "Bavarians FC", "short": "BAV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "mng-justjohn-alliance-fc", "name": "JustJohn Alliance FC", "short": "JAF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "mng-bch-lions", "name": "BCH Lions", "short": "BCH", "region": null, "city": "Ulaanbaatar", "founded": 2018, "stadium": "MFF Football Centre", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q104772113"},
+    {"id": "mng-darkhan-city", "name": "Darkhan City", "short": "DAR", "region": null, "city": "Darkhan", "founded": 2005, "stadium": "My Mongolia Park Stadium", "capacity": 1700, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q116973580"},
+    {"id": "mng-khad", "name": "KhAD", "short": "KHD", "region": null, "city": null, "founded": 2008, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q106795756"},
+    {"id": "mng-dmu", "name": "DMU", "short": "DMU", "region": null, "city": null, "founded": 2010, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q106854799"}
   ]
 }

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hash64 } from '../src/modules/competitions/draw.ts';
 import { rank } from '../src/modules/competitions/standings.ts';
-import { progress, shootout, stageSizes, type Entrant, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { progress, shootout, stageSizes, titlePath, type Entrant, type GroupStage, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { CARIOCA, MINEIRO, STATES } from '../src/modules/competitions/states.ts';
 import { COPA_DO_BRASIL, LIBERTADORES, REGULATIONS, SERIE_B, SERIE_D, SUDAMERICANA, WORLD_CUP } from '../src/modules/competitions/regulations.ts';
 
 const UF = ['RR', 'AP', 'AM', 'AC', 'RO', 'PA', 'TO', 'MA', 'PI', 'CE', 'RN', 'PB', 'PE', 'AL', 'SE', 'BA', 'MT', 'MS', 'GO', 'DF', 'MG', 'ES', 'RJ', 'SP', 'PR', 'SC', 'RS'];
@@ -134,4 +135,37 @@ test('a disputa provisória de pênaltis sempre tem vencedor e é justa para os 
   let home = 0;
   for (let i = 0; i < 4000; i++) { const [a, b] = shootout(9n, i, 1); assert.notEqual(a, b); home += +(a > b); }
   assert.ok(home > 1850 && home < 2150, String(home));
+});
+
+test('estaduais: quem enfrenta quem, mandos, quedas e fases paralelas seguem o regulamento', () => {
+  for (const r of STATES) for (let s = 1n; s <= 15n; s++) {
+    const e = enter(r), { p } = play(r, e, s), first = r.stages[0] as GroupStage, games = p.games.filter((g) => g.stage === first.key), rounds = Math.max(...games.map((g) => g.round));
+    const rivals = new Map(e.map((x) => [x.teamId, games.filter((g) => g.homeTeamId === x.teamId || g.awayTeamId === x.teamId).map((g) => (g.homeTeamId === x.teamId ? g.awayTeamId : g.homeTeamId))]));
+    for (const [t, l] of rivals) {
+      assert.equal(new Set(l).size, rounds, `${r.name}: ${t} repete rival ou folga`);
+      const home = games.filter((g) => g.homeTeamId === t).length;
+      assert.ok(Math.abs(2 * home - rounds) <= 1, `${r.name}: ${t} tem ${home} mandos em ${rounds}`);
+    }
+    if (first.meet === 'outside' && !first.overall) for (const g of p.stages[0]!.groups) for (const x of g) assert.ok(g.every((y) => !rivals.get(x.teamId)!.includes(y.teamId)));
+    if (typeof first.meet === 'object') { const pot = (t: string): number => Math.floor((e.find((x) => x.teamId === t)!.seed - 1) / 4); for (const [t, l] of rivals) assert.equal(l.filter((x) => pot(x) === pot(t)).length, 3); }
+    assert.equal(p.stages.length, r.stages.length);
+    const down = p.awards['relegated']!;
+    assert.ok(down.length && !down.includes(p.championTeamId!));
+  }
+  const rio = play(CARIOCA, enter(CARIOCA), 3n).p, group = rio.stages[0]!.groups[0]!.map((x) => x.teamId);
+  assert.deepEqual(stageOf(rio, 'quartas').ties.slice(0, 2).map((t) => [t.homeTeamId, t.awayTeamId]), [[group[0], group[3]], [group[1], group[2]]]);
+  // Pior campanha no geral, e não os dois últimos colocados.
+  const mg = play(MINEIRO, enter(MINEIRO), 3n).p, low = mg.stages[0]!.groups.flatMap((g) => g.slice(4)).sort((a, b) => a.points - b.points || a.goalsFor - a.goalsAgainst - b.goalsFor + b.goalsAgainst || a.goalsFor - b.goalsFor);
+  assert.equal(low[0]!.teamId, mg.awards['relegated']![0]);
+});
+
+test('a fase paralela não segura o mata-mata, e o torneio só acaba com as duas', () => {
+  const e = enter(CARIOCA), { results } = play(CARIOCA, e, 9n), late = results.filter((r) => r.round >= 7 && r.round <= 12);
+  assert.equal(late.length, 12);
+  const p = progress(CARIOCA, e, 9n, results.filter((r) => !late.includes(r)));
+  assert.equal(stageOf(p, 'final').done, true);
+  assert.equal(p.championTeamId, null);
+  // Grupos em 6 rodadas e quadrangular em outras 6: as quartas abrem na 13ª, e o quadrangular não está no caminho do título.
+  assert.deepEqual(titlePath(CARIOCA), [1, 13, 14, 15]);
+  assert.throws(() => stageSizes({ ...CARIOCA, champion: { stage: 'permanencia', from: 1, to: 1 }, stages: CARIOCA.stages.map((s) => (s.key === 'final' ? { ...s, from: [{ stage: 'permanencia', from: 1, to: 2 }] } : s)) }), /fase paralela/);
 });
