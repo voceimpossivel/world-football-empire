@@ -2,10 +2,12 @@
   "country": "MYA",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393859598"
+    "https://en.wikipedia.org/w/index.php?oldid=1393859598",
+    "https://en.wikipedia.org/w/index.php?oldid=1391307600"
   ],
   "competitions": [
-    {"competition": "National League", "season": 2027, "tier": 1, "entries": {"clubes": ["mya-myawady", "mya-yadanarbon", "mya-hanthawady-united", "mya-shan-united", "mya-chinland", "mya-sagaing-united", "mya-ayeyawady-united", "mya-yangon-united"]}}
+    {"competition": "National League", "season": 2027, "tier": 1, "entries": {"clubes": ["mya-myawady", "mya-yadanarbon", "mya-hanthawady-united", "mya-shan-united", "mya-chinland", "mya-sagaing-united", "mya-ayeyawady-united", "mya-yangon-united"]}},
+    {"competition": "MNL-2", "season": 2026, "tier": 2, "entries": {"clubes": ["mya-myawady", "mya-university", "mya-chinland", "mya-kachin-utd", "mya-glory-goal", "mya-yangon-city", "mya-silver-stars", "mya-young-boys-united"]}}
   ],
   "clubs": [
     {"id": "mya-myawady", "name": "Myawady", "short": "MYA", "region": "18", "city": "Nay Pyi Taw", "founded": 2009, "stadium": "Wunna Theikdi Stadium", "capacity": 30000, "colours": ["#C51E3A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q20992030"},
@@ -15,6 +17,12 @@
     {"id": "mya-chinland", "name": "Chinland", "short": "CHI", "region": "14", "city": "Hakha", "founded": 2006, "stadium": "Hakha Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q28450901"},
     {"id": "mya-sagaing-united", "name": "Sagaing United", "short": "SAG", "region": "01", "city": "Sagaing", "founded": 2015, "stadium": "Monywa Stadium", "capacity": 5000, "colours": ["#FFB6C1", "#000000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q48967209"},
     {"id": "mya-ayeyawady-united", "name": "Ayeyawady United", "short": "AYE", "region": "07", "city": "Pathein", "founded": 2009, "stadium": "Ayar Stadium", "capacity": 3000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3269948"},
-    {"id": "mya-yangon-united", "name": "Yangon United", "short": "YAN", "region": "06", "city": "Yangon", "founded": 2007, "stadium": "Yangon United Sports Complex", "capacity": 3500, "colours": ["#008080", "#000080"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3267086"}
+    {"id": "mya-yangon-united", "name": "Yangon United", "short": "YAN", "region": "06", "city": "Yangon", "founded": 2007, "stadium": "Yangon United Sports Complex", "capacity": 3500, "colours": ["#008080", "#000080"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3267086"},
+    {"id": "mya-university", "name": "University", "short": "UNI", "region": null, "city": null, "founded": 2009, "stadium": "University Stadium", "capacity": 4000, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q20992028"},
+    {"id": "mya-kachin-utd", "name": "Kachin Utd", "short": "KAC", "region": null, "city": null, "founded": 2014, "stadium": "Myitkyina Stadium", "capacity": 4000, "colours": ["#0069B4", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q117018389"},
+    {"id": "mya-glory-goal", "name": "Glory Goal", "short": "GLO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "mya-yangon-city", "name": "Yangon City", "short": "YAC", "region": null, "city": null, "founded": 2024, "stadium": "Padaythar Stadium", "capacity": 5000, "colours": ["#0043B0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q135404100"},
+    {"id": "mya-silver-stars", "name": "Silver Stars", "short": "SIL", "region": null, "city": null, "founded": 1989, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q20992082"},
+    {"id": "mya-young-boys-united", "name": "Young Boys United", "short": "YBU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": null}
   ]
 }

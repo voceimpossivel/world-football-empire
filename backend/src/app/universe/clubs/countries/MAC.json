@@ -2,10 +2,13 @@
   "country": "MAC",
   "readOn": "2026-12-29",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242139736"
+    "https://fr.wikipedia.org/w/index.php?oldid=242139736",
+    "https://www.rsssf.org/tablesm/macao2026.html"
   ],
   "competitions": [
-    {"competition": "Liga de Elite", "season": 2026, "tier": 1, "entries": {"clubes": ["mac-csl-benfica-macau", "mac-chao-pak-kei-ft", "mac-cheng-fung", "mac-fc-jia-hua", "mac-gd-artilheiros", "mac-hang-sai-sc", "mac-macau-chiba-fc", "mac-shao-jiang-sa", "mac-sunco-gorilla-universe", "mac-universidade-de-macau"]}}
+    {"competition": "Liga de Elite", "season": 2026, "tier": 1, "entries": {"clubes": ["mac-csl-benfica-macau", "mac-chao-pak-kei-ft", "mac-cheng-fung", "mac-fc-jia-hua", "mac-gd-artilheiros", "mac-hang-sai-sc", "mac-macau-chiba-fc", "mac-shao-jiang-sa", "mac-sunco-gorilla-universe", "mac-universidade-de-macau"]}},
+    {"competition": "2ª Divisão", "season": 2026, "tier": 2, "entries": {"clubes": ["mac-hou-seng", "mac-wan-guan", "mac-hong-lok", "mac-h-c-coloane", "mac-sasl-cheng-loi", "mac-spiny-rayed", "mac-toi-star", "mac-sio-fu", "mac-ka-i", "mac-sporting-clube-de-macau"]}},
+    {"competition": "3ª Divisão", "season": 2026, "tier": 3, "entries": {"clubes": ["mac-uniao", "mac-ha-sa", "mac-ieong-heng", "mac-man-fung-hong", "mac-lai-chi", "mac-vui-chon", "mac-hang-lok", "mac-k-s-t-heng", "mac-c-d-l-m", "mac-sp-sports", "mac-tim-iec", "mac-ao-cheong"]}}
   ],
   "clubs": [
     {"id": "mac-csl-benfica-macau", "name": "CSL Benfica Macau", "short": "CSL", "region": "MO", "city": "Macau", "founded": 1951, "stadium": "Macau Olympic Complex Stadium", "capacity": 16272, "colours": ["#E01422", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q7387222"},
@@ -17,6 +20,28 @@
     {"id": "mac-macau-chiba-fc", "name": "Macau Chiba FC", "short": "MCF", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "mac-shao-jiang-sa", "name": "Shao Jiang SA", "short": "SJS", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "mac-sunco-gorilla-universe", "name": "Sunco Gorilla Universe", "short": "SGU", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "mac-universidade-de-macau", "name": "Universidade de Macau", "short": "UDM", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null}
+    {"id": "mac-universidade-de-macau", "name": "Universidade de Macau", "short": "UDM", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-hou-seng", "name": "Hou Seng", "short": "HOU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-wan-guan", "name": "Wan Guan", "short": "WAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-hong-lok", "name": "Hong Lok", "short": "HON", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-h-c-coloane", "name": "H.C. Coloane", "short": "HCC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-sasl-cheng-loi", "name": "SASL Cheng Loi", "short": "SCL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-spiny-rayed", "name": "Spiny Rayed", "short": "SPI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-toi-star", "name": "Toi Star", "short": "TOI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-sio-fu", "name": "Sio Fu", "short": "SIO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-ka-i", "name": "Ka I", "short": "KAI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-sporting-clube-de-macau", "name": "Sporting Clube de Macau", "short": "SCD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-uniao", "name": "União", "short": "UNI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-ha-sa", "name": "Ha Sa", "short": "HAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-ieong-heng", "name": "Ieong Heng", "short": "IEO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-man-fung-hong", "name": "Man Fung Hong", "short": "MAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-lai-chi", "name": "Lai Chi", "short": "LAI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-vui-chon", "name": "Vui Chon", "short": "VUI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-hang-lok", "name": "Hang Lok", "short": "HAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-k-s-t-heng", "name": "K.S.T. Heng", "short": "KST", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-c-d-l-m", "name": "C.D.L.M.", "short": "CDL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-sp-sports", "name": "SP Sports", "short": "SPS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-tim-iec", "name": "Tim Iec", "short": "TIM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-ao-cheong", "name": "Ao Cheong", "short": "AOC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null}
   ]
 }
