@@ -16,6 +16,8 @@ test('datas das divisões: no ano, em ordem, fora das datas FIFA na Série A, e 
     assert.deepEqual(days.map((d) => new Date(d).getUTCDay()), Object.values(first.stages!).flat().map((d) => new Date(d).getUTCDay()));
     for (const list of Object.values(w.stages!)) for (const [i, d] of list.entries()) if (i) assert.ok(Date.parse(d) - Date.parse(list[i - 1]!) >= 3 * 86_400_000, `${r.name}: ${d}`);
   }
+  const copa = Object.entries(windowOf(regulations.COPA_DO_BRASIL, '2027').stages!).flatMap(([k, days]) => (['fase5', 'oitavas', 'quartas', 'semifinal'].includes(k) ? days : []));
+  for (const r of divisions.slice(0, 4)) for (const d of windowOf(r, '2027').stages!['liga']!) assert.ok(copa.every((c) => Math.abs(Date.parse(c) - Date.parse(d)) >= 3 * 86_400_000), `${r.name}: ${d} na data da Copa`);
   const fifa = [['2027-03-22', '2027-03-30'], ['2027-06-07', '2027-06-15'], ['2027-09-20', '2027-10-05'], ['2027-11-08', '2027-11-16']] as const;
   for (const d of windowOf(regulations.SERIE_A, '2027').stages!['liga']!) assert.ok(!fifa.some(([a, b]) => d >= a && d <= b), d);
 });

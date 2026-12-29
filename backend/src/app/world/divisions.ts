@@ -6,9 +6,19 @@ import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts
 type Published = regulations.Published;
 const DAY = 86_400_000, time = (iso: string): number => Date.parse(`${iso}T00:00:00Z`), iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
 const weekly = (first: string, n: number): string[] => Array.from({ length: n }, (_, i) => iso(time(first) + i * 7 * DAY));
-/** n datas espalhadas por igual pelos dias dos intervalos. */
+/**
+ * Datas-base da CBF para a Copa do Brasil. A 1ª fase é de 5 a 7 de janeiro; o mundo começa no dia 10, então ela vai para a semana seguinte.
+ * Onde a CBF reserva quatro datas para uma fase de ida e volta, o jogo usa duas.
+ */
+const COPA_DATES = {
+  fase1: ['2027-01-13'], fase2: ['2027-01-27'], fase3: ['2027-02-03'], fase4: ['2027-02-10'], fase5: ['2027-02-24', '2027-03-17'], oitavas: ['2027-05-12', '2027-06-02'],
+  quartas: ['2027-08-22', '2027-08-29'], semifinal: ['2027-10-31', '2027-11-07'], final: ['2027-12-05'],
+};
+/** Dias que as ligas deixam livres: os da Copa desde que a Série A entra nela, com o descanso de três dias em volta. */
+const forCopa = (t: number): boolean => [...COPA_DATES.fase5, ...COPA_DATES.oitavas, ...COPA_DATES.quartas, ...COPA_DATES.semifinal].some((d) => Math.abs(time(d) - t) < 3 * DAY);
+/** n datas espalhadas por igual pelos dias dos intervalos que a Copa do Brasil não usa. */
 function spread(n: number, ...spans: readonly (readonly [string, string])[]): string[] {
-  const days = spans.flatMap(([a, b]) => Array.from({ length: (time(b) - time(a)) / DAY + 1 }, (_, i) => iso(time(a) + i * DAY)));
+  const days = spans.flatMap(([a, b]) => Array.from({ length: (time(b) - time(a)) / DAY + 1 }, (_, i) => time(a) + i * DAY)).filter((t) => !forCopa(t)).map(iso);
   return Array.from({ length: n }, (_, i) => days[Math.round(i * (days.length - 1) / (n - 1))]!);
 }
 
@@ -27,12 +37,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
     grupos: weekly('2027-04-04', 10), fase2: weekly('2027-06-13', 2), fase3: weekly('2027-06-27', 2), oitavas: weekly('2027-07-11', 2), quartas: weekly('2027-07-25', 2),
     acesso: weekly('2027-08-08', 2), semifinal: weekly('2027-08-22', 2), final: weekly('2027-09-05', 2),
   }),
-  // Datas-base da CBF. A 1ª fase é de 5 a 7 de janeiro; o mundo começa no dia 10, então ela vai para a semana seguinte. Onde a CBF reserva
-  // quatro datas para uma fase de ida e volta, o jogo usa duas.
-  'Copa do Brasil': () => ({
-    fase1: ['2027-01-13'], fase2: ['2027-01-27'], fase3: ['2027-02-03'], fase4: ['2027-02-10'], fase5: ['2027-02-24', '2027-03-17'], oitavas: ['2027-05-12', '2027-06-02'],
-    quartas: ['2027-08-22', '2027-08-29'], semifinal: ['2027-10-31', '2027-11-07'], final: ['2027-12-05'],
-  }),
+  'Copa do Brasil': () => COPA_DATES,
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
 };
 
