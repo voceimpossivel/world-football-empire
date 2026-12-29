@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 16, quatro migrações, testadas em servidor real. Um schema por módulo.
+PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servidor real. Um schema por módulo.
 
 ## Tabelas essenciais
 
@@ -8,6 +8,7 @@ PostgreSQL 16, quatro migrações, testadas em servidor real. Um schema por mód
 |---|---|---|
 | platform | event, event_consumption, audit | eventos imutáveis; efeito único por consumidor |
 | world | universe, confederation, country | universos oficial, personalizado e competitivo separados |
+| world | universe_version, universe_version_change | versão de cada universo e histórico imutável das mudanças |
 | identity | app_user, external_identity, session | sem senhas nem e-mail; só o hash do token |
 | multiplayer | presence | descartável, não vai para o log do banco |
 | clubs | club, team, team_category | 12 categorias; origem do conteúdo em cada clube |
@@ -42,9 +43,38 @@ PostgreSQL 16, quatro migrações, testadas em servidor real. Um schema por mód
 
 `node src/app/backup.ts create|restore <pasta>`, com `WFE_DATABASE_URL`. A cópia guarda um instante único do banco, mesmo com o jogo em uso, e um resumo de cada tabela. A restauração exige banco vazio, roda em uma transação e só termina se todas as tabelas conferirem. Presença não é copiada.
 
+## Migrações conferidas
+
+`public.schema_migration` guarda o SHA-256 de cada migração aplicada, sem distinguir quebras de linha do Windows. O backend não inicia, e nada é alterado, se um arquivo aplicado mudou ou sumiu, ou se o banco tem migração que o código não conhece. Banco anterior às somas adota as atuais na primeira execução: o que mudou antes disso não é detectável. Migração com número menor que as já aplicadas ainda é aceita, porque frentes paralelas reservam números.
+
+## Versão por universo
+
+- Cada universo tem uma versão, que sobe de um em um. Os passos ficam em código (`UNIVERSE_STEPS`, em `src/app/universe-version.ts`); **a lista está vazia**, porque nenhuma regra do mundo mudou ainda.
+- Passo **automático** é aplicado sozinho. Passo **assistido** exige aprovação com autor e justificativa, válida só para ele. Sem aprovação, o universo fica como está, na versão antiga.
+- Cada passo roda em uma transação com o registro da nova versão: ou acontece inteiro, uma única vez, ou não acontece. O erro de um universo não impede os outros.
+- Universo novo deve ser criado por `createUniverse`, que o põe na versão atual. Inserido direto na tabela, conta como versão 1.
+- Código que altera regra do mundo precisa consultar a versão do universo e manter o comportamento antigo enquanto houver universo nele.
+
+## Exportação de um universo
+
+`node src/app/universe-transfer.ts export <universo> <pasta>` ou `import <pasta>`, com `WFE_DATABASE_URL`. A pasta tem um arquivo `.jsonl` por tabela e o `manifest.json` (formato 1, migrações, linhas e SHA-256 de cada arquivo).
+
+- **O que entra:** toda tabela que alcança `world.universe` por chaves estrangeiras, lidas do catálogo do PostgreSQL. Tabela, coluna com cara de referência ou chave única global que ninguém classificou em `src/app/universe-catalog.ts` interrompe a exportação e um teste.
+- **Ids:** no arquivo são números de ordem; no destino, novos. A importação cria sempre um universo novo e convive com outros.
+- **Conferência:** a importação roda em uma transação, com os gatilhos ligados, e no fim exporta o que gravou. Se um byte diferir do manifesto, tudo é desfeito. Isso detecta corrupção, não fraude: o manifesto não é assinado.
+- **Pessoas não viajam:** contas, sessões, identidades, presença, cargos e auditoria ficam fora. Quem deu uma ordem, desfez um trecho ou aprovou uma versão vira um número no arquivo e, no destino, uma conta `apagado-…` já encerrada. Os cargos precisam ser dados de novo. Textos livres, como a nota de um rollback, vão como estão.
+- **Partida em andamento impede a exportação.** Inclui partida criada e ainda não iniciada. Excluí-la em silêncio perderia jogo do calendário.
+- **Fora também:** fila de eventos, checkpoints e falhas de servidor. O efeito dos eventos já está nos dados, mas um evento ainda não consumido na origem não é entregue no destino.
+- **Chaves de idempotência** ganham o prefixo `imported:<exportação>:`. Elas podem citar ids da origem, e uma coincidência faria o destino ignorar um lançamento legítimo.
+- **Regulamentos** iguais são reaproveitados; mesmo nome e versão com conteúdo diferente é recusado.
+- **Só importa com as mesmas migrações da exportação.** Para uma pasta antiga: importar com o código daquela época em banco vazio, atualizar o banco e exportar de novo.
+
+Medido uma vez, na máquina de nuvem de 4 núcleos compartilhada, PostgreSQL local sem `fsync`, dados sintéticos: 1.080.063 linhas (244 MB) exportadas em 17 s e importadas com conferência em 35 s; 68.063 linhas em 1,2 s e 2,4 s. Cresce em proporção às linhas. O tempo com `fsync` e com muitas partidas não foi medido.
+
 ## Pendências conhecidas
 
 - A idade usa o ano de nascimento. Regulamentos com outra data de corte ou com atletas acima da idade entram na etapa 08.
 - Uma equipe ainda pode ter dois jogos no mesmo dia (etapa 08).
 - `rule_set` é um catálogo comum a todos os universos, imutável; regulamento privado de universo personalizado fica para a etapa 58.
+- Nenhuma chave impede `academy.potential_estimate` de juntar atleta e clube de universos diferentes; a exportação recusa esse caso.
 - Particionamento de `match_event`: decidir com volume medido.

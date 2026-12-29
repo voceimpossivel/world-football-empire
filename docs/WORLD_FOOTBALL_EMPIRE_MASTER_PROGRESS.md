@@ -48,7 +48,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Cópia de segurança e restauração conferidas
 - [x] Queda do banco e do servidor durante a gravação
 - [ ] Cópias automáticas e recuperação para um instante, no ambiente publicado
-- [ ] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
+- [x] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
 
 ## Código antecipado de etapas futuras
 
@@ -60,10 +60,13 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 - [x] Fase A: hash do estado inteiro, trilha, primeira divergência, travas numéricas, versões
 - [x] Fase B: checkpoint, retomada, dono único, rollback, política de ausência (falta WebSocket, etapas 28 a 30)
-- [ ] Fases C a G
+- [x] Fase E: soma das migrações, versão por universo, exportação e importação conferidas
+- [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; faltam painel e papel de administrador
+- [ ] Fases C, D e F
 
 ## Registro
 
+- 29/12/2026: fases E (longevidade) e G (operação e segurança, sem painel).
 - 29/12/2026: fase B (continuidade das partidas) e servidor de partida com relógio real.
 - 29/12/2026: etapas 03 e 04: integridade do banco, cópia, restauração e testes de queda.
 - 29/12/2026: auditoria técnica e fase A (determinismo).

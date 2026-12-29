@@ -25,22 +25,22 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **C. Lances e câmeras** | ausente | não há lances para mostrar nem cliente 3D | médio | esperar etapas 11 a 25 |
 | **D. Laboratório de carga** | ausente; só um medidor de uma partida | sem concorrência, rede ou persistência | alto | 1 a 100 partidas agora como linha de base; capacidade só com motor completo |
 | **D. Gravação da partida** | parcial | eventos inseridos um a um e a transação do banco fica aberta durante a simulação | alto em escala | medir no laboratório e então gravar em lote |
-| **E. Migrações do banco** | parcial: incrementais e repetíveis | conteúdo de migração aplicada não é conferido | médio | soma de verificação por arquivo |
-| **E. Backups e exportação de universo** | ausente | nenhuma restauração testada | **crítico** antes de usuários reais | etapa 04, em andamento em outra frente |
-| **E. Versão de dados e saves** | parcial: regulamento e motor versionados | universo não tem versão própria | alto | versão por universo e política de atualização |
+| **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
+| **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; testar com temporadas reais |
+| **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
 | **F. Auditoria de IA** | ausente; não existe IA | nada a auditar ainda | médio | registro de decisão nasce junto da primeira IA, etapa 21 |
 | **F. Balanceamento** | ausente; só livro contábil | sem mercado, evolução ou calendário | médio | depois das etapas 39 a 45 |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
-| **G. Integridade do resultado** | parcial: comandos, escalação e súmula imutáveis | a linha da partida ainda aceita alteração; o hash não é assinatura | alto | travar partida concluída no banco |
-| **G. Auditoria administrativa** | parcial: ações de conta | sem painel nem mudanças de cargo | médio | junto da interface administrativa |
-| **G. Observabilidade** | ausente: só saída de erro com `requestId` | sem métricas, alertas ou painel | alto antes de publicar | métricas junto do servidor ao vivo |
+| **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
+| **G. Auditoria administrativa** | parcial: contas, cargos, rollback e importação auditados | sem painel nem papel de administrador | médio | junto da interface administrativa |
+| **G. Observabilidade** | parcial: métricas, prontidão, resumo operacional e alertas em log | sem painel, sem envio de alerta; limiares provisórios | médio | definir quem recebe os alertas ao publicar |
 
 ## Dependências e incompatibilidades
 
 - Produção: `jose`, `pg` e `zod`. Nada a acrescentar; esta entrega não adicionou nenhuma.
 - **Unreal compila com matemática rápida por padrão** em Development, segundo [relato no fórum da Epic](https://forums.unrealengine.com/t/debug-game-development/2668723); a partir da 5.4 o módulo pode pedir precisão. Não verificado por nós. As travas novas recusam essa compilação.
 - **ARM funde multiplicação e soma** com mais facilidade que x64. A trava detecta em execução.
-- **Resolvido depois da auditoria:** as linhas marcadas "resolvido" descrevem entregas das fases A e B.
+- **Resolvido depois da auditoria:** as linhas marcadas "resolvido" descrevem entregas das fases A, B, E e G.
 - **Hash novo não é comparável com o antigo.** Por isso existe `state_format`: partida antiga responde `wrong_engine`, sem acusação de fraude.
 
 ## Plano incremental
@@ -51,8 +51,8 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | B | entregue; ver MULTIPLAYER | reconexão por WebSocket (28) |
 | C | ir a qualquer tick por checkpoint, permissões de replay | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
 | D | laboratório de 1 a 100 partidas, como linha de base | números de capacidade: motor completo |
-| E | soma das migrações, versão por universo, backup e restauração | volumes de 100 temporadas: mundo simulado (09, 45) |
+| E | entregue; ver DATABASE | volumes de 100 temporadas: mundo simulado (09, 45) |
 | F | formato do registro de decisão | IA (21) e economia (39 a 45) |
-| G | travar partida concluída, métricas do backend | painel: interface administrativa (10) |
+| G | entregue no que não depende de tela; ver SECURITY e DEPLOYMENT | painel: interface administrativa (10) |
 
 Ordem: C, D (linha de base), E, F e G, como pedido.

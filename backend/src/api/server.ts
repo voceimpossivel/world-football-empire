@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
 import { AppError, toProblem } from '../platform/errors.ts';
-import { RateLimiter } from '../platform/rate-limit.ts';
+import { counter, histogram, internalErrors, LATENCY } from '../platform/metrics.ts';
+import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
 import { rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
@@ -22,19 +23,32 @@ export interface Deps {
   trustProxy?: boolean;
   loginLimit?: RateLimiter;
   userLimit?: RateLimiter;
+  /** Pedidos com sessão inválida, por endereço: cada um custa uma consulta ao banco. */
+  strangerLimit?: RateLimiter;
   logError?: (requestId: string, e: unknown) => void;
 }
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
 type Handlers = { [K in keyof Routes]: (c: { params: z.infer<Routes[K]['params']>; body: Out<Routes[K]['body']>; auth: identity.Session }) => Promise<Out<Routes[K]['response']>> };
 
 const MAX_BODY = 16 * 1024;
+/** Tempo para o pedido inteiro chegar. O padrão do Node, 5 minutos, deixa um cliente lento prender conexões de graça. */
+const TIMEOUTS = { headersTimeout: 5000, requestTimeout: 10_000, connectionsCheckingInterval: 1000 };
+
+const requests = counter('wfe_http_requests_total', 'Requisições respondidas, por rota e status.');
+const latency = histogram('wfe_http_request_seconds', 'Duração da requisição até a resposta, por rota.', LATENCY);
+const refusals = counter('wfe_http_errors_total', 'Respostas de erro, por código do contrato.');
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const c of req as AsyncIterable<Buffer>) {
-    if ((size += c.length) > MAX_BODY) throw new AppError('payload_too_large');
-    chunks.push(c);
+  try {
+    for await (const c of req as AsyncIterable<Buffer>) {
+      if ((size += c.length) > MAX_BODY) throw new AppError('payload_too_large');
+      chunks.push(c);
+    }
+  } catch (e) {
+    // O cliente desistiu ou estourou o tempo no meio do corpo: não é defeito nosso.
+    throw (e as { code?: unknown }).code === 'ECONNRESET' ? new AppError('invalid_request') : e;
   }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new AppError('invalid_request'); }
 }
@@ -55,6 +69,7 @@ export function createApi(deps: Deps): Server {
   const logError = deps.logError ?? ((id, e) => console.error(id, e));
   const loginLimit = deps.loginLimit ?? new RateLimiter(10, 10 / 60);
   const userLimit = deps.userLimit ?? new RateLimiter(60, 10);
+  const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
 
   const handlers: Handlers = {
     createSession: ({ body }) => identity.login(db, deps.verifyLogin, body.loginToken, body.device),
@@ -71,23 +86,25 @@ export function createApi(deps: Deps): Server {
     attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
   };
 
-  const clientIp = (req: IncomingMessage): string =>
-    (deps.trustProxy ? req.headers['x-forwarded-for']?.toString().split(',').at(-1)?.trim() : undefined) ?? req.socket.remoteAddress ?? '?';
-  const limit = (l: RateLimiter, key: string): void => {
-    const wait = l.take(key);
+  const clientIp = (req: IncomingMessage): string => addressKey(
+    (deps.trustProxy ? req.headers['x-forwarded-for']?.toString().split(',').at(-1)?.trim() : undefined) ?? req.socket.remoteAddress ?? '?');
+  const limit = (l: RateLimiter, key: string, wait = l.take(key)): void => {
     if (wait) throw Object.assign(new AppError('rate_limited'), { retryAfter: wait });
   };
 
-  const handle = async (req: IncomingMessage): Promise<{ status: number; body: unknown }> => {
+  const handle = async (req: IncomingMessage, seen: { route: string }): Promise<{ status: number; body: unknown }> => {
     const path = (req.url ?? '').split('?')[0]!;
     for (const { name, r, match } of table) {
       const m = r.method === req.method && match.exec(path);
       if (!m) continue;
+      seen.route = name;
       let auth: identity.Session = { userId: '', sessionId: '' };
       if (r.auth) {
         const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
+        const ip = clientIp(req);
+        limit(strangerLimit, ip, strangerLimit.peek(ip));
         const s = token ? await identity.authenticate(db, token) : null;
-        if (!s) throw new AppError('unauthenticated');
+        if (!s) { limit(strangerLimit, ip); throw new AppError('unauthenticated'); }
         auth = s;
         limit(userLimit, s.userId);
       } else limit(loginLimit, clientIp(req));
@@ -100,17 +117,20 @@ export function createApi(deps: Deps): Server {
     throw new AppError('route_not_found');
   };
 
-  return createServer((req, res) => {
-    const requestId = randomUUID();
+  return createServer(TIMEOUTS, (req, res) => {
+    const requestId = randomUUID(), t0 = performance.now(), seen = { route: 'none' };
     const send = (status: number, type: string, b: unknown) => {
+      requests.inc({ route: seen.route, status: String(status) });
+      latency.observe((performance.now() - t0) / 1000, { route: seen.route });
       if (!req.complete) res.setHeader('connection', 'close');
       res.setHeader('x-request-id', requestId).setHeader('cache-control', 'no-store').setHeader('x-content-type-options', 'nosniff');
       if (b === undefined) res.writeHead(status).end();
       else res.writeHead(status, { 'content-type': type }).end(JSON.stringify(b));
     };
-    handle(req).then((r) => send(r.status, 'application/json', r.body), (e: unknown) => {
+    handle(req, seen).then((r) => send(r.status, 'application/json', r.body), (e: unknown) => {
       const p = toProblem(e, requestId);
-      if (p.code === 'internal') logError(requestId, e);
+      refusals.inc({ code: p.code });
+      if (p.code === 'internal') { internalErrors.inc({ where: 'http' }); logError(requestId, e); }
       const wait = (e as { retryAfter?: number } | null)?.retryAfter;
       if (wait) res.setHeader('retry-after', String(wait));
       send(p.status, 'application/problem+json', p);

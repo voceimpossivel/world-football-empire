@@ -18,5 +18,7 @@ export async function rolesOf(db: Db | Tx, userId: string): Promise<{ clubId: st
 }
 
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
+  // O gatilho do banco audita cada cargo retirado; isto diz a ele quem pediu e por quê.
+  await tx.query(`SELECT set_config('wfe.actor_user_id', $1, true), set_config('wfe.reason', 'account_deleted', true)`, [userId]);
   await tx.query('DELETE FROM permissions.club_role WHERE user_id = $1', [userId]);
 }

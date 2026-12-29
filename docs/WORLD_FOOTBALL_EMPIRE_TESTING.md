@@ -12,7 +12,7 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 51 de 51 testes |
+| Backend com PostgreSQL 16 | 82 de 82 testes |
 
 ## O que é coberto
 
@@ -31,6 +31,10 @@
 - **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
 - Dois processos disputando a mesma partida, rollback, ausência com relógio controlado e supervisor em tempo acelerado.
 - **Cópia e restauração:** com gravações em andamento, cópia corrompida, destino ocupado, divergência e falha no meio.
+- **Universo:** exportar, importar em outro banco e no mesmo, e conferir linha a linha; pasta adulterada, outro esquema e versão desconhecida são recusados sem deixar nada. Passo automático, passo com aprovação e falha no meio.
+- **Migrações:** arquivo alterado ou sumido depois de aplicado e banco mais novo que o código são recusados.
+- **Integridade:** cada adulteração feita com os gatilhos desligados é achada pela sua verificação, e só por ela.
+- **Operação e segurança:** métricas, prontidão, alertas no limiar, token reescrito, cargo perdido, inundação de pedidos e cliente lento.
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
 - Regras de módulos e banco. Foi introduzida uma importação proibida de propósito e o teste falhou, como devia.
 

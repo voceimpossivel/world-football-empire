@@ -2,12 +2,16 @@ import { randomUUID } from 'node:crypto';
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { audit } from '../../platform/audit.ts';
+import { counter, histogram, LATENCY, SERVER_NAME } from '../../platform/metrics.ts';
 import { BadCheckpoint, EngineSession, runMatch, type Advance, type EngineCommand } from '../engine/contract.ts';
 import { engineInput, lockMatch, requireCoach, saveResult, submitCommand, type CommandInput } from './service.ts';
 import { decide, POLICIES, type Control, type Mode, type RollbackReason } from './policy.ts';
 
 const SAFE = 5;               // ticks entre pontos seguros
 export const TICK_MS = 20;
+const orders = counter('wfe_orders_total', 'Ordens recebidas: written, replayed (repetida), refused (regra) ou failed (sem confirmação).');
+const orderLatency = histogram('wfe_order_write_seconds', 'Tempo até a ordem estar gravada no banco, só das gravadas.', LATENCY);
+
 export interface LiveOptions {
   checkpointEvery?: number;   // ticks
   horizonTicks?: number;      // quanto de futuro é reservado por renovação
@@ -67,8 +71,8 @@ export class LiveMatch {
       const m = await lockMatch(tx, matchId);
       if (m.status !== 'live') throw new AppError('match_not_live');
       const row = (await tx.query<{ horizon: string; recoveries: number }>(
-        `UPDATE matches.live SET owner = $2, lease_until = clock_timestamp() + $3 * interval '1 ms', recoveries = recoveries + 1
-         WHERE match_id = $1 AND (owner IS NULL OR lease_until < clock_timestamp()) RETURNING horizon, recoveries`, [matchId, live.owner, live.#o.leaseMs])).rows[0];
+        `UPDATE matches.live SET owner = $2, server = $4, lease_until = clock_timestamp() + $3 * interval '1 ms', recoveries = recoveries + 1
+         WHERE match_id = $1 AND (owner IS NULL OR lease_until < clock_timestamp()) RETURNING horizon, recoveries`, [matchId, live.owner, live.#o.leaseMs, SERVER_NAME])).rows[0];
       if (!row) throw new AppError('conflict');
       live.#horizon = Number(row.horizon);
       live.recoveries = row.recoveries;
@@ -157,6 +161,22 @@ export class LiveMatch {
 
   /** Grava a ordem no banco antes de simulá-la. O treinador só recebe a confirmação depois disso. */
   async submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
+    const t0 = performance.now();
+    try {
+      const ack = await this.#submit(c);
+      orders.inc({ result: ack.replayed ? 'replayed' : 'written' });
+      if (!ack.replayed) orderLatency.observe((performance.now() - t0) / 1000);
+      return ack;
+    } catch (e) {
+      orders.inc({ result: e instanceof AppError && e.code !== 'match_server_unavailable' ? 'refused' : 'failed' });
+      throw e;
+    }
+  }
+  async #submit(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
+    if (this.#failed) throw new AppError('match_server_unavailable');
+    // Confere o cargo antes de reservar o tick: a simulação espera a gravação, e estranhos não podem segurá-la.
+    // A gravação confere de novo, na mesma transação, porque o cargo pode cair entre uma coisa e outra.
+    await inTx(this.db, (tx) => requireCoach(tx, c.matchId, c.side, c.userId)).catch((e: unknown) => { throw e instanceof AppError ? e : new AppError('match_server_unavailable'); });
     if (this.#failed) throw new AppError('match_server_unavailable');
     const tick = this.head + SAFE;
     const write: Promise<{ seq: number; replayed: boolean }> = submitCommand(this.db, c, tick, this.owner).then((ack) => {
@@ -183,7 +203,8 @@ export class LiveMatch {
       await requireCoach(tx, this.matchId, side, userId);
       return (await tx.query<{ n: number }>('SELECT coalesce(max(seq), 0) n FROM matches.command WHERE match_id = $1 AND side = $2', [this.matchId, side])).rows[0]!.n;
     });
-    await this.#present(side);
+    // Sem conseguir anotar a troca de controle, a sessão não serve mais: retoma-se a partir do banco.
+    await this.#present(side).catch((e: Error) => { this.#failed ??= e; throw new AppError('match_server_unavailable'); });
     return { tick: this.last?.tick ?? this.head, control: this.control[side], lastSeq, snapshot: this.last?.snapshot ?? null };
   }
   async #present(side: 0 | 1): Promise<void> {
@@ -211,7 +232,8 @@ export class LiveMatch {
 
   async #fence(tx: Tx) {
     const m = await lockMatch(tx, this.matchId);
-    if (!(await tx.query('SELECT 1 FROM matches.live WHERE match_id = $1 AND owner = $2', [this.matchId, this.owner])).rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
+    // Renova o prazo: refazer a partida para oficializá-la pode demorar mais que ele.
+    if (!(await tx.query(`UPDATE matches.live SET lease_until = clock_timestamp() + $3 * interval '1 ms' WHERE match_id = $1 AND owner = $2`, [this.matchId, this.owner, this.#o.leaseMs])).rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
     return m;
   }
   async #cleanup(tx: Tx): Promise<void> {

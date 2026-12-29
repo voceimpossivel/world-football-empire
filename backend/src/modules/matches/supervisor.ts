@@ -1,7 +1,13 @@
 import type { Db } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
+import { counter, internalErrors, SERVER_NAME } from '../../platform/metrics.ts';
 import type { CommandInput } from './service.ts';
 import { LiveMatch, LostMatch, TICK_MS, type Attendance, type LiveOptions } from './live.ts';
+
+const resumptions = counter('wfe_match_resumptions_total', 'Partidas retomadas por este processo.');
+const rejected = counter('wfe_checkpoints_rejected_total', 'Checkpoints ignorados por corrupção ou versão.');
+const failures = counter('wfe_match_failures_total', 'Partidas que falharam ao abrir (open) ou durante a simulação (play).');
+const lost = counter('wfe_matches_lost_total', 'Partidas que passaram a outro dono enquanto eram simuladas aqui.');
 
 export interface SupervisorOptions extends LiveOptions {
   /** Partidas por processo. Provisório: o número certo sai do laboratório de carga. */
@@ -17,6 +23,8 @@ export interface SupervisorOptions extends LiveOptions {
  */
 export class LiveMatches {
   readonly running = new Map<string, LiveMatch>();
+  /** Tick em que o relógio diz que cada partida deveria estar. */
+  readonly #due = new Map<LiveMatch, () => number>();
   readonly #tasks = new Set<Promise<void>>();
   readonly #o: SupervisorOptions;
   #timer: NodeJS.Timeout | undefined;
@@ -44,12 +52,14 @@ export class LiveMatches {
         try {
           const live = await LiveMatch.open(this.db, id, this.#o);
           if (this.#stopped) { await live.stop(); return; }
+          rejected.inc({}, live.rejectedCheckpoints);
+          if (live.recoveries > 0) resumptions.inc();
           if (live.recoveries > 0) this.#o.log?.(`partida ${id} retomada do tick ${live.resumedFrom} até ${live.head}, ${live.rejectedCheckpoints} checkpoints recusados`);
           this.running.set(id, live);
           const task = this.#play(live).finally(() => { this.running.delete(id); this.#tasks.delete(task); });
           this.#tasks.add(task);
         } catch (e) {
-          if (!(e instanceof AppError && e.code === 'conflict')) this.#failed(id, `partida ${id} não abriu`, e); // conflito: outro processo chegou antes
+          if (!(e instanceof AppError && e.code === 'conflict')) await this.#failed(id, `partida ${id} não abriu`, e); // conflito: outro processo chegou antes
         }
       }
     } catch (e) { this.#o.log?.('busca de partidas', e); } finally { this.#polling = false; }
@@ -58,25 +68,39 @@ export class LiveMatches {
   async #play(live: LiveMatch): Promise<void> {
     const t0 = performance.now(), from = live.head, step = TICK_MS / (this.#o.speed ?? 1);
     let nextCheck = 0;
+    this.#due.set(live, () => from + (performance.now() - t0) / step);
     try {
       while (!live.finished) {
         await new Promise((ok) => setTimeout(ok, Math.max(1, Math.min(100, 5 * step))));
         if (live.failed) throw live.failed;
         // Se o processo atrasar, alcança o relógio em vez de esticar a partida.
         await live.advanceTo(from + Math.floor((performance.now() - t0) / step));
-        if (performance.now() >= nextCheck) { nextCheck = performance.now() + 1000; if (await live.checkAttendance()) return; }
+        if (performance.now() >= nextCheck) { nextCheck = performance.now() + 1000; if (await live.checkAttendance()) { this.#failures.delete(live.matchId); return; } }
       }
       await live.finish();
       this.#failures.delete(live.matchId);
     } catch (e) {
-      if (!(e instanceof LostMatch)) this.#failed(live.matchId, `partida ${live.matchId} interrompida no tick ${live.head}`, e);
-    } finally { await live.stop(); }
+      if (!(e instanceof LostMatch)) await this.#failed(live.matchId, `partida ${live.matchId} interrompida no tick ${live.head}`, e, live.head);
+      else if (!this.#stopped) lost.inc();
+    } finally { this.#due.delete(live); await live.stop(); }
   }
 
-  #failed(id: string, message: string, e: unknown): void {
+  /** Maior atraso, em segundos de jogo, entre o relógio e o último quadro simulado. O tempo de uma queda não conta: ali o relógio para. */
+  lagSeconds(): number {
+    return Math.max(0, ...[...this.#due].map(([l, due]) => (Math.min(due(), l.totalTicks) - (l.last?.tick ?? l.head)) * TICK_MS / 1000));
+  }
+
+  /** Sem `tick`, a partida nem chegou a abrir. */
+  async #failed(id: string, message: string, e: unknown, tick?: number): Promise<void> {
     const count = (this.#failures.get(id)?.count ?? 0) + 1;
     this.#failures.set(id, { count, retryAt: performance.now() + Math.min(60_000, 500 * 2 ** count) });
     this.#o.log?.(message, e);
+    const phase = tick === undefined ? 'open' : 'play';
+    failures.inc({ phase });
+    internalErrors.inc({ where: 'matches' });
+    // Banco fora do ar costuma ser a própria causa: aí resta a linha de log acima.
+    await this.db.query('INSERT INTO matches.failure (match_id, server, phase, tick, message) VALUES ($1,$2,$3,$4,$5)',
+      [id, SERVER_NAME, phase, tick ?? null, (e instanceof Error ? e.message : String(e)).slice(0, 500)]).catch((x: unknown) => this.#o.log?.(`falha da partida ${id} não registrada`, x));
   }
 
   #get(matchId: string): LiveMatch {
