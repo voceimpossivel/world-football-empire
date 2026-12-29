@@ -88,9 +88,29 @@ Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão
 | `node src/app/world/economy-lab.ts` | muitas temporadas em memória, com as regras do jogo; `--payroll world` é o modo mais próximo do mundo, `--no-cup` tira a copa e `--set regra=valor` testa uma mudança | placar sorteado pela reputação, sem mercado |
 | `node bench/market-lab.ts` | universo de 24 clubes no relógio de verdade, com e sem mercado | placar do motor de teste: mede dinheiro e elenco, não futebol |
 | `node bench/health-lab.ts` | dívida, acordos e reputação ano a ano, clube a clube, no relógio de verdade | mesmo motor de teste |
+| `node bench/seasons.ts --seed=1 --seasons=25 --out=x.json` | temporadas inteiras com relógio, mercado e motor de futebol real; `--countries` e `--clubs` mudam o tamanho | cerca de 45 min por 25 temporadas de 16 clubes, um núcleo por universo; precisa de `WFE_MATCH_RUNNER` |
 | `node bench/market-cost.ts` | tempo do mercado por dia no universo padrão | só essa parte do dia |
 | `node src/app/balance.ts <universo> <ano inicial> <ano final>` | mede um universo ano a ano pelo próprio histórico, só leitura; `compare` mostra a diferença entre dois relatórios | limites dos alarmes são provisórios; só avisam |
 
 **Medido com `market-lab`, 10 temporadas, com e sem mercado, antes do acordo de dívida e da copa:** o talento se espalha mais entre os clubes e a folha sobe de 3 a 8 pontos percentuais da receita. É um universo pequeno e sem o motor real; serve para comparar regras, não para prever o jogo.
 
-**Falta medir:** 25, 50 e 100 temporadas no universo padrão com o motor real, e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
+### 25 temporadas com o motor real
+
+Regras do `main` em `da18c51`, 14.448 partidas, nenhum universo parou. Dados em `docs/load/temporadas-25-da18c51.json`; a primeira medição, com regras anteriores, em `temporadas-25.json`. A, B e C têm 2 países e divisões de 4 clubes; D tem 1 país e divisões de 8. Todos têm 16 clubes.
+
+| Do 1º ao 25º ano | A | B | C | D |
+|---|---|---|---|---|
+| Caixa de todos os clubes, em % da receita do ano | 15 → 110 | 21 → 113 | 19 → 107 | 22 → 141 |
+| Melhor atleta do mundo | 96 → 86 | 91 → 81 | 92 → 90 | 86 → 82 |
+| Corte dos 5% melhores | 72 → 67 | 72,5 → 69 | 72 → 69 | 72 → 68 |
+| Títulos do maior campeão de cada primeira divisão, em 25 | 23 e 23 | 12 e 23 | 19 e 23 | 19 |
+
+- **O caixa cresce e depois para.** Do 3º ao 16º ano sobram de 2% a 17% da receita por ano; do 19º em diante, a sobra fica entre -4% e 4%. O dinheiro não se concentra: a desigualdade de caixa cai.
+  - Por que cresce: a folha cai de 66% a 69% da receita para 52% a 57% no 5º ano e só volta ao nível inicial entre o 17º e o 21º.
+  - Por que para alto: o clube só gasta o caixa acima de meio ano de receita, e aos poucos (`ambitionReserve` e `AMBITION`).
+- **Os craques não são repostos.** Atletas de 23 a 30 anos com nível 80 ou mais eram de 5 a 10 por universo no 1º ano; do 9º em diante, são de 0 a 5. A média cai de 1 a 2 pontos, e a variação entre eles (desvio padrão), de 8,5 a 9,9 para 6,6 a 8,6. Consulta feita no banco ano sim, ano não, até o 17º ou o 21º ano; não está no JSON.
+  - Causa provável, lida no código e ainda sem teste isolado: em `growth.ts`, o ganho é proporcional ao que falta para 100, então quem já é bom evolui menos e as gerações se aproximam. O nível dos jovens foi calibrado pela média do profissional, não pelos melhores.
+- **Um clube domina, e não é só pelo tamanho da divisão:** com 8 clubes, o maior campeão ainda leva 19 de 25.
+- **Cuidado:** são quatro universos pequenos. Servem para achar tendência, não para prever o universo padrão de 168 clubes.
+
+**Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
