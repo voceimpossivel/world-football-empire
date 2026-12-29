@@ -12,6 +12,8 @@ type Body = Routes['submitCommand']['body'];
 type Order = Body extends infer B ? B extends Body ? Omit<B, 'clientKey' | 'side'> : never : never;
 
 const FORMATIONS = ['4-4-2', '4-3-3', '3-5-2'] as const;
+type Tactics = NonNullable<NonNullable<Live['orders']>[Side]>;
+const TACTICS = ['formation', 'line', 'width', 'intensity'] as const;
 const LEVELS = ['line', 'width', 'intensity'] as const;
 /** Abaixo dos 30 s em que o servidor passa o time para a inteligência artificial. */
 const SIGN_OF_LIFE = 10_000;
@@ -34,8 +36,12 @@ export function Orders({ match, side, live }: { match: Match; side: Side; live: 
   const { t } = i18n;
   useAttendance(match.id, side);
   const { busy, error, run } = useAction();
-  const [formation, setFormation] = useState<(typeof FORMATIONS)[number]>('4-4-2');
-  const [levels, setLevels] = useState({ line: 50, width: 50, intensity: 50 });
+  // O controle segue a ordem em vigor até a pessoa mexer nele; volta a seguir quando o motor cumpre o que ela pediu.
+  const now = live.orders?.[side] ?? null;
+  const [draft, setDraft] = useState<Partial<Tactics>>({});
+  useEffect(() => { if (now) setDraft((d) => (TACTICS.some((k) => d[k] === now[k]) ? Object.fromEntries(TACTICS.flatMap((k) => (d[k] === undefined || d[k] === now[k] ? [] : [[k, d[k]]]))) : d)); }, [now]);
+  const tactics: Tactics = { formation: '4-4-2', line: 50, width: 50, intensity: 50, ...now, ...draft };
+  const inForce = (k: keyof Tactics) => (now ? t('orders.inForce', { value: now[k] }) : '');
   const [swap, setSwap] = useState({ out: '', in: '' });
   // Sem resposta, a mesma ordem vai com a mesma chave, e o servidor não a repete.
   const pending = useRef<{ order: string; clientKey: string } | null>(null);
@@ -58,13 +64,13 @@ export function Orders({ match, side, live }: { match: Match; side: Side; live: 
     <Panel title={t('orders.title', { club: match[side].name })}>
       <p className="hint">{t('orders.hint')}</p>
       <div className="orders">
-        <form onSubmit={(e) => { e.preventDefault(); void send({ type: 'set_formation', formation }); }}>
-          <Select label={t('lineup.formation')} value={formation} options={FORMATIONS.map((f) => [f, f] as const)} onChange={setFormation} />
+        <form onSubmit={(e) => { e.preventDefault(); void send({ type: 'set_formation', formation: tactics.formation }); }}>
+          <Select label={t('lineup.formation')} {...(now && { hint: inForce('formation') })} value={tactics.formation} options={FORMATIONS.map((f) => [f, f] as const)} onChange={(formation) => setDraft({ ...draft, formation })} />
           <Button type="submit" disabled={off}>{t('orders.formation')}</Button>
         </form>
         {LEVELS.map((k) => (
-          <form key={k} onSubmit={(e) => { e.preventDefault(); void send({ type: `set_${k}`, value: levels[k] }); }}>
-            <Range label={t(`orders.${k}`)} hint={t(`lineup.${k}Hint`)} value={levels[k]} onChange={(v) => setLevels({ ...levels, [k]: v })} />
+          <form key={k} onSubmit={(e) => { e.preventDefault(); void send({ type: `set_${k}`, value: tactics[k] }); }}>
+            <Range label={t(`orders.${k}`)} hint={[t(`lineup.${k}Hint`), inForce(k)].filter(Boolean).join(' ')} value={tactics[k]} onChange={(v) => setDraft({ ...draft, [k]: v })} />
             <Button type="submit" disabled={off}>{t(`orders.set.${k}`)}</Button>
           </form>
         ))}

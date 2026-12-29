@@ -26,15 +26,32 @@ test('ao vivo: placar e lances da transmissão, queda, retomada e súmula oficia
   assert.deepEqual(looks, []);
 
   // Ordens: gravadas no banco, cumpridas pelo motor e vistas só por quem mandou.
+  await page.getByText(/Em vigor: 50\./).first().waitFor();
   await page.getByLabel('Largura do time').fill('80');
   await page.getByRole('button', { name: 'Mudar largura' }).click();
   await visible(page, 'Ordem cumprida');
+  await page.getByText(/Em vigor: 80\./).waitFor();
   await page.getByLabel('Sai', { exact: true }).selectOption({ label: 'Jogador 0-9' });
   await page.getByLabel('Entra', { exact: true }).selectOption({ label: 'Jogador 0-12' });
   await page.getByRole('button', { name: 'Substituir' }).click();
   await page.getByLabel('Sai', { exact: true }).locator('option:checked').getByText('Escolha').waitFor({ state: 'attached' });
   const orders = (await s.db.query('SELECT side, type, a, b FROM matches.command ORDER BY seq')).rows;
   assert.deepEqual(orders, [{ side: 0, type: 2, a: 80, b: 0 }, { side: 0, type: 4, a: 9, b: 12 }]);
+
+  // Quarta tela da mesma pessoa: a primeira para e não disputa o lugar; volta só a pedido.
+  const others: Awaited<ReturnType<typeof s.signedIn>>[] = [];
+  for (let i = 0; i < 3; i++) {
+    const other = await s.signedIn('coach0');
+    await other.goto(page.url());
+    await other.getByText(/’ ao vivo/).waitFor();
+    others.push(other);
+  }
+  await visible(page, /Você abriu esta partida em outros lugares/);
+  assert.equal(await page.getByRole('button', { name: 'Substituir' }).count(), 0);
+  await page.getByRole('button', { name: 'Assistir aqui' }).click();
+  await page.getByText(/Você abriu esta partida em outros lugares/).waitFor({ state: 'detached' });
+  await visible(others[0]!, /Você abriu esta partida em outros lugares/);
+  for (const other of others) await other.context().close();
 
   // Queda do servidor: avisa, mantém o que mostrou e retoma sem repetir lance.
   s.setDown(true);

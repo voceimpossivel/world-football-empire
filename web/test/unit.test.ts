@@ -170,8 +170,9 @@ test('transmissão: pedaços cortados, estado, lances e fim', () => {
   assert.deepEqual(parse('\n'), [{ id: null, event: 'end', data: '{}' }]);
 
   const control = { home: 'human', away: 'human' } as const, goal = (side: 'home' | 'away') => ({ tick: 10, type: 'goal', side, detail: '' });
-  const play = (tick: number, events: ReturnType<typeof goal>[] = [], c: { home: 'human' | 'autopilot'; away: 'human' } = control): LiveMessage => ({ event: 'play', data: { tick, count: 0, frames: '', control: { ...c }, events } });
-  const state = (reset: boolean, events: ReturnType<typeof goal>[]): LiveMessage => ({ event: 'state', data: { matchId: '1', tickRate: 50, totalTicks: 6000, tick: 5, pitch: { length: 105, width: 68, surface: '' }, teams: { home: { clubId: '1', teamId: '1', players: [] }, away: { clubId: '2', teamId: '2', players: [] } }, frame: '', control, reset, events } });
+  const orders = { home: { formation: '4-3-3', line: 60, width: 50, intensity: 40 }, away: null } as const;
+  const play = (tick: number, events: ReturnType<typeof goal>[] = [], c: { home: 'human' | 'autopilot'; away: 'human' } = control): LiveMessage => ({ event: 'play', data: { tick, count: 0, frames: '', control: { ...c }, orders: null, events } });
+  const state = (reset: boolean, events: ReturnType<typeof goal>[]): LiveMessage => ({ event: 'state', data: { matchId: '1', tickRate: 50, totalTicks: 6000, tick: 5, pitch: { length: 105, width: 68, surface: '' }, teams: { home: { clubId: '1', teamId: '1', players: [] }, away: { clubId: '2', teamId: '2', players: [] } }, frame: '', control, orders, reset, events } });
   let live = advance(START, state(false, [goal('home')]));
   assert.equal(advance(live, play(7)), live, 'nada visível mudou: não redesenha');
   live = advance(live, play(3001, [goal('away')]));
@@ -180,6 +181,9 @@ test('transmissão: pedaços cortados, estado, lances e fim', () => {
   assert.equal(advance({ ...live, phase: 'lost' }, state(false, [goal('away')])).events.length, 3, 'retomada só soma o que faltava');
   assert.equal(advance(live, state(true, [])).events.length, 0, 'partida voltou no tempo: descarta');
   assert.equal(advance(live, { event: 'end', data: { status: 'completed', hash: null } }).phase, 'ended');
+  assert.equal(advance(live, { event: 'end', data: { status: 'replaced', hash: null } }).phase, 'replaced');
+  assert.equal(live.orders?.home?.line, 60, 'lance sem ordens novas mantém as que valiam');
+  assert.equal(advance(live, { event: 'play', data: { tick: 3003, count: 0, frames: '', control, orders: { home: { ...orders.home, line: 70 }, away: null }, events: [] } }).orders?.home?.line, 70);
 });
 
 test('quem está em campo segue trocas e expulsões do próprio lado', () => {

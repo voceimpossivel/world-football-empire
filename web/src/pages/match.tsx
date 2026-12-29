@@ -8,7 +8,7 @@ import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
-import { Check, Empty, Loaded, Notice, PageTitle, Panel } from '../ui/kit.tsx';
+import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
 type Event = Omit<Match['events'][number], 'commandSeq'>;
@@ -90,7 +90,7 @@ function Result({ match: m, score, children }: { match: Match; score: Match['sco
 function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const live = useLive(match.id, reload);
+  const { live, resume } = useLive(match.id, reload);
   const { clubs } = useMe();
   const mine = (['home', 'away'] as const).filter((s) => clubs.some((c) => c.id === match[s].clubId && c.permissions.includes('match.command')));
   const started = live.control !== null;
@@ -98,19 +98,19 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   return (
     <>
       <Result match={match} score={started ? scoreOf(live.events) : null}>{started && <p className="clock">{t('live.minute', { n: live.minute })}</p>}</Result>
-      <Phase live={live} />
+      <Phase live={live} resume={resume} />
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
-      {started && live.phase !== 'ended' && mine.map((s) => <Orders key={s} match={match} side={s} live={live} />)}
+      {started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.map((s) => <Orders key={s} match={match} side={s} live={live} />)}
       {started && <Report match={match} events={live.events} live />}
     </>
   );
 }
-function Phase({ live }: { live: Live }) {
+function Phase({ live, resume }: { live: Live; resume: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   if (live.phase === 'live') return null;
   const why = live.error && live.error.code !== 'match_server_unavailable' && live.phase !== 'ended' ? ` ${i18n.code('error', live.error.code)}` : '';
-  return <Notice kind={live.phase === 'lost' ? 'error' : 'info'}><p>{t(`live.${live.phase}`)}{why}</p></Notice>;
+  return <Notice kind={live.phase === 'lost' ? 'error' : 'info'}><p>{t(`live.${live.phase}`)}{why}</p>{live.phase === 'replaced' && <Button onClick={resume}>{t('live.resume')}</Button>}</Notice>;
 }
 
 export function MatchPage({ matchId }: { matchId: string }) {

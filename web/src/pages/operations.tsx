@@ -1,13 +1,16 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, usePath, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
+import { useAction, useQuery } from '../app/data.ts';
 import { duration, matchMinute } from '../app/game.ts';
 import { href } from '../app/paths.ts';
-import { Button, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
+import { Button, Failure, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
 
 type Overview = Routes['getOperations']['response'];
+type Entry = Routes['getOperationsAudit']['response']['entries'][number];
 const REFRESH = 30_000;
+/** Tamanho de página do servidor: menos que isso é a última. */
+const PAGE = 100;
 
 /** Tabela com título. `num` marca as colunas de número, a partir de zero; a primeira célula de cada linha a nomeia. */
 function Grid({ title, note, head, num = [], rows, empty }: { title: string; note?: string; head: string[]; num?: number[]; rows: ReactNode[][]; empty: string }) {
@@ -56,7 +59,7 @@ function Now({ o }: { o: Overview }) {
       <Grid title={t('ops.refused')} note={t('ops.period', { n: o.days })} head={[t('ops.matchHead'), t('ops.side'), t('ops.reason'), t('ops.count')]} num={[3]} empty={none}
         rows={o.refusedOrders.map((r) => [match(r.matchId), i18n.code('side', r.side), i18n.code('refused', r.reason), r.count])} />
       <Grid title={t('ops.rollbacks')} note={t('ops.period', { n: o.days })} head={[t('ops.matchHead'), t('ops.fromTo'), t('ops.reason'), t('ops.note'), t('ops.voided'), t('ops.when')]} num={[4]} empty={none}
-        rows={o.rollbacks.map((r) => [match(r.matchId), t('ops.ticks', { from: r.fromTick, to: r.toTick }), i18n.code('ops.rollback', r.reason), r.note, r.voided, i18n.dateTime(r.at)])} />
+        rows={o.rollbacks.map((r) => [match(r.matchId), t('ops.ticks', { from: r.fromTick, to: r.toTick }), i18n.code('ops.rollback', r.reason), r.note, r.voided ?? t('ops.afterMatch'), i18n.dateTime(r.at)])} />
       <Grid title={t('ops.absent')} note={t('ops.absentHint', { n: o.days })} head={[t('ops.clubHead'), t('ops.matches'), t('ops.switches'), t('ops.endedAway')]} num={[1, 2, 3]} empty={none}
         rows={o.autopilot.map((a) => [<Link key="c" to={href.club(a.clubId)}>{a.club}</Link>, a.matches, a.switches, a.ended])} />
     </>
@@ -74,16 +77,26 @@ export function OperationsAuditPage() {
   const { i18n } = useUi();
   const { t } = i18n;
   const query = useQuery('getOperationsAudit', {});
+  const [older, setOlder] = useState<{ from: unknown; entries: Entry[]; end: boolean }>({ from: null, entries: [], end: false });
+  const { busy, error, run } = useAction();
+  // Recarregar recomeça da primeira página.
+  const more = older.from === query.data ? older : { entries: [], end: (query.data?.entries.length ?? 0) < PAGE };
+  const next = (auditId: string) => run(async (call) => {
+    const page = await call('getOperationsAuditBefore', { params: { auditId } });
+    setOlder({ from: query.data, entries: [...more.entries, ...page.entries], end: page.entries.length < PAGE });
+  });
   return (
     <>
       <PageTitle>{t('ops.title')}</PageTitle><Tabs />
-      <Loaded query={query}>{({ entries }) => (
+      <Loaded query={query}>{({ entries: first }) => { const entries = [...first, ...more.entries]; return (
         <>
           <div className="actions"><Button onClick={() => void query.reload()}>{t('ops.reload')}</Button><p className="hint">{t('ops.traced')}</p></div>
-          <Grid title={t('ops.audit')} note={t('ops.auditHint')} head={[t('ops.when'), t('ops.action'), t('ops.target'), t('ops.actor'), t('ops.detail')]} empty={t('ops.none')}
+          <Grid title={t('ops.audit')} head={[t('ops.when'), t('ops.action'), t('ops.target'), t('ops.actor'), t('ops.detail')]} empty={t('ops.none')}
             rows={entries.map((e) => [i18n.dateTime(e.at), i18n.code('ops.action', e.action), <code key="t">{e.target}</code>, e.actorUserId ? t('ops.account', { id: e.actorUserId }) : t('ops.system'), Object.keys(e.detail).length ? <code key="d" className="long">{JSON.stringify(e.detail)}</code> : '–'])} />
+          {!more.end && <div className="actions"><Button disabled={busy} onClick={() => void next(entries.at(-1)!.id)}>{t('ops.older')}</Button></div>}
+          <Failure error={error} />
         </>
-      )}</Loaded>
+      ); }}</Loaded>
     </>
   );
 }

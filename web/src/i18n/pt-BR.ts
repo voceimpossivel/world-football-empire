@@ -557,7 +557,6 @@ export const ptBR = {
   'ops.title': 'Operação',
   'ops.now': 'Agora',
   'ops.audit': 'Registro de ações',
-  'ops.auditHint': 'As 100 ações mais recentes.',
   'ops.traced': 'Cada consulta a esta tela fica registrada.',
   'ops.reload': 'Atualizar',
   'ops.alerts': 'Alertas',
@@ -670,6 +669,11 @@ export const ptBR = {
   'ops.action.permissions.role_permission_added': 'Deu uma permissão a um cargo',
   'ops.action.permissions.role_permission_removed': 'Tirou uma permissão de um cargo',
   'ops.none': 'Nada registrado.',
+  'live.replaced': 'Você abriu esta partida em outros lugares, e esta tela parou de receber.',
+  'live.resume': 'Assistir aqui',
+  'orders.inForce': 'Em vigor: {value}.',
+  'ops.older': 'Mostrar ações mais antigas',
+  'ops.afterMatch': 'Só no fim da partida',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

@@ -558,7 +558,6 @@ export const es: Messages = {
   'ops.title': 'Operaciones',
   'ops.now': 'Ahora',
   'ops.audit': 'Registro de acciones',
-  'ops.auditHint': 'Las 100 acciones más recientes.',
   'ops.traced': 'Cada consulta a esta pantalla queda registrada.',
   'ops.reload': 'Actualizar',
   'ops.alerts': 'Alertas',
@@ -671,4 +670,9 @@ export const es: Messages = {
   'ops.action.permissions.role_permission_added': 'Dio un permiso a un cargo',
   'ops.action.permissions.role_permission_removed': 'Quitó un permiso a un cargo',
   'ops.none': 'Nada registrado.',
+  'live.replaced': 'Abriste este partido en otros lugares y esta pantalla dejó de recibirlo.',
+  'live.resume': 'Ver aquí',
+  'orders.inForce': 'En vigor: {value}.',
+  'ops.older': 'Mostrar acciones más antiguas',
+  'ops.afterMatch': 'Solo al final del partido',
 };

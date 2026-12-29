@@ -558,7 +558,6 @@ export const en: Messages = {
   'ops.title': 'Operations',
   'ops.now': 'Now',
   'ops.audit': 'Action log',
-  'ops.auditHint': 'The 100 most recent actions.',
   'ops.traced': 'Every visit to this screen is recorded.',
   'ops.reload': 'Refresh',
   'ops.alerts': 'Alerts',
@@ -671,4 +670,9 @@ export const en: Messages = {
   'ops.action.permissions.role_permission_added': 'Gave a role a permission',
   'ops.action.permissions.role_permission_removed': 'Took a permission from a role',
   'ops.none': 'Nothing recorded.',
+  'live.replaced': 'You opened this match elsewhere, so this screen stopped receiving it.',
+  'live.resume': 'Watch here',
+  'orders.inForce': 'In force: {value}.',
+  'ops.older': 'Show older actions',
+  'ops.afterMatch': 'Only when the match ends',
 };

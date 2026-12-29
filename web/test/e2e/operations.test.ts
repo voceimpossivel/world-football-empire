@@ -36,6 +36,14 @@ test('operação: só operador entra; alerta, investigação e registro vêm do 
   await page.goto(`${s.origin}/operations/audit`);
   await page.getByRole('row', { name: /Investigou uma partida/ }).getByText(`match:${match}`).waitFor();
   await page.getByRole('row', { name: /Concedeu o papel de operador/ }).getByText('sistema').waitFor();
+  await s.db.query(`INSERT INTO platform.audit (action, target) SELECT 'identity.login', 'conta:' || n FROM generate_series(1, 120) n`);
+  await page.getByRole('button', { name: 'Atualizar' }).click();
+  await page.getByText('conta:120', { exact: true }).waitFor();
+  assert.equal(await page.getByText('conta:20', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Mostrar ações mais antigas' }).click();
+  await page.getByText('conta:20', { exact: true }).waitFor();
+  await page.getByRole('row', { name: /Investigou uma partida/ }).first().waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Mostrar ações mais antigas' }).count(), 0, 'chegou ao fim');
   await page.setViewportSize({ width: 320, height: 700 });
   looks.push(...await audit(page, 'registro a 320 px'));
   assert.deepEqual(looks, []);
