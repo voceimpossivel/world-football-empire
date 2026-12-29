@@ -256,7 +256,9 @@ test('aparência: a inventada é sempre a mesma, a real vale pelo nome e pelo cl
   assert.notDeepEqual(lookOf('a1').shape, lookOf('a2').shape);
   const real = { skin: '#101010', hair: '#202020', cut: 'bald', beard: 'full', shape: { noseLong: 0.5 } } as const;
   const known: Portraits = { enabled: true, players: { Um: [{ club: 'A', ...real }], Dois: [{ club: 'A', ...real }, { club: 'B', ...real, skin: '#303030' }] } }, p = (name: string) => ({ playerId: 'a1', name, heightCm: 189 });
-  assert.equal(lookFor(p('Um'), 'Outro clube', known).skin, '#101010');
+  assert.equal(lookFor(p('Um Só'), 'Outro clube', { ...known, players: { 'Um Só': known.players['Um']! } }).skin, '#101010');
+  assert.deepEqual(lookFor(p('Um'), 'Outro clube', known).shape, lookOf('a1').shape, 'nome de uma palavra não passa para outro clube');
+  assert.deepEqual(lookFor(p('Um Só'), 'Outro clube', { ...known, players: { 'Um Só': [{ ...known.players['Um']![0]!, only: true }] } }).shape, lookOf('a1').shape, 'homônimo conhecido só vale no clube da coleta');
   assert.equal(lookFor(p('Dois'), 'B', known).skin, '#303030');
   assert.deepEqual(lookFor(p('Dois'), 'C', known).shape, lookOf('a1').shape, 'homônimo de outro clube não herda rosto');
   assert.deepEqual(lookFor(p('Um'), 'A', { ...known, enabled: false }).shape, lookOf('a1').shape);

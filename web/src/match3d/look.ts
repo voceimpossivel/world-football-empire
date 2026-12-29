@@ -60,25 +60,25 @@ export function lookOf(playerId: string): Look {
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];
+  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
-export interface Build { club: string; kg: number; cm: number }
+export interface Build { club: string; /** Há homônimo em outro clube. */ only?: boolean; kg: number; cm: number }
 export interface Portraits { enabled: boolean; /** `at` de `Mould`, igual para todos. */ handles?: readonly number[]; /** Peso e altura publicados. */ builds?: Readonly<Record<string, readonly Build[]>>; players: Readonly<Record<string, readonly Portrait[]>> }
 export const NO_PORTRAITS: Portraits = { enabled: false, players: {} };
 export interface Person { playerId: string; name: string; heightCm?: number }
 /** Medidas do rosto, que a foto manda; as do corpo continuam sorteadas. */
 const BODY = new Set(['muscle', 'weight', 'shoulders', 'vshape', 'thighs', 'calves', 'arms', 'neckWide']);
-/** Um só com esse nome: vale mesmo depois de trocar de clube. Homônimos só pelo clube. */
-const only = <T extends { club: string }>(all: readonly T[] | undefined, club: string): T | null => all?.find((x) => x.club === club) ?? (all?.length === 1 ? all[0]! : null);
-export const portraitOf = (p: Person, club: string, known: Portraits): Portrait | null => (known.enabled ? only(known.players[p.name], club) : null);
+/** Um só com esse nome: vale mesmo depois de trocar de clube. Homônimo (`only`) e nome de uma palavra, só no clube da coleta: melhor um rosto inventado do que o de outra pessoa. */
+const only = <T extends { club: string; only?: boolean }>(all: readonly T[] | undefined, club: string, name: string): T | null => all?.find((x) => x.club === club) ?? (all?.length === 1 && !all[0]!.only && name.trim().includes(' ') ? all[0]! : null);
+export const portraitOf = (p: Person, club: string, known: Portraits): Portrait | null => (known.enabled ? only(known.players[p.name], club, p.name) : null);
 /** Porte pelo índice de massa: 23 é o jogador comum; acima, mais largo e mais forte. */
 function bodyOf(b: Build): Record<string, number> {
   const over = (b.kg / (b.cm / 100) ** 2 - 23) / 3.5, near = (v: number, most: number) => Math.max(-most, Math.min(most, v));
   return { weight: near(over, 1), muscle: near(over * 0.8, 0.8), thighs: near(over * 0.8, 0.8), arms: near(over * 0.8, 0.8) };
 }
 export function lookFor(p: Person, club: string, known: Portraits): Look {
-  const born = lookOf(p.playerId), build = known.enabled ? only(known.builds?.[p.name], club) : null, base = build ? { ...born, shape: { ...born.shape, ...bodyOf(build) } } : born, height = p.heightCm ? p.heightCm / 100 / MODEL_HEIGHT : base.height, real = portraitOf(p, club, known);
+  const born = lookOf(p.playerId), build = known.enabled ? only(known.builds?.[p.name], club, p.name) : null, base = build ? { ...born, shape: { ...born.shape, ...bodyOf(build) } } : born, height = p.heightCm ? p.heightCm / 100 / MODEL_HEIGHT : base.height, real = portraitOf(p, club, known);
   if (!real) return { ...base, height };
   const cut = CUTS[real.cut];
   return {
