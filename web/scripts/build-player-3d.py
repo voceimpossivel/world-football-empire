@@ -210,7 +210,7 @@ def curve(x, *pts):
 def around(p): return np.degrees(np.arctan2(np.abs(p[..., 0]), p[..., 2] - .062))  # 0 na testa, 180 na nuca
 def hair_field(p):
     """Metros acima da linha do cabelo; negativo na pele."""
-    line = curve(around(p), (0, 1.752), (22, 1.752), (38, 1.750), (50, 1.739), (60, 1.722), (66, 1.690), (74, 1.668), (87, 1.668), (93, 1.690), (100, 1.703), (109, 1.701), (117, 1.670), (128, 1.636), (145, 1.618), (180, 1.614))
+    line = curve(around(p), (0, 1.750), (20, 1.754), (36, 1.757), (50, 1.744), (60, 1.722), (66, 1.690), (74, 1.668), (87, 1.668), (93, 1.690), (100, 1.703), (109, 1.701), (117, 1.670), (128, 1.636), (145, 1.618), (180, 1.614))
     return p[..., 1] - line
 def beard_field(p):
     """Metros para dentro da barba cheia; negativo na pele, nos lábios e no pescoço."""

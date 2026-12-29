@@ -11,7 +11,7 @@ const VERTEX = /* glsl */ `
 attribute float region; attribute vec3 rest;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;`;
 const FRAGMENT = /* glsl */ `
-uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow;
+uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;
 float grain(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
@@ -20,7 +20,7 @@ float noise(vec3 x) {
 }
 /** Quanto cabelo há no ponto, de 0 a 1: fields.r é a distância da linha; uCut traz recuo, degradê, cobertura e crespo. */
 float hairiness(vec3 p, float line) {
-  float front = smoothstep(0.09, 0.14, p.z), inside = (line - 0.5) / 8.0 - uCut.x * front, high = smoothstep(1.672, 1.752, p.y);
+  float front = smoothstep(0.09, 0.14, p.z), inside = (line - 0.5) / 8.0 - uCut.x * front + 0.005 * (noise(p * vec3(110.0, 60.0, 60.0)) - 0.5), high = smoothstep(1.672, 1.752, p.y);
   float bare = uCut.x > 0.0 ? smoothstep(1.765, 1.79, p.y) * smoothstep(-0.02, 0.05, p.z) : 0.0;
   return smoothstep(-0.003, 0.006, inside) * mix(1.0, high, uCut.y) * mix(uCut.z, uCut.z * 0.55, bare);
 }
@@ -45,7 +45,7 @@ const COLOUR = /* glsl */ `
 vec3 tint = texture2D(uAtlas, vAtlas).rgb * 2.0; float shade = tint.g;
 // A parte vem inteira; na camisa, a sobra diz quanto falta para a gola ou o punho.
 int part = int(vRegion + 0.5);
-vec3 tone = uSkin * tint; float rough = 0.52; float bump = 0.0;
+vec3 tone = uSkin * 0.9 * tint; float rough = 0.52; float bump = 0.0;
 if (part == 6 || part == 4) {
   // Rosto: a textura traz a pele clara à esquerda e a escura à direita; a cor é a do jogador.
   vec3 f = texture2D(uFields, vAtlas).rgb, d = mix(texture2D(uFace, vAtlas * vec2(0.5, 1.0)).rgb, texture2D(uFace, vAtlas * vec2(0.5, 1.0) + vec2(0.5, 0.0)).rgb, uDark) * 2.0;
@@ -58,14 +58,14 @@ if (part == 6 || part == 4) {
     // Fundo dos fios mais escuro que a ponta.
     tone = uHair * (0.45 + 1.05 * thread); rough = 0.7; bump = thread;
   } else {
-    tone = uSkin * d;
+    tone = uSkin * 0.9 * d;
     float lips = 1.0 - smoothstep(0.75, 1.1, length(vec2(vRest.x / 0.0265, (vRest.y - 1.6135) / 0.0105))); tone *= mix(vec3(1.0), vec3(1.0, 0.74, 0.74), lips);
     // Raiz do cabelo e da barba pintada na pele, com grão de fio cortado.
     float root = noise(vRest * 1400.0), dots = 0.72 + 0.56 * root;
     float cover = clamp(max(much * 0.93, rough_ * 0.78) * dots, 0.0, 1.0);
     tone = mix(tone, uHair * (0.8 + 0.5 * thread), cover);
     float brow = smoothstep(0.42 - 0.40 * uBrow, 0.62 - 0.42 * uBrow, f.b) * (0.75 + 0.35 * noise(vec3(vRest.x * 1500.0, vRest.y * 700.0, 0.0)));
-    tone = mix(tone, uHair * 0.9, clamp(brow, 0.0, 0.94));
+    tone = mix(tone, uBrows * 0.9, clamp(brow, 0.0, 0.94));
     // Testa, nariz e lábios brilham mais que a bochecha.
     float oily = smoothstep(0.13, 0.17, vRest.z); rough = mix(mix(0.58, 0.46, oily), 0.85, max(cover, brow)); bump = d.g * 0.6;
   }
@@ -207,7 +207,7 @@ export class Figure {
       if (up) this.#bones[b.parent]!.add(o);
     });
     const colour = () => ({ value: new Color() });
-    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uEye: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
+    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
     const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0 });
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.#u);
@@ -229,7 +229,7 @@ export class Figure {
     set('uSkin', look.skin); set('uHair', look.hair); set('uBoots', look.boots); set('uShirt', kit.shirt); set('uTrim', kit.trim); set('uInk', kit.ink); set('uEdge', kit.edge); set('uShorts', kit.shorts); set('uSocks', kit.socks);
     u['uPattern']!.value = kit.pattern; u['uNames']!.value = names; (u['uName']!.value as Vector4).set(...cell);
     set('uGlove', GLOVES); u['uKeeper']!.value = keeper ? 1 : 0; 
-    set('uEye', look.eyes); const { cut, beard } = look, tone = luminance(u['uSkin']!.value as Color);
+    set('uEye', look.eyes); set('uBrows', look.brows ?? look.hair); const { cut, beard } = look, tone = luminance(u['uSkin']!.value as Color);
     u['uDark']!.value = 0.8 * Math.min(1, Math.max(0, (PALE - tone) / (PALE - DEEP))) ** 2; u['uBrow']!.value = look.brow;
     (u['uCut']!.value as Vector4).set(cut.recede, cut.fade, cut.cover, cut.curl); (u['uBeard']!.value as Vector4).set(beard.density, beard.length, beard.goatee ? 1 : 0, beard.moustache);
     this.#cast.sculptor.carve(look, this.#position.array as Float32Array, this.#normal.array as Int8Array); this.#position.needsUpdate = this.#normal.needsUpdate = true;

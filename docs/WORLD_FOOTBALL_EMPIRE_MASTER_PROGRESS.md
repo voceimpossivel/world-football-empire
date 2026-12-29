@@ -116,6 +116,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Partida em 3D no navegador: ao vivo, melhores momentos e partida inteira, com quatro câmeras, no PC e no celular
 - [x] Visual mais realista na partida em 3D (pedido de 29/12/2026): sombras, sombra da cobertura no campo, gramado, estádio com torcida, pele e tecido. Falta medir em aparelho real
 - [x] Partida em 3D: jogo à noite, número nas camisas, luvas e mergulho do goleiro, corpo que inclina e cabeça que segue a bola, rede que estica, autor do gol de perto e gol em câmera lenta. Falta medir em aparelho real
+- [x] Partida em 3D: corpo, rosto, cabelo e barba próprios de cada jogador, com a altura do cadastro. 3 atletas aproximados de foto com licença livre (`web/public/match3d/APARENCIAS.md`); os demais têm rosto inventado. Falta medir em aparelho real
 - [x] Revisão do VAR, com o lance repetido, e linha de impedimento no campo em 3D; aparecem quando o motor novo (PR 9) entrar
 - [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
 - [x] `scripts/play.sh`: abre banco, servidor, um mundo pequeno e a interface com um comando

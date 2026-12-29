@@ -7,7 +7,7 @@ export interface Look {
   skin: string; hair: string; eyes: string; boots: string;
   /** Escala do boneco, que mede 1,80 m. */ height: number;
   /** Força de cada medida de faces.bin; 0 é o rosto médio. */ shape: Readonly<Record<string, number>>;
-  cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number;
+  cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number; /** Cor da sobrancelha, quando não é a do cabelo. */ brows?: string;
 }
 export const MODEL_HEIGHT = 1.8;
 export const SKINS = ['#e3b594', '#d29d78', '#bd8560', '#a06a45', '#84532f', '#653d22', '#4b2c1a'];
@@ -15,8 +15,8 @@ const HAIRS = ['#15110f', '#15110f', '#1f1712', '#2d2018', '#4a3320', '#7a5a34']
 const cut = (top: number, side: number, back: number, curl: number, fade: number, recede = 0, cover = 1): Cut => ({ top, side, back, curl, fade, recede, cover });
 /** Cortes comuns em campo. */
 export const CUTS = {
-  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.001, 0.001, 0.001, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.018, 0.004, 0.004, 0.15, 0.6), quiff: cut(0.026, 0.006, 0.007, 0.05, 0.35),
-  full: cut(0.022, 0.014, 0.018, 0.15, 0), curlyTop: cut(0.027, 0.003, 0.004, 0.9, 0.75), afroShort: cut(0.016, 0.011, 0.011, 0.8, 0.05), afro: cut(0.045, 0.036, 0.036, 0.85, 0), receding: cut(0.01, 0.006, 0.007, 0.1, 0.1, 0.02, 0.8),
+  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.001, 0.001, 0.001, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.013, 0.004, 0.004, 0.15, 0.6), quiff: cut(0.021, 0.006, 0.007, 0.05, 0.35),
+  full: cut(0.022, 0.014, 0.018, 0.15, 0), curlyTop: cut(0.027, 0.003, 0.004, 0.9, 0.75), afroShort: cut(0.016, 0.011, 0.011, 0.8, 0.05), afro: cut(0.045, 0.036, 0.036, 0.85, 0), receding: cut(0.004, 0.005, 0.006, 0.1, 0.1, 0.02, 0.85),
 } as const satisfies Record<string, Cut>;
 export type CutName = keyof typeof CUTS;
 export const BEARDS = {
@@ -42,7 +42,7 @@ function drawer(key: string): () => number {
 export function lookOf(playerId: string): Look {
   const roll = drawer(playerId), of = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)]!;
   const skin = Math.floor(roll() * SKINS.length), shape: Record<string, number> = {};
-  for (const [name, most] of Object.entries(RANGE)) shape[name] = Math.max(-1, Math.min(1, (roll() + roll() - 1) * most * 1.9));
+  for (const [name, most] of Object.entries(RANGE)) shape[name] = Math.max(-1, Math.min(1, (roll() + roll() - 1) * most * 1.45));
   const dark = skin > 2, cuts: CutName[] = dark ? ['buzz', 'buzz', 'crop', 'curlyTop', 'afroShort', 'short', 'shaved', 'bald', 'curlyTop', 'afro'] : ['short', 'short', 'crop', 'quiff', 'full', 'buzz', 'receding', 'quiff', 'curlyTop', 'shaved'];
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
@@ -53,7 +53,7 @@ export function lookOf(playerId: string): Look {
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; skin: string; hair: string; eyes?: string; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>;
+  /** Clube na data da coleta: separa homônimos. */ club: string; skin: string; hair: string; eyes?: string; brows?: string; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>;
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
 export interface Portraits { enabled: boolean; players: Readonly<Record<string, readonly Portrait[]>> }
@@ -71,7 +71,7 @@ export function lookFor(p: Person, club: string, known: Portraits): Look {
   if (!real) return { ...base, height };
   const cut = CUTS[real.cut];
   return {
-    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, cut: { ...cut, curl: real.curl ?? cut.curl }, beard: BEARDS[real.beard],
+    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, brows: real.brows ?? real.hair, cut: { ...cut, curl: real.curl ?? cut.curl }, beard: BEARDS[real.beard],
     shape: { ...Object.fromEntries(Object.entries(base.shape).filter(([k]) => BODY.has(k))), ...real.shape },
   };
 }
