@@ -22,8 +22,8 @@ function Campaign({ c }: { c: Entry }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const round = useRound();
-  if (c.league) return c.league.position === null ? t('competitions.noResults') : t('competitions.position', { n: c.league.position });
   if (c.cup) return c.cup.status === 'champion' ? t('competitions.cup.champion') : `${c.cup.stage ? i18n.code('stage', c.cup.stage) : round(c.cup.round, c.cup.rounds)}, ${t(`competitions.cup.${c.cup.status}`)}`;
+  if (c.league) return c.league.position === null ? t('competitions.noResults') : t('competitions.position', { n: c.league.position });
   return t('app.none');
 }
 
