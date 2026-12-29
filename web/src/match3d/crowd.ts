@@ -5,7 +5,8 @@ import type { Kit } from './kit.ts';
 import { SUN, sunGlsl, type Opening } from './light.ts';
 import { Motion, type Action } from './motion.ts';
 import { dice } from './paint.ts';
-import { lookOf, nameSheet, type Squad } from './players.ts';
+import { lookOf } from './look.ts';
+import { nameSheet, type Squad } from './players.ts';
 
 /** Um lugar na arquibancada: posição dos pés e se é da ala visitante. */
 export interface Seat { x: number; y: number; z: number; away: boolean }

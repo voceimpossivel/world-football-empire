@@ -9671,12 +9671,18 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "rosterIndex",
                     "playerId",
-                    "name"
+                    "name",
+                    "heightCm"
                   ],
                   "additionalProperties": false
                 }
@@ -9747,12 +9753,18 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "rosterIndex",
                     "playerId",
-                    "name"
+                    "name",
+                    "heightCm"
                   ],
                   "additionalProperties": false
                 }
