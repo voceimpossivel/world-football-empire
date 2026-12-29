@@ -41,6 +41,16 @@ export async function movesOf(db: Db | Tx, ids: readonly string[]): Promise<Move
      FROM transfers.move WHERE negotiation_id = ANY($1) ORDER BY negotiation_id, seq`, [ids])).rows;
 }
 
+/** A pessoa já falou pelo outro lado desta negociação? */
+export async function spokeFor(db: Db | Tx, negotiationId: string, userId: string, side: 'buyer' | 'seller'): Promise<boolean> {
+  return (await db.query('SELECT 1 FROM transfers.move WHERE negotiation_id = $1 AND actor_user_id = $2 AND side = $3 LIMIT 1', [negotiationId, userId, side])).rowCount === 1;
+}
+/** Negócios fechados entre os dois clubes nesta janela, em qualquer sentido. */
+export async function dealsBetween(db: Db | Tx, a: string, b: string, season: number, windowCode: string): Promise<number> {
+  return (await db.query<{ n: number }>(`SELECT count(*)::int n FROM transfers.transfer WHERE season = $3 AND window_code = $4 AND (from_club_id, to_club_id) IN (($1::bigint, $2::bigint), ($2::bigint, $1::bigint))
+    AND universe_id = (SELECT universe_id FROM clubs.club WHERE id = $1)`, [a, b, season, windowCode])).rows[0]!.n;
+}
+
 /** Quem já mudou de clube nesta janela: um atleta só é transferido uma vez em cada uma. */
 export async function movedInWindow(db: Db | Tx, universeId: string, season: number, windowCode: string): Promise<Set<string>> {
   return new Set((await db.query<{ p: string }>('SELECT player_id p FROM transfers.transfer WHERE universe_id = $1 AND season = $2 AND window_code = $3 ORDER BY player_id', [universeId, season, windowCode])).rows.map((r) => r.p));

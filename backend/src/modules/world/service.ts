@@ -11,6 +11,11 @@ export async function lockUniverse(tx: Tx, id: string): Promise<UniverseClock> {
   return { id, day: u.day, seed: u.seed };
 }
 
+/** A mesma trava, para o que não depende de semente. Devolve o dia corrente. */
+export async function lockDay(tx: Tx, id: string): Promise<string> {
+  return (await tx.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1 FOR UPDATE', [id])).rows[0]!.day;
+}
+
 /** Encerra o dia. Só vale se ele ainda for o corrente: quem chegar atrasado não avança o mundo duas vezes. */
 export async function nextDay(tx: Tx, id: string, day: string): Promise<string> {
   const r = await tx.query<{ d: string }>('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1 AND current_day = $2::date RETURNING current_day::text d', [id, day]);

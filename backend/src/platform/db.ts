@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { AppError } from './errors.ts';
 
 export type Db = pg.Pool;
 export type Tx = pg.PoolClient;
@@ -36,6 +37,22 @@ export async function inTx<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> 
     throw e;
   } finally {
     tx.release(broken);
+  }
+}
+
+const codeOf = (e: unknown): unknown => (e as { code?: unknown } | null)?.code;
+
+/** Pedido de pessoa: enquanto espera uma trava, ele ocupa uma conexão que faz falta a todos. Passando de um instante, vira conflict, que se repete. */
+export const inShortTx = <T>(db: Db, work: (tx: Tx) => Promise<T>, waitMs = 1500): Promise<T> => inTx(db, async (tx) => {
+  await tx.query(`SELECT set_config('lock_timeout', $1, true)`, [String(waitMs)]);
+  return work(tx);
+}).catch((e: unknown) => { throw codeOf(e) === '55P03' ? new AppError('conflict') : e; });
+
+/** Para o relógio do mundo: perder uma disputa de travas desfaz tudo e não é defeito. Só com trabalho que pode ser refeito do início. */
+export async function inTxAgain<T>(db: Db, work: (tx: Tx) => Promise<T>, attempts = 4): Promise<T> {
+  for (let n = 1; ; n++) try { return await inTx(db, work); } catch (e) {
+    if (n >= attempts || (codeOf(e) !== '40P01' && codeOf(e) !== '40001')) throw e;
+    await new Promise((ok) => setTimeout(ok, 50 * n));
   }
 }
 

@@ -5,10 +5,10 @@ import { replaceContract } from '../../modules/contracts/contract.ts';
 import { movePlayer } from '../../modules/academy/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
-  advance, currentWindow, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
+  advance, currentWindow, dealsBetween, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
   type Negotiation, type OpenWindow, type Reason, type Terms,
 } from '../../modules/transfers/contract.ts';
-import { CATEGORIES, type Category, type Position } from '../universe/generate.ts';
+import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
 import { financialHealth } from './finance.ts';
 import {
   answerOffer, answerPlayer, appraiser, compareInterest, feeRange, firstOffer, limit, lookingToday, MARKET, unfit, wageRate, wantedSize,
@@ -105,7 +105,7 @@ async function study(tx: Tx, m: Market, clubIds: Iterable<string>): Promise<void
 const buyerOf = (m: Market, id: string): Buyer => ({ club: m.clubs.get(id)!, squad: m.squads.get(id)!, money: m.money.get(id)!, rate: m.rate, seed: m.seed, year: m.year });
 const sellerOf = (m: Market, id: string): Seller => ({ ...buyerOf(m, id), day: m.day });
 
-export type Obstacle = Limit | Unfit | 'no_cash' | 'recovering' | 'player_gone' | 'payroll' | 'price';
+export type Obstacle = Limit | Unfit | 'no_cash' | 'recovering' | 'player_gone' | 'payroll' | 'wage' | 'price' | 'pair';
 /** O que impede a transferência agora, pelas regras que valem para todos os clubes, de pessoa ou não. */
 export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint }): Promise<Obstacle | null> {
   const p = m.players.get(n.playerId), seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
@@ -116,12 +116,25 @@ export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerC
   await lockAccounts(tx, [buyer.id]);
   // Conta em atraso primeiro: comprar com ela aberta seria gastar o dinheiro dos outros.
   if ((await balance(tx, buyer.id, 'cash')) < n.feeCents || (await balance(tx, buyer.id, 'payables')) < 0n) return 'no_cash';
+  if (buyer.control === 'human' && seller.control === 'human' && (await dealsBetween(tx, seller.id, buyer.id, m.year, m.window.code)) >= MARKET.dealsPerPair) return 'pair';
   if (buyer.control === 'ai') return null; // a IA paga o que avalia e conta a folga da folha antes de oferecer
   const { min, max } = feeRange(m.rate, m.seed, p, m.year, seller.control);
   if (n.feeCents < min || n.feeCents > max) return 'price';
   // A folha é a de amanhã, com o que já se fechou hoje.
   const payroll = m.squads.get(buyer.id)!.reduce((sum, x) => sum + BigInt(x.wage), 0n);
-  return payroll + n.wageCentsMonth > (await payrollCeiling(tx, buyer.id)) ? 'payroll' : null;
+  if (payroll + n.wageCentsMonth > (await payrollCeiling(tx, buyer.id))) return 'payroll';
+  return n.wageCentsMonth > (await wageCeiling(tx, m.universeId, m.day)) ? 'wage' : null;
+}
+/**
+ * Maior salário que uma pessoa pode oferecer neste mundo, seja quem for o atleta: não conta nada sobre ele, e só mudaria se um décimo dos
+ * profissionais mudasse junto. Fica bem acima do que o atleta mais caro pede; a folha do clube costuma parar antes.
+ */
+export async function wageCeiling(tx: Tx, universeId: string, day: string): Promise<bigint> {
+  const { rows } = await tx.query<{ w: string | null }>(
+    `SELECT percentile_disc(.9) WITHIN GROUP (ORDER BY c.wage_cents_month)::text w FROM contracts.contract c JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> $2::date
+     JOIN clubs.team t ON t.id = s.team_id AND t.club_id = c.club_id WHERE c.universe_id = $1 AND c.period @> $2::date AND t.category = 'men_first'`, [universeId, day]);
+  const top = BigInt(rows[0]!.w ?? 0), least = BigInt(WAGE_FLOOR.men_first * 100);
+  return (top > least ? top : least) * BigInt(MARKET.wageCeiling);
 }
 /**
  * Folha mensal até a qual uma pessoa ainda assume salário novo. Conta em atraso não derruba ninguém: sem este teto, ela contrataria todo mundo a
@@ -133,7 +146,7 @@ export async function payrollCeiling(tx: Tx, clubId: string): Promise<bigint> {
 }
 
 const CLOSES: Record<Obstacle, Reason> = {
-  no_cash: 'no_cash', recovering: 'no_cash', payroll: 'payroll_limit', price: 'fee_too_high', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
+  no_cash: 'no_cash', recovering: 'no_cash', payroll: 'payroll_limit', wage: 'payroll_limit', pair: 'window_closed', price: 'fee_too_high', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
   'seller.minimum': 'squad_minimum', 'seller.goalkeepers': 'squad_minimum', 'buyer.maximum': 'squad_full', 'buyer.over_age': 'squad_full',
 };
 

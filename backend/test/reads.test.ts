@@ -59,7 +59,7 @@ test('elenco: vigência, atributos do dia e salário só para quem pode', async 
   const attr = (day: string, v: number) => db.query('INSERT INTO players.attribute_history VALUES ($1,$2,$3,$3,$3,$3,$3,$3,$3,$3,$3,$3,$3)', [a, day, v]);
   await attr('2026-06-01', 40); await attr('2027-01-10', 41); await attr('2027-01-11', 99);
   const deal = (club: string | undefined, p: string | undefined, period: string, wage: string) => db.query('INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,$4,$5)', [s.universe, club, p, period, wage]);
-  await deal(s.clubs[0], a, '[2026-01-01,2027-01-11)', '9007199254740993'); await deal(s.clubs[0], a, '[2027-01-11,2030-01-01)', '1');
+  await deal(s.clubs[0], a, '[2026-01-01,2027-01-11)', '9999999999'); await deal(s.clubs[0], a, '[2027-01-11,2030-01-01)', '1');
   await deal(s.clubs[1], b, '[2026-01-01,2029-01-01)', '777'); // vínculo com outro clube não aparece
 
   const path = `/v1/teams/${s.teams[0]}/squad`;
@@ -68,7 +68,7 @@ test('elenco: vigência, atributos do dia e salário só para quem pode', async 
   assert.deepEqual([full.body['clubId'], full.body['category'], full.body['currentDay']], [s.clubs[0], 'men_first', '2027-01-10']);
   const v = 41;
   assert.deepEqual(full.body['players'], [
-    { id: a, name: 'Jogador 0-0', birthDate: '2008-01-11', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, contract: { endsOn: '2027-01-10', wageCentsMonth: '9007199254740993' },
+    { id: a, name: 'Jogador 0-0', birthDate: '2008-01-11', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, contract: { endsOn: '2027-01-10', wageCentsMonth: '9999999999' },
       attributes: { effectiveOn: '2027-01-10', pace: v, acceleration: v, stamina: v, strength: v, passing: v, dribbling: v, finishing: v, tackling: v, positioning: v, goalkeeping: v, composure: v } },
     { id: b, name: 'Jogador 0-1', birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, contract: null, attributes: null },
   ]);

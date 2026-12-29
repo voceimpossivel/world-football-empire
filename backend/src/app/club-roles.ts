@@ -4,10 +4,11 @@ import { AppError } from '../platform/errors.ts';
 import { findHandles, handlesOf, lockPerson, lockUser } from '../modules/identity/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import {
-  actingAs, cancelInvites, canGrant, clubStaff, grantable, grantRole, invite, inviteById, lockClubRoles, MAX_PENDING, pendingOfClub, pendingOfUser, revokeRole,
+  actingAs, cancelInvites, canGrant, clubStaff, grantable, grantRole, invite, inviteById, lockClubRoles, MAX_PENDING, pendingOfClub, pendingOfUser, recordDeparture, revokeRole,
   rolesInUniverse, settleInvite, type Invite, type Role,
 } from '../modules/permissions/contract.ts';
-import { snapshot } from './reads.ts';
+import { mayJoin } from './claims.ts';
+import { mustSee, snapshot } from './reads.ts';
 
 /**
  * Cargos do clube. Ninguém é posto num clube sem querer: um cargo o tira da disputa por outro clube do universo e o faz responder
@@ -22,7 +23,7 @@ async function universeOf(tx: Tx, clubId: string): Promise<string> {
 }
 /** Os cargos que a pessoa pode dar neste clube; nenhum é o mesmo que não gerir cargos. */
 async function manages(tx: Tx, userId: string, clubId: string, role?: Role): Promise<void> {
-  await universeOf(tx, clubId);
+  await mustSee(tx, userId, await universeOf(tx, clubId), 'club_not_found');
   const can = await grantable(tx, userId, clubId);
   if (role ? !can.includes(role) : !can.length) throw new AppError('forbidden');
 }
@@ -32,7 +33,7 @@ const inviteView = (i: Invite, handles: Map<string, string>) =>
 
 /** Quem trabalha no clube vê os colegas; os convites, só quem gere cargos. Conta apagada some já, antes de o consumidor tirar os cargos dela. */
 export const members = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
-  await universeOf(tx, clubId);
+  await mustSee(tx, userId, await universeOf(tx, clubId), 'club_not_found');
   const staff = await clubStaff(tx, clubId);
   if (!staff.some((m) => m.userId === userId)) throw new AppError('forbidden');
   const can = await grantable(tx, userId, clubId), pending = can.length ? await pendingOfClub(tx, clubId) : null;
@@ -107,11 +108,13 @@ export function acceptInvite(db: Db, userId: string, inviteId: string): Promise<
     if (i.state === 'accepted' && mine.some((r) => r.clubId === clubId && r.role === role)) return { clubId, role, replayed: true };
     if (!i.open || !(await canGrant(tx, i.invitedBy, clubId, role))) throw new AppError('invite_closed');
     if (mine.some((r) => r.clubId !== clubId)) throw new AppError('already_has_club');
+    if (!mine.length) await mayJoin(tx, userId, clubId);
     await actingAs(tx, userId, `invite:${inviteId}`);
     await settleInvite(tx, inviteId, 'accepted');
     if (role === 'owner') {
       // Só quem é proprietário convida para proprietário, e há um por clube: quem convidou é quem sai. O novo escolhe a própria equipe.
       await revokeRole(tx, universeId, clubId, i.invitedBy, 'owner');
+      await recordDeparture(tx, i.invitedBy, universeId, clubId);
       await cancelInvites(tx, clubId);
       await audit(tx, userId, 'clubs.transfer', `club:${clubId}`, { universeId, from: i.invitedBy, to: userId });
     }
@@ -134,11 +137,14 @@ export function removeRole(db: Db, userId: string, clubId: string, memberId: str
   return inTx(db, async (tx) => {
     await lockClubRoles(tx, clubId, 'change');
     const universeId = await universeOf(tx, clubId);
+    await mustSee(tx, userId, universeId, 'club_not_found');
     if (userId !== memberId && !(await canGrant(tx, userId, clubId, role))) throw new AppError('forbidden');
     const held = (await clubStaff(tx, clubId)).some((m) => m.userId === memberId && m.roles.some((r) => r.role === role));
     if (!held) return;
     if (role === 'owner') throw new AppError('last_owner');
     await actingAs(tx, userId, userId === memberId ? 'resigned' : 'removed');
     await revokeRole(tx, universeId, clubId, memberId, role);
+    // Quem foi tirado não escolheu sair, e não espera.
+    if (userId === memberId) await recordDeparture(tx, userId, universeId, clubId);
   });
 }

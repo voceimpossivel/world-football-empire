@@ -1,7 +1,7 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
-import { userCan } from '../permissions/contract.ts';
+import { seesUniverse, userCan } from '../permissions/contract.ts';
 import { firstTrackDifference, runMatch, runnerFor, simulate, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
 
 export interface CommandInput {
@@ -25,11 +25,11 @@ export async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
 }
 
 export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId: string): Promise<void> {
-  const { rows } = await tx.query<{ club_id: string }>(
-    `SELECT t.club_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
+  const { rows } = await tx.query<{ club_id: string; universe_id: string }>(
+    `SELECT t.club_id, t.universe_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN clubs.team t ON t.id = CASE WHEN $2 = 0 THEN f.home_team_id ELSE f.away_team_id END WHERE m.id = $1`, [matchId, side]);
   if (!rows[0]) throw new AppError('match_not_found');
-  if (!(await userCan(tx, userId, rows[0].club_id, 'match.command'))) throw new AppError('forbidden');
+  if (!(await userCan(tx, userId, rows[0].club_id, 'match.command'))) throw new AppError((await seesUniverse(tx, userId, rows[0].universe_id)) ? 'forbidden' : 'match_not_found');
 }
 
 /**

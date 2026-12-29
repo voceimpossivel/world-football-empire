@@ -2,9 +2,10 @@ import { inTx, type Db } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { createEdition, createTableRule } from '../../modules/competitions/contract.ts';
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
-import { createGrowthProfiles } from '../../modules/academy/contract.ts';
+import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
 import { openCup } from './cup.ts';
+import { measureMarkets } from './finance.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
 /** Ligas de fevereiro a novembro: sobra folga para as férias e para a virada da temporada. */
@@ -15,6 +16,7 @@ export async function foundUniverse(db: Db, config: UniverseConfig, seed: number
   const plan = generateUniverse(config, seed);
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
+    await openClock(tx, u.universeId);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     for (const l of u.leagues) {
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));
@@ -30,6 +32,8 @@ export async function foundUniverse(db: Db, config: UniverseConfig, seed: number
       const teamIds = u.leagues.filter((l) => l.countryId === countryId && l.category === 'men_first').sort((a, b) => a.tier - b.tier).flatMap((l) => l.teamIds);
       await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, teamIds, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[i]!.code, 'men_first', 'cup')) });
     }
+    // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
+    await measureMarkets(tx, u.universeId, config.startDay);
     return u;
   });
 }

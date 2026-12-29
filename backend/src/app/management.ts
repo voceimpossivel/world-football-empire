@@ -1,4 +1,4 @@
-import { inTx, type Db, type Tx } from '../platform/db.ts';
+import { inShortTx, inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
 import { teamHead, teamHeads, type TeamHead } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
@@ -9,7 +9,7 @@ import { paceOf } from '../modules/world/contract.ts';
 import { traitsOf, type PlayerTraits } from '../modules/players/contract.ts';
 import { handlesOf } from '../modules/identity/contract.ts';
 import { openingOrders, preferredLineups, savePreferred, type LineupOrders } from '../modules/matches/contract.ts';
-import { snapshot } from './reads.ts';
+import { mustSee, snapshot } from './reads.ts';
 
 /** Vagas dos titulares no 4-4-2, na ordem em que o motor recebe o elenco. Em outra formação, o motor redistribui as mesmas vagas. */
 export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
@@ -24,6 +24,7 @@ const mayEdit = (can: string[], team: TeamHead, action: Action): boolean =>
 async function readable(tx: Tx, userId: string, teamId: string, action: Action): Promise<{ team: TeamHead; canEdit: boolean }> {
   const team = await teamHead(tx, teamId);
   if (!team) throw new AppError('team_not_found');
+  await mustSee(tx, userId, team.universeId, 'team_not_found');
   const can = await permissionsOf(tx, userId, team.clubId);
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   return { team, canEdit: mayEdit(can, team, action) };
@@ -31,6 +32,7 @@ async function readable(tx: Tx, userId: string, teamId: string, action: Action):
 async function editable(tx: Tx, userId: string, teamId: string, action: Action): Promise<TeamHead> {
   const team = await teamHead(tx, teamId);
   if (!team) throw new AppError('team_not_found');
+  await mustSee(tx, userId, team.universeId, 'team_not_found');
   await lockClubRoles(tx, team.clubId, 'use');
   if (!mayEdit(await permissionsOf(tx, userId, team.clubId), team, action)) throw new AppError('forbidden');
   return team;
@@ -132,7 +134,7 @@ export const getTraining = (db: Db, userId: string, teamId: string) => snapshot(
 
 /** Só a próxima semana: a atual já começou. */
 export function putTraining(db: Db, userId: string, teamId: string, p: { weekStart: string; focus: Focus; intensity: number }) {
-  return inTx(db, async (tx) => {
+  return inShortTx(db, async (tx) => {
     const team = await editable(tx, userId, teamId, 'training.edit');
     // O mundo anda sozinho: sem a semana no pedido, um clique no domingo à noite cairia na semana errada.
     if (p.weekStart !== (await plansOn(tx, teamId, team.currentDay)).next.weekStart) throw new AppError('invalid_request', ['weekStart']);

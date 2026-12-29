@@ -7,7 +7,7 @@ import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts'
 import type { Profile } from '../universe/generate.ts';
 import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, draw, form, leagueContext, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, draw, form, leagueContext, marketSize, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type LeagueContext, type Prize,
 } from './economy.ts';
 
@@ -28,8 +28,7 @@ async function economy(tx: Tx, universeId: string, day: string, save: boolean): 
     const wages = await monthlyWages(tx, all.map((c) => c.id), day);
     return new Map(missing.map((country) => {
       const own = all.filter((c) => c.countryId === country && wages.has(c.id));
-      const paid = own.reduce((n, c) => n + Number(wages.get(c.id)) * 12 / 100, 0), usual = own.reduce((n, c) => n + referenceRevenue(c), 0) * RULES.openingPayroll;
-      return [country, usual ? Math.min(3, Math.max(.3, paid / usual)) : 1];
+      return [country, marketSize(own.map((c) => ({ paid: Number(wages.get(c.id)) * 12 / 100, usual: referenceRevenue(c) * RULES.openingPayroll })))];
     }));
   }, save);
   for (const c of all) c.market = sizes.get(c.countryId)!;
@@ -40,6 +39,9 @@ async function economy(tx: Tx, universeId: string, day: string, save: boolean): 
     leagues: new Map([...groups].map(([id, clubs]) => [id, { context: leagueContext(clubs), clubs: clubs.sort((a, b) => a.seat - b.seat) }])),
   };
 }
+
+/** Mede e grava o mercado dos países que ainda não têm medida. Em universo novo, na fundação; nos antigos, o primeiro fechamento de mês faz isto. */
+export async function measureMarkets(tx: Tx, universeId: string, day: string): Promise<void> { await economy(tx, universeId, day, true); }
 
 /** Receita anual projetada, em centavos, supondo que o clube termine na posição em que largou como cabeça de chave. */
 function projected(c: Club, leagues: Map<string, League>): bigint {

@@ -22,6 +22,12 @@ export const MARKET = {
   humanFee: { min: .4, max: 2.5, maxToAi: 6 },
   /** Folha até a qual uma pessoa ainda contrata, em % da receita de um ano típico; quem tem reserva pode mais, pela folha que ela sustenta. */
   humanPayrollPct: 85,
+  /** Negócios entre os mesmos dois clubes de pessoas em cada janela, em qualquer sentido. O banco confere. */
+  dealsPerPair: 3,
+  /** Maior salário que uma pessoa oferece, em vezes o que separa os 10% mais bem pagos do profissional: cerca do triplo do maior que o mundo cria. */
+  wageCeiling: 15,
+  /** Quanto o salário de um atleta pesa na régua, no máximo, em vezes a relação mediana entre salário e nível. Na fundação ninguém passa disso. */
+  wageOutlier: 5,
   /** Quanto a mais os clubes procuram, em pontos de interesse, quem precisa vender por causa de um acordo de dívida. */
   recoveringAppeal: 4,
 } as const;
@@ -87,11 +93,17 @@ function horizon(age: number): number {
   for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1]!, [b, y] = CURVE[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
   return CURVE.at(-1)![1];
 }
-/** Salário mensal médio pago na categoria por unidade de wageWeight: no profissional do universo, a régua de preços. Preço acompanha salário, não caixa. */
+/**
+ * Salário mensal médio pago na categoria por unidade de wageWeight: no profissional do universo, a régua de preços. Preço acompanha salário, não caixa.
+ * Contrato fora de proporção conta só até wageOutlier: alguns combinados entre amigos não mudam o preço de todos.
+ */
 export function wageRate(players: readonly MarketPlayer[], category: Category = 'men_first'): number {
+  const all = players.filter((p) => p.category === category).map((p) => ({ wage: p.wage, weight: wageWeight(p.level, p.seasonAge) }));
+  if (!all.length) return 0;
+  const most = MARKET.wageOutlier * all.map((p) => p.wage / p.weight).sort((a, b) => a - b)[all.length >> 1]!;
   let paid = 0, weight = 0;
-  for (const p of players) if (p.category === category) { paid += p.wage; weight += wageWeight(p.level, p.seasonAge); }
-  return weight ? paid / weight : 0;
+  for (const p of all) { paid += Math.min(p.wage, most * p.weight); weight += p.weight; }
+  return paid / weight;
 }
 /** Valor de referência em centavos. */
 export function value(rate: number, level: number, age: number, position: Position, potential: number | null = null): number {

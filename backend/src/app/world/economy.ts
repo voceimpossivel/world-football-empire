@@ -82,6 +82,17 @@ export const draw = (key: string): number => createHash('sha256').update(key).di
 export const referenceRevenue = (c: ClubEconomy): number =>
   (2_000_000 + c.reputation * c.reputation * c.reputation * 330) * c.market * (c.tier === 1 ? 1 : .75);
 
+/**
+ * Tamanho do mercado de um país: a folha anual dos clubes sobre a usual para o porte deles. Cada clube conta até o dobro da relação mediana,
+ * e pelo menos metade dela: nenhum, sozinho, move o país. Na fundação ninguém chega perto disso.
+ */
+export function marketSize(clubs: readonly { paid: number; usual: number }[]): number {
+  const known = clubs.filter((c) => c.usual > 0), ratios = known.map((c) => c.paid / c.usual).sort((a, b) => a - b), middle = ratios[Math.floor((ratios.length - 1) / 2)];
+  if (!middle) return 1;
+  const paid = known.reduce((n, c) => n + clamp(c.paid, c.usual * middle / 2, c.usual * middle * 2), 0);
+  return clamp(paid / known.reduce((n, c) => n + c.usual, 0), .3, 3);
+}
+
 export const leagueContext = (clubs: ClubEconomy[]): LeagueContext => ({ clubs: clubs.length, pot: clubs.reduce((n, c) => n + referenceRevenue(c), 0) });
 
 // ===== bilheteria =====
