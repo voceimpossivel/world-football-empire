@@ -6,10 +6,10 @@ import { AppError, toProblem } from '../platform/errors.ts';
 import { counter, histogram, internalErrors, LATENCY, SERVER_NAME } from '../platform/metrics.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
-import { rolesOf } from '../modules/permissions/contract.ts';
+import { isOperator, rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
-import { getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
-import { investigate, overview, recentAudit } from '../app/investigate.ts';
+import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
+import { investigate, auditLog, overview } from '../app/investigate.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -38,6 +38,8 @@ export interface Deps {
   maxStreamsPerUser?: number;
   /** De quanto em quanto tempo a sessão e o cargo de quem assiste são conferidos de novo. */
   recheckMs?: number;
+  /** Quanto esperar quem não lê o fim da transmissão. */
+  lingerMs?: number;
   logError?: (requestId: string, e: unknown) => void;
 }
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
@@ -99,8 +101,8 @@ export function createApi(deps: Deps): Server {
     createSession: ({ body }) => identity.login(db, deps.verifyLogin, body.loginToken, body.device),
     listSessions: async ({ auth }) => ({ currentId: auth.sessionId, sessions: await identity.listSessions(db, auth.userId) }),
     deleteSession: ({ auth, params }) => identity.logout(db, auth.userId, params.sessionId),
-    getMe: ({ auth }) => identity.getProfile(db, auth.userId),
-    updateMe: ({ auth, body }) => identity.updateProfile(db, auth.userId, body),
+    getMe: async ({ auth }) => ({ ...(await identity.getProfile(db, auth.userId)), operator: await isOperator(db, auth.userId) }),
+    updateMe: async ({ auth, body }) => ({ ...(await identity.updateProfile(db, auth.userId, body)), operator: await isOperator(db, auth.userId) }),
     deleteMe: ({ auth }) => identity.deleteAccount(db, auth.userId),
     exportMe: async ({ auth }) => ({ ...(await identity.exportAccount(db, auth.userId)), roles: await rolesOf(db, auth.userId) }),
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
@@ -114,7 +116,8 @@ export function createApi(deps: Deps): Server {
       server: { name: SERVER_NAME, uptimeSeconds: Math.floor(process.uptime()), memoryMb: Math.round(process.memoryUsage.rss() / 2 ** 20), liveMatches: deps.live.running.size, watchers: deps.live.watchers(), lagSeconds: deps.live.lagSeconds() },
     }),
     getOperationsMatch: async ({ auth, params }) => { const r = await investigate(db, auth.userId, params.matchId); return wire({ ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }); },
-    getOperationsAudit: async ({ auth }) => wire({ entries: await recentAudit(db, auth.userId) }),
+    getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
+    getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
     getReplayFrames: ({ auth, params }) => replays.frames(params.matchId, auth.userId, Number(params.fromTick), Number(params.toTick)),
   };
 
@@ -126,24 +129,32 @@ export function createApi(deps: Deps): Server {
   };
 
   let streams = 0;
-  const streamsOf = new Map<string, number>();
+  const streamsOf = new Map<string, Set<() => void>>(); // da mais antiga para a mais nova
   /** Abre a transmissão. O que der errado antes da primeira mensagem ainda vira resposta de erro comum. */
   const stream = async (req: IncomingMessage, res: ServerResponse, matchId: string, auth: identity.Session, token: string, requestId: string): Promise<void> => {
-    const mine = streamsOf.get(auth.userId) ?? 0;
-    if (mine >= (deps.maxStreamsPerUser ?? 3)) throw Object.assign(new AppError('rate_limited'), { retryAfter: 5 });
-    if (streams >= (deps.maxStreams ?? 1000)) throw new AppError('match_server_unavailable');
-    streams++; streamsOf.set(auth.userId, mine + 1);
+    const max = deps.maxStreams ?? 1000;
+    if (streams >= Math.ceil(max * 1.1)) throw new AppError('match_server_unavailable');
+    // Quem troca de rede deixa a conexão velha pendurada: a nova toma o lugar da mais antiga, que é avisada para não voltar.
+    const mine = streamsOf.get(auth.userId) ?? new Set();
+    if (mine.size >= (deps.maxStreamsPerUser ?? 3)) mine.values().next().value!();
     let leave: (() => void) | undefined, timer: NodeJS.Timeout | undefined, over = false;
     const done = (): void => {
       if (over) return;
       over = true; leave?.(); clearInterval(timer); streams--;
-      const left = streamsOf.get(auth.userId)! - 1;
-      if (left) streamsOf.set(auth.userId, left); else streamsOf.delete(auth.userId);
+      mine.delete(replaced);
+      if (!mine.size && streamsOf.get(auth.userId) === mine) streamsOf.delete(auth.userId);
     };
+    /** Encerra com educação; quem não lê o fim é cortado. */
+    const finish = (): void => { done(); res.end(); setTimeout(() => res.destroy(), deps.lingerMs ?? 10_000).unref(); };
+    const replaced = (): void => { if (res.headersSent) { res.write(endMessage('replaced', null)); finish(); } else drop('replaced'); };
+    streams++; streamsOf.set(auth.userId, mine.add(replaced));
     res.on('close', done);
     const drop = (why: string): void => { dropped.inc({ why }); done(); res.destroy(); };
+    if (res.destroyed) return done(); // caiu durante a autenticação: o aviso de fechamento já passou
     try {
       const seen = await deps.live.mayWatch(matchId, auth.userId);
+      // As últimas vagas são de quem tem cargo em um dos clubes: a plateia não deixa o treinador de fora.
+      if (streams > max && !seen.includes('true')) throw new AppError('match_server_unavailable');
       leave = await deps.live.watch(matchId, auth.userId, req.headers['last-event-id']?.toString().slice(0, 64), {
         send(b) {
           if (over) return;
@@ -154,12 +165,17 @@ export function createApi(deps: Deps): Server {
           res.write(b);
           if (res.writableLength > MAX_BEHIND) drop('slow');
         },
-        close: () => { done(); res.end(); },
+        close: finish,
       });
       if (over) return leave(); // saiu enquanto abria
       timer = setInterval(() => {
         // Só uma resposta clara encerra: banco fora do ar não tira ninguém da partida.
-        Promise.all([identity.authenticate(db, token), deps.live.mayWatch(matchId, auth.userId)]).then(([s, now]) => { if (!over && (!s || now !== seen)) drop('access'); }, (e: unknown) => { if (!over && e instanceof AppError) drop('access'); });
+        // Cada pergunta vale sozinha: uma sem resposta não esconde a negativa da outra.
+        void Promise.allSettled([identity.authenticate(db, token), deps.live.mayWatch(matchId, auth.userId)]).then(([s, now]) => {
+          const denied = s.status === 'fulfilled' ? !s.value : s.reason instanceof AppError;
+          const changed = now.status === 'fulfilled' ? now.value !== seen : now.reason instanceof AppError;
+          if (!over && (denied || changed)) drop('access');
+        });
       }, deps.recheckMs ?? 60_000).unref();
     } catch (e) { done(); throw e; }
   };
