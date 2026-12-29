@@ -1,9 +1,12 @@
 import type { TestContext } from 'node:test';
 import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
 import { createApi, type Deps } from '../src/api/server.ts';
 import { RateLimiter } from '../src/platform/rate-limit.ts';
 import { AppError } from '../src/platform/errors.ts';
+import { oidcVerifier } from '../src/modules/identity/contract.ts';
 import { submitCommand } from '../src/modules/matches/contract.ts';
 import { freshDb, seed } from './support.ts';
 
@@ -38,4 +41,19 @@ export async function start(t: TestContext, over: Partial<Deps> = {}) {
     return r.body['token'];
   };
   return { db, s, call, login, logged };
+}
+
+/** Provedor OpenID de verdade em miniatura: chaves reais, assinatura real, JWKS por HTTP. */
+export async function provider(t: TestContext) {
+  const good = await generateKeyPair('ES256'), evil = await generateKeyPair('ES256');
+  const jwk = { ...(await exportJWK(good.publicKey)), kid: 'k1', alg: 'ES256' };
+  const http = createServer((_, res) => res.setHeader('content-type', 'application/json').end(JSON.stringify({ keys: [jwk] })));
+  await new Promise<void>((ok) => http.listen(0, '127.0.0.1', ok));
+  t.after(() => { http.closeAllConnections(); http.close(); });
+  const jwksUrl = `http://127.0.0.1:${(http.address() as AddressInfo).port}/jwks`;
+  const now = () => Math.floor(Date.now() / 1000);
+  const sign = (claims: JWTPayload = {}, forged = false) =>
+    new SignJWT({ iss: 'https://login.test', aud: 'wfe', sub: 'ana', iat: now(), exp: now() + 300, jti: randomUUID(), ...claims })
+      .setProtectedHeader({ alg: 'ES256', kid: 'k1' }).sign(forged ? evil.privateKey : good.privateKey);
+  return { jwksUrl, sign, now, verifier: oidcVerifier({ issuer: 'https://login.test', audience: 'wfe', jwksUrl }) };
 }

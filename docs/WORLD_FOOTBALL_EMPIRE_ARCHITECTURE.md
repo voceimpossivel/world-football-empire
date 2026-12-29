@@ -52,7 +52,7 @@ Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, micro
 
 ## Módulos
 
-`backend/src/modules/modules.json` é o contrato: 23 módulos da especificação mais `world` (geografia, universo e relógio).
+`backend/src/modules/modules.json` é o contrato: os 23 módulos da especificação mais `world` (geografia, universo e relógio) e `medical` (lesões). Nove ainda são só o contrato, sem código: `economy`, `staff`, `scouting`, `infrastructure`, `fans`, `history`, `notifications`, `moderation` e `admin`. As regras econômicas de hoje estão em `src/app/world`, porque combinam vários módulos.
 Regras, todas verificadas por teste automático:
 
 1. Dependências formam um grafo sem ciclos.
@@ -60,7 +60,7 @@ Regras, todas verificadas por teste automático:
 3. Cada schema do banco tem um dono; chave estrangeira entre schemas exige dependência declarada.
 4. Evento tem o prefixo do dono; só se escuta evento que alguém publica.
 
-Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para quando a resposta é necessária na mesma transação.
+Reação (torcida, avisos) usa evento. A imprensa é exceção: é um gancho do fechamento do dia, porque eventos não viajam com um universo exportado. Chamada direta fica para quando a resposta é necessária na mesma transação.
 
 ## API e erros
 
@@ -68,7 +68,7 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 - Identificadores trafegam como texto, porque JSON perde precisão em inteiros grandes.
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
-- Erros seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
+- Erros (`backend/src/platform/errors.ts`) seguem o RFC 9457 com `code` estável, `retry` e `requestId`. O cliente traduz pelo código. Erro fora do catálogo vira `internal`, sem detalhe na resposta e com registro no servidor.
 
 ## Quatro relógios
 
@@ -76,8 +76,39 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 |---|---|---|
 | Gráfico | cliente | livre |
 | Simulação | servidor de partida | 50 Hz fixos; decisões e comandos a cada 100 ms |
-| Mundo | módulo `world` | dia do universo |
+| Mundo | `src/app/world/clock.ts`, na hora marcada por `src/app/world/pacer.ts` | um dia do universo por vez |
 | Calendário | módulo `calendar` | datas de jogos e janelas |
+
+## Um dia do mundo
+
+Um dia tem três fases, em `src/app/world/clock.ts`:
+
+1. **Abrir** (`openDay`): cria as partidas com escalação. Vale a da pessoa; o que falta é completado. As partidas do time principal de clubes de pessoas ganham hora marcada.
+2. **Jogar** (`playDay`): as demais são jogadas em paralelo, no motor real, e gravadas. As marcadas acontecem ao vivo (ver MULTIPLAYER).
+3. **Fechar** (`closeDay`): entrega os resultados às competições e, em uma só transação, trata minutos, lesões, condição, evolução (domingo), estimativas, ligas encerradas, bilheteria, finanças (fim do mês), mercado, reputação e virada (31/12), imprensa e, por fim, o relógio.
+
+`advanceDay` faz as três seguidas; é o que o comando `node src/app/world/run.ts` usa, sem partida ao vivo.
+
+- **Cair no meio não muda a história.** Cada fase pode ser repetida. Um teste derruba o relógio mais de 200 vezes ao longo de um ano e o resultado é igual ao de um mundo sem quedas. Dois processos no mesmo dia avançam um dia só.
+- **Todo sorteio vem de `world.universe.seed`**, por texto estável como semente, assunto e nome. Nunca de ids, da hora ou da ordem das linhas. A mesma semente dá a mesma história em outro banco.
+- **O banco recusa** pular dia, voltar o relógio ou trocar a semente. Universo sem semente não avança.
+- **Com ritmo definido, o servidor anda sozinho.** O ritmo de cada universo fica em `world.pace` e decide a hora, nunca o resultado: um teste compara a história com ritmo à do mundo por comando.
+- **O mundo roda em processo separado** (`src/app/world/worker.ts`), iniciado e reiniciado por `src/app/main.ts`, com prioridade baixa: fechar um dia ocupa o processador e congelaria as partidas ao vivo.
+- **Vários servidores podem dividir o banco:** uma trava por universo deixa um só cuidar dele. A falha de um universo não para os outros; ele tenta de novo com espera crescente, até 10 minutos.
+- **O tempo perdido não é recuperado.** Depois de uma queda, o mundo segue no próximo horário, sem jogar vários dias em seguida.
+
+## Imprensa
+
+`src/app/world/press.ts` é o último gancho do fechamento: lê o que o dia gravou e escreve em `press.news`. A notícia nasce na transação do fato, então uma queda desfaz os dois.
+
+- **Só fatos gravados:** títulos, acesso e queda, artilharia, goleadas, séries, zebra de copa, transferências, estreias de jovens, ausências e aposentadorias. O banco confere o fato antes de aceitar.
+- **O texto não é guardado.** Ficam o modelo e os parâmetros; `src/modules/press/catalog.ts` monta a frase em português, inglês ou espanhol. Não há IA generativa.
+- **Medido no universo padrão:** 888 notícias por ano e 72 ms por dia de rodada.
+- Faltam entrevistas, rumores, torcida e efeito das notícias no jogo.
+
+**Medido com o motor real:** um universo de 1 país e 10 clubes jogou 366 dias e 360 partidas, todas com placar, em 81 s na máquina de nuvem de 4 núcleos. Médias de 1,55 gol do mandante e 1,63 do visitante; mandante vence 40%, empate 21%. Ainda não há vantagem de mandante visível, e a amostra é pequena. O universo padrão ainda não teve um ano medido com o motor real.
+
+**Um dia de rodada do universo padrão** (168 partidas), com o motor real e 4 núcleos divididos com outros trabalhos: abrir 0,65 s, jogar 79 s com 3 partidas por vez, fechar 1,15 s. O dia real precisa ser maior que isso.
 
 ## Limites técnicos medidos
 
@@ -161,6 +192,13 @@ Nenhum quadro faltou e nenhuma transmissão caiu. Cada uma usa cerca de 8 kB/s, 
 | 29/12/2026 | Exportação descobre as tabelas pelo catálogo do PostgreSQL e recusa o que não sabe classificar | tabela nova esquecida viraria perda silenciosa | lista escrita à mão |
 | 29/12/2026 | Mudança de regra em universo existente só com aprovação | atualização do jogo não pode alterar um mundo sem aviso | aplicar tudo ao iniciar |
 | 29/12/2026 | Métricas em texto do Prometheus, sem biblioteca | formato simples e aceito por qualquer coletor | dependência nova |
+| 29/12/2026 | O fechamento do dia é uma transação só | cair no meio repete o dia inteiro, sem estado pela metade | não registrada |
+| 29/12/2026 | O mundo anda em processo separado do servidor de partidas | fechar um dia congelaria as partidas ao vivo | mesmo processo |
+| 29/12/2026 | Atraso do mundo não é recuperado | jogar vários dias em seguida tiraria da pessoa a chance de escalar | alcançar o calendário |
+| 29/12/2026 | Reputação relativa ao país | o mundo não infla nem achata com os anos | somar pontos sem limite |
+| 29/12/2026 | O mundo decide as lesões, não o motor | valem para jogo e treino, e o motor continua sem depender da história do atleta | não registrada |
+| 29/12/2026 | Clube com pessoa nunca responde proposta sozinho | silêncio não é decisão | não registrada |
+| 29/12/2026 | Login pelo Supabase Auth | compatível com OpenID Connect; o código continua sem depender dele | não registrada |
 
 A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md).
 
@@ -168,7 +206,6 @@ A situação de cada recurso está na [auditoria técnica](WORLD_FOOTBALL_EMPIRE
 
 | Decisão | Prazo | Inclinação |
 |---|---|---|
-| Ritmo do mundo compartilhado (quantos dias do universo por dia real) | etapa 09 | universos privados ajustáveis; oficial fixo |
-| Provedor de autenticação | etapa 02 | qualquer um compatível com OpenID Connect; o código não depende da escolha |
+| Valor do ritmo oficial: minutos por dia, horários e velocidade. O mecanismo existe | antes de publicar | universos privados ajustáveis; oficial fixo |
 | Formato binário do protocolo | etapa 28 | FlatBuffers ou Protobuf |
 | Interface de gestão dentro da Unreal | etapa 11 | protótipo dos dois caminhos |

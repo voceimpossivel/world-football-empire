@@ -8,21 +8,27 @@ As 60 etapas descrevem um produto de grande estúdio. O caminho é provar cedo o
 
 A fatia (seção 49) atravessa as etapas 01 a 40 com uma versão fina de cada uma. A ordem oficial é mantida; cada etapa ganha um "corte da fatia" e é completada depois. Uma etapa só é marcada concluída com o escopo inteiro.
 
-| Marco | Entrega demonstrável | Etapas (corte fino) | Precisa de Unreal |
-|---|---|---|---|
-| **F0 Fundação** | contratos, dados, núcleo com replay | 01, parte de 03 e 04 | não |
-| **F1 Clube vivo** | entrar, clube humano e clube de IA, três elencos, avançar o dia, dados que sobrevivem a reinício | 02 a 09 | não |
-| **F2 Futebol sem gráficos** | 11 contra 11 com passe, drible, chute, goleiro, regras básicas e IA; placar emerge da física; depurador 2D só para a equipe | 15 a 22, 25, 26 | não |
-| **F3 Cliente 3D** | estádio, 22 jogadores animados, câmera de TV e tática, assistindo a uma partida do F2 | 11 a 14 | **sim** |
-| **F4 Treinador** | interface de gestão, editor de formação, trocas e ajustes ao vivo que mudam o jogo | 10, 23, 31 | sim |
-| **F5 Base** | sub-20 e sub-17 assistíveis em 3D, treino básico, evolução | 32 a 36 | sim |
-| **F6 Dois humanos** | partida online entre dois usuários, reconexão, replay oficial | 28 a 30 | sim |
+| Marco | Entrega demonstrável | Etapas (corte fino) | Precisa de Unreal | Situação |
+|---|---|---|---|---|
+| **F0 Fundação** | contratos, dados, núcleo com replay | 01, parte de 03 e 04 | não | em andamento; falta a revisão do dono do projeto |
+| **F1 Clube vivo** | entrar, clube humano e clube de IA, três elencos, avançar o dia, dados que sobrevivem a reinício | 02 a 09 | não | em andamento; o servidor faz tudo e avança o dia sozinho; faltam o login real e a tela |
+| **F2 Futebol sem gráficos** | 11 contra 11 com passe, drible, chute, goleiro, regras básicas e IA; placar emerge da física; depurador 2D só para a equipe | 15 a 22, 25, 26 | não | em andamento; joga com placar, falta calibrar |
+| **F3 Cliente 3D** | estádio, 22 jogadores animados, câmera de TV e tática, assistindo a uma partida do F2 | 11 a 14 | **sim** | não iniciado |
+| **F4 Treinador** | interface de gestão, editor de formação, trocas e ajustes ao vivo que mudam o jogo | 10, 23, 31 | sim | em andamento; há rotas de escalação, ordens, elenco e contratos; interface em outra branch |
+| **F5 Base** | sub-20 e sub-17 assistíveis em 3D, treino básico, evolução | 32 a 36 | sim | em andamento; evolução, treino e ligas de base no servidor, sem 3D |
+| **F6 Dois humanos** | partida online entre dois usuários, reconexão, replay oficial | 28 a 30 | sim | código antecipado no servidor, inclusive partida do calendário ao vivo; testado sem rede real e sem pessoas |
 
 F2 vem antes do 3D porque é o maior risco: se o futebol não convencer em números e no depurador, gráficos não salvam. O depurador é ferramenta interna e **não substitui** o cliente 3D.
 
 ### Aceite da fatia
 
 Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e assiste a uma sub-17 em 3D, muda a tática e percebe a diferença, fecha tudo, volta e encontra resultado, histórico e evolução. Dois usuários reais jogam entre si. O replay de cada partida confere.
+
+Situação em 29/12/2026, item a item da seção 49:
+
+- **Provado por teste, com o motor real:** clubes de pessoas e da IA, elenco profissional, sub-20, sub-17, partida juvenil em replay, passes, finalizações, física da bola, goleiros, táticas, substituições, elenco, treino, evolução de jovens, resultado que sobrevive à queda do servidor, backend e base para multiplayer.
+- **Parcial:** partida profissional ao vivo (testada com 2 minutos de jogo), dribles (há condução, não há finta), histórico, partida online (falta gente, rede e login reais).
+- **Não existe:** estádio 3D e qualquer coisa em 3D.
 
 ## Riscos principais
 
@@ -34,8 +40,11 @@ Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e as
 | Hardware do cliente 3D ainda não confirmado | verificar antes do F3 |
 | Direitos sobre nomes e escudos reais | conteúdo fictício e origem gravada por clube |
 
-## Próximo passo
+## Próximos passos
 
-No futebol (F2): dar efeito medido a cada atributo, aproximar faltas, escanteios e impedimentos do real, e o depurador 2D interno.
+1. **Ritmo oficial:** escolher minutos por dia, horários e velocidade, com pessoas jogando.
+2. **Mundo com o motor real:** jogar anos do universo padrão e medir futebol, lesões, mercado, dívidas e copa juntos.
+3. **Futebol (F2):** aproximar escanteios, impedimentos e passes do real, dar vantagem de mandante e peso aos atributos que ainda não decidem.
+4. **Entrada real:** juntar a interface, com telas de contratos, copa, notícias e prazos, testar o login com o Supabase Auth e publicar com HTTPS.
 
-Revisão deste desenho pelo dono do projeto e escolha do provedor de login. Em paralelo, etapas 03 e 04: completar as validações do banco, cópias de segurança e testes de queda.
+Continua pendente a revisão deste desenho pelo dono do projeto.

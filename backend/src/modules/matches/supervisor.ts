@@ -18,7 +18,7 @@ export interface SupervisorOptions extends LiveOptions {
   viewerDb?: Db;
   /** Tempo sem falha para esquecer as anteriores. */
   healthyMs?: number;
-  /** 1 é tempo real. Outros valores servem para testes. */
+  /** Só para testes: multiplica a velocidade de cada partida. */
   speed?: number;
   log?: (message: string, e?: unknown) => void;
 }
@@ -52,7 +52,7 @@ export class LiveMatches {
       const room = (this.#o.capacity ?? 50) - this.running.size;
       if (room <= 0) return;
       const { rows } = await this.db.query<{ match_id: string }>(
-        'SELECT match_id FROM matches.live WHERE (owner IS NULL OR lease_until < clock_timestamp()) AND match_id <> ALL ($2::bigint[]) ORDER BY started_at LIMIT $1',
+        'SELECT match_id FROM matches.live WHERE lease_until < clock_timestamp() AND match_id <> ALL ($2::bigint[]) ORDER BY started_at LIMIT $1',
         [room, [...this.running.keys(), ...[...this.#failures].filter(([, f]) => f.retryAt > performance.now()).map(([id]) => id)]]); // quem espera nova tentativa não ocupa a vaga de outra
       for (const { match_id: id } of rows) {
         if (this.#stopped || this.running.has(id)) continue;
@@ -73,12 +73,12 @@ export class LiveMatches {
   }
 
   async #play(live: LiveMatch): Promise<void> {
-    const t0 = performance.now(), from = live.head, step = TICK_MS / (this.#o.speed ?? 1);
+    const t0 = performance.now(), from = live.head, step = TICK_MS / live.speed / (this.#o.speed ?? 1);
     let nextCheck = 0;
     this.#due.set(live, () => from + (performance.now() - t0) / step);
     try {
       while (!live.finished) {
-        await new Promise((ok) => setTimeout(ok, Math.max(1, Math.min(100, 5 * step))));
+        await new Promise((ok) => setTimeout(ok, Math.max(1, Math.min(100, 5 * step * live.speed))));
         if (live.failed) throw live.failed;
         // Se o processo atrasar, alcança o relógio em vez de esticar a partida.
         await live.advanceTo(from + Math.floor((performance.now() - t0) / step));
@@ -130,8 +130,9 @@ export class LiveMatches {
     // A permissão vem antes: quem não pode ver um amistoso não descobre nem que ele está no ar.
     const [v, teams] = await inTx(this.#o.viewerDb ?? this.db, async (tx) => { const x = await viewer(tx, matchId, userId); return [x, await teamSheets(tx, x)] as const; });
     if (v.m.status !== 'live') throw new AppError('match_over');
-    return this.#get(matchId).watch(w, v.mine, since, {
-      matchId, tickRate: 1000 / TICK_MS, pitch: { length: v.m.pitch_length_m, width: v.m.pitch_width_m, surface: v.m.surface }, teams });
+    const live = this.#get(matchId);
+    return live.watch(w, v.mine, since, {
+      matchId, tickRate: 1000 / TICK_MS, speed: live.speed, pitch: { length: v.m.pitch_length_m, width: v.m.pitch_width_m, surface: v.m.surface }, teams });
   };
   /** Ainda pode assistir do mesmo jeito? Um cargo dado ou tirado muda o que se vê. */
   mayWatch = async (matchId: string, userId: string): Promise<string> => { const v = await inTx(this.#o.viewerDb ?? this.db, (tx) => viewer(tx, matchId, userId)); return v.mine.join(); };

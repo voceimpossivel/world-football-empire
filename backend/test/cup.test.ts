@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { smallUniverse } from '../src/app/universe/generate.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { advanceDay } from '../src/app/world/clock.ts';
+import { cupPrize, RULES } from '../src/app/world/economy.ts';
+import { runConsumers } from '../src/app/consumers.ts';
+import { cupRounds, doubleRoundRobin } from '../src/modules/competitions/contract.ts';
+import { placeRounds, toDay } from '../src/modules/calendar/dates.ts';
+import { editionStandings } from '../src/app/reads.ts';
+import { Standings } from '../src/api/v1.ts';
+import { inTx, type Db } from '../src/platform/db.ts';
+import { publish } from '../src/platform/events.ts';
+import { freshDb } from './support.ts';
+import { fakeEngine, runTo, today } from './world-support.ts';
+
+const count = async (db: Db, sql: string, args: unknown[] = []): Promise<number> => (await db.query(sql, args)).rowCount!;
+const CUP = `competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup'`;
+
+test('todo país que o gerador permite cabe no ano, mesmo com jogo extra em todos os confrontos', () => {
+  const [first, last] = [toDay('2027-02-01'), toDay('2027-11-30')], rest = 3;
+  let latest = 0;
+  for (let clubs = 2; clubs <= 24; clubs++) {
+    const n = doubleRoundRobin(Array.from({ length: clubs }, (_, i) => i)).length, step = (last - first) / Math.max(n - 1, 1);
+    const pair = [['a', 'b'] as const], place = (rounds: number, busy: number[], from: number, target: (i: number) => number) =>
+      placeRounds({ rounds: Array.from({ length: rounds }, () => pair), busy: new Map([['a', busy], ['b', busy]]), first: from, last, rest, targets: Array.from({ length: rounds }, (_, i) => target(i)) });
+    const league = place(n, [], first, (i) => first + Math.floor(i * step))!.flat();
+    for (let divisions = 1; divisions <= 4; divisions++) {
+      // O pior caso: uma equipe que joga todas as rodadas da liga e empata todos os jogos da copa. Quem folga na liga só tem mais espaço.
+      const busy = [...league], rounds = cupRounds(clubs * divisions);
+      let from = first;
+      for (let r = 0; r < rounds; r++) for (const target of [first + Math.floor(r * (last - first) / rounds), 0]) {
+        const day = place(1, busy, from, () => target || from)?.[0]![0];
+        assert.ok(day, `${divisions}x${clubs}: a fase ${r + 1} não cabe`);
+        busy.push(day); from = day + 1;
+      }
+      latest = Math.max(latest, from - 1);
+    }
+  }
+  assert.ok(latest <= last);
+});
+
+test('o maior país, 96 clubes, com todos os confrontos decididos por sorteio: acaba na janela e respeita o descanso', async (t) => {
+  const db = await freshDb(t), config = { ...smallUniverse, countries: 1, confederations: 1, divisions: 4, clubsPerDivision: 24, squads: { men_first: 16, men_u20: 16, men_u17: 16 } };
+  const { universeId } = await foundUniverse(db, config, 7);
+  const edition = (await db.query<{ id: string }>(`SELECT e.id FROM ${CUP}`)).rows[0]!.id;
+  // Folgam na primeira fase os 32 primeiros: a divisão principal inteira e os oito mais fortes da segunda.
+  assert.deepEqual((await db.query(`SELECT count(*)::int n, max(seed) seed FROM competitions.tie t JOIN competitions.entry n ON n.edition_id = t.edition_id AND n.team_id = t.home_team_id WHERE t.edition_id = $1 AND decided_by = 'bye'`, [edition])).rows, [{ n: 32, seed: 32 }]);
+  // Só os avisos de resultado: o calendário da liga está todo marcado, e é ele que aperta.
+  for (;;) {
+    const { rows } = await db.query<{ id: string }>(`SELECT f.id FROM calendar.fixture f WHERE edition_id = $1 AND NOT EXISTS (SELECT 1 FROM competitions.result r WHERE (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)) ORDER BY id`, [edition]);
+    if (!rows.length) break;
+    await inTx(db, async (tx) => { for (const f of rows) await publish(tx, { type: 'matches.match_completed', version: 1, source: 'test', data: { matchId: f.id, fixtureId: f.id, hash: '0', score: [1, 1] }, dedupeKey: `match-completed:${f.id}` }); });
+    await runConsumers(db);
+  }
+  assert.equal(await count(db, `SELECT 1 FROM competitions.edition WHERE id = $1 AND champion_team_id IS NOT NULL`, [edition]), 1);
+  const end = (await db.query<{ games: number; last: string }>(`SELECT count(*)::int games, max(world_day)::text last FROM calendar.fixture WHERE edition_id = $1`, [edition])).rows[0]!;
+  assert.equal(end.games, 2 * 95);
+  assert.ok(end.last <= '2027-11-30', end.last);
+  assert.deepEqual((await db.query(`SELECT min(x)::int d FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) x FROM calendar.team_day) y`)).rows, [{ d: 3 }]);
+  t.diagnostic(`universo ${universeId}: último jogo em ${end.last}`);
+});
+
+test('copa que não acaba não segura a virada, e país sem copa ganha a sua no ano seguinte', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), { universeId: u, countryIds: [stuck, old] } = await foundUniverse(db, { ...smallUniverse, clubsPerDivision: 2 }, 5);
+  // Um universo de antes da copa: nada dela existe neste país.
+  await inTx(db, async (tx) => {
+    await tx.query('SET LOCAL session_replication_role = replica');
+    const e = (await tx.query<{ id: string; c: string }>(`SELECT e.id, c.id c FROM ${CUP} WHERE c.country_id = $1`, [old])).rows[0]!;
+    await tx.query('DELETE FROM calendar.team_day WHERE fixture_id IN (SELECT id FROM calendar.fixture WHERE edition_id = $1)', [e.id]);
+    for (const table of ['calendar.fixture', 'calendar.edition_window', 'competitions.tie', 'competitions.entry']) await tx.query(`DELETE FROM ${table} WHERE edition_id = $1`, [e.id]);
+    await tx.query('DELETE FROM competitions.edition WHERE id = $1', [e.id]);
+    await tx.query('DELETE FROM competitions.competition WHERE id = $1', [e.c]);
+  });
+  // No outro, uma partida anulada deixa um confronto sem resultado para sempre.
+  const day = (await db.query<{ d: string }>(`SELECT min(f.world_day)::text d FROM calendar.fixture f JOIN ${CUP} ON e.id = f.edition_id`)).rows[0]!.d;
+  await runTo(db, u, day);
+  await advanceDay(db, u, { checkpoint: async (p) => { if (p === 'created') await db.query(`UPDATE matches.match m SET status = 'void' FROM calendar.fixture f JOIN ${CUP} ON e.id = f.edition_id WHERE f.id = m.fixture_id AND f.slot = 1`); } });
+  await runTo(db, u, '2028-02-10');
+  assert.equal(await today(db, u), '2028-02-10');
+  assert.equal(await count(db, `SELECT 1 FROM ${CUP} WHERE e.season = '2027' AND e.state = 'running' AND c.country_id = $1`, [stuck]), 1);
+  assert.equal(await count(db, 'SELECT 1 FROM competitions.season_hold'), 0);
+  assert.equal(await count(db, `SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'league' WHERE e.season = '2028'`), 8);
+  for (const country of [stuck, old]) assert.equal(await count(db, `SELECT 1 FROM ${CUP} JOIN competitions.entry n ON n.edition_id = e.id WHERE e.season = '2028' AND c.country_id = $1`, [country]), 4);
+  assert.equal(await count(db, `SELECT 1 FROM competitions.result r JOIN ${CUP} ON e.id = r.edition_id WHERE e.season = '2028' AND c.country_id = $1`, [old]) > 0, true, 'a copa nova já teve jogos');
+  // A resposta pública de uma copa com jogos cabe no contrato: o servidor valida a saída e responderia 500.
+  const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('torcedor') RETURNING id`)).rows[0]!.id;
+  const cup = (await db.query<{ id: string }>(`SELECT e.id FROM ${CUP} WHERE e.season = '2028' AND c.country_id = $1`, [old])).rows[0]!.id;
+  const shown = Standings.parse(await editionStandings(db, user, cup));
+  assert.ok(shown.bracket!.some((x) => x.games.some((g) => g.match?.score)));
+});
+
+test('prêmio de copa: as fases somam a fração inteira, e cada uma vale o dobro da anterior', () => {
+  for (const rounds of [1, 2, 5, 7]) {
+    const total = Array.from({ length: rounds }, (_, i) => i + 2).reduce((sum, r) => sum + cupPrize(1000, rounds, r) * 2 ** (rounds + 1 - r), 0);
+    assert.ok(Math.abs(total - 1000 * RULES.cupPrizes) < 1e-9);
+  }
+  assert.deepEqual([cupPrize(1000, 5, 1), cupPrize(1000, 5, 4) / cupPrize(1000, 5, 3)], [0, 2]);
+});

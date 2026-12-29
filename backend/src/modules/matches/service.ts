@@ -1,7 +1,7 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
-import { userCan } from '../permissions/contract.ts';
+import { seesUniverse, userCan } from '../permissions/contract.ts';
 import { firstTrackDifference, runMatch, runnerFor, simulate, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
 
 export interface CommandInput {
@@ -12,7 +12,7 @@ export interface CommandInput {
 }
 
 export interface MatchRow {
-  id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
+  id: string; fixture_id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
   pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string; edition_id: string | null;
   state_format: number | null; engine_version: string | null;
 }
@@ -25,11 +25,11 @@ export async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
 }
 
 export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId: string): Promise<void> {
-  const { rows } = await tx.query<{ club_id: string }>(
-    `SELECT t.club_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
+  const { rows } = await tx.query<{ club_id: string; universe_id: string }>(
+    `SELECT t.club_id, t.universe_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN clubs.team t ON t.id = CASE WHEN $2 = 0 THEN f.home_team_id ELSE f.away_team_id END WHERE m.id = $1`, [matchId, side]);
   if (!rows[0]) throw new AppError('match_not_found');
-  if (!(await userCan(tx, userId, rows[0].club_id, 'match.command'))) throw new AppError('forbidden');
+  if (!(await userCan(tx, userId, rows[0].club_id, 'match.command'))) throw new AppError((await seesUniverse(tx, userId, rows[0].universe_id)) ? 'forbidden' : 'match_not_found');
 }
 
 /**
@@ -63,10 +63,10 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number, own
 }
 
 export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
-  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number }>(
-    'SELECT side, max_speed, accel, stamina FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index', [m.id]);
+  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number; skills: EnginePlayer['skills'] | null }>(
+    `SELECT side, max_speed, accel, stamina, CASE WHEN strength IS NOT NULL THEN json_build_object('strength', strength, 'passing', passing, 'dribbling', dribbling, 'finishing', finishing, 'tackling', tackling, 'positioning', positioning, 'goalkeeping', goalkeeping, 'composure', composure, 'height', height_m) END skills FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index`, [m.id]);
   const rosters: [EnginePlayer[], EnginePlayer[]] = [[], []];
-  for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina });
+  for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina, ...(m.engine_rules_version >= 2 && p.skills ? { skills: p.skills } : {}) });
   const cmd = await tx.query<EngineInput['commands'][number]>(
     `SELECT received_tick "receivedTick", side team, seq, type, a, b FROM matches.command c WHERE match_id = $1
        AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);
@@ -84,11 +84,12 @@ export async function saveResult(tx: Tx, m: MatchRow, r: EngineResult): Promise<
     SELECT $1, n - 1, tick, type, side, seq, detail FROM unnest($2::bigint[], $3::text[], $4::smallint[], $5::int[], $6::text[]) WITH ORDINALITY x(tick, type, side, seq, detail, n)`,
   [m.id, r.events.map((e) => e.tick), r.events.map((e) => e.type), team, r.events.map((e, i) => (team[i] === null ? null : e.seq)), r.events.map((e) => e.detail)]);
   await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now(),
-    state_format = $4, engine_version = $5, engine_build = $6 WHERE id = $1`, [m.id, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild]);
+    state_format = $4, engine_version = $5, engine_build = $6, home_score = $7, away_score = $8 WHERE id = $1`,
+    [m.id, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild, r.score?.[0] ?? null, r.score?.[1] ?? null]);
   await tx.query('INSERT INTO matches.state_track (match_id, period, hashes) VALUES ($1,$2,$3)', [m.id, r.trackPeriod, Buffer.from(r.track, 'hex')]);
   await publish(tx, {
     type: 'matches.match_completed', version: 1, source: 'matches', universeId: m.universe_id,
-    data: { matchId: m.id, hash: r.hash }, dedupeKey: `match-completed:${m.id}`,
+    data: { matchId: m.id, fixtureId: m.fixture_id, hash: r.hash, score: r.score ?? null }, dedupeKey: `match-completed:${m.id}`,
   });
 }
 
@@ -99,6 +100,23 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
     if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
     if (m.status !== 'live') throw new AppError('match_not_live');
     if ((await tx.query('SELECT 1 FROM matches.live WHERE match_id = $1', [m.id])).rowCount) throw new AppError('conflict'); // o servidor ao vivo a encerra
+    const r = await runMatch(await engineInput(tx, m));
+    await saveResult(tx, m, r);
+    return { hash: r.hash, replayed: false };
+  });
+}
+
+/**
+ * Partida ao vivo que passou do prazo, tenha servidor ou não: o mesmo motor a joga até o fim com as ordens já registradas.
+ * Quem ainda a simulava perde a posse, e nada do que gravou fica pela metade.
+ */
+export function concludeOverdue(db: Db, matchId: string): Promise<{ hash: string; replayed: boolean }> {
+  return inTx(db, async (tx) => {
+    const m = await lockMatch(tx, matchId);
+    if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
+    if (m.status !== 'live') throw new AppError('match_not_live');
+    if (!(await tx.query('SELECT 1 FROM matches.kickoff WHERE match_id = $1 AND deadline_at <= clock_timestamp()', [m.id])).rowCount) throw new AppError('conflict');
+    for (const t of ['checkpoint', 'live_event', 'live']) await tx.query(`DELETE FROM matches.${t} WHERE match_id = $1`, [m.id]);
     const r = await runMatch(await engineInput(tx, m));
     await saveResult(tx, m, r);
     return { hash: r.hash, replayed: false };

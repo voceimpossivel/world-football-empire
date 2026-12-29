@@ -26,7 +26,7 @@ async function setup(t: TestContext, competitive = false) {
     const r = await one(`INSERT INTO competitions.rule_set (name, version, half_seconds, max_substitutions, pitch_length_m, pitch_width_m) VALUES ('L',1,60,5,105,68) RETURNING id`, []);
     const c = await one(`INSERT INTO competitions.competition (universe_id, name, category) VALUES ($1,'Liga','men_first') RETURNING id`, [s.universe]);
     const e = await one(`INSERT INTO competitions.edition (competition_id, season, rule_set_id, universe_id, category) VALUES ($1,'2027',$2,$3,'men_first') RETURNING id`, [c, r, s.universe]);
-    await db.query(`UPDATE calendar.fixture SET edition_id = $1, category = 'men_first'`, [e]);
+    await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE calendar.fixture SET edition_id = $1, category = 'men_first', phase = 'league', round = 1, slot = 1, attempt = 1`, [e]); });
     await db.query(`UPDATE clubs.club SET control = 'human'`);
   }
   await kickOff(db, s.match);

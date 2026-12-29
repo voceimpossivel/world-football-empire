@@ -17,9 +17,12 @@ export interface Year {
   talentShare: number | null;
   wages: { totalCents: number; medianCents: number; gini: number } | null;
   /** Dinheiro em caixa no mundo e quantos clubes estão no vermelho. */
+  /** Caixa menos contas em atraso: o caixa em si nunca fica negativo. */
   cash: { totalCents: number; negativeClubs: number; gini: number } | null;
   /** Receita e despesa lançadas no ano. */
   flow: { revenueCents: number; expenseCents: number; revenueGini: number } | null;
+  /** Transferências concluídas no ano. Compra e venda de atletas ficam fora de flow: o dinheiro só troca de clube. netGini: concentração do que se gastou além do que se vendeu. */
+  transfers: { count: number; totalCents: number; medianCents: number; netSpenders: number; netGini: number } | null;
 }
 export interface Report { universeId: string; name: string; rulesVersion: number; years: Year[]; signals: Signal[]; missing: string[] }
 export interface Signal { rule: string; year: number; value: number; threshold: number; detail: string }
@@ -54,10 +57,15 @@ async function measure(tx: Tx, universeId: string, year: number): Promise<Year> 
        best AS (SELECT club_id FROM signed WHERE level IS NOT NULL ORDER BY level DESC LIMIT (SELECT ceil(count(level) * 0.05) FROM signed))
      SELECT (SELECT count(*)::int FROM best WHERE club_id = b.id) top, (SELECT coalesce(sum(wage), 0)::float8 FROM signed WHERE club_id = b.id) wage, m.*
      FROM clubs.club b CROSS JOIN LATERAL (
-       SELECT sum(e.amount_cents) FILTER (WHERE a.code = 'cash')::float8 cash, -sum(e.amount_cents) FILTER (WHERE a.kind = 'revenue' AND t.world_day > $2::date - interval '1 year')::float8 revenue,
-              sum(e.amount_cents) FILTER (WHERE a.kind = 'expense' AND t.world_day > $2::date - interval '1 year')::float8 expense
+       SELECT sum(e.amount_cents) FILTER (WHERE a.code IN ('cash', 'payables'))::float8 cash, -sum(e.amount_cents) FILTER (WHERE a.kind = 'revenue' AND a.code NOT IN ('player_sales', 'debt_relief') AND t.world_day > $2::date - interval '1 year')::float8 revenue,
+              sum(e.amount_cents) FILTER (WHERE a.kind = 'expense' AND a.code <> 'player_purchases' AND t.world_day > $2::date - interval '1 year')::float8 expense
        FROM finance.account a JOIN finance.entry e ON e.account_id = a.id JOIN finance.transaction t ON t.id = e.transaction_id WHERE a.club_id = b.id AND t.world_day <= $2::date) m
      WHERE b.universe_id = $1 ORDER BY b.id`, [universeId, day])).rows;
+  const deals = (await tx.query<{ seller: string; buyer: string; fee: number }>(
+    `SELECT from_club_id seller, to_club_id buyer, fee_cents::float8 fee FROM transfers.transfer WHERE universe_id = $1 AND season = extract(year FROM $2::date) ORDER BY fee_cents, negotiation_id`, [universeId, day])).rows;
+  const net = new Map<string, number>();
+  for (const d of deals) { net.set(d.buyer, (net.get(d.buyer) ?? 0) + d.fee); net.set(d.seller, (net.get(d.seller) ?? 0) - d.fee); }
+  const spent = [...net.values()].filter((v) => v > 0), everyone = [...spent, ...Array.from({ length: clubs.length - spent.length }, () => 0)];
   const sum = (v: number[]) => v.reduce((a, b) => a + b, 0), of = (k: 'cash' | 'revenue' | 'expense') => clubs.map((c) => c[k]).filter((x) => x !== null);
   const top = clubs.map((c) => c.top).sort((a, b) => b - a), best = sum(top), wages = clubs.map((c) => c.wage).sort((a, b) => a - b), cash = of('cash').length ? clubs.map((c) => c.cash ?? 0) : [];
   return {
@@ -66,6 +74,7 @@ async function measure(tx: Tx, universeId: string, year: number): Promise<Year> 
     wages: sum(wages) ? { totalCents: sum(wages), medianCents: (wages[Math.floor((wages.length - 1) / 2)]! + wages[Math.floor(wages.length / 2)]!) / 2, gini: gini(wages) } : null,
     cash: cash.length ? { totalCents: sum(cash), negativeClubs: cash.filter((c) => c < 0).length, gini: gini(cash) } : null,
     flow: of('revenue').length || of('expense').length ? { revenueCents: sum(of('revenue')), expenseCents: sum(of('expense')), revenueGini: gini(clubs.map((c) => c.revenue ?? 0)) } : null,
+    transfers: deals.length ? { count: deals.length, totalCents: sum(deals.map((d) => d.fee)), medianCents: (deals[Math.floor((deals.length - 1) / 2)]!.fee + deals[Math.floor(deals.length / 2)]!.fee) / 2, netSpenders: spent.length, netGini: gini(everyone) } : null,
   };
 }
 
@@ -76,7 +85,7 @@ export function findSignals(years: readonly Year[], t: Record<keyof typeof THRES
       if (value !== null && value !== undefined && (below ? value < threshold : value > threshold)) out.push({ rule, year: y.year, value: Math.round(value * 1000) / 1000, threshold, detail });
     };
     if (prev?.cash && y.cash && prev.cash.totalCents > 0) add('money_growth', y.cash.totalCents / prev.cash.totalCents - 1, t.moneyGrowthPerYear, 'dinheiro em caixa no mundo cresceu demais em um ano');
-    if (y.cash) add('insolvency', y.cash.negativeClubs / y.clubs, t.insolventClubs, `${y.cash.negativeClubs} de ${y.clubs} clubes com caixa negativo`);
+    if (y.cash) add('insolvency', y.cash.negativeClubs / y.clubs, t.insolventClubs, `${y.cash.negativeClubs} de ${y.clubs} clubes devendo mais do que têm em caixa`);
     if (y.cash && y.clubs > 1) add('wealth_inequality', y.cash.gini, t.cashGini, 'caixa concentrado em poucos clubes');
     if (y.clubs >= 10) add('talent_concentration', y.talentShare, t.talentShare, 'os melhores atletas estão em poucos clubes'); // com menos clubes, 10% é um só
     if (y.players) { add('no_renewal', y.under21, t.under21Min, 'poucos atletas até 21 anos', true); add('aging', y.over32, t.over32Max, 'atletas de 32 anos ou mais demais'); }
@@ -88,7 +97,7 @@ export function findSignals(years: readonly Year[], t: Record<keyof typeof THRES
 }
 
 /** O que o pedido quer saber e ainda não existe para medir. Sai no relatório para ninguém ler silêncio como equilíbrio. */
-const NOT_MEASURED = ['domínio de títulos: depende do placar oficial', 'liquidez do mercado: não há transferências', 'direitos de transmissão, patrocínio e premiação: não há economia', 'dívidas: não há empréstimos'];
+const NOT_MEASURED = ['domínio de títulos: existe no histórico, mas este relatório ainda não calcula', 'receitas por origem (transmissão, patrocínio, premiação): existem no razão, mas este relatório ainda não separa', 'dívidas e juros: existem no razão, mas este relatório ainda não separa'];
 
 export function report(db: Db, universeId: string, from: number, to: number): Promise<Report> {
   return inTx(db, async (tx) => {
@@ -98,7 +107,7 @@ export function report(db: Db, universeId: string, from: number, to: number): Pr
     if (`${to}-12-31` > u.today) throw new Error(`o universo está em ${u.today}; só anos completos podem ser medidos`);
     const years: Year[] = [];
     for (let y = from; y <= to; y++) years.push(await measure(tx, universeId, y));
-    const empty = ([['atributos', 'level'], ['contratos', 'wages'], ['caixa', 'cash'], ['receitas e despesas', 'flow']] as const).filter(([, k]) => years.every((y) => y[k] === null)).map(([n]) => `${n}: nenhum dado neste universo`);
+    const empty = ([['atributos', 'level'], ['contratos', 'wages'], ['caixa', 'cash'], ['receitas e despesas', 'flow'], ['transferências', 'transfers']] as const).filter(([, k]) => years.every((y) => y[k] === null)).map(([n]) => `${n}: nenhum dado neste universo`);
     return { universeId, name: u.name, rulesVersion: u.version, years, signals: findSignals(years), missing: [...empty, ...NOT_MEASURED] };
   });
 }
@@ -121,9 +130,9 @@ export function compareReports(a: Report, b: Report) {
 
 const n = (v: number | null | undefined, digits = 1, scale = 1): string => (v === null || v === undefined ? '—' : (v * scale).toFixed(digits));
 function print(r: Report): string {
-  const head = ['ano', 'atletas', 'idade', '≤21 %', '≥32 %', 'nível', 'evol. jovens', 'talento %', 'caixa total', 'no vermelho', 'folha/mês'];
+  const head = ['ano', 'atletas', 'idade', '≤21 %', '≥32 %', 'nível', 'evol. jovens', 'talento %', 'caixa total', 'no vermelho', 'folha/mês', 'transferências', 'preço mediano'];
   const money = (c: number | null | undefined) => n(c, 0, 0.01);
-  const rows = r.years.map((y) => [y.year, y.players, n(y.meanAge), n(y.under21, 0, 100), n(y.over32, 0, 100), n(y.level?.mean), n(y.youthGrowth), n(y.talentShare, 0, 100), money(y.cash?.totalCents), y.cash?.negativeClubs ?? '—', money(y.wages?.totalCents)].join('\t'));
+  const rows = r.years.map((y) => [y.year, y.players, n(y.meanAge), n(y.under21, 0, 100), n(y.over32, 0, 100), n(y.level?.mean), n(y.youthGrowth), n(y.talentShare, 0, 100), money(y.cash?.totalCents), y.cash?.negativeClubs ?? '—', money(y.wages?.totalCents), y.transfers?.count ?? 0, money(y.transfers?.medianCents)].join('\t'));
   return [`${r.name} (${r.universeId}), regras do mundo ${r.rulesVersion}`, head.join('\t'), ...rows, '', `Alarmes, com limites provisórios: ${r.signals.length || 'nenhum'}`, ...r.signals.map((s) => `  ${s.year} ${s.rule}: ${s.value} (limite ${s.threshold}); ${s.detail}`), '', 'Não medido:', ...r.missing.map((m) => `  ${m}`), ''].join('\n');
 }
 

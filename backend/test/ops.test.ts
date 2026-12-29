@@ -115,9 +115,9 @@ test('eventos pendentes: contados por consumidor, e a lista de consumidores é a
   assert.deepEqual([...subscriptions], CONSUMERS);
   await inTx(db, (tx) => publish(tx, { type: 'identity.user_deleted', version: 1, source: 'identity', data: { userId: '999' } }));
   await inTx(db, (tx) => publish(tx, { type: 'identity.user_created', version: 1, source: 'identity', data: { userId: '999' } })); // ninguém escuta
-  assert.deepEqual((await summary(db)).pending.map((p) => [p.consumer, p.pending]), [['multiplayer', 1], ['permissions', 1]]);
+  assert.deepEqual((await summary(db)).pending.map((p) => [p.consumer, p.pending]), [['calendar', 0], ['multiplayer', 1], ['permissions', 1]]);
   await runConsumers(db);
-  assert.deepEqual((await summary(db)).pending, [{ consumer: 'multiplayer', pending: 0, oldestSeconds: 0 }, { consumer: 'permissions', pending: 0, oldestSeconds: 0 }]);
+  assert.deepEqual((await summary(db)).pending, [{ consumer: 'calendar', pending: 0, oldestSeconds: 0 }, { consumer: 'multiplayer', pending: 0, oldestSeconds: 0 }, { consumer: 'permissions', pending: 0, oldestSeconds: 0 }]);
 });
 
 test('alertas: cada regra dispara no limiar, não antes, e o log só fala quando muda', async (t) => {

@@ -5,15 +5,27 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exportUniverse, importUniverse } from '../src/app/universe-transfer.ts';
+import { claimClub, releaseClub } from '../src/app/claims.ts';
+import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { advanceDay } from '../src/app/world/clock.ts';
+import { candidates, pickLineup } from '../src/app/world/lineup.ts';
+import { openMarket, settle } from '../src/app/world/market.ts';
+import { advance, currentWindow, propose } from '../src/modules/transfers/contract.ts';
+import { lockUniverse } from '../src/modules/world/contract.ts';
+import { setTrainingPlan } from '../src/modules/academy/contract.ts';
+import { createEdition } from '../src/modules/competitions/contract.ts';
+import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { universeTables } from '../src/app/universe-catalog.ts';
 import { approveStep } from '../src/app/universe-version.ts';
 import type { UniverseStep } from '../src/modules/world/contract.ts';
-import { postTransaction } from '../src/modules/finance/contract.ts';
-import { completeMatch, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
+import { balance, balanceDrift, openAccounts, postTransaction, startRecovery } from '../src/modules/finance/contract.ts';
+import { completeMatch, savePreferred, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { compare, fingerprint } from '../src/platform/fingerprint.ts';
-import { freshDb, seed } from './support.ts';
+import { freshDb, seed, walkTo } from './support.ts';
+import { fakeEngine, runTo, story } from './world-support.ts';
 
 const folder = (t: TestContext) => { const d = mkdtempSync(join(tmpdir(), 'wfe-un-')); t.after(() => rmSync(d, { recursive: true, force: true })); return join(d, 'universo'); };
 const one = async (db: Db, sql: string, args: unknown[] = []): Promise<string> => (await db.query<{ id: string }>(sql, args)).rows[0]!.id;
@@ -21,75 +33,197 @@ const print = (db: Db) => inTx(db, fingerprint);
 const post = (db: Db, clubId: string, key: string) => inTx(db, (tx) => postTransaction(tx, { clubId, worldDay: '2027-01-10', description: 'Bilheteria', idempotencyKey: key, entries: [{ account: 'cash', cents: 9007199254740993n }, { account: 'tickets', cents: -9007199254740993n }] }));
 const STEP: UniverseStep = { to: 2, name: 'só do teste', mode: 'assisted', summary: 'nada', apply: async () => {} };
 
-/** Universo com ao menos uma linha em cada tabela exportada, incluindo partida concluída, anulada e com trecho desfeito. */
-async function rich(db: Db) {
-  const s = await seed(db), [home, away] = s.users as [string, string], [p0, p1] = [s.squads[0]![0]!, s.squads[1]![0]!];
-  const order = (side: 0 | 1, a: number, tick: number) => submitCommand(db, { matchId: s.match, userId: side ? away : home, side, clientKey: randomUUID(), type: 1, a }, tick);
-  await order(0, 70, 500);
-  await order(1, 30, 700);
-  await order(0, 55, 2600); // será desfeita
-  const undo = await one(db, `INSERT INTO matches.rollback (match_id, from_tick, to_tick, reason, note, actor_user_id) VALUES ($1,2700,2500,'agreement','combinado',$2) RETURNING id`, [s.match, away]);
-  await db.query('INSERT INTO matches.command_void VALUES ($1,0,2,$2)', [s.match, undo]);
-  await db.query(`INSERT INTO matches.control_change (match_id, side, tick, control) VALUES ($1,1,10,'autopilot')`, [s.match]);
-  await completeMatch(db, s.match);
-  const conf = await one(db, `INSERT INTO world.confederation (universe_id, name) VALUES ($1,'União\u2028"Austral"\\n') RETURNING id`, [s.universe]);
-  await db.query('UPDATE world.country SET confederation_id = $1 WHERE id = $2', [conf, s.country]);
-  const rules = await one(db, `INSERT INTO competitions.rule_set (name, version, half_seconds, max_substitutions, pitch_length_m, pitch_width_m) VALUES ('liga',1,2700,5,105.1,68) RETURNING id`);
-  const comp = await one(db, `INSERT INTO competitions.competition (universe_id, name, category) VALUES ($1,'Liga','men_first') RETURNING id`, [s.universe]);
-  const edition = await one(db, `INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id) VALUES ($1,$2,'men_first','2027',$3) RETURNING id`, [s.universe, comp, rules]);
-  const fixture = await one(db, `INSERT INTO calendar.fixture (universe_id, edition_id, category, home_team_id, away_team_id, world_day) VALUES ($1,$2,'men_first',$3,$4,'2027-02-01') RETURNING id`, [s.universe, edition, s.teams[1], s.teams[0]]);
-  await db.query(`INSERT INTO matches.match (fixture_id, status, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,'void',1,9223372036854775807,60,5,105,68,'dry_grass')`, [fixture]);
-  await db.query(`INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,'[2027-01-01,2028-01-01)',100000)`, [s.universe, s.clubs[0], p0]);
-  await db.query('INSERT INTO players.attribute_history VALUES ($1,$2,50,50,50,50,50,50,50,50,50,50,50)', [p0, '2027-01-01']);
-  await db.query(`INSERT INTO academy.squad_member (universe_id, team_id, player_id, period) VALUES ($1,$2,$3,'[2027-01-01,)')`, [s.universe, s.teams[1], p1]);
-  await db.query(`INSERT INTO academy.potential_estimate VALUES ($1,$2,'2027-01-01',50,80,0.7)`, [p1, s.clubs[0]]);
-  await db.query(`INSERT INTO academy.training_session (team_id, world_day, focus, intensity) VALUES ($1,'2027-01-02','passe',60)`, [s.teams[0]]);
-  await post(db, s.clubs[0]!, 'jogo:1');
-  await approveStep(db, s.universe, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
-  return s;
+const TINY: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 2, squads: { ...smallUniverse.squads, men_first: 24 } }; // folga para vender alguém
+
+/**
+ * Um ano e uma virada vividos por quatro clubes, com ao menos uma linha em cada tabela exportada. O mundo produz quase tudo; à mão, só o que
+ * ele não faz sozinho, ou não faz com certeza: gente mandando em clube, uma transferência, dívida, trecho desfeito, amistoso anulado, treino avulso e passo de versão.
+ */
+async function rich(t: TestContext, db: Db) {
+  fakeEngine(t);
+  const { universeId: u, leagues, clubIds } = await foundUniverse(db, TINY, 21, { name: 'Teste' });
+  const [home, away] = [await one(db, `INSERT INTO identity.app_user (handle) VALUES ('coach0') RETURNING id`), await one(db, `INSERT INTO identity.app_user (handle) VALUES ('coach1') RETURNING id`)];
+  const first = leagues.find((l) => l.category === 'men_first' && l.tier === 1)!, country = first.countryId;
+  const game = (await db.query<{ day: string; team: string; club: string }>(`SELECT world_day::text "day", home_team_id team, club_id club FROM calendar.fixture f JOIN clubs.team t ON t.id = home_team_id WHERE edition_id = $1 ORDER BY world_day LIMIT 1`, [first.editionId])).rows[0]!;
+  await db.query(`UPDATE world.confederation SET name = 'União\u2028"Austral"\\n' WHERE universe_id = $1`, [u]);
+  await claimClub(db, home, game.club);
+  const open = await one(db, `INSERT INTO competitions.competition (universe_id, country_id, name, category, format) VALUES ($1,$2,'Torneio sem jogos','men_u17','league') RETURNING id`, [u, country]);
+  const rules = await one(db, 'SELECT rule_set_id id FROM competitions.edition WHERE id = $1', [first.editionId]);
+  const table = await one(db, `SELECT id FROM competitions.table_rule WHERE promotion_slots = 0 AND relegation_slots = 0`);
+  await inTx(db, async (tx) => {
+    // Nunca começa: segura a base do ano seguinte e deixa um país citado no resumo da virada.
+    await createEdition(tx, { competitionId: open, season: '2027', ruleSetId: rules, tableRuleId: table, drawSeed: 6n, teamIds: leagues.filter((l) => l.category === 'men_u17').flatMap((l) => l.teamIds) });
+    await setTrainingPlan(tx, { teamId: game.team, weekStart: '2027-01-18', focus: 'physical', intensity: 70 });
+    const best = pickLineup((await candidates(tx, [game.team], '2027-01-10')).get(game.team)!, 7)!;
+    await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
+  });
+  await db.query(`INSERT INTO academy.training_session (team_id, world_day, focus, intensity) VALUES ($1,'2027-01-12','passe',60)`, [game.team]);
+  await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, min(id), max(id), '2027-01-15' FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u]);
+  await runTo(db, u, '2027-01-15');
+  await advanceDay(db, u, { checkpoint: async (p) => { if (p === 'created') await db.query(`UPDATE matches.match SET status = 'void'`); } });
+
+  await inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!), p = m.squads.get(clubIds[2]!)!.find((x) => x.category === 'men_first' && x.position === 'CM' && !x.moved && x.age > 20)!;
+    const n = await propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: clubIds[3]!, windowCode: m.window.code, openedOn: c.day, expiresOn: c.day, toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01' });
+    assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
+  });
+
+  // Uma renovação aceita e uma dispensa, pela pessoa.
+  const deals = (await clubContracts(db, home, game.club)).contracts.filter((x) => x.category === 'men_first' && x.player.position !== 'GK' && x.player.age > 20 && x.player.age < 28 && !x.injured).sort((a, b) => Number(a.wageCentsMonth) - Number(b.wageCentsMonth));
+  const renewed = deals.find((x) => x.endsThisSeason)!, fired = deals.find((x) => x !== renewed)!;
+  const ask = await renewContract(db, home, game.club, renewed.player.id, { contractId: renewed.contractId, wageCentsMonth: '100000', seasons: 4 });
+  assert.equal((await renewContract(db, home, game.club, renewed.player.id, { contractId: renewed.contractId, wageCentsMonth: ask.asks!.wageCentsMonth, seasons: ask.asks!.seasons })).outcome, 'accepted');
+  await dismissPlayer(db, home, game.club, fired.player.id, { contractId: fired.contractId, severanceCents: fired.severanceCents! });
+
+  // Na estreia, com a partida aberta: ordens das duas pessoas e um trecho desfeito.
+  await runTo(db, u, game.day);
+  let match = '';
+  await advanceDay(db, u, { checkpoint: async (p) => {
+    if (p !== 'created') return;
+    match = await one(db, `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = fixture_id WHERE edition_id = $1 AND world_day = $2`, [first.editionId, game.day]);
+    const order = (a: number, tick: number) => submitCommand(db, { matchId: match, userId: home, side: 0, clientKey: randomUUID(), type: 1, a }, tick);
+    await order(70, 500);
+    const { seq } = await order(55, 2600);
+    const undo = await one(db, `INSERT INTO matches.rollback (match_id, from_tick, to_tick, reason, note, actor_user_id) VALUES ($1,2700,2500,'agreement','combinado',$2) RETURNING id`, [match, away]);
+    await db.query('INSERT INTO matches.command_void VALUES ($1,0,$2,$3)', [match, seq, undo]);
+    await db.query(`INSERT INTO matches.control_change (match_id, side, tick, control) VALUES ($1,1,10,'autopilot')`, [match]);
+  } });
+  // Dois apertos: o pico do primeiro é maior que qualquer saldo de fim de dia, e só o comando original sabe disso. O segundo fica aberto.
+  const debt = (day: string, key: string, cents: bigint) => inTx(db, (tx) => postTransaction(tx, { clubId: clubIds[1]!, worldDay: day, description: 'Dívida', idempotencyKey: key, entries: [{ account: 'payables', cents: -cents }, { account: 'operations', cents }] }));
+  await debt('2027-02-10', 'd1', 900n);
+  await debt('2027-02-10', 'd2', -700n);
+  await post(db, clubIds[0]!, 'jogo:1');
+  await runTo(db, u, '2028-01-02');
+  await debt('2028-01-02', 'd3', 400n);
+  // Um acordo aberto, com desconto: o aperto dele começou em maio.
+  await inTx(db, async (tx) => {
+    const clubId = clubIds[3]!, loans = -(await balance(tx, clubId, 'loans'));
+    await postTransaction(tx, { clubId, worldDay: '2027-05-31', description: 'Dívida', idempotencyKey: 'd4', entries: [{ account: 'payables', cents: -9000n }, { account: 'operations', cents: 9000n }] });
+    await startRecovery(tx, { universeId: u, clubId, distressSince: '2027-05-31', on: '2028-01-02', loans, arrears: 9000n, discount: 100n, total: loans + 8900n, graceMonths: 1, months: 36, interestBp: 500n });
+  });
+  await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
+  return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }
 
-test('universo vai e volta idêntico, sem pessoas, e os replays conferem', async (t) => {
-  const db = await freshDb(t), s = await rich(db), dir = folder(t);
+test('universo que viveu um ano', async (t) => {
+  const db = await freshDb(t), s = await rich(t, db), dir = folder(t);
+  await t.test('vai e volta idêntico, sem pessoas, e os replays conferem', (t) => roundTrip(t, db, s, dir));
+  await t.test('pasta adulterada, outro esquema e versão desconhecida são recusados, sem deixar nada', (t) => forgery(t, dir));
+});
+
+async function roundTrip(t: TestContext, db: Db, s: Awaited<ReturnType<typeof rich>>, dir: string) {
+  assert.deepEqual((await checkIntegrity(db, 4)).flatMap((c) => c.problems), []);
   const m = await exportUniverse(db, s.universe, dir);
   assert.deepEqual(Object.entries(m.tables).filter(([, f]) => !f.rows).map(([n]) => n), [], 'tabela exportada sem nenhuma linha neste teste: acrescente uma em rich()');
   assert.deepEqual([m.users, m.universe], [2, { name: 'Teste', version: 2 }]);
+  const file = (n: string) => readFileSync(join(dir, `${n}.jsonl`), 'utf8');
+  assert.match(file('world.season_turn'), /"countryId": "1"/);
+  assert.match(file('finance.distress'), /"peak_cents": 900/);
 
   assert.equal(statSync(dir).mode & 0o077, 0);
   assert.equal(existsSync(`${dir}.partial`), false);
-  assert.deepEqual(Object.keys(m.tables).filter((n) => /^(identity|permissions|multiplayer|platform|public)\./.test(n)), []);
+  assert.deepEqual(Object.keys(m.tables).filter((n) => /^(identity|permissions|multiplayer|platform|public)\.|preferred/.test(n)), []);
   assert.doesNotMatch(readdirSync(dir).map((f) => readFileSync(join(dir, f), 'utf8')).join(''), /coach[01]/);
 
   // Destino com outro universo: todos os ids mudam. E o próprio banco de origem, ao lado do original.
-  const other = await freshDb(t);
+  const other = await freshDb(t), told = await story(db, s.universe);
   await seed(other);
+  await completeMatch(other, await one(other, 'SELECT id FROM matches.match'));
   for (const target of [other, db]) {
     const before = Number((await target.query('SELECT count(*) n FROM identity.app_user')).rows[0].n);
     const { universeId } = await importUniverse(target, dir, [STEP]);
     assert.notEqual(universeId, s.universe);
-    const matches = (await target.query<{ id: string; status: string }>('SELECT m.id, status FROM matches.match m JOIN calendar.fixture f ON f.id = fixture_id WHERE universe_id = $1 ORDER BY m.id', [universeId])).rows;
-    assert.deepEqual(matches.map((x) => x.status), ['completed', 'void']);
-    assert.notEqual(matches[0]!.id, s.match);
-    assert.deepEqual(await verifyReplay(target, matches[0]!.id), await verifyReplay(db, s.match));
-    assert.equal((await verifyReplay(target, matches[0]!.id)).ok, true);
+    assert.deepEqual(await story(target, universeId), told);
+    const match = await one(target, `SELECT r.match_id id FROM matches.rollback r JOIN matches.match m ON m.id = match_id JOIN calendar.fixture f ON f.id = fixture_id WHERE universe_id = $1`, [universeId]);
+    assert.notEqual(match, s.match);
+    assert.deepEqual(await verifyReplay(target, match), await verifyReplay(db, s.match));
+    assert.equal((await verifyReplay(target, match)).ok, true);
 
-    // Pessoas viram contas anônimas e encerradas, sem cargo.
-    assert.deepEqual((await checkIntegrity(target)).flatMap((c) => c.problems.map((x) => `${c.name} ${x.id}`)), [], 'a importação não parece adulteração');
+    // Pessoas viram contas anônimas e encerradas, sem cargo, e o clube delas chega com a IA, livre para ser assumido.
+    assert.deepEqual((await checkIntegrity(target, 4)).flatMap((c) => c.problems.map((x) => `${c.name} ${x.id}`)), [], 'a importação não parece adulteração');
+    assert.deepEqual(await balanceDrift(target), []);
     const users = (await target.query('SELECT handle, deleted_at FROM identity.app_user ORDER BY id')).rows.slice(before);
     assert.equal(users.length, 2);
-    for (const u of users) { assert.match(u.handle, /^apagado-/); assert.ok(u.deleted_at); }
-    const club = await one(target, `SELECT id FROM clubs.club WHERE universe_id = $1 AND name = 'Atlético Farol'`, [universeId]);
-    assert.equal((await target.query('SELECT 1 FROM permissions.club_role WHERE club_id = $1', [club])).rowCount, 0);
-
-    // O mundo continua: a chave antiga não engole um lançamento novo e as travas seguem ligadas.
+    for (const x of users) { assert.match(x.handle, /^apagado-/); assert.ok(x.deleted_at); }
+    const club = async (id: string) => one(target, 'SELECT id FROM clubs.club WHERE universe_id = $1 AND name = $2', [universeId, (await db.query('SELECT name FROM clubs.club WHERE id = $1', [id])).rows[0].name]);
+    assert.equal((await target.query(`SELECT 1 FROM clubs.club WHERE universe_id = $1 AND control <> 'ai'`, [universeId])).rowCount, 0);
+    assert.equal((await target.query('SELECT 1 FROM permissions.club_role r JOIN clubs.club c ON c.id = r.club_id WHERE c.universe_id = $1', [universeId])).rowCount, 0);
     const again = folder(t);
     assert.deepEqual((await exportUniverse(target, universeId, again)).tables, m.tables);
-    assert.equal((await post(target, club, 'jogo:1')).replayed, false);
-    await assert.rejects(target.query(`UPDATE matches.match SET final_hash = '0' WHERE id = $1`, [matches[0]!.id]), /closed/);
+    if (target === other) {
+      assert.equal(await one(db, 'SELECT control id FROM clubs.club WHERE id = $1', [s.human]), 'human', 'exportar não mexe na origem');
+      // Largado o clube na origem, os dois seguem iguais: a dívida é quitada e o prêmio de 2027, já pago, não é pago de novo.
+      await releaseClub(db, s.owner, s.human);
+      await Promise.all([runTo(db, s.universe, '2028-02-02'), runTo(target, universeId, '2028-02-02')]);
+      assert.deepEqual(await story(target, universeId), await story(db, s.universe));
+    }
+    const heir = await one(target, `INSERT INTO identity.app_user (handle) VALUES ('herdeiro') RETURNING id`);
+    assert.equal((await claimClub(target, heir, await club(s.human))).replayed, false);
+
+    // O mundo continua: a chave antiga não engole um lançamento novo e as travas seguem ligadas.
+    assert.equal((await post(target, await club(s.clubs[0]!), 'jogo:1')).replayed, false);
+    await assert.rejects(target.query(`UPDATE matches.match SET final_hash = '0' WHERE id = $1`, [match]), /closed/);
     await assert.rejects(target.query('DELETE FROM finance.entry'), /append-only/);
+    await assert.rejects(target.query(`UPDATE finance.account SET balance_cents = 1`), /follows/);
+    await assert.rejects(target.query(`INSERT INTO finance.distress (club_id, since, peak_cents) VALUES ($1,'2028-01-01',1)`, [await club(s.clubs[2]!)]), /follows/);
+    await assert.rejects(target.query(`UPDATE world.universe SET current_day = current_day + 2 WHERE id = $1`, [universeId]), /one day at a time/);
+    await assert.rejects(target.query(`UPDATE competitions.edition SET state = 'running' WHERE universe_id = $1 AND state = 'finished'`, [universeId]), /finished/);
   }
-  assert.equal((await other.query('SELECT 1 FROM competitions.rule_set')).rowCount, 1);
-  assert.equal((await db.query('SELECT 1 FROM competitions.rule_set')).rowCount, 1, 'regulamento igual é reaproveitado');
+  for (const x of ['rule_set', 'table_rule']) assert.equal((await db.query(`SELECT 1 FROM competitions.${x}`)).rowCount, m.tables[`competitions.${x}`]!.rows, 'regulamento igual é reaproveitado');
+}
+
+test('importado no meio de um dia da temporada, com outros ids, o mundo conta a mesma história até o ano seguinte', async (t) => {
+  fakeEngine(t);
+  const [a, b] = [await freshDb(t), await freshDb(t)], config = { ...smallUniverse, countries: 1, confederations: 1 };
+  const { universeId: ua } = await foundUniverse(a, config, 11), dir = folder(t);
+  await foundUniverse(b, TINY, 12);
+  const day = (await a.query<{ d: string }>(`SELECT min(world_day)::text d FROM calendar.fixture WHERE universe_id = $1 AND world_day > '2027-05-02'`, [ua])).rows[0]!.d;
+  await runTo(a, ua, day);
+  const fall = (at: string) => assert.rejects(advanceDay(a, ua, { checkpoint: (p) => { if (p === at) throw new Error('queda'); } }), /queda/);
+  // Partida jogada cujo aviso não foi entregue: o aviso não viajaria, e a liga do destino nunca terminaria.
+  await fall('played');
+  await assert.rejects(exportUniverse(a, ua, dir), /resultado\(s\) que ainda não chegaram/);
+  await fall('consumed');
+  assert.equal((await a.query(`SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup' WHERE e.universe_id = $1 AND e.state = 'running'`, [ua])).rowCount, 1, 'copa pela metade');
+  await exportUniverse(a, ua, dir);
+  const { universeId: ub } = await importUniverse(b, dir);
+  assert.notEqual(ub, ua);
+  assert.deepEqual(await story(b, ub), await story(a, ua));
+
+  // Rodadas, fins de mês, títulos, prêmios, virada e a estreia da temporada nova.
+  await Promise.all([runTo(a, ua, '2028-02-03'), runTo(b, ub, '2028-02-03')]);
+  const told = await story(a, ua);
+  assert.deepEqual(await story(b, ub), told);
+  assert.match(told['jogos']!, /^63:/);
+  for (const db of [a, b]) {
+    assert.deepEqual((await checkIntegrity(db, 4)).flatMap((c) => c.problems), []);
+    assert.deepEqual(await balanceDrift(db), []);
+  }
+});
+
+test('só a transação que cria o clube pode trazer o passado dele, e só antes do primeiro lançamento', async (t) => {
+  const db = await freshDb(t), s = await seed(db);
+  const attempt = (posted: boolean) => inTx(db, async (tx) => {
+    const c = (await tx.query<{ id: string }>(`INSERT INTO clubs.club (universe_id, country_id, name, short_name, control, content_origin) VALUES ($1,$2,'Novo','NV','ai','procedural') RETURNING id`, [s.universe, s.country])).rows[0]!.id;
+    if (posted) { await openAccounts(tx, [c]); await postTransaction(tx, { clubId: c, worldDay: '2027-01-10', description: 'x', idempotencyKey: 'x', entries: [{ account: 'cash', cents: 1n }, { account: 'equity', cents: -1n }] }); }
+    await tx.query(`INSERT INTO finance.distress (club_id, since, until, peak_cents) VALUES ($1,'2026-01-01','2026-02-01',5)`, [c]);
+    await assert.rejects(tx.query('SAVEPOINT a; DELETE FROM finance.distress'), /follows/);
+    await tx.query('ROLLBACK TO a');
+  });
+  await assert.rejects(attempt(true), /follows/);
+  await attempt(false);
+  await assert.rejects(db.query(`INSERT INTO finance.distress (club_id, since, peak_cents) VALUES ($1,'2027-01-01',5)`, [s.clubs[0]]), /follows/);
+});
+
+test('id escondido no resumo da virada é traduzido ou recusado', async (t) => {
+  const db = await freshDb(t), s = await seed(db);
+  await completeMatch(db, s.match);
+  await walkTo(db, s.universe, '2027-12-31');
+  for (const [summary, ok] of [[{ held: [{ countryId: s.country }] }, true], [{ held: [{ countryId: '999' }] }, false], [{ champions: [{ clubId: s.clubs[0] }] }, false], [{}, true]] as const) {
+    await db.query('BEGIN; ALTER TABLE world.season_turn DISABLE TRIGGER append_only; DELETE FROM world.season_turn; ALTER TABLE world.season_turn ENABLE TRIGGER append_only; COMMIT');
+    await db.query(`INSERT INTO world.season_turn VALUES ($1, 2027, '2027-12-31', $2)`, [s.universe, summary]);
+    if (ok) await exportUniverse(db, s.universe, folder(t)); else await assert.rejects(exportUniverse(db, s.universe, folder(t)), /season_turn tem linha/);
+  }
 });
 
 test('exportação recusa partida em andamento, mistura de universos e universo inexistente', async (t) => {
@@ -107,9 +241,8 @@ test('exportação recusa partida em andamento, mistura de universos e universo 
   assert.equal(existsSync(dir), false);
 });
 
-test('importação recusa pasta adulterada, outro esquema e versão desconhecida, sem deixar nada', async (t) => {
-  const db = await freshDb(t), s = await rich(db), dir = folder(t), target = await freshDb(t);
-  await exportUniverse(db, s.universe, dir);
+async function forgery(t: TestContext, dir: string) {
+  const target = await freshDb(t);
   const before = await print(target), mf = join(dir, 'manifest.json'), good = readFileSync(mf, 'utf8');
   const manifest = (f: (m: any) => void) => { const m = JSON.parse(good); f(m); writeFileSync(mf, JSON.stringify(m)); };
   /** Troca o conteúdo e refaz a soma: simula quem adultera sabendo o formato. */
@@ -127,6 +260,11 @@ test('importação recusa pasta adulterada, outro esquema e versão desconhecida
   await forge('players.player', (x) => x.replace('2008-05-01', '1980-05-01').replace('"men"', '"women"'), /not eligible/);
   await forge('clubs.team', (x) => x.replace('"club_id": 1', '"club_id": 77'), /null value in column "club_id"/);
   await forge('world.country', (x) => x.replace('"confederation_id": 1', '"confederation_id": 77'), /divergente em: world\.country/);
+  await forge('finance.account', (x) => x.replace(/"balance_cents": -?[1-9]\d*/, '"balance_cents": 7'), /divergente em: finance\.account/);
+  await forge('finance.distress', (x) => x.replace('"until": null', '"until": "2028-01-02"'), /divergente em: finance\.distress/);
+  await forge('transfers.transfer', (x) => x.replace('"fee_cents": 100000', '"fee_cents": 100001'), /does not follow its negotiation/);
+  await forge('calendar.team_day', (x) => x.replace(/2027-0\d-\d\d/, '2027-12-24'), /divergente em: calendar\.team_day/);
+  await forge('competitions.edition', (x) => x.replace(/"champion_team_id": \d+/, '"champion_team_id": 999'), /champion_iff_finished/);
   await forge('world.universe', (x) => x + x.replace('"id": 1', '"id": 2'), /exatamente um universo/);
 
   await assert.rejects(importUniverse(target, dir, []), /versão 2, e este código só conhece até a 1/);
@@ -139,7 +277,7 @@ test('importação recusa pasta adulterada, outro esquema e versão desconhecida
   assert.deepEqual(compare(before, await print(target)), []);
   writeFileSync(mf, good);
   await importUniverse(target, dir, [STEP]);
-});
+}
 
 test('toda tabela do banco está classificada, e uma nova sem classificação é recusada', async (t) => {
   const db = await freshDb(t);

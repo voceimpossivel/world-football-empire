@@ -87,6 +87,23 @@ export async function getProfile(db: Db | Tx, userId: string): Promise<Profile> 
   return { id: r.id, handle: r.handle, locale: r.locale, createdAt: r.c.toISOString() };
 }
 
+/** activeOnly: conta apagada não aparece. */
+export async function handlesOf(db: Db | Tx, userIds: string[], activeOnly = false): Promise<Map<string, string>> {
+  const { rows } = await db.query<{ id: string; handle: string }>('SELECT id, handle FROM identity.app_user WHERE id = ANY($1) AND (deleted_at IS NULL OR NOT $2)', [userIds, activeOnly]);
+  return new Map(rows.map((r) => [r.id, r.handle]));
+}
+
+/**
+ * Contas cujo apelido começa por prefix, sem diferenciar maiúsculas; o apelido exato vem primeiro. Quem chama decide quem pode buscar.
+ * Apelido automático só aparece por inteiro: senão o prefixo dele listaria todos os que nunca escolheram um.
+ */
+export async function findHandles(db: Db | Tx, prefix: string, limit: number): Promise<{ userId: string; handle: string }[]> {
+  const { rows } = await db.query<{ userId: string; handle: string }>(
+    `SELECT id "userId", handle FROM identity.app_user WHERE lower(handle) ^@ lower($1) AND deleted_at IS NULL AND (handle !~* '^treinador-' OR lower(handle) = lower($1))
+     ORDER BY lower(handle) <> lower($1), length(handle), lower(handle) LIMIT $2`, [prefix, limit]);
+  return rows;
+}
+
 export async function updateProfile(db: Db, userId: string, p: { handle?: string | undefined; locale?: string | undefined }): Promise<Profile> {
   try {
     await db.query('UPDATE identity.app_user SET handle = coalesce($2, handle), locale = coalesce($3, locale) WHERE id = $1 AND deleted_at IS NULL', [userId, p.handle ?? null, p.locale ?? null]);
@@ -116,4 +133,15 @@ export async function exportAccount(db: Db, userId: string) {
     profile: await getProfile(db, userId), sessions: await listSessions(db, userId), identities: links.rows,
     activity: log.rows.map((a) => ({ action: a.action, target: a.target, at: a.at.toISOString() })),
   };
+}
+
+/** Trava a conta com este número e este apelido, para que não seja apagada até o fim. false: não há conta ativa com os dois. */
+export async function lockPerson(tx: Tx, userId: string, handle: string): Promise<boolean> {
+  return (await tx.query('SELECT 1 FROM identity.app_user WHERE id = $1 AND lower(handle) = lower($2) AND deleted_at IS NULL FOR NO KEY UPDATE', [userId, handle])).rowCount === 1;
+}
+
+/** Um usuário por vez assume clubes, e apagar a conta espera. Conta apagada não passa daqui. */
+export async function lockUser(tx: Tx, userId: string): Promise<void> {
+  const { rowCount } = await tx.query('SELECT 1 FROM identity.app_user WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE', [userId]);
+  if (!rowCount) throw new AppError('unauthenticated');
 }

@@ -1,0 +1,144 @@
+import { inShortTx, inTx, type Db, type Tx } from '../platform/db.ts';
+import { AppError } from '../platform/errors.ts';
+import { teamHead, teamHeads, type TeamHead } from '../modules/clubs/contract.ts';
+import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
+import { conditionsOf, plansOn, setTrainingPlan, squadOn, squadsOn, type Focus } from '../modules/academy/contract.ts';
+import { injuriesOn } from '../modules/medical/contract.ts';
+import { employersOn } from '../modules/contracts/contract.ts';
+import { paceOf } from '../modules/world/contract.ts';
+import { traitsOf, type PlayerTraits } from '../modules/players/contract.ts';
+import { handlesOf } from '../modules/identity/contract.ts';
+import { openingOrders, preferredLineups, savePreferred, type LineupOrders } from '../modules/matches/contract.ts';
+import { mustSee, snapshot } from './reads.ts';
+
+/** Vagas dos titulares no 4-4-2, na ordem em que o motor recebe o elenco. Em outra formação, o motor redistribui as mesmas vagas. */
+export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
+export const PROBLEMS = ['retired', 'not_in_squad', 'no_contract', 'wrong_gender', 'over_age', 'injured', 'not_goalkeeper', 'goalkeeper_outfield'] as const;
+export type Problem = (typeof PROBLEMS)[number];
+
+type Action = 'lineup.edit' | 'training.edit';
+/** Vale para a equipe inteira ou, no papel de base, só para categorias com limite de idade. */
+const mayEdit = (can: string[], team: TeamHead, action: Action): boolean =>
+  can.includes(action) || (team.maxAge !== null && can.includes(`${action}_youth`));
+
+async function readable(tx: Tx, userId: string, teamId: string, action: Action): Promise<{ team: TeamHead; canEdit: boolean }> {
+  const team = await teamHead(tx, teamId);
+  if (!team) throw new AppError('team_not_found');
+  await mustSee(tx, userId, team.universeId, 'team_not_found');
+  const can = await permissionsOf(tx, userId, team.clubId);
+  if (!can.includes('squad.view')) throw new AppError('forbidden');
+  return { team, canEdit: mayEdit(can, team, action) };
+}
+async function editable(tx: Tx, userId: string, teamId: string, action: Action): Promise<TeamHead> {
+  const team = await teamHead(tx, teamId);
+  if (!team) throw new AppError('team_not_found');
+  await mustSee(tx, userId, team.universeId, 'team_not_found');
+  await lockClubRoles(tx, team.clubId, 'use');
+  if (!mayEdit(await permissionsOf(tx, userId, team.clubId), team, action)) throw new AppError('forbidden');
+  return team;
+}
+
+/** Por que um atleta não pode ocupar a vaga no dia; nulo se pode. slot de 11 em diante é banco. */
+type Check = (team: TeamHead, playerId: string, slot: number) => Problem | null;
+async function checker(tx: Tx, teamIds: readonly string[], playerIds: readonly string[], day: string): Promise<{ check: Check; traits: Map<string, PlayerTraits> }> {
+  const traits = await traitsOf(tx, playerIds), squads = await squadsOn(tx, teamIds, day), employers = await employersOn(tx, playerIds, day), injured = await injuriesOn(tx, playerIds, day);
+  const year = Number(day.slice(0, 4));
+  const check: Check = (team, id, slot) => {
+    const p = traits.get(id);
+    if (!p || !squads.get(team.id)?.has(id)) return p?.retiredOn && p.retiredOn <= day ? 'retired' : 'not_in_squad';
+    if (p.retiredOn && p.retiredOn <= day) return 'retired';
+    if (employers.get(id) !== team.clubId) return 'no_contract';
+    if (p.gender !== team.gender) return 'wrong_gender';
+    if (team.maxAge !== null && year - p.birthYear > team.maxAge) return 'over_age'; // pelo ano de nascimento, como em matches.check_lineup
+    if (injured.has(id)) return 'injured';
+    if (slot === 0 && p.position !== 'GK') return 'not_goalkeeper';
+    if (slot > 0 && slot < SLOTS.length && p.position === 'GK') return 'goalkeeper_outfield';
+    return null;
+  };
+  return { check, traits };
+}
+
+const NO_ORDERS: LineupOrders = { formation: null, line: null, width: null, intensity: null };
+
+async function lineupView(tx: Tx, team: TeamHead, canEdit: boolean) {
+  const head = { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit, deadline: (await paceOf(tx, [team.universeId])).get(team.universeId)?.lineups ?? null };
+  const saved = (await preferredLineups(tx, [team.id]))[0];
+  if (!saved) return { ...head, version: 0, starters: [], bench: [], orders: NO_ORDERS, updatedAt: null, updatedBy: null };
+  const { check, traits } = await checker(tx, [team.id], saved.playerIds, team.currentDay);
+  const all = saved.playerIds.map((playerId, i) => ({ playerId, name: traits.get(playerId)!.name, problem: check(team, playerId, i) }));
+  return {
+    ...head, version: saved.version, starters: SLOTS.map((position, i) => ({ position, ...all[i]! })), bench: all.slice(SLOTS.length), orders: saved.orders,
+    updatedAt: saved.updatedAt, updatedBy: (await handlesOf(tx, [saved.updatedBy])).get(saved.updatedBy) ?? null,
+  };
+}
+
+export const getLineup = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
+  const { team, canEdit } = await readable(tx, userId, teamId, 'lineup.edit');
+  return lineupView(tx, team, canEdit);
+});
+
+export interface LineupInput { version: number; starters: string[]; bench: string[]; orders: LineupOrders }
+/** Recusa com o lugar e o motivo em fields: starters.3.over_age. */
+export function putLineup(db: Db, userId: string, teamId: string, l: LineupInput) {
+  return inTx(db, async (tx) => {
+    const team = await editable(tx, userId, teamId, 'lineup.edit');
+    const playerIds = [...l.starters, ...l.bench];
+    // Versão antes do elenco: quem está desatualizado precisa saber disso primeiro.
+    if (((await preferredLineups(tx, [teamId]))[0]?.version ?? 0) !== l.version) throw new AppError('version_conflict');
+    const { check } = await checker(tx, [teamId], playerIds, team.currentDay);
+    const bad = playerIds.flatMap((id, i) => {
+      const why = playerIds.indexOf(id) < i ? 'repeated' : check(team, id, i);
+      return why ? [`${i < SLOTS.length ? `starters.${i}` : `bench.${i - SLOTS.length}`}.${why}`] : [];
+    });
+    if (bad.length) throw new AppError('invalid_request', bad);
+    // A leitura acima não tranca: em corrida, quem decide é a versão dentro da gravação.
+    if (!(await savePreferred(tx, { teamId, universeId: team.universeId, version: l.version, playerIds, orders: l.orders, userId }))) throw new AppError('version_conflict');
+    return lineupView(tx, team, true);
+  });
+}
+
+export interface ChosenLineup {
+  /** Onze vagas na ordem de SLOTS; nulo onde o escolhido não pode jogar no dia. */
+  playerIds: (string | null)[];
+  /** Só os disponíveis, na ordem de preferência. */
+  bench: string[];
+  /** Comandos do motor para o início da partida, e o autor deles. */
+  orders: { type: number; a: number; b: number }[]; userId: string;
+}
+/** Para o relógio do mundo. Equipe sem escalação salva, ou sem nenhum titular disponível, fica fora do resultado. */
+export async function chosenLineups(tx: Tx, teamIds: readonly string[], day: string): Promise<Map<string, ChosenLineup>> {
+  const saved = await preferredLineups(tx, teamIds), out = new Map<string, ChosenLineup>();
+  if (!saved.length) return out;
+  const ids = saved.map((s) => s.teamId), teams = new Map((await teamHeads(tx, ids)).map((t) => [t.id, t]));
+  const { check } = await checker(tx, ids, [...new Set(saved.flatMap((s) => s.playerIds))], day);
+  for (const s of saved) {
+    const all = s.playerIds.map((id, i) => (check(teams.get(s.teamId)!, id, i) ? null : id));
+    const playerIds = all.slice(0, SLOTS.length);
+    if (playerIds.some((id) => id !== null))
+      out.set(s.teamId, { playerIds, bench: all.slice(SLOTS.length).filter((id) => id !== null), orders: openingOrders(s.orders), userId: s.updatedBy });
+  }
+  return out;
+}
+
+async function trainingView(tx: Tx, team: TeamHead, canEdit: boolean) {
+  const ids = await squadOn(tx, team.id, team.currentDay), names = await traitsOf(tx, ids), condition = await conditionsOf(tx, ids);
+  return {
+    teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit, ...(await plansOn(tx, team.id, team.currentDay)),
+    players: ids.map((id) => ({ playerId: id, name: names.get(id)!.name, condition: condition.get(id) ?? null })),
+  };
+}
+export const getTraining = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
+  const { team, canEdit } = await readable(tx, userId, teamId, 'training.edit');
+  return trainingView(tx, team, canEdit);
+});
+
+/** Só a próxima semana: a atual já começou. */
+export function putTraining(db: Db, userId: string, teamId: string, p: { weekStart: string; focus: Focus; intensity: number }) {
+  return inShortTx(db, async (tx) => {
+    const team = await editable(tx, userId, teamId, 'training.edit');
+    // O mundo anda sozinho: sem a semana no pedido, um clique no domingo à noite cairia na semana errada.
+    if (p.weekStart !== (await plansOn(tx, teamId, team.currentDay)).next.weekStart) throw new AppError('invalid_request', ['weekStart']);
+    await setTrainingPlan(tx, { teamId, ...p });
+    return trainingView(tx, team, true);
+  });
+}

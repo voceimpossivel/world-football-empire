@@ -145,3 +145,7 @@ Arrasto derivado de Cd 0,25, raio 0,11 m e massa 0,43 kg. Restituição, atrito 
 
 `competitions.rule_set` define duração, trocas e dimensões do campo. Testado com sub-17 e com campo reduzido.
 Diferenças de maturação virão dos atributos dos atletas, não de um multiplicador por categoria.
+
+## Formação que rende mais
+
+Uma triagem de 1.500 partidas com fatores sorteados mediu o 4-3-3 com +0,33 ± 0,08 ponto por jogo sobre o 4-4-2. Linha, largura e intensidade não mostraram efeito detectável nas faixas testadas. A vantagem é do motor e continua aberta: quem usar sempre o 4-3-3 a leva. Os treinadores da IA foram ajustados para não a explorarem; em 1.100 partidas (`backend/bench/coach-lab.ts`), nenhum dos cinco estilos se separou da média, com margem de cerca de 0,1 ponto por jogo. O script da triagem não foi guardado.

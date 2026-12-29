@@ -1,0 +1,55 @@
+import type { Db, Tx } from '../../platform/db.ts';
+import { AppError } from '../../platform/errors.ts';
+import { rolesOf, seesUniverse } from '../permissions/contract.ts';
+
+export type Score = { home: number; away: number } | null;
+export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
+type Side = 'home' | 'away';
+interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; category: string; lineup: { rosterIndex: number; playerId: string; name: string }[] }
+export interface MatchView {
+  id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; kickoffAt: string | null; halfSeconds: number;
+  finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
+  events: { tick: number; type: string; side: Side | null; commandSeq: number | null; detail: string }[];
+}
+
+const SCORE = `CASE WHEN m.home_score IS NOT NULL THEN json_build_object('home', m.home_score, 'away', m.away_score) END score`;
+
+export async function matchesOfFixtures(db: Db | Tx, fixtureIds: string[]): Promise<MatchSummary[]> {
+  const { rows } = await db.query<Omit<MatchSummary, 'kickoffAt'> & { kick: Date | null }>(
+    `SELECT m.fixture_id "fixtureId", m.id, m.status, ${SCORE}, k.kickoff_at kick FROM matches.match m LEFT JOIN matches.kickoff k ON k.match_id = m.id WHERE m.fixture_id = ANY($1) ORDER BY m.fixture_id`, [fixtureIds]);
+  return rows.map(({ kick, ...r }) => ({ ...r, kickoffAt: kick?.toISOString() ?? null }));
+}
+
+/** Só para quem administra um dos dois clubes. */
+export async function matchView(db: Db | Tx, matchId: string, viewerId: string): Promise<MatchView> {
+  const side = (t: string, c: string) => `json_build_object('teamId', ${t}.id::text, 'clubId', ${c}.id::text, 'name', ${c}.name, 'shortName', ${c}.short_name, 'category', ${t}.category)`;
+  const m = (await db.query<Omit<MatchView, 'events' | 'completedAt' | 'kickoffAt'> & { at: Date | null; kick: Date | null; universe: string }>(
+    `SELECT m.id, m.fixture_id "fixtureId", f.universe_id universe, f.world_day::text "day", m.status, ${SCORE}, m.half_seconds "halfSeconds", m.final_tick::int "finalTick", m.completed_at "at", k.kickoff_at kick,
+       ${side('ht', 'hc')} home, ${side('at', 'ac')} away
+     FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id LEFT JOIN matches.kickoff k ON k.match_id = m.id
+     JOIN clubs.team ht ON ht.id = f.home_team_id JOIN clubs.club hc ON hc.id = ht.club_id
+     JOIN clubs.team at ON at.id = f.away_team_id JOIN clubs.club ac ON ac.id = at.club_id WHERE m.id = $1`, [matchId])).rows[0];
+  if (!m || !(await seesUniverse(db, viewerId, m.universe))) throw new AppError('match_not_found');
+  const mine = new Set((await rolesOf(db, viewerId)).map((r) => r.clubId));
+  const own = [m.home, m.away].flatMap((s, i) => (mine.has(s.clubId) ? [i] : []));
+  if (!own.length) throw new AppError('forbidden');
+  const line = await db.query<{ side: 0 | 1; rosterIndex: number; playerId: string; name: string }>(
+    `SELECT l.side, l.roster_index "rosterIndex", l.player_id "playerId", p.full_name name
+     FROM matches.lineup l JOIN players.player p ON p.id = l.player_id WHERE l.match_id = $1 ORDER BY l.side, l.roster_index`, [matchId]);
+  // Ordem tática do adversário é segredo dele, mesmo depois do apito. O ordinal não sai daqui: os buracos contariam quantas houve.
+  const events = await db.query<MatchView['events'][number]>(
+    `SELECT tick::int, type, CASE side WHEN 0 THEN 'home' WHEN 1 THEN 'away' END side, nullif(command_seq, 0) "commandSeq", detail
+     FROM matches.match_event WHERE match_id = $1
+       AND (side = ANY($2::smallint[]) OR (type NOT LIKE 'command\\_%' AND coalesce(command_seq, 0) = 0)) ORDER BY ordinal`, [matchId, own]);
+  const { at, kick, universe: _, ...rest } = m;
+  const lineup = (s: 0 | 1) => line.rows.filter((l) => l.side === s).map(({ side: _, ...l }) => l);
+  return { ...rest, completedAt: at?.toISOString() ?? null, kickoffAt: kick?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0) }, away: { ...m.away, lineup: lineup(1) }, events: events.rows };
+}
+
+/** Partidas concluídas sem placar, por edição: existem enquanto o motor em uso não produz gols. */
+export async function scorelessByEdition(db: Db | Tx, editionIds: readonly string[]): Promise<Map<string, number>> {
+  const { rows } = await db.query<{ e: string; n: number }>(
+    `SELECT f.edition_id e, count(*)::int n FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id
+     WHERE f.edition_id = ANY($1) AND m.status = 'completed' AND m.home_score IS NULL GROUP BY 1`, [editionIds]);
+  return new Map(rows.map((r) => [r.e, r.n]));
+}

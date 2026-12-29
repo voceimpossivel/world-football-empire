@@ -26,7 +26,7 @@ type Seed = Awaited<ReturnType<typeof seed>>;
 const order = (s: Seed, a = 50) => ({ matchId: s.match, userId: s.users[0]!, side: 0 as const, clientKey: randomUUID(), type: 1, a });
 /** Outra partida entre os mesmos clubes. */
 async function another(db: Db, s: Seed): Promise<string> {
-  const f = (await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,'2027-01-11') RETURNING id`, [s.universe, s.teams[0], s.teams[1]])).rows[0].id;
+  const f = (await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1,$2,$3, max(world_day) + 1 FROM calendar.fixture RETURNING id`, [s.universe, s.teams[0], s.teams[1]])).rows[0].id;
   const m = (await db.query(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) SELECT $1, engine_rules_version, 7, half_seconds, 5, 105, 68, surface FROM matches.match WHERE id = $2 RETURNING id`, [f, s.match])).rows[0].id;
   await db.query('INSERT INTO matches.lineup SELECT $1, side, roster_index, player_id, max_speed, accel, stamina FROM matches.lineup WHERE match_id = $2', [m, s.match]);
   return m;

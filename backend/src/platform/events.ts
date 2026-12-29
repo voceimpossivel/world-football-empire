@@ -12,12 +12,15 @@ export interface NewEvent {
 export interface StoredEvent { position: string; id: string; type: string; version: number; data: Record<string, unknown> }
 
 /** Publica na transação do chamador: o evento existe se, e somente se, a mudança existir. */
-export async function publish(tx: Tx, e: NewEvent): Promise<void> {
+export const publish = (tx: Tx, e: NewEvent): Promise<void> => publishMany(tx, [e]);
+
+/** Vários de uma vez, na ordem da lista. */
+export async function publishMany(tx: Tx, events: readonly NewEvent[]): Promise<void> {
+  if (!events.length) return;
   await tx.query(
     `INSERT INTO platform.event (type, version, source, universe_id, data, dedupe_key)
-     VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (dedupe_key) DO NOTHING`,
-    [e.type, e.version, e.source, e.universeId ?? null, e.data, e.dedupeKey ?? null],
-  );
+     SELECT e->>'type', (e->>'version')::int, e->>'source', (e->>'universeId')::bigint, e->'data', e->>'dedupeKey'
+     FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY x(e, n) ORDER BY n ON CONFLICT (dedupe_key) DO NOTHING`, [JSON.stringify(events)]);
 }
 
 /** Tipos que cada consumidor deste processo pediu. */
@@ -35,23 +38,27 @@ export async function pendingEvents(db: Db | Tx, consumers: Iterable<readonly [s
 
 /**
  * Entrega os eventos pendentes a um consumidor, um por transação. Se o handler falhar,
- * efeito e registro de consumo são desfeitos juntos e o evento continua pendente.
+ * efeito e registro de consumo são desfeitos juntos e o evento continua pendente. A ordem vale dentro de um universo:
+ * o defeito para só os eventos daquele universo, os dos outros seguem, e os erros voltam a quem chamou no fim.
  */
 export async function consume(db: Db, consumer: string, types: string[], handler: (tx: Tx, e: StoredEvent) => Promise<void>): Promise<number> {
   subscriptions.set(consumer, types);
-  for (let n = 0; ; n++) {
-    const found = await inTx(db, async (tx) => {
+  const stopped = new Set<string>(), errors: unknown[] = []; // sem universo, a fila é a '0'
+  for (let n = 0; ;) {
+    // A busca dos pendentes percorre o histórico: uma vez por lote, não por evento.
+    const { rows } = await db.query<{ id: string; u: string }>(
+      `SELECT id, coalesce(universe_id, 0) u FROM platform.event e WHERE type = ANY($2) AND coalesce(universe_id, 0) <> ALL($3::bigint[]) AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)
+       ORDER BY position LIMIT 500`, [consumer, types, [...stopped]]);
+    if (!rows.length) { if (errors.length > 1) throw new AggregateError(errors, errors.map(String).join('; ')); if (errors.length) throw errors[0]; return n; }
+    for (const { id, u } of rows) if (!stopped.has(u)) n += await inTx(db, async (tx) => {
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [consumer]);
-      const { rows } = await tx.query<StoredEvent>(
+      const e = (await tx.query<StoredEvent>(
         `SELECT position, id, type, version, data FROM platform.event e
-         WHERE type = ANY($2) AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)
-         ORDER BY position LIMIT 1`, [consumer, types]);
-      const e = rows[0];
-      if (!e) return false;
+         WHERE id = $2 AND NOT EXISTS (SELECT 1 FROM platform.event_consumption c WHERE c.consumer = $1 AND c.event_id = e.id)`, [consumer, id])).rows[0];
+      if (!e) return 0; // outro processo chegou antes
       await handler(tx, e);
       await tx.query('INSERT INTO platform.event_consumption (consumer, event_id) VALUES ($1,$2)', [consumer, e.id]);
-      return true;
-    });
-    if (!found) return n;
+      return 1;
+    }).catch((e: unknown) => { stopped.add(u); errors.push(e); return 0; });
   }
 }

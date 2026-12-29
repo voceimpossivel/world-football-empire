@@ -1,0 +1,119 @@
+import type { Db, Tx } from '../../platform/db.ts';
+
+const SKILLS = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'] as const;
+type Skill = (typeof SKILLS)[number];
+export interface Candidate {
+  playerId: string; position: string; secondary: string[]; heightCm: number;
+  /** De 0 (exausto) a 1. */
+  condition: number;
+  skills: Record<Skill, number>;
+}
+
+/** Os onze titulares, na ordem que o motor espera do 4-4-2. */
+export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
+/** Quem ocupa cada índice do elenco em cada formação do motor (kFormations em move.cpp), com os papéis que sabemos avaliar. */
+export const FORMATION_SLOTS = {
+  '4-4-2': SLOTS,
+  '4-3-3': ['GK', 'RB', 'CB', 'CB', 'LB', 'CM', 'CM', 'CM', 'RW', 'ST', 'LW'],
+  '3-5-2': ['GK', 'CB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
+} as const;
+const LINE: Record<string, number> = { GK: 0, RB: 1, CB: 1, LB: 1, DM: 2, CM: 2, AM: 2, RW: 2, LW: 2, ST: 3 };
+// O que pesa em cada posição. Soma 10.
+const WEIGHTS: Record<string, Partial<Record<Skill, number>>> = {
+  GK: { goalkeeping: 7, positioning: 1, composure: 2 },
+  RB: { pace: 2, stamina: 2, tackling: 3, positioning: 2, passing: 1 }, LB: { pace: 2, stamina: 2, tackling: 3, positioning: 2, passing: 1 },
+  CB: { tackling: 4, positioning: 3, strength: 2, composure: 1 },
+  CM: { passing: 4, stamina: 2, positioning: 1, tackling: 1, dribbling: 1, composure: 1 },
+  RW: { pace: 2, acceleration: 2, dribbling: 3, passing: 2, finishing: 1 }, LW: { pace: 2, acceleration: 2, dribbling: 3, passing: 2, finishing: 1 },
+  ST: { finishing: 5, positioning: 2, pace: 1, strength: 1, composure: 1 },
+};
+
+const familiarity = (c: Candidate, slot: string): number => {
+  if (c.position === slot) return 1;
+  if ((c.position === 'GK') !== (slot === 'GK')) return .3;
+  if (c.secondary.includes(slot)) return .95;
+  return [.88, .75, .65, .6][Math.abs(LINE[c.position]! - LINE[slot]!)]!;
+};
+/** Quanto o atleta rende naquela posição hoje: atributos, costume e cansaço. */
+export function rating(c: Candidate, slot: string): number {
+  let sum = 0;
+  for (const [k, w] of Object.entries(WEIGHTS[slot]!) as [Skill, number][]) sum += c.skills[k] * w;
+  return sum / 10 * familiarity(c, slot) * (.5 + .5 * c.condition);
+}
+
+/**
+ * Titulares na ordem de `slots` e depois os reservas. Não sorteia nada. Nulo se não há onze atletas.
+ * Escolhe o melhor par (posição, atleta) por vez e depois troca dois a dois enquanto a soma melhorar.
+ * O que a pessoa escolheu (chosen) é respeitado; só as vagas nulas são completadas.
+ */
+export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { playerIds: readonly (string | null)[]; bench: readonly string[] }, slots: readonly string[] = SLOTS): Candidate[] | null {
+  if (squad.length < slots.length) return null;
+  const pool = [...squad].sort((a, b) => (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
+  const score = slots.map((s) => pool.map((c) => rating(c, s)));
+  const at = new Array<number>(pool.length).fill(-1); // atleta -> vaga
+  const who = new Array<number>(slots.length).fill(-1);
+  const fixed = slots.map((_, s) => {
+    const p = pool.findIndex((c) => c.playerId === chosen?.playerIds[s]);
+    if (p < 0) return false;
+    who[s] = p; at[p] = s;
+    return true;
+  });
+  while (who.includes(-1)) {
+    let best = -1, bs = 0, bp = 0;
+    // O gol primeiro: ninguém improvisa ali por engano.
+    const goal = who[0] === -1;
+    for (let s = goal ? 0 : 1; s < (goal ? 1 : slots.length); s++) if (who[s] === -1)
+      for (let p = 0; p < pool.length; p++) if (at[p] === -1 && score[s]![p]! > best) { best = score[s]![p]!; bs = s; bp = p; }
+    who[bs] = bp; at[bp] = bs;
+  }
+  for (let better = true; better;) {
+    better = false;
+    for (let s = 0; s < slots.length; s++) if (!fixed[s]) for (let p = 0; p < pool.length; p++) {
+      const o = who[s]!, t = at[p]!;
+      if (p === o || (t >= 0 && fixed[t])) continue;
+      const gain = score[s]![p]! - score[s]![o]! + (t >= 0 ? score[t]![o]! - score[t]![p]! : 0);
+      if (gain <= 1e-9) continue;
+      who[s] = p; at[p] = s; at[o] = t; if (t >= 0) who[t] = o;
+      better = true;
+    }
+  }
+  const top = (c: Candidate) => Math.max(...slots.slice(1).map((s) => rating(c, s)));
+  const rest = pool.filter((_, p) => at[p] === -1);
+  const wanted = (chosen?.bench ?? []).flatMap((id) => rest.filter((c) => c.playerId === id));
+  const others = rest.filter((c) => !wanted.includes(c));
+  const keepers = others.filter((c) => c.position === 'GK').sort((a, b) => rating(b, 'GK') - rating(a, 'GK'));
+  const field = others.filter((c) => c.position !== 'GK').sort((a, b) => top(b) - top(a));
+  return [...who.map((p) => pool[p]!), ...[...wanted, ...(wanted.some((c) => c.position === 'GK') ? [] : keepers.slice(0, 1)), ...field].slice(0, benchSize)];
+}
+
+/**
+ * Quem pode jogar no dia, por equipe: no elenco, com contrato no clube, dentro da idade da categoria e sem lesão.
+ * from 'club': em vez do elenco, os atletas das outras equipes do clube que a categoria aceita. homeTeamId é a equipe de cada um.
+ */
+export async function candidates(db: Db | Tx, teamIds: string[], day: string, from: 'team' | 'club' = 'team'): Promise<Map<string, (Candidate & { homeTeamId: string })[]>> {
+  const { rows } = await db.query<Candidate & { teamId: string; homeTeamId: string }>(
+    `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm",
+       coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
+     FROM clubs.team g JOIN clubs.team_category k ON k.code = g.category JOIN clubs.team t ON ${from === 'team' ? 't.id = g.id' : 't.club_id = g.club_id AND t.id <> g.id'}
+     JOIN academy.squad_member s ON s.team_id = t.id JOIN players.player p ON p.id = s.player_id${from === 'team' ? '' : ' AND p.gender = k.gender'}
+     JOIN contracts.contract x ON x.player_id = p.id AND x.club_id = t.club_id AND x.period @> $2::date
+     LEFT JOIN academy.condition c ON c.player_id = p.id
+     JOIN LATERAL (SELECT json_build_object(${SKILLS.map((s) => `'${s}', a.${s}`).join(', ')}) skills
+       FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true
+     WHERE g.id = ANY($1) AND s.period @> $2::date
+       AND (k.max_age IS NULL OR extract(year FROM $2::date) - extract(year FROM p.birth_date) <= k.max_age)
+       AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on < $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date))
+     ORDER BY g.id, p.id, s.team_id`, [teamIds, day]);
+  const out = new Map<string, (Candidate & { homeTeamId: string })[]>(teamIds.map((t) => [t, []]));
+  for (const { teamId, ...c } of rows) out.get(teamId)!.push(c);
+  return out;
+}
+
+/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. */
+export const toEngine = (c: Candidate) => ({
+  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100 * (.6 + .4 * c.condition),
+  skills: {
+    strength: c.skills.strength / 100, passing: c.skills.passing / 100, dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
+    tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100, goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100, height: c.heightCm / 100,
+  },
+});

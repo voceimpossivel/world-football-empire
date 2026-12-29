@@ -1,5 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
+import { handlesOf } from '../identity/contract.ts';
 import { clubMembers } from '../permissions/contract.ts';
 
 const TTL = '60 seconds';
@@ -11,13 +12,14 @@ export async function beat(db: Db, userId: string, status: string): Promise<void
 }
 
 /** Só quem administra o clube vê a presença dos colegas. */
-export async function clubPresence(db: Db, viewerId: string, clubId: string): Promise<{ userId: string; status: string }[]> {
+export async function clubPresence(db: Db, viewerId: string, clubId: string): Promise<{ userId: string; handle: string; status: string }[]> {
   const members = await clubMembers(db, clubId);
   if (!members.includes(viewerId)) throw new AppError('forbidden');
   const { rows } = await db.query<{ user_id: string; status: string }>(
     `SELECT user_id, status FROM multiplayer.presence WHERE user_id = ANY($1) AND seen_at > now() - $2::interval`, [members, TTL]);
   const on = new Map(rows.map((r) => [r.user_id, r.status]));
-  return members.map((m) => ({ userId: m, status: on.get(m) ?? 'offline' }));
+  const handles = await handlesOf(db, members);
+  return members.map((m) => ({ userId: m, handle: handles.get(m)!, status: on.get(m) ?? 'offline' }));
 }
 
 export async function forgetPresence(tx: Tx, userId: string): Promise<void> {

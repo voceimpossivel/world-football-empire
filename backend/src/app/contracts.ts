@@ -1,0 +1,305 @@
+import { inShortTx, type Db, type Tx } from '../platform/db.ts';
+import { audit } from '../platform/audit.ts';
+import { AppError } from '../platform/errors.ts';
+import { publish } from '../platform/events.ts';
+import { leaveSquads, movePlayer } from '../modules/academy/contract.ts';
+import { clubControl, clubHeads, teamHead } from '../modules/clubs/contract.ts';
+import { clubDeals, dealOn, monthlyWages, offersOf, recordOffer, releaseOf, releasePlayer, replaceContract, signContract, type Deal, type Offer } from '../modules/contracts/contract.ts';
+import { balance, lockAccounts, openAccounts, postTransaction, recoveries } from '../modules/finance/contract.ts';
+import { preferredLineups } from '../modules/matches/contract.ts';
+import { injuriesOn } from '../modules/medical/contract.ts';
+import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
+import { playersOn } from '../modules/players/contract.ts';
+import { currentWindow } from '../modules/transfers/contract.ts';
+import { lockUniverse } from '../modules/world/contract.ts';
+import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
+import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, wageCeiling } from './world/market.ts';
+import { answerDeal, DEALS, limit, MARKET, observe, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
+import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason } from './world/season-plan.ts';
+import { load } from './world/season.ts';
+import { mustSee, snapshot } from './reads.ts';
+
+/**
+ * Contratos e elencos decididos por uma pessoa. Tudo o que se decide hoje vale a partir de amanhã, como nas transferências: as partidas de hoje já
+ * têm escalação. No dia 31/12 nada é aceito: é a virada que refaz contratos e elencos.
+ */
+const DAY = 86_400_000;
+const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
+const yearOf = (day: string): number => Number(day.slice(0, 4));
+
+interface Desk {
+  tx: Tx; universeId: string; seed: string; day: string; tomorrow: string; year: number; club: MarketClub; clubs: Map<string, MarketClub>; can: string[];
+  /** Quem é do clube amanhã, com o que já se decidiu hoje. */
+  squad: MarketPlayer[];
+}
+/**
+ * Clube, cargo, dia e atleta são conferidos antes de travar qualquer coisa. Depois trava, nesta ordem, os cargos do clube e o universo, e confere de
+ * novo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio, e um clube de cada vez.
+ */
+const act = async <T>(db: Db, userId: string, clubId: string, playerId: string, allowed: (can: string[]) => boolean, work: (d: Desk) => Promise<T>): Promise<T> => {
+  await snapshot(db, async (tx) => {
+    const c = (await clubHeads(tx, [clubId]))[0];
+    if (!c) throw new AppError('club_not_found');
+    await mustSee(tx, userId, c.universeId, 'club_not_found');
+    if (!allowed(await permissionsOf(tx, userId, clubId))) throw new AppError('forbidden');
+    if (c.currentDay.endsWith('-12-31')) throw new AppError('window_closed', ['season_turn']);
+    if (!(await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [playerId, c.universeId])).rowCount) throw new AppError('player_not_found');
+  });
+  return inShortTx(db, async (tx) => {
+    await lockClubRoles(tx, clubId, 'use');
+    const c = await clubControl(tx, clubId);
+    if (!c) throw new AppError('club_not_found');
+    const can = await permissionsOf(tx, userId, clubId);
+    if (!allowed(can)) throw new AppError('forbidden');
+    const u = await lockUniverse(tx, c.universeId);
+    if (u.day.endsWith('-12-31')) throw new AppError('window_closed', ['season_turn']);
+    const clubs = await marketClubs(tx, u.id, false);
+    return work({ tx, universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: yearOf(u.day), club: clubs.get(clubId)!, clubs, can, squad: await marketPlayers(tx, u.id, u.day, null, null, clubId) });
+  });
+};
+const manages = (can: string[]): boolean => can.includes('contracts.manage');
+
+const PLACES: Record<Limit, string> = { 'seller.minimum': 'from.minimum', 'seller.goalkeepers': 'from.goalkeepers', 'buyer.maximum': 'to.maximum', 'buyer.over_age': 'to.over_age' };
+/** O atleta do clube e o contrato que ele tem hoje e amanhã. contractId é o que a pessoa leu: se mudou, version_conflict. */
+async function own(d: Desk, playerId: string, contractId: string): Promise<{ p: MarketPlayer; deal: Deal }> {
+  const deal = await dealOn(d.tx, playerId, d.tomorrow);
+  if (!deal || deal.clubId !== d.club.id) {
+    if (!(await d.tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [playerId, d.universeId])).rowCount) throw new AppError('player_not_found');
+    const now = await dealOn(d.tx, playerId, d.day);
+    throw now?.id === contractId && now.clubId === d.club.id ? new AppError('version_conflict') : new AppError('player_not_transferable', ['no_contract']);
+  }
+  if (deal.id !== contractId) throw new AppError('version_conflict');
+  // Chegou ou renovou hoje: o contrato só começa amanhã, e não se refaz o que nem começou.
+  if (deal.startsOn > d.day) throw new AppError('player_not_transferable', ['not_started']);
+  const p = d.squad.find((x) => x.id === playerId);
+  if (!p) throw new AppError('player_not_transferable', ['no_contract']);
+  return { p, deal };
+}
+
+// ===== propostas ao atleta =====
+export interface DealTerms { wageCentsMonth: string; /** Anos civis de contrato, contando o atual. */ seasons: number }
+const offerView = (o: Offer, contractId: string | null, replayed: boolean) => ({
+  playerId: o.playerId, kind: o.kind, outcome: o.outcome, reason: o.reason, category: o.category, wageCentsMonth: o.wageCentsMonth, contractEndsOn: shift(o.contractUntil, -1),
+  // asks: o que ele assinaria hoje. Nulo quando, por ora, ele não assinaria nada.
+  asks: o.askedWageCentsMonth && o.askedUntil ? { wageCentsMonth: o.askedWageCentsMonth, seasons: yearOf(o.askedUntil) - yearOf(o.madeOn), contractEndsOn: shift(o.askedUntil, -1) } : null,
+  contractId, offersLeft: DEALS.offersPerMonth - o.attempt, replayed,
+});
+export type OfferView = ReturnType<typeof offerView>;
+
+/** Folha de amanhã com o salário novo no lugar do antigo. Quem não aumenta a folha não esbarra no teto. */
+async function affordable(d: Desk, before: bigint, after: bigint): Promise<void> {
+  if (after <= before) return;
+  const total = (await monthlyWages(d.tx, [d.club.id], d.tomorrow)).get(d.club.id) ?? 0n;
+  if (total - before + after > (await payrollCeiling(d.tx, d.club.id))) throw new AppError('payroll_limit', ['wageCentsMonth']);
+  const most = await wageCeiling(d.tx, d.universeId, d.day);
+  if (after > most) throw new AppError('wage_limit', ['wageCentsMonth', `maximum:${most}`]);
+}
+const nextMonth = (day: string): string => `${shift(`${day.slice(0, 7)}-28`, 4).slice(0, 7)}-01`;
+
+type Draft = Pick<Offer, 'playerId' | 'kind' | 'contractId' | 'category' | 'oldWageCentsMonth' | 'wageCentsMonth' | 'contractUntil'>;
+/** A mesma proposta repetida devolve a mesma resposta, sem gastar outra tentativa. */
+async function repeated(d: Desk, o: Draft): Promise<{ past: Offer[]; same: Offer | undefined }> {
+  const past = (await offersOf(d.tx, d.club.id, [o.playerId], d.day)).filter((x) => x.kind === o.kind);
+  const same = past.find((x) => x.contractId === o.contractId && x.category === o.category && x.wageCentsMonth === o.wageCentsMonth && x.contractUntil === o.contractUntil && (x.madeOn === d.day || x.outcome === 'accepted'));
+  return { past, same };
+}
+async function answer(d: Desk, userId: string, o: Draft, past: readonly Offer[], a: DealAnswer): Promise<Offer> {
+  if (past.length >= DEALS.offersPerMonth) throw new AppError('offer_limit', [`retry_on:${nextMonth(d.day)}`]);
+  const asks = a.ok ? null : a.asks, renewal = o.kind === 'renewal' ? 1 : 0;
+  const offer: Offer = {
+    ...o, universeId: d.universeId, clubId: d.club.id, madeOn: d.day, attempt: past.length + 1, outcome: a.ok ? 'accepted' : 'refused', reason: a.ok ? null : a.reason,
+    askedWageCentsMonth: asks && String(asks.wage), askedUntil: asks && contractEnd(d.year, asks.years + renewal),
+  };
+  await recordOffer(d.tx, offer);
+  await audit(d.tx, userId, `contracts.${o.kind === 'renewal' ? 'renew' : 'sign'}`, `player:${o.playerId}`, { clubId: d.club.id, wageCentsMonth: o.wageCentsMonth, contractUntil: o.contractUntil, outcome: offer.outcome, ...(offer.reason ? { reason: offer.reason } : {}) });
+  return offer;
+}
+
+/** Contrato novo no lugar do atual, a partir de amanhã. Precisa ir além do que ele já tem. */
+export const renewContract = (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => act(db, userId, clubId, playerId, manages, async (d) => {
+  const draft = { playerId, kind: 'renewal' as const, contractId: r.contractId, wageCentsMonth: r.wageCentsMonth, contractUntil: contractEnd(d.year, r.seasons) };
+  const known = (await offersOf(d.tx, clubId, [playerId], d.day)).find((x) => x.kind === 'renewal' && x.outcome === 'accepted' && x.contractId === r.contractId);
+  if (known) {
+    if (known.wageCentsMonth !== draft.wageCentsMonth || known.contractUntil !== draft.contractUntil) throw new AppError('version_conflict');
+    return offerView(known, (await dealOn(d.tx, playerId, d.tomorrow))?.id ?? null, true);
+  }
+  const { p, deal } = await own(d, playerId, r.contractId), minor = p.age < 18;
+  if (draft.contractUntil <= deal.until || (minor && r.seasons > MARKET.maxSeasonsMinor)) throw new AppError('invalid_request', ['seasons']);
+  const o: Draft = { ...draft, category: p.category, oldWageCentsMonth: deal.wageCentsMonth }, { past, same } = await repeated(d, o);
+  if (same) return offerView(same, null, true);
+  await affordable(d, BigInt(deal.wageCentsMonth), BigInt(r.wageCentsMonth));
+  // Quem ganha mais do que rende hoje aceita metade da diferença: na virada ele só teria o salário usual.
+  const usual = usualWage(d.squad, p.category, p.level, p.seasonAge), base = Math.max(usual, (usual + p.wage) / 2);
+  const a = answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, Number(r.wageCentsMonth), r.seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), (minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1);
+  const offer = await answer(d, userId, o, past, a);
+  if (a.ok && !(await replaceContract(d.tx, { universeId: d.universeId, playerId, from: clubId, to: clubId, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth }))) throw new AppError('version_conflict');
+  return offerView(offer, a.ok ? (await dealOn(d.tx, playerId, d.tomorrow))!.id : null, false);
+});
+
+/** Contrata quem está sem clube, na janela aberta. Dois clubes ao mesmo tempo: o universo é travado, e o segundo já o encontra com contrato. */
+export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTerms & { playerId: string; category: Category }): Promise<OfferView> => act(db, userId, clubId, s.playerId, manages, async (d) => {
+  const o: Draft = { playerId: s.playerId, kind: 'free_agent', contractId: null, category: s.category, oldWageCentsMonth: '0', wageCentsMonth: s.wageCentsMonth, contractUntil: contractEnd(d.year, s.seasons) };
+  const { past, same } = await repeated(d, o), deal = await dealOn(d.tx, s.playerId, d.tomorrow);
+  if (same && (same.outcome === 'refused' || deal?.clubId === clubId)) return offerView(same, same.outcome === 'accepted' ? deal!.id : null, true);
+  if (!(await currentWindow(d.tx, d.universeId, d.day))?.open) throw new AppError('window_closed');
+  if (deal) throw new AppError('player_not_transferable', [deal.clubId === clubId ? 'own_player' : 'has_contract']);
+  const found = (await freePlayers(d.tx, d.universeId, d.day, { playerId: s.playerId }))[0];
+  if (!found) {
+    const known = (await d.tx.query<{ retired: boolean }>('SELECT retired_on IS NOT NULL retired FROM players.player WHERE id = $1 AND universe_id = $2', [s.playerId, d.universeId])).rows[0];
+    throw known ? new AppError('player_not_transferable', [known.retired ? 'retired' : 'has_contract']) : new AppError('player_not_found');
+  }
+  if (found.released) throw new AppError('player_not_transferable', ['released_this_season']);
+  const p: MarketPlayer = { ...found, category: s.category }, no = unfit(p, p.country, d.club.country), minor = p.age < 18;
+  if (no) throw new AppError('player_not_transferable', [no]);
+  if (minor && s.seasons > MARKET.maxSeasonsMinor) throw new AppError('invalid_request', ['seasons']);
+  if (!d.club.teams.has(s.category)) throw new AppError('invalid_request', ['category']);
+  if (p.seasonAge > MAX_AGE[s.category]) throw new AppError('squad_limit', ['to.over_age']);
+  if (d.squad.filter((x) => x.category === s.category).length >= SQUAD[s.category].max) throw new AppError('squad_limit', ['to.maximum']);
+  if (d.club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
+  await affordable(d, 0n, BigInt(s.wageCentsMonth));
+  // O nível verdadeiro de quem não é do clube é segredo, e o salário pedido o contaria: vale o que um observador neutro vê, como nos limites de preço.
+  const { low, high } = observe(d.seed, { name: '', country: p.country }, p, d.year), last = d.clubs.get(p.clubId) ?? d.club;
+  const a = answerDeal(d.seed, d.year, p, last, [], d.club, usualWage(d.squad, s.category, (low + high) / 2, p.seasonAge), Number(s.wageCentsMonth), s.seasons, 0, minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons);
+  const offer = await answer(d, userId, o, past, a);
+  if (!a.ok) return offerView(offer, null, false);
+  const id = await signContract(d.tx, { universeId: d.universeId, clubId, playerId: p.id, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth });
+  await movePlayer(d.tx, { universeId: d.universeId, playerId: p.id, teamId: d.club.teams.get(s.category)!, on: d.tomorrow });
+  return offerView(offer, id, false);
+});
+
+export interface FreeAgentFilter { position: Position; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number }
+/** Livres que o clube poderia contratar, do melhor ao pior pelo que os observadores dele enxergam. O salário é só uma régua: quanto o clube costuma pagar por esse nível. */
+export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentFilter) => snapshot(db, async (tx) => {
+  const c = (await clubHeads(tx, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
+  const can = await permissionsOf(tx, userId, clubId);
+  if (!can.includes('transfers.view')) throw new AppError('forbidden');
+  const day = c.currentDay, year = yearOf(day), seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
+  const club = (await marketClubs(tx, c.universeId, false)).get(clubId)!, squad = await marketPlayers(tx, c.universeId, day, null, null, clubId);
+  const found = (await freePlayers(tx, c.universeId, day, { position: f.position })).flatMap((p) => {
+    if (p.released || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit(p, p.country, club.country)) return [];
+    const { low, high } = observe(seed, club, p, year), sum = low + high;
+    if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
+    return [{ p, low, high, sum }];
+  }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
+  const page = found.slice(0, f.limit), last = page.at(-1);
+  return {
+    currentDay: day, window: await currentWindow(tx, c.universeId, day), canSign: can.includes('contracts.manage') && !club.recovering,
+    players: page.map(({ p, low, high, sum }) => ({
+      id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
+      guideWageCentsMonth: String(Math.round(usualWage(squad, 'men_first', sum / 2, p.seasonAge) / 1e4) * 1e4),
+    })),
+    nextCursor: found.length > page.length ? `${last!.sum}_${last!.p.id}` : null,
+  };
+});
+
+// ===== dispensa =====
+const cost = (d: { tomorrow: string }, deal: Deal, injured: boolean): bigint => severance(BigInt(deal.wageCentsMonth), daysBetween(d.tomorrow, deal.until), injured);
+/** Dispensa a partir de amanhã, com a multa paga hoje. severanceCents é a que a pessoa viu: se o atleta se machucou nesse meio-tempo, ela decide de novo. */
+export const dismissPlayer = (db: Db, userId: string, clubId: string, playerId: string, r: { contractId: string; severanceCents: string }) => act(db, userId, clubId, playerId, manages, async (d) => {
+  const done = await releaseOf(d.tx, r.contractId);
+  const view = (x: { releasedOn: string; severanceCents: string; injured: boolean }, replayed: boolean) => ({ playerId, contractId: r.contractId, releasedOn: x.releasedOn, severanceCents: x.severanceCents, injured: x.injured, replayed });
+  if (done && done.clubId === clubId && done.playerId === playerId) return view(done, true);
+  const { p, deal } = await own(d, playerId, r.contractId), blocked = limit(p, d.squad, [], p.category);
+  if (blocked?.startsWith('seller.')) throw new AppError('squad_limit', [PLACES[blocked]]);
+  // Contrato que acaba hoje à noite não tem o que rescindir; own já o recusou por não valer amanhã.
+  const injured = (await injuriesOn(d.tx, [playerId], d.tomorrow)).has(playerId), cents = cost(d, deal, injured);
+  if (cents > BigInt(r.severanceCents)) throw new AppError('version_conflict', [`severance:${cents}`]);
+  await openAccounts(d.tx, [clubId]);
+  await lockAccounts(d.tx, [clubId]);
+  if ((await balance(d.tx, clubId, 'cash')) < cents) throw new AppError('insufficient_funds');
+  const paid = await postTransaction(d.tx, {
+    clubId, worldDay: d.day, description: `Rescisão de ${p.name}`, idempotencyKey: `release:${d.day}:${p.key}`, entries: [{ account: 'wages', cents }, { account: 'cash', cents: -cents }],
+  });
+  if (paid.replayed) throw new Error(`release of player ${playerId} was already paid`);
+  await releasePlayer(d.tx, d.universeId, d.day, deal, { category: p.category, injured, severanceCents: cents, transactionId: paid.id });
+  await leaveSquads(d.tx, playerId, d.tomorrow);
+  await audit(d.tx, userId, 'contracts.release', `player:${playerId}`, { clubId, contractId: deal.id, severanceCents: String(cents), injured });
+  return view({ releasedOn: d.day, severanceCents: String(cents), injured }, false);
+});
+
+// ===== elencos =====
+/** Muda o atleta de equipe a partir de amanhã, com o mesmo contrato. fromTeamId é onde a pessoa o viu. O coordenador da base só mexe entre equipes de base. */
+export const reassignPlayer = (db: Db, userId: string, clubId: string, playerId: string, m: { fromTeamId: string; toTeamId: string }) =>
+  act(db, userId, clubId, playerId, (can) => can.includes('squad.move') || can.includes('squad.move_youth'), async (d) => {
+    if (m.fromTeamId === m.toTeamId) throw new AppError('invalid_request', ['toTeamId']);
+    const from = await teamHead(d.tx, m.fromTeamId), to = await teamHead(d.tx, m.toTeamId);
+    if (from?.clubId !== clubId || to?.clubId !== clubId) throw new AppError('team_not_found');
+    if (!d.can.includes('squad.move') && (from.maxAge === null || to.maxAge === null)) throw new AppError('forbidden');
+    const p = d.squad.find((x) => x.id === playerId), target = CATEGORIES.find((c) => d.club.teams.get(c) === to.id);
+    if (!p) throw new AppError('player_not_found');
+    if (!target) throw new AppError('invalid_request', ['toTeamId']);
+    const inLineup = async (): Promise<boolean> => (await preferredLineups(d.tx, [from.id])).some((l) => l.playerIds.includes(playerId));
+    const view = async (replayed: boolean) => ({ playerId, teamId: to.id, category: to.category, startsOn: d.tomorrow, inSavedLineup: await inLineup(), replayed });
+    if (p.category === target) return view(true);
+    if (d.club.teams.get(p.category) !== from.id) throw new AppError('version_conflict');
+    const blocked = limit(p, d.squad, d.squad, target);
+    if (blocked) throw new AppError('squad_limit', [PLACES[blocked]]);
+    await movePlayer(d.tx, { universeId: d.universeId, playerId, teamId: to.id, on: d.tomorrow });
+    // A escalação salva não muda: ela mostra o problema na vaga, e o relógio a preenche até a pessoa decidir.
+    await publish(d.tx, { type: 'academy.player_moved', version: 1, source: 'academy', universeId: d.universeId, data: { playerId, clubId, fromTeamId: from.id, toTeamId: to.id, startsOn: d.tomorrow } });
+    await audit(d.tx, userId, 'squad.move', `player:${playerId}`, { clubId, fromTeamId: from.id, toTeamId: to.id });
+    return view(false);
+  });
+
+// ===== leituras =====
+async function reader(tx: Tx, userId: string, clubId: string) {
+  const c = (await clubHeads(tx, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
+  const can = await permissionsOf(tx, userId, clubId);
+  if (!can.includes('contracts.view')) throw new AppError('forbidden');
+  return { universeId: c.universeId, day: c.currentDay, tomorrow: shift(c.currentDay, 1), year: yearOf(c.currentDay), canManage: can.includes('contracts.manage') };
+}
+
+/** Contratos do clube a partir de amanhã, com o que custaria encerrar cada um. */
+export const clubContracts = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
+  const me = await reader(tx, userId, clubId), deals = await clubDeals(tx, clubId, me.tomorrow), ids = deals.map((x) => x.playerId);
+  const people = new Map((await playersOn(tx, ids, me.day)).map((p) => [p.id, p])), hurt = await injuriesOn(tx, ids, me.tomorrow), offers = await offersOf(tx, clubId, ids, me.day);
+  const category = new Map((await marketPlayers(tx, me.universeId, me.day, null, null, clubId)).map((p) => [p.id, p.category]));
+  const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
+  return {
+    currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(await payrollCeiling(tx, clubId)), debtAgreement: recovering,
+    contracts: deals.map((x) => {
+      const p = people.get(x.playerId)!, injured = hurt.has(x.playerId), started = x.startsOn <= me.day;
+      return {
+        contractId: x.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: category.get(x.playerId) ?? null, startsOn: x.startsOn, endsOn: shift(x.until, -1), wageCentsMonth: x.wageCentsMonth,
+        endsThisSeason: x.until <= `${me.year + 1}-01-01`, injured, severanceCents: started ? String(cost(me, x, injured)) : null,
+        offersLeft: DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
+      };
+    }),
+  };
+});
+
+type Fate = Extract<Kind, 'renewed' | 'not_renewed' | 'released' | 'promoted'>;
+/**
+ * O que a virada faria se o ano acabasse com o elenco de hoje, pelas mesmas contas dela: quem o jogo renovaria no lugar da pessoa, quem sairia e
+ * quem mudaria de equipe pela idade. Só o próprio clube. Não adianta aposentadoria, que é sorteada: mayRetire diz apenas quem tem idade para isso.
+ */
+export const seasonPreview = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
+  const me = await reader(tx, userId, clubId), last = `${me.year}-12-31`, next = `${me.year + 1}-01-01`, day = me.tomorrow < last ? me.tomorrow : last;
+  const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [me.universeId])).rows[0]!;
+  const { clubs, athletes, names, usedNames } = await load(tx, me.universeId, day, next, clubId);
+  const { outcomes } = planSeason({ seed, nextYear: me.year + 1, clubs, athletes, names, usedNames, preview: true });
+  const people = new Map((await playersOn(tx, athletes.map((a) => a.id), me.day)).map((p) => [p.id, p]));
+  const mine = outcomes.map((o) => ({ o, d: o.decisions[0] })), teams = CATEGORIES.filter((c) => clubs[0]?.categories.has(c));
+  return {
+    currentDay: me.day, turnsOn: last, canManage: me.canManage,
+    players: mine.flatMap(({ o, d }) => {
+      if (!d) return [];
+      const p = people.get(o.athlete.id)!;
+      return [{
+        player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: d.from!, outcome: d.kind as Fate, reason: d.reason as Reason, toCategory: d.to,
+        // Contrato novo que o jogo assinaria; nulo se ele sai ou se o contrato atual continua.
+        contract: d.deal && { endsOn: shift(d.deal.until, -1), wageCentsMonth: String(d.deal.wage) }, mayRetire: mayRetire(o.athlete.age, o.athlete.position),
+      }];
+    }).sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.player.id.length - b.player.id.length || compareText(a.player.id, b.player.id)),
+    teams: teams.map((category) => {
+      const stay = outcomes.filter((o) => o.club && o.category === category), keepers = stay.filter((o) => o.athlete.position === 'GK').length, { min, max, keepers: need } = SQUAD[category];
+      // missing: quantos o jogo ainda traria para a equipe poder jogar: livres, gente da categoria de baixo ou, no sub-17, a nova geração.
+      return { category, size: stay.length, goalkeepers: keepers, minimum: min, maximum: max, missing: Math.max(0, min - stay.length, need - keepers) };
+    }),
+  };
+});

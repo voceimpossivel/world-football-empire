@@ -1,0 +1,204 @@
+import { inTx, type Db, type Tx } from '../platform/db.ts';
+import { AppError, type ErrorCode } from '../platform/errors.ts';
+import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
+import { clubCards, clubDetail, clubHeads, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
+import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
+import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
+import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
+import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
+import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
+import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
+import { bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow } from '../modules/competitions/contract.ts';
+import { coachesOf } from '../modules/staff/contract.ts';
+import { officialUniverses, paceOf } from '../modules/world/contract.ts';
+import { getProfile } from '../modules/identity/contract.ts';
+import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
+import { balances, transactions } from '../modules/finance/contract.ts';
+import { clubPresence } from '../modules/multiplayer/contract.ts';
+import { clubHealth } from './club-health.ts';
+
+/** Leituras da interface de gestão. Um instante único do banco: saldo e extrato, elenco e dia nunca discordam na mesma resposta. */
+export const snapshot = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> => inTx(db, async (tx) => {
+  await tx.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  return work(tx);
+});
+
+/** Universo particular não é de quem passa: a resposta é a mesma de algo que não existe. */
+export async function mustSee(db: Db | Tx, userId: string, universeId: string, missing: ErrorCode): Promise<void> {
+  if (!(await seesUniverse(db, userId, universeId))) throw new AppError(missing);
+}
+async function requireClub(db: Db | Tx, userId: string, clubId: string): Promise<ClubHead> {
+  const c = (await clubHeads(db, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  await mustSee(db, userId, c.universeId, 'club_not_found');
+  return c;
+}
+
+export const myClubs = (db: Db, userId: string) => snapshot(db, async (tx) => {
+  const mine = await administered(tx, userId);
+  const heads = new Map((await clubHeads(tx, mine.map((m) => m.clubId))).map((c) => [c.id, c]));
+  return { clubs: mine.map(({ clubId, ...access }) => ({ ...heads.get(clubId)!, ...access })) };
+});
+
+export async function club(db: Db, userId: string, clubId: string) {
+  return snapshot(db, async (tx) => {
+    await requireClub(tx, userId, clubId);
+    const c = (await clubDetail(tx, clubId))!, coach = (await coachesOf(tx, [clubId])).get(clubId);
+    return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
+  });
+}
+
+export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
+  const team = await teamHead(tx, teamId);
+  if (!team) throw new AppError('team_not_found');
+  await mustSee(tx, userId, team.universeId, 'team_not_found');
+  const can = await permissionsOf(tx, userId, team.clubId);
+  if (!can.includes('squad.view')) throw new AppError('forbidden');
+  const ids = await squadOn(tx, teamId, team.currentDay);
+  const deals = new Map((await contractsOn(tx, team.clubId, ids, team.currentDay)).map((c) => [c.playerId, c]));
+  const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, team.currentDay);
+  const players = (await playersOn(tx, ids, team.currentDay)).map((p) => {
+    const d = deals.get(p.id);
+    return { ...p, condition: condition.get(p.id) ?? null, injury: injuries.get(p.id) ?? null, contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
+  });
+  return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
+});
+
+export const fixtures = (db: Db, userId: string, clubId: string, page: FixturePage) => snapshot(db, async (tx) => {
+  await requireClub(tx, userId, clubId);
+  if (page.teamId && (await teamHead(tx, page.teamId))?.clubId !== clubId) throw new AppError('team_not_found');
+  const rows = await clubFixtures(tx, clubId, { ...page, limit: page.limit + 1 }); // um a mais só para saber se há próxima página
+  const list = rows.slice(0, page.limit), last = list.at(-1);
+  const played = new Map((await matchesOfFixtures(tx, list.map((f) => f.id))).map(({ fixtureId, ...m }) => [fixtureId, m]));
+  return { fixtures: list.map((f) => ({ ...f, match: played.get(f.id) ?? null })), nextCursor: rows.length > list.length ? `${last!.day}_${last!.id}` : null };
+});
+
+export const finance = (db: Db, userId: string, clubId: string, before: string | undefined, limit: number) => snapshot(db, async (tx) => {
+  const head = await requireClub(tx, userId, clubId);
+  if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
+  const rows = await transactions(tx, clubId, before, limit + 1);
+  const list = rows.slice(0, limit);
+  return { health: await clubHealth(tx, clubId, head.currentDay), accounts: await balances(tx, clubId), transactions: list, nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
+});
+
+export async function presence(db: Db, userId: string, clubId: string) {
+  await requireClub(db, userId, clubId);
+  return { members: await clubPresence(db, userId, clubId) };
+}
+
+export const match = (db: Db, userId: string, matchId: string) => snapshot(db, (tx) => matchView(tx, matchId, userId));
+
+export const universes = (db: Db) => snapshot(db, async (tx) => {
+  const list = await officialUniverses(tx), paces = await paceOf(tx, list.map((u) => u.id));
+  return { universes: list.map((u) => ({ ...u, pace: paces.get(u.id) ?? null })) };
+});
+
+export const universeClubs = (db: Db, userId: string, universeId: string, page: { country?: string | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
+  await mustSee(tx, userId, universeId, 'universe_not_found');
+  const rows = await clubCards(tx, universeId, { country: page.country, after: page.cursor, limit: page.limit + 1 });
+  const list = rows.slice(0, page.limit), divisions = await divisionsOf(tx, list.map((c) => c.id));
+  return { clubs: list.map((c) => ({ ...c, division: divisions.get(c.id) ?? null })), nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
+});
+
+const publicEdition = ({ ranked: _, universeId: __, ...e }: EditionHead) => e;
+
+/** Situação da equipe na copa pelo último confronto dela. */
+async function cupRun(tx: Tx, editionId: string, teamId: string, champion: string | null) {
+  const last = (await bracket(tx, editionId)).filter((x) => x.homeTeamId === teamId || x.awayTeamId === teamId).at(-1);
+  if (!last) return null;
+  const status = champion === teamId ? 'champion' as const : last.winnerTeamId === null || last.winnerTeamId === teamId ? 'alive' as const : 'eliminated' as const;
+  return { round: last.round, rounds: (await cupCalendar(tx, editionId)).rounds, status };
+}
+
+/** Sem temporada, a mais recente de cada equipe. */
+export const clubCompetitions = (db: Db, userId: string, clubId: string, season?: string) => snapshot(db, async (tx) => {
+  await requireClub(tx, userId, clubId);
+  const mine = await currentEntries(tx, clubId, season ?? null), ids = [...new Set(mine.map((m) => m.editionId))];
+  const editions = new Map((await editionHeads(tx, ids)).map((e) => [e.id, e])), scoreless = await scorelessByEdition(tx, ids);
+  const champions = await teamLabels(tx, [...editions.values()].flatMap((e) => e.championTeamId ?? []));
+  const competitions = [];
+  for (const { teamId, category, editionId } of mine) {
+    const e = editions.get(editionId)!, league = e.competition.format === 'league';
+    const row = league ? (await tableOf(tx, e)).find((r) => r.teamId === teamId)! : null;
+    competitions.push({
+      teamId, category, edition: publicEdition(e), champion: e.championTeamId === null ? null : champions.get(e.championTeamId)!, matchesWithoutScore: scoreless.get(editionId) ?? 0,
+      league: row && { position: row.position, played: row.played, points: row.points },
+      cup: league ? null : await cupRun(tx, editionId, teamId, e.championTeamId),
+    });
+  }
+  return { seasons: await seasonsOf(tx, clubId), competitions };
+});
+
+const shown = (hundredths: number): number => Math.floor((hundredths + 50) / 100); // como o banco mostra a reputação do clube
+/**
+ * O que o clube já fez, só com o que está gravado: edições encerradas e a reputação levada de um ano ao outro. A origem de cada parte da
+ * reputação inclui o aperto financeiro, que é segredo do clube: só quem vê as finanças a recebe.
+ */
+export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
+  await requireClub(tx, userId, clubId);
+  const past = await pastEditions(tx, clubId), changes = new Map((await reputationHistory(tx, clubId)).map((r) => [String(r.season), r]));
+  const inside = (await permissionsOf(tx, userId, clubId)).includes('finance.view'), first = past.filter((p) => p.category.endsWith('_first'));
+  return {
+    totals: { titles: first.filter((p) => p.champion).length, youthTitles: past.filter((p) => p.champion).length - first.filter((p) => p.champion).length,
+      promotions: first.filter((p) => p.outcome === 'promoted').length, relegations: first.filter((p) => p.outcome === 'relegated').length },
+    seasons: [...new Set([...past.map((p) => p.season), ...changes.keys()])].sort().reverse().map((season) => {
+      const r = changes.get(season);
+      return {
+        season, competitions: past.filter((p) => p.season === season).map(({ season: _, ...p }) => p),
+        reputation: r ? { before: shown(r.before), after: shown(r.after), parts: inside ? { performance: r.performance, titles: r.titles, division: r.division, finance: r.finance, adjustment: r.adjustment } : null } : null,
+      };
+    }),
+  };
+});
+
+export const editionStandings = (db: Db, userId: string, editionId: string) => snapshot(db, async (tx) => {
+  const e = (await editionHeads(tx, [editionId]))[0];
+  if (!e) throw new AppError('edition_not_found');
+  await mustSee(tx, userId, e.universeId, 'edition_not_found');
+  const league = e.competition.format === 'league';
+  const rows: TableRow[] = league ? await tableOf(tx, e) : [], ties = league ? [] : await bracket(tx, editionId);
+  const cup = league ? null : await cupCalendar(tx, editionId);
+  const played = new Map((await matchesOfFixtures(tx, (cup?.games ?? []).map((g) => g.fixtureId))).map(({ fixtureId, ...m }) => [fixtureId, m]));
+  const names = await teamLabels(tx, [...rows.map((r) => r.teamId), ...ties.flatMap((x) => (x.awayTeamId === null ? [x.homeTeamId] : [x.homeTeamId, x.awayTeamId]))]);
+  const team = (id: string) => names.get(id)!;
+  const table = rows.map(({ teamId, ...r }) => ({ ...r, team: team(teamId) }));
+  // Sem classificação, ordem alfabética: nenhuma ordem insinua vantagem.
+  if (table[0]?.position === null) table.sort((a, b) => (a.team.name < b.team.name ? -1 : 1));
+  return {
+    edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null,
+    rounds: cup?.rounds ?? null,
+    bracket: league ? null : ties.map((x) => ({ round: x.round, slot: x.slot, home: team(x.homeTeamId), away: x.awayTeamId === null ? null : team(x.awayTeamId), winnerTeamId: x.winnerTeamId, decidedBy: x.decidedBy,
+      games: cup!.games.filter((g) => g.round === x.round && g.slot === x.slot).map(({ fixtureId, day, homeTeamId }) => ({ fixtureId, day, homeTeamId, match: played.get(fixtureId) ?? null })),
+    })),
+  };
+});
+
+/** Perfil público, mais o que o clube de quem pergunta sabe: atributos e lesões só do próprio atleta, estimativas só as próprias. */
+export const player = (db: Db, userId: string, playerId: string) => snapshot(db, async (tx) => {
+  const card = await playerCard(tx, playerId);
+  if (!card) throw new AppError('player_not_found');
+  await mustSee(tx, userId, card.universeId, 'player_not_found');
+  const { currentDay } = card, current = await teamOn(tx, playerId, currentDay);
+  const clubId = (await employersOn(tx, [playerId], currentDay)).get(playerId) ?? current?.clubId;
+  const c = clubId ? (await clubHeads(tx, [clubId]))[0]! : null;
+  const viewer = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')).map((a) => a.clubId);
+  const ours = clubId !== undefined && viewer.includes(clubId);
+  return {
+    ...card, club: c && { id: c.id, name: c.name, shortName: c.shortName },
+    team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,
+    season: { year: Number(currentDay.slice(0, 4)), ...(await playedBetween(tx, playerId, `${currentDay.slice(0, 4)}-01-01`, currentDay)) },
+    attributeHistory: ours ? await attributeHistory(tx, playerId, currentDay, 200) : null,
+    injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
+    potentialEstimates: await estimatesBy(tx, playerId, viewer, currentDay, 24),
+  };
+});
+
+export interface NewsFilter { locale?: Locale | undefined; minImportance: number; cursor?: string | undefined; limit: number }
+/** Sem idioma no pedido, vale o do perfil; nada aqui depende de quem lê além disso. */
+export const news = (db: Db, userId: string, of: { universeId: string } | { clubId: string }, f: NewsFilter) => snapshot(db, async (tx) => {
+  if ('clubId' in of) await requireClub(tx, userId, of.clubId);
+  else await mustSee(tx, userId, of.universeId, 'universe_not_found');
+  const mine = f.locale ?? (await getProfile(tx, userId)).locale, locale = LOCALES.find((l) => l === mine) ?? 'pt-BR';
+  const rows = await newsOf(tx, of, { minImportance: f.minImportance, before: f.cursor, limit: f.limit + 1 }), list = rows.slice(0, f.limit);
+  return { locale, news: list.map((n) => ({ ...n, ...render(locale, n.code, n.params) })), nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
+});

@@ -10,16 +10,21 @@ O jogador é treinador: envia poucas decisões, não movimentos por quadro. Logo
 2. O backend confere o cargo no clube e trava a partida.
 3. A mesma `clientKey` devolve o comando já gravado (proteção contra repetição).
 4. O servidor atribui sequência por equipe e tick de recebimento. O cliente nunca informa o tick.
-5. O comando vale no **próximo ponto seguro** após o recebimento (a cada 100 ms).
+5. O comando vale no **próximo ponto seguro** após o recebimento (a cada 100 ms de jogo).
 6. No ponto seguro, a ordem é (equipe, sequência) e só depois a simulação avança. Dois rivais simultâneos são aplicados juntos, sem vantagem por chegar primeiro.
 7. Regras esportivas (limite de trocas, atleta já utilizado) são decididas pelo núcleo, que registra aceite ou motivo da recusa.
 
-**Implementado e testado:** todos os passos por HTTP, com relógio real de 50 Hz no servidor.
+**Implementado e testado:** todos os passos por HTTP, com relógio de 50 Hz no servidor.
+**Escalação e ordens deixadas prontas** (`PUT /v1/teams/{teamId}/lineup`) valem desde o início da próxima partida da equipe. A gravação leva a versão lida: se outro administrador mudou antes, a resposta é `version_conflict`.
 **Não implementado:** presença por conexão; quem treina continua mandando o sinal de vida.
 
 ## Presença
 
 O cliente avisa a cada 20 s; sem aviso por 60 s, aparece offline. Só quem administra o mesmo clube vê. Amigos entram na etapa 48.
+
+## Vários administradores
+
+Um clube pode ter proprietário, treinador, diretor esportivo, diretor financeiro e coordenador da base. Os cargos entram por convite aceito; o primeiro proprietário é quem assume um clube livre. Cada pessoa tem no máximo um clube por universo. O papel é conferido na mesma transação da gravação, então quem perde o cargo no meio não grava. Rotas em `/v1/clubs/{clubId}/members`, `/invites` e `/v1/me/invites`; regras em SECURITY.
 
 ## Por que o cliente competitivo não simula junto
 
@@ -34,7 +39,7 @@ Ordens vão por HTTP comum. A partida vem por `GET /v1/matches/{id}/live`, em Se
 | Mensagem | Conteúdo |
 |---|---|
 | `state` | ao entrar: equipes, campo, tick, quadro atual, quem comanda cada lado, as ordens em vigor do próprio lado e os lances até aqui |
-| `play` | a cada 100 ms: 2 ou 3 quadros (25 por segundo), os lances novos e, se mudaram, as ordens em vigor do próprio lado |
+| `play` | a cada 100 ms: 2 ou 3 quadros (25 por segundo de jogo; mais quadros em velocidade maior), os lances novos e, se mudaram, as ordens em vigor do próprio lado |
 | `end` | `completed`: resultado oficial gravado; `void`: encerrada sem resultado; `replaced`: a mesma pessoa abriu outra transmissão além do limite, não reconectar sozinho |
 
 - **Reconexão:** o cliente manda o último `id` em `Last-Event-ID` e recebe só os lances que faltam, mesmo que a partida tenha trocado de servidor. Depois de um rollback vem `reset: true`: descartar tudo e recomeçar. Conexão que cai sem `end`: tentar de novo após 1 s. Quem volta depois do apito recebe 409 `match_over`: buscar o replay, que tem os lances finais.
@@ -69,12 +74,31 @@ A partida nunca pausa, volta no tempo nem muda de resultado porque alguém saiu.
 | Todos os treinadores ausentes | joga-se até o fim | encerrada sem resultado após 5 min |
 
 É competitiva a partida que pertence a uma edição de campeonato. Qualquer ordem ou sinal devolve o comando na hora, e cada troca fica em `matches.control_change`.
-**Limite atual:** ainda não existe treinador de IA. "Automático" quer dizer que a equipe segue as últimas ordens.
+Partida do calendário com hora marcada segue a regra competitiva mesmo se for amistoso: a história do mundo não depende de quem apareceu.
+**Limite atual:** o treinador de IA só dirige clube sem dono, com ordens gravadas antes do apito. Em clube de pessoa, "automático" quer dizer que a equipe segue as últimas ordens.
 Os prazos são escolhas iniciais, sem teste com pessoas.
 
 ### Rollback
 
-É decisão de operação, nunca do treinador, e não tem rota pública. Volta ao checkpoint anterior ao tick pedido, exige motivo e autor, anula as ordens dadas depois dele (que continuam no registro) e entra na auditoria. "Acordo entre as partes" só vale em amistoso. Uma queda não usa rollback: a retomada não perde nada.
+É decisão de operação, nunca do treinador, e não tem rota pública. Volta ao checkpoint anterior ao tick pedido, exige motivo e autor, anula as ordens das pessoas dadas depois dele (que continuam no registro; as do treinador da IA valem, porque foram declaradas antes do apito) e entra na auditoria. "Acordo entre as partes" só vale em amistoso. Uma queda não usa rollback: a retomada não perde nada.
+
+## Partidas ao vivo no calendário
+
+O mundo e a partida ao vivo se encontram: todo jogo do time principal de um clube de pessoa tem hora marcada e é jogado ao vivo. Os da IA e os da base são jogados na hora, sem transmissão.
+
+| Ajuste do universo (`src/app/world/pace.ts`) | Regra |
+|---|---|
+| Duração do dia | de 1 s a 7 dias reais, por universo; por minutos no comando |
+| Prazo da escalação | fecha antes do primeiro horário; por padrão, 1 minuto antes. Depois dele, o que se salva vale para o dia seguinte |
+| Horários | até 4 por dia. Com mais de um, os jogos se dividem, para um amigo ver o do outro |
+| Velocidade | 1x, 2x, 4x ou 8x. 90 minutos levam de 90 a 11 minutos reais; o comando usa 8x se nada for dito |
+
+- **Hora e velocidade não mudam** depois de marcadas (`matches.kickoff`).
+- **O dia espera a partida, mas não para sempre.** Passados 10 minutos além da duração dela, o motor a conclui com as ordens já aceitas.
+- **Queda no meio:** outro servidor retoma a partida e o placar chega ao mundo. Testado com duas pessoas simuladas.
+- **Os prazos de ausência são em tempo real.** A 8x, 30 s sem sinal são 4 minutos de jogo: precisa de teste com pessoas.
+- Ritmo, prazo e horários aparecem em `GET /v1/universes` e `GET /v1/clubs/{clubId}`. Pausar o universo segura a abertura e o fechamento; partida já marcada vai até o fim.
+- **Não medido:** carga e tráfego acima de 1x, e uma partida do calendário entre pessoas reais.
 
 ## Espectadores
 
@@ -94,4 +118,4 @@ O replay refaz a partida no motor; não há vídeo nem quadros guardados.
 
 Medido com o núcleo atual, 90 minutos: 0,35 s na primeira visita, 12 a 17 ms por trecho de 30 s depois, 167 kB de quadros-chave por partida e 214 kB por trecho em base64. Vai mudar com o motor completo.
 
-Falta: câmeras (cliente 3D). Os trechos de gol, cartão e lesão saem da mesma regra quando o motor produzir esses eventos.
+Falta: câmeras (cliente 3D). O motor não produz lesão, então não há trecho de lesão.

@@ -15,6 +15,9 @@ export const THRESHOLDS = {
   rollbacksPerMatch: 2,
   /** Partidas do clube em que o treinador sumiu, no período do resumo. */
   autopilotMatches: 5,
+  /** A primeira nova tentativa vem em 5 s e a terceira em 20 s. */
+  worldFailures: 3,
+  worldLateSeconds: 300,
 } as const;
 
 export interface Alert { rule: string; severity: 'critical' | 'warning'; subject: string; value: number; threshold: number; detail: string }
@@ -31,6 +34,10 @@ export function evaluate(s: Summary, t: Record<keyof typeof THRESHOLDS, number> 
   for (const [key, n] of sum(s.refusedOrders.map((r) => ({ key: `match:${r.matchId}:${r.side}`, n: r.count })))) check('orders_refused', 'warning', key, n, t.refusedOrdersPerSide, 'ordens recusadas pelo motor');
   for (const [key, n] of sum(s.rollbacks.map((r) => ({ key: `match:${r.matchId}`, n: 1 })))) check('repeated_rollback', 'warning', key, n, t.rollbacksPerMatch, 'rollbacks na mesma partida');
   for (const r of s.autopilot) check('coach_absent_often', 'warning', `club:${r.clubId}`, r.matches, t.autopilotMatches, `${r.switches} trocas em ${s.days} dias; indício, não prova`);
+  for (const r of s.worlds) {
+    check('world_failing', 'critical', `universe:${r.universeId}`, r.failures, t.worldFailures, `parado em ${r.day}: ${r.lastError}`);
+    check('world_late', 'critical', `universe:${r.universeId}`, Math.floor(r.lateSeconds), t.worldLateSeconds, `parado em ${r.day}`);
+  }
   return out;
 }
 

@@ -25,15 +25,24 @@ export class LostMatch extends Error {}
 
 const floorTo = (n: number, step: number): number => Math.floor(n / step) * step;
 
+async function playable(tx: Tx, matchId: string): Promise<void> {
+  const m = await lockMatch(tx, matchId);
+  if (m.status !== 'live') throw new AppError('match_not_live');
+  const sides = (await tx.query<{ n: number }>('SELECT count(*)::int n FROM matches.lineup WHERE match_id = $1 AND roster_index < 11 GROUP BY side', [matchId])).rows;
+  if (sides.length !== 2 || sides.some((x) => x.n !== 11)) throw new Error(`match ${matchId}: lineup is not complete`); // nunca abriria
+}
 /** Marca a partida para ser simulada ao vivo. Um processo com `LiveMatches` a assume em seguida. */
 export function kickOff(db: Db, matchId: string): Promise<void> {
   return inTx(db, async (tx) => {
-    const m = await lockMatch(tx, matchId);
-    if (m.status !== 'live') throw new AppError('match_not_live');
-    const sides = (await tx.query<{ n: number }>('SELECT count(*)::int n FROM matches.lineup WHERE match_id = $1 AND roster_index < 11 GROUP BY side', [matchId])).rows;
-    if (sides.length !== 2 || sides.some((x) => x.n !== 11)) throw new Error(`match ${matchId}: lineup is not complete`); // nunca abriria
+    await playable(tx, matchId);
     await tx.query('INSERT INTO matches.live (match_id) VALUES ($1) ON CONFLICT DO NOTHING', [matchId]);
   });
+}
+/** Partida do calendário com hora marcada. Se não terminar em `graceSeconds` além da duração dela, `concludeOverdue` a encerra. */
+export async function scheduleKickOff(tx: Tx, k: { matchId: string; at: Date; speed: number; graceSeconds: number }): Promise<void> {
+  await playable(tx, k.matchId);
+  await tx.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) SELECT id, $2::timestamptz, $3::int, $2::timestamptz + (half_seconds * 2.0 / $3::int + $4) * interval '1 s' FROM matches.match WHERE id = $1`, [k.matchId, k.at, k.speed, k.graceSeconds]);
+  await tx.query('INSERT INTO matches.live (match_id, lease_until) VALUES ($1, $2)', [k.matchId, k.at]); // até lá, ninguém pode assumi-la
 }
 
 export class LiveMatch {
@@ -45,8 +54,10 @@ export class LiveMatch {
   head = 0;                   // tick até onde a simulação já foi ou está indo
   last: Advance | undefined;
   mode: Mode = 'friendly';
+  /** Quantas vezes mais rápido que o tempo real. Igual para os dois lados e fixada antes do jogo. */
+  speed = 1;
   control: [Control, Control] = ['human', 'human'];
-  readonly #o: Required<LiveOptions>;
+  #o: Required<LiveOptions>;
   readonly #writes = new Map<Promise<unknown>, number>(); // comandos sendo gravados, com o tick que terão
   #horizon = 0;
   #session!: EngineSession;
@@ -79,11 +90,16 @@ export class LiveMatch {
       if (m.status !== 'live') throw new AppError('match_not_live');
       const row = (await tx.query<{ horizon: string; recoveries: number }>(
         `UPDATE matches.live SET owner = $2, server = $4, lease_until = clock_timestamp() + $3 * interval '1 ms', recoveries = recoveries + 1
-         WHERE match_id = $1 AND (owner IS NULL OR lease_until < clock_timestamp()) RETURNING horizon, recoveries`, [matchId, live.owner, live.#o.leaseMs, SERVER_NAME])).rows[0];
+         WHERE match_id = $1 AND lease_until < clock_timestamp() RETURNING horizon, recoveries`, [matchId, live.owner, live.#o.leaseMs, SERVER_NAME])).rows[0];
       if (!row) throw new AppError('conflict');
       live.#horizon = Number(row.horizon);
       live.recoveries = row.recoveries;
-      live.mode = m.edition_id === null ? 'friendly' : 'competitive';
+      const booked = (await tx.query<{ speed: number }>('SELECT speed FROM matches.kickoff WHERE match_id = $1', [matchId])).rows[0];
+      // Jogo do calendário vai até o fim mesmo sem ninguém: a história do mundo não depende de quem apareceu.
+      live.mode = m.edition_id === null && !booked ? 'friendly' : 'competitive';
+      live.speed = booked?.speed ?? 1;
+      // Os mesmos intervalos em tempo real: jogo mais rápido não escreve mais vezes no banco.
+      live.#o = { ...live.#o, checkpointEvery: live.#o.checkpointEvery * live.speed, horizonTicks: live.#o.horizonTicks * live.speed };
       const sides = await tx.query<{ side: 0 | 1; human: boolean; control: Control | null }>(
         `SELECT s.side, c.control = 'human' human, (SELECT x.control FROM matches.control_change x WHERE x.match_id = $1 AND x.side = s.side ORDER BY id DESC LIMIT 1) control
          FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id CROSS JOIN (VALUES (0), (1)) s(side)
@@ -335,8 +351,9 @@ export function rollback(db: Db, r: { matchId: string; toTick: number; reason: R
     const tick = (await tx.query<{ tick: number }>('SELECT coalesce(max(tick), 0)::int tick FROM matches.checkpoint WHERE match_id = $1 AND tick <= $2', [r.matchId, r.toTick])).rows[0]!.tick;
     const id = (await tx.query<{ id: string }>(
       'INSERT INTO matches.rollback (match_id, from_tick, to_tick, reason, note, actor_user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [r.matchId, live.horizon, tick, r.reason, r.note, r.actorUserId])).rows[0]!.id;
+    // O plano do treinador da IA foi declarado antes do apito e continua valendo: quem volta no tempo é a partida, não ele.
     const voided = (await tx.query(
-      `INSERT INTO matches.command_void SELECT match_id, side, seq, $3 FROM matches.command WHERE match_id = $1 AND received_tick >= $2 ON CONFLICT DO NOTHING`, [r.matchId, tick, id])).rowCount!;
+      `INSERT INTO matches.command_void SELECT match_id, side, seq, $3 FROM matches.command WHERE match_id = $1 AND received_tick >= $2 AND user_id IS NOT NULL ON CONFLICT DO NOTHING`, [r.matchId, tick, id])).rowCount!;
     await tx.query('DELETE FROM matches.checkpoint WHERE match_id = $1 AND tick > $2', [r.matchId, tick]);
     await tx.query('DELETE FROM matches.live_event WHERE match_id = $1 AND checkpoint_tick > $2', [r.matchId, tick]);
     await tx.query('UPDATE matches.live SET owner = NULL, lease_until = now(), horizon = $2 WHERE match_id = $1', [r.matchId, tick]);

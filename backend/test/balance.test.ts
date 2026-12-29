@@ -12,7 +12,7 @@ async function world(db: Db) {
   const c = (await db.query(`INSERT INTO world.country (universe_id, code, name) VALUES ($1,'LAB','Lab') RETURNING id`, [u])).rows[0].id;
   await db.query(`INSERT INTO clubs.club (universe_id, country_id, name, short_name, control, content_origin) SELECT $1, $2, 'Clube ' || i, 'C' || i, 'ai', 'procedural' FROM generate_series(1, $3::int) i`, [u, c, CLUBS]);
   const clubs = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY id', [u])).rows.map((r) => r.id);
-  for (const id of clubs) await db.query(`INSERT INTO finance.account (club_id, code, kind) VALUES ($1,'cash','asset'), ($1,'tickets','revenue'), ($1,'wages','expense')`, [id]);
+  for (const id of clubs) await db.query(`INSERT INTO finance.account (club_id, code, kind) VALUES ($1,'cash','asset'), ($1,'tickets','revenue'), ($1,'wages','expense'), ($1,'payables','liability')`, [id]);
   // Um atleta de cada idade de 17 a 36 por clube, em 31/12/2027.
   await db.query(`INSERT INTO players.player (universe_id, country_id, full_name, birth_date, gender, preferred_foot, height_cm)
     SELECT $1, $2, 'A' || k || '-' || a, make_date(2027 - 17 - a, 6, 1), 'men', 'right', 180 FROM generate_series(0, $3::int - 1) k, generate_series(0, $4::int - 1) a ORDER BY k, a`, [u, c, CLUBS, PER_CLUB]);
@@ -20,7 +20,7 @@ async function world(db: Db) {
   await db.query(`INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) SELECT $1, c, p, '[2027-01-01,2031-01-01)', 100000 FROM unnest($2::bigint[], $3::bigint[]) x(p, c)`, [u, players, players.map((_, i) => clubs[Math.floor(i / PER_CLUB)])]);
   /** Todos os atributos iguais ao nível: a média é o próprio número. */
   const level = (day: string, of: (i: number) => number) => db.query(`INSERT INTO players.attribute_history SELECT p, $1::date, l, l, l, l, l, l, l, l, l, 1, l FROM unnest($2::bigint[], $3::smallint[]) x(p, l)`, [day, players, players.map((_, i) => of(i))]);
-  const pay = (club: number, day: string, cents: number, key: string) => inTx(db, (tx) => postTransaction(tx, { clubId: clubs[club]!, worldDay: day, description: key, idempotencyKey: key, entries: cents > 0 ? [{ account: 'cash', cents: BigInt(cents) }, { account: 'tickets', cents: BigInt(-cents) }] : [{ account: 'cash', cents: BigInt(cents) }, { account: 'wages', cents: BigInt(-cents) }] }));
+  const pay = (club: number, day: string, cents: number, key: string) => inTx(db, (tx) => postTransaction(tx, { clubId: clubs[club]!, worldDay: day, description: key, idempotencyKey: key, entries: cents > 0 ? [{ account: 'cash', cents: BigInt(cents) }, { account: 'tickets', cents: BigInt(-cents) }] : [{ account: key === 'w28' ? 'payables' : 'cash', cents: BigInt(cents) }, { account: 'wages', cents: BigInt(-cents) }] }));
   return { u, clubs, players, level, pay };
 }
 

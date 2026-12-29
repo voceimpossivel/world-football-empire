@@ -6,27 +6,12 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
+import { SignJWT } from 'jose';
 import { oidcVerifier } from '../src/modules/identity/contract.ts';
 import { RateLimiter } from '../src/platform/rate-limit.ts';
 import { runConsumers } from '../src/app/consumers.ts';
-import { start } from './api-support.ts';
+import { provider, start } from './api-support.ts';
 import { freshDb } from './support.ts';
-
-/** Provedor OpenID de verdade em miniatura: chaves reais, assinatura real, JWKS por HTTP. */
-async function provider(t: TestContext) {
-  const good = await generateKeyPair('ES256'), evil = await generateKeyPair('ES256');
-  const jwk = { ...(await exportJWK(good.publicKey)), kid: 'k1', alg: 'ES256' };
-  const http = createServer((_, res) => res.setHeader('content-type', 'application/json').end(JSON.stringify({ keys: [jwk] })));
-  await new Promise<void>((ok) => http.listen(0, '127.0.0.1', ok));
-  t.after(() => { http.closeAllConnections(); http.close(); });
-  const jwksUrl = `http://127.0.0.1:${(http.address() as AddressInfo).port}/jwks`;
-  const now = () => Math.floor(Date.now() / 1000);
-  const sign = (claims: JWTPayload = {}, forged = false) =>
-    new SignJWT({ iss: 'https://login.test', aud: 'wfe', sub: 'ana', iat: now(), exp: now() + 300, jti: randomUUID(), ...claims })
-      .setProtectedHeader({ alg: 'ES256', kid: 'k1' }).sign(forged ? evil.privateKey : good.privateKey);
-  return { jwksUrl, sign, now, verifier: oidcVerifier({ issuer: 'https://login.test', audience: 'wfe', jwksUrl }) };
-}
 
 test('login: assinatura, emissor, público, validade e uso único', async (t) => {
   const p = await provider(t);
@@ -121,7 +106,7 @@ test('perfil: apelido único, sem diferenciar maiúsculas, e validado', async (t
 
 test('presença: só colegas de clube veem, e ela expira', async (t) => {
   const { db, s, call, login } = await start(t);
-  await db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'youth_coordinator')`, [s.users[1], s.clubs[0]]);
+  await db.query(`UPDATE permissions.club_role SET club_id = $2, role = 'youth_coordinator' WHERE user_id = $1`, [s.users[1], s.clubs[0]]);
   const a = await login('coach0'), b = await login('coach1'), out = await login('estranho');
   const see = async (token: string) => {
     const r = await call('GET', `/v1/clubs/${s.clubs[0]}/presence`, { token });
@@ -174,7 +159,7 @@ test('limite de tentativas de login e de uso', async (t) => {
 });
 
 test('todas as rotas não públicas recusam quem não entrou', async (t) => {
-  const { call } = await start(t);
+  const { call } = await start(t, { strangerLimit: new RateLimiter(1000, 1000) });
   const { routes } = await import('../src/api/v1.ts');
   let n = 0;
   for (const r of Object.values(routes)) {
@@ -183,7 +168,7 @@ test('todas as rotas não públicas recusam quem não entrou', async (t) => {
     const path = r.path.replace(/\{\w+\}/g, '1');
     for (const token of [null, 'x', `wfe_s_${'A'.repeat(43)}`]) assert.equal((await call(r.method, path, { token })).status, 401, `${r.method} ${path}`);
   }
-  assert.equal(n, 17);
+  assert.equal(n, 56);
 });
 
 test('processo real: entra, reinicia e a sessão continua valendo', async (t) => {
@@ -192,15 +177,16 @@ test('processo real: entra, reinicia e a sessão continua valendo', async (t) =>
   const url = new URL(process.env['WFE_TEST_DATABASE_URL']!);
   url.pathname = `/${(await db.query<{ d: string }>('SELECT current_database() d')).rows[0]!.d}`;
   const main = new URL('../src/app/main.ts', import.meta.url).pathname;
-  const env = { ...process.env, WFE_DATABASE_URL: url.href, WFE_OIDC_ISSUER: 'https://login.test', WFE_OIDC_AUDIENCE: 'wfe', WFE_OIDC_JWKS_URL: p.jwksUrl, PORT: '18473' };
+  const env = { ...process.env, WFE_DATABASE_URL: url.href, WFE_OIDC_ISSUER: 'https://login.test', WFE_OIDC_AUDIENCE: 'wfe', WFE_OIDC_JWKS_URL: p.jwksUrl, PORT: '0' };
+  let base = '';
   const boot = async () => {
     const child = spawn(process.execPath, [main], { env, stdio: ['ignore', 'pipe', 'inherit'] });
     t.after(() => child.kill('SIGKILL'));
-    await once(child.stdout, 'data');
+    const [line] = await once(child.stdout.setEncoding('utf8'), 'data') as [string];
+    base = `http://127.0.0.1:${/\d+/.exec(line)![0]}/v1`;
     return child;
   };
   const stop = async (c: Awaited<ReturnType<typeof boot>>) => { const end = once(c, 'exit'); c.kill('SIGTERM'); assert.equal((await end)[0], 0); };
-  const base = 'http://127.0.0.1:18473/v1';
   const a = await boot();
   const r = await fetch(`${base}/sessions`, { method: 'POST', body: JSON.stringify({ loginToken: await p.sign(), device: 'PC' }) });
   assert.equal(r.status, 201);

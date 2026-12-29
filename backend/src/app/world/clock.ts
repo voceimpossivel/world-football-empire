@@ -1,0 +1,157 @@
+import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
+import { AppError } from '../../platform/errors.ts';
+import { seedOf } from '../../platform/seed.ts';
+import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
+import { completeMatch, createMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
+import { closeEdition } from '../../modules/competitions/contract.ts';
+import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
+import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
+import { recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
+import { runConsumers } from '../consumers.ts';
+import { chosenLineups } from '../management.ts';
+import { appointCoaches, benches, coachSide } from './coaches.ts';
+import { closeMonth, matchdayRevenue } from './finance.ts';
+import { marketDay } from './market.ts';
+import { turnReputation } from './health.ts';
+import { pressDay } from './press.ts';
+import { turnSeason } from './season.ts';
+import { candidates, pickLineup, toEngine } from './lineup.ts';
+import { reinforce } from './shortage.ts';
+
+/** Amistoso não tem regulamento próprio. */
+const FRIENDLY = { half: 2700, subs: 5, length: 105, width: 68 };
+const BENCH = 7;
+
+export interface DayReport { closedDay: string; day: string; played: number; withoutScore: number }
+export interface ClockOptions {
+  /** Partidas simultâneas. Cada uma é um processo do motor. */
+  parallel?: number;
+  /** Só para testes de queda: chamado entre as fases. */
+  checkpoint?: (phase: 'created' | 'played' | 'consumed' | 'closing') => void | Promise<void>;
+}
+
+const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();
+const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Processa o dia corrente do universo e passa ao seguinte. Cada fase pode ser repetida: depois de uma queda, chamar de novo
+ * aproveita as partidas já jogadas e refaz só o que falta. O dia só vira na última transação, junto com seus efeitos.
+ */
+export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {}): Promise<DayReport> {
+  const u = await openDay(db, universeId);
+  await o.checkpoint?.('created');
+  await playDay(db, u, o.parallel);
+  await o.checkpoint?.('played');
+  return closeDay(db, u, o);
+}
+
+/** Primeira fase: cria as partidas do dia, com as escalações de agora. `also` roda na mesma transação. */
+export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseClock) => Promise<void>): Promise<UniverseClock> {
+  return inTxAgain(db, async (tx) => {
+    const clock = await lockUniverse(tx, universeId);
+    await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
+    await prepareMatches(tx, clock);
+    await also?.(tx, clock);
+    return clock;
+  });
+}
+
+/** Segunda fase: joga na hora o que não tem hora marcada para ser jogado ao vivo. */
+export async function playDay(db: Db, u: UniverseClock, parallel = 4): Promise<number> {
+  const pending = (await db.query<{ id: string }>(
+    `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live'
+       AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id) ORDER BY m.id`, [u.id, u.day])).rows;
+  const queue = [...pending];
+  await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
+    for (let m; (m = queue.shift());) await completeMatch(db, m.id);
+  }));
+  return pending.length;
+}
+
+/** Última fase: com todas as partidas encerradas, entrega os resultados e fecha o dia em uma só transação. */
+export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): Promise<DayReport> {
+  // Fila de contas, de presença ou de outro universo não segura este dia. Se faltar resultado daqui, closeMatches percebe, e o erro mostrado é o de origem.
+  const stuck = await runConsumers(db).then(() => null, (e: unknown) => e);
+  await o.checkpoint?.('consumed');
+
+  return inTxAgain(db, async (tx) => {
+    if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
+    const games = await closeMatches(tx, u, stuck);
+    // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
+    const { absent } = await processInjuries(tx, u);
+    await processDay(tx, u.id, u.day, absent);
+    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day) });
+    if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
+    await closeLeagues(tx, u);
+    await matchdayRevenue(tx, u.id, u.day);
+    if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
+    await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
+    await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
+    await o.checkpoint?.('closing');
+    const day = await nextDay(tx, u.id, u.day);
+    await startNextDay(tx, u.id); // só marca a hora do próximo, e só em universo com ritmo
+    return { closedDay: u.day, day, ...games };
+  });
+}
+
+async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
+  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number }>(
+    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width,
+       ARRAY[f.world_day::text, h.name, ht.category, a.name, at.category] key
+     FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id JOIN clubs.club h ON h.id = ht.club_id
+     JOIN clubs.team at ON at.id = f.away_team_id JOIN clubs.club a ON a.id = at.club_id
+     LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.rule_set r ON r.id = e.rule_set_id
+     WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
+  if (!rows.length) return;
+  const teams = rows.flatMap((f) => [f.home, f.away]);
+  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day);
+  const waiting = new Set(teams);
+  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }) => {
+    waiting.delete(team);
+    // Quem está inscrito em duas equipes joga uma vez por dia. Com lesionados demais, o clube completa a equipe.
+    const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId));
+    const squad = await reinforce(tx, u, team, free(team), busy, (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
+    // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
+    const coached = b.ai && b.coach && !mine ? coachSide(b.coach, squad, BENCH, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
+    const xi = coached ? coached.xi : pickLineup(squad, BENCH, mine);
+    if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
+    for (const c of xi) busy.add(c.playerId);
+    return { lineup: xi.map(toEngine), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
+  };
+  const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];
+  for (const f of rows) {
+    const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
+    const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, sides = [await side(f.home, f.away, true, rules), await side(f.away, f.home, false, rules)] as const;
+    for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
+    // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
+    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders] });
+  }
+  const ids = await createMatches(tx, matches);
+  await recordPlans(tx, plans.map(({ fixtureId, ...p }) => ({ ...p, matchId: ids.get(fixtureId)! })));
+}
+
+/** Confere que o dia acabou mesmo e leva os minutos jogados à academia. */
+async function closeMatches(tx: Tx, u: UniverseClock, stuck: unknown): Promise<{ played: number; withoutScore: number }> {
+  const { rows } = await tx.query<{ id: string | null; status: string | null; scored: boolean; counted: boolean }>(
+    `SELECT m.id, m.status, m.home_score IS NOT NULL scored, m.home_score IS NULL OR f.edition_id IS NULL
+       OR e.entrants IS NULL OR e.state = 'finished' -- recordResult não conta estes jogos: esperar por eles prenderia o dia para sempre
+       OR EXISTS (SELECT 1 FROM competitions.result r WHERE (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)) counted
+     FROM calendar.fixture f LEFT JOIN matches.match m ON m.fixture_id = f.id LEFT JOIN competitions.edition e ON e.id = f.edition_id
+     WHERE f.universe_id = $1 AND f.world_day = $2 ORDER BY m.id`, [u.id, u.day]);
+  if (rows.some((r) => r.status === null || r.status === 'live' || !r.counted)) throw stuck ?? new AppError('conflict');
+  const done = rows.filter((r) => r.status === 'completed');
+  const minutes = await minutesPlayed(tx, done.map((r) => r.id!));
+  for (const m of done) await recordMinutes(tx, m.id!, minutes.get(m.id!)!, u.day);
+  return { played: done.length, withoutScore: done.filter((r) => !r.scored).length };
+}
+
+/** Liga sem jogo pendente encerra: campeão, acesso e queda. */
+async function closeLeagues(tx: Tx, u: UniverseClock): Promise<void> {
+  const { rows } = await tx.query<{ id: string }>(
+    `SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+     WHERE e.universe_id = $1 AND e.state = 'running' AND c.format = 'league'
+       AND EXISTS (SELECT 1 FROM calendar.fixture f WHERE f.edition_id = e.id AND f.world_day = $2)
+       AND NOT EXISTS (SELECT 1 FROM calendar.fixture f WHERE f.edition_id = e.id AND f.world_day > $2) ORDER BY e.id`, [u.id, u.day]);
+  for (const e of rows) await closeEdition(tx, e.id);
+}

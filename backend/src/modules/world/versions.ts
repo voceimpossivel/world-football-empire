@@ -22,8 +22,8 @@ export function currentVersion(steps: readonly UniverseStep[]): number {
 }
 
 /** Universo novo já nasce na versão atual: não há dado antigo para converter. */
-export async function createUniverse(tx: Tx, u: { name: string; kind: 'official' | 'custom' | 'competitive'; currentDay: string }, steps: readonly UniverseStep[]): Promise<string> {
-  const id = (await tx.query<{ id: string }>('INSERT INTO world.universe (name, kind, current_day) VALUES ($1,$2,$3) RETURNING id', [u.name, u.kind, u.currentDay])).rows[0]!.id;
+export async function createUniverse(tx: Tx, u: { name: string; kind: 'official' | 'custom' | 'competitive'; currentDay: string; seed?: string }, steps: readonly UniverseStep[]): Promise<string> {
+  const id = (await tx.query<{ id: string }>('INSERT INTO world.universe (name, kind, current_day, seed) VALUES ($1,$2,$3,$4) RETURNING id', [u.name, u.kind, u.currentDay, u.seed ?? null])).rows[0]!.id;
   await tx.query('INSERT INTO world.universe_version VALUES ($1,$2)', [id, currentVersion(steps)]);
   return id;
 }
