@@ -497,7 +497,7 @@ static void conditions() {
   CHECK(refused(1.1, 0, 1) && refused(0, -1.1, 1) && refused(0, 0, 1.1) && refused(0, 0, -0.1) && refused(std::nan(""), 0, 1) && refused(0, std::nan(""), 1));
 }
 
-static void videoReferee() {
+static void videoReferee(bool everyMatch) {
   // Atacante 9 da equipe 0 e zagueiro 3 da equipe 1, com cobertura, dentro ou fora da área do 1.
   const auto scene = [](bool var, double x) {
     MatchTest a;
@@ -613,7 +613,7 @@ static void videoReferee() {
   // Partidas inteiras: toda revisão se decide, e retomar no meio dela não muda nada.
   int checks = 0, resumed = 0;
   std::array<int, 4> kinds{};
-  for (std::uint64_t seed = 1; seed <= 24; ++seed) {
+  for (std::uint64_t seed = 1; seed <= (everyMatch ? 24u : 5u); ++seed) {
     MatchConfig c = MatchTest::config(seed);
     c.var = true;
     const std::array<TeamSheet, 2> sheets{squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)};
@@ -638,7 +638,8 @@ static void videoReferee() {
     CHECK(again.hash() == m.hash());
     ++resumed;
   }
-  CHECK(checks >= 8 && resumed >= 6 && kinds[2] > 0);
+  if (everyMatch) CHECK(checks >= 8 && resumed >= 6 && kinds[2] > 0);
+  else CHECK(checks > 0 && resumed > 0);
 }
 
 static void statistics() {
@@ -709,6 +710,6 @@ void footballTests(bool withStatistics) {
   watchedDecisions();
   wholeMatch();
   conditions();
-  videoReferee();
+  videoReferee(withStatistics);
   if (withStatistics) statistics();
 }
