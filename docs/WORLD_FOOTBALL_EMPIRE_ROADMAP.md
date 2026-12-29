@@ -38,7 +38,7 @@ Situação em 29/12/2026, item a item da seção 49:
 | Simulação pouco crível | faixas estatísticas reais e lotes de milhares de partidas desde o F2 |
 | Escopo | nada entra na fatia sem servir ao aceite acima |
 | Hardware do cliente 3D ainda não confirmado | verificar antes do F3 |
-| Direitos sobre nomes e escudos reais | conteúdo fictício e origem gravada por clube |
+| Direitos sobre nomes reais de clubes e atletas, usados sem licença desde 29/12/2026 por decisão da pessoa | licença ou parecer jurídico antes de publicar; sem escudos, fotos nem uniformes; origem gravada por clube e atleta; o mundo inventado segue pronto como alternativa |
 
 ## Próximos passos
 

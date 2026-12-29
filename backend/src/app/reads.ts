@@ -184,7 +184,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const viewer = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')).map((a) => a.clubId);
   const ours = clubId !== undefined && viewer.includes(clubId);
   return {
-    ...card, club: c && { id: c.id, name: c.name, shortName: c.shortName },
+    ...card, club: c && { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours },
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,
     season: { year: Number(currentDay.slice(0, 4)), ...(await playedBetween(tx, playerId, `${currentDay.slice(0, 4)}-01-01`, currentDay)) },
     attributeHistory: ours ? await attributeHistory(tx, playerId, currentDay, 200) : null,

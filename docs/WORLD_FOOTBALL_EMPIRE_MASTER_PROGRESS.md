@@ -143,3 +143,4 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: integração contínua ativa; contas, sessões e presença implementadas no backend.
 - 29/12/2026: contrato de API v1, catálogo de erros e servidor HTTP.
 - 29/12/2026: ambiente analisado, arquitetura definida, núcleo, backend e banco iniciados, 12 documentos criados.
+- 29/12/2026: o universo padrão passa a ter clubes e atletas reais (Séries A e B do Brasil de 2027), e a API devolve as cores de cada clube.

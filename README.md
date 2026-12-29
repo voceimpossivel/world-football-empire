@@ -20,8 +20,10 @@ Em `backend/`, com o núcleo compilado e um banco vazio:
 
 ```
 export WFE_DATABASE_URL=postgresql://... WFE_MATCH_RUNNER=<caminho de wfe_match_runner>
-node src/app/universe/create.ts --name Teste --seed 7 --countries 1 --confederations 1 --clubs 10 --divisions 1
+node src/app/universe/create.ts --name Teste --seed 7
 node src/app/world/run.ts --universe <id> --days 30
 ```
+
+O universo nasce com os clubes e atletas das Séries A e B do Brasil de 2027 ([fontes e limites](docs/DADOS_REAIS.md)); `--fictional` cria um mundo inventado.
 
 Para o servidor (`npm start`) andar sozinho com o universo, defina o ritmo: `node src/app/world/pace.ts --universe <id> --day-minutes 60`. Ver [implantação](docs/WORLD_FOOTBALL_EMPIRE_DEPLOYMENT.md).
