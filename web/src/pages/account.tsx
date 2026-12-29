@@ -3,7 +3,7 @@ import { ApiError } from '../api/client.ts';
 import { useAction, useQuery } from '../app/data.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { useMe } from '../app/me.tsx';
-import { Button, Dialog, Failure, Field, Loaded, PageTitle, Panel, useErrorText } from '../ui/kit.tsx';
+import { Button, Dialog, Failure, Field, Loaded, PageTitle, Panel, TableWrap, useErrorText } from '../ui/kit.tsx';
 
 const HANDLE = /^[\p{L}\p{N}_-]{3,24}$/u;
 const RESERVED = /^(apagado|treinador)-/i;
@@ -46,7 +46,7 @@ function SessionsPanel() {
     <Panel title={t('account.sessions')}>
       <Failure error={error} />
       <Loaded query={list}>{({ currentId, sessions }) => (
-        <div className="table-wrap"><table>
+        <TableWrap><table>
           <thead><tr><th scope="col">{t('account.device')}</th><th scope="col">{t('account.signedInAt')}</th><th scope="col">{t('account.lastSeen')}</th><th scope="col"><span className="sr">{t('account.actions')}</span></th></tr></thead>
           <tbody>{sessions.map((s) => (
             <tr key={s.id}>
@@ -58,7 +58,7 @@ function SessionsPanel() {
                 : <Button busy={busy} aria-label={t('account.endOf', { device: s.device })} onClick={() => end(s.id, s.device)}>{t('account.end')}</Button>}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></TableWrap>
       )}</Loaded>
     </Panel>
   );

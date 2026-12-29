@@ -5,7 +5,7 @@ import { usePages } from '../app/data.ts';
 import { addDays, monthStart } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Button, Empty, Loaded, More, Select } from '../ui/kit.tsx';
+import { Button, Empty, Loaded, More, Select, TableWrap } from '../ui/kit.tsx';
 
 export type Fixture = Routes['getClubFixtures']['response']['fixtures'][number];
 
@@ -23,7 +23,7 @@ export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
-    <div className="table-wrap"><table>
+    <TableWrap><table>
       <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('fixtures.opponent')}</th><th scope="col">{t('fixtures.score')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('fixtures.competition')}</th></tr></thead>
       <tbody>{fixtures.map((f) => (
         <tr key={f.id}>
@@ -32,7 +32,7 @@ export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
           <td className="day"><Score match={f.match} />{f.match?.score && <span className="hint"> {t(`fixtures.${outcome(f.match.score, f.venue)}`)}</span>}</td><td>{i18n.code('category', f.category)}</td><td>{f.competition?.name ?? t('fixtures.friendly')}</td>
         </tr>
       ))}</tbody>
-    </table></div>
+    </table></TableWrap>
   );
 }
 

@@ -4,7 +4,7 @@ import { Link, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Bar, Button, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
+import { Bar, Button, Failure, Loaded, Notice, Panel, Range, Select, TableWrap } from '../ui/kit.tsx';
 
 type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
@@ -47,12 +47,12 @@ export function TrainingSection({ teamId }: { teamId: string }) {
         <NextWeek key={d.next.weekStart} teamId={teamId} data={d} reload={query.reload} />
         <Panel title={t('training.condition')}>
           <p className="hint">{t('training.conditionHint')}</p>
-          <div className="table-wrap"><table>
+          <TableWrap><table>
             <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('squad.condition')}</th></tr></thead>
             <tbody>{[...d.players].sort((a, b) => (a.condition ?? 2) - (b.condition ?? 2) || a.name.localeCompare(b.name, i18n.locale)).map((p) => (
               <tr key={p.playerId}><th scope="row"><Link to={href.player(p.playerId)}>{p.name}</Link></th><td className="with-bar">{p.condition === null ? t('training.noCondition') : <><span className="num">{i18n.percent(p.condition)}</span><Bar value={p.condition * 100} /></>}</td></tr>
             ))}</tbody>
-          </table></div>
+          </table></TableWrap>
         </Panel>
       </div>
     )}</Loaded>

@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
 import { href } from '../app/paths.ts';
-import { Empty, Loaded, More, PageTitle, Select } from '../ui/kit.tsx';
+import { Empty, Loaded, More, PageTitle, Select, TableWrap } from '../ui/kit.tsx';
 
 type Universe = Routes['getUniverses']['response']['universes'][number];
 
@@ -16,7 +16,7 @@ function Clubs({ universe }: { universe: Universe }) {
     <>
       <div className="filters"><Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...universe.countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} /></div>
       <Loaded query={list.first}>{() => (
-        <div className="table-wrap"><table>
+        <TableWrap><table>
           <thead><tr><th scope="col">{t('club.club')}</th><th scope="col">{t('universes.country')}</th><th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th><th scope="col">{t('universes.control')}</th></tr></thead>
           <tbody>{list.pages.flatMap((p) => p.clubs).map((c) => (
             <tr key={c.id}>
@@ -24,7 +24,7 @@ function Clubs({ universe }: { universe: Universe }) {
               <td>{t(`universes.control.${c.control}`)}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></TableWrap>
       )}</Loaded>
       <More list={list} />
     </>

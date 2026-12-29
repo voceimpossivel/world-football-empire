@@ -3,7 +3,7 @@ import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Empty, Loaded, Notice, PageTitle, Panel } from '../ui/kit.tsx';
+import { Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Standings = Routes['getStandings']['response'];
 
@@ -13,7 +13,7 @@ export function CompetitionsSection({ clubId }: { clubId: string }) {
   const query = useQuery('getClubCompetitions', { params: { clubId } }, WORLD_REFRESH);
   return (
     <Loaded query={query}>{({ competitions }) => (!competitions.length ? <Empty title={t('competitions.empty')}><p>{t('competitions.emptyHint')}</p></Empty> : (
-      <div className="table-wrap"><table>
+      <TableWrap><table>
         <thead><tr><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.state')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.played')}</th><th scope="col" className="num">{t('table.points')}</th></tr></thead>
         <tbody>{competitions.map((c) => (
           <tr key={`${c.teamId}-${c.edition.id}`}>
@@ -23,7 +23,7 @@ export function CompetitionsSection({ clubId }: { clubId: string }) {
             <td className="num">{c.league?.played ?? '–'}</td><td className="num">{c.league?.points ?? '–'}</td>
           </tr>
         ))}</tbody>
-      </table></div>
+      </table></TableWrap>
     ))}</Loaded>
   );
 }
@@ -32,7 +32,7 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
   const { i18n: { t } } = useUi();
   const cols = ['played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst'] as const;
   return (
-    <div className="table-wrap"><table>
+    <TableWrap><table>
       <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><th scope="col" className="num">{t('table.points')}</th>{cols.map((c) => <th key={c} scope="col" className="num">{t(`table.${c}`)}</th>)}<th scope="col" className="num">{t('table.difference')}</th></tr></thead>
       <tbody>{rows.map((r) => (
         <tr key={r.team.teamId} className={mine.has(r.team.clubId) ? 'mine' : undefined}>
@@ -41,7 +41,7 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
           <td className="num strong">{r.points}</td>{cols.map((c) => <td key={c} className="num">{r[c]}</td>)}<td className="num">{r.goalsFor - r.goalsAgainst}</td>
         </tr>
       ))}</tbody>
-    </table></div>
+    </table></TableWrap>
   );
 }
 

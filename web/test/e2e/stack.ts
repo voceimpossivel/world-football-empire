@@ -103,7 +103,7 @@ export const visible = (page: Page, text: string | RegExp) => page.getByText(tex
 export const toast = (page: Page) => page.locator('.toast');
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-/** Violações do axe-core, sem exceções de regra, e qualquer rolagem horizontal da página. */
+/** Violações do axe-core, sem exceções de regra, qualquer rolagem horizontal da página e palavras partidas ao meio nas tabelas. */
 export async function audit(page: Page, where: string): Promise<string[]> {
   await page.evaluate(axeSource);
   const found = await page.evaluate(async () => {
@@ -111,5 +111,16 @@ export async function audit(page: Page, where: string): Promise<string[]> {
     return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} (${n.failureSummary})`).join('; ')}`);
   });
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) found.push('rolagem horizontal');
+  const broken = await page.evaluate(() => [...document.querySelectorAll('tbody th, tbody td')].flatMap((cell) => {
+    const out: string[] = [];
+    const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) if (!texts.currentNode.parentElement!.closest('code')) for (const word of texts.currentNode.textContent!.matchAll(/[\p{L}\d]+/gu)) {
+      const range = document.createRange();
+      range.setStart(texts.currentNode, word.index); range.setEnd(texts.currentNode, word.index + word[0].length);
+      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push(word[0]);
+    }
+    return out;
+  }));
+  if (broken.length) found.push(`palavras partidas na tabela: ${[...new Set(broken)].slice(0, 5).join(', ')}`);
   return found.map((f) => `${where}: ${f}`);
 }

@@ -8,7 +8,7 @@ import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
-import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel } from '../ui/kit.tsx';
+import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
 type Event = Omit<Match['events'][number], 'commandSeq'>;
@@ -62,10 +62,10 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
       </Panel>
       {numbers.length > 0 && (
         <Panel title={t('match.numbers')}>
-          <div className="table-wrap"><table>
+          <TableWrap><table>
             <thead><tr><th scope="col">{t('match.number')}</th><th scope="col" className="num">{match.home.name}</th><th scope="col" className="num">{match.away.name}</th></tr></thead>
             <tbody>{numbers.map((r) => <tr key={r.type}><th scope="row">{t(`match.count.${r.type}`)}</th><td className="num">{r.home}</td><td className="num">{r.away}</td></tr>)}</tbody>
-          </table></div>
+          </table></TableWrap>
         </Panel>
       )}
     </>

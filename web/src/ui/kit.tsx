@@ -1,5 +1,5 @@
 import { setTitle } from '../app/title.ts';
-import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ApiError } from '../api/client.ts';
 import { LoginError } from '../api/login.ts';
 import { usePath, useUi } from '../app/context.tsx';
@@ -19,6 +19,28 @@ const ICONS = {
 };
 export type IconName = keyof typeof ICONS;
 export const Icon = ({ name }: { name: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
+
+/** Tabela que rola de lado quando não cabe. Só então entra na ordem do Tab, para rolar pelas setas, e esmaece a borda com colunas escondidas. */
+export function TableWrap({ children }: { children: ReactNode }) {
+  const { i18n } = useUi();
+  const box = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState({ overflows: false, more: false });
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const measure = () => {
+      const hidden = el.scrollWidth - el.clientWidth;
+      const next = { overflows: hidden > 1, more: hidden - el.scrollLeft > 1 };
+      setScroll((was) => (was.overflows === next.overflows && was.more === next.more ? was : next));
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    watch.observe(el.firstElementChild!);
+    el.addEventListener('scroll', measure, { passive: true });
+    measure();
+    return () => { watch.disconnect(); el.removeEventListener('scroll', measure); };
+  }, []);
+  return <div ref={box} className="table-wrap" data-more={scroll.more || undefined} {...(scroll.overflows && { role: 'group', tabIndex: 0, 'aria-label': i18n.t('table.scrolls') })}>{children}</div>;
+}
 
 /** Bandeira quadriculada do assistente: a marca do produto. */
 export const Flag = () => <span className="flag" aria-hidden="true"><i /><i /><i /><i /></span>;

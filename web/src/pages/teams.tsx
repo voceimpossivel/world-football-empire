@@ -5,7 +5,7 @@ import { useQuery, type Query } from '../app/data.ts';
 import { ENDING_DAYS, endingContracts, lineupState, meanCondition } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Panel } from '../ui/kit.tsx';
+import { Panel, TableWrap } from '../ui/kit.tsx';
 
 type Team = Routes['getClub']['response']['teams'][number];
 
@@ -34,10 +34,10 @@ export function Teams({ clubId, teams }: { clubId: string; teams: readonly Team[
   if (!teams.length) return null;
   return (
     <Panel title={t('club.teams')}>
-      <div className="table-wrap"><table>
+      <TableWrap><table>
         <thead><tr><th scope="col">{t('teams.team')}</th><th scope="col" className="num">{t('teams.players')}</th><th scope="col" className="num">{t('teams.condition')}</th><th scope="col" className="num">{t('teams.ending')}</th><th scope="col" className="num">{t('teams.injured')}</th><th scope="col">{t('teams.lineup')}</th></tr></thead>
         <tbody>{teams.map((x) => <TeamRow key={x.id} clubId={clubId} team={x} />)}</tbody>
-      </table></div>
+      </table></TableWrap>
       <p className="hint">{t('teams.endingHint', { n: ENDING_DAYS })}</p>
     </Panel>
   );

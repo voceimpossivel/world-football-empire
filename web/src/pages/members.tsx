@@ -4,7 +4,7 @@ import { navigate, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Button, Confirm, Failure, Field, Loaded, Panel, Select } from '../ui/kit.tsx';
+import { Button, Confirm, Failure, Field, Loaded, Panel, Select, TableWrap } from '../ui/kit.tsx';
 
 type Members = Routes['getClubMembers']['response'];
 type Role = Routes['inviteMember']['body']['role'];
@@ -89,17 +89,17 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
     <Panel title={t('club.staff')}>
       <Loaded query={query}>{({ members, grantable, invites }) => (
         <>
-          <div className="table-wrap"><table>
+          <TableWrap><table>
             <thead><tr><th scope="col">{t('club.member')}</th><th scope="col">{t('members.role')}</th><th scope="col">{t('club.status')}</th></tr></thead>
             <tbody>{members.map((m) => row(m, grantable))}</tbody>
-          </table></div>
+          </table></TableWrap>
           {invites && invites.length > 0 && (
             <>
               <h3>{t('members.pending')}</h3>
-              <div className="table-wrap"><table>
+              <TableWrap><table>
                 <thead><tr><th scope="col">{t('club.member')}</th><th scope="col">{t('members.role')}</th><th scope="col">{t('members.invitedBy')}</th><th scope="col">{t('members.expires')}</th><th scope="col">{t('members.action')}</th></tr></thead>
                 <tbody>{invites.map((x) => <tr key={x.id}><th scope="row">{x.handle}</th><td>{i18n.code('role', x.role)}</td><td>{x.invitedBy ?? '–'}</td><td>{i18n.dateTime(x.expiresAt)}</td><td>{grantable.includes(x.role) ? <Button kind="quiet" busy={busy} aria-label={t('members.cancelOne', { who: x.handle })} onClick={() => void cancel(x.id)}>{t('members.cancel')}</Button> : '–'}</td></tr>)}</tbody>
-              </table></div>
+              </table></TableWrap>
             </>
           )}
           {!removing && <Failure error={error} />}

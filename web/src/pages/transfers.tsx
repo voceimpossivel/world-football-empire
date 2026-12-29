@@ -6,7 +6,7 @@ import { useAction, usePages, useQuery } from '../app/data.ts';
 import { POSITIONS, centsOf } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Bar, Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
+import { Bar, Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, TableWrap, useErrorText } from '../ui/kit.tsx';
 
 type Negotiation = Routes['getTransfers']['response']['negotiations'][number];
 type Market = Routes['getTransfers']['response'];
@@ -144,7 +144,7 @@ function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; u
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
       </div>
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <p role="status">{t('transfers.noTargets')}</p> : (
-        <div className="table-wrap"><table>
+        <TableWrap><table>
           <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.club')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('transfers.level')}</th><th scope="col" className="num">{t('transfers.guide')}</th>{canPropose && <th scope="col">{t('members.action')}</th>}</tr></thead>
           <tbody>{players.map((p) => (
             <tr key={p.id}>
@@ -153,7 +153,7 @@ function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; u
               {canPropose && <td><Button kind="quiet" aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button></td>}
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></TableWrap>
       ); }}</Loaded>
       <More list={list} />
       {target && <Propose clubId={clubId} target={target} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void reload(); }} />}

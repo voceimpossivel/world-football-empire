@@ -950,4 +950,5 @@ export const es: Messages = {
   'transaction.early_installment': 'Cuotas adelantadas del acuerdo',
   'transaction.recovery_start': 'Inicio del acuerdo de deuda',
   'transaction.recovery_break': 'Acuerdo de deuda roto',
+  'table.scrolls': 'Tabla con más columnas al lado',
 };

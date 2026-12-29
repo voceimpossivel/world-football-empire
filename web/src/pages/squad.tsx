@@ -4,7 +4,7 @@ import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Bar, Empty, Field, Loaded, Panel, Select, SortHead } from '../ui/kit.tsx';
+import { Bar, Empty, Field, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts';
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -47,14 +47,14 @@ function Compare({ players }: { players: readonly SquadPlayer[] }) {
     <Panel title={t('compare.title')}>
       <div className="filters">{choose(0)}{choose(1)}</div>
       {a?.attributes && b?.attributes ? (
-        <div className="table-wrap"><table className="compare">
+        <TableWrap><table className="compare">
           <thead><tr><th scope="col">{t('player.attribute')}</th>{[a, b].map((p) => <th key={p.id} scope="col"><Link to={href.player(p.id)}>{p.name}</Link></th>)}<th scope="col" className="num">{t('compare.difference')}</th></tr></thead>
           <tbody>
             <tr><th scope="row">{t('squad.age')}</th><td className="with-bar"><span className="num">{a.age}</span></td><td className="with-bar"><span className="num">{b.age}</span></td><td className="num">{i18n.signed(a.age - b.age)}</td></tr>
             {a.condition !== null && b.condition !== null && <tr><th scope="row">{t('squad.condition')}</th>{cell(a.condition, a.condition * 100)}{cell(b.condition, b.condition * 100)}<td className="num">{i18n.signed(Math.round(a.condition * 100) - Math.round(b.condition * 100))}</td></tr>}
             {ATTRIBUTES.map((k) => <tr key={k}><th scope="row">{t(`attribute.${k}`)}</th>{cell(a.attributes![k])}{cell(b.attributes![k])}<td className="num">{i18n.signed(a.attributes![k] - b.attributes![k])}</td></tr>)}
           </tbody>
-        </table></div>
+        </table></TableWrap>
       ) : <p className="hint">{t('compare.hint')}</p>}
     </Panel>
   );
@@ -82,7 +82,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
             <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')]]} onChange={setView} />
           </div>
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
-          <div className="table-wrap"><table className="squad">
+          <TableWrap><table className="squad">
             <thead><tr>
               {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}
               {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
@@ -99,7 +99,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
                   <td>{t(`foot.${p.preferredFoot}`)}</td></>}
               </tr>
             ))}</tbody>
-          </table></div>
+          </table></TableWrap>
           <Compare players={players} />
         </>
       );

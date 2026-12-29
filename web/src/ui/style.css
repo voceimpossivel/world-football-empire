@@ -120,11 +120,15 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .empty { border: max(1px, var(--border)) dashed var(--control); border-radius: var(--radius); padding: 1.25rem; display: grid; gap: .5rem; max-width: 46rem; }
 .empty > div { color: var(--soft); display: grid; gap: .5rem; }
 .empty-title { font-weight: 680; font-stretch: 112%; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; }
+.table-wrap[data-more]:not(:focus-visible) { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+:root[data-contrast='high'] .table-wrap[data-more] { mask-image: none; border-right: 3px dashed var(--line); }
 table { border-collapse: collapse; width: 100%; font-stretch: 92%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: .625rem .75rem .625rem 0; border-bottom: var(--border) solid var(--line); vertical-align: middle; }
 thead th { color: var(--soft); font-size: .875rem; font-weight: 560; white-space: nowrap; }
-tbody th { font-weight: 620; overflow-wrap: anywhere; }
+tbody th { font-weight: 620; min-width: 7.5rem; overflow-wrap: break-word; }
+/* Em tela estreita a tabela rola de lado; sem largura mínima, cada texto viraria uma coluna de uma palavra por linha. */
+@media (max-width: 48rem) { table:not(.squad) > tbody td:not([class]) { min-width: 9rem; } }
 tbody tr:last-child > * { border-bottom: 0; }
 td.end { text-align: right; padding-right: 0; }
 /* Estado sempre com texto; forma e cor só reforçam. */
@@ -237,7 +241,7 @@ code.long { display: block; min-width: 14rem; }
 .num + :is(td, th):not(.num) { padding-left: 1.75rem; }
 
 /* Barras com a mesma largura nas duas colunas; senão, a comparação engana. */
-.compare { min-width: 36rem; table-layout: fixed; }
+.compare { min-width: 42rem; table-layout: fixed; }
 .compare th:is(:first-child, :last-child) { width: 20%; }
 
 /* Rótulos em HTML e só a linha em SVG: o texto não estica com o gráfico. */

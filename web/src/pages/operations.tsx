@@ -4,7 +4,7 @@ import { Link, usePath, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { duration, matchMinute } from '../app/game.ts';
 import { href } from '../app/paths.ts';
-import { Button, Failure, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
+import { Button, Failure, Loaded, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Overview = Routes['getOperations']['response'];
 type Entry = Routes['getOperationsAudit']['response']['entries'][number];
@@ -19,10 +19,10 @@ function Grid({ title, note, head, num = [], rows, empty }: { title: string; not
     <Panel title={title}>
       {note && <p className="hint">{note}</p>}
       {!rows.length ? <p className="hint">{empty}</p> : (
-        <div className="table-wrap" role="group" aria-label={title} tabIndex={0}><table>
+        <TableWrap><table>
           <thead><tr>{head.map((h, i) => <th key={h} scope="col" className={at(i)}>{h}</th>)}</tr></thead>
           <tbody>{rows.map((r, k) => <tr key={k}>{r.map((c, i) => (i ? <td key={i} className={at(i)}>{c}</td> : <th key={i} scope="row">{c}</th>))}</tr>)}</tbody>
-        </table></div>
+        </table></TableWrap>
       )}
     </Panel>
   );

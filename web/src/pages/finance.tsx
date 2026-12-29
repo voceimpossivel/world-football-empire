@@ -5,7 +5,7 @@ import { cashHistory, natural, sum } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { Timeline } from '../ui/timeline.tsx';
 import { HealthPanel } from './health.tsx';
-import { Bar, Empty, Loaded, More, Panel } from '../ui/kit.tsx';
+import { Bar, Empty, Loaded, More, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Finance = Routes['getClubFinance']['response'];
 type Account = Finance['accounts'][number];
@@ -18,10 +18,10 @@ function Accounts({ kind, list }: { kind: (typeof KINDS)[number]; list: Account[
   const top = rows.reduce((n, r) => (BigInt(r.cents) > n ? BigInt(r.cents) : n), 1n);
   return (
     <Panel title={t(`finance.kind.${kind}`)} aside={<p className="strong num">{i18n.money(sum(rows.map((r) => r.cents)))}</p>}>
-      <div className="table-wrap"><table>
+      <TableWrap><table>
         <thead className="sr"><tr><th scope="col">{t('finance.account')}</th><th scope="col">{t('finance.amount')}</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.code}><th scope="row">{i18n.code('account.code', r.code)}{rows.length > 1 && BigInt(r.cents) > 0n && <Bar value={Number((BigInt(r.cents) * 1000n) / top) / 10} />}</th><td className="num">{i18n.money(r.cents)}</td></tr>)}</tbody>
-      </table></div>
+      </table></TableWrap>
     </Panel>
   );
 }
@@ -30,7 +30,7 @@ function Transactions({ list }: { list: Finance['transactions'] }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
-    <div className="table-wrap"><table>
+    <TableWrap><table>
       <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('finance.description')}</th><th scope="col" className="num">{t('finance.cashEffect')}</th></tr></thead>
       <tbody>{list.map((x) => {
         const cash = sum(x.entries.filter((e) => e.account === 'cash').map((e) => e.cents));
@@ -42,7 +42,7 @@ function Transactions({ list }: { list: Finance['transactions'] }) {
           </tr>
         );
       })}</tbody>
-    </table></div>
+    </table></TableWrap>
   );
 }
 

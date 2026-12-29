@@ -950,4 +950,5 @@ export const en: Messages = {
   'transaction.early_installment': 'Early agreement instalments',
   'transaction.recovery_start': 'Debt agreement started',
   'transaction.recovery_break': 'Debt agreement broken',
+  'table.scrolls': 'Table with more columns to the side',
 };

@@ -949,6 +949,7 @@ export const ptBR = {
   'transaction.early_installment': 'Parcelas adiantadas do acordo',
   'transaction.recovery_start': 'Início do acordo de dívida',
   'transaction.recovery_break': 'Acordo de dívida rompido',
+  'table.scrolls': 'Tabela com mais colunas ao lado',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
