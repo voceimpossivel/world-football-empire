@@ -60,9 +60,10 @@ test('conexão com o banco que morre em silêncio não congela a partida', async
 test('partida quebrada não toma a vaga das outras, e a espera recomeça depois de um tempo sem falhas', async (t) => {
   const db = await freshDb(t), s = await seed(db);
   await kickOff(db, s.match);
+  const rules = (await db.query('SELECT engine_rules_version v FROM matches.match')).rows[0].v; // as do motor em teste
   await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE matches.match SET engine_rules_version = 99'); });
   const good = await another(db, s);
-  await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.match SET engine_rules_version = 1 WHERE id = ${good}`); });
+  await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.match SET engine_rules_version = ${rules} WHERE id = ${good}`); });
   await kickOff(db, good);
   const live = new LiveMatches(db, { capacity: 1, healthyMs: 300 });
   t.after(() => live.stop().catch(() => {}));
