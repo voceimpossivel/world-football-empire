@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, reshape, spotsOf, sum, tableOf, type Draft } from '../src/app/game.ts';
+import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, reshape, spotsOf, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -195,7 +195,7 @@ test('transmissão: pedaços cortados, estado, lances e fim', () => {
   let live = advance(START, state(false, [goal('home')]));
   assert.equal(advance(live, play(7)), live, 'nada visível mudou: não redesenha');
   live = advance(live, play(3001, [goal('away')]));
-  assert.deepEqual([live.minute, scoreOf(live.events)], [2, { home: 1, away: 1 }]);
+  assert.deepEqual([clockAt(live.tick, live.events, 2700)?.minute, scoreOf(live.events)], [2, { home: 1, away: 1 }]);
   assert.equal(advance(live, play(3002, [], { home: 'autopilot', away: 'human' })).control?.home, 'autopilot');
   assert.equal(advance({ ...live, phase: 'lost' }, state(false, [goal('away')])).events.length, 3, 'retomada só soma o que faltava');
   assert.equal(advance(live, state(true, [])).events.length, 0, 'partida voltou no tempo: descarta');
@@ -243,6 +243,27 @@ test('campo da escalação: as mesmas posições do motor', () => {
   const table = /kFormations\[3\]\[kOnPitch\] = \{([\s\S]*?)\n\};/.exec(source)![1]!;
   const numbers = [...table.matchAll(/\{(\.\d+), (-?\.?\d+)\}/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.deepEqual(numbers, Object.values(FORMATIONS).flat().map((x) => [...x]));
+});
+
+test('relógio: acréscimos, segundo tempo do 46, prorrogação e pênaltis', () => {
+  const T = 3000, e = (min: number, type: string, side: 'home' | 'away' | null = null) => ({ tick: min * T, type, side });
+  // Primeiro tempo com 3 de acréscimo, segundo com 4, prorrogação com 1 no primeiro tempo.
+  const events = [
+    e(0, 'match_started'), e(45, 'goal'), e(45, 'stoppage_time'), e(46.5, 'goal'), e(48, 'half_time'), e(48, 'goal'), e(49, 'goal'), e(93, 'goal'), e(96.2, 'goal'), e(97, 'extra_time'),
+    e(98, 'goal'), e(112.5, 'goal'), e(113, 'extra_half_time'), e(114, 'goal'), e(128, 'goal'), e(128, 'shootout_started'), e(128, 'shootout_goal', 'home'), e(128, 'shootout_miss', 'away'), e(128, 'full_time'),
+  ];
+  assert.deepEqual(clocksOf(events, 2700).map((c) => c && clockText(c)), ['1', '45', '45', '45+2', '45+3', '46', '46', '90', '90+4', '90+4', '91', '105+1', '105+1', '106', '120', '120', null, null, null]);
+  assert.deepEqual(shootoutOf(events), { home: 1, away: 0 });
+  assert.equal(shootoutOf(events.slice(0, 15)), null);
+  // Sem acréscimos, como nas partidas já jogadas; e tempos de 40 minutos na base.
+  assert.deepEqual(clocksOf([e(0, 'match_started'), e(45, 'half_time'), e(45.1, 'goal'), e(90, 'full_time')], 2700).map((c) => clockText(c!)), ['1', '45', '46', '90']);
+  assert.deepEqual([[40, []], [41, []], [42, [e(41, 'half_time')]]].map(([m, b]) => clockText(clockAt((m as number) * T, b as [], 2400)!)), ['40', '40+1', '41']);
+  // Ao vivo, o relógio vira o minuto na hora certa também depois de um intervalo fora do minuto cheio.
+  const control = { home: 'human', away: 'human' } as const, half = { tick: 145_010, type: 'half_time', side: null, detail: '' };
+  const live = advance(START, { event: 'play', data: { tick: 145_010 + T, count: 0, frames: '', control, orders: null, events: [half] } });
+  assert.equal(clockText(clockAt(live.tick, live.events, 2700)!), '46');
+  const next = advance(live, { event: 'play', data: { tick: 145_010 + T + 1, count: 0, frames: '', control, orders: null, events: [] } });
+  assert.equal(clockText(clockAt(next.tick, next.events, 2700)!), '47');
 });
 
 test('escudo: arquivo e fonte de cada um existem, e nada executável dentro', () => {

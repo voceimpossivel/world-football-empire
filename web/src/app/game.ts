@@ -49,7 +49,33 @@ export const sum = (list: readonly string[]): string => list.reduce((n, c) => n 
 /** Débito é positivo no razão; receita, dívida e patrimônio aumentam a crédito e são lidos com o sinal trocado. */
 export const natural = (kind: string, cents: string): string => (kind === 'asset' || kind === 'expense' ? cents : negate(cents));
 
-/** Minuto de jogo como na súmula: o primeiro é 1, e o fim do primeiro tempo ainda é dele. O motor não tem acréscimos. */
+type Lance = { tick: number; type: string };
+/** Onde a bola volta a rolar: cada um destes lances abre um tempo no próprio tick. */
+export const OPENS = ['half_time', 'extra_time', 'extra_half_time'];
+export interface Clock { minute: number; /** Minuto dos acréscimos; 0 no tempo normal. */ added: number }
+/**
+ * Relógio da partida em um tick, dados os lances até ali: "45+2" nos acréscimos, e o segundo tempo volta do 46 mesmo que o primeiro tenha passado disso.
+ * Cada tempo da prorrogação dura um terço de um normal. Nulo na disputa de pênaltis, que não tem relógio.
+ */
+export function clockAt(tick: number, before: readonly Lance[], halfSeconds: number): Clock | null {
+  if (before.some((e) => e.type === 'shootout_started')) return null;
+  const opened = before.filter((e) => OPENS.includes(e.type)), start = opened.at(-1)?.tick ?? 0, n = opened.length;
+  const length = n < 2 ? halfSeconds : halfSeconds / 3, base = n < 2 ? n * halfSeconds : 2 * halfSeconds + (n - 2) * halfSeconds / 3;
+  const second = Math.max(0, (tick - start) / TICKS_PER_SECOND), over = second - length;
+  return { minute: Math.max(1, Math.floor(base / 60) + 1, Math.ceil((base + Math.min(second, length)) / 60)), added: over > 0 ? Math.ceil(over / 60) : 0 };
+}
+/** O relógio de cada lance, pela ordem da súmula: o apito do intervalo ainda é do primeiro tempo. */
+export function clocksOf(events: readonly Lance[], halfSeconds: number): (Clock | null)[] {
+  const marks: Lance[] = [];
+  return events.map((e) => { const c = clockAt(e.tick, marks, halfSeconds); if (e.type === 'shootout_started' || OPENS.includes(e.type)) marks.push(e); return c; });
+}
+export const clockText = (c: Clock): string => (c.added ? `${c.minute}+${c.added}` : String(c.minute));
+/** Placar da disputa de pênaltis, pelas cobranças. Nulo se não houve. */
+export const shootoutOf = (events: readonly { type: string; side: 'home' | 'away' | null }[]): { home: number; away: number } | null => {
+  const n = (side: string) => events.filter((e) => e.type === 'shootout_goal' && e.side === side).length;
+  return events.some((e) => e.type === 'shootout_started') ? { home: n('home'), away: n('away') } : null;
+};
+/** Minutos corridos desde o começo, com acréscimos e sem saber dos intervalos. Só para a operação: a súmula usa clockAt. */
 export const matchMinute = (tick: number): number => Math.max(1, Math.ceil(tick / TICKS_PER_SECOND / 60));
 /** Detalhe de lance do motor: "player=9 x=... y=... assist=7". Índices são os da escalação. Campo ausente ou fora do formato é nulo. */
 export function parseDetail(detail: string): (key: string) => number | null {
@@ -68,7 +94,7 @@ export function varSide(detail: string, side: 'home' | 'away'): 'home' | 'away' 
   return reason === 'red_card' ? side : reason === 'penalty' ? (side === 'home' ? 'away' : 'home') : null;
 }
 /** Lances que contam a história do jogo. O resto fica em "todos os lances". */
-export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'var_decision', 'substitution', 'half_time', 'full_time', 'command_applied', 'command_rejected']);
+export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'injury', 'withdrawn', 'half_time', 'full_time', 'command_applied', 'command_rejected', 'var_decision', 'stoppage_time', 'extra_time', 'extra_half_time', 'shootout_started', 'shootout_goal', 'shootout_miss']);
 /** Números da partida contados pelos lances da súmula. */
 export const COUNTED = ['shot', 'save', 'corner', 'foul', 'offside', 'yellow_card', 'red_card'] as const;
 export function countEvents(events: readonly { type: string; side: 'home' | 'away' | null }[]): { type: (typeof COUNTED)[number]; home: number; away: number }[] {
