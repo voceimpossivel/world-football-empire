@@ -115,7 +115,11 @@ test('inscrição e calendário que não cabem no regulamento são recusados', a
   await inTx(db, async (tx) => {
     const regulationId = await createRegulation(tx, small);
     assert.equal(await createRegulation(tx, small), regulationId);
-    await assert.rejects(createRegulation(tx, { ...small, pools: { grupos: 8, vindos: 4 }, stages: small.stages.map((s) => (s.key === 'playoff' ? { ...s, legs: 1 as const } : s)) }), bad('version'));
+    // Regra corrigida sem mudar a versão: entra como a versão seguinte, e a antiga fica como estava.
+    const fixed = { ...small, pools: { grupos: 8, vindos: 4 }, stages: small.stages.map((s) => (s.key === 'playoff' ? { ...s, legs: 1 as const } : s)) }, fixedId = await createRegulation(tx, fixed);
+    assert.equal(await createRegulation(tx, fixed), fixedId);
+    assert.deepEqual((await tx.query<{ id: string; version: number }>('SELECT id, version FROM competitions.regulation WHERE name = $1 ORDER BY version', [small.name])).rows,
+      [{ id: regulationId, version: small.version }, { id: fixedId, version: small.version + 1 }]);
     const n = { competitionId, season: '2027', ruleSetId: w.ruleSetId, regulationId, drawSeed: 1n };
     await tx.query('SAVEPOINT s');
     await assert.rejects(createStagedEdition(tx, { ...n, pools: { grupos: places(w.teams.slice(0, 7)) } }), bad('pools.grupos'));

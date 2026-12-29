@@ -2,6 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { createRegulation, createStagedEdition, regulations } from '../../modules/competitions/contract.ts';
 import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts';
+import { CONMEBOL_DATES } from './continental-dates.ts';
 
 type Published = regulations.Published;
 const DAY = 86_400_000, time = (iso: string): number => Date.parse(`${iso}T00:00:00Z`), iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
@@ -44,13 +45,16 @@ const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
 
 /**
  * Calendário de 2027 da CBF para cada divisão: começo, fim, pausa do meio do ano e, na Série A, as datas FIFA. Dentro desses limites as
- * rodadas são espalhadas por igual, porque a tabela real não é usada.
+ * rodadas são espalhadas, porque a tabela real não é usada.
  */
 const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<string, string[]>>> = {
   'Série A': () => ({ liga: [
     // Até os estaduais acabarem, o Brasileirão fica com o meio da semana, e eles com os domingos.
-    '2027-01-27', '2027-02-03', '2027-02-10', ...spread(16, ['2027-03-10', '2027-03-21'], ['2027-03-31', '2027-06-06'], ['2027-06-16', '2027-06-16']),
-    ...spread(19, ['2027-07-29', '2027-09-19'], ['2027-10-06', '2027-11-07'], ['2027-11-17', '2027-12-01']),
+    '2027-01-27', '2027-02-03', '2027-02-10', '2027-03-10', '2027-03-14', '2027-03-21', '2027-03-31',
+    // Domingos e as quartas-feiras que a Copa do Brasil, a Libertadores e a Sul-Americana deixam livres.
+    '2027-04-04', '2027-04-11', '2027-04-18', '2027-04-21', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23', '2027-05-30', '2027-06-06', '2027-06-16',
+    '2027-08-01', '2027-08-04', '2027-08-08', '2027-08-15', '2027-08-25', '2027-09-01', '2027-09-05', '2027-09-12', '2027-09-19', '2027-10-06', '2027-10-10', '2027-10-17', '2027-10-24', '2027-10-27',
+    '2027-11-03', '2027-11-17', '2027-11-21', '2027-11-24', '2027-12-01',
   ] }),
   'Série B': () => ({ liga: spread(38, ['2027-03-20', '2027-06-14'], ['2027-07-28', '2027-11-20']), playoff: ['2027-11-23', '2027-11-27'] }),
   'Série C': (clubs) => ({ liga: spread(clubs! - 1, ['2027-04-04', '2027-06-18'], ['2027-07-11', '2027-08-29']), quadrangular: weekly('2027-09-05', 6), final: ['2027-10-24', '2027-10-31'] }),
@@ -60,7 +64,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   }),
   'Copa do Brasil': () => COPA_DATES,
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
-  ...STATE_DATES,
+  ...STATE_DATES, ...CONMEBOL_DATES,
 };
 
 /** As mesmas semanas em outro ano, no mesmo dia da semana. */
@@ -122,15 +126,15 @@ export async function openNextDivisions(tx: Tx, n: { universeId: string; country
 /** Nome da competição no banco é também o do regulamento e o do catálogo. */
 const COPA = regulations.COPA_DO_BRASIL, SUPERCOPA = regulations.SUPERCOPA;
 
-/** Cria a competição, se o país ainda não a tem. As regras de campo são as da divisão principal da temporada. */
-export async function openCupSeason(tx: Tx, c: { universeId: string; countryId: string; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string }): Promise<boolean> {
-  const { rows } = await tx.query<{ id: string }>(`SELECT id FROM competitions.competition WHERE universe_id = $1 AND country_id = $2 AND name = $3 AND category = 'men_first' AND format = 'staged'`, [c.universeId, c.countryId, c.name]);
+/** Cria a competição, se ainda não existe. As regras de campo são as da divisão principal do país na temporada; entre países, as da primeira liga do mundo. */
+export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: torneio entre países. */ countryId: string | null; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string }): Promise<{ editionId: string; created: boolean }> {
+  const { rows } = await tx.query<{ id: string }>(`SELECT id FROM competitions.competition WHERE universe_id = $1 AND country_id IS NOT DISTINCT FROM $2 AND name = $3 AND category = 'men_first' AND format = 'staged'`, [c.universeId, c.countryId, c.name]);
   const competitionId = rows[0]?.id ?? (await tx.query<{ id: string }>(
     `INSERT INTO competitions.competition (universe_id, country_id, name, category, format, region) VALUES ($1, $2, $3, 'men_first', 'staged', $4) RETURNING id`, [c.universeId, c.countryId, c.name, c.region ?? null])).rows[0]!.id;
   const ruleSetId = (await tx.query<{ r: string }>(
     `SELECT e.rule_set_id r FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
-     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3`, [c.universeId, c.countryId, c.season])).rows[0]!.r;
-  return (await openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools })).created;
+     WHERE c.universe_id = $1 AND ($2::bigint IS NULL OR c.country_id = $2) AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3 ORDER BY c.id LIMIT 1`, [c.universeId, c.countryId, c.season])).rows[0]!.r;
+  return openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools });
 }
 
 /**
@@ -142,9 +146,16 @@ export async function openNextCups(tx: Tx, n: { universeId: string; countryId: s
   const has = (await tx.query<{ name: string; champion: string | null }>(
     `SELECT c.name, e.champion_team_id champion FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $3
      WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'staged' AND c.tier IS NULL`, [n.universeId, n.countryId, n.season])).rows;
-  const open = (name: string, regulation: Published, pools: StagedSeason['pools']) =>
-    openCupSeason(tx, { ...n, name, season: n.nextSeason, regulation, pools, drawSeed: BigInt(seedOf(n.seed, 'competitions', `${n.code}:${name}:${n.nextSeason}`)) });
+  const open = async (name: string, regulation: Published, pools: StagedSeason['pools']) =>
+    (await openCupSeason(tx, { ...n, name, season: n.nextSeason, regulation, pools, drawSeed: BigInt(seedOf(n.seed, 'competitions', `${n.code}:${name}:${n.nextSeason}`)) })).created;
   let made = 0;
+  // Copa da liga nos vizinhos: os mesmos clubes da divisão principal.
+  for (const cup of regulations.SOUTH_AMERICA.find((x) => x.code === n.code)?.cups ?? []) if (has.some((c) => c.name === cup.name)) {
+    const clubes = (await tx.query<{ id: string }>(
+      `SELECT x.team_id id FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3 ORDER BY x.seed`, [n.universeId, n.countryId, n.nextSeason])).rows.map((r) => r.id);
+    if (await open(cup.name, cup, { clubes })) made++;
+  }
   const copa = has.find((c) => c.name === COPA.name);
   if (copa) {
     const teams = (await tx.query<{ id: string; tier: number }>(
@@ -180,7 +191,7 @@ async function openNextStates(tx: Tx, n: Parameters<typeof openNextCups>[1]): Pr
       [n.universeId, n.countryId, s.region, s.teams, s.down.length])).rows.map((r) => r.id);
     const out = new Set(s.down.slice(s.down.length - up.length)), stay = [...s.teams.filter((t) => !out.has(t)), ...up];
     const clubes = (await tx.query<{ id: string }>('SELECT t.id FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1) ORDER BY c.reputation DESC, c.name', [stay])).rows.map((r) => r.id);
-    if (await openCupSeason(tx, { ...n, name: s.name, season: n.nextSeason, regulation, region: s.region, pools: { clubes }, drawSeed: BigInt(seedOf(n.seed, 'competitions', `${n.code}:${s.name}:${n.nextSeason}`)) })) made++;
+    if ((await openCupSeason(tx, { ...n, name: s.name, season: n.nextSeason, regulation, region: s.region, pools: { clubes }, drawSeed: BigInt(seedOf(n.seed, 'competitions', `${n.code}:${s.name}:${n.nextSeason}`)) })).created) made++;
   }
   return made;
 }
