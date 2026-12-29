@@ -23,6 +23,7 @@ export type Club = DetailedClub | ListedClub;
 export interface Entrants {
   competition: string; season: number; /** Divisão nacional. */ tier?: number;
   /** Campeonato estadual: o estado e a divisão dentro dele. */ region?: string; level?: number;
+  /** Lista em parte deduzida, e o que foi deduzido. Sem o campo, a lista é a da fonte. */ inferred?: string;
   entries: Record<string, string[]>;
 }
 export interface Catalog { country: string; readOn: string; sources: string[]; competitions: Entrants[]; clubs: Club[] }
