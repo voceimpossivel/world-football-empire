@@ -61,35 +61,35 @@ Tipos: `goal`, `shot`, `save`, `shot_blocked`, `woodwork`, `corner`, `goal_kick`
 
 A decisão compara opções em uma só moeda, gols. O valor de cada ponto do campo foi **medido no próprio motor**: a diferença entre chances criadas e cedidas nos 20 s seguintes. Antes disso a escala era arbitrária, os times trocavam passes demais perto do próprio gol e um elenco melhor quase não vencia mais. Se a decisão ou a marcação mudar muito, esse valor precisa ser medido de novo.
 
+A chance de cada jogada também foi comparada com o que acontece. Os jogadores subestimavam o passe pelo alto (38% estimado, 73% real), prendiam a bola atrás e um time que passava melhor perdia mais. Corrigida a maior parte: em 40 partidas, estimam 55% e acertam 73%. Condução e passe rasteiro ainda são subestimados quando a chance é baixa.
+
 ## Comparação com o futebol real
 
 Médias de 240 partidas entre elencos fictícios do mesmo nível (`wfe_lab 240 5000`), somando as duas equipes:
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,58 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 40%, 29%, 31% | há vantagem do mandante, que o motor não tem | |
-| Finalizações | 21,5 | cerca de 25 | sem fonte conferida |
-| No alvo | 38% | cerca de um terço | sem fonte conferida |
-| Passes | 1.258 | 849 a 941 | [2] |
-| Acerto de passe | 74% | 78% a 85% | sem fonte conferida |
-| Faltas | 13,4 | 25,9 na La Liga | [1] |
-| Amarelos | 2,8 | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,35 | menos | sem fonte conferida |
-| Escanteios | 5,4 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 0,3 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 63,5 min | cerca de 55 min | [1] |
-| Distância por jogador de linha | 10,1 km | 9,6 a 10,3 km | [4] |
+| Gols | 2,63 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 37%, 25%, 38% | há vantagem do mandante, que o motor não tem | |
+| Finalizações | 22,8 | cerca de 25 | sem fonte conferida |
+| No alvo | 41% | cerca de um terço | sem fonte conferida |
+| Passes | 1.120 | 849 a 941 | [2] |
+| Acerto de passe | 73% | 78% a 85% | sem fonte conferida |
+| Faltas | 20,0 | 25,9 na La Liga | [1] |
+| Amarelos | 3,3 | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,27 | menos | sem fonte conferida |
+| Escanteios | 5,3 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 0,4 | 3 a 4 | sem fonte conferida |
+| Bola em jogo | 57,2 min | cerca de 55 min | [1] |
+| Distância por jogador de linha | 9,8 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
-**Fora do real, a corrigir:** faltas, escanteios e impedimentos de menos; passes de mais; poucas bolas altas e cabeceios. A faixa do teste automático é larga: pega regressão, não prova realismo.
+**Fora do real, a corrigir:** escanteios e impedimentos de menos, passes ainda de mais e errados demais, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
 
 ## Os atributos decidem?
 
-Em conjunto, sim. Com 0,2 a mais em todos os atributos, o mandante passou de 38,5% para 51% de vitórias e o rival caiu de 34,4% para 14,6%, em 96 partidas com as mesmas sementes (`wfe_lab 96 9000 0.2`).
-
-**Um de cada vez, ainda não.** Com 0,2 a mais em um só atributo, nenhum teve efeito que se separe do acaso em 96 partidas; passe e força até saíram piores. Cada número traz erro de cerca de 0,2 gol, então falta uma amostra maior e, provavelmente, dar mais peso a cada atributo. Vale antes de treino e mercado, que mexem em atributos isolados.
+@@SENS@@
 
 ## Por que o jogador fez isso?
 

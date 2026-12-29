@@ -383,7 +383,7 @@ static void wholeMatch() {
       for (int t = 0; t < 2; ++t)
         for (int i = 0; i < kOnPitch; ++i) {
           const Runner& r = m.player(t, i);
-          sane = sane && std::isfinite(r.pos.x + r.pos.y) && std::abs(r.pos.x) < 58 && std::abs(r.pos.y) < 40 && lengthXY(r.vel) < 11;
+          sane = sane && std::isfinite(r.pos.x + r.pos.y) && std::abs(r.pos.x) < 58.1 && std::abs(r.pos.y) < 39.6 && lengthXY(r.vel) < 11;
           if (!r.active) frozen = frozen && lengthXY(r.vel) == 0;
         }
     }

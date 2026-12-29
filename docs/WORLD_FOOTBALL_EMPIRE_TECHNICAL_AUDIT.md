@@ -2,7 +2,7 @@
 
 Feita em 29/12/2026 sobre o commit `0806de4`, lendo todo o código e executando toda a suíte (64 verificações do núcleo e 29 testes do backend, todos passando).
 
-**Limite que condiciona o resto:** ainda não existe futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
+**Limite que condiciona o resto:** na data da auditoria não existia futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
 
 **Depois da auditoria:** o futebol existe no motor desde as regras 2 (ver MATCH_ENGINE). Cliente 3D e interface administrativa continuam ausentes.
 

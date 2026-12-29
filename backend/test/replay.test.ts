@@ -51,7 +51,9 @@ test('qualquer trecho pelo quadro-chave é igual ao da partida refeita do começ
   for (const [a, b] of [[10, 5], [0, MAX_WINDOW + 1], [TOTAL, TOTAL + 10]] as const) await assert.rejects(p.frames(s.match, user, a, b), /invalid_request/);
 
   // Seguir um jogador e comparar momentos saem dos mesmos quadros.
-  const run = await follow(p, s.match, user, 'home', 9, 5900, 6400);
+  const at = Number((await db.query(`SELECT tick FROM matches.match_event WHERE type = 'substitution'`)).rows[0].tick); // só com a bola parada
+  assert.ok(at > 6001);
+  const run = await follow(p, s.match, user, 'home', 9, at - 200, at + 200);
   assert.deepEqual([...new Set(run.points.map((q) => q.roster))], [9, 12], 'a troca aparece no percurso');
   const two = await compareMoments(p, s.match, user, 100, 12000);
   assert.deepEqual(two.ticks, [100, 12000]);

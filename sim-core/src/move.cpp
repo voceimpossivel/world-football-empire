@@ -14,6 +14,7 @@ constexpr Slot kFormations[3][kOnPitch] = {
     {{.04, 0}, {.18, -.22}, {.16, 0}, {.18, .22}, {.45, -.42}, {.40, -.16}, {.38, 0}, {.40, .16}, {.45, .42}, {.68, -.12}, {.68, .12}},
 };
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
+constexpr double kBoards = 5.0;     // m, da linha às placas
 constexpr double kLineError = 4.5;  // m
 constexpr double kBackLine = 0.18, kDepth = 0.52;
 
@@ -396,6 +397,10 @@ void Match::movePlayers() {
       r.vel = r.vel + (mag > maxDv ? dv * (maxDv / mag) : dv);
       if (i == 0) keeperDive(t);
       r.pos = r.pos + r.vel * kDt;
+      // As placas de publicidade param quem passa da linha embalado.
+      const double endX = halfL() + kBoards, endY = halfW() + kBoards;
+      if (std::fabs(r.pos.x) > endX) r.pos.x = clamp(r.pos.x, -endX, endX), r.vel.x = 0;
+      if (std::fabs(r.pos.y) > endY) r.pos.y = clamp(r.pos.y, -endY, endY), r.vel.y = 0;
       const double speed = lengthXY(r.vel), load = speed / p.maxSpeed;
       stat(t, i).distance += speed * kDt;
       r.energy = clamp(r.energy - load * load * kDt * 0.0009 * (1.95 - 1.75 * p.stamina), 0.0, 1.0);
