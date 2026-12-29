@@ -2,7 +2,7 @@
 
 Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da seção 46.
 
-**Concluídas: 0 de 60. Em andamento: etapa 01.**
+**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto) e 02.**
 
 | Primeira missão (seção 50) | Estado |
 |---|---|
@@ -19,9 +19,21 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Núcleo de simulação com tempo fixo e replay
 - [x] Primeira medição de custo por tick e tamanho de snapshot
 - [x] Contrato de API versionado (`docs/api/v1.json`) e política de erros
-- [ ] Integração contínua em repositório remoto (escrita em `.github/workflows/check.yml`, ainda nunca executada)
-- [ ] Hash de referência conferido no Windows
+- [x] Integração contínua no GitHub, em Linux e Windows
+- [x] Hash de referência conferido no Windows (MSVC), idêntico ao do Linux
 - [ ] Revisão do dono do projeto
+
+## Etapa 02
+
+- [x] Entrada por provedor OpenID Connect, com assinatura, emissor, público, validade e uso único conferidos
+- [x] Sessões com expiração, lista de aparelhos e revogação imediata
+- [x] Perfil com apelido único
+- [x] Presença visível entre administradores do mesmo clube
+- [x] Exportar e apagar a conta
+- [x] Limite de tentativas, em memória, para um processo
+- [ ] Provedor real escolhido e configurado (até aqui só um provedor local de teste)
+- [ ] Entrada por um cliente real; não há tela de login
+- [ ] Ambiente publicado com HTTPS
 
 ## Código antecipado de etapas futuras
 
@@ -29,5 +41,6 @@ Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de v
 
 ## Registro
 
-- 29/12/2026: contrato de API v1, catálogo de erros e servidor HTTP sem autenticação real.
+- 29/12/2026: integração contínua ativa; contas, sessões e presença implementadas no backend.
+- 29/12/2026: contrato de API v1, catálogo de erros e servidor HTTP.
 - 29/12/2026: ambiente analisado, arquitetura definida, núcleo, backend e banco iniciados, 12 documentos criados.

@@ -1,1 +1,1 @@
-export { userCan } from './service.ts';
+export { userCan, clubMembers, rolesOf, removeUser } from './service.ts';

@@ -1,0 +1,104 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { inTx, type Db, type Tx } from '../../platform/db.ts';
+import { audit } from '../../platform/audit.ts';
+import { AppError } from '../../platform/errors.ts';
+import { publish } from '../../platform/events.ts';
+import type { LoginVerifier } from './oidc.ts';
+
+const IDLE = '30 days';
+const ABSOLUTE = '180 days';
+const PREFIX = 'wfe_s_';
+const sha = (s: string): Buffer => createHash('sha256').update(s).digest();
+
+export interface Session { userId: string; sessionId: string }
+
+export async function login(db: Db, verify: LoginVerifier, loginToken: string, device: string): Promise<{ token: string; userId: string; created: boolean }> {
+  const who = await verify(loginToken); // rede fora da transação
+  const token = PREFIX + randomBytes(32).toString('base64url');
+  return inTx(db, async (tx) => {
+    // Dois aparelhos no primeiro acesso não podem criar duas contas.
+    await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1))', [`${who.issuer}\n${who.subject}`]);
+    const found = await tx.query<{ user_id: string }>('SELECT user_id FROM identity.external_identity WHERE issuer = $1 AND subject = $2', [who.issuer, who.subject]);
+    let userId = found.rows[0]?.user_id;
+    const created = !userId;
+    if (!userId) {
+      const u = await tx.query<{ id: string }>('INSERT INTO identity.app_user (handle) VALUES ($1) RETURNING id', [`treinador-${randomBytes(5).toString('hex')}`]);
+      userId = u.rows[0]!.id;
+      await tx.query('INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ($1,$2,$3)', [who.issuer, who.subject, userId]);
+      await publish(tx, { type: 'identity.user_created', version: 1, source: 'identity', data: { userId } });
+    }
+    const s = await tx.query<{ id: string }>(
+      `INSERT INTO identity.session (user_id, token_hash, login_token_hash, device, expires_at)
+       VALUES ($1,$2,$3,$4, now() + $5::interval) ON CONFLICT (login_token_hash) DO NOTHING RETURNING id`,
+      [userId, sha(token), sha(loginToken), device, ABSOLUTE]);
+    if (!s.rows[0]) throw new AppError('login_token_used');
+    await audit(tx, userId, 'identity.login', `session:${s.rows[0].id}`);
+    return { token, userId, created };
+  });
+}
+
+export async function authenticate(db: Db, token: string): Promise<Session | null> {
+  if (!token.startsWith(PREFIX) || token.length > 100) return null;
+  const { rows } = await db.query<{ id: string; user_id: string; stale: boolean }>(
+    `SELECT id, user_id, last_seen_at < now() - interval '5 minutes' stale FROM identity.session
+     WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now() AND last_seen_at > now() - $2::interval`, [sha(token), IDLE]);
+  const s = rows[0];
+  if (!s) return null;
+  if (s.stale) await db.query('UPDATE identity.session SET last_seen_at = now() WHERE id = $1', [s.id]);
+  return { userId: s.user_id, sessionId: s.id };
+}
+
+/** Só encerra sessão do próprio usuário; a de outro responde como inexistente. */
+export function logout(db: Db, userId: string, sessionId: string): Promise<void> {
+  return inTx(db, async (tx) => {
+    const r = await tx.query('UPDATE identity.session SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [sessionId, userId]);
+    if (r.rowCount !== 1) throw new AppError('session_not_found');
+    await audit(tx, userId, 'identity.logout', `session:${sessionId}`);
+  });
+}
+
+export async function listSessions(db: Db | Tx, userId: string): Promise<{ id: string; device: string; createdAt: string; lastSeenAt: string }[]> {
+  const { rows } = await db.query<{ id: string; device: string; c: Date; l: Date }>(
+    `SELECT id, device, created_at c, last_seen_at l FROM identity.session
+     WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now() AND last_seen_at > now() - $2::interval ORDER BY last_seen_at DESC`, [userId, IDLE]);
+  return rows.map((r) => ({ id: r.id, device: r.device, createdAt: r.c.toISOString(), lastSeenAt: r.l.toISOString() }));
+}
+
+export interface Profile { id: string; handle: string; locale: string; createdAt: string }
+export async function getProfile(db: Db | Tx, userId: string): Promise<Profile> {
+  const { rows } = await db.query<{ id: string; handle: string; locale: string; c: Date }>('SELECT id, handle, locale, created_at c FROM identity.app_user WHERE id = $1 AND deleted_at IS NULL', [userId]);
+  const r = rows[0];
+  if (!r) throw new AppError('unauthenticated');
+  return { id: r.id, handle: r.handle, locale: r.locale, createdAt: r.c.toISOString() };
+}
+
+export async function updateProfile(db: Db, userId: string, p: { handle?: string | undefined; locale?: string | undefined }): Promise<Profile> {
+  try {
+    await db.query('UPDATE identity.app_user SET handle = coalesce($2, handle), locale = coalesce($3, locale) WHERE id = $1 AND deleted_at IS NULL', [userId, p.handle ?? null, p.locale ?? null]);
+  } catch (e) {
+    if ((e as { constraint?: string }).constraint === 'app_user_handle') throw new AppError('handle_taken');
+    throw e;
+  }
+  return getProfile(db, userId);
+}
+
+/** Apaga vínculo, sessões e apelido. O número permanece porque o histórico do mundo aponta para ele. */
+export function deleteAccount(db: Db, userId: string): Promise<void> {
+  return inTx(db, async (tx) => {
+    const r = await tx.query(`UPDATE identity.app_user SET deleted_at = now(), handle = 'apagado-' || id, locale = 'pt-BR' WHERE id = $1 AND deleted_at IS NULL`, [userId]);
+    if (r.rowCount !== 1) throw new AppError('unauthenticated');
+    await tx.query('DELETE FROM identity.session WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM identity.external_identity WHERE user_id = $1', [userId]);
+    await publish(tx, { type: 'identity.user_deleted', version: 1, source: 'identity', data: { userId }, dedupeKey: `user-deleted:${userId}` });
+    await audit(tx, userId, 'identity.delete_account', `user:${userId}`);
+  });
+}
+
+export async function exportAccount(db: Db, userId: string) {
+  const links = await db.query<{ issuer: string; subject: string }>('SELECT issuer, subject FROM identity.external_identity WHERE user_id = $1', [userId]);
+  const log = await db.query<{ action: string; target: string; at: Date }>('SELECT action, target, at FROM platform.audit WHERE actor_user_id = $1 ORDER BY id', [userId]);
+  return {
+    profile: await getProfile(db, userId), sessions: await listSessions(db, userId), identities: links.rows,
+    activity: log.rows.map((a) => ({ action: a.action, target: a.target, at: a.at.toISOString() })),
+  };
+}

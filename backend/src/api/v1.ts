@@ -18,9 +18,40 @@ export type Command = z.infer<typeof Command>;
 export const CommandAck = z.strictObject({ seq: z.int().positive(), replayed: z.boolean() });
 export const MatchParams = z.strictObject({ matchId: id });
 
+const time = z.iso.datetime();
+export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192), device: z.string().trim().min(1).max(80) });
+export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
+const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
+export const SessionList = z.strictObject({ currentId: z.uuid(), sessions: z.array(SessionInfo) });
+export const Profile = z.strictObject({ id, handle: z.string(), locale: z.string(), createdAt: time });
+export const ProfilePatch = z.strictObject({
+  handle: z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u).refine((h) => !/^(apagado|treinador)-/i.test(h)).optional(),
+  locale: z.enum(['pt-BR', 'en', 'es']).optional(),
+});
+export const AccountExport = z.strictObject({
+  profile: Profile, sessions: z.array(SessionInfo), identities: z.array(z.strictObject({ issuer: z.string(), subject: z.string() })),
+  roles: z.array(z.strictObject({ clubId: id, role: z.string() })), activity: z.array(z.strictObject({ action: z.string(), target: z.string(), at: time })),
+});
+export const Presence = z.strictObject({ status: z.enum(['online', 'busy', 'in_match']) });
+export const ClubPresence = z.strictObject({ members: z.array(z.strictObject({ userId: id, status: z.enum(['online', 'busy', 'in_match', 'offline']) })) });
+
+const none = z.strictObject({});
+const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null>(
+  method: M, path: string, status: number, params: P, body: B, response: R, auth = true) => ({ method, path, status, params, body, response, auth });
+
 export const routes = {
-  submitCommand: { method: 'POST', path: '/v1/matches/{matchId}/commands', params: MatchParams, body: Command, response: CommandAck, status: 202 },
+  createSession: route('POST', '/v1/sessions', 201, none, NewSession, NewSessionResult, false),
+  listSessions: route('GET', '/v1/sessions', 200, none, null, SessionList),
+  deleteSession: route('DELETE', '/v1/sessions/{sessionId}', 204, z.strictObject({ sessionId: z.uuid() }), null, null),
+  getMe: route('GET', '/v1/me', 200, none, null, Profile),
+  updateMe: route('PATCH', '/v1/me', 200, none, ProfilePatch, Profile),
+  deleteMe: route('DELETE', '/v1/me', 204, none, null, null),
+  exportMe: route('GET', '/v1/me/export', 200, none, null, AccountExport),
+  setPresence: route('PUT', '/v1/me/presence', 204, none, Presence, null),
+  getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, z.strictObject({ clubId: id }), null, ClubPresence),
+  submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
 } as const;
+export type Routes = typeof routes;
 
 /** 202 confirma o registro. O aceite ou a recusa esportiva chega depois, como evento da partida. */
 export function toEngine(c: Command): { type: number; a: number; b: number } {
@@ -37,7 +68,7 @@ export const document = () => ({
   version: 1,
   errors: ERRORS,
   routes: Object.fromEntries(Object.entries(routes).map(([name, r]) => [name, {
-    method: r.method, path: r.path, status: r.status,
-    params: z.toJSONSchema(r.params), body: z.toJSONSchema(r.body), response: z.toJSONSchema(r.response),
+    method: r.method, path: r.path, status: r.status, auth: r.auth,
+    params: z.toJSONSchema(r.params), body: r.body && z.toJSONSchema(r.body), response: r.response && z.toJSONSchema(r.response),
   }])),
 });

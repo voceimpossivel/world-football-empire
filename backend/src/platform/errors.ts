@@ -5,15 +5,21 @@
 export const ERRORS = {
   invalid_request: { status: 400, retry: false },
   unauthenticated: { status: 401, retry: false },
+  login_token_invalid: { status: 401, retry: false },
   forbidden: { status: 403, retry: false },
   route_not_found: { status: 404, retry: false },
   match_not_found: { status: 404, retry: false },
+  session_not_found: { status: 404, retry: false },
+  login_token_used: { status: 409, retry: false },
+  handle_taken: { status: 409, retry: false },
   match_not_live: { status: 409, retry: false },
   match_not_completed: { status: 409, retry: false },
   match_over: { status: 409, retry: false },
   conflict: { status: 409, retry: true },
   payload_too_large: { status: 413, retry: false },
+  rate_limited: { status: 429, retry: true },
   internal: { status: 500, retry: false },
+  login_unavailable: { status: 503, retry: true },
   match_server_unavailable: { status: 503, retry: true },
 } as const;
 export type ErrorCode = keyof typeof ERRORS;

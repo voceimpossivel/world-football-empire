@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 16, uma migração (`0001_essential_model.sql`), testada em servidor real. Um schema por módulo.
+PostgreSQL 16, duas migrações, testadas em servidor real. Um schema por módulo.
 
 ## Tabelas essenciais
 
@@ -8,7 +8,8 @@ PostgreSQL 16, uma migração (`0001_essential_model.sql`), testada em servidor 
 |---|---|---|
 | platform | event, event_consumption, audit | eventos imutáveis; efeito único por consumidor |
 | world | universe, confederation, country | universos oficial, personalizado e competitivo separados |
-| identity | app_user | sem senhas; exclusão lógica |
+| identity | app_user, external_identity, session | sem senhas nem e-mail; só o hash do token |
+| multiplayer | presence | descartável, não vai para o log do banco |
 | clubs | club, team, team_category | 12 categorias; origem do conteúdo em cada clube |
 | permissions | club_role, role_permission | vários administradores por clube |
 | players | player, attribute_history | evolução inteira do atleta |

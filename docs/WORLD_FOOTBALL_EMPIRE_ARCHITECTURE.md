@@ -90,6 +90,6 @@ Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem
 | Decisão | Prazo | Inclinação |
 |---|---|---|
 | Ritmo do mundo compartilhado (quantos dias do universo por dia real) | etapa 09 | universos privados ajustáveis; oficial fixo |
-| Provedor de autenticação | etapa 02 | provedor pronto, sem guardar senha própria |
+| Provedor de autenticação | etapa 02 | qualquer um compatível com OpenID Connect; o código não depende da escolha |
 | Formato binário do protocolo | etapa 28 | FlatBuffers ou Protobuf |
 | Interface de gestão dentro da Unreal | etapa 11 | protótipo dos dois caminhos |

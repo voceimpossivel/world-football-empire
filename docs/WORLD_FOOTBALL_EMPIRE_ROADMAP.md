@@ -36,4 +36,4 @@ Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e as
 
 ## Próximo passo
 
-Fechar a etapa 01: integração contínua, hash conferido no Windows e revisão deste desenho. Depois, etapa 02 (contas e sessões).
+Revisão deste desenho pelo dono do projeto e escolha do provedor de login. Em paralelo, etapas 03 e 04: completar as validações do banco, cópias de segurança e testes de queda.

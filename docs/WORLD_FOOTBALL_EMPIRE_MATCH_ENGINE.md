@@ -14,8 +14,8 @@ Uma "máquina de bolas" lança a bola a cada 10 s só para exercitar a física.
 - Sorteio inteiro (SplitMix64) com semente da partida.
 - Hash encadeado do estado a cada 100 ms.
 
-Verificado: mesmo hash em g++ e clang++, com e sem otimização e com instruções FMA, em Linux x64.
-**Não verificado:** MSVC/Windows e ARM. Se o MSVC divergir, o cliente continua funcionando por snapshots; só o replay local seria afetado.
+Verificado: mesmo hash em g++ e clang++, com e sem otimização e com instruções FMA, em Linux x64, e com MSVC no Windows x64.
+**Não verificado:** ARM.
 
 ## Desenho do futebol (etapas 14 a 27)
 
