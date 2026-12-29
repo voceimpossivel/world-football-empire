@@ -12,10 +12,32 @@ Uma "máquina de bolas" lança a bola a cada 10 s só para exercitar a física.
 - Só `+ - * /` e `sqrt`; funções trigonométricas da biblioteca padrão são proibidas no núcleo.
 - Sem fusão de multiplicação e soma (`-ffp-contract=off`, `/fp:strict`).
 - Sorteio inteiro (SplitMix64) com semente da partida.
-- Hash encadeado do estado a cada 100 ms.
+- Entrada com NaN ou infinito é recusada.
+- **Hash encadeado** a cada 100 ms: configuração, elencos, eventos (inclusive ordens recusadas) e todo o estado esportivo. Comando recebido e ainda não aplicado fica fora, porque o momento em que chegou não muda a partida.
+- **Trilha:** o hash encadeado a cada 10 s, para localizar divergências sem guardar estados.
+- **Estado canônico:** uma única função lista os campos, na mesma ordem, com 8 bytes little-endian cada. Campo novo de estado precisa entrar em `visitState`.
 
-Verificado: mesmo hash em g++ e clang++, com e sem otimização e com instruções FMA, em Linux x64, e com MSVC no Windows x64.
-**Não verificado:** ARM.
+### Travas
+
+`-ffast-math` e `/fp:fast` não compilam. Ao criar a partida e a cada 100 ms, o núcleo confere arredondamento, números subnormais e ausência de multiplicação-soma fundida; se algo estiver errado, a partida para com erro em vez de divergir. O módulo Unreal precisará de `FPSemantics` preciso.
+
+### Versões
+
+| Constante | Muda quando | Valor |
+|---|---|---|
+| `kEngineVersion` | há nova entrega do núcleo | 0.2.0 |
+| `kRulesVersion` | a mesma entrada passa a dar outra partida | 1 |
+| `kStateFormat` | o hash passa a cobrir outra coisa | 2 |
+
+### Investigar uma divergência
+
+```
+cd backend && node src/app/find-divergence.ts <motorA> <motorB> <entrada> [entradaB]
+```
+
+Compara as trilhas, reexecuta só a janela em que se separam e mostra tick, campo e os dois valores exatos. Limite: um desvio que surge e desaparece entre dois pontos seguros não é visto, e também não altera o que vem depois.
+
+Plataformas verificadas: ver TESTING.
 
 ## Desenho do futebol (etapas 14 a 27)
 

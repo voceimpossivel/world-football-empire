@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 16, duas migrações, testadas em servidor real. Um schema por módulo.
+PostgreSQL 16, três migrações, testadas em servidor real. Um schema por módulo.
 
 ## Tabelas essenciais
 
@@ -16,7 +16,7 @@ PostgreSQL 16, duas migrações, testadas em servidor real. Um schema por módul
 | contracts | contract | um atleta, um clube por dia |
 | finance | account, transaction, entry | partidas dobradas, idempotentes e imutáveis |
 | competitions, calendar | rule_set, competition, edition, fixture | regulamento versionado e imutável |
-| matches | match, lineup, command, match_event | tudo que é preciso para o replay |
+| matches | match, lineup, command, match_event, state_track | tudo que é preciso para o replay; motor usado e trilha de hashes |
 | academy | squad_member, potential_estimate, training_session | potencial é faixa com confiança |
 
 ## Escolhas
@@ -28,8 +28,11 @@ PostgreSQL 16, duas migrações, testadas em servidor real. Um schema por módul
 - **Escalação congelada na partida:** evolução posterior do atleta não altera o replay.
 - **Histórico permanente** com gatilhos contra alteração. Um administrador do banco ainda pode desligá-los; o replay denuncia mudança nos dados de partida.
 
+- **Trilha de hashes** em uma linha por partida, 4,3 kB para 90 minutos, em vez de guardar estados.
+
 ## Pendências conhecidas
 
+- A linha de `matches.match` ainda aceita alteração depois de concluída.
 - `confederation_id` e `rule_set` ainda não verificam o universo.
 - `edition` e `fixture` não conferem se a categoria da equipe bate com a da competição (etapa 08).
 - Idade do atleta contra o limite da categoria não é validada (etapas 08 e 32).

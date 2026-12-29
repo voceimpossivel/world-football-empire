@@ -3,14 +3,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 runner=
+pids=()
 for cxx in g++ clang++; do
   command -v "$cxx" >/dev/null || { echo "AVISO: $cxx ausente, pulado"; continue; }
-  cmake -S sim-core -B "build-$cxx" -DCMAKE_CXX_COMPILER="$cxx" >/dev/null
-  cmake --build "build-$cxx" -j"$(nproc)" >/dev/null
-  echo "== núcleo C++ ($cxx)"; "./build-$cxx/wfe_tests"
+  (
+    cmake -S sim-core -B "build-$cxx" -DCMAKE_CXX_COMPILER="$cxx" >/dev/null
+    cmake --build "build-$cxx" --target all wfe_match_runner_drift -j2 >/dev/null
+    out=$("./build-$cxx/wfe_tests" 2>&1) && rc=0 || rc=$?
+    echo "== núcleo C++ ($cxx)"; echo "$out"; exit "$rc"
+  ) & pids+=($!)
   runner="$PWD/build-$cxx/wfe_match_runner"
 done
-export WFE_MATCH_RUNNER="$runner"
+for p in "${pids[@]}"; do wait "$p"; done
+export WFE_MATCH_RUNNER="$runner" WFE_DRIFT_RUNNER="${runner}_drift"
 if [ -z "${WFE_TEST_DATABASE_URL:-}" ]; then
   bin=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
   dir=$(mktemp -d); as=()

@@ -2,7 +2,7 @@ import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { userCan } from '../permissions/contract.ts';
-import { runMatch, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
+import { firstTrackDifference, runMatch, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
 
 export interface CommandInput {
   matchId: string; userId: string; side: 0 | 1;
@@ -14,6 +14,7 @@ export interface CommandInput {
 interface MatchRow {
   id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
   pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string;
+  state_format: number | null; engine_version: string | null;
 }
 
 async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
@@ -68,7 +69,9 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
     for (const [i, e] of r.events.entries())
       await tx.query('INSERT INTO matches.match_event (match_id, ordinal, tick, type, side, command_seq, detail) VALUES ($1,$2,$3,$4,$5,$6,$7)',
         [matchId, i, e.tick, e.type, e.team < 0 ? null : e.team, e.team < 0 ? null : e.seq, e.detail]);
-    await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now() WHERE id = $1`, [matchId, r.hash, r.ticks]);
+    await tx.query(`UPDATE matches.match SET status = 'completed', final_hash = $2, final_tick = $3, completed_at = now(),
+      state_format = $4, engine_version = $5, engine_build = $6 WHERE id = $1`, [matchId, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild]);
+    await tx.query('INSERT INTO matches.state_track (match_id, period, hashes) VALUES ($1,$2,$3)', [matchId, r.trackPeriod, Buffer.from(r.track, 'hex')]);
     await publish(tx, {
       type: 'matches.match_completed', version: 1, source: 'matches', universeId: m.universe_id,
       data: { matchId, hash: r.hash }, dedupeKey: `match-completed:${matchId}`,
@@ -77,12 +80,39 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
   });
 }
 
+export type ReplayCheck = { ok: true; hash: string } | {
+  ok: false; expected: string; actual: string;
+  /** wrong_engine: este motor não serve para conferir a partida; nada se conclui sobre ela. */
+  reason: 'wrong_engine' | 'state_diverged' | 'events_altered';
+  /** O estado ainda era igual em afterTick e já não era em byTick. */
+  window?: { afterTick: number; byTick: number };
+};
+
 /** Auditoria: refaz a partida só com o que está no banco e compara com o resultado oficial. */
-export function verifyReplay(db: Db, matchId: string): Promise<{ ok: boolean; expected: string; actual: string }> {
+export function verifyReplay(db: Db, matchId: string): Promise<ReplayCheck> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, matchId);
     if (!m.final_hash) throw new AppError('match_not_completed');
     const r: EngineResult = await runMatch(await engineInput(tx, m));
-    return { ok: r.hash === m.final_hash, expected: m.final_hash, actual: r.hash };
+    if (r.rulesVersion !== m.engine_rules_version || r.stateFormat !== m.state_format)
+      return {
+        ok: false, reason: 'wrong_engine',
+        expected: `rules ${m.engine_rules_version}, state ${m.state_format}, engine ${m.engine_version}`,
+        actual: `rules ${r.rulesVersion}, state ${r.stateFormat}, engine ${r.engineVersion}`,
+      };
+    const track = (await tx.query<{ hashes: Buffer }>('SELECT hashes FROM matches.state_track WHERE match_id = $1', [m.id])).rows[0]?.hashes.toString('hex') ?? '';
+    if (r.hash !== m.final_hash || r.track !== track) {
+      const i = firstTrackDifference(track, r.track);
+      const at = i < 0 ? track.length / 16 : i;
+      return {
+        ok: false, reason: 'state_diverged', expected: m.final_hash, actual: r.hash,
+        window: { afterTick: Math.max(0, at - 1) * r.trackPeriod, byTick: Math.min(at * r.trackPeriod, r.ticks) },
+      };
+    }
+    // A súmula gravada também precisa ser a que o motor produz.
+    const stored = await tx.query(
+      `SELECT tick::int, type, coalesce(side, -1)::int team, coalesce(command_seq, 0) seq, detail FROM matches.match_event WHERE match_id = $1 ORDER BY ordinal`, [m.id]);
+    const [expected, actual] = [stored.rows, r.events].map((l) => JSON.stringify(l.map((e) => [e.tick, e.type, e.team, e.seq, e.detail]))) as [string, string];
+    return expected === actual ? { ok: true, hash: r.hash } : { ok: false, reason: 'events_altered', expected, actual };
   });
 }

@@ -1,22 +1,26 @@
 # Testes
 
-`./scripts/check.sh` roda tudo com um PostgreSQL temporário.
+`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas.
 
 ## Resultado em 29/12/2026 
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 64 de 64 verificações em cada |
-| Núcleo com AddressSanitizer e UBSan | 64 de 64 |
-| Núcleo com `-O3` e instruções FMA | mesmo hash de referência |
+| Núcleo C++, g++ 13 e clang 18 | 748 de 748 verificações em cada |
+| Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência |
+| Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
-| Núcleo no Windows, MSVC (GitHub Actions) | 64 de 64, mesmo hash de referência |
-| Backend com PostgreSQL 16 | 29 de 29 testes |
+| Núcleo no Windows x64, MSVC (GitHub Actions) | 748 de 748, mesma referência |
+| Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
+| Backend com PostgreSQL 16 | 34 de 34 testes |
 
 ## O que é coberto
 
 - Bola contra soluções analíticas: alcance no vácuo, altura do quique, distância de rolamento, simetria do efeito.
 - Determinismo, ordem de chegada irrelevante, comando ao vivo igual a comando em lote.
+- Três partidas de referência: 90 minutos com 300 ordens, sub-13 em campo molhado e bola parada em sintético.
+- Um motor desviado de propósito em 1 ulp é localizado no tick e no campo exatos.
+- Adulteração de comando, escalação ou súmula; partida de motor antigo não é acusada.
 - Comandos simultâneos, repetidos, atrasados, inválidos e sem permissão.
 - Contrato duplo em corrida, contabilidade desbalanceada, conclusão dupla de partida, falha de consumidor.
 - API v1: contrato publicado, cada código de erro, repetição, tamanho máximo, nenhum detalhe interno na resposta.
@@ -30,4 +34,4 @@ Unreal, backend no Windows, provedor de login real, rede real, carga, queda do b
 
 ## Hash de referência
 
-`WFE_GOLDEN` muda somente quando a regra do motor muda, junto com `kRulesVersion`. Mudança inesperada é defeito.
+`WFE_RULES1_GOLDEN` só muda quando a regra esportiva muda, junto com `kRulesVersion`. `sim-core/tests/reference.txt` muda também com `kStateFormat` e é regerado por `wfe_tests --print-reference`. Mudança inesperada é defeito: nunca regere para fazer o teste passar.
