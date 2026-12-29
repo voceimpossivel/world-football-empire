@@ -1,5 +1,5 @@
 /** Campo com as medidas da simulação, traves, rede e um estádio genérico. Nada aqui representa um estádio de verdade. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, type CanvasTexture, type Material, type Texture } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, type CanvasTexture, type IUniform, type Material, type Texture } from 'three';
 import { contrast } from '../app/identity.ts';
 import type { Seat } from './crowd.ts';
 import { apart } from './kit.ts';
@@ -50,15 +50,22 @@ export function goal(pitch: Pitch, side: 1 | -1, roof: Opening): Group {
   const net = canvasOf(64, 64, (c) => { c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 5; c.strokeRect(0, 0, 64, 64); });
   net.wrapS = net.wrapT = RepeatWrapping;
   const at: number[] = [], uv: number[] = [], H = height + post, Z = half + post;
+  // Cada pano em quadradinhos, para a rede poder esticar com a bola.
   const face = (...q: [number, number, number][]) => {
-    const [a, b, , d] = q as [[number, number, number], [number, number, number], [number, number, number], [number, number, number]], u = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.14, v = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) / 0.14;
-    const t = [[0, 0], [u, 0], [u, v], [0, v]];
-    for (const i of [0, 1, 2, 0, 2, 3]) { at.push(...q[i]!); uv.push(...t[i]!); }
+    const [a, b, c_, d] = q as [[number, number, number], [number, number, number], [number, number, number], [number, number, number]], u = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.14, v = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) / 0.14;
+    const N = 12, M = 6, spot = (s: number, t: number) => [0, 1, 2].map((k) => (a[k]! * (1 - s) + b[k]! * s) * (1 - t) + (d[k]! * (1 - s) + c_[k]! * s) * t);
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) for (const [p, r] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const [s, t] = [(i + p!) / N, (j + r!) / M]; at.push(...spot(s, t)); uv.push(u * s, v * t); }
   };
   face([0.8, H, -Z], [0.8, H, Z], [depth, 0, Z], [depth, 0, -Z]); face([0, H, -Z], [0, H, Z], [0.8, H, Z], [0.8, H, -Z]);
   for (const z of [-Z, Z]) face([0, 0, z], [depth, 0, z], [0.8, H, z], [0, H, z]);
   const mesh = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)).setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
-  g.add(new Mesh(mesh, new MeshBasicMaterial({ map: net, color: '#dfe5ea', transparent: true, opacity: 0.5, side: DoubleSide, depthWrite: false })));
+  const cloth = new MeshBasicMaterial({ map: net, color: '#dfe5ea', transparent: true, opacity: 0.5, side: DoubleSide, depthWrite: false }), push: IUniform<[number, number, number, number]> = { value: [0, 0, 0, 0] };
+  cloth.onBeforeCompile = (s) => {
+    s.uniforms['uPush'] = push;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uPush;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 off = position - uPush.xyz; transformed.x += uPush.w * exp(-dot(off, off) * 1.1);');
+  };
+  cloth.customProgramCacheKey = () => 'net'; g.userData['push'] = push;
+  g.add(new Mesh(mesh, cloth));
   g.position.x = side * (pitch.length / 2); g.rotation.y = side > 0 ? 0 : Math.PI;
   return g;
 }
@@ -110,7 +117,7 @@ const TIERS = [{ d: 0.6, h: 1.25, rows: 20, deep: 0.82, rise: 0.41 }, { d: 17.6,
 const AISLE = 13, GAP = 1.3, ROOF = { d: 14, y: 33 }, CORNER = 12;
 const bowlOf = (p: Pitch): Bowl => new Bowl(p.length / 2 + 9, p.width / 2 + 8, CORNER);
 /** Abertura da cobertura, que decide onde bate sol. */
-export const openingOf = (p: Pitch): Opening => ({ x: p.length / 2 + 9 + ROOF.d, z: p.width / 2 + 8 + ROOF.d, r: CORNER + ROOF.d, y: ROOF.y });
+export const openingOf = (p: Pitch): Opening => ({ x: p.length / 2 + 9 + ROOF.d, z: p.width / 2 + 8 + ROOF.d, r: CORNER + ROOF.d, y: ROOF.y, night: { value: 0 } });
 
 /** Lugares ocupados. O visitante fica em um canto, como de costume. */
 export function seatsOf(p: Pitch): Seat[] {
@@ -174,6 +181,11 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
     o.position.set(lx, ROOF.y - 0.4, lz); o.rotation.set(0, Math.atan2(-nz, nx), 0); o.updateMatrix(); lamps.setMatrixAt(i, o.matrix);
   }
   rib.frustumCulled = lamps.frustumCulled = false; g.add(rib, lamps);
+  // Clarão em volta de cada refletor, só à noite.
+  const glow = canvasOf(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(225,235,255,.42)'); r.addColorStop(1, 'rgba(200,220,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
+  const spots = new Float32Array(Array.from({ length: ribs }, (_, i) => { const [x, z] = bowl.at((i * bowl.length) / ribs, ROOF.d - 0.4); return [x, ROOF.y - 0.4, z]; }).flat());
+  const halo = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(spots, 3)), new PointsMaterial({ map: glow, size: 9, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }));
+  halo.name = 'halo'; halo.visible = false; halo.frustumCulled = false; g.add(halo);
   const track = new Mesh(new PlaneGeometry(2 * pitch.length, 2 * pitch.width), solid('#5b6470'));
   track.rotation.x = -Math.PI / 2; track.position.y = -0.06; track.receiveShadow = true; g.add(track);
   // Painéis em volta do campo.
@@ -234,6 +246,18 @@ export function contacts(n: number): InstancedMesh {
   m.frustumCulled = false;
   return m;
 }
+/** À noite cada torre de refletores faz a sua sombra: três rastros fracos por jogador, além da sombra principal. */
+export const STREAKS = 3;
+export function streaks(n: number): InstancedMesh {
+  const soft = canvasOf(128, 32, (c) => {
+    const img = c.createImageData(128, 32);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 128; x++) { const u = x / 127, v = Math.abs(y - 15.5) / 15.5, wide = 0.35 + 0.65 * u; img.data[(y * 128 + x) * 4 + 3] = 150 * Math.max(0, 1 - (v / wide) ** 2) * (1 - u) ** 1.2 * Math.min(1, u * 12 + 0.3); }
+    c.putImageData(img, 0, 0);
+  });
+  const m = new InstancedMesh(new PlaneGeometry(1, 1).translate(0.5, 0, 0).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: soft, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), n * STREAKS);
+  m.frustumCulled = false; m.visible = false;
+  return m;
+}
 /** Marca no chão de quem está com a bola. */
 export function marker(): Mesh {
   const m = new Mesh(new RingGeometry(0.55, 0.68, 32), new MeshBasicMaterial({ color: '#f5c518', transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
@@ -250,7 +274,7 @@ export function offsideLine(pitch: Pitch, colour: string): Mesh {
 
 export function disposeAll(root: Object3D): void {
   root.traverse((o) => {
-    if (!(o instanceof Mesh)) return;
+    if (!(o instanceof Mesh || o instanceof Points)) return;
     (o.geometry as BufferGeometry).dispose();
     for (const m of [o.material].flat() as (Material & { map?: Texture | null; emissiveMap?: Texture | null })[]) { m.map?.dispose(); m.emissiveMap?.dispose(); m.dispose(); }
     for (const t of (o.userData['more'] as Texture[] | undefined) ?? []) t.dispose();

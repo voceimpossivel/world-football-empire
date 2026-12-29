@@ -44,10 +44,11 @@ export class Crowd {
   readonly mesh: Mesh;
   readonly #rt: WebGLRenderTarget;
   readonly #geometry = new InstancedBufferGeometry();
-  readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] } };
+  readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, uNight: { value: 0 } };
   readonly #total: number;
   constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Poucas pessoas diferentes: sem placa de vídeo, fotografar cada uma leva décimos de segundo. */ few: boolean) {
     const all = Array.from({ length: KINDS }, (_, i) => i), only = few ? [0, 1, 2, 18, 19, 24, 25] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
+    this.#u.uNight = roof.night;
     this.#rt = portraits(r, squad, asset, kits, only); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
     // Embaralhados: tirar gente em aparelho lento deixa falhas espalhadas, e não um setor vazio.
     const roll = dice(97), g = this.#geometry;
@@ -82,7 +83,8 @@ void main() {
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
   vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.82);
   k *= mix(vec3(0.62, 0.65, 0.70), vec3(1.75, 1.58, 1.32), openSky(vGround) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
-  gl_FragColor = vec4(mix(k, vec3(0.55, 0.62, 0.70), smoothstep(90.0, 420.0, vDepth) * 0.5), a);
+  k *= mix(vec3(1.0), vec3(0.66, 0.70, 0.80), uNight);
+  gl_FragColor = vec4(mix(k, mix(vec3(0.55, 0.62, 0.70), vec3(0.02, 0.03, 0.05), uNight), smoothstep(90.0, 420.0, vDepth) * 0.5), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,

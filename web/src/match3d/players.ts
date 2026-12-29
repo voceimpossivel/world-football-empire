@@ -21,7 +21,7 @@ const VERTEX = /* glsl */ `
 attribute float region;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;`;
 const FRAGMENT = /* glsl */ `
-uniform sampler2D uAtlas, uNames, uCloth; uniform vec4 uName; uniform vec3 uSkin, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots; uniform int uPattern; uniform float uSock, uShaved;
+uniform sampler2D uAtlas, uNames, uCloth; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots; uniform int uPattern; uniform float uSock, uShaved, uKeeper;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;
 float edge(float d) { float w = max(fwidth(d), 1e-5); return smoothstep(-w, w, d); }
 vec3 shirt(vec3 p) {
@@ -46,13 +46,20 @@ if (part == 0) {
   tone = mix(tone, uHair * (0.75 + 0.35 * shade), smoothstep(-0.006, 0.01, scalp) * uShaved);
   float leg = edge(uSock - vRest.y) * step(abs(vRest.x), 0.5);
   vec3 sock = mix(uSocks, uTrim, 1.0 - edge(abs(vRest.y - uSock + 0.03) - 0.012));
-  tone = mix(tone, sock, leg); rough = mix(rough, 0.9, max(leg, step(0.0, scalp) * uShaved));
+  // Luvas do goleiro: do punho para a ponta dos dedos.
+  float glove = uKeeper * step(0.4, abs(vRest.x)) * edge(dot(vec3(abs(vRest.x), vRest.yz) - vec3(0.518, 1.112, 0.214), vec3(0.502, -0.480, 0.716)) + 0.035);
+  tone = mix(mix(tone, sock, leg), uGlove * mix(0.6, 1.1, shade), glove); rough = mix(rough, 0.9, max(leg, step(0.0, scalp) * uShaved));
 } else if (part == 1) {
   tone = mix(shirt(vRest), uTrim, edge(vRegion - 1.14)) * mix(1.0, shade, 0.9);
-  // Nome nas costas.
-  vec2 at = vec2(0.5 - vRest.x / 0.36, (vRest.y - 1.335) / 0.075);
+  // Nome e número nas costas.
+  vec2 at = vec2(0.5 - vRest.x / 0.36, (vRest.y - 1.08) / 0.33);
   if (vRestN.z < -0.15 && at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) { vec4 n = texture2D(uNames, uName.xy + at * uName.zw); tone = mix(tone, mix(uEdge, uInk, n.r), n.a); }
-} else if (part == 2) tone = mix(uShorts, uTrim, (1.0 - edge(abs(vRest.z + 0.01) - 0.014)) * step(0.1, abs(vRest.x))) * mix(1.0, shade, 0.9);
+} else if (part == 2) {
+  tone = mix(uShorts, uTrim, (1.0 - edge(abs(vRest.z + 0.01) - 0.014)) * step(0.1, abs(vRest.x))) * mix(1.0, shade, 0.9);
+  // O mesmo número, pequeno, na perna do calção.
+  vec2 at = (vRest.xy - vec2(0.085, 0.655)) / vec2(0.125, 0.115);
+  if (vRestN.z > 0.2 && at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) { vec4 n = texture2D(uNames, uName.xy + at * vec2(1.0, 0.74) * uName.zw); tone = mix(tone, distance(uInk, uShorts) < 0.35 ? uEdge : uInk, n.a * n.r); }
+}
 else if (part == 3) tone = vRegion > 3.2 ? uSocks : uBoots * shade;
 else if (part == 4) tone = uHair * (0.35 + 0.8 * shade);
 else tone = vec3(shade * 0.5);
@@ -67,6 +74,25 @@ if (part == 1 || part == 2) {
   if (k > 0.0) { k = inversesqrt(k) * -sign(dot(cross(px, py), normal)); normal = normalize(T * (n.x * k) + B * (n.y * k) + normal * n.z); }
 }`;
 
+const GLOVES = '#f3f5f7';
+/** Malha com menos triângulos, para quem está longe: junta os pontos que caem no mesmo cubo de 2,6 cm e no mesmo pedaço da textura. Usa os mesmos vértices. */
+function lighter(a: PlayerAsset): (from: number, n: number) => Uint16Array {
+  const CELL = 0.026, first = new Map<string, number>(), to = Uint16Array.from({ length: a.vertices }, (_, i) => {
+    const p = i * 3, key = [0, 1, 2].map((k) => Math.floor(a.position[p + k]! / CELL)).join() + `,${Math.round(a.region[i]! / 50)},${a.uv[i * 2]! >> 12},${a.uv[i * 2 + 1]! >> 12}`, old = first.get(key);
+    if (old === undefined) first.set(key, i);
+    return old ?? i;
+  });
+  return (from, n) => {
+    const out: number[] = [], seen = new Set<string>();
+    for (let t = from; t < from + n; t += 3) {
+      const [x, y, z] = [to[a.index[t]!]!, to[a.index[t + 1]!]!, to[a.index[t + 2]!]!], key = [x, y, z].sort((p, q) => p - q).join();
+      if (x === y || y === z || x === z || seen.has(key)) continue;
+      seen.add(key); out.push(x, y, z);
+    }
+    return Uint16Array.from(out);
+  };
+}
+
 const REACH = new Sphere(new Vector3(0, 0.9, 0), 1.7);
 
 export class Squad {
@@ -78,6 +104,7 @@ export class Squad {
   readonly #hips: number;
   readonly #roof: Opening;
   readonly #cloth: Texture;
+  readonly #light: BufferGeometry[];
   constructor(asset: PlayerAsset, atlas: Texture, cloth: Texture, roof: Opening) {
     this.#cloth = cloth;
     this.#roof = roof;
@@ -86,8 +113,8 @@ export class Squad {
     shared.setAttribute('position', new BufferAttribute(asset.position, 3)).setAttribute('normal', new BufferAttribute(asset.normal, 3, true)).setAttribute('atlas', new BufferAttribute(asset.uv, 2, true))
       .setAttribute('region', new BufferAttribute(asset.region, 1)).setAttribute('skinIndex', new BufferAttribute(asset.bone, 4)).setAttribute('skinWeight', new BufferAttribute(asset.weight, 4, true));
     // Três cabelos: raspado, curto e cheio. Os pontos são os mesmos na memória; muda a lista de triângulos.
-    this.#geometry = [['body'], ['body', 'hair0'], ['body', 'hair1']].map((parts) => {
-      const g = new BufferGeometry(), lists = parts.map((p) => { const [from, n] = asset.parts[p]!; return asset.index.subarray(from, from + n); });
+    const near = lighter(asset), made = (thin: boolean) => [['body'], ['body', 'hair0'], ['body', 'hair1']].map((parts) => {
+      const g = new BufferGeometry(), lists = parts.map((p) => { const [from, n] = asset.parts[p]!; return thin ? near(from, n) : asset.index.subarray(from, from + n); });
       for (const [k, a] of Object.entries(shared.attributes)) g.setAttribute(k, a);
       const index = new Uint16Array(lists.reduce((n, l) => n + l.length, 0));
       let at = 0;
@@ -95,10 +122,11 @@ export class Squad {
       g.setIndex(new BufferAttribute(index, 1)); g.boundingSphere = REACH;
       return g;
     });
+    this.#geometry = made(false); this.#light = made(true);
     this.#inverse = asset.bones.map((b) => new Matrix4().makeTranslation(-b.at[0], -b.at[1], -b.at[2]));
   }
-  create(): Figure { const f = new Figure(this.#asset, this.#geometry, this.#inverse, this.#atlas, this.#cloth, this.#hips, this.#roof); this.root.add(f.root); return f; }
-  dispose(): void { for (const g of this.#geometry) g.dispose(); this.#atlas.dispose(); this.#cloth.dispose(); }
+  create(): Figure { const f = new Figure(this.#asset, this.#geometry, this.#light, this.#inverse, this.#atlas, this.#cloth, this.#hips, this.#roof); this.root.add(f.root); return f; }
+  dispose(): void { for (const g of [...this.#geometry, ...this.#light]) g.dispose(); this.#atlas.dispose(); this.#cloth.dispose(); }
 }
 
 export class Figure {
@@ -107,9 +135,11 @@ export class Figure {
   readonly #mesh: SkinnedMesh;
   readonly #hips: number;
   readonly #geometry: BufferGeometry[];
+  readonly #light: BufferGeometry[];
+  #style = 0;
   readonly #u: Record<string, IUniform>;
-  constructor(asset: PlayerAsset, geometry: BufferGeometry[], inverse: Matrix4[], atlas: Texture, cloth: Texture, hips: number, roof: Opening) {
-    this.#hips = hips; this.#geometry = geometry;
+  constructor(asset: PlayerAsset, geometry: BufferGeometry[], light: BufferGeometry[], inverse: Matrix4[], atlas: Texture, cloth: Texture, hips: number, roof: Opening) {
+    this.#hips = hips; this.#geometry = geometry; this.#light = light;
     this.#bones = asset.bones.map((b) => { const o = new Bone(); o.name = b.name; return o; });
     asset.bones.forEach((b, i) => {
       const up = asset.bones[b.parent], o = this.#bones[i]!;
@@ -117,7 +147,7 @@ export class Figure {
       if (up) this.#bones[b.parent]!.add(o);
     });
     const colour = () => ({ value: new Color() });
-    this.#u = { uAtlas: { value: atlas }, uCloth: { value: cloth }, uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uShaved: { value: 1 } };
+    this.#u = { uAtlas: { value: atlas }, uCloth: { value: cloth }, uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uShaved: { value: 1 } };
     const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0 });
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.#u);
@@ -134,19 +164,21 @@ export class Figure {
     this.root.add(this.#mesh);
     this.root.rotation.order = 'YXZ';
   }
-  dress(kit: Kit, look: Look, names: Texture, cell: [number, number, number, number]): void {
+  dress(kit: Kit, look: Look, names: Texture, cell: [number, number, number, number], keeper = false): void {
     const u = this.#u, set = (k: string, hex: string) => (u[k]!.value as Color).set(hex);
     set('uSkin', look.skin); set('uHair', look.hair); set('uBoots', look.boots); set('uShirt', kit.shirt); set('uTrim', kit.trim); set('uInk', kit.ink); set('uEdge', kit.edge); set('uShorts', kit.shorts); set('uSocks', kit.socks);
     u['uPattern']!.value = kit.pattern; u['uNames']!.value = names; (u['uName']!.value as Vector4).set(...cell);
-    this.#mesh.geometry = this.#geometry[look.style]!;
+    set('uGlove', GLOVES); u['uKeeper']!.value = keeper ? 1 : 0; this.#style = look.style; this.far(false);
     this.#mesh.scale.setScalar(look.height);
   }
+  /** Troca a malha inteira pela leve, e de volta. */
+  far(yes: boolean): void { this.#mesh.geometry = (yes ? this.#light : this.#geometry)[this.#style]!; }
   pose(m: Motion, x: number, y: number): void {
     const lean = Math.sin(m.roll);
     // Deitado, o tronco fica onde a simulação diz que o jogador está, e não os pés.
     const slide = lean * 0.85;
-    this.root.position.set(x + Math.cos(m.heading) * slide, Math.abs(lean) * 0.16, -y - Math.sin(m.heading) * slide);
-    this.root.rotation.set(0, m.heading, m.roll);
+    this.root.position.set(x + Math.cos(m.heading) * slide, Math.abs(lean) * 0.16 + m.lift, -y - Math.sin(m.heading) * slide);
+    this.root.rotation.set(m.pitch, m.heading, m.roll + m.tilt);
     this.#bones[0]!.position.set(m.hips[0]!, this.#hips + m.hips[1]!, m.hips[2]!);
     for (let i = 0; i < this.#bones.length; i++) this.#bones[i]!.quaternion.fromArray(m.quat, i * 4);
   }
@@ -160,15 +192,19 @@ export class Figure {
   dispose(): void { (this.#mesh.material as MeshStandardMaterial).dispose(); this.#mesh.skeleton.dispose(); }
 }
 
-/** Nomes das costas em uma textura só, um por linha. */
-export function nameSheet(names: readonly string[]): { texture: CanvasTexture; cell: (i: number) => [number, number, number, number] } {
-  const rows = Math.max(1, names.length), canvas = document.createElement('canvas'), h = 96;
-  canvas.width = 512; canvas.height = rows * h;
+/** O que vai nas costas de cada um. O número é o da escalação, de 1 em diante: o jogo não guarda o número real de ninguém. */
+export interface Back { name: string; number: number }
+/** Nomes e números em uma textura só, cinco por linha. */
+export function nameSheet(backs: readonly Back[]): { texture: CanvasTexture; cell: (i: number) => [number, number, number, number] } {
+  const cols = 5, rows = Math.max(1, Math.ceil(backs.length / cols)), canvas = document.createElement('canvas'), w = 320, h = 293;
+  canvas.width = cols * w; canvas.height = rows * h;
   const c = canvas.getContext('2d')!;
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 12; c.lineJoin = 'round';
-  c.font = `800 76px 'Archivo Variable', system-ui, sans-serif`;
-  names.forEach((n, i) => { const at = [n.toUpperCase(), 256, (i + 0.54) * h, 480] as const; c.strokeText(...at); c.fillText(...at); });
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineJoin = 'round';
+  backs.forEach((b, i) => {
+    const x = (i % cols) * w + w / 2, y = Math.floor(i / cols) * h, put = (text: string, at: number, size: number, line: number) => { c.font = `800 ${size}px 'Archivo Variable', system-ui, sans-serif`; c.lineWidth = line; c.strokeText(text, x, at, w - 24); c.fillText(text, x, at, w - 24); };
+    put(b.name.toUpperCase(), y + 38, 50, 8); put(`${b.number}`, y + 190, 216, 14);
+  });
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace; texture.anisotropy = 4;
-  return { texture, cell: (i) => [0, 1 - (i + 1) / rows, 1, 1 / rows] };
+  return { texture, cell: (i) => [(i % cols) / cols, 1 - (Math.floor(i / cols) + 1) / rows, 1 / cols, 1 / rows] };
 }
