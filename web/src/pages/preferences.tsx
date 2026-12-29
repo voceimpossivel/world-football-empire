@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useAction } from '../app/data.ts';
 import { useUi } from '../app/context.tsx';
 import { useMe } from '../app/me.tsx';
+import { CRESTS } from '../app/identity.ts';
 import { SCALES } from '../app/prefs.ts';
 import { LOCALES, localeCodes, type Locale } from '../i18n/index.ts';
 import { Check, Failure, PageTitle, Panel, Select } from '../ui/kit.tsx';
@@ -52,6 +53,10 @@ export function PreferencesPage() {
       <Panel title={t('prefs.notices')} aside={<p className="hint">{t('prefs.displayHint')}</p>}>
         <Check label={t('prefs.notify')} hint={t('prefs.notifyHint')} checked={prefs.notify} onChange={(on) => void notify(on)} />
         <div role="status">{refused && <p>{t('prefs.notifyRefused')}</p>}</div>
+      </Panel>
+      <Panel title={t('prefs.crests')}>
+        <p>{t('prefs.crestsNotice')}</p>
+        <ul>{CRESTS.map((c) => <li key={c.club}><a href={c.source} target="_blank" rel="noreferrer">{c.club}</a></li>)}</ul>
       </Panel>
     </>
   );
