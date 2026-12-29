@@ -91,7 +91,7 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
   }
   const competitionIds = await reserve(tx, 'competitions.competition', plan.leagues.length);
   const editionIds = await reserve(tx, 'competitions.edition', plan.leagues.length);
-  await insert(tx, 'competitions.competition', plan.leagues.map((l, i) => ({ id: competitionIds[i], universe_id, country_id: countryIds[l.country], name: l.name, category: l.category, tier: l.tier, format: 'league' })));
+  await insert(tx, 'competitions.competition', plan.leagues.map((l, i) => ({ id: competitionIds[i], universe_id, country_id: countryIds[l.country], name: l.name, category: l.category, tier: l.tier, format: l.regulation ? 'staged' : 'league' })));
   await insert(tx, 'competitions.edition', plan.leagues.map((l, i) => ({ id: editionIds[i], universe_id, competition_id: competitionIds[i], category: l.category, season: plan.season, rule_set_id: rules.get(l.category) })));
 
   return {

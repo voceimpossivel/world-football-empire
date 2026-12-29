@@ -6,6 +6,7 @@ import { createGrowthProfiles, openClock } from '../../modules/academy/contract.
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
 import { appointCoaches } from './coaches.ts';
+import { openDivision } from './divisions.ts';
 import { openCup } from './cup.ts';
 import { measureMarkets } from './finance.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
@@ -21,7 +22,13 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     await openClock(tx, u.universeId);
     await appointCoaches(tx, u.universeId, plan.seed, plan.names);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
-    for (const l of u.leagues) {
+    for (const [i, l] of u.leagues.entries()) {
+      const { regulation } = plan.leagues[i]!;
+      if (regulation) {
+        const e = (await tx.query<{ rule: string }>('SELECT rule_set_id rule FROM competitions.edition WHERE id = $1', [l.editionId])).rows[0]!;
+        await openDivision(tx, { competitionId: l.competitionId, season: plan.season, ruleSetId: e.rule, regulation, teamIds: l.teamIds, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[u.countryIds.indexOf(l.countryId)]!.code, l.category, l.tier)) });
+        continue;
+      }
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));
       // Uma vaga a cada sete equipes, com mínimo de uma: duas numa divisão de 14.
       const slots = l.slots ?? Math.max(1, Math.floor(l.teamIds.length / 7)), [up, down] = [l.tier > 1 ? slots : 0, l.tier < last ? slots : 0];

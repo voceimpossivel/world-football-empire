@@ -46,12 +46,14 @@ export async function createStagedEdition(tx: Tx, n: NewStagedEdition): Promise<
   const old = (await tx.query<{ id: string; same: boolean }>(
     `SELECT id, (rule_set_id, regulation_id, draw_seed) = ($3::bigint, $4::bigint, $5::bigint) same FROM competitions.edition WHERE competition_id = $1 AND season = $2`,
     [n.competitionId, n.season, n.ruleSetId, n.regulationId, String(n.drawSeed)])).rows[0];
-  if (old) {
+  // Edição só anunciada, como em createEdition: recebe agora o regulamento, a semente e as inscrições.
+  const blank = old && !old.same && (await tx.query('SELECT 1 FROM competitions.edition WHERE id = $1 AND regulation_id IS NULL AND draw_seed IS NULL AND rule_set_id = $2', [old.id, n.ruleSetId])).rowCount ? old.id : null;
+  if (old && !blank) {
     const now = await entrants(tx, old.id);
     if (!old.same || Object.entries(n.pools).some(([p, l]) => now.filter((x) => x.pool === p).map((x) => x.teamId).join() !== l.map((x) => x.teamId).join())) throw new AppError('invalid_request', ['season']);
     return { editionId: old.id, created: false };
   }
-  const { rows } = await tx.query<{ id: string }>(
+  const { rows } = blank ? await tx.query<{ id: string }>('UPDATE competitions.edition SET regulation_id = $2, draw_seed = $3 WHERE id = $1 RETURNING id', [blank, n.regulationId, String(n.drawSeed)]) : await tx.query<{ id: string }>(
     `INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id, regulation_id, draw_seed) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
     [c.universe_id, n.competitionId, c.category, n.season, n.ruleSetId, n.regulationId, String(n.drawSeed)]);
   const editionId = rows[0]!.id;
