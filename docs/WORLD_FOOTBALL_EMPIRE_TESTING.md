@@ -12,7 +12,7 @@
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 86 de 86 testes |
+| Backend com PostgreSQL 16 | 89 de 89 testes |
 
 ## O que é coberto
 
@@ -30,6 +30,7 @@
 - **Partida ao vivo:** o servidor é morto com `SIGKILL` três vezes durante o jogo, com ordens chegando. Cada quadro mostrado é conferido depois contra a partida refeita do zero, e toda ordem confirmada está no registro.
 - **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
 - **Replay:** qualquer trecho pelo quadro-chave é igual, byte a byte, ao da partida refeita do começo; cache estragado, registro adulterado, motor antigo, vagas e quem pode ver o quê.
+- **Equilíbrio:** mundo pequeno com números conhecidos; o equilibrado não dispara alarme e cada desequilíbrio dispara o seu.
 - Dois processos disputando a mesma partida, rollback, ausência com relógio controlado e supervisor em tempo acelerado.
 - **Cópia e restauração:** com gravações em andamento, cópia corrompida, destino ocupado, divergência e falha no meio.
 - **Universo:** exportar, importar em outro banco e no mesmo, e conferir linha a linha; pasta adulterada, outro esquema e versão desconhecida são recusados sem deixar nada. Passo automático, passo com aprovação e falha no meio.

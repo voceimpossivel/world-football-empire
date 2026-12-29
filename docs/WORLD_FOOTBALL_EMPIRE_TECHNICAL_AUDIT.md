@@ -29,7 +29,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; testar com temporadas reais |
 | **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
 | **F. Auditoria de IA** | ausente; não existe IA | nada a auditar ainda | médio | registro de decisão nasce junto da primeira IA, etapa 21 |
-| **F. Balanceamento** | ausente; só livro contábil | sem mercado, evolução ou calendário | médio | depois das etapas 39 a 45 |
+| **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | nenhuma sequência de temporadas simulada; sem mercado nem economia | médio | rodar 5, 10, 25, 50 e 100 temporadas quando o mundo avançar sozinho; ver ECONOMY |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
 | **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
 | **G. Auditoria administrativa** | parcial: contas, cargos, rollback e importação auditados | sem painel nem papel de administrador | médio | junto da interface administrativa |
