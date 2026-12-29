@@ -109,15 +109,27 @@ export interface Gate {
   friendly: boolean;
   /** Sorteio em [0, 1). */
   luck: number;
+  /** Multiplicador do embaixador; ausente é 1. Não passa da lotação. */
+  crowd?: number;
 }
-export function attendance({ home, awayReputation, homeForm, awayForm, friendly, luck }: Gate): number {
+export function attendance({ home, awayReputation, homeForm, awayForm, friendly, luck, crowd = 1 }: Gate): number {
   const capacity = home.capacity ?? 0;
   const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16;
-  return Math.floor(capacity * clamp(occupancy, .05, 1) * (friendly ? .5 : 1));
+  return Math.floor(capacity * Math.min(clamp(occupancy, .05, 1) * crowd, 1) * (friendly ? .5 : 1));
 }
 /** Os últimos cinco jogos pesam mais que a temporada. */
 export const form = (season: { points: number; played: number }, recent: { points: number; played: number }): number | null =>
   season.played ? .4 * season.points / (3 * season.played) + .6 * recent.points / (3 * recent.played) : null;
+
+/**
+ * Salário mensal, em reais, de quem ocupa um cargo do clube. O embaixador custa mais do que rende em bilheteria a um clube em campanha normal:
+ * só compensa a quem enche o estádio. O coordenador da base custa uma fatia do que o clube já gasta nela. Nunca menos de R$ 2.000.
+ */
+export function postWage(post: 'youth_coordinator' | 'ambassador', c: ClubEconomy, homeGames: number, crowd: number): number {
+  const gate = { home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 };
+  const year = post === 'ambassador' ? (attendance({ ...gate, crowd }) - attendance(gate)) * ticketPrice(c) * homeGames * 1.1 : academyCost(c) * .1;
+  return Math.max(2000, Math.ceil(year / 12));
+}
 
 // ===== receitas e despesas anuais, em reais =====
 /** Metade igual para todos, metade pela posição, da mais alta para a mais baixa. */
@@ -218,6 +230,8 @@ export interface Month {
   label: string;
   tv: bigint; sponsorship: bigint; wages: bigint; stadium: bigint; academy: bigint; operations: bigint;
   prizes: Prize[];
+  /** Ídolos em cargos do clube. */
+  posts?: bigint;
   /** Dívida total até a qual o clube ainda consegue empréstimo. */
   creditLimit: bigint;
   /** Parcela do acordo que vence neste mês, com as que ficaram para trás. */
@@ -245,15 +259,15 @@ export function closeBooks(b: Books, m: Month): Draft[] {
   earn(key('sponsorship'), 'Patrocínio', 'sponsorship', m.sponsorship);
   for (const p of m.prizes) earn(p.key, p.description ?? 'Premiação pela classificação final', 'prizes', p.cents);
 
-  const costs = [['wages', 'Folha salarial', m.wages], ['maintenance', 'Manutenção do estádio', m.stadium], ['operations', 'Funcionamento do clube', m.operations], ['academy', 'Categorias de base', m.academy],
-    ['interest', 'Juros da dívida', yearlyInterest(b) / 12n]] as const;
+  const costs = [['wages', 'Folha salarial', m.wages], ['wages', 'Ídolos em cargos do clube', m.posts ?? 0n, 'posts'], ['maintenance', 'Manutenção do estádio', m.stadium], ['operations', 'Funcionamento do clube', m.operations], ['academy', 'Categorias de base', m.academy],
+    ['interest', 'Juros da dívida', yearlyInterest(b) / 12n]] as [account: string, description: string, cents: bigint, key?: string][];
   const due = costs.reduce((n, [, , v]) => n + v, 0n);
   const loan = min(max0(due + b.payables - cash), max0(m.creditLimit - b.loans));
   add(key('loan'), 'Empréstimo para cobrir despesas do mês', ['cash', loan], ['loans', -loan]);
   cash += loan;
-  for (const [account, description, v] of costs) {
+  for (const [account, description, v, name = account] of costs) {
     const paid = min(v, cash);
-    add(key(account), paid < v ? `${description} (parte em atraso)` : description, [account, v], ['cash', -paid], ['payables', paid - v]);
+    add(key(name), paid < v ? `${description} (parte em atraso)` : description, [account, v], ['cash', -paid], ['payables', paid - v]);
     cash -= paid;
   }
   const settled = min(b.payables, cash);

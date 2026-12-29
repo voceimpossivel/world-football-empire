@@ -21,6 +21,7 @@ CREATE TABLE staff.idol (
   deceased boolean NOT NULL,
   content_origin text NOT NULL CHECK (content_origin IN ('licensed', 'public', 'procedural', 'custom', 'community')),
   UNIQUE (club_id, name),
+  UNIQUE (universe_id, club_id, id, name, deceased),  -- alvo da chave de staff.post_term
   FOREIGN KEY (universe_id, club_id) REFERENCES clubs.club (universe_id, id)
 );
 CREATE INDEX idol_universe ON staff.idol (universe_id);
