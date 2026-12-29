@@ -1,6 +1,6 @@
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { useUi } from '../app/context.tsx';
-import { identityOf, lineOf, type ClubLook, type Identity } from '../app/identity.ts';
+import { crestOf, identityOf, lineOf, type ClubLook, type Identity } from '../app/identity.ts';
 
 const OUTLINE: Record<Identity['shape'], string> = {
   shield: 'M6 6H58V34C58 50 46 58 32 63 18 58 6 50 6 34Z', round: 'M32 3A29 29 0 1 1 31.990 3Z', pointed: 'M32 2 58 11V36C58 48 47 56 32 63 17 56 6 48 6 36V11Z',
@@ -21,7 +21,8 @@ function Pattern({ kind }: { kind: Identity['pattern'] }) {
 
 /** Sempre decorativo: o nome do clube está escrito ao lado. */
 export function Crest({ club, size = 'm' }: { club: ClubLook; size?: 's' | 'm' | 'l' | 'xl' }) {
-  const id = useId(), { main, second, ink, pattern, shape, initials } = identityOf(club);
+  const id = useId(), { main, second, ink, pattern, shape, initials } = identityOf(club), official = crestOf(club.name);
+  if (official) return <img className={`crest ${size}`} src={official} alt="" />;
   return (
     <svg className={`crest ${size}`} viewBox="0 0 64 66" aria-hidden="true">
       <clipPath id={id}><path d={OUTLINE[shape]} /></clipPath>
