@@ -11,7 +11,7 @@ async function finals(tx: Tx, universeId: string, season: number): Promise<Map<s
   const { rows } = await tx.query<Season & { club: string }>(
     `SELECT t.club_id club, e.id league, c.tier, count(*) OVER (PARTITION BY e.id)::int clubs, s.position, s.outcome FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      JOIN competitions.final_standing s ON s.edition_id = e.id JOIN clubs.team t ON t.id = s.team_id
-     WHERE e.universe_id = $1 AND e.season = $2 AND e.category = 'men_first' AND e.state = 'finished' AND c.format = 'league' AND c.tier IS NOT NULL ORDER BY t.club_id, c.tier DESC`, [universeId, String(season)]);
+     WHERE e.universe_id = $1 AND e.season = $2 AND e.category = 'men_first' AND e.state = 'finished' AND c.tier IS NOT NULL ORDER BY t.club_id, c.tier DESC`, [universeId, String(season)]);
   return new Map(rows.map(({ club, ...s }) => [club, s]));
 }
 
@@ -20,7 +20,7 @@ export async function turnReputation(tx: Tx, universeId: string, day: string): P
   const season = Number(day.slice(0, 4)), clubs = await exactReputations(tx, universeId), table = await finals(tx, universeId, season);
   const cups = new Map((await tx.query<{ club: string; n: number }>(
     `SELECT t.club_id club, count(*)::int n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = e.champion_team_id
-     WHERE e.universe_id = $1 AND e.season = $2 AND e.category = 'men_first' AND e.state = 'finished' AND c.format = 'cup' GROUP BY 1`, [universeId, String(season)])).rows.map((r) => [r.club, r.n]));
+     WHERE e.universe_id = $1 AND e.season = $2 AND e.category = 'men_first' AND e.state = 'finished' AND c.tier IS NULL AND c.country_id IS NOT NULL AND c.format <> 'league' GROUP BY 1`, [universeId, String(season)])).rows.map((r) => [r.club, r.n]));
   const deals = await recoveries(tx, clubs.map((c) => c.clubId)), inYear = (d: string | null) => d?.startsWith(`${season}-`) ?? false;
   const countries = [...new Set(clubs.map((c) => c.countryId))];
   const changes = turnReputations(clubs.map((c) => ({
