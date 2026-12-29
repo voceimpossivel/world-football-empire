@@ -56,7 +56,7 @@ export function Pulse({ club, permissions = [] }: { club: DashClub; permissions?
   const { i18n: { t } } = useUi();
   const league = mainLeague(useCompetitions(club.id));
   const today = club.currentDay;
-  const past = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(today, -SPAN), to: addDays(today, -1), limit: '100', ...(league && { teamId: league.teamId }) } }, WORLD_REFRESH).data;
+  const past = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(today, -SPAN), to: today, limit: '100', ...(league && { teamId: league.teamId }) } }, WORLD_REFRESH).data;
   const played = league ? (past?.fixtures.filter((f) => formOf(f)) ?? []).slice(-FORM) : [];
   if (!league) return null;
   return (

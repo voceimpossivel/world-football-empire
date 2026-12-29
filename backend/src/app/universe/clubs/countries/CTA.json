@@ -1,0 +1,24 @@
+{
+  "country": "CTA",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=242031297"
+  ],
+  "competitions": [
+    {"competition": "Ligue 1", "season": 2026, "tier": 1, "entries": {"clubes": ["cta-as-tempete-mocaf", "cta-olympic-real-de-bangui", "cta-as-douanes", "cta-diplomates-fc", "cta-esperance-fc", "cta-les-anges-de-maigaro", "cta-les-zebres", "cta-olympic-real-de-bambari", "cta-pius-njawe-fc", "cta-red-star-fc", "cta-stade-centrafricaine", "cta-tpusc-bangui"]}}
+  ],
+  "clubs": [
+    {"id": "cta-as-tempete-mocaf", "name": "AS Tempête Mocaf", "short": "ATM", "region": "BGF", "city": "Bangui", "founded": 1940, "stadium": "Complexe Sportif Barthélemy Boganda", "capacity": 35000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q182646"},
+    {"id": "cta-olympic-real-de-bangui", "name": "Olympic Real de Bangui", "short": "ORD", "region": null, "city": "Bangui", "founded": 1945, "stadium": "Barthélemy Boganda Stadium", "capacity": 35000, "colours": ["#00A064", "#000000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q977898"},
+    {"id": "cta-as-douanes", "name": "AS Douanes", "short": "ASD", "region": "BGF", "city": "Bangui", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-diplomates-fc", "name": "Diplomates FC", "short": "DIP", "region": "BGF", "city": "Bangui", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-esperance-fc", "name": "Espérance FC", "short": "ESP", "region": "BGF", "city": "Bangui", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-les-anges-de-maigaro", "name": "Les Anges de Maïgaro", "short": "LES", "region": "NM", "city": "Bouar", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-les-zebres", "name": "Les Zèbres", "short": "LEZ", "region": "HS", "city": "Mambéré-Kadéï", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-olympic-real-de-bambari", "name": "Olympic Real de Bambari", "short": "OLY", "region": "UK", "city": "Bambari", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-pius-njawe-fc", "name": "Pius Njawe FC", "short": "PNF", "region": "BGF", "city": "Bangui", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-red-star-fc", "name": "Red Star FC", "short": "RED", "region": "BGF", "city": "Bangui", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-stade-centrafricaine", "name": "Stade Centrafricaine", "short": "STA", "region": "BGF", "city": "Bangui", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "cta-tpusc-bangui", "name": "TPUSC Bangui", "short": "TPU", "region": "BGF", "city": "Bangui", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null}
+  ]
+}

@@ -69,7 +69,7 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
         <Panel title={t('match.numbers')}>
           <TableWrap><table>
             <thead><tr><th scope="col">{t('match.number')}</th><th scope="col" className="num">{match.home.name}</th><th scope="col" className="num">{match.away.name}</th></tr></thead>
-            <tbody>{numbers.map((r) => <tr key={r.type}><th scope="row">{t(`match.count.${r.type}`)}<span className="duel" aria-hidden="true"><i style={{ flexGrow: r.home }} /><i style={{ flexGrow: r.away }} /></span></th><td className="num">{r.home}</td><td className="num">{r.away}</td></tr>)}</tbody>
+            <tbody>{numbers.map((r) => <tr key={r.type}><th scope="row">{t(`match.count.${r.type}`)}{r.home + r.away > 0 && <span className="duel" aria-hidden="true"><i style={{ flexGrow: r.home }} /><i style={{ flexGrow: r.away }} /></span>}</th><td className="num">{r.home}</td><td className="num">{r.away}</td></tr>)}</tbody>
           </table></TableWrap>
         </Panel>
       )}

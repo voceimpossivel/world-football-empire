@@ -1,0 +1,24 @@
+{
+  "country": "SOM",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://fr.wikipedia.org/w/index.php?oldid=241481350"
+  ],
+  "competitions": [
+    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["som-badbaado-fc", "som-dekedaha-fc", "som-gaadiidka-fc", "som-heegan-fc", "som-jeenyo-united-fc", "som-kigs-sc", "som-horseed-sc", "som-gantaalaha-fc", "som-jubba-fc", "som-raadsan-sc", "som-elman-fc", "som-mogadiscio-city-club"]}}
+  ],
+  "clubs": [
+    {"id": "som-badbaado-fc", "name": "Badbaado FC", "short": "BAD", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": "Badbaado Stadium", "capacity": 35000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "som-dekedaha-fc", "name": "Dekedaha FC", "short": "DEK", "region": "BN", "city": "Mogadixo", "founded": 1973, "stadium": "Banadir Stadium", "capacity": 15000, "colours": ["#FFFFFF", "#99DDF5"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q5252789"},
+    {"id": "som-gaadiidka-fc", "name": "Gaadiidka FC", "short": "GAA", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": "Banadir Stadium", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "som-heegan-fc", "name": "Heegan FC", "short": "HEE", "region": null, "city": "Horseed", "founded": null, "stadium": "Banadir Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "som-jeenyo-united-fc", "name": "Jeenyo United FC", "short": "JUF", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": "Banadir Stadium", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "som-kigs-sc", "name": "KIGS SC", "short": "KIG", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": "Banadir Stadium", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "som-horseed-sc", "name": "Horseed SC", "short": "HOR", "region": null, "city": "Merca", "founded": 1971, "stadium": "Horseed Stadium", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q26543"},
+    {"id": "som-gantaalaha-fc", "name": "Gantaalaha FC", "short": "GAN", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "som-jubba-fc", "name": "Jubba FC", "short": "JUB", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "som-raadsan-sc", "name": "Raadsan SC", "short": "RAA", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "som-elman-fc", "name": "Elman FC", "short": "ELM", "region": "BN", "city": "Mogadixo", "founded": 1996, "stadium": "Mogadiscio Stadium", "capacity": 3500, "colours": ["#FAF446", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q1916245"},
+    {"id": "som-mogadiscio-city-club", "name": "Mogadiscio City Club", "short": "MCC", "region": "BN", "city": "Mogadixo", "founded": 1963, "stadium": "Mogadiscio Stadium", "capacity": 3500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q2554812"}
+  ]
+}
