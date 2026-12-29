@@ -47,7 +47,7 @@ async function saveStageDays(tx: Tx, editionId: string, w: Window, last: number)
     const days = given[s.key]?.map(toDay);
     // Datas em ordem crescente dentro da fase, e cada fase depois da anterior de que ela depende.
     if (days?.length !== datesOf(s, sizes.get(s.key)!) || days.some((d, i) => !(d > (i ? days[i - 1]! : before - 1)) || d > last)) throw new AppError('invalid_request', ['stages']);
-    before = days[0]!;
+    if (!s.beside) before = days[0]!;
     await tx.query('INSERT INTO calendar.stage_days VALUES ($1,$2,$3)', [editionId, s.key, given[s.key]]);
   }
 }
@@ -60,13 +60,13 @@ async function placeStaged(tx: Tx, universeId: string, editionId: string, games:
     const list = games.filter((g) => g.stage === stage), { days: iso, rest } = rows.find((r) => r.stage === stage)!, days = iso.map(toDay);
     const start = Math.min(...list.map((g) => g.round)), knockout = list.every((g) => g.round === start);
     await place(tx, universeId, editionId, knockout && days.length <= 2 ? 'knockout' : 'league', list, {
-      first: earliest, last: Math.max(earliest, days.at(-1)!) + 6, rest, mayOverflow: true, target: (r, attempt) => days[knockout ? attempt - 1 : r - start]!,
+      first: earliest, last: Math.max(earliest, days.at(-1)!) + 6, rest, mayOverflow: true, drift: 1, target: (r, attempt) => days[knockout ? attempt - 1 : r - start]!,
     });
   }
   return games.length;
 }
 
-interface Placing { first: number; last: number; rest: number; target: (round: number, attempt: number) => number; mayOverflow?: boolean }
+interface Placing { first: number; last: number; rest: number; target: (round: number, attempt: number) => number; mayOverflow?: boolean; drift?: number }
 
 async function place(tx: Tx, universeId: string, editionId: string, phase: 'league' | 'knockout', games: Game[], p: Placing): Promise<void> {
   // Ida e volta são duas datas da mesma rodada.
@@ -76,7 +76,7 @@ async function place(tx: Tx, universeId: string, editionId: string, phase: 'leag
   const { rows } = await tx.query<{ team_id: string; d: string }>('SELECT team_id, world_day::text d FROM calendar.team_day WHERE team_id = ANY($1) ORDER BY team_id, world_day', [teams]);
   const busy = new Map<string, number[]>();
   for (const r of rows) busy.set(r.team_id, [...(busy.get(r.team_id) ?? []), toDay(r.d)]);
-  const slate = { rounds: byRound.map((g) => g.map((x) => [x.homeTeamId, x.awayTeamId] as const)), busy, first: p.first, rest: p.rest, targets: dates.map((d) => p.target(d >> 1, (d & 1) + 1)) };
+  const slate = { rounds: byRound.map((g) => g.map((x) => [x.homeTeamId, x.awayTeamId] as const)), busy, first: p.first, rest: p.rest, targets: dates.map((d) => p.target(d >> 1, (d & 1) + 1)), ...(p.drift === undefined ? {} : { drift: p.drift }) };
   let days = placeRounds({ ...slate, last: p.last });
   // Fase seguinte ou desempate de uma copa em andamento não pode ficar sem data: passa do fim da janela se preciso.
   if (!days && p.mayOverflow) days = placeRounds({ ...slate, last: Math.max(p.first, p.last) + 400 });
