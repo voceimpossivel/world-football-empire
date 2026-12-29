@@ -42,10 +42,10 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 - **Dinheiro se acumula:** a receita anual quase não muda, e o caixa somado dos clubes sobe de 17% a 21% dessa receita para 93% a 124%. O crescimento perde força na segunda metade.
 - **Os melhores atletas pioram:** o nível máximo cai de 91 a 96 para 83 a 86, e o corte dos 5% melhores, de 72 para 67 a 69. A média fica perto de 50. Novas gerações não repõem os craques iniciais.
 - **Poucos campeões:** em cada primeira divisão, um clube ganhou de 12 a 20 dos 25 títulos. As divisões têm só 4 clubes, o que exagera o efeito.
-- Mercado com 7 a 30 transferências por ano na maior parte do período; insolvência só nos primeiros anos.
+- Mercado com 4 a 30 transferências por ano depois dos dois primeiros anos; insolvência só nos primeiros anos.
 - É um universo pequeno: serve para achar tendência, não para prever o universo padrão de 168 clubes.
 
-**Uma rodada ao vivo no universo padrão:** 168 partidas no dia, 32 delas ao vivo em velocidade 8 para 60 clubes de pessoas, na mesma máquina de 4 núcleos. Servidor morto aos 4 minutos de jogo: as 32 voltaram do último checkpoint, com cerca de 5 s de atraso, terminaram e viraram resultado oficial, e o dia fechou sozinho. Ordem gravada com p99 de 115 a 124 ms. Integridade: nenhum problema em 40 partidas refeitas e 1.642 transações.
+**Uma rodada ao vivo no universo padrão:** 168 partidas no dia, 32 delas ao vivo em velocidade 8 para 60 clubes de pessoas, na mesma máquina de 4 núcleos. Servidor morto 4 minutos reais depois do apito: as 32 voltaram do último checkpoint, com cerca de 5 s de atraso, terminaram e viraram resultado oficial, e o dia fechou sozinho. Ordem gravada com p99 de 115 a 124 ms. Integridade: nenhum problema em 40 partidas refeitas e 1.642 transações.
 
 **Atualização de um banco com dados,** do `main` até os quatro PRs: em etapas ou de uma vez, o esquema final é igual ao de um banco novo, as partidas antigas conferem o hash com o executável arquivado, e o universo exporta e importa. Partida em andamento precisa terminar antes de trocar as regras do motor.
 
