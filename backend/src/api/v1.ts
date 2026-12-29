@@ -67,6 +67,30 @@ export const AccountExport = z.strictObject({
 export const Presence = z.strictObject({ status: z.enum(['online', 'busy', 'in_match']) });
 export const ClubPresence = z.strictObject({ members: z.array(z.strictObject({ userId: id, status: z.enum(['online', 'busy', 'in_match', 'offline']) })) });
 
+/** Só para operadores; os demais recebem forbidden. Listas do resumo têm no máximo 100 linhas. */
+const n = z.int().min(0), when = z.iso.datetime(), text = z.string();
+export const Operations = z.strictObject({
+  days: z.number(),
+  /** Do processo que respondeu; com vários servidores, cada resposta pode vir de outro. */
+  server: z.strictObject({ name: text, uptimeSeconds: n, memoryMb: n, liveMatches: n, watchers: n, lagSeconds: z.number() }),
+  alerts: z.array(z.strictObject({ rule: text, severity: z.enum(['critical', 'warning']), subject: text, value: z.number(), threshold: z.number(), detail: text })),
+  live: z.array(z.strictObject({ matchId: id, server: text.nullable(), hasOwner: z.boolean(), overdueSeconds: z.number(), recoveries: z.int(), tick, startedAt: when })),
+  failures: z.array(z.strictObject({ matchId: id, stillLive: z.boolean(), count: n, lastHour: n, servers: z.array(text), lastAt: when, lastPhase: text, lastTick: tick.nullable(), lastMessage: text })),
+  pending: z.array(z.strictObject({ consumer: text, pending: n, oldestSeconds: z.number() })),
+  refusedOrders: z.array(z.strictObject({ matchId: id, side, reason: text, count: n })),
+  rollbacks: z.array(z.strictObject({ matchId: id, fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, voided: n, at: when })),
+  autopilot: z.array(z.strictObject({ clubId: id, club: text, matches: n, switches: n, ended: n })),
+});
+/** Investigação de uma partida, com a prancheta dos dois lados. result: applied, o motivo da recusa, ou nulo antes do fim. */
+export const Investigation = z.strictObject({
+  match: z.strictObject({ matchId: id, status: text, competitive: z.boolean(), engineVersion: text.nullable(), rules: z.int(), hash: text.nullable(), completedAt: when.nullable() }),
+  orders: z.array(z.strictObject({ side, seq: n, userId: id, tick, type: text, a: z.int(), b: z.int(), at: when, undone: z.boolean(), result: text.nullable() })),
+  failures: z.array(z.strictObject({ server: text, phase: text, tick: tick.nullable(), message: text, at: when })),
+  rollbacks: z.array(z.strictObject({ fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, at: when })),
+  control: z.array(z.strictObject({ side, tick, control: text, at: when })),
+});
+export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, actorUserId: id.nullable(), action: text, target: text, detail: z.record(z.string(), z.unknown()), at: when })) });
+
 const none = z.strictObject({});
 const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null>(
   method: M, path: string, status: number, params: P, body: B, response: R, auth = true, stream: z.ZodType | null = null) => ({ method, path, status, params, body, response, auth, stream });
@@ -86,6 +110,9 @@ export const routes = {
   watchMatch: route('GET', '/v1/matches/{matchId}/live', 200, MatchParams, null, null, true, LiveStream),
   getReplay: route('GET', '/v1/matches/{matchId}/replay', 200, MatchParams, null, Replay),
   getReplayFrames: route('GET', '/v1/matches/{matchId}/replay/{fromTick}/{toTick}', 200, z.strictObject({ matchId: id, fromTick: tickText, toTick: tickText }), null, ReplayFrames),
+  getOperations: route('GET', '/v1/operations', 200, none, null, Operations),
+  getOperationsMatch: route('GET', '/v1/operations/matches/{matchId}', 200, MatchParams, null, Investigation),
+  getOperationsAudit: route('GET', '/v1/operations/audit', 200, none, null, AuditLog),
 } as const;
 export type Routes = typeof routes;
 

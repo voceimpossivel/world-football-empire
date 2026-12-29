@@ -31,6 +31,8 @@ O provedor confirma quem é a pessoa; nós trocamos o token dele por uma sessão
 
 Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role_permission` entra na auditoria, inclusive a feita à mão no banco. Quem escrever a tela de cargos deve informar o autor na mesma transação com `set_config('wfe.actor_user_id', id, true)`; sem isso, só o usuário do banco fica registrado. Quem é superusuário do banco ainda consegue desligar gatilhos: contra isso só servem permissões separadas no banco e cópia da auditoria em outro lugar, que não existem.
 
+**Operador do jogo:** papel separado dos cargos de clube, em `permissions.operator`. Vê o resumo, os alertas, a auditoria recente e a investigação de qualquer partida, com as ordens dos dois lados e quem mandou cada uma. Não muda nada: rollback e passos de universo continuam só por comando no servidor. Conceder ou retirar é por `node src/app/operator.ts grant <id ou apelido> "<motivo>"` na máquina do servidor, porque a API não sabe criar operadores. Conceder, retirar e consultar uma partida ou a auditoria deixam rastro. Quem tem cargo em um dos dois clubes não abre a investigação enquanto a partida está em andamento.
+
 ## Operação
 
 | Comando, em `backend/` | Para quê |

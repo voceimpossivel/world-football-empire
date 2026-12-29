@@ -12,7 +12,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | identity | app_user, external_identity, session | sem senhas nem e-mail; só o hash do token |
 | multiplayer | presence | descartável, não vai para o log do banco |
 | clubs | club, team, team_category | 12 categorias; origem do conteúdo em cada clube |
-| permissions | club_role, role_permission | vários administradores por clube |
+| permissions | club_role, role_permission, operator | vários administradores por clube; operador do jogo é papel à parte |
 | players | player, attribute_history | evolução inteira do atleta |
 | contracts | contract | um atleta, um clube por dia |
 | finance | account, transaction, entry | partidas dobradas, idempotentes e imutáveis |

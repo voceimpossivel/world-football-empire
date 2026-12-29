@@ -9,6 +9,7 @@ import { freshDb, seed } from './support.ts';
 
 export interface Reply { status: number; type: string | null; headers: Headers; body: Record<string, any> }
 
+export const idle = { running: { size: 0 }, watchers: () => 0, lagSeconds: () => 0 };
 const gone = async (): Promise<never> => { throw new AppError('match_server_unavailable'); };
 /** Sobe a API real em uma porta livre. O verificador de login é falso salvo quando o teste passa outro. */
 export async function start(t: TestContext, over: Partial<Deps> = {}) {
@@ -18,7 +19,7 @@ export async function start(t: TestContext, over: Partial<Deps> = {}) {
   for (const [i, u] of s.users.entries()) await db.query('INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ($1,$2,$3)', ['test', `coach${i}`, u]);
   const api = createApi({
     db, logError: (_, e) => logged.push(e),
-    live: { submit: (c) => submitCommand(db, c, 200), attend: gone, watch: gone, mayWatch: gone },
+    live: { submit: (c) => submitCommand(db, c, 200), attend: gone, watch: gone, mayWatch: gone, ...idle },
     verifyLogin: async (token) => ({ issuer: 'test', subject: token.split('.')[0]! }),
     loginLimit: new RateLimiter(1000, 1000), userLimit: new RateLimiter(1000, 1000), ...over,
   });
