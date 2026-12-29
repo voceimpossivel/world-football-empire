@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { plain } from '../src/app/universe/names.ts';
+import { REAL } from '../src/app/universe/real.ts';
 import { CATALOGS, entrants, isListed } from '../src/app/universe/clubs/index.ts';
 
 test('catálogo de clubes: identificadores, nomes e siglas sem repetição e valores possíveis', () => {
@@ -53,4 +54,13 @@ test('Brasil de 2027: tamanhos das quatro divisões, da Copa do Brasil e da Supe
   for (const [i, name] of ['Série C', 'Série D'].entries()) assert.ok(entrants('BRA', name, 2027).every((c) => isListed(c) && c.tier === i + 3), name);
   assert.ok(entrants('BRA', 'Série A', 2027).every((c) => !isListed(c)));
   assert.throws(() => entrants('BRA', 'Série E', 2027));
+});
+
+test('os clubes citados sem dados são os de real-2027.json, na mesma divisão, e as siglas não colidem', () => {
+  const bra = CATALOGS.find((c) => c.country === 'BRA')!.clubs;
+  assert.deepEqual(bra.filter((c) => !isListed(c)).map((c) => c.name).sort(), REAL.clubs.map((c) => c.name).sort());
+  for (const [i, name] of ['Série A', 'Série B'].entries())
+    assert.deepEqual(entrants('BRA', name, 2027).map((c) => c.name).sort(), REAL.clubs.filter((c) => c.tier === i + 1).map((c) => c.name).sort());
+  const short = new Set(REAL.clubs.map((c) => c.short));
+  assert.deepEqual(bra.filter((c) => isListed(c) && short.has(c.short)).map((c) => c.name), []);
 });
