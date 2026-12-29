@@ -164,6 +164,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: mercado, cargos e lesões na interface (etapa 10).
 - 29/12/2026: telas de gestão do clube (etapa 10) sobre as rotas do mundo.
 - 29/12/2026: interface de gestão iniciada (etapa 10), ligada a contas, sessões e presença.

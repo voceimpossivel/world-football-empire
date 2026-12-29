@@ -52,6 +52,7 @@
 - **Copa:** todo país possível cabe no ano; 96 clubes com todos os confrontos no sorteio; copa inacabada não segura a virada; soma dos prêmios.
 - **Imprensa:** um ano de notícias conferido contra os fatos: nenhuma falsa, nenhuma faltando, nada secreto; os três idiomas usam os mesmos parâmetros.
 - **Viradas:** dez anos sem jogos mantêm população, idades, contratos e nível saudáveis.
+- **Gerações:** vinte viradas de temporada mantêm craques e diferença entre clubes; a calibração antiga não passa.
 - **Evolução:** a semana repetida não muda nada; gerações com promessas que falham e estrelas tardias; perfil oculto não sai do módulo.
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
 - **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação; acordo aberto, rompido, refeito sem desconto e quitado; cinquenta anos de reputação sem inflar nem achatar.
