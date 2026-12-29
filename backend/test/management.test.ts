@@ -51,6 +51,8 @@ async function blocked(db: Db, n: number): Promise<void> {
   }
 }
 
+/** As cores com que o banco cria um clube sem cores informadas. */
+const DEFAULT_COLOURS = { main: '#1F2937', second: '#FFFFFF' };
 test('escalação: papéis, sigilo, validação e versão', async (t) => {
   const { db, s, send, get, fails, team } = await setup(t);
   const squad = s.squads[0]!, first = `/v1/teams/${s.teams[0]}/lineup`, u20 = `/v1/teams/${await team(0, 'men_u20')}/lineup`;
@@ -178,7 +180,7 @@ test('competições: posição, tabela honesta sem placar, chave da copa', async
   const [f1] = fixtures.filter((f) => f.edition === league), [c1] = fixtures.filter((f) => f.edition === cup);
   await db.query(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface, status, final_hash, final_tick, completed_at, state_format, engine_version, engine_build)
     VALUES ($1,1,1,60,5,105,68,'dry_grass','completed','0',6000,now(),1,'0','0')`, [f1!.id]);
-  const label = (i: number) => ({ teamId: s.teams[i], clubId: s.clubs[i], name: ['Atlético Farol', 'Porto Bravo'][i], shortName: `T${i}` });
+  const label = (i: number) => ({ teamId: s.teams[i], clubId: s.clubs[i], name: ['Atlético Farol', 'Porto Bravo'][i], shortName: `T${i}`, colours: DEFAULT_COLOURS });
   const zero = { position: null, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0, byLot: false };
   const blank = (await get(`/v1/editions/${league}/standings`, 'nobody')).body;
   assert.deepEqual([blank['matchesWithoutScore'], blank['bracket'], blank['table']], [1, null, [{ ...zero, team: label(0) }, { ...zero, team: label(1) }]]);
@@ -215,7 +217,7 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
   assert.deepEqual(common, {
     id, name: 'Jogador 0-1', position: 'CM', secondaryPositions: [], birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, retired: false,
     country: { id: s.country, code: 'AUR', name: 'Aurora' }, universeId: s.universe, currentDay: '2027-01-10',
-    club: { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0' }, team: { id: s.teams[0], category: 'men_first' }, season: { year: 2027, matches: 1, minutes: 70 },
+    club: { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', colours: DEFAULT_COLOURS }, team: { id: s.teams[0], category: 'men_first' }, season: { year: 2027, matches: 1, minutes: 70 },
   });
   assert.deepEqual(injuries, []);
   assert.deepEqual(attributeHistory.map((a: any) => [a.effectiveOn, a.pace]), [['2027-01-04', 41], ['2026-12-01', 40]]);
@@ -292,7 +294,7 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   const all = `/v1/universes/${s.universe}/clubs`, p1 = (await get(`${all}?limit=3`)).body, p2 = (await get(`${all}?limit=3&cursor=${p1['nextCursor']}`)).body;
   assert.deepEqual([...p1['clubs'], ...p2['clubs']].map((c: any) => c.id), [...s.clubs, free, other]);
   assert.equal(p2['nextCursor'], null);
-  assert.deepEqual(p1['clubs'][2], { id: free, name: 'Livre', shortName: 'NN', country: { id: s.country, code: 'AUR', name: 'Aurora' }, reputation: 30, control: 'ai', division: null });
+  assert.deepEqual(p1['clubs'][2], { id: free, name: 'Livre', shortName: 'NN', colours: DEFAULT_COLOURS, country: { id: s.country, code: 'AUR', name: 'Aurora' }, reputation: 30, control: 'ai', division: null });
   assert.deepEqual([(await get(`${all}?country=${s.country}`)).body['clubs'].length, (await get(`${all}?country=${land}`)).body['clubs'].length], [4, 0]);
   await fails(send('PUT', '/v1/teams/1/lineup', 'nobody', {}), 400, 'invalid_request');
   for (const [m, p] of [['POST', `/v1/clubs/${free}/claim`], ['DELETE', `/v1/clubs/${free}/claim`], ['PUT', `/v1/teams/${team}/lineup`], ['GET', '/v1/universes']] as const) assert.equal((await send(m, p, 'ghost')).status, 401);

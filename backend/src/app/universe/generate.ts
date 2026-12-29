@@ -32,22 +32,28 @@ export interface PlayerPlan {
   contract: { from: string; until: string; wageCents: bigint };
   /** Opinião do próprio clube sobre atletas da base. É uma faixa com erro de observação; não existe valor verdadeiro. */
   estimate?: { low: number; high: number; confidence: number };
+  /** Nome de uma pessoa real, de fonte pública. Sem isto, é inventado. */
+  origin?: 'public';
 }
 export interface ClubPlan {
   country: number; name: string; shortName: string; city: string; foundedYear: number; reputation: number; profile: Profile;
   primaryColor: string; secondaryColor: string; stadium: string; capacity: number;
   opening: { account: string; cents: bigint }[];
+  origin?: 'public';
 }
-export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[] }
+export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number }
 export interface RuleSetPlan { category: Category; name: string; version: number; halfSeconds: number; maxSubstitutions: number; length: number; width: number }
 export interface UniversePlan {
   generator: 1; seed: string; config: UniverseConfig; season: string;
   confederations: { name: string }[];
   countries: { confederation: number; code: string; name: string }[];
   clubs: ClubPlan[]; players: PlayerPlan[]; leagues: LeaguePlan[]; ruleSets: RuleSetPlan[];
+  cupName?: string;
+  /** De onde saem os nomes dos treinadores; sem isto, da cultura de cada país. */
+  names?: NamePool;
 }
 
-const RULES: RuleSetPlan[] = [
+export const RULES: RuleSetPlan[] = [
   { category: 'men_first', name: 'Liga profissional', version: 1, halfSeconds: 2700, maxSubstitutions: 5, length: 105, width: 68 },
   { category: 'men_u20', name: 'Liga sub-20', version: 1, halfSeconds: 2700, maxSubstitutions: 7, length: 102, width: 66 },
   { category: 'men_u17', name: 'Liga sub-17', version: 1, halfSeconds: 2400, maxSubstitutions: 9, length: 100, width: 64 },
@@ -76,7 +82,7 @@ const NEAR: Record<Position, readonly Position[]> = {
 };
 // Um time titular completo primeiro; depois os reservas de cada setor.
 const OUTFIELD: readonly Position[] = ['RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST', 'CB', 'ST', 'CM', 'RB', 'LB', 'DM', 'RW', 'CB', 'LW', 'AM', 'CM'];
-const FIRST_AGES = [3, 4, 6, 7, 8, 9, 9, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 1].map((n, i) => [18 + i, n] as const);
+export const FIRST_AGES = [3, 4, 6, 7, 8, 9, 9, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 1].map((n, i) => [18 + i, n] as const);
 
 export function squadPositions(size: number, category: Category): Position[] {
   const keepers = category === 'men_first' ? 3 : 2;
@@ -97,7 +103,7 @@ function attributes(r: Rng, p: Position, level: number, age: number, height: num
   return out;
 }
 
-interface ClubMind { index: number; country: number; profile: Profile; reputation: number; tier: number; foundedYear: number; revenue: number }
+export interface ClubMind { index: number; country: number; profile: Profile; reputation: number; tier: number; foundedYear: number; revenue: number }
 interface Origin { pool: NamePool; confederation: number }
 export type Draft = Omit<PlayerPlan, 'contract'> & { level: number; age: number };
 
@@ -130,7 +136,7 @@ export function draftPlayer(r: Rng, a: { country: number; club: number; category
   };
 }
 
-function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>): Draft[] {
+export function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>): Draft[] {
   const base = clubLevel(club.reputation, club.profile), academy = academyBonus(club.profile);
   const abroad = origins.map((o, i) => [i, i === club.country ? 0 : o.confederation === origins[club.country]!.confederation ? 3 : 1] as const);
   const foreignRate = category === 'men_u17' || origins.length < 2 ? 0 : category === 'men_u20' ? .03
@@ -158,7 +164,7 @@ function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfi
 }
 
 /** Divide a folha pelo nível de cada um e fixa os prazos. A soma acompanha a receita do clube, não o contrário. */
-function sign(r: Rng, players: Draft[], club: ClubMind, category: Category, year: number): PlayerPlan[] {
+export function sign(r: Rng, players: (Draft & Pick<PlayerPlan, 'origin'>)[], club: ClubMind, category: Category, year: number): PlayerPlan[] {
   const share = category === 'men_first' ? .55 + (club.profile === 'indebted' ? .1 : club.profile === 'conservative' ? -.08 : 0) : category === 'men_u20' ? .03 : .01;
   const floor = WAGE_FLOOR[category];
   const weights = players.map(({ level, age }) => wageWeight(level, age) * r.range(.85, 1.2));
@@ -190,7 +196,7 @@ function profileOf(r: Rng, reputation: number, tier: number, founded: number, ye
   ] as const);
 }
 
-function openingEntries(r: Rng, club: ClubMind, capacity: number, payroll: bigint): ClubPlan['opening'] {
+export function openingEntries(r: Rng, club: ClubMind, capacity: number, payroll: bigint): ClubPlan['opening'] {
   const debt = { developer: .15, buyer: .45, seller: .25, indebted: 1.3, investor: .1, traditional: .5, rebuilding: .6, conservative: .02 }[club.profile];
   const months = { developer: 4, buyer: 4, seller: 5, indebted: 2, investor: 8, traditional: 3, rebuilding: 3, conservative: 7 }[club.profile];
   const reais = (n: number): bigint => BigInt(Math.round(n / 1000)) * 100_000n;

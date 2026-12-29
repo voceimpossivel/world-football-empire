@@ -844,6 +844,24 @@
                 "shortName": {
                   "type": "string"
                 },
+                "colours": {
+                  "type": "object",
+                  "properties": {
+                    "main": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    },
+                    "second": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "main",
+                    "second"
+                  ],
+                  "additionalProperties": false
+                },
                 "universeId": {
                   "type": "string",
                   "pattern": "^[1-9][0-9]{0,17}$"
@@ -870,6 +888,7 @@
                 "id",
                 "name",
                 "shortName",
+                "colours",
                 "universeId",
                 "currentDay",
                 "roles",
@@ -924,6 +943,24 @@
           },
           "shortName": {
             "type": "string"
+          },
+          "colours": {
+            "type": "object",
+            "properties": {
+              "main": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "second": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              }
+            },
+            "required": [
+              "main",
+              "second"
+            ],
+            "additionalProperties": false
           },
           "universeId": {
             "type": "string",
@@ -1098,6 +1135,7 @@
           "id",
           "name",
           "shortName",
+          "colours",
           "universeId",
           "currentDay",
           "control",
@@ -1523,12 +1561,31 @@
                     },
                     "shortName": {
                       "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "clubId",
                     "name",
-                    "shortName"
+                    "shortName",
+                    "colours"
                   ],
                   "additionalProperties": false
                 },
@@ -3265,13 +3322,32 @@
                         },
                         "shortName": {
                           "type": "string"
+                        },
+                        "colours": {
+                          "type": "object",
+                          "properties": {
+                            "main": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            },
+                            "second": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            }
+                          },
+                          "required": [
+                            "main",
+                            "second"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "teamId",
                         "clubId",
                         "name",
-                        "shortName"
+                        "shortName",
+                        "colours"
                       ],
                       "additionalProperties": false
                     },
@@ -4937,13 +5013,32 @@
                         },
                         "shortName": {
                           "type": "string"
+                        },
+                        "colours": {
+                          "type": "object",
+                          "properties": {
+                            "main": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            },
+                            "second": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            }
+                          },
+                          "required": [
+                            "main",
+                            "second"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "teamId",
                         "clubId",
                         "name",
-                        "shortName"
+                        "shortName",
+                        "colours"
                       ],
                       "additionalProperties": false
                     },
@@ -5071,13 +5166,32 @@
                                 },
                                 "shortName": {
                                   "type": "string"
+                                },
+                                "colours": {
+                                  "type": "object",
+                                  "properties": {
+                                    "main": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9A-F]{6}$"
+                                    },
+                                    "second": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9A-F]{6}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "main",
+                                    "second"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
                                 "teamId",
                                 "clubId",
                                 "name",
-                                "shortName"
+                                "shortName",
+                                "colours"
                               ],
                               "additionalProperties": false
                             },
@@ -5194,13 +5308,32 @@
                         },
                         "shortName": {
                           "type": "string"
+                        },
+                        "colours": {
+                          "type": "object",
+                          "properties": {
+                            "main": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            },
+                            "second": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            }
+                          },
+                          "required": [
+                            "main",
+                            "second"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "teamId",
                         "clubId",
                         "name",
-                        "shortName"
+                        "shortName",
+                        "colours"
                       ],
                       "additionalProperties": false
                     },
@@ -5222,13 +5355,32 @@
                             },
                             "shortName": {
                               "type": "string"
+                            },
+                            "colours": {
+                              "type": "object",
+                              "properties": {
+                                "main": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9A-F]{6}$"
+                                },
+                                "second": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9A-F]{6}$"
+                                }
+                              },
+                              "required": [
+                                "main",
+                                "second"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
                             "teamId",
                             "clubId",
                             "name",
-                            "shortName"
+                            "shortName",
+                            "colours"
                           ],
                           "additionalProperties": false
                         },
@@ -5513,12 +5665,31 @@
                   },
                   "shortName": {
                     "type": "string"
+                  },
+                  "colours": {
+                    "type": "object",
+                    "properties": {
+                      "main": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-F]{6}$"
+                      },
+                      "second": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-F]{6}$"
+                      }
+                    },
+                    "required": [
+                      "main",
+                      "second"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "id",
                   "name",
-                  "shortName"
+                  "shortName",
+                  "colours"
                 ],
                 "additionalProperties": false
               },
@@ -6344,6 +6515,24 @@
                     "shortName": {
                       "type": "string"
                     },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
+                    },
                     "universeId": {
                       "type": "string",
                       "pattern": "^[1-9][0-9]{0,17}$"
@@ -6358,6 +6547,7 @@
                     "id",
                     "name",
                     "shortName",
+                    "colours",
                     "universeId",
                     "currentDay"
                   ],
@@ -6699,6 +6889,24 @@
                 "shortName": {
                   "type": "string"
                 },
+                "colours": {
+                  "type": "object",
+                  "properties": {
+                    "main": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    },
+                    "second": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "main",
+                    "second"
+                  ],
+                  "additionalProperties": false
+                },
                 "country": {
                   "type": "object",
                   "properties": {
@@ -6767,6 +6975,7 @@
                 "id",
                 "name",
                 "shortName",
+                "colours",
                 "country",
                 "reputation",
                 "control",
@@ -6939,12 +7148,31 @@
                     },
                     "shortName": {
                       "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "clubId",
                     "name",
-                    "shortName"
+                    "shortName",
+                    "colours"
                   ],
                   "additionalProperties": false
                 },
@@ -7303,12 +7531,31 @@
               },
               "shortName": {
                 "type": "string"
+              },
+              "colours": {
+                "type": "object",
+                "properties": {
+                  "main": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  },
+                  "second": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  }
+                },
+                "required": [
+                  "main",
+                  "second"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
               "clubId",
               "name",
-              "shortName"
+              "shortName",
+              "colours"
             ],
             "additionalProperties": false
           },
@@ -7677,12 +7924,31 @@
               },
               "shortName": {
                 "type": "string"
+              },
+              "colours": {
+                "type": "object",
+                "properties": {
+                  "main": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  },
+                  "second": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  }
+                },
+                "required": [
+                  "main",
+                  "second"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
               "clubId",
               "name",
-              "shortName"
+              "shortName",
+              "colours"
             ],
             "additionalProperties": false
           },
@@ -8054,12 +8320,31 @@
                     },
                     "shortName": {
                       "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "shortName"
+                    "shortName",
+                    "colours"
                   ],
                   "additionalProperties": false
                 },
@@ -8641,6 +8926,24 @@
               "shortName": {
                 "type": "string"
               },
+              "colours": {
+                "type": "object",
+                "properties": {
+                  "main": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  },
+                  "second": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  }
+                },
+                "required": [
+                  "main",
+                  "second"
+                ],
+                "additionalProperties": false
+              },
               "lineup": {
                 "type": "array",
                 "items": {
@@ -8674,6 +8977,7 @@
               "category",
               "name",
               "shortName",
+              "colours",
               "lineup"
             ],
             "additionalProperties": false
@@ -8698,6 +9002,24 @@
               "shortName": {
                 "type": "string"
               },
+              "colours": {
+                "type": "object",
+                "properties": {
+                  "main": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  },
+                  "second": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-F]{6}$"
+                  }
+                },
+                "required": [
+                  "main",
+                  "second"
+                ],
+                "additionalProperties": false
+              },
               "lineup": {
                 "type": "array",
                 "items": {
@@ -8731,6 +9053,7 @@
               "category",
               "name",
               "shortName",
+              "colours",
               "lineup"
             ],
             "additionalProperties": false

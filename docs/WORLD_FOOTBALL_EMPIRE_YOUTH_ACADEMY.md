@@ -36,7 +36,7 @@ No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoç�
 
 ## Proteção de menores
 
-Atletas são fictícios e gerados. O banco impõe:
+Os atletas da base são inventados, mesmo nos clubes reais. O banco impõe:
 
 - ninguém com menos de 16 anos é negociado;
 - com 16 ou 17, só entre clubes do mesmo país e com contrato de até três anos. Vale também para atleta livre.

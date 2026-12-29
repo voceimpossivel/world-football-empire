@@ -5,7 +5,7 @@ import { rolesOf, seesUniverse } from '../permissions/contract.ts';
 export type Score = { home: number; away: number } | null;
 export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
 type Side = 'home' | 'away';
-interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; category: string; lineup: { rosterIndex: number; playerId: string; name: string }[] }
+interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string }[] }
 export interface MatchView {
   id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; kickoffAt: string | null; halfSeconds: number;
   finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
@@ -22,7 +22,7 @@ export async function matchesOfFixtures(db: Db | Tx, fixtureIds: string[]): Prom
 
 /** Só para quem administra um dos dois clubes. */
 export async function matchView(db: Db | Tx, matchId: string, viewerId: string): Promise<MatchView> {
-  const side = (t: string, c: string) => `json_build_object('teamId', ${t}.id::text, 'clubId', ${c}.id::text, 'name', ${c}.name, 'shortName', ${c}.short_name, 'category', ${t}.category)`;
+  const side = (t: string, c: string) => `json_build_object('teamId', ${t}.id::text, 'clubId', ${c}.id::text, 'name', ${c}.name, 'shortName', ${c}.short_name, 'colours', json_build_object('main', ${c}.primary_color, 'second', ${c}.secondary_color), 'category', ${t}.category)`;
   const m = (await db.query<Omit<MatchView, 'events' | 'completedAt' | 'kickoffAt'> & { at: Date | null; kick: Date | null; universe: string }>(
     `SELECT m.id, m.fixture_id "fixtureId", f.universe_id universe, f.world_day::text "day", m.status, ${SCORE}, m.half_seconds "halfSeconds", m.final_tick::int "finalTick", m.completed_at "at", k.kickoff_at kick,
        ${side('ht', 'hc')} home, ${side('at', 'ac')} away
