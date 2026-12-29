@@ -13,7 +13,7 @@ const goals = score.flatMap((n, team) => Array.from({ length: n }, (_, i) => ({ 
 // WFE_FAKE_CARDS: no formato do motor. Um amarelo por lado, quase sempre nos mesmos, e às vezes vermelho direto ou por segundo amarelo.
 const card = (team, tick, type, detail) => ({ tick, type, team, seq: 0, detail });
 const cards = !process.env.WFE_FAKE_CARDS ? [] : [0, 1].flatMap((team) => {
-  const a = 1 + h[26 + team] % 3, b = 5 + h[28 + team] % 3, kind = h[30 + team] % 6;
+  const a = 1 + h[26 + team] % 2, b = 5 + h[28 + team] % 3, kind = h[30 + team] % 6;
   return [card(team, 2, 'yellow_card', `player=${a}`), ...(kind === 0 ? [card(team, 3, 'red_card', `player=${b} reason=serious_foul`)]
     : kind === 1 ? [card(team, 3, 'yellow_card', `player=${b}`), card(team, 4, 'yellow_card', `player=${b}`), card(team, 4, 'red_card', `player=${b} reason=second_yellow`)]
     : kind === 2 ? [card(team, 3, 'red_card', `player=${a} reason=denied_goal`)] : [])];
