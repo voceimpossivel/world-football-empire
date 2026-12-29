@@ -81,9 +81,9 @@ Reação (imprensa, torcida, histórico) usa evento. Chamada direta fica para qu
 
 ## Limites técnicos medidos
 
-Na máquina de nuvem, uma partida de 90 minutos **do núcleo atual** roda em cerca de 0,42 s em um núcleo (p99 por tick perto de 3,6 µs; orçamento do tick: 20.000 µs).
-Cobrir o estado inteiro no hash custou cerca de 28% sobre o núcleo anterior, medidos lado a lado (0,33 s para 0,42 s).
-O núcleo ainda não tem IA nem colisões entre jogadores, então esse custo **vai subir** e não serve como número de capacidade.
+Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2) roda em 0,87 s em um núcleo com g++ e 0,71 s com clang (p99 por tick perto de 21 µs e 18 µs; orçamento do tick: 20.000 µs). Antes do futebol eram 0,42 s.
+O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s.
+Uma partida medida sozinha não é número de capacidade: rede, banco e concorrência ficam para o laboratório de carga.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
 
 ### Laboratório de carga: linha de base com o núcleo 0.3.0
@@ -125,7 +125,7 @@ Uma partida de 90 minutos custa 1,2 s de um núcleo (p99 por tick de 28 µs, par
 | 29/12/2026 | Hash cobre todo o estado esportivo; `state_format` 2 | partidas com limites de troca diferentes tinham o mesmo hash | manter o hash antigo ao lado: dois valores oficiais para sempre |
 | 29/12/2026 | Guardar trilha de hashes, não estados | 4,3 kB por partida bastam para achar a janela; o resto se recalcula | gravar todos os snapshots |
 | 29/12/2026 | Parar a partida se a CPU estiver em modo numérico errado | divergência silenciosa é pior que erro visível | só documentar as opções de compilação |
-| 29/12/2026 | FNV-1a de 64 bits | detecta divergência e é barato; quem altera o banco é tratado por permissões e auditoria | SHA-256 a cada 100 ms, sem ganho para divergência |
+| 29/12/2026 | FNV-1a de 64 bits, com passo próprio por palavra desde o estado 3 | detecta divergência e é barato; quem altera o banco é tratado por permissões e auditoria | SHA-256 a cada 100 ms, sem ganho para divergência |
 | 29/12/2026 | Ordem gravada antes de simular, com 100 ms de antecedência | queda nunca perde ordem confirmada; a simulação só espera se o banco demorar mais que isso | gravar em segundo plano |
 | 29/12/2026 | Horizonte gravado antes de publicar | quem retoma não reescreve o que já foi visto | retomar do checkpoint e aceitar um pequeno salto |
 | 29/12/2026 | Refazer a partida inteira antes de oficializar | o registro prova sozinho o resultado; custa simular duas vezes, a rever quando o motor ficar completo | confiar no processo ao vivo |

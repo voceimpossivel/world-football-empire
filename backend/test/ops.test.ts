@@ -27,7 +27,7 @@ test('falha de partida fica no banco, com servidor e motivo, e vira alerta quand
   const r = await summary(db);
   assert.equal(r.failures.length, 1);
   const { lastAt: _, ...f } = r.failures[0]!;
-  assert.deepEqual(f, { matchId: s.match, stillLive: true, count: 3, lastHour: 3, servers: [SERVER_NAME], lastPhase: 'open', lastTick: null, lastMessage: 'engine rules 1, match expects 99' });
+  assert.deepEqual(f, { matchId: s.match, stillLive: true, count: 3, lastHour: 3, servers: [SERVER_NAME], lastPhase: 'open', lastTick: null, lastMessage: 'engine rules 2, match expects 99' });
   assert.deepEqual(evaluate(r).map((a) => [a.rule, a.severity, a.subject]), [['match_failing', 'critical', `match:${s.match}`]]);
   await assert.rejects(db.query('DELETE FROM matches.failure'), /append-only/);
   await assert.rejects(db.query('TRUNCATE matches.failure'), /append-only/);

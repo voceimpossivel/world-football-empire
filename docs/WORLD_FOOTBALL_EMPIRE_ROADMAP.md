@@ -36,4 +36,6 @@ Uma pessoa nova cria a conta, escala, treina, joga uma partida profissional e as
 
 ## Próximo passo
 
+No futebol (F2): dar efeito medido a cada atributo, aproximar faltas, escanteios e impedimentos do real, e o depurador 2D interno.
+
 Revisão deste desenho pelo dono do projeto e escolha do provedor de login. Em paralelo, etapas 03 e 04: completar as validações do banco, cópias de segurança e testes de queda.

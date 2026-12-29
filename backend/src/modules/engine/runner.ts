@@ -9,15 +9,23 @@ export interface EngineInput {
 }
 export interface EnginePlayer {
   maxSpeed: number; accel: number; stamina: number;
-  /** Na ordem do protocolo: strength passing dribbling finishing tackling positioning goalkeeping composure height. Só a partir das regras 2. */
-  skills?: number[];
+  /** De 0 a 1, e altura em metros. Sem eles, o motor usa um jogador médio (0,6 e 1,80 m). */
+  skills?: { strength: number; passing: number; dribbling: number; finishing: number; tackling: number; positioning: number; goalkeeping: number; composure: number; height: number };
+}
+export interface PlayerStats {
+  goals: number; assists: number; shots: number; onTarget: number; passes: number; completed: number; tackles: number; tacklesWon: number;
+  interceptions: number; fouls: number; saves: number; touches: number; distance: number;
 }
 export interface EngineResult {
   engineVersion: string; engineBuild: string; rulesVersion: number; stateFormat: number; ticks: number; hash: string;
   /** Hash encadeado nos ticks 0, trackPeriod, 2*trackPeriod...; 16 dígitos por ponto. */
   trackPeriod: number; track: string;
-  /** [mandante, visitante]. Ausente enquanto o motor não souber produzir gols. */
+  /** [mandante, visitante]. Ausentes só em motores de regras 1, que não produziam gols. */
   score?: [number, number];
+  /** Ticks de bola em jogo com cada equipe. */
+  possession?: [number, number];
+  /** Por equipe, na ordem do elenco. */
+  players?: [PlayerStats[], PlayerStats[]];
   events: { tick: number; type: string; team: number; seq: number; detail: string }[];
 }
 
@@ -37,9 +45,12 @@ export function runnerFor(rules: number, stateFormat: number | null): string | u
   return old && existsSync(old) ? old : installedRunner();
 }
 
+const skills = ({ skills: s }: EnginePlayer): string =>
+  s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}` : '';
+
 export const protocol = (i: EngineInput): string => [
-  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface} 1`,
-  ...i.rosters.flatMap((r, t) => r.map((p) => ['PLAYER', t, p.maxSpeed, p.accel, p.stamina, ...(p.skills ?? [])].join(' '))),
+  `MATCH ${i.seed} ${i.pitchLength} ${i.pitchWidth} ${i.halfSeconds} ${i.maxSubs} ${i.surface}`,
+  ...i.rosters.flatMap((r, t) => r.map((p) => `PLAYER ${t} ${p.maxSpeed} ${p.accel} ${p.stamina}${skills(p)}`)),
   ...i.commands.map((c) => `CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}`),
   'RUN', '',
 ].join('\n');
