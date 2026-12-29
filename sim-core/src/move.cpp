@@ -16,6 +16,7 @@ constexpr Slot kFormations[3][kOnPitch] = {
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
 constexpr double kBoards = 5.0;     // m, da linha às placas
 constexpr double kLineError = 4.5;  // m
+constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
 constexpr double kBackLine = 0.18, kDepth = 0.52;
 
 }  // namespace
@@ -38,6 +39,8 @@ Vec3 Match::anchor(int team, int slot, bool attacking) const {
 
 void Match::order(int t, int i, Vec3 target, double effort, double arrive) {
   Runner& r = field_[t][i];
+  // Passe do rival: até ler para onde a bola foi, segue no que estava fazendo. Quem lê o jogo sai antes.
+  if (i != 0 && play_.phase == Phase::Play && play_.passTeam == 1 - t && static_cast<double>(tick_ - play_.lastTick) < kReadMin + kReadSpan * (1.0 - spec(t, i).positioning)) return;
   r.target = {clamp(target.x, -halfL() - 2, halfL() + 2), clamp(target.y, -halfW() - 2, halfW() + 2), 0};
   r.effort = clamp(effort, 0, 1);
   r.arrive = std::max(0.0, arrive);

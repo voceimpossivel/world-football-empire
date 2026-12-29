@@ -85,7 +85,7 @@ void Match::resolveContacts(Vec3 from) {
       double reach = 0;
       if (free) {
         if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !(play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot))
-          reach = z < p.height * 1.35 + 0.15 ? 0.84 + 0.36 * p.goalkeeping : 0;  // braços
+          reach = z < p.height * 1.35 + 0.15 ? 0.80 + 0.50 * p.goalkeeping : 0;  // braços
         else if (z < 0.6) reach = 0.85;
         else if (z < 1.3) reach = 0.6;
         else if (z < p.height + 0.25 + 0.35 * p.strength) reach = 0.55;           // cabeça, com salto
@@ -274,7 +274,7 @@ void Match::tackle(int t, int i) {
   Runner& a = field_[c.team][c.i];
   const PlayerSpec& ap = spec(c.team, c.i);
   const double closing = lengthXY(d.vel - a.vel);
-  const double sigma = std::max(0.03, 0.04 + 0.50 * (1.0 - p.tackling) + 0.28 * (ap.strength - p.strength) - 0.13 + 0.44 * ap.dribbling * (0.6 + 0.4 * a.energy) + 0.025 * closing + 0.08 * (1.0 - d.energy));
+  const double sigma = std::max(0.03, -0.04 + 0.70 * (1.0 - p.tackling) + 0.28 * (ap.strength - p.strength) - 0.13 + 0.44 * ap.dribbling * (0.6 + 0.4 * a.energy) + 0.025 * closing + 0.08 * (1.0 - d.energy));
   Vec3 foot = flat(ball_.pos) + Vec3{rng_.gauss() * sigma, rng_.gauss() * sigma, 0};
   const Vec3 lunge = foot - d.pos;
   const double reach = 1.25;
