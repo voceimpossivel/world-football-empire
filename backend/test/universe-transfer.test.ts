@@ -41,7 +41,7 @@ const TINY: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1
  * ele não faz sozinho, ou não faz com certeza: gente mandando em clube, uma transferência, dívida, trecho desfeito, amistoso anulado, treino avulso e passo de versão.
  */
 async function rich(t: TestContext, db: Db) {
-  fakeEngine(t);
+  fakeEngine(t, { cards: true });
   const { universeId: u, leagues, clubIds } = await foundUniverse(db, TINY, 21, { name: 'Teste' });
   const [home, away] = [await one(db, `INSERT INTO identity.app_user (handle) VALUES ('coach0') RETURNING id`), await one(db, `INSERT INTO identity.app_user (handle) VALUES ('coach1') RETURNING id`)];
   const first = leagues.find((l) => l.category === 'men_first' && l.tier === 1)!, country = first.countryId;

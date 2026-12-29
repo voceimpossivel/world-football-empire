@@ -1318,6 +1318,58 @@
                     }
                   ]
                 },
+                "cards": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "competition": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,17}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "yellows": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "limit": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "suspended": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "yellows",
+                            "red"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "competition",
+                      "yellows",
+                      "limit",
+                      "suspended"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "attributes": {
                   "anyOf": [
                     {
@@ -1450,6 +1502,7 @@
                 "secondaryPositions",
                 "condition",
                 "injury",
+                "cards",
                 "attributes",
                 "contract"
               ],
@@ -2207,6 +2260,7 @@
                         "wrong_gender",
                         "over_age",
                         "injured",
+                        "suspended",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -2249,6 +2303,7 @@
                         "wrong_gender",
                         "over_age",
                         "injured",
+                        "suspended",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -2589,6 +2644,7 @@
                         "wrong_gender",
                         "over_age",
                         "injured",
+                        "suspended",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -2631,6 +2687,7 @@
                         "wrong_gender",
                         "over_age",
                         "injured",
+                        "suspended",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]

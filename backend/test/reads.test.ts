@@ -70,9 +70,9 @@ test('elenco: vigência, atributos do dia e salário só para quem pode', async 
   assert.deepEqual([full.body['clubId'], full.body['category'], full.body['currentDay']], [s.clubs[0], 'men_first', '2027-01-10']);
   const v = 41;
   assert.deepEqual(full.body['players'], [
-    { id: a, name: 'Jogador 0-0', birthDate: '2008-01-11', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, contract: { endsOn: '2027-01-10', wageCentsMonth: '9999999999' },
+    { id: a, name: 'Jogador 0-0', birthDate: '2008-01-11', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, cards: [], contract: { endsOn: '2027-01-10', wageCentsMonth: '9999999999' },
       attributes: { effectiveOn: '2027-01-10', pace: v, acceleration: v, stamina: v, strength: v, passing: v, dribbling: v, finishing: v, tackling: v, positioning: v, goalkeeping: v, composure: v } },
-    { id: b, name: 'Jogador 0-1', birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, contract: null, attributes: null },
+    { id: b, name: 'Jogador 0-1', birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, position: 'CM', secondaryPositions: [], condition: null, injury: null, cards: [], contract: null, attributes: null },
   ]);
   assert.deepEqual((await get(path, 'sporting_director')).body, full.body);
   for (const who of ['coach', 'youth_coordinator']) assert.deepEqual((await get(path, who)).body['players'][0].contract, { endsOn: '2027-01-10', wageCentsMonth: null });

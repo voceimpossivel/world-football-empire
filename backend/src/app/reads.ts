@@ -3,6 +3,7 @@ import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
 import { clubCards, clubDetail, clubHeads, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
+import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
@@ -56,10 +57,10 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   const ids = await squadOn(tx, teamId, team.currentDay);
   const deals = new Map((await contractsOn(tx, team.clubId, ids, team.currentDay)).map((c) => [c.playerId, c]));
-  const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, team.currentDay);
+  const wages = can.includes('contracts.view'), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, team.currentDay), cards = await cardsOn(tx, ids);
   const players = (await playersOn(tx, ids, team.currentDay)).map((p) => {
     const d = deals.get(p.id);
-    return { ...p, condition: condition.get(p.id) ?? null, injury: injuries.get(p.id) ?? null, contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
+    return { ...p, condition: condition.get(p.id) ?? null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
   });
   return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
 });

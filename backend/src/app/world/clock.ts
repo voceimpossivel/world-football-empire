@@ -3,7 +3,8 @@ import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
-import { closeEdition } from '../../modules/competitions/contract.ts';
+import { closeEdition, conductOf, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
+import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
 import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
 import { recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
@@ -15,12 +16,11 @@ import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { turnSeason } from './season.ts';
-import { candidates, pickLineup, toEngine } from './lineup.ts';
+import { candidates, limitForeigners, pickLineup, toEngine } from './lineup.ts';
 import { reinforce } from './shortage.ts';
 
 /** Amistoso não tem regulamento próprio. */
 const FRIENDLY = { half: 2700, subs: 5, length: 105, width: 68 };
-const BENCH = 7;
 
 export interface DayReport { closedDay: string; day: string; played: number; withoutScore: number }
 export interface ClockOptions {
@@ -77,6 +77,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
   return inTxAgain(db, async (tx) => {
     if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
     const games = await closeMatches(tx, u, stuck);
+    await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
     const { absent } = await processInjuries(tx, u);
     await processDay(tx, u.id, u.day, absent);
@@ -96,25 +97,29 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
-  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number }>(
-    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width,
+  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; regulation: Regulation | null }>(
+    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, g.body regulation,
        ARRAY[f.world_day::text, h.name, ht.category, a.name, at.category] key
      FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id JOIN clubs.club h ON h.id = ht.club_id
      JOIN clubs.team at ON at.id = f.away_team_id JOIN clubs.club a ON a.id = at.club_id
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.rule_set r ON r.id = e.rule_set_id
+     LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day);
+  const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
+  const barred = (team: string): ReadonlySet<string> => banned.get(editionOf.get(team) ?? '') ?? new Set();
   const waiting = new Set(teams);
-  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }) => {
+  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct) => {
     waiting.delete(team);
-    // Quem está inscrito em duas equipes joga uma vez por dia. Com lesionados demais, o clube completa a equipe.
-    const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId));
-    const squad = await reinforce(tx, u, team, free(team), busy, (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
+    // Quem está inscrito em duas equipes joga uma vez por dia, e suspenso não entra neste campeonato. Com desfalques demais, o clube completa a equipe.
+    const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId) && !barred(t).has(c.playerId));
+    const all = await reinforce(tx, u, team, free(team), new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
+    const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
-    const coached = b.ai && b.coach && !mine ? coachSide(b.coach, squad, BENCH, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
-    const xi = coached ? coached.xi : pickLineup(squad, BENCH, mine);
+    const coached = b.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
+    const xi = coached ? coached.xi : pickLineup(squad, conduct.bench, mine);
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
     return { lineup: xi.map(toEngine), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
@@ -122,7 +127,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];
   for (const f of rows) {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
-    const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, sides = [await side(f.home, f.away, true, rules), await side(f.away, f.home, false, rules)] as const;
+    const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, conduct = conductOf(f.regulation), sides = [await side(f.home, f.away, true, rules, conduct), await side(f.away, f.home, false, rules, conduct)] as const;
     for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
     matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders] });
