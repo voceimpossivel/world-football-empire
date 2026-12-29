@@ -77,15 +77,17 @@ test('elenco: vigência, atributos do dia e salário só para quem pode', async 
 test('jogos: ordem, filtros, páginas sem falta nem repetição', async (t) => {
   const { db, s, get } = await setup(t);
   const team = (club: number, cat: string) => one(db, 'SELECT id FROM clubs.team WHERE club_id = $1 AND category = $2', [s.clubs[club], cat]);
-  const [u20, u17, rival20] = [await team(0, 'men_u20'), await team(0, 'men_u17'), await team(1, 'men_u20')];
+  const [u20, u17, rival20, rival17] = [await team(0, 'men_u20'), await team(0, 'men_u17'), await team(1, 'men_u20'), await team(1, 'men_u17')];
   const comp = await one(db, `INSERT INTO competitions.competition (universe_id, name, category) VALUES ($1,'Copa Aurora sub-20','men_u20') RETURNING id`, [s.universe]);
   const rules = await one(db, `INSERT INTO competitions.rule_set (name, version, half_seconds, max_substitutions, pitch_length_m, pitch_width_m) VALUES ('r',1,2700,5,105,68) RETURNING id`);
   const edition = await one(db, `INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id) VALUES ($1,$2,'men_u20','2027',$3) RETURNING id`, [s.universe, comp, rules]);
+  await db.query(`INSERT INTO competitions.entry (edition_id, universe_id, category, team_id, seed) VALUES ($1,$2,'men_u20',$3,1), ($1,$2,'men_u20',$4,2)`, [edition, s.universe, u20, rival20]);
   const play = (home: string, away: string, day: string, e: string | null = null) => one(db,
-    `INSERT INTO calendar.fixture (universe_id, edition_id, category, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [s.universe, e, e && 'men_u20', home, away, day]);
+    `INSERT INTO calendar.fixture (universe_id, edition_id, category, phase, round, slot, attempt, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,$4,$5,$5,$5,$6,$7,$8) RETURNING id`,
+    [s.universe, e, e && 'men_u20', e && 'league', e && 1, home, away, day]);
   const cup = await play(rival20, u20, '2027-01-05', edition);
-  const inner = await play(u20, u17, '2027-01-12'); // entre equipes da casa: uma vez só
-  const same = [await play(u17, rival20, '2027-01-12'), await play(rival20, u17, '2027-01-12')];
+  const inner = await play(u20, u17, '2027-01-11'); // entre equipes da casa: uma vez só
+  const same = [await play(u17, rival20, '2027-01-12'), await play(rival17, u20, '2027-01-12')];
   const base = `/v1/clubs/${s.clubs[0]}/fixtures`;
   const all = await get(base, 'nobody');
   assert.equal(all.body['nextCursor'], null);
