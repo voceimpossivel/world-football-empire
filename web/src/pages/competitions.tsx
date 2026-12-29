@@ -6,6 +6,7 @@ import { roundKey } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Score } from './fixtures.tsx';
+import { ClubName, Crest } from '../ui/club.tsx';
 import { Empty, Loaded, Notice, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 
 type Standings = Routes['getStandings']['response'];
@@ -87,7 +88,7 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
       <tbody>{rows.map((r) => (
         <tr key={r.team.teamId} className={mine.has(r.team.clubId) ? 'mine' : undefined}>
           <td className="num">{r.position ?? '–'}{r.byLot && <abbr title={t('table.byLot')}>*</abbr>}</td>
-          <th scope="row"><Link to={href.club(r.team.clubId)}>{r.team.name}</Link>{mine.has(r.team.clubId) && <span className="hint"> ({t('table.yours')})</span>}</th>
+          <th scope="row"><Link to={href.club(r.team.clubId)}><ClubName club={r.team} /></Link>{mine.has(r.team.clubId) && <span className="hint"> ({t('table.yours')})</span>}</th>
           <td className="num strong">{r.points}</td>{cols.map((c) => <td key={c} className="num">{r[c]}</td>)}<td className="num">{r.goalsFor - r.goalsAgainst}</td>
         </tr>
       ))}</tbody>
@@ -120,7 +121,7 @@ function Bracket({ ties, total, stages, champion }: { ties: Tie[]; total: number
     <Panel key={n} title={stage(n) ? i18n.code('stage', stage(n)!) : round(n, total)}>
       <ul className="ties">{ties.filter((x) => x.round === n).map((x) => (
         <li key={x.slot}>
-          <span>{[x.home, x.away].map((s, i) => s && <span key={s.teamId} className={s.teamId === x.winnerTeamId ? 'strong' : undefined}>{i > 0 && ` ${t('match.versus')} `}<Link to={href.club(s.clubId)}>{s.name}</Link></span>)}</span>
+          <span>{[x.home, x.away].map((s, i) => s && <span key={s.teamId} className={s.teamId === x.winnerTeamId ? 'strong' : undefined}>{i > 0 && ` ${t('match.versus')} `}<Link to={href.club(s.clubId)}><ClubName club={s} /></Link></span>)}</span>
           <TieGames x={x} />
           <span className="hint">{x.decidedBy === null ? t('competitions.undecided') : x.decidedBy === 'bye' ? t('competitions.by.bye') : t(`competitions.${title(n, x) ? 'won' : 'by'}.${x.decidedBy}`, { winner: (x.winnerTeamId === x.away?.teamId ? x.away : x.home)!.name })}</span>
         </li>
@@ -134,7 +135,7 @@ function Champion({ d }: { d: Standings }) {
   const { i18n: { t } } = useUi();
   const teams = [...(d.table ?? []).map((r) => r.team), ...(d.stages ?? []).flatMap((x) => x.groups.flat().map((r) => r.team)), ...(d.bracket ?? []).flatMap((x) => [x.home, x.away])];
   const team = teams.find((x) => x && x.teamId === d.edition.championTeamId);
-  return team ? <p>{t('competitions.champion')}: <strong><Link to={href.club(team.clubId)}>{team.name}</Link></strong></p> : null;
+  return team ? <div className="champion"><Crest club={team} size="xl" /><p><span>{t('competitions.champion')}:</span> <strong><Link to={href.club(team.clubId)}>{team.name}</Link></strong></p></div> : null;
 }
 
 export function EditionPage({ editionId }: { editionId: string }) {
