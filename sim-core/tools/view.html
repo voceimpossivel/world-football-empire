@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Depurador 2D do motor</title>
+<style>
+  :root { color-scheme: dark; --bg: #10151c; --panel: #18202a; --line: #2b3643; --text: #e8edf2; --muted: #9aa7b4; --home: #ffd166; --away: #7cc6ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) 270px; }
+  header, .bar { grid-column: 1 / -1; }
+  h1 { font-size: 17px; margin: 0; }
+  p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .score { display: flex; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .score b { font-size: 30px; }
+  .home { color: var(--home); } .away { color: var(--away); }
+  #clock { margin-left: auto; font-size: 20px; }
+  canvas { width: 100%; display: block; border-radius: 6px; }
+  .bar { display: flex; gap: 10px; align-items: center; }
+  .bar input { flex: 1; min-width: 60px; accent-color: var(--home); }
+  button, select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; padding: 7px 13px; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--home); outline-offset: 2px; }
+  aside { background: var(--panel); border-radius: 6px; padding: 10px; position: relative; min-height: 260px; }
+  #list { position: absolute; inset: 10px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+  #list button { border: 0; text-align: left; padding: 5px 8px; font-size: 13px; display: flex; gap: 8px; background: none; }
+  #list button:hover { background: var(--line); }
+  #list time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; grid-column: 1 / -1; font-variant-numeric: tabular-nums; font-size: 14px; }
+  td { padding: 4px 8px; border-top: 1px solid var(--line); } td:nth-child(2) { text-align: center; color: var(--muted); } td:last-child { text-align: right; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } aside { min-height: 220px; } }
+</style>
+<main>
+  <header>
+    <h1>Depurador 2D do motor de partidas</h1>
+    <p>Ferramenta interna com elencos fictícios. Mostra a simulação real vista de cima; não é o cliente 3D do jogo.</p>
+    <div class="score"><span class="home">Casa</span><b id="score">0 x 0</b><span class="away">Visitante</span><span id="clock">00:00</span></div>
+  </header>
+  <canvas id="pitch" width="1130" height="760" role="img" aria-label="Campo visto de cima com os 22 jogadores e a bola"></canvas>
+  <aside><div id="list"></div></aside>
+  <div class="bar">
+    <button id="play">Assistir</button>
+    <input id="seek" type="range" min="0" value="0" step="any" aria-label="Momento da partida">
+    <select id="speed" aria-label="Velocidade"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="10">10x</option></select>
+  </div>
+  <table id="stats"></table>
+</main>
+<script>
+const M = /*DATA*/;
+const raw = atob(M.frames), bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0)), v = new DataView(bytes.buffer);
+const SIZE = 6 + 22 * 5, frames = bytes.length / SIZE, $ = (id) => document.getElementById(id);
+const c = $('pitch').getContext('2d'), K = 10, PAD = 40, css = getComputedStyle(document.documentElement);
+const X = (x) => PAD + (x + M.length / 2) * K, Y = (y) => PAD + (M.width / 2 - y) * K;
+$('pitch').width = M.length * K + 2 * PAD; $('pitch').height = M.width * K + 2 * PAD;
+const at = (f, o) => v.getInt16(f * SIZE + o, true) / 100;
+const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+let time = 0, playing = false, before = 0;
+const total = (frames - 1) * M.every / 50;
+$('seek').max = total;
+
+function field() {
+  const L = M.length / 2, W = M.width / 2;
+  c.fillStyle = '#1d5b3a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  c.fillStyle = '#1f6340'; for (let i = 0; i < 10; i += 2) c.fillRect(X(-L + i * L / 5), Y(W), L / 5 * K, 2 * W * K);
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2;
+  const box = (x1, y1, x2, y2) => c.strokeRect(X(Math.min(x1, x2)), Y(Math.max(y1, y2)), Math.abs(x2 - x1) * K, Math.abs(y2 - y1) * K);
+  box(-L, -W, L, W);
+  c.beginPath(); c.moveTo(X(0), Y(-W)); c.lineTo(X(0), Y(W)); c.stroke();
+  c.beginPath(); c.arc(X(0), Y(0), 9.15 * K, 0, 7); c.stroke();
+  for (const s of [-1, 1]) { box(s * L, -20.16, s * (L - 16.5), 20.16); box(s * L, -9.16, s * (L - 5.5), 9.16); box(s * L, -3.66, s * (L + 2), 3.66); }
+}
+function draw() {
+  const p = Math.min(time * 50 / M.every, frames - 1), f = Math.floor(p), g = Math.min(f + 1, frames - 1), k = p - f;
+  // Reposição de bola e intervalo mudam tudo de lugar: aí não se interpola.
+  const mix = (o) => { const a = at(f, o), b = at(g, o); return Math.abs(a - b) > 8 ? a : a + (b - a) * k; };
+  field();
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600 12px system-ui, sans-serif';
+  for (let i = 0; i < 22; ++i) {
+    const o = 6 + i * 5, roster = v.getUint8(f * SIZE + o);
+    if (roster === 255) continue;
+    const x = X(mix(o + 1)), y = Y(mix(o + 3));
+    c.beginPath(); c.arc(x, y, 11, 0, 7); c.fillStyle = css.getPropertyValue(i < 11 ? '--home' : '--away'); c.fill();
+    c.fillStyle = '#10151c'; c.fillText(roster + 1, x, y + 1);
+  }
+  const z = Math.max(0, mix(4)), bx = X(mix(0)), by = Y(mix(2));
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(bx + z * 3, by + z * 3, 5, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.strokeStyle = '#10151c'; c.lineWidth = 1.5; c.beginPath(); c.arc(bx, by, 5 + Math.min(z, 12) * .6, 0, 7); c.fill(); c.stroke();
+  const goals = [0, 0]; for (const e of M.events) if (e.type === 'goal' && e.t <= time) ++goals[e.team];
+  $('score').textContent = goals.join(' x '); $('clock').textContent = mmss(time); $('seek').value = time;
+}
+function loop(now) {
+  if (!playing) return;
+  time = Math.min(total, time + (now - before) / 1000 * Number($('speed').value)); before = now;
+  if (time >= total) toggle(false);
+  draw(); if (playing) requestAnimationFrame(loop);
+}
+function toggle(on) { playing = on; $('play').textContent = on ? 'Pausar' : 'Assistir'; if (on) { if (time >= total) time = 0; before = performance.now(); requestAnimationFrame(loop); } }
+$('play').addEventListener('click', () => toggle(!playing));
+$('seek').addEventListener('input', (e) => { time = Number(e.target.value); draw(); });
+const NAME = { goal: 'Gol', save: 'Defesa', woodwork: 'Trave', yellow_card: 'Amarelo', red_card: 'Vermelho', penalty: 'Pênalti', corner: 'Escanteio', offside: 'Impedimento', shot: 'Finalização' };
+for (const e of M.events) {
+  if (!NAME[e.type]) continue;
+  const b = document.createElement('button'), t = document.createElement('time'), who = /player=(\d+)/.exec(e.detail), s = document.createElement('span');
+  t.textContent = mmss(e.t); s.textContent = NAME[e.type] + (who ? ', camisa ' + (Number(who[1]) + 1) : '') + (/own=1/.test(e.detail) ? ' (contra)' : '');
+  s.className = e.team ? 'away' : 'home'; if (e.type === 'goal') s.style.fontWeight = 700;
+  b.append(t, s); b.addEventListener('click', () => { time = Math.max(0, e.t - 6); draw(); toggle(true); }); $('list').append(b);
+}
+for (const [label, a, b] of M.stats) { const r = $('stats').insertRow(); for (const x of [a, label, b]) r.insertCell().textContent = x; }
+draw();
+</script>
+</html>

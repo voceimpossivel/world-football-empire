@@ -58,7 +58,7 @@ test('banco íntegro passa; cada adulteração é achada pela sua verificação,
   // Partida: atleta mais rápido, resultado trocado, súmula apagada.
   for (const [change, undo] of [
     [`UPDATE matches.lineup SET max_speed = max_speed + 1 WHERE side = 0 AND roster_index = 3`, `UPDATE matches.lineup SET max_speed = ${7.1 + 3 * 0.13} WHERE side = 0 AND roster_index = 3`],
-    [`UPDATE matches.match_event SET type = 'goal' WHERE type = 'half_time'`, `UPDATE matches.match_event SET type = 'half_time' WHERE type = 'goal'`],
+    [`UPDATE matches.match_event SET type = 'invented' WHERE type = 'half_time'`, `UPDATE matches.match_event SET type = 'half_time' WHERE type = 'invented'`],
     [`UPDATE matches.lineup SET accel = 1e9 WHERE side = 1 AND roster_index = 1`, null],
   ] as const) {
     await tamper(db, change);
@@ -75,7 +75,7 @@ test('outra versão do motor não é fraude; sem motor ou sem banco não há ver
   const db = await freshDb(t);
   const s = await seed(db);
   await completeMatch(db, s.match);
-  await tamper(db, 'UPDATE matches.match SET engine_rules_version = 2');
+  await tamper(db, 'UPDATE matches.match SET engine_rules_version = 99');
   const r = (await checkIntegrity(db)).find((c) => c.name === 'replay_mismatch')!;
   assert.deepEqual([r.checked, r.problems, r.inconclusive], [1, [], [s.match]]);
   const ok = cli(db);

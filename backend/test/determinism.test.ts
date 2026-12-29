@@ -36,7 +36,7 @@ test('causa é apontada: elenco, ordem do treinador, recusa e último trecho', a
   assert.ok(order.fields.some((f) => f.field === 'tactics[0].line' && f.a === '70' && f.b === '71'));
   // Ordem recusada não muda o estado, mas é um fato da partida.
   const refused = await findDivergence({ input: input([line(1003, 999)]) }, { input: input() });
-  assert.deepEqual([refused?.where, refused?.tick, refused?.fields[0]!.b], ['events', 1005, 'half_time -1 0']);
+  assert.deepEqual([refused?.where, refused?.tick, refused?.fields[0]!.a], ['events', 1005, 'command_rejected 0 1 out_of_range']);
   // Recebido 10 ticks antes do fim: cai na última janela.
   const late = await findDivergence({ input: input([line(6490, 70)]) }, { input: input([line(6490, 71)]) });
   assert.equal(late?.tick, 6496);
@@ -48,7 +48,7 @@ test('verificação de replay: versões registradas, janela da adulteração e s
   await submitCommand(db, { matchId: s.match, userId: s.users[0]!, side: 0, clientKey: randomUUID(), type: 1, a: 70 }, 2600);
   await completeMatch(db, s.match);
   const m = (await db.query('SELECT state_format, engine_version, engine_build, length(hashes) bytes FROM matches.match JOIN matches.state_track ON match_id = id')).rows[0];
-  assert.deepEqual([m.state_format, m.bytes], [2, 13 * 8]);
+  assert.deepEqual([m.state_format, m.bytes], [3, 13 * 8]);
   assert.match(m.engine_version, /^\d+\.\d+\.\d+$/);
   assert.match(m.engine_build, /linux|windows|macos/);
   assert.equal((await verifyReplay(db, s.match)).ok, true);
@@ -61,7 +61,7 @@ test('verificação de replay: versões registradas, janela da adulteração e s
   await tamper('match_event', `UPDATE matches.match_event SET detail = 'x' WHERE type = 'command_applied'`);
   const events = await verifyReplay(db, s.match);
   assert.equal(events.ok === false && events.reason, 'events_altered');
-  await tamper('match_event', `UPDATE matches.match_event SET detail = ''`);
+  await tamper('match_event', `UPDATE matches.match_event SET detail = '' WHERE type = 'command_applied'`);
 
   await tamper('command', 'UPDATE matches.command SET a = 71');
   const state = await verifyReplay(db, s.match);

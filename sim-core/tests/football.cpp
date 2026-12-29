@@ -1,0 +1,510 @@
+// Regras do jogo em lances montados e partidas inteiras: o placar nasce da bola cruzando a linha.
+#include <cmath>
+#include <functional>
+#include <string>
+#include <thread>
+
+#include "../tools/squad.hpp"
+#include "check.hpp"
+#include "wfe/match.hpp"
+
+using namespace wfe;
+
+namespace wfe {
+// Monta um lance: bola em jogo, só quem o teste colocar em campo.
+struct MatchTest {
+  Match m;
+  explicit MatchTest(std::uint64_t seed = 3) : m(config(seed), {squad(1, 0.6), squad(2, 0.6)}) {
+    for (auto& team : m.field_)
+      for (Runner& r : team) r.active = false;
+    m.play_.phase = Phase::Play;
+  }
+  static MatchConfig config(std::uint64_t seed) { MatchConfig c; c.seed = seed; return c; }
+
+  Runner& put(int t, int i, double x, double y) {
+    Runner& r = m.field_[t][i];
+    r.active = true;
+    r.pos = r.target = {x, y, 0};
+    r.vel = {};
+    r.busyUntil = r.downUntil = 0;
+    return r;
+  }
+  void ball(Vec3 pos, Vec3 vel, int team, int player, bool deliberate = true, bool foot = true) {
+    m.ball_ = Ball{};
+    m.ball_.pos = {pos.x, pos.y, std::max(pos.z, kBallRadius)};
+    m.ball_.vel = vel;
+    m.play_.lastTeam = team; m.play_.lastPlayer = player;
+    m.play_.lastDeliberate = deliberate; m.play_.lastByFoot = foot;
+    m.play_.phase = Phase::Play;
+  }
+  void shot(int team, int player) { m.play_.shotTeam = team; m.play_.shotPlayer = player; m.play_.shotTick = m.tick_; }
+  // Só a bola e os contatos, sem decisão de ninguém.
+  void fly(int ticks) { for (int k = 0; k < ticks && m.play_.phase == Phase::Play; ++k) { m.moveBall(); ++m.tick_; } }
+  void mark(int team, int passer) { m.markOffside(team, passer); }
+  void foul(int t, int i, int victim, double severity) { m.foul(t, i, {1 - t, victim}, severity); }
+  void touch(int t, int i) { m.touch(t, i, 0); }
+  void deflect(int t, int i) { m.deflect(t, i, {1, 0, 0}); }
+  void hold() { while (m.play_.phase == Phase::KeeperHolds) { m.updateRestart(); ++m.tick_; } }
+  // Cobra um pênalti com os 22 em campo e diz se virou gol até 2 s depois do chute.
+  static bool penaltyScores(std::uint64_t seed) {
+    Match m(config(seed), {squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)});
+    m.beginRestart(Restart::Penalty, 0, m.own(0, {m.halfL() - kPenaltySpot, 0, 0}), 20);
+    std::int64_t shot = -1;
+    while (m.tick_ < 4000 && (shot < 0 || m.tick_ < shot + 100)) {
+      m.step();
+      if (shot < 0 && !m.events_.empty() && m.events_.back().type == "shot") shot = m.tick_;
+    }
+    return m.score_[0] > 0;
+  }
+  void second() { m.tick_ = m.totalTicks() / 2; }
+  bool offside(int t, int i) const { return m.field_[t][i].offside; }
+  int count(const std::string& type) const { int n = 0; for (const Event& e : m.events_) n += e.type == type; return n; }
+  const Event& last(const std::string& type) const { for (std::size_t k = m.events_.size(); k-- > 0;) if (m.events_[k].type == type) return m.events_[k]; throw std::runtime_error("no " + type); }
+  bool restart(Restart r, int team) const { return m.play_.phase == Phase::Restart && m.play_.restart == r && m.play_.team == team; }
+};
+}  // namespace wfe
+
+static bool has(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
+
+static void goalsAndLines() {
+  {  // gol: entra entre as traves; saída de bola para quem sofreu
+    MatchTest a;
+    a.ball({50, 1, 0}, {20, 0, 0}, 0, 9);
+    a.shot(0, 9);
+    a.fly(20);
+    CHECK(a.m.score(0) == 1 && a.m.score(1) == 0);
+    CHECK(a.last("goal").team == 0 && has(a.last("goal").detail, "player=9 "));
+    CHECK(a.m.stats(0)[9].goals == 1 && a.m.stats(0)[9].onTarget == 1);
+    CHECK(a.restart(Restart::KickOff, 1) && lengthXY(a.m.ball().pos) == 0);
+  }
+  {  // bola sobre a linha ainda não é gol; inteira além dela, sim
+    MatchTest a;
+    a.ball({52.6, 0, 0}, {}, 0, 9);
+    a.fly(50);
+    CHECK(a.m.score(0) == 0 && a.m.play().phase == Phase::Play);
+    a.ball({52.62, 0, 0}, {}, 0, 9);
+    a.fly(1);
+    CHECK(a.m.score(0) == 1);
+  }
+  {  // no segundo tempo os lados se invertem
+    MatchTest a;
+    a.second();
+    a.ball({50, 0, 0}, {20, 0, 0}, 1, 9);
+    a.fly(20);
+    CHECK(a.m.score(1) == 1 && a.m.score(0) == 0);
+  }
+  {  // contra o próprio gol
+    MatchTest a;
+    a.ball({-50, 1, 0}, {-15, 0, 0}, 0, 3);
+    a.fly(20);
+    CHECK(a.m.score(1) == 1 && a.last("goal").team == 1 && has(a.last("goal").detail, "player=3 ") && has(a.last("goal").detail, "own=1"));
+    CHECK(a.m.stats(0)[3].goals == 0);
+  }
+  {  // por cima e ao lado: tiro de meta
+    for (Vec3 p : {Vec3{51, 0, 3.2}, Vec3{51, 5, 0}}) {
+      MatchTest a;
+      a.ball(p, {25, 0, 0}, 0, 9);
+      a.fly(20);
+      CHECK(a.m.score(0) == 0 && a.count("goal_kick") == 1 && a.restart(Restart::GoalKick, 1));
+      CHECK(a.m.play().spot.x == 52.5 - kSmallBoxDepth);
+    }
+  }
+  {  // último toque do defensor: escanteio do lado em que saiu
+    MatchTest a;
+    a.ball({51, -8, 0}, {20, 0, 0}, 1, 2);
+    a.fly(20);
+    CHECK(a.restart(Restart::Corner, 0) && a.m.play().spot.x > 52 && a.m.play().spot.y < -33);
+  }
+  {  // trave e travessão devolvem a bola
+    for (Vec3 p : {Vec3{50, 3.72, 0}, Vec3{50, 0, 2.5}}) {
+      MatchTest a;
+      a.ball(p, {30, 0, p.z > 1 ? 0.7 : 0}, 0, 9);
+      a.fly(6);
+      CHECK(a.count("woodwork") == 1 && a.m.ball().vel.x < 0 && a.m.score(0) == 0);
+    }
+  }
+  {  // lateral para quem não tocou por último, no ponto em que saiu
+    MatchTest a;
+    a.ball({10, 33, 0}, {0, 15, 0}, 0, 4);
+    a.fly(20);
+    CHECK(a.restart(Restart::ThrowIn, 1) && a.m.play().spot.y == 34 && std::abs(a.m.play().spot.x - 10) < 0.1);
+  }
+}
+
+static void offside() {
+  const auto scene = [](double attacker, double secondLast, double ball) {
+    MatchTest a;
+    a.put(1, 0, 51, 0);
+    a.put(1, 3, secondLast, 5);
+    a.put(0, 6, ball, 0);
+    a.put(0, 9, attacker, 2);
+    a.ball({ball, 0, 0}, {}, 0, 6);
+    a.mark(0, 6);
+    return a;
+  };
+  CHECK(scene(40, 35, 20).offside(0, 9));
+  CHECK(!scene(35, 35, 20).offside(0, 9));
+  CHECK(!scene(40, 35, 41).offside(0, 9));
+  CHECK(!scene(-2, -10, -20).offside(0, 9));
+  {
+    MatchTest a = scene(40, 35, 20);
+    a.ball({40, 2, 0}, {}, 0, 6);
+    a.touch(0, 9);
+    CHECK(a.count("offside") == 1 && a.restart(Restart::IndirectFreeKick, 1) && std::abs(a.m.play().spot.x - 40) < 1e-9);
+  }
+  {  // desvio do rival não habilita; toque deliberado dele, sim
+    MatchTest a = scene(40, 35, 20);
+    a.ball({35, 5, 0}, {10, 0, 0}, 0, 6);
+    a.deflect(1, 3);
+    CHECK(a.offside(0, 9));
+    a.touch(1, 3);
+    CHECK(!a.offside(0, 9));
+  }
+}
+
+static void foulsAndCards() {
+  {
+    MatchTest a;
+    a.put(1, 3, 10, 0); a.put(1, 2, 30, 0); a.put(0, 9, 10.5, 0);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.restart(Restart::DirectFreeKick, 0) && a.count("yellow_card") == 0 && a.m.stats(1)[3].fouls == 1);
+  }
+  {  // na área: pênalti, na marca
+    MatchTest a;
+    a.put(1, 3, 42, 5); a.put(1, 2, 48, 0); a.put(0, 9, 42, 5.5);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.count("penalty") == 1 && a.restart(Restart::Penalty, 0) && a.m.play().spot.x == 52.5 - kPenaltySpot && a.m.play().spot.y == 0);
+  }
+  {  // falta da própria equipe que ataca, na mesma área, não é pênalti
+    MatchTest a;
+    a.put(0, 9, 42, 5); a.put(1, 3, 42, 5.5); a.put(0, 5, -10, 0);
+    a.foul(0, 9, 3, 0.2);
+    CHECK(a.count("penalty") == 0 && a.restart(Restart::DirectFreeKick, 1));
+  }
+  {  // último homem: expulso, e deixa o campo
+    MatchTest a;
+    a.put(1, 3, 25, 0); a.put(0, 9, 25.5, 0);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.count("red_card") == 1 && !a.m.player(1, 3).active);
+  }
+  {  // segundo amarelo
+    MatchTest a;
+    a.put(1, 3, 0, 0); a.put(1, 2, 30, 0); a.put(0, 9, 0.5, 0);
+    a.foul(1, 3, 9, 1.2);
+    CHECK(a.count("yellow_card") == 1 && a.count("red_card") == 0 && a.m.player(1, 3).active);
+    a.foul(1, 3, 9, 1.2);
+    CHECK(a.count("yellow_card") == 2 && a.count("red_card") == 1 && has(a.last("red_card").detail, "second_yellow") && !a.m.player(1, 3).active);
+  }
+  {  // goleiro expulso: um jogador de linha assume o gol
+    MatchTest a;
+    a.put(1, 0, 30, 0); a.put(1, 9, 0, 0); a.put(0, 9, 30.5, 0);
+    a.foul(1, 0, 9, 0.2);
+    CHECK(a.count("red_card") == 1 && a.m.player(1, 0).active && a.m.player(1, 0).roster == 9 && !a.m.player(1, 9).active);
+  }
+}
+
+static void outsideTheLines() {
+  {  // falta de quem ficou além da linha de fundo: na área, é pênalti
+    MatchTest a;
+    a.put(1, 3, 52, 6); a.put(1, 2, 48, 0); a.put(0, 9, 53.4, 6);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.count("penalty") == 1 && a.restart(Restart::Penalty, 0));
+  }
+  {  // fora da área, a cobrança é sobre a linha
+    MatchTest a;
+    a.put(1, 3, 10, 34.2); a.put(1, 2, 48, 0); a.put(0, 9, 10, 36);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.restart(Restart::DirectFreeKick, 0) && a.m.play().spot.y == 34 && a.m.ball().pos.y == 34);
+  }
+  {  // goleiro levado para dentro do gol com a bola nas mãos: não é gol
+    MatchTest a;
+    a.put(1, 0, 50, 0); a.put(1, 3, 30, 5); a.put(0, 9, 0, 0);
+    a.ball({47, 0, 0.5}, {8, 0, 0}, 0, 9);
+    a.fly(40);
+    CHECK(a.m.play().phase == Phase::KeeperHolds);
+    a.put(1, 0, 54, 0);
+    a.hold();
+    CHECK(a.m.play().phase == Phase::Play && std::fabs(a.m.ball().pos.x) <= 52.5 && a.count("goal") == 0);
+    a.fly(60);
+    CHECK(a.count("goal") == 0 && a.m.score(0) == 0);
+  }
+  {  // passe que entra no gol conta como finalização no alvo
+    MatchTest a;
+    a.put(0, 9, 30, 0);
+    a.ball({50, 0, 0.2}, {15, 0, 0}, 0, 9);
+    a.fly(40);
+    CHECK(a.m.score(0) == 1 && a.m.stats(0)[9].goals == 1 && a.m.stats(0)[9].shots == 1 && a.m.stats(0)[9].onTarget == 1);
+  }
+}
+
+static void goalkeeper() {
+  {  // bola do rival na área: segura com as mãos
+    MatchTest a;
+    a.put(1, 0, 50, 0);
+    a.ball({47, 0, 0.5}, {8, 0, 0}, 0, 9);
+    a.fly(40);
+    CHECK(a.m.play().phase == Phase::KeeperHolds && a.m.play().team == 1);
+  }
+  {  // recuo com o pé: joga, mas não pega
+    MatchTest a;
+    a.put(1, 0, 50, 0); a.put(1, 3, 30, 10);
+    a.ball({47, 0, 0}, {8, 0, 0}, 1, 3);
+    a.fly(40);
+    CHECK(a.m.stats(1)[0].touches > 0 && a.m.play().phase != Phase::KeeperHolds);
+  }
+  {  // fora da área também não
+    MatchTest a;
+    a.put(1, 0, 30, 0); a.put(1, 3, 10, 10);
+    a.ball({27, 0, 0}, {8, 0, 0}, 0, 9);
+    a.fly(40);
+    CHECK(a.m.stats(1)[0].touches > 0 && a.m.play().phase != Phase::KeeperHolds);
+  }
+  {  // no canto e no alto, fora do alcance, ele não ajuda
+    MatchTest a;
+    a.put(1, 0, 52, -1);
+    a.ball({45, 3.2, 1.5}, {28, 0, 1.2}, 0, 9);
+    a.shot(0, 9);
+    a.fly(40);
+    CHECK(a.m.score(0) == 1);
+  }
+  {  // defesa conta para o goleiro e como finalização no alvo
+    MatchTest a;
+    a.put(1, 0, 51, 0);
+    a.ball({40, 0, 0.8}, {15, 0, 2.5}, 0, 9);
+    a.shot(0, 9);
+    a.fly(60);
+    CHECK(a.m.score(0) == 0 && a.count("save") == 1 && a.m.stats(1)[0].saves == 1 && a.m.stats(0)[9].onTarget == 1);
+  }
+}
+
+static void restartsAndSubstitutions() {
+  // Quem reinicia não toca duas vezes seguidas, e o jogo só recomeça com os rivais à distância.
+  Match m(MatchTest::config(11), {squad(1, 0.6), squad(2, 0.6)});
+  CHECK(m.submit({0, 0, 1, CommandType::Substitute, 9, 12}));
+  bool doubled = false, crowded = false, liveSub = false;
+  std::int64_t restarts = 0;
+  std::size_t seen = 0;
+  while (m.tick() < 60000) {
+    const Play before = m.play();
+    m.step();
+    if (before.phase == Phase::Restart && m.play().phase == Phase::Play) {
+      ++restarts;
+      for (int i = 0; i < kOnPitch; ++i) {
+        const double keep = before.restart == Restart::ThrowIn ? 0 : kFreeKickDistance - 0.7;
+        const Vec3 p = m.player(1 - before.team, i).pos;
+        const bool onLine = std::abs(p.x) > 51.0, keeper = i == 0;
+        crowded = crowded || (!onLine && !keeper && lengthXY(p - before.spot) < keep && m.tick() < before.readyTick + 300);
+      }
+    }
+    if (before.barredTeam >= 0 && before.barredTeam == before.lastTeam && before.barredPlayer == before.lastPlayer && m.play().lastTick > before.lastTick &&
+        m.play().phase == Phase::Play && m.play().lastTeam == before.barredTeam && m.play().lastPlayer == before.barredPlayer) doubled = true;
+    for (; seen < m.events().size(); ++seen)
+      if (m.events()[seen].type == "substitution" && before.phase == Phase::Play && m.play().phase == Phase::Play) liveSub = true;
+  }
+  CHECK(restarts > 8);
+  CHECK(!doubled);
+  CHECK(!crowded);
+  CHECK(!liveSub);
+  bool in = false;
+  for (int i = 0; i < kOnPitch; ++i) in = in || m.player(0, i).roster == 12;
+  CHECK(in && m.player(0, 9).roster == 12);
+}
+
+// ---- partidas inteiras
+struct Totals {
+  double goals[2]{}, shots[2]{}, onTarget{0}, passes{0}, completed{0}, fouls{0}, corners{0}, throwIns{0}, offsides{0}, yellows{0}, reds{0}, saves{0}, assists{0};
+  double wins[2]{}, tackles[2]{}, km{0}, minutes{0}, energy[2]{}, defenceX{0}, width{0};
+};
+using Setup = std::function<void(std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>&)>;
+
+static Totals season(int n, std::uint64_t first, const Setup& setup) {
+  const unsigned workers = std::max(1u, std::min(8u, std::thread::hardware_concurrency()));
+  std::vector<Totals> parts(static_cast<std::size_t>(n));
+  std::vector<std::thread> pool;
+  for (unsigned w = 0; w < workers; ++w)
+    pool.emplace_back([&, w] {
+      for (std::size_t k = w; k < parts.size(); k += workers) {
+        Totals& s = parts[k];
+        const std::uint64_t seed = first + k;
+        TeamSheet home = squad(seed * 2, 0.6), away = squad(seed * 2 + 1, 0.6);
+        std::vector<Command> orders;
+        setup(seed, home, away, orders);
+        Match m(MatchTest::config(seed), {home, away});
+        for (const Command& c : orders) m.submit(c);
+        double samples = 0;
+        while (!m.finished()) {
+          m.step();
+          if (m.tick() % 500 || m.play().phase != Phase::Play) continue;
+          const double d = m.tick() < m.totalTicks() / 2 ? 1 : -1;
+          for (int i = 1; i <= 4; ++i) s.defenceX += m.player(0, i).pos.x * d / 4;
+          s.width += std::abs(m.player(0, 5).pos.y - m.player(0, 8).pos.y);
+          ++samples;
+        }
+        s.defenceX /= samples; s.width /= samples;
+        for (int t = 0; t < 2; ++t) {
+          s.goals[t] = m.score(t);
+          s.wins[t] = m.score(t) > m.score(1 - t);
+          for (const PlayerStats& p : m.stats(t))
+            s.shots[t] += p.shots, s.onTarget += p.onTarget, s.passes += p.passes, s.completed += p.completed, s.tackles[t] += p.tackles, s.saves += p.saves, s.assists += p.assists;
+          for (int i = 1; i < kOnPitch; ++i) s.km += m.stats(t)[static_cast<std::size_t>(i)].distance / 20000, s.energy[t] += m.player(t, i).energy / 10;
+        }
+        s.minutes = static_cast<double>(m.possessionTicks(0) + m.possessionTicks(1)) / kTickHz / 60;
+        for (const Event& e : m.events())
+          s.fouls += e.type == "foul", s.corners += e.type == "corner", s.throwIns += e.type == "throw_in", s.offsides += e.type == "offside", s.yellows += e.type == "yellow_card", s.reds += e.type == "red_card";
+      }
+    });
+  for (auto& t : pool) t.join();
+  Totals sum;  // em ordem de partida: a média não depende das threads
+  constexpr std::size_t fields = sizeof(Totals) / sizeof(double);
+  auto* out = reinterpret_cast<double*>(&sum);
+  for (const Totals& p : parts) for (std::size_t i = 0; i < fields; ++i) out[i] += reinterpret_cast<const double*>(&p)[i] / n;
+  return sum;
+}
+
+// Observar as decisões não muda a partida, e o registro conta o que ela mesma contou.
+static void watchedDecisions() {
+  const auto fresh = [] { MatchConfig c = MatchTest::config(9); c.halfSeconds = 600; return Match(c, {squad(1, 0.6), squad(2, 0.6)}); };
+  Match plain = fresh(), seen = fresh();
+  std::vector<Decision> log;
+  seen.watch(&log);
+  plain.run();
+  while (seen.tick() < 20000) seen.step();
+  Match resumed = fresh();  // observar no meio também não muda
+  while (resumed.tick() < 20000) resumed.step();
+  resumed.watch(&log);
+  resumed.watch(nullptr);
+  resumed.run();
+  seen.run();
+  CHECK(plain.hash() == seen.hash() && plain.track() == seen.track() && plain.hash() == resumed.hash());
+  bool best = true, sum = true, ended = true, order = true;
+  std::uint32_t shots = 0, passes = 0, goals = 0;
+  std::int64_t last = 0;
+  for (const Decision& d : log) {
+    order = order && d.tick >= last;
+    last = d.tick;
+    ended = ended && *d.done && *d.outcome && d.outcomeTick >= d.tick;
+    shots += std::string(d.done) == "shot";
+    passes += std::string(d.done) == "pass" || std::string(d.done) == "loft";
+    goals += std::string(d.done) == "shot" && std::string(d.outcome) == "goal";
+    if (d.chosen < 0) continue;
+    const Alternative& c = d.options[static_cast<std::size_t>(d.chosen)];
+    for (const Alternative& a : d.options) {
+      best = best && a.value + a.noise <= c.value + c.noise + 1e-12;
+      // A nota é a média entre dar certo e dar errado, pela chance estimada; o chutão não estima.
+      if (std::string(a.kind) != "clear") sum = sum && std::abs(a.ok * a.win + (1 - a.ok) * a.lose - a.value) < 1e-12;
+    }
+  }
+  CHECK(log.size() > 300);
+  CHECK(best);
+  CHECK(sum);
+  CHECK(ended);
+  CHECK(order);
+  std::uint32_t officialShots = 0, officialPasses = 0;
+  for (int t = 0; t < 2; ++t) for (const PlayerStats& s : seen.stats(t)) officialShots += s.shots, officialPasses += s.passes;
+  CHECK(shots == officialShots && passes == officialPasses && shots > 0);
+  CHECK(goals <= static_cast<std::uint32_t>(seen.score(0) + seen.score(1)));
+}
+
+static void wholeMatch() {
+  // A súmula, o placar e as estatísticas contam a mesma história, e a bola estava no gol em todo gol.
+  int goals = 0;
+  for (std::uint64_t seed : {4u, 5u, 6u}) {
+    Match m(MatchTest::config(seed), {squad(seed, 0.6), squad(seed + 50, 0.6)});
+    std::size_t seen = 0;
+    bool sane = true, frozen = true;
+    int fromEvents[2]{}, own[2]{};
+    while (!m.finished()) {
+      const Ball b = m.ball();
+      const std::array<int, 2> before{m.score(0), m.score(1)};
+      m.step();
+      for (; seen < m.events().size(); ++seen) {
+        const Event& e = m.events()[seen];
+        if (e.type != "goal") continue;
+        ++fromEvents[e.team];
+        if (has(e.detail, "own=1")) ++own[e.team];
+        const Vec3 next = b.pos + b.vel * kDt;
+        sane = sane && std::abs(next.x) > 51.5 && std::abs(next.y) < 5.5 && next.z < 3.5 && m.score(e.team) == before[static_cast<std::size_t>(e.team)] + 1;
+      }
+      if (m.tick() % 50) continue;
+      for (int t = 0; t < 2; ++t)
+        for (int i = 0; i < kOnPitch; ++i) {
+          const Runner& r = m.player(t, i);
+          sane = sane && std::isfinite(r.pos.x + r.pos.y) && std::abs(r.pos.x) < 58.1 && std::abs(r.pos.y) < 39.6 && lengthXY(r.vel) < 11;
+          if (!r.active) frozen = frozen && lengthXY(r.vel) == 0;
+        }
+    }
+    CHECK(sane && frozen);
+    for (int t = 0; t < 2; ++t) {
+      std::uint32_t scored = 0, assists = 0, shots = 0, onTarget = 0, passes = 0, completed = 0;
+      for (const PlayerStats& p : m.stats(t)) scored += p.goals, assists += p.assists, shots += p.shots, onTarget += p.onTarget, passes += p.passes, completed += p.completed;
+      CHECK(fromEvents[t] == m.score(t) && static_cast<int>(scored) + own[t] == m.score(t));
+      CHECK(assists <= scored && scored <= onTarget && onTarget <= shots && completed <= passes && passes > 100);
+      goals += m.score(t);
+    }
+    CHECK(m.events().back().type == "full_time");
+  }
+  CHECK(goals > 0);
+}
+
+static void statistics() {
+  const Setup even = [](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>&) {};
+  const Totals s = season(48, 1, even);
+  const auto within = [](const char* what, double v, double lo, double hi) {
+    CHECK(v >= lo && v <= hi);
+    if (v < lo || v > hi) std::cerr << "  " << what << " = " << v << ", esperado de " << lo << " a " << hi << "\n";
+  };
+  // Faixas largas de propósito: pegam uma regressão, não provam realismo. Comparação em MATCH_ENGINE.md.
+  within("gols", s.goals[0] + s.goals[1], 1.8, 3.9);
+  within("finalizações", s.shots[0] + s.shots[1], 14, 32);
+  within("no alvo", s.onTarget / (s.shots[0] + s.shots[1]), 0.25, 0.5);
+  within("acerto de passe", s.completed / s.passes, 0.66, 0.88);
+  within("passes", s.passes, 700, 1500);
+  within("faltas", s.fouls, 7, 32);
+  within("escanteios", s.corners, 2, 14);
+  within("laterais", s.throwIns, 12, 60);
+  within("amarelos", s.yellows, 0.8, 7);
+  within("vermelhos", s.reds, 0, 0.7);
+  within("km por jogador", s.km, 8, 12.5);
+  within("bola em jogo", s.minutes, 48, 72);
+  // Os lados são iguais: a diferença média cabe no acaso de 48 partidas (3 erros-padrão, cerca de 1,0 gol).
+  within("mandante menos visitante", s.goals[0] - s.goals[1], -1.0, 1.0);
+
+  int scoredPenalties = 0;
+  for (std::uint64_t seed = 1; seed <= 200; ++seed) scoredPenalties += MatchTest::penaltyScores(seed);
+  within("pênaltis convertidos", scoredPenalties / 200.0, 0.62, 0.86);
+
+  // Atributos decidem: a mesma partida, com um time melhor.
+  const Totals strong = season(48, 300, [](std::uint64_t seed, TeamSheet& home, TeamSheet&, std::vector<Command>&) { home = squad(seed * 2, 0.78); });
+  within("time melhor: vitórias a mais", strong.wins[0] - strong.wins[1], 0.2, 1.0);
+  within("time melhor: gols a mais", strong.goals[0] - strong.goals[1], 0.5, 6.0);
+
+  // Quem lê o jogo sai antes para o passe do rival: só o posicionamento já decide.
+  const Totals readers = season(48, 500, [](std::uint64_t, TeamSheet& home, TeamSheet& away, std::vector<Command>&) {
+    for (PlayerSpec& p : home.roster) p.positioning = 0.9;
+    for (PlayerSpec& p : away.roster) p.positioning = 0.3;
+  });
+  within("time que lê melhor: gols a mais", readers.goals[0] - readers.goals[1], 0.3, 6.0);
+
+  // Tática muda o que se vê em campo, não um multiplicador do resultado.
+  const auto coached = [](int line, int width, int intensity) {
+    return [=](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>& c) {
+      c = {{0, 0, 1, CommandType::SetLine, line, 0}, {0, 0, 2, CommandType::SetWidth, width, 0}, {0, 0, 3, CommandType::SetIntensity, intensity, 0}};
+    };
+  };
+  const Totals high = season(8, 700, coached(95, 95, 95)), low = season(8, 700, coached(5, 5, 5));
+  CHECK(high.defenceX > low.defenceX + 5);
+  CHECK(high.width > low.width + 5);
+  CHECK(high.energy[0] < low.energy[0] - 0.02);
+}
+
+void footballTests(bool withStatistics) {
+  goalsAndLines();
+  offside();
+  foulsAndCards();
+  outsideTheLines();
+  goalkeeper();
+  restartsAndSubstitutions();
+  watchedDecisions();
+  wholeMatch();
+  if (withStatistics) statistics();
+}

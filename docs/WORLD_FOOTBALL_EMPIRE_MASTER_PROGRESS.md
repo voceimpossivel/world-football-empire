@@ -2,7 +2,7 @@
 
 Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da seção 46.
 
-**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto) 02, 03 e 04.**
+**Concluídas: 0 de 60. Em andamento: etapas 01 (falta a revisão do dono do projeto), 02, 03, 04 e 15 a 22, 25 e 26 (corte da fatia).**
 
 | Primeira missão (seção 50) | Estado |
 |---|---|
@@ -50,9 +50,24 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [ ] Cópias automáticas e recuperação para um instante, no ambiente publicado
 - [x] Salvamento e retomada de partida ao vivo (checkpoint, fase B)
 
+## Futebol sem gráficos (marco F2, etapas 15 a 22, 25 e 26)
+
+- [x] Domínio, condução, passe, finalização, desarme, cabeceio e goleiro
+- [x] Gols, traves, saída de bola, lateral, escanteio, tiro de meta, impedimento, faltas, pênalti e cartões
+- [x] Decisão individual por valor estimado, com erro que depende de atributos, pressão e cansaço
+- [x] Partida de 90 minutos com placar, súmula e estatísticas por atleta
+- [x] Elenco melhor vence mais; tática muda posição e cansaço
+- [x] Faltas, cartões, distância e tempo de bola em jogo perto do observado no futebol real
+- [ ] Vantagem do mandante, que o motor não tem
+- [ ] Saída de bola que renda contra o jogo direto (57% contra 20%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
+- [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
+- [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
+- [ ] Acréscimos, vantagem, lesão, treinador de IA, posições por atleta
+- [ ] Lote de milhares de partidas e depurador 2D
+
 ## Código antecipado de etapas futuras
 
-Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de várias áreas (03, 05 a 08), eventos (04), voo da bola (15), ordem de comandos (29), lançamentos contábeis (39).
+Existe para testar a arquitetura e **não conta como etapa feita**: tabelas de várias áreas (03, 05 a 08), eventos (04), ordem de comandos (29), lançamentos contábeis (39).
 
 ## Consolidação técnica (fases A a G)
 
@@ -64,10 +79,11 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - [ ] Fase G: feitos métricas, alertas em log, verificador de integridade e reforços de segurança; papel de operador e rotas do painel; falta a tela
 - [ ] Fase C: feitos navegação, permissões, trechos de lance e arquivo de motores; faltam câmeras (cliente 3D) e tela
 - [ ] Fase D: laboratório e linha de base prontos; capacidade só com o motor completo e rede real
-- [ ] Fase F: pronto o medidor de equilíbrio; faltam temporadas simuladas e a auditoria de decisões da IA
+- [ ] Fase F: pronto o medidor de equilíbrio; pronta a auditoria das decisões com a bola (ver MATCH_ENGINE); faltam temporadas simuladas e as decisões de treinador e dirigentes
 
 ## Registro
 
+- 29/12/2026: futebol no motor (regras 2): partidas inteiras com placar que nasce da bola cruzando a linha.
 - 29/12/2026: transmissão da partida ao vivo e medida com espectadores.
 - 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
 - 29/12/2026: fase F, medidor de equilíbrio.

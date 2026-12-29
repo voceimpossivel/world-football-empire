@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { protocol } from '../src/modules/engine/runner.ts';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,7 +52,9 @@ test('qualquer trecho pelo quadro-chave é igual ao da partida refeita do começ
   for (const [a, b] of [[10, 5], [0, MAX_WINDOW + 1], [TOTAL, TOTAL + 10]] as const) await assert.rejects(p.frames(s.match, user, a, b), /invalid_request/);
 
   // Seguir um jogador e comparar momentos saem dos mesmos quadros.
-  const run = await follow(p, s.match, user, 'home', 9, 5900, 6400);
+  const at = Number((await db.query(`SELECT tick FROM matches.match_event WHERE type = 'substitution'`)).rows[0].tick); // só com a bola parada
+  assert.ok(at > 6001);
+  const run = await follow(p, s.match, user, 'home', 9, at - 200, at + 200);
   assert.deepEqual([...new Set(run.points.map((q) => q.roster))], [9, 12], 'a troca aparece no percurso');
   const two = await compareMoments(p, s.match, user, 100, 12000);
   assert.deepEqual(two.ticks, [100, 12000]);
@@ -121,7 +124,9 @@ test('quem pode ver: competição é pública depois do fim, amistoso é dos doi
   const ed = await one(`INSERT INTO competitions.edition (universe_id, competition_id, category, season, rule_set_id) VALUES ($1,$2,'men_first','2027',$3) RETURNING id`, [s.universe, comp, rules]);
   await tamper(db, `UPDATE calendar.fixture SET edition_id = ${ed}, category = 'men_first'`);
   const [pub, seen] = await get(other);
-  assert.deepEqual([pub, seen.orders, seen.events.map((e: any) => e.type)], [200, [], ['match_started', 'half_time', 'full_time']]);
+  const types: string[] = seen.events.map((e: any) => e.type);
+  assert.deepEqual([pub, seen.orders, types.filter((k) => k.startsWith('command_'))], [200, [], []]); // o jogo é público; as ordens, não
+  assert.ok(['match_started', 'half_time', 'full_time'].every((k) => types.includes(k)));
   assert.equal((await get(other, '/0/10'))[0], 200);
 });
 
@@ -134,4 +139,12 @@ test('replay tem vagas limitadas, e a primeira visita simultânea refaz a partid
   for (const x of r) if (x.status === 'rejected') assert.equal(x.reason.code, 'replay_busy');
   assert.equal((await db.query('SELECT 1 FROM matches.replay_keyframe')).rowCount, 4);
   assert.equal((await p.frames(s.match, user, 100, 200)).count, 51, 'as vagas voltam');
+});
+
+test('partida de regras 1 fala o protocolo do motor daquela época', () => {
+  const input = { seed: '1', pitchLength: 105, pitchWidth: 68, halfSeconds: 60, maxSubs: 5, surface: 'dry_grass', rosters: [[], []] as [[], []], commands: [] };
+  const first = (rules: number): string => protocol({ ...input, rules }).split('\n')[0]!;
+  // Sem o campo final, o motor arquivado recusa a linha e uma partida legítima parece adulterada.
+  assert.equal(first(1), 'MATCH 1 105 68 60 5 dry_grass 1');
+  assert.equal(first(2), 'MATCH 1 105 68 60 5 dry_grass');
 });

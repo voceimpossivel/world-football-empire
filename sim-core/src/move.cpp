@@ -1,0 +1,435 @@
+// Quem está sem a bola: antecipar, apoiar, marcar, pressionar; o goleiro; e o corpo em movimento.
+#include <algorithm>
+#include <cmath>
+
+#include "wfe/match.hpp"
+
+namespace wfe {
+namespace {
+
+struct Slot { double x, y; };  // x: 0 próprio gol .. 1 gol rival; y: -0.5 .. 0.5
+constexpr Slot kFormations[3][kOnPitch] = {
+    {{.04, 0}, {.22, -.36}, {.18, -.13}, {.18, .13}, {.22, .36}, {.45, -.36}, {.42, -.12}, {.42, .12}, {.45, .36}, {.68, -.12}, {.68, .12}},
+    {{.04, 0}, {.22, -.36}, {.18, -.13}, {.18, .13}, {.22, .36}, {.38, 0}, {.48, -.20}, {.48, .20}, {.70, -.36}, {.74, 0}, {.70, .36}},
+    {{.04, 0}, {.18, -.22}, {.16, 0}, {.18, .22}, {.45, -.42}, {.40, -.16}, {.38, 0}, {.40, .16}, {.45, .42}, {.68, -.12}, {.68, .12}},
+};
+constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
+constexpr double kBoards = 5.0;     // m, da linha às placas
+constexpr double kLineError = 4.5;  // m
+constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
+constexpr double kBackLine = 0.18, kDepth = 0.52;
+
+}  // namespace
+
+// Posição de referência no bloco, no referencial da equipe. O bloco acompanha a bola.
+Vec3 Match::anchor(int team, int slot, bool attacking) const {
+  const Tactics& t = tactics_[team];
+  const Slot s = kFormations[static_cast<int>(t.formation)][slot];
+  const double u = halfL() / 52.5;
+  if (slot == 0) return {-halfL() + 4 * u, 0, 0};
+  const Vec3 b = own(team, ball_.pos);
+  const double push = (t.line - 50) * 0.16 * u;
+  const double back = attacking ? clamp(0.72 * b.x - 17 * u + push, -halfL() + 11 * u, 9 * u + push)
+                                : clamp(0.72 * b.x - 23 * u + push, -halfL() + 7 * u, 3 * u + push);
+  const double depth = (attacking ? 45 : 34) * u;
+  const double x = back + (s.x - kBackLine) / kDepth * depth;
+  const double y = s.y * cfg_.pitchWidth * (attacking ? 1.0 : 0.66) * (0.7 + 0.006 * t.width) + b.y * (attacking ? 0.12 : 0.36);
+  return {clamp(x, -halfL() + 3, halfL() - 3), clamp(y, -halfW() + 1.5, halfW() - 1.5), 0};
+}
+
+void Match::order(int t, int i, Vec3 target, double effort, double arrive) {
+  Runner& r = field_[t][i];
+  // Passe do rival: até ler para onde a bola foi, segue no que estava fazendo. Quem lê o jogo sai antes.
+  if (i != 0 && play_.phase == Phase::Play && play_.passTeam == 1 - t && static_cast<double>(tick_ - play_.lastTick) < kReadMin + kReadSpan * (1.0 - spec(t, i).positioning)) return;
+  r.target = {clamp(target.x, -halfL() - 2, halfL() + 2), clamp(target.y, -halfW() - 2, halfW() + 2), 0};
+  r.effort = clamp(effort, 0, 1);
+  r.arrive = std::max(0.0, arrive);
+}
+
+void Match::predictBall() {
+  future_.clear();
+  Ball b = ball_;
+  double t = 0;
+  future_.push_back({0, b.pos, b.vel});
+  while (t < 4.0) {
+    const int steps = t < 0.99 ? 3 : (t < 2.0 ? 6 : 12);
+    for (int k = 0; k < steps; ++k) stepBall(b, cfg_.surface, kAir, 0.04);
+    t += steps * 0.04;
+    future_.push_back({t, b.pos, b.vel});
+    if (std::fabs(b.pos.x) > halfL() + 1 || std::fabs(b.pos.y) > halfW() + 1) break;
+  }
+}
+
+Match::Reach Match::reachBall(int t, int i) const {
+  Reach out;
+  if (!field_[t][i].active || barred(t, i)) return out;
+  // Quem está impedido costuma hesitar.
+  const double extra = field_[t][i].offside ? 0.6 : 0.0;
+  // Quem acabou de tocar precisa de um instante para tocar de novo.
+  const double ready = static_cast<double>(field_[t][i].busyUntil - tick_) * kDt;
+  for (const Future& f : future_) {
+    if (f.t < ready) continue;
+    if (f.pos.z > (i == 0 ? 2.4 : kReach)) continue;
+    const double need = timeTo(t, i, f.pos) + extra;
+    if (need <= f.t || &f == &future_.back()) return {std::max(need, f.t), f.pos, f.vel};
+  }
+  out.point = future_.back().pos;
+  out.time = 5.0 + timeTo(t, i, out.point);
+  return out;
+}
+
+void Match::decideMovement() {
+  if (play_.phase == Phase::Restart) return restartShape();
+  if (play_.phase == Phase::KeeperHolds) {
+    order(play_.team, play_.taker, field_[play_.team][play_.taker].pos, 0.3);
+    attackShape(play_.team);
+    defendShape(1 - play_.team, -1);
+    keeperMove(1 - play_.team, -1);
+    return;
+  }
+  predictBall();
+  std::array<int, 2> best{-1, -1};
+  std::array<Reach, 2> reach;
+  for (int t = 0; t < 2; ++t)
+    for (int i = 0; i < kOnPitch; ++i) {
+      Reach r = reachBall(t, i);
+      // O goleiro só sai para bola que chega à sua área.
+      if (i == 0 && !inOwnBox(t, r.point)) continue;
+      if (r.time < reach[t].time) reach[t] = r, best[t] = i;
+    }
+  const bool controlled = ballControlled();
+  if (controlled) {
+    play_.possession = play_.lastTeam;
+    best[play_.lastTeam] = play_.lastPlayer;
+    reach[play_.lastTeam] = reachBall(play_.lastTeam, play_.lastPlayer);
+  } else {
+    // Quem chega antes tem a posse; no empate técnico, segue com quem tocou por último.
+    const double bias = play_.lastTeam == 0 ? -0.15 : (play_.lastTeam == 1 ? 0.15 : 0.0);
+    play_.possession = reach[0].time + bias < reach[1].time ? 0 : 1;
+  }
+  const int with = play_.possession, without = 1 - with;
+  attackShape(with);
+  defendShape(without, best[without]);
+  for (int t = 0; t < 2; ++t) keeperMove(t, best[t]);
+  // Quem persegue chega na velocidade da bola; quem vai ao encontro dela chega parado.
+  const auto chase = [&](int t) {
+    const Vec3 way = unitXY(reach[t].point - field_[t][best[t]].pos, {});
+    order(t, best[t], reach[t].point, 1.0, dotXY(reach[t].vel, way));
+  };
+  if (best[with] >= 0) chase(with);
+  if (best[without] >= 0) {
+    if (controlled) press(without, best[without]);
+    else chase(without);
+  }
+  if (controlled) tryTackles(without);
+}
+
+// Aproxima pelo lado do próprio gol e fecha o espaço; longe do seu campo, só acompanha.
+void Match::press(int t, int i) {
+  const Vec3 b = own(t, ball_.pos + field_[play_.lastTeam][play_.lastPlayer].vel * 0.25);
+  const Vec3 toGoal = unitXY(Vec3{-halfL() - b.x, -b.y, 0}, {-1, 0, 0});
+  const double gap = lengthXY(field_[t][i].pos - ball_.pos);
+  const double zone = 8.0 + 0.24 * tactics_[t].intensity;
+  const bool engage = gap < zone || b.x < -halfL() * 0.25;
+  order(t, i, own(t, b + toGoal * (engage ? 1.3 : 5.0)), engage ? 0.80 + 0.004 * tactics_[t].intensity : 0.55, engage ? 2.5 : 0.0);
+}
+
+void Match::tryTackles(int t) {
+  const Runner& a = field_[1 - t][play_.lastPlayer];
+  for (int i = 0; i < kOnPitch; ++i) {
+    Runner& d = field_[t][i];
+    if (!canAct(t, i) || tick_ < d.busyUntil || lengthXY(d.pos - ball_.pos) > 1.25) continue;
+    if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
+    // Bola longe do pé do rival convida; dentro da área o defensor se segura.
+    const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.34 : 0.0) - (d.yellows ? 0.30 : 0.0);
+    if (exposed < 0.48) continue;
+    tackle(t, i);
+    return;
+  }
+}
+
+void Match::attackShape(int t) {
+  const double line = offsideLine(t);
+  const Vec3 ball = own(t, ball_.pos);
+  for (int i = 1; i < kOnPitch; ++i) {
+    if (!field_[t][i].active || (play_.phase == Phase::KeeperHolds && i == play_.taker)) continue;
+    if ((tick_ / kDecisionPeriod + i) % 3 != 0) continue;  // reavalia a cada 300 ms
+    const Runner& r = field_[t][i];
+    const PlayerSpec& p = spec(t, i);
+    const Vec3 base = anchor(t, i, true);
+    // Quem segura a linha às vezes erra o tempo, e o erro dura a corrida inteira: um por atleta a cada 4 s,
+    // tirado da semente e do momento para não ser mais um campo de estado.
+    Rng timing(cfg_.seed ^ (static_cast<std::uint64_t>(tick_ / 200) * 64 + static_cast<std::uint64_t>(t * kOnPitch + i)) * 0x9e3779b97f4a7c15ULL);
+    const double limit = std::max(ball.x, line + kLineError * timing.gauss() * (1.35 - p.positioning));
+    double bestScore = -1e9;
+    Vec3 best = base;
+    for (int k = 0; k < 9; ++k) {
+      Vec3 c = base + Vec3{(k % 3 - 1) * 5.0, (k / 3 - 1) * 5.0, 0};
+      c.x = std::min(clamp(c.x, -halfL() + 3, halfL() - 3), limit);
+      c.y = clamp(c.y, -halfW() + 1.5, halfW() - 1.5);
+      const Vec3 abs = own(t, c);
+      double open = 100, lane = 100;
+      const Vec3 path = abs - flat(ball_.pos);
+      const double len2 = std::max(1.0, dotXY(path, path));
+      for (int o = 1; o < kOnPitch; ++o) {
+        const Runner& d = field_[1 - t][o];
+        if (!d.active) continue;
+        const Vec3 gap = d.pos - abs;
+        open = std::min(open, dotXY(gap, gap));
+        const Vec3 rel = flat(d.pos - ball_.pos);
+        const Vec3 off = rel - path * clamp(dotXY(rel, path) / len2, 0, 1);
+        lane = std::min(lane, dotXY(off, off));
+      }
+      const double wander = lengthXY(c - base);
+      const double score = 0.010 * std::min(std::sqrt(open), 9.0) + 0.008 * std::min(std::sqrt(lane), 4.0) + 0.9 * worth(c) - 0.004 * wander -
+                           0.002 * lengthXY(abs - r.pos);
+      if (score > bestScore) bestScore = score, best = c;
+    }
+    const Vec3 abs = own(t, best);
+    const double dist = lengthXY(abs - r.pos);
+    order(t, i, abs, (0.15 + 0.027 * dist) * (0.8 + 0.004 * tactics_[t].intensity));
+  }
+}
+
+void Match::defendShape(int t, int presser) {
+  const Vec3 ball = own(t, ball_.pos);
+  std::array<bool, kOnPitch> taken{};
+  std::array<Vec3, kOnPitch> spot;
+  for (int i = 1; i < kOnPitch; ++i) {
+    spot[static_cast<std::size_t>(i)] = anchor(t, i, false);
+    taken[static_cast<std::size_t>(i)] = !field_[t][i].active || i == presser;
+  }
+  // Cobertura: o mais próximo do ponto entre a bola e o gol, atrás de quem pressiona; perto da área, dois.
+  const Vec3 toGoal = unitXY(Vec3{-halfL() - ball.x, -ball.y, 0}, {-1, 0, 0});
+  const auto cover = [&](double behind, double within) {
+    const Vec3 point = flat(ball) + toGoal * behind;
+    int who = -1;
+    for (int i = 1; i < kOnPitch; ++i) {
+      const double d = lengthXY(own(t, field_[t][i].pos) - point);
+      if (!taken[static_cast<std::size_t>(i)] && d < within) within = d, who = i;
+    }
+    if (who > 0) taken[static_cast<std::size_t>(who)] = true, spot[static_cast<std::size_t>(who)] = point;
+  };
+  if (presser >= 0 && ball.x < halfL() * 0.4) cover(5.5, 14);
+  if (presser >= 0 && ball.x < -halfL() * 0.4) cover(2.8, 9);
+  // Marcação: do rival mais perigoso ao menos, cada um pega o defensor livre mais próximo.
+  std::array<int, kOnPitch> rivals{};
+  int n = 0;
+  for (int j = 1; j < kOnPitch; ++j)
+    if (field_[1 - t][j].active && !(play_.lastTeam == 1 - t && play_.lastPlayer == j)) rivals[static_cast<std::size_t>(n++)] = j;
+  std::sort(rivals.begin(), rivals.begin() + n, [&](int a, int b) {
+    const double xa = own(t, field_[1 - t][a].pos).x, xb = own(t, field_[1 - t][b].pos).x;
+    return xa != xb ? xa < xb : a < b;
+  });
+  for (int k = 0; k < n; ++k) {
+    const Vec3 q = own(t, field_[1 - t][rivals[static_cast<std::size_t>(k)]].pos + field_[1 - t][rivals[static_cast<std::size_t>(k)]].vel * 0.3);
+    int who = -1;
+    double near = 13;
+    for (int i = 1; i < kOnPitch; ++i) {
+      if (taken[static_cast<std::size_t>(i)]) continue;
+      const double d = 0.5 * lengthXY(spot[static_cast<std::size_t>(i)] - q) + 0.5 * lengthXY(own(t, field_[t][i].pos) - q);
+      if (d < near) near = d, who = i;
+    }
+    if (who < 0) continue;
+    taken[static_cast<std::size_t>(who)] = true;
+    // Quanto mais perto do gol, mais individual a marcação.
+    const double close = clamp(0.80 - (q.x + halfL()) / (2.2 * halfL()), 0.15, 0.85) + (k < 2 ? 0.15 : 0.0);
+    const double tight = close * (0.3 + 1.0 * spec(t, who).positioning);
+    const Vec3 goalSide = unitXY(Vec3{-halfL() - q.x, -q.y, 0}, {-1, 0, 0});
+    const Vec3 mark = flat(q) + goalSide * 1.2 + unitXY(flat(ball) - flat(q), {0, 0, 0}) * 0.6;
+    Vec3& s = spot[static_cast<std::size_t>(who)];
+    s = s * (1 - tight) + mark * tight;
+  }
+  for (int i = 1; i < kOnPitch; ++i) {
+    if (i == presser || !field_[t][i].active) continue;
+    const Vec3 abs = own(t, spot[static_cast<std::size_t>(i)]);
+    const double dist = lengthXY(abs - field_[t][i].pos);
+    const double alarm = ball.x < -halfL() * 0.2 ? 0.45 : 0.0;
+    order(t, i, abs, (0.15 + alarm + 0.038 * dist) * (0.8 + 0.004 * tactics_[t].intensity));
+  }
+}
+
+void Match::keeperMove(int t, int chaser) {
+  if (chaser == 0 || !field_[t][0].active) return;
+  if (play_.phase == Phase::KeeperHolds && play_.team == t) return;
+  const Vec3 b = own(t, ball_.pos);
+  const Vec3 goal{-halfL(), 0, 0};
+  const Vec3 d = flat(b) - goal;
+  const double dist = lengthXY(d);
+  // Fecha o ângulo: adianta-se conforme a bola se afasta, e mais ainda contra quem vem sozinho.
+  double out = dist < 32 ? 1.0 + 0.13 * dist : clamp(0.22 * dist - 1.5, 5.0, 16.0);
+  if (dist < 22 && play_.possession != t && ballControlled()) {
+    bool alone = true;
+    for (int i = 1; i < kOnPitch; ++i) {
+      const Vec3 q = own(t, field_[t][i].pos);
+      if (field_[t][i].active && lengthXY(q - goal) < dist && lengthXY(q - flat(b)) < 7) alone = false;
+    }
+    if (alone) out = std::max(out, dist * 0.55);
+  }
+  out = std::min(out, dist * 0.6);
+  Vec3 spot = goal + unitXY(d, {1, 0, 0}) * out;
+  if (dist < 32) spot.x = std::min(spot.x, -halfL() + kBoxDepth - 1);
+  const Vec3 abs = own(t, spot);
+  order(t, 0, abs, dist < 35 ? 0.35 + 0.25 * lengthXY(abs - field_[t][0].pos) : 0.4);
+}
+
+// Reage à finalização: lê onde a bola passará por ele, com erro, e se lança.
+void Match::keeperDive(int t) {
+  Runner& r = field_[t][0];
+  if (play_.phase != Phase::Play || play_.shotTeam != 1 - t || !canAct(t, 0)) return;
+  const PlayerSpec& p = spec(t, 0);
+  const std::int64_t reaction = 8 + static_cast<std::int64_t>(8.0 * (1.0 - p.goalkeeping));
+  if (tick_ < play_.shotTick + reaction) return;
+  const Vec3 b = own(t, ball_.pos), v = own(t, ball_.vel), k = own(t, r.pos);
+  if (v.x > -2 || b.x < k.x) return;
+  const double time = std::max(0.02, (b.x - k.x) / -v.x);
+  const double y = b.y + v.y * time + play_.shotRead * clamp(time / 0.5, 0.0, 1.0);
+  if (std::fabs(b.y + v.y * (b.x + halfL()) / -v.x) > kGoalHalf + 2.5) return;  // vai para fora
+  const double burst = 3.4 + 3.6 * p.goalkeeping;
+  Vec3 kv = own(t, r.vel);
+  const double want = clamp((y - k.y) / (0.6 * time), -burst, burst);
+  kv.y += clamp(want - kv.y, -0.6, 0.6);  // 30 m/s^2 de impulsão
+  kv.x *= 0.8;
+  r.vel = own(t, kv);
+}
+
+void Match::restartShape() {
+  const int t = play_.team, o = 1 - t;
+  const Restart kind = play_.restart;
+  const double left = std::max(0.5, static_cast<double>(play_.readyTick - tick_) * kDt);
+  const Vec3 spot = own(t, play_.spot);  // no referencial de quem cobra
+  const auto stroll = [&](int team, int i, Vec3 abs) {
+    const double dist = lengthXY(abs - field_[team][i].pos);
+    order(team, i, abs, clamp(dist / left / 6.0 + 0.12, 0.2, 0.8));
+  };
+  const auto keepAway = [&](Vec3 abs) {  // 9,15 m, sem sair de campo
+    const Vec3 d = flat(abs - play_.spot);
+    if (lengthXY(d) >= kFreeKickDistance + 0.3) return abs;
+    const Vec3 u = unitXY(d, {dir(o) * -1.0, 0, 0});
+    Vec3 p = flat(play_.spot) + u * (kFreeKickDistance + 0.4);
+    p.x = clamp(p.x, -halfL(), halfL());
+    p.y = clamp(p.y, -halfW() + 0.5, halfW() - 0.5);
+    if (lengthXY(p - play_.spot) < kFreeKickDistance) p = flat(play_.spot) + unitXY(flat(play_.spot) * -1.0, {1, 0, 0}) * (kFreeKickDistance + 0.4);
+    return p;
+  };
+  const bool nearGoal = spot.x > halfL() - 34 && kind == Restart::DirectFreeKick;
+  const bool crowd = kind == Restart::Corner || (nearGoal && std::fabs(spot.y) > 14);
+
+  // Quem sobe à área: os mais altos e fortes, fora o cobrador; três ficam atrás.
+  std::array<int, kOnPitch> up{};
+  int nUp = 0;
+  if (crowd) {
+    for (int i = 1; i < kOnPitch; ++i)
+      if (i != play_.taker && field_[t][i].active) up[static_cast<std::size_t>(nUp++)] = i;
+    const auto aerial = [&](int i) { return spec(t, i).height + 0.3 * spec(t, i).strength; };
+    std::sort(up.begin(), up.begin() + nUp, [&](int a, int b) { return aerial(a) != aerial(b) ? aerial(a) > aerial(b) : a < b; });
+    nUp = std::min(nUp, 6);
+  }
+  constexpr Slot kBoxSpots[6] = {{6, -3}, {6, 3}, {9, 0}, {11, -6}, {11, 6}, {19, 1}};
+
+  for (int i = 0; i < kOnPitch; ++i) {
+    if (!field_[t][i].active) continue;
+    if (i == play_.taker) {
+      const Vec3 behind = own(t, spot - Vec3{0.4, 0, 0});
+      const double dist = lengthXY(behind - field_[t][i].pos);
+      order(t, i, behind, clamp(dist / left / 5.0 + 0.2, 0.25, 0.9));
+      continue;
+    }
+    Vec3 a = anchor(t, i, true);
+    if (kind == Restart::KickOff) a = anchor(t, i, false), a.x = std::min(a.x, -1.0);
+    else if (kind == Restart::Penalty && i != 0) a.x = std::min(a.x, halfL() - 21.0);
+    else if (i != 0) a.x = std::min(a.x, std::max(spot.x, offsideLine(t) - 0.6));
+    for (int k = 0; k < nUp; ++k)
+      if (up[static_cast<std::size_t>(k)] == i) a = {halfL() - kBoxSpots[k].x, kBoxSpots[k].y, 0};
+    stroll(t, i, own(t, a));
+  }
+  if (kind == Restart::KickOff || kind == Restart::Penalty) {
+    for (int i = 0; i < kOnPitch; ++i) {
+      if (!field_[o][i].active) continue;
+      Vec3 a = anchor(o, i, false);
+      if (kind == Restart::KickOff) a.x = std::min(a.x, -1.0);
+      else if (i == 0) a = {-halfL() + 0.2, 0, 0};
+      else a.x = std::max(a.x, -halfL() + 21.0);
+      stroll(o, i, i == 0 ? own(o, a) : keepAway(own(o, a)));
+    }
+    return;
+  }
+  defendShape(o, -1);
+  keeperMove(o, -1);
+  if (nearGoal) {  // barreira de três no caminho do gol
+    const Vec3 b = own(o, play_.spot);
+    const Vec3 u = unitXY(Vec3{-halfL() - b.x, (b.y > 0 ? 1.5 : -1.5) - b.y, 0}, {-1, 0, 0});
+    std::array<bool, kOnPitch> used{};
+    for (int k = -1; k <= 1; ++k) {
+      const Vec3 at = own(o, flat(b) + u * (kFreeKickDistance + 0.3) + Vec3{-u.y, u.x, 0} * (0.6 * k));
+      int who = -1;
+      double near = 1e9;
+      for (int i = 1; i < kOnPitch; ++i) {
+        const double d = lengthXY(field_[o][i].pos - at);
+        if (field_[o][i].active && !used[static_cast<std::size_t>(i)] && d < near) near = d, who = i;
+      }
+      if (who > 0) used[static_cast<std::size_t>(who)] = true, order(o, who, at, 0.6);
+    }
+  }
+  const double keep = kind == Restart::ThrowIn ? 2.0 : kFreeKickDistance;
+  for (int i = 1; i < kOnPitch; ++i) {
+    Runner& r = field_[o][i];
+    if (r.active && lengthXY(r.target - play_.spot) < keep + 0.3) {
+      if (kind == Restart::ThrowIn) r.target = flat(play_.spot) + unitXY(r.target - play_.spot, {dir(o) * -1.0, 0, 0}) * 3.0;
+      else r.target = keepAway(r.target);
+    }
+  }
+}
+
+void Match::movePlayers() {
+  for (int t = 0; t < 2; ++t) {
+    for (int i = 0; i < kOnPitch; ++i) {
+      Runner& r = field_[t][i];
+      if (!r.active) continue;
+      const PlayerSpec& p = spec(t, i);
+      const Vec3 d = r.target - r.pos;
+      const double dist = lengthXY(d);
+      const double top = topSpeed(t, i) * r.effort;
+      // Freia a tempo de chegar ao alvo na velocidade pedida: v^2 = u^2 + 2 a d.
+      double want = std::min(top, std::sqrt(r.arrive * r.arrive + 2.0 * p.accel * dist));
+      if (tick_ < r.downUntil) want = 0;
+      const Vec3 dv = (dist > 1e-6 ? d * (want / dist) : Vec3{}) - r.vel;
+      const double mag = lengthXY(dv);
+      // Frear e mudar de direção exige menos que arrancar.
+      const double maxDv = p.accel * (dotXY(dv, r.vel) < 0 ? 1.6 : 1.0) * kDt;
+      r.vel = r.vel + (mag > maxDv ? dv * (maxDv / mag) : dv);
+      if (i == 0) keeperDive(t);
+      r.pos = r.pos + r.vel * kDt;
+      // As placas de publicidade param quem passa da linha embalado.
+      const double endX = halfL() + kBoards, endY = halfW() + kBoards;
+      if (std::fabs(r.pos.x) > endX) r.pos.x = clamp(r.pos.x, -endX, endX), r.vel.x = 0;
+      if (std::fabs(r.pos.y) > endY) r.pos.y = clamp(r.pos.y, -endY, endY), r.vel.y = 0;
+      const double speed = lengthXY(r.vel), load = speed / p.maxSpeed;
+      stat(t, i).distance += speed * kDt;
+      r.energy = clamp(r.energy - load * load * kDt * 0.0009 * (1.95 - 1.75 * p.stamina), 0.0, 1.0);
+    }
+  }
+  keepApart();
+}
+
+// Corpos não se atravessam. O mais forte cede menos.
+void Match::keepApart() {
+  constexpr double kBody = 0.55;
+  for (int a = 0; a < 2 * kOnPitch; ++a)
+    for (int b = a + 1; b < 2 * kOnPitch; ++b) {
+      Runner& p = field_[a / kOnPitch][a % kOnPitch];
+      Runner& q = field_[b / kOnPitch][b % kOnPitch];
+      const Vec3 d = q.pos - p.pos;
+      const double d2 = dotXY(d, d);
+      if (d2 >= kBody * kBody || !p.active || !q.active) continue;
+      const double dist = std::sqrt(d2);
+      const Vec3 n = dist > 1e-6 ? d * (1.0 / dist) : Vec3{0, 1, 0};
+      const double sp = spec(a / kOnPitch, a % kOnPitch).strength, sq = spec(b / kOnPitch, b % kOnPitch).strength;
+      const double share = clamp(0.5 + 0.4 * (sq - sp), 0.1, 0.9);
+      p.pos = p.pos - n * ((kBody - dist) * share);
+      q.pos = q.pos + n * ((kBody - dist) * (1 - share));
+    }
+}
+
+}  // namespace wfe

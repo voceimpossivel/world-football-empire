@@ -2,7 +2,9 @@
 
 Feita em 29/12/2026 sobre o commit `0806de4`, lendo todo o código e executando toda a suíte (64 verificações do núcleo e 29 testes do backend, todos passando).
 
-**Limite que condiciona o resto:** ainda não existe futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
+**Limite que condiciona o resto:** na data da auditoria não existia futebol no motor (passe, chute, gol, IA, colisão), nem cliente 3D, nem interface administrativa. Replay de gols, auditoria de IA, economia de 100 temporadas e capacidade real dependem disso.
+
+**Depois da auditoria:** o futebol existe no motor desde as regras 2 (ver MATCH_ENGINE). Cliente 3D e interface administrativa continuam ausentes.
 
 ## Matriz
 
@@ -28,7 +30,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; volume de 100 temporadas medido com linhas inventadas, falta com temporadas reais |
 | **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
-| **F. Auditoria de IA** | parcial: decisões do jogador com a bola, no PR do motor de futebol | sem bola, goleiro, desarme, treinador e dirigentes | médio | cada IA nova nasce com o seu registro |
+| **F. Auditoria de IA** | parcial: toda decisão com a bola explicada a partir da partida oficial, e esperado contra acontecido | sem a bola, goleiro e desarme; treinador e dirigentes de IA não existem; saída em texto, sem tela | médio | cada IA nova nasce com registro; ver MATCH_ENGINE |
 | **F. Balanceamento** | parcial: medidor de equilíbrio por ano e comparação entre versões | 25 temporadas medidas com o motor real em 3 universos pequenos (ver abaixo); faltam o universo padrão e 50 e 100 temporadas | médio | rever caixa acumulado, queda dos melhores atletas e domínio de títulos |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
 | **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada e verificador que refaz partidas sorteadas | alto | agendar o verificador; quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
@@ -66,7 +68,7 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | C | entregue; ver MULTIPLAYER | lances: futebol (15 a 25); câmeras: Unreal (11 a 14) |
 | D | entregue como linha de base; ver ARCHITECTURE | números de capacidade: motor completo |
 | E | entregue; ver DATABASE | temporadas de verdade: mundo simulado (09, 45) |
-| F | formato do registro de decisão | IA (21) e economia (39 a 45) |
+| F | decisões com a bola e medidor de equilíbrio entregues | IA de treinador e dirigentes; economia (39 a 45) |
 | G | entregue no que não depende de tela; ver SECURITY e DEPLOYMENT | painel: interface administrativa (10) |
 
 Ordem: C, D (linha de base), E, F e G, como pedido.

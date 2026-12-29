@@ -1,6 +1,6 @@
 import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { BadCheckpoint, EngineSession, runnerFor, type EngineInput } from '../engine/contract.ts';
+import { BadCheckpoint, EngineSession, runnerFor, type Decision, type EngineInput } from '../engine/contract.ts';
 import { engineInput, type MatchRow } from './service.ts';
 import { SIDES, teamSheets, viewer, type TeamSheets } from './viewer.ts';
 
@@ -20,6 +20,7 @@ export interface Replay {
   /** Só as ordens do lado de quem pede: a prancheta do adversário não é pública. */
   orders: ReplayOrder[];
 }
+export interface PlayedDecisions { hash: string; totalTicks: number; names: [string[], string[]]; decisions: Decision[] }
 export interface Frames { fromTick: number; every: number; frameBytes: number; count: number; frames: string }
 
 async function access(tx: Tx, matchId: string, userId: string) {
@@ -68,13 +69,43 @@ export class ReplayPlayer {
     const total = m.half_seconds * 2 * 50;
     if (fromTick > toTick || toTick > total || toTick - fromTick > MAX_WINDOW) throw new AppError('invalid_request', ['fromTick', 'toTick']);
     const from = Math.floor(fromTick / ALIGN) * ALIGN, to = Math.min(total, Math.ceil(toTick / ALIGN) * ALIGN);
+    return this.#at(m, from, async (s) => {
+      const r = await s.play(to);
+      const bytes = r.frames.map((f) => Buffer.from(f, 'hex')), size = bytes[0]!.length;
+      if (bytes.some((b) => b.length !== size)) throw new Error('frames of different sizes');
+      return { fromTick: r.from, every: r.every, frameBytes: size, count: bytes.length, frames: Buffer.concat(bytes).toString('base64') };
+    });
+  }
+
+  /**
+   * O que cada atleta viu, considerou e escolheu com a bola, na partida oficial. Ferramenta interna: mostra a leitura
+   * dos dois lados, então não confere cargo e não pode virar rota pública.
+   */
+  async decisions(matchId: string, fromTick = 0, toTick?: number): Promise<PlayedDecisions> {
+    const m = (await this.db.query<MatchRow>('SELECT m.*, f.universe_id, f.edition_id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.id = $1', [matchId])).rows[0];
+    if (!m) throw new AppError('match_not_found');
+    if (!m.final_hash) throw new AppError('match_not_completed');
+    if ((m.state_format ?? 0) < 3) throw new AppError('replay_unavailable'); // antes disso ninguém decidia nada
+    const total = m.half_seconds * 2 * 50;
+    toTick ??= total;
+    if (!(fromTick >= 0 && fromTick <= toTick && toTick <= total)) throw new AppError('invalid_request', ['fromTick', 'toTick']);
+    const names: [string[], string[]] = [[], []];
+    for (const r of (await this.db.query<{ side: 0 | 1; full_name: string }>('SELECT l.side, p.full_name FROM matches.lineup l JOIN players.player p ON p.id = l.player_id WHERE l.match_id = $1 ORDER BY l.side, l.roster_index', [matchId])).rows) names[r.side].push(r.full_name);
+    // Vai 20 s além do trecho para saber no que deu a última jogada.
+    const to = Math.min(total, Math.ceil(toTick / ALIGN) * ALIGN + 1000);
+    const all = await this.#at(m, Math.floor(fromTick / ALIGN) * ALIGN, (s) => s.decide(to));
+    return { hash: m.final_hash, totalTicks: total, names, decisions: all.filter((d) => d.tick >= fromTick && d.tick <= toTick!) };
+  }
+
+  /** Abre a partida no tick pedido, a partir do registro conferido, usa e fecha. */
+  async #at<T>(m: MatchRow, tick: number, use: (s: EngineSession) => Promise<T>): Promise<T> {
     if (this.#busy >= this.slots) throw new AppError('replay_busy');
     this.#busy++;
     try {
       const input = await inTx(this.db, (tx) => engineInput(tx, m));
       for (let again = false; ; again = true) {
         await this.#ensure(m, input);
-        try { return await this.#play(m, input, from, to); } catch (e) {
+        try { return await this.#seek(m, input, tick, use); } catch (e) {
           if (!(e instanceof BadCheckpoint) || again) throw e;
           await this.db.query('DELETE FROM matches.replay_cache WHERE match_id = $1', [m.id]); // cache estragado: refaz do registro
         }
@@ -82,17 +113,14 @@ export class ReplayPlayer {
     } finally { this.#busy--; }
   }
 
-  async #play(m: MatchRow, input: EngineInput, from: number, to: number): Promise<Frames> {
+  async #seek<T>(m: MatchRow, input: EngineInput, from: number, use: (s: EngineSession) => Promise<T>): Promise<T> {
     const k = (await this.db.query<{ tick: number; hash: string; state: Buffer }>('SELECT tick, hash, state FROM matches.replay_keyframe WHERE match_id = $1 AND tick <= $2 ORDER BY tick DESC LIMIT 1', [m.id, from])).rows[0];
     const s = await openSession(m, input, k?.state.toString('hex'));
     try {
       if (k && (s.hash !== k.hash || s.tick !== k.tick)) throw new BadCheckpoint('stored hash differs');
       for (const c of input.commands) if (Number(c.receivedTick) >= s.tick - 5) s.send(c);
       if (from > s.tick) await s.advance(from);
-      const r = await s.play(to);
-      const bytes = r.frames.map((f) => Buffer.from(f, 'hex')), size = bytes[0]!.length;
-      if (bytes.some((b) => b.length !== size)) throw new Error('frames of different sizes');
-      return { fromTick: r.from, every: r.every, frameBytes: size, count: bytes.length, frames: Buffer.concat(bytes).toString('base64') };
+      return await use(s);
     } finally { await s.close(); }
   }
 

@@ -71,7 +71,7 @@ export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
     `SELECT received_tick "receivedTick", side team, seq, type, a, b FROM matches.command c WHERE match_id = $1
        AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);
   return {
-    seed: m.seed, pitchLength: m.pitch_length_m, pitchWidth: m.pitch_width_m, halfSeconds: m.half_seconds,
+    rules: m.engine_rules_version, seed: m.seed, pitchLength: m.pitch_length_m, pitchWidth: m.pitch_width_m, halfSeconds: m.half_seconds,
     maxSubs: m.max_substitutions, surface: m.surface, rosters, commands: cmd.rows,
   };
 }
