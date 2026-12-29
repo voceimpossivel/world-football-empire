@@ -36,7 +36,8 @@ test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) 
   await kickOff(s.db, s.s.match);
   live.start(20);
   await page.getByRole('button', { name: 'Mostrar o campo' }).click();
-  await page.getByRole('img', { name: /^Campo em 3D: / }).waitFor();
+  // Montar a cena sem placa de vídeo ocupa a página inteira, e ela não responde enquanto isso: o prazo comum não basta, como em `moving`.
+  await page.getByRole('img', { name: /^Campo em 3D: / }).waitFor({ timeout: 30_000 });
   await moving(page);
   assert.match(await page.locator('.pitch3d .board').innerText(), /0–0|\d+–\d+/);
   const found = await audit(page, 'campo ao vivo');

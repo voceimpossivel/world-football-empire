@@ -1,0 +1,22 @@
+{
+  "country": "VGB",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tablesb/brmaagd2026.html"
+  ],
+  "competitions": [
+    {"competition": "National League", "season": 2026, "tier": 1, "entries": {"clubes": ["vgb-lion-heart", "vgb-islanders-fc", "vgb-virgin-gorda-united", "vgb-panthers-fc", "vgb-rebels-fc", "vgb-wolves-fc", "vgb-sugar-boys-fc", "vgb-one-love-united-fc", "vgb-old-madrid", "vgb-avengers-fc"]}}
+  ],
+  "clubs": [
+    {"id": "vgb-lion-heart", "name": "Lion Heart", "short": "LIO", "region": null, "city": "Tortola", "founded": 2009, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q126374959"},
+    {"id": "vgb-islanders-fc", "name": "Islanders FC", "short": "ISL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "vgb-virgin-gorda-united", "name": "Virgin Gorda United", "short": "VGU", "region": null, "city": "Virgin Gorda", "founded": 2001, "stadium": "Virgin Gorda Recreation Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q126368053"},
+    {"id": "vgb-panthers-fc", "name": "Panthers FC", "short": "PAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "vgb-rebels-fc", "name": "Rebels FC", "short": "REB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "vgb-wolves-fc", "name": "Wolves FC", "short": "WOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "vgb-sugar-boys-fc", "name": "Sugar Boys FC", "short": "SBF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "vgb-one-love-united-fc", "name": "One Love United FC", "short": "ONE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "vgb-old-madrid", "name": "Old Madrid", "short": "OLD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 16, "wikidata": null},
+    {"id": "vgb-avengers-fc", "name": "Avengers FC", "short": "AVE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 15, "wikidata": null}
+  ]
+}
