@@ -1,0 +1,30 @@
+{
+  "country": "ZIM",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391308962"
+  ],
+  "competitions": [
+    {"competition": "Premier Soccer League", "season": 2026, "tier": 1, "entries": {"clubes": ["zim-dynamos", "zim-herentals", "zim-caps-united", "zim-highlanders", "zim-bulawayo-chiefs", "zim-hardrock", "zim-manica-diamonds", "zim-platinum", "zim-chicken-inn", "zim-mwos", "zim-agama-united", "zim-fc-hunters", "zim-kariba", "zim-scottland", "zim-simba-bhora", "zim-telone", "zim-triangle-united", "zim-ngezi-platinum-stars"]}}
+  ],
+  "clubs": [
+    {"id": "zim-dynamos", "name": "Dynamos", "short": "DYN", "region": "HA", "city": "Harare", "founded": 1963, "stadium": "Rufaro Stadium", "capacity": 60000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1269138"},
+    {"id": "zim-herentals", "name": "Herentals", "short": "HER", "region": null, "city": null, "founded": null, "stadium": "Rufaro Stadium", "capacity": 60000, "colours": ["#E45E9D", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q60766205"},
+    {"id": "zim-caps-united", "name": "CAPS United", "short": "CAP", "region": "HA", "city": "Harare", "founded": 1973, "stadium": "National Sports Stadium", "capacity": 44000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2075858"},
+    {"id": "zim-highlanders", "name": "Highlanders", "short": "HIG", "region": "BU", "city": "Bulawayo", "founded": 1926, "stadium": "Barbourfields Stadium", "capacity": 40000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q1617971"},
+    {"id": "zim-bulawayo-chiefs", "name": "Bulawayo Chiefs", "short": "BUL", "region": "BU", "city": "Bulawayo", "founded": 2012, "stadium": "Luveve Stadium", "capacity": 30000, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q60766588"},
+    {"id": "zim-hardrock", "name": "Hardrock", "short": "HAR", "region": "MI", "city": "Kwekwe", "founded": 2019, "stadium": "Chahwanda Stadium", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q138717131"},
+    {"id": "zim-manica-diamonds", "name": "Manica Diamonds", "short": "MAN", "region": "MA", "city": "Mutare", "founded": 2017, "stadium": "Sakubva Stadium", "capacity": 20000, "colours": ["#FFD700", "#009900"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q60770968"},
+    {"id": "zim-platinum", "name": "Platinum", "short": "PLA", "region": "MI", "city": "Zvishavane", "founded": 1995, "stadium": "Mandava Stadium", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q599206"},
+    {"id": "zim-chicken-inn", "name": "Chicken Inn", "short": "CHI", "region": "BU", "city": "Bulawayo", "founded": 1997, "stadium": "Luveve Stadium", "capacity": 8000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q16837419"},
+    {"id": "zim-mwos", "name": "MWOS", "short": "MWO", "region": null, "city": null, "founded": 2019, "stadium": "Ngoni Stadium", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q134396602"},
+    {"id": "zim-agama-united", "name": "Agama United", "short": "AGA", "region": null, "city": null, "founded": 2022, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q138683946"},
+    {"id": "zim-fc-hunters", "name": "FC Hunters", "short": "FCH", "region": null, "city": null, "founded": null, "stadium": "Rufaro Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q138755361"},
+    {"id": "zim-kariba", "name": "Kariba", "short": "KAR", "region": "MW", "city": "Kariba", "founded": 1978, "stadium": "Nyamhunga Stadium", "capacity": 5000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q18390610"},
+    {"id": "zim-scottland", "name": "Scottland", "short": "SCO", "region": "HA", "city": "Harare", "founded": 2023, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q133461772"},
+    {"id": "zim-simba-bhora", "name": "Simba Bhora", "short": "SIM", "region": null, "city": null, "founded": 2008, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q133286106"},
+    {"id": "zim-telone", "name": "TelOne", "short": "TEL", "region": null, "city": null, "founded": 2016, "stadium": "Bata Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q134413040"},
+    {"id": "zim-triangle-united", "name": "Triangle United", "short": "TRI", "region": "MV", "city": "Triangle", "founded": 1972, "stadium": "Gibbo Stadium", "capacity": 3000, "colours": ["#348153", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q16852735"},
+    {"id": "zim-ngezi-platinum-stars", "name": "Ngezi Platinum Stars", "short": "NPS", "region": null, "city": "Ngezi", "founded": 2001, "stadium": "Baobab Stadium", "capacity": 2000, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q29597675"}
+  ]
+}

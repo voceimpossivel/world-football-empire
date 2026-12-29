@@ -1,0 +1,25 @@
+{
+  "country": "BRU",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393069526"
+  ],
+  "competitions": [
+    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["bru-kasuka", "bru-bsrc", "bru-hawa", "bru-indera", "bru-jerudong", "bru-kuala-belait", "bru-lun-bawang", "bru-ms-abdb", "bru-ms-ppdb", "bru-panchor-murai", "bru-rimba-star", "bru-wijaya", "bru-dpmm-ii"]}}
+  ],
+  "clubs": [
+    {"id": "bru-kasuka", "name": "Kasuka", "short": "KAS", "region": null, "city": "Brunei", "founded": 1993, "stadium": "Hassanal Bolkiah National Stadium", "capacity": 28000, "colours": ["#1F305E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q100234943"},
+    {"id": "bru-bsrc", "name": "BSRC", "short": "BSR", "region": null, "city": null, "founded": 2004, "stadium": "BSRC Field", "capacity": null, "colours": ["#F7DF05", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q16837043"},
+    {"id": "bru-hawa", "name": "Hawa", "short": "HAW", "region": null, "city": null, "founded": 2014, "stadium": "various", "capacity": null, "colours": ["#00FF00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q107313450"},
+    {"id": "bru-indera", "name": "Indera", "short": "IND", "region": null, "city": "Brunei", "founded": 1970, "stadium": null, "capacity": null, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q16841167"},
+    {"id": "bru-jerudong", "name": "Jerudong", "short": "JER", "region": null, "city": null, "founded": 1994, "stadium": "Jerudong Primary School Field", "capacity": null, "colours": ["#000080", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q96384406"},
+    {"id": "bru-kuala-belait", "name": "Kuala Belait", "short": "KUA", "region": null, "city": null, "founded": 2019, "stadium": "Arena Sports Complex", "capacity": null, "colours": ["#E20E0E", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q107313437"},
+    {"id": "bru-lun-bawang", "name": "Lun Bawang", "short": "LUN", "region": null, "city": null, "founded": 2002, "stadium": "Batu Apoi Sports Complex", "capacity": null, "colours": ["#DC343B", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q117322783"},
+    {"id": "bru-ms-abdb", "name": "MS ABDB", "short": "MSA", "region": null, "city": "Brunei", "founded": 1985, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q16525678"},
+    {"id": "bru-ms-ppdb", "name": "MS PPDB", "short": "MSP", "region": null, "city": "Brunei", "founded": 1985, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q118903929"},
+    {"id": "bru-panchor-murai", "name": "Panchor Murai", "short": "PAN", "region": null, "city": null, "founded": 2009, "stadium": "Various", "capacity": null, "colours": ["#00CED1", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q96398315"},
+    {"id": "bru-rimba-star", "name": "Rimba Star", "short": "RIM", "region": null, "city": null, "founded": 2008, "stadium": "Various", "capacity": null, "colours": ["#FFDB00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q118903272"},
+    {"id": "bru-wijaya", "name": "Wijaya", "short": "WIJ", "region": null, "city": "Brunei", "founded": 1989, "stadium": "Various", "capacity": null, "colours": ["#F55C1B", "#000108"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q9208526"},
+    {"id": "bru-dpmm-ii", "name": "DPMM II", "short": "DPM", "region": null, "city": null, "founded": 2002, "stadium": "Jerudong Park Mini Stadium", "capacity": 500, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 15, "wikidata": "Q141439588", "reserve": true}
+  ]
+}

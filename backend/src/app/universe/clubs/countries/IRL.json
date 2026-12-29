@@ -1,0 +1,32 @@
+{
+  "country": "IRL",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1392570926",
+    "https://en.wikipedia.org/w/index.php?oldid=1391308398"
+  ],
+  "competitions": [
+    {"competition": "Premier Division", "season": 2027, "tier": 1, "entries": {"clubes": ["irl-shamrock-rovers", "irl-cork-city", "irl-shelbourne", "irl-bohemians", "irl-derry-city", "irl-dundalk", "irl-galway-united", "irl-st-patrick-s-athletic", "irl-waterford", "irl-ucd"]}},
+    {"competition": "First Division", "season": 2026, "tier": 2, "entries": {"clubes": ["irl-cork-city", "irl-ucd", "irl-athlone-town", "irl-finn-harps", "irl-longford-town", "irl-treaty-united", "irl-bray-wanderers", "irl-cobh-ramblers", "irl-wexford", "irl-kerry"]}}
+  ],
+  "clubs": [
+    {"id": "irl-shamrock-rovers", "name": "Shamrock Rovers", "short": "SHA", "region": "L", "city": "Dublin", "founded": 1899, "stadium": "Tallaght Stadium", "capacity": 10500, "colours": ["#FFFFFF", "#176A56"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q203976"},
+    {"id": "irl-cork-city", "name": "Cork City", "short": "COR", "region": "M", "city": "Cork", "founded": 1984, "stadium": "Turners Cross", "capacity": 7485, "colours": ["#FFFFFF", "#008022"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q932284"},
+    {"id": "irl-shelbourne", "name": "Shelbourne", "short": "SHE", "region": "L", "city": "Dublin", "founded": 1895, "stadium": "Tolka Park", "capacity": 6450, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q394474"},
+    {"id": "irl-bohemians", "name": "Bohemians", "short": "BOH", "region": "L", "city": "Dublin", "founded": 1890, "stadium": "Dalymount Park", "capacity": 4500, "colours": ["#000000", "#FB090B"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q212708"},
+    {"id": "irl-derry-city", "name": "Derry City", "short": "DER", "region": "DRS", "city": "Derry", "founded": 1928, "stadium": "Ryan McBride Brandywell Stadium", "capacity": 6242, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q459622"},
+    {"id": "irl-dundalk", "name": "Dundalk", "short": "DUN", "region": "L", "city": "Dundalk", "founded": 1903, "stadium": "Oriel Park", "capacity": 4500, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q338557"},
+    {"id": "irl-galway-united", "name": "Galway United", "short": "GAL", "region": "C", "city": "Galway", "founded": 1937, "stadium": "Eamonn Deacy Park", "capacity": 5000, "colours": ["#761035", "#490321"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q945043"},
+    {"id": "irl-st-patrick-s-athletic", "name": "St Patrick's Athletic", "short": "SPS", "region": "L", "city": "Dublin", "founded": 1929, "stadium": "Richmond Park", "capacity": 5500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q394452"},
+    {"id": "irl-waterford", "name": "Waterford", "short": "WAT", "region": "M", "city": "Waterford", "founded": 1930, "stadium": "RSC", "capacity": 5160, "colours": ["#0044FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q394466"},
+    {"id": "irl-ucd", "name": "UCD", "short": "UCD", "region": "L", "city": "Dublin", "founded": 1895, "stadium": "UCD Bowl", "capacity": 3000, "colours": ["#000060", "#81BEF7"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1341104"},
+    {"id": "irl-athlone-town", "name": "Athlone Town", "short": "ATH", "region": "L", "city": "Athlone", "founded": 1887, "stadium": "Athlone Town Stadium", "capacity": 5000, "colours": ["#000000", "#0000FF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q755656"},
+    {"id": "irl-finn-harps", "name": "Finn Harps", "short": "FIN", "region": "U", "city": "Ballybofey", "founded": 1954, "stadium": "Finn Park", "capacity": 6000, "colours": ["#0669C9", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q1352136"},
+    {"id": "irl-longford-town", "name": "Longford Town", "short": "LON", "region": "L", "city": "Longford", "founded": 1924, "stadium": "Bishopsgate", "capacity": 5097, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q1478917"},
+    {"id": "irl-treaty-united", "name": "Treaty United", "short": "TRE", "region": "M", "city": "Limerick", "founded": 2020, "stadium": "Markets Field", "capacity": 5000, "colours": ["#0000DD", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q105628356"},
+    {"id": "irl-bray-wanderers", "name": "Bray Wanderers", "short": "BRA", "region": "L", "city": "Bray", "founded": 1942, "stadium": "Carlisle Grounds", "capacity": 4000, "colours": ["#FFFFFF", "#009650"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q902962"},
+    {"id": "irl-cobh-ramblers", "name": "Cobh Ramblers", "short": "COB", "region": "M", "city": "Cobh", "founded": 1922, "stadium": "St. Colman's Park", "capacity": 3000, "colours": ["#800000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q1104682"},
+    {"id": "irl-wexford", "name": "Wexford", "short": "WEX", "region": "L", "city": "Crossabeg", "founded": 2007, "stadium": "Ferrycarrig Park", "capacity": 2500, "colours": ["#4E2784", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q1617811"},
+    {"id": "irl-kerry", "name": "Kerry", "short": "KER", "region": "M", "city": "Tralee", "founded": 2022, "stadium": "Mounthawk Park", "capacity": 1200, "colours": ["#09820B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q115245702"}
+  ]
+}
