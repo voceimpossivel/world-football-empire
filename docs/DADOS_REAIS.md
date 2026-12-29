@@ -15,11 +15,12 @@ Não há escudo, foto, uniforme nem logotipo oficial, e nenhum clube, atleta ou 
 | Posição exata, ano aproximado (`yearGuess`, 240 atletas), destaque (`star`), cores, fundação e nome tradicional de alguns estádios | conhecimento do assistente que montou o arquivo | **sem fonte conferida** |
 | Estado (UF), fundação e história curta | texto próprio, escrito a partir da página de cada clube na Wikipédia (o endereço vai em `source`), em `real-history.json` | boa; as cópias lidas são de 2025 e 2026, e o texto evita números que mudam, como total de títulos |
 | Ídolos (207, sendo 58 falecidos) | escolha do assistente; ligação com o clube, anos e morte conferidos na [Wikidata](https://www.wikidata.org) (CC0) em 29/12/2026, com o item em `wikidata`. Jaconi, Gildo, Dimas Filgueiras e Léo Briglia estão ligados ao clube só pela Wikipédia | boa; homônimos foram separados pelo ano de nascimento. Falta de data de morte **não prova** que a pessoa esteja viva. Quem não se confirmou ficou de fora |
+| Treinadores (39 dos 40 clubes) | [Lance, 20/12/2026](https://www.lance.com.br/futebol-nacional/clubes-da-serie-a-definem-todos-os-treinadores-para-2027-veja-lista.html) para a Série A e [FogãoNET, 18/12/2026](https://www.fogaonet.com/noticias-do-botafogo/alem-botafogo-apenas-mais-dois-clubes-serie-b-nao-tem-tecnico-2027/) para a Série B, conferidos com as páginas das duas divisões na Wikipédia em inglês; Botafogo, CRB e Sport, contratados depois, têm fonte própria em `real-coaches.json` | nomes sim; estilo e reputação são sorteados pelo jogo e não são opinião sobre a pessoa |
 | Reputação e perfil do clube (endividado, comprador...) | decisão de equilíbrio do jogo | não é afirmação sobre o clube |
 
 O resto é sorteado pela semente e **não é informação sobre a pessoa**: atributos, salário, contrato, pé, e a idade e a altura de quem não as tem no arquivo. São 761 atletas com idade inteiramente sorteada. O caixa e as dívidas dos clubes também são do jogo.
 
-Continuam inventados: os treinadores, os atletas das bases (de propósito, para não usar nomes de menores) e dois atletas que completam o elenco do Ceará, cuja página lista só 18 aproveitáveis. O banco distingue: `content_origin` é `public` para quem é real e `procedural` para quem é inventado.
+Continuam inventados: o treinador do Athletic, que estava sem um em 29/12/2026, os atletas das bases (de propósito, para não usar nomes de menores) e dois atletas que completam o elenco do Ceará, cuja página lista só 18 aproveitáveis. O banco distingue: `content_origin` é `public` para quem é real e `procedural` para quem é inventado.
 
 ## Limites conhecidos
 

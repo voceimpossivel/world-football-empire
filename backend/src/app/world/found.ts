@@ -19,7 +19,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);
-    await appointCoaches(tx, u.universeId, plan.seed, plan.names);
+    await appointCoaches(tx, u.universeId, plan.seed, plan.names, new Map(plan.clubs.flatMap((c) => (c.coach ? [[c.name, c.coach]] : []))));
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     for (const l of u.leagues) {
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));

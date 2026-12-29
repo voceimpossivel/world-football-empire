@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
-import { placeSquad, REAL, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { COACHES, placeSquad, REAL, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { clubProfile } from '../src/modules/clubs/contract.ts';
 import { idolsOf } from '../src/modules/staff/contract.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
@@ -49,6 +49,13 @@ test('história: uma por clube, com a data de fundação do mesmo ano, fonte e �
       assert.ok((p.fromYear === undefined) === (p.toYear === undefined) && (p.fromYear ?? 0) <= (p.toYear ?? 0), p.name);
     }
   }
+});
+
+test('treinadores: no máximo um por clube, na ordem do arquivo, com fonte e sem repetir pessoa', () => {
+  const clubs = REAL.clubs.map((c) => c.name), names = COACHES.map((c) => c.name);
+  assert.deepEqual(COACHES.map((c) => c.club), clubs.filter((c) => c !== 'Athletic'));
+  assert.equal(new Set(names).size, names.length);
+  for (const c of COACHES) assert.ok(c.name.trim() === c.name && c.name.length > 2 && c.source.startsWith('https://'), c.club);
 });
 
 test('o plano usa os nomes, as cores e as datas do arquivo, e só inventa a base e quem falta', () => {
@@ -99,6 +106,8 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   assert.deepEqual(await one(`SELECT DISTINCT r.promotion_slots || '/' || r.relegation_slots n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.table_rule r ON r.id = e.table_rule_id
     WHERE c.category = 'men_first' ORDER BY 1`), ['0/4', '4/0']);
   assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '40');
+  assert.deepEqual((await db.query(`SELECT c.name club, s.name FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'public' ORDER BY c.id`)).rows, COACHES.map(({ club, name }) => ({ club, name })));
+  assert.deepEqual(await one(`SELECT c.name n FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'procedural'`), ['Athletic']);
   const fla = u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Flamengo')]!, about = (await clubProfile(db, fla))!;
   assert.deepEqual([about.city, about.region, about.foundedOn, about.stadium?.name], ['Rio de Janeiro', 'RJ', '1895-11-17', 'Maracanã']);
   assert.match(about.history!.text, /Zico/);
