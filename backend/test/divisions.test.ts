@@ -4,6 +4,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
 import { openNextContinental } from '../src/app/world/continental.ts';
 import { openNextCups, openNextDivisions, windowOf } from '../src/app/world/divisions.ts';
+import { closeMonth } from '../src/app/world/finance.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 
@@ -67,6 +68,17 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   // Campeões das ligas e das duas copas estão na Libertadores seguinte.
   assert.equal(await one(`SELECT count(*)::int n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.season = '2027' AND c.category = 'men_first' AND (c.tier = 1 OR c.country_id IS NULL)
     AND NOT EXISTS (SELECT 1 FROM competitions.entry x JOIN competitions.edition f ON f.id = x.edition_id JOIN competitions.competition d ON d.id = f.competition_id WHERE d.name = 'Copa Libertadores' AND f.season = '2028' AND x.team_id = e.champion_team_id)`), 0);
+  // Prêmios das duas copas: pagos no fechamento do mês, uma vez só, a quem chegou a cada fase, e o título ao campeão.
+  const paid = async () => (await db.query<{ cup: string; posts: number; titles: number; clubs: number; champion: boolean }>(
+    `SELECT split_part(t.idempotency_key, ':', 3) cup, count(*)::int posts, count(*) FILTER (WHERE t.idempotency_key LIKE '%:champion')::int titles, count(DISTINCT t.club_id)::int clubs,
+       bool_or(t.idempotency_key LIKE '%:champion' AND t.club_id = (SELECT m.club_id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team m ON m.id = e.champion_team_id
+         WHERE c.country_id IS NULL AND e.season = '2027' AND c.name = split_part(t.idempotency_key, ':', 3))) champion
+     FROM finance.transaction t WHERE t.idempotency_key LIKE 'prize:2027:Copa Libertadores:%' OR t.idempotency_key LIKE 'prize:2027:Copa Sul-Americana:%' GROUP BY 1 ORDER BY 1`)).rows;
+  await inTx(db, (tx) => closeMonth(tx, u.universeId, '2027-12-31'));
+  const prizes = await paid();
+  await inTx(db, (tx) => closeMonth(tx, u.universeId, '2028-01-31'));
+  assert.deepEqual(prizes.map((x) => [x.cup, x.titles, x.champion]), [['Copa Libertadores', 1, true], ['Copa Sul-Americana', 1, true]]);
+  assert.deepEqual(await paid(), prizes);
   // Nenhuma equipe joga duas vezes em menos de três dias.
   assert.equal(await one('SELECT count(*)::int n FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) gap FROM calendar.team_day) g WHERE gap < 3'), 0);
   // Estaduais: todos acabam; quem cai sai se há clube do estado de fora, e o número de clubes não muda.
