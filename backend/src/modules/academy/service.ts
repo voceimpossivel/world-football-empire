@@ -145,12 +145,12 @@ export interface DayLoad {
  * Carga do dia dos atletas em atividade que `wanted` escolher, pela chave e pelos minutos; intensidade zero para quem não tem equipe.
  * O filtro vem antes porque o resto custa uma busca por atleta. Chamar antes de processDay, que troca o cansaço pelo do fim do dia.
  */
-export async function loadsOn(tx: Tx, universeId: string, day: string, wanted: (key: string, minutes: number) => boolean): Promise<DayLoad[]> {
+export async function loadsOn(tx: Tx, universeId: string, day: string, wanted: (key: string, minutes: number, id: string) => boolean): Promise<DayLoad[]> {
   const played = new Map((await tx.query<{ id: string; minutes: number; matchId: string }>(
     `SELECT player_id id, sum(minutes)::int minutes, max(match_id) "matchId" FROM academy.match_minutes WHERE universe_id = $1 AND counts_on = $2::date AND minutes > 0 GROUP BY 1`, [universeId, day])).rows.map((r) => [r.id, r]));
   const people = (await tx.query<{ id: string; key: string }>(
     `SELECT id, full_name || '|' || birth_date "key" FROM players.player WHERE universe_id = $1 AND (retired_on IS NULL OR retired_on > $2::date) ORDER BY id`, [universeId, day])).rows
-    .filter((p) => wanted(p.key, played.get(p.id)?.minutes ?? 0));
+    .filter((p) => wanted(p.key, played.get(p.id)?.minutes ?? 0, p.id));
   const { rows } = await tx.query<Omit<DayLoad, 'minutes' | 'matchId'>>(
     `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)})
      SELECT c.player_id "playerId", pl.full_name || '|' || pl.birth_date "key", $2::date - pl.birth_date "ageDays", c.fatigue,
