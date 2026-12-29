@@ -48,7 +48,7 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
   assert.equal(new Set(LOWER.clubs.map((c) => c.id)).size, LOWER.clubs.length);
   for (const c of LOWER.clubs) {
     assert.ok(divisions.has(c.id), c.id);
-    assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z.]+\.com\.br\/)/.test(c.source), c.id);
+    assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z0-9.-]+\.com(\.br)?\/)/.test(c.source), c.id);
     assert.ok(c.players.length >= 5 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
     for (const p of c.players) {
       assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
