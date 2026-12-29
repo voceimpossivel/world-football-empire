@@ -180,14 +180,14 @@ def shaped():
         p[leg] = np.stack([axis[leg, 0] + (p[leg, 0] - axis[leg, 0]) * wide[leg], p[leg, 1], axis[leg, 2] + (p[leg, 2] - axis[leg, 2]) * wide[leg]], 1)
     # Camisa de jogo é mais larga que camiseta.
     n = normals(shirt); loose = np.clip((1.45 - shirt['pos'][:, 1]) / .25, 0, 1)[:, None]
-    shirt['pos'] += n * (.004 + .007 * loose)
+    shirt['pos'] += n * (.003 + .004 * loose)
 
     # Camisa de jogo cai solta: cobre o alto do calção, não segue a cintura, e a manga chega perto do cotovelo.
     p = shirt['pos']; hip, top_ = HEAD[AT['hips']], 1.30; sleeve = np.clip((shirt['w'][:, [AT[a + b] for a in ('arm', 'forearm') for b in 'LR']].sum(1) - .25) / .5, 0, 1); trunk_ = 1 - sleeve
     end = once('hem', lambda: p[np.unique(shirt['quad'])][:, 1].min()); down = np.clip((top_ - p[:, 1]) / (top_ - end), 0, 1) * trunk_
     chest_ = once('chest', lambda: (np.abs(p[(np.abs(p[:, 1] - 1.30) < .03) & (trunk_ > .9), 0]).max()))
     mid = np.stack([0 * p[:, 0], p[:, 1], hip[2] + .012 + 0 * p[:, 0]], 1); away = p - mid; far_ = np.linalg.norm(away[:, [0, 2]] / [1, .60], axis=1)
-    want = np.maximum(far_ + .015 * down, chest_ * (.93 - .06 * np.sin(np.pi * np.clip(down * 1.1, 0, 1)))); p += away * [1, 0, 1] * ((want / np.maximum(far_, 1e-6) - 1) * np.clip(down * 2.2, 0, 1))[:, None]
+    want = np.maximum(far_ + .015 * down, chest_ * (.90 - .07 * np.sin(np.pi * np.clip(down * 1.1, 0, 1)))); p += away * [1, 0, 1] * ((want / np.maximum(far_, 1e-6) - 1) * np.clip(down * 2.2, 0, 1))[:, None]
     p[:, 1] -= .060 * down ** 1.2
     for s in 'LR':
         a, b = HEAD[AT[f'arm{s}']], HEAD[AT[f'forearm{s}']]; way = (b - a) / np.linalg.norm(b - a); mine = sleeve * (np.sign(p[:, 0]) == np.sign(a[0])); t = np.clip((p - a) @ way, 0, None); p += way * (t * .30 * mine)[:, None]

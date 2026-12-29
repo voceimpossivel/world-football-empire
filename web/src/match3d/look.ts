@@ -19,8 +19,8 @@ const HAIRS = ['#15110f', '#15110f', '#1f1712', '#2d2018', '#4a3320', '#7a5a34']
 const cut = (top: number, side: number, back: number, curl: number, fade: number, recede = 0, cover = 1): Cut => ({ top, side, back, curl, fade, recede, cover });
 /** Cortes comuns em campo. */
 export const CUTS = {
-  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.001, 0.001, 0.001, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.012, 0.0025, 0.0025, 0.15, 0.7), quiff: { ...cut(0.019, 0.004, 0.005, 0.05, 0.5), lift: 1 },
-  /** Lados raspados. */ fade: { ...cut(0.013, 0.0012, 0.0012, 0.1, 1), lift: 0.6 }, fringe: { ...cut(0.021, 0.008, 0.008, 0.1, 0.35), fringe: 1 }, curls: cut(0.024, 0.010, 0.010, 0.75, 0.25),
+  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.0032, 0.002, 0.002, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.012, 0.0025, 0.0025, 0.15, 0.7), quiff: { ...cut(0.019, 0.004, 0.005, 0.05, 0.5), lift: 1 },
+  /** Lados raspados. */ fade: { ...cut(0.013, 0.0012, 0.0012, 0.1, 1), lift: 0.6 }, fringe: { ...cut(0.021, 0.008, 0.008, 0.1, 0.35), fringe: 1 }, curls: cut(0.0185, 0.007, 0.007, 0.75, 0.45),
   full: cut(0.022, 0.014, 0.018, 0.15, 0), curlyTop: cut(0.027, 0.003, 0.004, 0.9, 0.75), afroShort: cut(0.016, 0.011, 0.011, 0.8, 0.05), afro: cut(0.045, 0.036, 0.036, 0.85, 0), receding: cut(0.004, 0.005, 0.006, 0.1, 0.1, 0.02, 0.85),
   long: { ...cut(0.014, 0.012, 0.016, 0.1, 0), drop: 0.1 }, bun: { ...cut(0.004, 0.003, 0.004, 0.05, 0), bun: 0.04 }, topKnot: { ...cut(0.006, 0.002, 0.002, 0.1, 0.8), bun: 0.036 },
   cornrows: { ...cut(0.006, 0.005, 0.005, 0.7, 0), rows: true }, dreads: { ...cut(0.013, 0.012, 0.015, 0.8, 0), rows: true, drop: 0.085 },
@@ -28,6 +28,7 @@ export const CUTS = {
 export type CutName = keyof typeof CUTS;
 export const BEARDS = {
   none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.003, goatee: false, moustache: 0.8 }, full: { density: 1, length: 0.008, goatee: false, moustache: 1 },
+  /** Aparada rente. */ trim: { density: 1, length: 0, goatee: false, moustache: 0.62 },
   goatee: { density: 0.85, length: 0.003, goatee: true, moustache: 0.8 }, moustache: { density: 0, length: 0, goatee: false, moustache: 0.9 },
 } as const satisfies Record<string, Beard>;
 export type BeardName = keyof typeof BEARDS;
@@ -54,31 +55,31 @@ export function lookOf(playerId: string): Look {
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
     skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,
-    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'none', 'stubble', 'stubble', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6,
+    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'none', 'stubble', 'stubble', 'stubble', 'stubble', 'trim', 'trim', 'short', 'full'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6,
   };
 }
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];
+  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
-export interface Build { club: string; kg: number; cm: number }
+export interface Build { club: string; /** Há homônimo em outro clube. */ only?: boolean; kg: number; cm: number }
 export interface Portraits { enabled: boolean; /** `at` de `Mould`, igual para todos. */ handles?: readonly number[]; /** Peso e altura publicados. */ builds?: Readonly<Record<string, readonly Build[]>>; players: Readonly<Record<string, readonly Portrait[]>> }
 export const NO_PORTRAITS: Portraits = { enabled: false, players: {} };
 export interface Person { playerId: string; name: string; heightCm?: number }
 /** Medidas do rosto, que a foto manda; as do corpo continuam sorteadas. */
 const BODY = new Set(['muscle', 'weight', 'shoulders', 'vshape', 'thighs', 'calves', 'arms', 'neckWide']);
-/** Um só com esse nome: vale mesmo depois de trocar de clube. Homônimos só pelo clube. */
-const only = <T extends { club: string }>(all: readonly T[] | undefined, club: string): T | null => all?.find((x) => x.club === club) ?? (all?.length === 1 ? all[0]! : null);
-export const portraitOf = (p: Person, club: string, known: Portraits): Portrait | null => (known.enabled ? only(known.players[p.name], club) : null);
+/** Um só com esse nome: vale mesmo depois de trocar de clube. Homônimo (`only`) e nome de uma palavra, só no clube da coleta: melhor um rosto inventado do que o de outra pessoa. */
+const only = <T extends { club: string; only?: boolean }>(all: readonly T[] | undefined, club: string, name: string): T | null => all?.find((x) => x.club === club) ?? (all?.length === 1 && !all[0]!.only && name.trim().includes(' ') ? all[0]! : null);
+export const portraitOf = (p: Person, club: string, known: Portraits): Portrait | null => (known.enabled ? only(known.players[p.name], club, p.name) : null);
 /** Porte pelo índice de massa: 23 é o jogador comum; acima, mais largo e mais forte. */
 function bodyOf(b: Build): Record<string, number> {
   const over = (b.kg / (b.cm / 100) ** 2 - 23) / 3.5, near = (v: number, most: number) => Math.max(-most, Math.min(most, v));
   return { weight: near(over, 1), muscle: near(over * 0.8, 0.8), thighs: near(over * 0.8, 0.8), arms: near(over * 0.8, 0.8) };
 }
 export function lookFor(p: Person, club: string, known: Portraits): Look {
-  const born = lookOf(p.playerId), build = known.enabled ? only(known.builds?.[p.name], club) : null, base = build ? { ...born, shape: { ...born.shape, ...bodyOf(build) } } : born, height = p.heightCm ? p.heightCm / 100 / MODEL_HEIGHT : base.height, real = portraitOf(p, club, known);
+  const born = lookOf(p.playerId), build = known.enabled ? only(known.builds?.[p.name], club, p.name) : null, base = build ? { ...born, shape: { ...born.shape, ...bodyOf(build) } } : born, height = p.heightCm ? p.heightCm / 100 / MODEL_HEIGHT : base.height, real = portraitOf(p, club, known);
   if (!real) return { ...base, height };
   const cut = CUTS[real.cut];
   return {

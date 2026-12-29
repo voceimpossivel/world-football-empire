@@ -75,13 +75,13 @@ if (part == 6 || part == 4) {
     // Fio liso anda em mechas: umas acabam antes das outras, e entre elas fica sombra. É o que separa cabelo penteado de escova.
     float lock_ = noise(vec3(q.x * 210.0 + noise(q * 60.0) * 1.6, q.y * 34.0, q.z * 40.0)) * 0.65 + noise(vec3(q.x * 520.0, q.y * 70.0, q.z * 85.0)) * 0.35, flat_ = jaw ? 0.0 : 1.0 - smoothstep(0.25, 0.6, uCut.w);
     // Cacho solto: bolas de fio com sombra entre elas.
-    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.014, 0.024, uLong) * (1.0 - uRows); lock_ = mix(lock_, noise(vRest * 210.0) * 0.7 + noise(vRest * 430.0) * 0.3, step(0.01, ring)); flat_ = max(flat_, ring * 0.85);
+    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.0165, 0.018, uLong) * (1.0 - uRows); vec3 curl_ = vRest + 0.004 * vec3(noise(vRest * 150.0), noise(vRest * 150.0 + 9.0), noise(vRest * 150.0 + 21.0)); lock_ = mix(lock_, smoothstep(0.0, 0.42, abs(noise(curl_ * 175.0) - 0.5) * 2.0) * 0.8 + noise(vRest * 520.0) * 0.2, step(0.01, ring)); flat_ = max(flat_, ring);
     // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
     float front = jaw ? 1.0 : smoothstep(0.001, 0.019, (f.r - 0.5) / 8.0 - recess(vRest) + 0.004 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
     if (noise(vec3(q.x * 2100.0, q.y * 190.0, q.z * 260.0)) > 0.18 + 0.85 * front) discard;
     if (wild < mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.2, 0.9, there)) * 1.2 || (jaw && uBeard.y < 0.001)) discard;
     vec3 dye = jaw ? uHair : mix(uHair, uTips, smoothstep(0.35, 0.85, vLayer) * smoothstep(1.735, 1.765, vRest.y) * smoothstep(-0.03, 0.05, vRest.z) * smoothstep(0.35, 0.62, lock_));
-    tone = dye * mix(0.30, 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * (0.55 + 0.9 * lock_), flat_) * mix(1.5, 1.0, front); rough = 0.82; bump = wild * 1.6;
+    tone = dye * mix(0.30, 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.25 + 2.3 * lock_ * lock_, ring), flat_) * mix(1.5, 1.0, front); rough = 0.82; bump = wild * 1.6;
 #else
     float there = jaw ? rough_ : much, fray = noise(vRest * (jaw ? 1500.0 : 1100.0));
     if (there < 0.32 + 0.5 * fray || (jaw && uBeard.y < 0.001)) discard;
@@ -113,12 +113,12 @@ if (part == 6 || part == 4) {
     // Sombra de contato: a luz não chega ao fundo da órbita, ao lado das asas do nariz, às narinas e debaixo do lábio.
     #define PIT(px, py, sx, sy) exp(-pow((ax - (px)) / (sx), 2.0) - pow((vRest.y - (py)) / (sy), 2.0))
     float fore = smoothstep(0.10, 0.13, vRest.z), pit = PIT(0.0165, 1.692, 0.0065, 0.0085) * 0.55 + PIT(0.032, 1.6975, 0.016, 0.0035) * 0.45 + PIT(0.0205, 1.6435, 0.0028, 0.0075) * 0.55 + PIT(0.0, 1.6325, 0.013, 0.0035) * 0.35 + PIT(0.0, 1.5995, 0.015, 0.0035) * 0.40 + PIT(0.0285 + (1.64 - vRest.y) * 0.35, 1.632, 0.0028, 0.011) * (0.12 + 0.3 * uAge);
-    skin *= mix(vec3(1.0), vec3(0.50, 0.40, 0.38), clamp(pit * fore, 0.0, 1.0));
+    skin *= mix(vec3(1.0), vec3(0.50, 0.40, 0.38), clamp((pit * 1.35 + PIT(0.0115, 1.668, 0.0040, 0.016) * 0.30 + PIT(0.0072, 1.6395, 0.0036, 0.0022) * 0.9) * fore, 0.0, 1.0));
     // Barba feita: sombra fria no queixo e no maxilar de todo adulto, mais forte em quem tem o cabelo escuro.
     skin *= mix(vec3(1.0), vec3(0.84, 0.87, 0.90), smoothstep(-0.002, 0.014, beard) * (1.0 - uDark) * (0.35 + 0.65 * fract(uSeed * 13.0)));
     tone = uSkin * vec3(0.87, 0.9, 0.97) * skin;
     float mouth = length(vec2(vRest.x / 0.0262, (vRest.y - 1.6138) / (vRest.y > 1.6138 ? 0.0098 : 0.0112))), lips = (1.0 - smoothstep(0.72, 1.12, mouth)) * smoothstep(0.13, 0.14, vRest.z);
-    tone *= mix(vec3(1.0), mix(vec3(1.02, 0.76, 0.76), vec3(1.0, 0.78, 0.8), uDark) * (0.92 + 0.22 * noise(vec3(vRest.x * 1500.0, vRest.y * 160.0, 3.0))), lips);
+    tone *= mix(vec3(1.0), mix(vec3(1.02, 0.76, 0.76), vec3(1.0, 0.78, 0.8), uDark) * (0.92 + 0.22 * noise(vec3(vRest.x * 1500.0, vRest.y * 160.0, 3.0))) * (vRest.y > 1.6142 ? 0.80 : 1.06), lips);
     // Boca fechada: a linha entre os lábios fica na sombra.
     tone *= 1.0 - 0.72 * exp(-pow((vRest.y - 1.6142 - 0.0006 * cos(vRest.x * 130.0)) / 0.0011, 2.0)) * (1.0 - smoothstep(0.022, 0.028, ax)) * smoothstep(0.13, 0.14, vRest.z);
     float within = (1.0 - smoothstep(-0.0012, 0.0002, vRest.z - 0.1580 + 17.0 * vRest.x * vRest.x)) * smoothstep(1.6115, 1.6126, vRest.y) * (1.0 - smoothstep(1.6162, 1.6172, vRest.y)) * smoothstep(0.13, 0.14, vRest.z) * (1.0 - smoothstep(0.024, 0.027, ax));
@@ -132,9 +132,9 @@ if (part == 6 || part == 4) {
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
     float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
     float shadow_ = smoothstep(-0.004, 0.012, beard) * (uBeard.x > 0.0 || uBeard.w > 0.0 ? 0.0 : 0.16);
-    float cover = clamp(max(max(sides * 0.93 * smoothstep(0.75 - 1.1 * smoothstep(-0.002, 0.016, line_), 0.95 - 0.9 * smoothstep(-0.002, 0.016, line_), strand), loose), max(rough_ * 0.80 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : 0.55), shadow_)) * dots, 0.0, 1.0);
+    float cover = clamp(max(max(sides * 0.93 * smoothstep(0.75 - 1.1 * smoothstep(-0.002, 0.016, line_), 0.95 - 0.9 * smoothstep(-0.002, 0.016, line_), strand), loose), max(rough_ * 0.80 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : uBeard.x > 0.9 ? 0.25 : 0.55), shadow_)) * dots, 0.0, 1.0);
     // Bigode: fios que descem do nariz e abrem para os lados, ralos no meio e nas pontas.
-    float whisk = noise(vec3((ax - (1.63 - vRest.y) * 0.7 * smoothstep(0.0, 0.012, ax)) * 2300.0, vRest.y * 260.0, 7.0)) * 0.7 + root * 0.3, styled = lip * (uBeard.x > 0.0 && uBeard.y < 0.001 ? 0.0 : 1.0), tash = lip * uBeard.w * smoothstep(0.13, 0.14, vRest.z) * smoothstep(1.6205, 1.6245, vRest.y - ax * -0.12) * (1.0 - smoothstep(1.632, 1.639, vRest.y + ax * 0.22)) * (1.0 - smoothstep(0.027, 0.037, ax)) * (0.85 + 0.15 * smoothstep(0.0, 0.005, ax));
+    float whisk = noise(vec3((ax - (1.63 - vRest.y) * 0.7 * smoothstep(0.0, 0.012, ax)) * 2300.0, vRest.y * 260.0, 7.0)) * 0.7 + root * 0.3, styled = lip * (uBeard.x > 0.0 && uBeard.x < 0.9 && uBeard.y < 0.001 ? 0.0 : 1.0), tash = lip * uBeard.w * smoothstep(0.13, 0.14, vRest.z) * smoothstep(1.6205, 1.6245, vRest.y - ax * -0.12) * (1.0 - smoothstep(1.632, 1.639, vRest.y + ax * 0.22)) * (1.0 - smoothstep(0.027, 0.037, ax)) * (0.85 + 0.15 * smoothstep(0.0, 0.005, ax));
     cover = mix(cover, max(smoothstep(0.55 - 0.60 * tash, 0.85 - 0.60 * tash, whisk), tash * 0.6) * smoothstep(0.0, 0.5, tash), styled);
     tone = mix(tone, uHair * mix(0.7 + 0.6 * thread, 0.5 + 0.7 * whisk, styled), cover);
     // Sobrancelha fio a fio, deitado para fora, mais rala nas pontas.
