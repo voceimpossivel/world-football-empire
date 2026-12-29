@@ -38,6 +38,10 @@ test('campo em 3D: acréscimos, prorrogação e disputa de pênaltis na repetiç
   await page.locator('.pitch3d').screenshot({ path: '/tmp/page-pens.png' });
   const found = await audit(page, 'disputa');
   await page.setViewportSize({ width: 320, height: 700 });
+  // Na tela estreita, câmera, luz e som ficam atrás de um botão, e a imagem ocupa mais que os controles.
+  const light = page.getByLabel('Luz'), high = async (q: string) => (await page.locator(q).boundingBox())!.height;
+  assert.equal(await light.isVisible(), false); const [below, scene] = [await high('.pitch3d .controls'), await high('.pitch3d .scene')]; assert.ok(below < scene * 0.6, `controles com ${below} px para ${scene} px de imagem`);
+  await page.getByRole('button', { name: 'Mais opções' }).click(); await light.waitFor(); await page.getByRole('button', { name: 'Mais opções' }).click();
   found.push(...await audit(page, 'disputa, 320 px'));
   await page.locator('.pitch3d').screenshot({ path: '/tmp/page-pens-phone.png' });
   assert.deepEqual([found, s.problems, s.logged], [[], [], []]);

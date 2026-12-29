@@ -31,8 +31,8 @@ export interface Status { tick: number; score: [number, number] | null; /** Falt
 /** Segundos da imagem do impedimento, e até que velocidade ela aparece ao vivo: acima disso, perderia jogo demais. */
 const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
-/** Do melhor ao mais leve: resolução máxima, sombra, parte do público e acabamento de câmera. */
-const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.5, lens: false }, { ratio: 0.7, shadow: false, crowd: 0.4, lens: false }, { ratio: 0.5, shadow: false, crowd: 0.3, lens: false }] as const;
+/** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
+const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
 
 interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; portraits: Portraits }
 let assets: Promise<Model> | null = null;
@@ -229,7 +229,7 @@ export class Viewer {
   }
   /** A curva do filme muda com o caminho até a tela, para a luz ficar parecida nos dois. */
   #tone(): void { const r = this.#renderer; r.toneMapping = this.#lens ? AgXToneMapping : ACESFilmicToneMapping; r.toneMappingExposure = MOODS[this.#mood].exposure * (this.#lens ? 1.6 : 1); }
-  /** Aparelho lento perde nitidez antes de perder fluidez. */
+  /** Aparelho lento perde acabamento, sombra e parte do público antes de perder fluidez. */
   #pace(ms: number): void {
     if (ms > 3000) return; // aba escondida
     this.#slow += ms; this.#count++;

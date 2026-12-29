@@ -395,6 +395,7 @@ export const en: Messages = {
   'pitch.sound': 'Turn sound on',
   'pitch.mute': 'Turn sound off',
   'pitch.slow': 'slow motion',
+  'pitch.more': 'More options',
   'pitch.full': 'Full screen',
   'pitch.exitFull': 'Exit full screen',
   'pitch.again': 'Replay the last goal',
