@@ -13,7 +13,7 @@ A fatia (seção 49) atravessa as etapas 01 a 40 com uma versão fina de cada um
 | **F0 Fundação** | contratos, dados, núcleo com replay | 01, parte de 03 e 04 | não | em andamento; falta a revisão do dono do projeto |
 | **F1 Clube vivo** | entrar, clube humano e clube de IA, três elencos, avançar o dia, dados que sobrevivem a reinício | 02 a 09 | não | em andamento; o servidor faz tudo e avança o dia sozinho; faltam o login real e a tela |
 | **F2 Futebol sem gráficos** | 11 contra 11 com passe, drible, chute, goleiro, regras básicas e IA; placar emerge da física; depurador 2D só para a equipe | 15 a 22, 25, 26 | não | em andamento; joga com placar, falta calibrar |
-| **F3 Cliente 3D** | estádio, 22 jogadores animados, câmera de TV e tática, assistindo a uma partida do F2 | 11 a 14 | **sim** | não iniciado |
+| **F3 Cliente 3D** | estádio, 22 jogadores animados, câmera de TV e tática, assistindo a uma partida do F2 | 11 a 14 | não: primeiro no navegador; a Unreal é evolução futura | em andamento; versão no navegador com estádio, 22 jogadores animados e quatro câmeras |
 | **F4 Treinador** | interface de gestão, editor de formação, trocas e ajustes ao vivo que mudam o jogo | 10, 23, 31 | sim | em andamento; há rotas de escalação, ordens, elenco e contratos; interface em outra branch |
 | **F5 Base** | sub-20 e sub-17 assistíveis em 3D, treino básico, evolução | 32 a 36 | sim | em andamento; evolução, treino e ligas de base no servidor, sem 3D |
 | **F6 Dois humanos** | partida online entre dois usuários, reconexão, replay oficial | 28 a 30 | sim | código antecipado no servidor, inclusive partida do calendário ao vivo; testado sem rede real e sem pessoas |
@@ -28,7 +28,7 @@ Situação em 29/12/2026, item a item da seção 49:
 
 - **Provado por teste, com o motor real:** clubes de pessoas e da IA, elenco profissional, sub-20, sub-17, partida juvenil em replay, passes, finalizações, física da bola, goleiros, táticas, substituições, elenco, treino, evolução de jovens, resultado que sobrevive à queda do servidor, backend e base para multiplayer.
 - **Parcial:** partida profissional ao vivo (testada com 2 minutos de jogo), dribles (há condução, não há finta), histórico, partida online (falta gente, rede e login reais).
-- **Não existe:** estádio 3D e qualquer coisa em 3D.
+- **Existe só no navegador:** estádio e partida em 3D. Nada na Unreal.
 
 ## Riscos principais
 
