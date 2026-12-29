@@ -23,6 +23,14 @@ export const turnBetween = (from: number, to: number): number => { const d = (to
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+type V3 = [number, number, number];
+type Q = [number, number, number, number];
+const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** Giro que leva a direção `a` à direção `b`. */
+const between = (a: V3, b: V3): Q => { const c = cross(a, b), w = 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2], l = Math.hypot(...c, w) || 1; return [c[0] / l, c[1] / l, c[2] / l, w / l]; };
+const rotate = (q: Q, v: V3): V3 => { const u: V3 = [q[0], q[1], q[2]], t = cross(u, v).map((x) => x * 2) as V3, k = cross(u, t); return [v[0] + q[3] * t[0] + k[0], v[1] + q[3] * t[1] + k[1], v[2] + q[3] * t[2] + k[2]]; };
+
 /** Mais passos por segundo que isto viram um borrão, como na partida a oito vezes o relógio. */
 const FASTEST = 2.6;
 /** Instante da caminhada com os dois braços junto ao corpo. */
@@ -100,10 +108,11 @@ export class Motion {
   #sit(): void {
     const q = this.quat, bone = (n: string) => this.#a.bones.findIndex((b) => b.name === n), bend = (n: string, x: number) => { const o = bone(n) * 4; q[o] = Math.sin(x / 2); q[o + 1] = q[o + 2] = 0; q[o + 3] = Math.cos(x / 2); };
     bend('hips', 0); this.hips.set([0, -0.4, 0]);
-    for (const s of ['L', 'R']) { bend(`thigh${s}`, -1.5); bend(`shin${s}`, 1.5); bend(`foot${s}`, 0); this.#lift(bone(`arm${s}`), 0.35);
-      // O cotovelo dobra para a frente, seja qual for a abertura do braço em repouso.
-      const e = this.#a.bones[bone(`forearm${s}`)]!.at, h = this.#a.bones[bone(`hand${s}`)]!.at, dx = h[0] - e[0], dy = h[1] - e[1], l = Math.hypot(dx, dy), o = bone(`forearm${s}`) * 4, k = Math.sin(0.45);
-      q[o] = (dy / l) * k; q[o + 1] = (-dx / l) * k; q[o + 2] = 0; q[o + 3] = Math.cos(0.45);
+    for (const s of ['L', 'R']) { bend(`thigh${s}`, -1.5); bend(`shin${s}`, 1.5); bend(`foot${s}`, 0); 
+      // Braço caído um pouco à frente e mão pousada na coxa.
+      const out = s === 'L' ? 1 : -1, at = (n: string) => this.#a.bones[bone(n + s)]!.at, along = (a: string, b: string): V3 => { const [p, r] = [at(a), at(b)]; return unit([r[0] - p[0], r[1] - p[1], r[2] - p[2]]); };
+      const arm = between(along('arm', 'forearm'), unit([0.22 * out, -1, 0.3])), fore = between(along('forearm', 'hand'), rotate([-arm[0], -arm[1], -arm[2], arm[3]], unit([-0.2 * out, -0.5, 0.85])));
+      q.set(arm, bone(`arm${s}`) * 4); q.set(fore, bone(`forearm${s}`) * 4);
     }
   }
   /** Levanta o rosto: na comemoração gravada a pessoa olhava para o chão. */
