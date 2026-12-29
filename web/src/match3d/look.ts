@@ -50,11 +50,11 @@ export function lookOf(playerId: string): Look {
   const roll = drawer(playerId), of = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)]!;
   const skin = Math.floor(roll() * SKINS.length), shape: Record<string, number> = {};
   for (const [name, most] of Object.entries(RANGE)) shape[name] = Math.max(-1, Math.min(1, (roll() + roll() - 1) * most * 1.45));
-  const dark = skin > 2, cuts: CutName[] = dark ? ['buzz', 'buzz', 'crop', 'curlyTop', 'afroShort', 'short', 'shaved', 'bald', 'curlyTop', 'afro', 'cornrows', 'dreads', 'topKnot'] : ['short', 'fade', 'crop', 'quiff', 'fringe', 'buzz', 'receding', 'fade', 'curls', 'shaved', 'long', 'bun'];
+  const dark = skin > 2, cuts: CutName[] = dark ? ['buzz', 'buzz', 'crop', 'curlyTop', 'afroShort', 'short', 'shaved', 'bald', 'curlyTop', 'afro', 'cornrows', 'dreads', 'topKnot'] : ['short', 'fade', 'crop', 'quiff', 'fringe', 'buzz', 'crop', 'fade', 'curls', 'shaved', 'long', 'bun'];
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
     skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,
-    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee', 'moustache'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6,
+    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'none', 'stubble', 'stubble', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6,
   };
 }
 

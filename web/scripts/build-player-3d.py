@@ -72,7 +72,7 @@ def relax():
     for s in 'LR':
         wrist = at(f'wrist.{s}'); along = at(f'finger3-1.{s}') - wrist; across = at(f'finger2-1.{s}') - at(f'finger5-1.{s}'); palm = np.cross(across, along); palm /= np.linalg.norm(palm); palm *= np.sign(palm @ (at(f'finger1-3.{s}', 'tail') - wrist))
         share = lambda names: np.bincount(np.array([v for n in names for v, _ in source.get(n, [])], int), np.array([w for n in names for _, w in source.get(n, [])]), len(base))
-        for f, turn in ((2, (12, 18, 10)), (3, (17, 22, 12)), (4, (21, 25, 14)), (5, (24, 27, 15)), (1, (2, 8, 8))):
+        for f, turn in ((2, (9, 12, 7)), (3, (12, 15, 8)), (4, (15, 17, 9)), (5, (17, 18, 10)), (1, (2, 8, 8))):
             for k in (3, 2, 1):
                 here = at(f'finger{f}-{k}.{s}'); way = at(f'finger{f}-{k}.{s}', 'tail') - here; axis = np.cross(way, palm); axis /= np.linalg.norm(axis); w = np.clip(share([f'finger{f}-{j}.{s}' for j in range(k, 4)]), 0, 1)[:, None]
                 base[:] += w * (R.from_rotvec(axis * np.radians(turn[k - 1])).apply(base - here) + here - base)
@@ -89,7 +89,7 @@ def stretch(upper, lower):
         a, e, h = (joint(f'{m}{n}_head') for n in ('Arm', 'ForeArm', 'Hand')); mine = w_[:, [AT[f'{n}{s}'] for n in ('arm', 'forearm', 'hand')]].sum(1)[:, None]
         t, u = (np.clip(((base - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1)[:, None] for p, q in ((a, e), (e, h)))
         base[:] += mine * (t * (e - a) * (upper - 1) + u * (h - e) * (lower - 1))
-stretch(1.10, .885)
+stretch(1.08, .885)
 
 def fitted(folder, name, ext='mhclo'):
     """Peça de roupa ajustada ao corpo, do jeito do MakeHuman: cada ponto segue três do corpo mais um afastamento."""
@@ -188,7 +188,7 @@ def shaped():
     chest_ = once('chest', lambda: (np.abs(p[(np.abs(p[:, 1] - 1.30) < .03) & (trunk_ > .9), 0]).max()))
     mid = np.stack([0 * p[:, 0], p[:, 1], hip[2] + .012 + 0 * p[:, 0]], 1); away = p - mid; far_ = np.linalg.norm(away[:, [0, 2]] / [1, .60], axis=1)
     want = np.maximum(far_ + .015 * down, chest_ * (.93 - .06 * np.sin(np.pi * np.clip(down * 1.1, 0, 1)))); p += away * [1, 0, 1] * ((want / np.maximum(far_, 1e-6) - 1) * np.clip(down * 2.2, 0, 1))[:, None]
-    p[:, 1] -= .085 * down ** 1.2
+    p[:, 1] -= .060 * down ** 1.2
     for s in 'LR':
         a, b = HEAD[AT[f'arm{s}']], HEAD[AT[f'forearm{s}']]; way = (b - a) / np.linalg.norm(b - a); mine = sleeve * (np.sign(p[:, 0]) == np.sign(a[0])); t = np.clip((p - a) @ way, 0, None); p += way * (t * .30 * mine)[:, None]
     shirt['pos'] = p
