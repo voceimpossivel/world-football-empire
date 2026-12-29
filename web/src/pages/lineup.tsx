@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react';
+import { ApiError } from '../api/client.ts';
+import { useUi } from '../app/context.tsx';
+import { useAction, useQuery } from '../app/data.ts';
+import { SLOTS, draftOf, fillByPosition, lineupProblems, place, type Draft, type LineupData, type SquadPlayer } from '../app/game.ts';
+import { Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
+
+/** Rascunhos não salvos por equipe: trocar de tela não perde o trabalho. */
+const drafts = new Map<string, Draft>();
+const FORMATIONS = ['4-4-2', '4-3-3', '3-5-2'] as const;
+const ORDERS = ['line', 'width', 'intensity'] as const;
+
+function PlayerSelect({ label, slot, value, squad, disabled, problem, onPick }: { label: string; slot: string | null; value: string | null; squad: SquadPlayer[]; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const id = `slot-${label.replace(/\W+/g, '-')}`;
+  const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
+  const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
+  const now = squad.find((p) => p.id === value);
+  const text = (p: SquadPlayer) => `${p.name} (${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`})`;
+  return (
+    <div className="slot">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value ?? ''} disabled={disabled} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-p` : undefined} onChange={(e) => onPick(e.target.value || null)}>
+        <option value="">{t('lineup.nobody')}</option>
+        {value !== null && !now && <option value={value}>{t('lineup.outside')}</option>}
+        {groups.map((g, i) => { const list = squad.filter((p) => fit(p) === i); return list.length > 0 && <optgroup key={g} label={g}>{list.map((p) => <option key={p.id} value={p.id}>{text(p)}</option>)}</optgroup>; })}
+      </select>
+      {problem && <p className="field-error" id={`${id}-p`}>{i18n.code('lineup.problem', problem)}</p>}
+    </div>
+  );
+}
+
+function Editor({ teamId, saved, squad, reload }: { teamId: string; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [draft, set] = useState<Draft>(() => drafts.get(teamId) ?? draftOf(saved));
+  const [problems, setProblems] = useState<Map<string, string>>(new Map());
+  const { busy, error, run, clear } = useAction();
+  const dirty = JSON.stringify({ ...draft, version: 0 }) !== JSON.stringify({ ...draftOf(saved), version: 0 });
+  useEffect(() => {
+    if (dirty) drafts.set(teamId, draft); else drafts.delete(teamId);
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, [teamId, draft, dirty]);
+
+  const change = (next: Draft) => { set(next); setProblems(new Map()); clear(); };
+  const reset = (to: LineupData) => { change(draftOf(to)); drafts.delete(teamId); };
+  const missing = draft.starters.filter((p) => p === null).length;
+  const conflict = draft.version !== saved.version || (error instanceof ApiError && error.code === 'version_conflict');
+  // Sem nada mudado, valem os avisos do que está salvo; mudou, valem os da última tentativa de salvar.
+  const why = (group: 'starters' | 'bench', i: number) => problems.get(`${group}.${i}`) ?? (dirty ? undefined : saved[group][i]?.problem ?? undefined);
+
+  const save = async () => {
+    const bench = draft.bench.flatMap((p, i) => (p === null ? [] : [[p, i] as const]));
+    const ok = await run(async (call) => {
+      try {
+        const next = await call('putLineup', { params: { teamId }, body: { version: draft.version, starters: draft.starters as string[], bench: bench.map(([p]) => p), orders: draft.orders } });
+        reset(next);
+        await reload();
+      } catch (e) {
+        // O servidor numera só as reservas enviadas; aqui voltam para o lugar na tela.
+        if (e instanceof ApiError) setProblems(new Map([...lineupProblems(e.fields)].map(([at, w]) => [at.startsWith('bench.') ? `bench.${bench[Number(at.slice(6))]?.[1]}` : at, w])));
+        throw e;
+      }
+    });
+    if (ok) say(t('lineup.saved'));
+  };
+
+  const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
+    <PlayerSelect key={`${group}${i}`} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} disabled={!saved.canEdit} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
+  );
+  // Duas vagas iguais precisam de nomes diferentes: "Zagueiro 1" e "Zagueiro 2".
+  const slotLabel = (slot: string, i: number) => { const same = SLOTS.flatMap((s, k) => (s === slot ? [k] : [])); return i18n.code('position', slot) + (same.length > 1 ? ` ${same.indexOf(i) + 1}` : ''); };
+
+  return (
+    <div className="stack">
+      {!saved.version && <Notice kind="info"><p>{t('lineup.none')}</p></Notice>}
+      {!saved.canEdit && <Notice kind="info"><p>{t('lineup.readOnly')}</p></Notice>}
+      {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
+      <Panel title={t('lineup.starters')} aside={saved.updatedAt && <p className="hint">{t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) })}</p>}>
+        <div className="field-map">{SLOTS.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
+        {saved.canEdit && <div className="actions"><Button onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
+      </Panel>
+      <Panel title={t('lineup.bench')}><div className="bench">{draft.bench.map((_, i) => select('bench', i, t('lineup.reserve', { n: i + 1 }), null))}</div></Panel>
+      <Panel title={t('lineup.orders')}>
+        <p className="hint">{t('lineup.ordersHint')}</p>
+        <Select label={t('lineup.formation')} hint={t('lineup.formationHint')} disabled={!saved.canEdit} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...FORMATIONS.map((f) => [f, f] as const)]}
+          onChange={(f) => change({ ...draft, orders: { ...draft.orders, formation: f || null } })} />
+        {ORDERS.map((o) => { const v = draft.orders[o], put = (n: number | null) => change({ ...draft, orders: { ...draft.orders, [o]: n } }); return (
+          <fieldset key={o} className="order" disabled={!saved.canEdit}>
+            <legend className="sr">{t(`lineup.${o}`)}</legend>
+            <Check label={t('lineup.set', { order: t(`lineup.${o}`) })} hint={t(`lineup.${o}Hint`)} checked={v !== null} onChange={(on) => put(on ? 50 : null)} />
+            {v !== null && <Range label={t(`lineup.${o}`)} value={v} onChange={put} />}
+          </fieldset>
+        ); })}
+      </Panel>
+      {saved.canEdit && (
+        <div className="save-bar">
+          {!conflict && <Failure error={error} />}
+          {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })}</p>}
+          <div className="actions">
+            <Button kind="primary" busy={busy} disabled={!dirty || missing > 0 || conflict} aria-describedby={missing ? 'lineup-missing' : undefined} onClick={() => void save()}>{t('lineup.save')}</Button>
+            {dirty && <Button onClick={() => reset(saved)}>{t('lineup.discard')}</Button>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function LineupSection({ teamId }: { teamId: string }) {
+  // Sem releitura automática: a tela não muda debaixo de quem edita. Um conflito aparece ao salvar.
+  const lineup = useQuery('getLineup', { params: { teamId } }), squad = useQuery('getSquad', { params: { teamId } });
+  return <Loaded query={lineup}>{(saved) => <Loaded query={squad}>{({ players }) => <Editor teamId={teamId} saved={saved} squad={players} reload={lineup.reload} />}</Loaded>}</Loaded>;
+}

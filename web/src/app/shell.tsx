@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { localeCodes, type Locale } from '../i18n/index.ts';
 import { AccountPage } from '../pages/account.tsx';
-import { ClubPage } from '../pages/club.tsx';
+import { ClubPage, canOpen } from '../pages/club.tsx';
+import { EditionPage } from '../pages/competitions.tsx';
 import { HomePage } from '../pages/home.tsx';
+import { MatchPage } from '../pages/match.tsx';
+import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
+import { UniversesPage } from '../pages/universes.tsx';
 import { Dialog, Flag, Icon, Notice, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { Link, navigate, usePath, useSession, useUi } from './context.tsx';
-import { MeProvider, useMe } from './me.tsx';
-import { href, matchPath } from './paths.ts';
+import { MeProvider, useMe, type MyClub } from './me.tsx';
+import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
-function useDestinations(): Destination[] {
+const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', finance: 'finance' };
+/** Telas de um clube que a pessoa pode abrir. */
+function useSections(): (c: MyClub) => Destination[] {
   const { i18n: { t } } = useUi();
-  const { clubs } = useMe();
-  return [
-    { to: href.home(), label: t('nav.home'), icon: 'home' },
-    ...clubs.map((c): Destination => ({ to: href.club(c.clubId), label: t('home.club', { id: c.clubId }), icon: 'club' })),
-    { to: href.account(), label: t('nav.account'), icon: 'account' },
-    { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
-  ];
+  return (c) => SECTIONS.filter((s) => canOpen(c, s)).map((s) => ({ to: href.club(c.id, s), label: t(`section.${s}`), icon: SECTION_ICON[s] }));
 }
 
 const BEAT = 20_000;
@@ -42,7 +42,13 @@ function usePresence(status: 'online' | 'busy'): boolean {
 
 function Palette({ onClose }: { onClose: () => void }) {
   const { i18n: { t } } = useUi();
-  const all = useDestinations();
+  const { clubs } = useMe();
+  const sections = useSections();
+  const all: Destination[] = [
+    { to: href.home(), label: t('nav.home'), icon: 'home' },
+    ...clubs.flatMap((c) => sections(c).map((d): Destination => ({ ...d, label: d.to === href.club(c.id) ? c.name : `${c.name}: ${d.label}` }))),
+    { to: href.universes(), label: t('universes.title'), icon: 'world' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
+  ];
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -106,10 +112,15 @@ function useShortcuts(open: (what: 'palette' | 'help') => void): void {
 function Frame() {
   const { i18n: { t }, setLocale } = useUi();
   const { signOut } = useSession();
-  const { profile } = useMe();
-  const destinations = useDestinations();
+  const { profile, clubs } = useMe();
+  const sections = useSections();
   const path = usePath();
   const route = matchPath(path);
+  // Ao abrir um atleta ou uma partida, o menu continua no clube de onde a pessoa veio.
+  const lastClub = useRef<string | null>(null);
+  if (route.page === 'club' && clubs.some((c) => c.id === route.clubId)) lastClub.current = route.clubId;
+  const open = clubs.find((c) => c.id === lastClub.current) ?? clubs[0];
+  const item = (d: Destination, on = d.to === path) => <li key={d.to}><Link to={d.to} aria-current={on ? 'page' : undefined}><Icon name={d.icon} />{d.label}</Link></li>;
   const [status, setStatus] = useState<'online' | 'busy'>('online');
   const lost = usePresence(status);
   const [overlay, setOverlay] = useState<'palette' | 'help' | null>(null);
@@ -145,7 +156,15 @@ function Frame() {
         <div className="side-body" id="side-body">
           <button type="button" className="search-btn" aria-keyshortcuts="Control+K Meta+K" onClick={() => setOverlay('palette')}><Icon name="search" />{t('nav.goTo')}<kbd>{modKey} K</kbd></button>
           <nav aria-label={t('nav.label')}>
-            <ul>{destinations.map((d) => <li key={d.to}><Link to={d.to} aria-current={d.to === path ? 'page' : undefined}><Icon name={d.icon} />{d.label}</Link></li>)}</ul>
+            <ul>
+              {item({ to: href.home(), label: t('nav.home'), icon: 'home' })}
+              {clubs.map((c) => (c === open
+                ? <li key={c.id} className="nav-club"><p>{c.name}</p><ul>{sections(c).map((d) => item(d, d.to === path || (d.to !== href.club(c.id) && path.startsWith(`${d.to}/`))))}</ul></li>
+                : item({ to: href.club(c.id), label: c.name, icon: 'club' })))}
+              {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
+              {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}
+              {item({ to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' })}
+            </ul>
           </nav>
           <div className="me">
             <p className="me-name">{profile.handle}</p>
@@ -157,7 +176,11 @@ function Frame() {
       <main id="main" tabIndex={-1}>
         {lost && <Notice kind="error"><p>{t('app.offline')}</p></Notice>}
         {route.page === 'home' && <HomePage />}
-        {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} />}
+        {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}
+        {route.page === 'universes' && <UniversesPage />}
+        {route.page === 'player' && <PlayerPage key={route.playerId} playerId={route.playerId} />}
+        {route.page === 'edition' && <EditionPage key={route.editionId} editionId={route.editionId} />}
+        {route.page === 'match' && <MatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'account' && <AccountPage />}
         {route.page === 'preferences' && <PreferencesPage />}
         {route.page === 'notFound' && <><PageTitle>{t('notFound.title')}</PageTitle><p><Link to="/">{t('notFound.back')}</Link></p></>}

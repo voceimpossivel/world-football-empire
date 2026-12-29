@@ -8,6 +8,9 @@ const ICONS = {
   home: 'M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6', club: 'M12 3 4.5 5.5V12c0 4.5 3.2 7.4 7.5 9 4.3-1.6 7.5-4.5 7.5-9V5.5zM12 3v18',
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', preferences: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
   search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 21 21', menu: 'M4 6h16M4 12h16M4 18h16', signOut: 'M14 4H5v16h9M10 12h11M17.500 8.500 21 12l-3.500 3.500',
+  squad: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.800c1.900.8 3.100 2.500 3.500 5.200', lineup: 'M4 4h16v16H4zM4 12h16M12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 4v3h6V4M9 20v-3h6v3',
+  training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
+  finance: 'M4 20V10M9.300 20V4M14.700 20v-8M20 20V7', world: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   alert: 'M12 3.500 2.500 20h19zM12 10v4.500M12 17v.5', check: 'M4.500 12.500 10 18 20 7',
 };
 export type IconName = keyof typeof ICONS;
@@ -34,12 +37,12 @@ export function Field({ label, hint, error, ...rest }: { label: string; hint?: s
   );
 }
 
-export function Select<T extends string>({ label, hint, value, options, onChange, hideLabel }: { label: string; hint?: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; hideLabel?: boolean }) {
+export function Select<T extends string>({ label, hint, value, options, onChange, hideLabel, disabled }: { label: string; hint?: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; hideLabel?: boolean; disabled?: boolean }) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id} className={hideLabel ? 'sr' : undefined}>{label}</label>
-      <select id={id} value={value} aria-describedby={hint ? `${id}h` : undefined} onChange={(e) => onChange(e.target.value as T)}>
+      <select id={id} value={value} aria-describedby={hint ? `${id}h` : undefined} disabled={disabled} onChange={(e) => onChange(e.target.value as T)}>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
       {hint && <p className="hint" id={`${id}h`}>{hint}</p>}
@@ -120,4 +123,42 @@ export function PageTitle({ children, sub }: { children: string; sub?: ReactNode
   const { i18n: { t } } = useUi();
   useEffect(() => { document.title = `${children} · ${t('app.name')}`; }, [children, t]);
   return <div className="page-title"><h1 tabIndex={-1}>{children}</h1>{sub}</div>;
+}
+
+/** Cabeçalho de coluna que ordena. */
+export function SortHead<K extends string>({ by, sort, onSort, children, title }: { by: K; sort: { by: K; down: boolean }; onSort: (s: { by: K; down: boolean }) => void; children: ReactNode; title?: string }) {
+  const on = sort.by === by;
+  return <th scope="col" aria-sort={on ? (sort.down ? 'descending' : 'ascending') : undefined}><button type="button" className="sort" title={title} aria-label={title} onClick={() => onSort({ by, down: on ? !sort.down : sort.down })}>{children}<span aria-hidden="true">{on ? (sort.down ? '↓' : '↑') : ''}</span></button></th>;
+}
+
+/** Barra de 0 a 100 ao lado do número, que sempre aparece: a barra só ajuda a comparar. */
+export const Bar = ({ value, low = 0 }: { value: number; low?: number }) => <span className="bar" aria-hidden="true"><i style={{ marginLeft: `${low}%`, width: `${value - low}%` }} /></span>;
+
+export function Range({ label, hint, value, onChange, disabled }: { label: string; hint?: string; value: number; onChange: (v: number) => void; disabled?: boolean }) {
+  const id = useId();
+  return (
+    <div className="field range">
+      <label htmlFor={id}>{label}</label>
+      <div><input id={id} type="range" min={0} max={100} step={5} value={value} disabled={disabled} aria-describedby={hint ? `${id}h` : undefined} onChange={(e) => onChange(Number(e.target.value))} /><output htmlFor={id}>{value}</output></div>
+      {hint && <p className="hint" id={`${id}h`}>{hint}</p>}
+    </div>
+  );
+}
+
+/** Confirmação de algo difícil de desfazer. */
+export function Confirm({ title, children, action, danger, busy, error, onConfirm, onClose }: { title: string; children: ReactNode; action: string; danger?: boolean; busy: boolean; error: unknown; onConfirm: () => void; onClose: () => void }) {
+  const { i18n: { t } } = useUi();
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <div className="stack">{children}</div>
+      <Failure error={error} />
+      <div className="actions"><Button kind={danger ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>{action}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
+    </Dialog>
+  );
+}
+
+/** Botão de próxima página, com o erro da última tentativa. */
+export function More({ list }: { list: { next: (() => Promise<boolean>) | null; busy: boolean; error: unknown } }) {
+  const { i18n: { t } } = useUi();
+  return <><Failure error={list.error} />{list.next && <div className="actions"><Button busy={list.busy} onClick={() => void list.next!()}>{t('app.more')}</Button></div>}</>;
 }

@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { Link, useUi } from '../app/context.tsx';
+import { usePages } from '../app/data.ts';
+import { addDays, monthStart } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { Button, Empty, Loaded, More, Select } from '../ui/kit.tsx';
+
+export type Fixture = Routes['getClubFixtures']['response']['fixtures'][number];
+
+/** Placar de verdade ou a razão de não haver um. Nunca 0 a 0 no lugar de "não se sabe". */
+export function Score({ match }: { match: Fixture['match'] }) {
+  const { i18n: { t } } = useUi();
+  if (!match) return <span className="hint">{t('match.notPlayed')}</span>;
+  return <Link to={href.match(match.id)} className="score">{match.status !== 'completed' ? t(`match.status.${match.status}`) : match.score ? `${match.score.home}–${match.score.away}` : t('match.noScore')}</Link>;
+}
+
+export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (
+    <div className="table-wrap"><table>
+      <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('fixtures.opponent')}</th><th scope="col">{t('fixtures.score')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('fixtures.competition')}</th></tr></thead>
+      <tbody>{fixtures.map((f) => (
+        <tr key={f.id}>
+          <td className="day">{i18n.weekday(f.day)}</td>
+          <th scope="row"><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></th>
+          <td><Score match={f.match} /></td><td>{i18n.code('category', f.category)}</td><td>{f.competition?.name ?? t('fixtures.friendly')}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
+
+export function FixturesSection({ clubId, today, teams }: { clubId: string; today: string; teams: { id: string; category: string }[] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [from, setFrom] = useState(() => monthStart(today));
+  const [team, setTeam] = useState('');
+  const list = usePages('getClubFixtures', { params: { clubId }, query: { from, to: addDays(monthStart(from, 1), -1), limit: '100' } }, WORLD_REFRESH);
+  const shown = list.pages.flatMap((p) => p.fixtures).filter((f) => !team || f.teamId === team);
+  return (
+    <>
+      <div className="filters">
+        <div className="month"><Button onClick={() => setFrom(monthStart(from, -1))} aria-label={t('fixtures.previous')}>←</Button><h2 aria-live="polite">{i18n.month(from)}</h2><Button onClick={() => setFrom(monthStart(from, 1))} aria-label={t('fixtures.next')}>→</Button></div>
+        {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
+        <Select label={t('club.team')} value={team} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.id, i18n.code('category', x.category)] as const)]} onChange={setTeam} />
+      </div>
+      <Loaded query={list.first}>{() => (shown.length ? <FixtureTable fixtures={shown} /> : <Empty title={t('fixtures.empty')}><p>{t('fixtures.emptyHint')}</p></Empty>)}</Loaded>
+      <More list={list} />
+    </>
+  );
+}

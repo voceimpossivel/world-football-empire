@@ -17,11 +17,10 @@ export class ApiError extends Error {
   }
 }
 
-type Args<K extends keyof Routes> = {
-  signal?: AbortSignal;
-} & (Record<string, never> extends Routes[K]['params'] ? { params?: undefined } : { params: Routes[K]['params'] })
-  & (Record<string, never> extends Routes[K]['query'] ? { query?: Routes[K]['query'] } : { query: Routes[K]['query'] })
-  & (Routes[K]['body'] extends undefined ? { body?: undefined } : { body: Routes[K]['body'] });
+type Part<N extends string, T> = Record<string, never> extends T ? { [k in N]?: T } : { [k in N]: T };
+/** O que identifica uma leitura: os parâmetros do endereço e os da consulta. */
+export type Reading<K extends keyof Routes> = Part<'params', Routes[K]['params']> & Part<'query', Routes[K]['query']>;
+type Args<K extends keyof Routes> = { signal?: AbortSignal } & Reading<K> & (Routes[K]['body'] extends undefined ? { body?: undefined } : { body: Routes[K]['body'] });
 
 export type Call = <K extends keyof Routes>(name: K, args: Args<K>) => Promise<Routes[K]['response']>;
 

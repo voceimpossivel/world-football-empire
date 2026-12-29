@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { Link, useUi } from '../app/context.tsx';
+import { useQuery } from '../app/data.ts';
+import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { Empty, Field, Loaded, Select, SortHead } from '../ui/kit.tsx';
+
+type View = 'attributes' | 'contracts';
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Valor de ordenação. Falta de dado vai sempre para o fim. */
+function sortValue(p: SquadPlayer, by: string): string | number | bigint | null {
+  switch (by) {
+    case 'name': return p.name;
+    case 'position': return POSITIONS.indexOf(p.position);
+    case 'condition': return p.condition;
+    case 'age': return p.birthDate;
+    case 'ends': return p.contract?.endsOn ?? null;
+    case 'wage': return p.contract?.wageCentsMonth == null ? null : BigInt(p.contract.wageCentsMonth);
+    default: return p.attributes?.[by as (typeof ATTRIBUTES)[number]] ?? null;
+  }
+}
+export function sorted(players: readonly SquadPlayer[], { by, down }: { by: string; down: boolean }, locale: string): SquadPlayer[] {
+  // Mais velho nasceu antes: a idade ordena pelo nascimento, ao contrário.
+  const way = (down ? -1 : 1) * (by === 'age' ? -1 : 1);
+  return players.map((p) => [p, sortValue(p, by)] as const).sort(([p, a], [q, b]) => {
+    if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+    return way * (typeof a === 'string' ? a.localeCompare(b as string, locale) : a < b ? -1 : a > b ? 1 : 0) || p.name.localeCompare(q.name, locale);
+  }).map(([p]) => p);
+}
+
+export function SquadSection({ teamId }: { teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH);
+  const [view, setView] = useState<View>('attributes');
+  const [search, setSearch] = useState('');
+  const [position, setPosition] = useState('');
+  const [sort, setSort] = useState<{ by: string; down: boolean }>({ by: 'position', down: false });
+  return (
+    <Loaded query={squad}>{({ players }) => {
+      if (!players.length) return <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty>;
+      const list = sorted(players.filter((p) => plain(p.name).includes(plain(search.trim())) && (!position || p.position === position || p.secondaryPositions.includes(position))), sort, i18n.locale);
+      // Números começam do maior: é o que se procura ao clicar.
+      const head = (by: string, text: string, title?: string) => <SortHead key={by} by={by} sort={sort.by === by ? sort : { by: sort.by, down: !['name', 'position', 'ends'].includes(by) }} onSort={setSort} {...(title ? { title } : {})}>{text}</SortHead>;
+      return (
+        <>
+          <div className="filters">
+            <Field label={t('squad.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
+            <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')]]} onChange={setView} />
+          </div>
+          <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
+          <div className="table-wrap"><table className="squad">
+            <thead><tr>
+              {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}
+              {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
+            </tr></thead>
+            <tbody>{list.map((p) => (
+              <tr key={p.id}>
+                <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link></th>
+                <td title={i18n.code('position', p.position)}>{i18n.code('position.short', p.position)}{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
+                <td className="num">{p.age}</td>
+                <td className="num">{p.condition === null ? '–' : i18n.percent(p.condition)}</td>
+                {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} className="heat" style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
+                  <td className="day">{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
+                  <td className="num">{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
+                  <td>{t(`foot.${p.preferredFoot}`)}</td></>}
+              </tr>
+            ))}</tbody>
+          </table></div>
+        </>
+      );
+    }}</Loaded>
+  );
+}

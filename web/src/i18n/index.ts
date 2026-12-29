@@ -1,6 +1,7 @@
 import { ptBR, type Key, type Messages } from './pt-BR.ts';
 import { en } from './en.ts';
 import { es } from './es.ts';
+import { decimal } from '../app/game.ts';
 
 export type { Key };
 /** Para acrescentar um idioma: um arquivo novo, uma linha aqui e o código em ProfilePatch no backend. */
@@ -24,10 +25,26 @@ export function createI18n(locale: Locale) {
   const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'medium' });
+  // O dia do mundo não tem hora nem fuso: é o mesmo para todos.
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 });
+  const percent = new Intl.NumberFormat(locale, { style: 'percent' });
+  const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   return {
     locale,
     t: (key: Key, vars: Record<string, string | number> = {}): string => messages[key].replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all)),
+    /** Texto de um código do servidor. Código novo aparece como veio até ganhar tradução. */
+    code: (group: string, value: string): string => (messages as Record<string, string>)[`${group}.${value}`] ?? value,
+    day: (d: string) => day.format(new Date(d)),
+    weekday: (d: string) => weekday.format(new Date(d)),
+    month: (d: string) => month.format(new Date(d)),
+    /** Centavos em texto. O jogo não usa moeda real, por isso não há símbolo. */
+    money: (cents: string) => money.format(decimal(cents) as Intl.StringNumericLiteral),
+    percent: (n: number) => percent.format(n),
+    signed: (n: number) => signed.format(n),
     dateTime: (iso: string | number) => dateTime.format(new Date(iso)),
     date: (iso: string | number) => date.format(new Date(iso)),
     time: (iso: string | number) => time.format(new Date(iso)),

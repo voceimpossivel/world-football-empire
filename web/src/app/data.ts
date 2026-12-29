@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, type Call } from '../api/client.ts';
+import { ApiError, type Call, type Reading } from '../api/client.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { useSession } from './context.tsx';
 
 export interface Query<T> { data: T | undefined; error: ApiError | null; loading: boolean; at: number; reload: () => Promise<void> }
 
 const asApiError = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError('bad_response'));
-
-/** O que identifica uma leitura: os parâmetros do endereço e os da consulta. */
-export type Reading<K extends keyof Routes> = Omit<Parameters<typeof reading<K>>[0], 'signal'>;
-declare function reading<K extends keyof Routes>(a: Parameters<Call>[1] & { params?: Routes[K]['params']; query?: Routes[K]['query'] }): void;
 
 /** Lê uma rota. Se a atualização falhar, mantém o dado anterior com o horário em que valia. */
 export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, every?: number): Query<Routes[K]['response']> {
@@ -54,3 +50,20 @@ export function useAction(): { busy: boolean; error: unknown; clear: () => void;
   }, [call]);
   return { ...state, run, clear: useCallback(() => set((s) => ({ ...s, error: null })), []) };
 }
+
+/** Lista em páginas: lê a primeira e acrescenta as seguintes a pedido. Trocar os argumentos, ou recarregar, recomeça. */
+export function usePages<K extends PagedRoute>(name: K, args: Reading<K>, every?: number): { first: Query<Routes[K]['response']>; pages: Routes[K]['response'][]; next: (() => Promise<boolean>) | null; busy: boolean; error: unknown } {
+  const first = useQuery(name, args, every);
+  const key = JSON.stringify([name, args]);
+  const [more, set] = useState<{ from: unknown; key: string; pages: Routes[K]['response'][] }>({ from: undefined, key, pages: [] });
+  const { busy, error, run } = useAction();
+  // Uma leitura nova da primeira página pode ter mudado as seguintes: o cursor antigo não vale mais.
+  const pages = !first.data ? [] : [first.data, ...(more.key === key && more.from === first.data.nextCursor ? more.pages : [])];
+  const cursor = pages.at(-1)?.nextCursor ?? null;
+  const next = cursor === null ? null : () => run(async (call) => {
+    const page = await (call as (n: K, a: unknown) => Promise<Routes[K]['response']>)(name, { ...args, query: { ...(args as { query?: object }).query, cursor } });
+    set({ from: first.data!.nextCursor, key, pages: [...pages.slice(1), page] });
+  });
+  return { first, pages, next, busy, error };
+}
+type PagedRoute = { [K in keyof Routes]: Routes[K]['response'] extends { nextCursor: string | null } ? K : never }[keyof Routes];

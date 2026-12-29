@@ -1,0 +1,67 @@
+import type { Routes } from '../api/v1.gen.ts';
+import { useUi } from '../app/context.tsx';
+import { usePages } from '../app/data.ts';
+import { natural, sum } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { Bar, Empty, Loaded, More, Panel } from '../ui/kit.tsx';
+
+type Finance = Routes['getClubFinance']['response'];
+type Account = Finance['accounts'][number];
+const KINDS = ['asset', 'liability', 'revenue', 'expense', 'equity'] as const;
+
+function Accounts({ kind, list }: { kind: (typeof KINDS)[number]; list: Account[] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const rows = list.map((a) => ({ code: a.code, cents: natural(kind, a.balanceCents) })).sort((a, b) => (BigInt(b.cents) > BigInt(a.cents) ? 1 : -1));
+  const top = rows.reduce((n, r) => (BigInt(r.cents) > n ? BigInt(r.cents) : n), 1n);
+  return (
+    <Panel title={t(`finance.kind.${kind}`)} aside={<p className="strong num">{i18n.money(sum(rows.map((r) => r.cents)))}</p>}>
+      <div className="table-wrap"><table>
+        <thead className="sr"><tr><th scope="col">{t('finance.account')}</th><th scope="col">{t('finance.amount')}</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.code}><th scope="row">{i18n.code('account.code', r.code)}{BigInt(r.cents) > 0n && <Bar value={Number((BigInt(r.cents) * 1000n) / top) / 10} />}</th><td className="num">{i18n.money(r.cents)}</td></tr>)}</tbody>
+      </table></div>
+    </Panel>
+  );
+}
+
+function Transactions({ list }: { list: Finance['transactions'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (
+    <div className="table-wrap"><table>
+      <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('finance.description')}</th><th scope="col" className="num">{t('finance.cashEffect')}</th></tr></thead>
+      <tbody>{list.map((x) => {
+        const cash = sum(x.entries.filter((e) => e.account === 'cash').map((e) => e.cents));
+        return (
+          <tr key={x.id}>
+            <td className="day">{i18n.day(x.worldDay)}</td>
+            <th scope="row"><details><summary>{x.description}</summary><ul className="entries">{x.entries.map((e, i) => <li key={i}><span>{i18n.code('account.code', e.account)}</span><span className="num">{t(e.cents.startsWith('-') ? 'finance.credit' : 'finance.debit', { value: i18n.money(e.cents.replace('-', '')) })}</span></li>)}</ul></details></th>
+            <td className="num">{cash === '0' ? '–' : `${cash.startsWith('-') ? '' : '+'}${i18n.money(cash)}`}</td>
+          </tr>
+        );
+      })}</tbody>
+    </table></div>
+  );
+}
+
+export function FinanceSection({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const list = usePages('getClubFinance', { params: { clubId }, query: { limit: '50' } }, WORLD_REFRESH);
+  return (
+    <Loaded query={list.first}>{({ accounts }) => {
+      const cash = accounts.find((a) => a.code === 'cash');
+      return (
+        <div className="stack">
+          {cash && <p className="figure"><span>{t('finance.cash')}</span><strong>{i18n.money(cash.balanceCents)}</strong></p>}
+          <p className="hint">{t('finance.unit')}</p>
+          <div className="columns">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div>
+          <Panel title={t('finance.transactions')}>
+            {list.pages.some((p) => p.transactions.length) ? <Transactions list={list.pages.flatMap((p) => p.transactions)} /> : <Empty title={t('finance.empty')}><p>{t('finance.emptyHint')}</p></Empty>}
+            <More list={list} />
+          </Panel>
+        </div>
+      );
+    }}</Loaded>
+  );
+}
