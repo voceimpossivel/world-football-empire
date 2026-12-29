@@ -2,6 +2,7 @@
 import { parseArgs } from 'node:util';
 import { availableParallelism } from 'node:os';
 import { connect, migrate } from '../../platform/db.ts';
+import { paceOf } from '../../modules/world/contract.ts';
 import { advanceDay } from './clock.ts';
 
 const s = { type: 'string' } as const;
@@ -11,6 +12,8 @@ if (!url || !v.universe || !v.days) throw new Error('uso: --universe ID --days N
 const db = connect(url);
 try {
   await migrate(db);
+  // O servidor já anda com ele, e as pessoas contam com os horários.
+  if ((await paceOf(db, [v.universe])).get(v.universe)?.paused === false) throw new Error('este universo tem ritmo: pause antes, com src/app/world/pace.ts --universe ID --pause');
   const t = performance.now();
   let played = 0, withoutScore = 0, last = '';
   for (let i = 0; i < Number(v.days); i++) {

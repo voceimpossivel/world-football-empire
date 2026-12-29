@@ -20,7 +20,16 @@ export interface Summary {
   rollbacks: { matchId: string; fromTick: number; toTick: number; reason: string; note: string; actorUserId: string; voided: number | null; at: Date }[];
   /** ended: partidas concluídas com o lado ainda no automático. Indício para investigar, não prova de abuso. */
   autopilot: { clubId: string; club: string; matches: number; switches: number; ended: number }[];
+  worlds: World[];
 }
+/** Universos com ritmo. lateSeconds: há quanto tempo o próximo passo passou da hora; esperar uma partida ao vivo dentro do prazo não conta. */
+export interface World { universeId: string; name: string; day: string; paused: boolean; lateSeconds: number; failures: number; lastError: string | null }
+const WORLDS = `SELECT u.id "universeId", u.name, u.current_day::text "day", p.paused, p.failures, p.last_error "lastError",
+    CASE WHEN p.paused THEN 0 ELSE greatest(0, extract(epoch FROM clock_timestamp() - CASE WHEN p.opened_day = u.current_day THEN greatest(p.day_starts_at + p.day_seconds * interval '1 s',
+      (SELECT max(k.deadline_at) FROM matches.kickoff k JOIN matches.match m ON m.id = k.match_id JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = u.id AND f.world_day = u.current_day AND m.status = 'live'))
+      ELSE p.day_starts_at + p.lineup_seconds * interval '1 s' END)) END::float8 "lateSeconds"
+  FROM world.pace p JOIN world.universe u ON u.id = p.universe_id ORDER BY "lateSeconds" DESC, u.id`;
+export const worlds = async (db: Db): Promise<World[]> => (await db.query<World>(WORLDS)).rows;
 
 export function summary(db: Db, days = 7): Promise<Summary> {
   return inTx(db, async (tx) => {
@@ -46,6 +55,7 @@ export function summary(db: Db, days = 7): Promise<Summary> {
           FROM c JOIN matches.match m ON m.id = c.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
           JOIN clubs.team t ON t.id = CASE c.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END JOIN clubs.club b ON b.id = t.club_id
           WHERE c.control = 'autopilot' GROUP BY b.id, b.name ORDER BY matches DESC, switches DESC, b.id`),
+      worlds: await all('worlds', WORLDS),
     };
   });
 }
@@ -71,6 +81,7 @@ function print(s: Summary): string {
     part(`Ordens recusadas pelo motor em ${s.days} dias, só partidas concluídas`, s.refusedOrders, (r) => `partida ${r.matchId}, ${r.side === 'home' ? 'mandante' : 'visitante'}: ${r.count} × ${r.reason}`),
     part(`Rollbacks em ${s.days} dias`, s.rollbacks, (r) => `partida ${r.matchId}: tick ${r.fromTick} → ${r.toTick}, ${r.voided === null ? 'partida em andamento' : `${r.voided} ordens anuladas`}, ${r.reason}, usuário ${r.actorUserId}, ${at(r.at)}: ${r.note}`),
     part(`Trocas para o automático em ${s.days} dias`, s.autopilot, (r) => `${r.club} (${r.clubId}): ${r.switches} trocas em ${r.matches} partidas, ${r.ended} concluídas sem o treinador`),
+    part('Universos com ritmo', s.worlds, (r) => `${r.name} (${r.universeId}), em ${r.day}${r.paused ? ', pausado' : ''}${r.lateSeconds >= 1 ? `, ATRASADO ${r.lateSeconds.toFixed(0)} s` : ''}${r.failures ? `, ${r.failures} falhas seguidas: ${r.lastError}` : ''}`),
   ].join('\n');
 }
 

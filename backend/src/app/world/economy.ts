@@ -6,11 +6,16 @@ import type { Profile } from '../universe/generate.ts';
 /** Tudo que se calibra está aqui. Valores em reais ou frações. */
 export const RULES = {
   /** Fontes, como fração da receita de referência (a da liga inteira para TV e prêmios, a do próprio clube para patrocínio). */
-  tv: .30, tvEqualShare: .5, prizes: .05, sponsorship: .45,
+  tv: .30, tvEqualShare: .5, prizes: .04, sponsorship: .45,
+  /** Premiação da copa nacional, como fração da receita de referência de todos os inscritos. Saiu da dos prêmios de liga: o total é o mesmo de antes dela. */
+  cupPrizes: .01,
   /** Estádio: por lugar e por ano, crescendo com a reputação. Base: fração da receita de referência. */
   seatUpkeep: 60, seatUpkeepPerReputation: 2.2, academy: .06,
-  /** Funcionamento: viagens, administração e comissão técnica, enquanto esses módulos não existem. Fração da receita de referência. */
-  operations: .10,
+  /**
+   * Funcionamento: viagens, administração e comissão técnica, enquanto esses módulos não existem. Fração da receita de referência.
+   * Era .10 antes da copa: a diferença compensa a bilheteria que ela acrescentou, medida no laboratório (economy-lab, com e sem --no-cup).
+   */
+  operations: .115,
   /** Juros ao ano, em pontos-base; atraso custa o dobro. */
   interestBp: 800n, arrearsBp: 1600n,
   /** Teto de endividamento para novo empréstimo, em receitas anuais. */
@@ -114,6 +119,13 @@ export function prize(l: LeagueContext, position: number): number {
   const n = l.clubs, w = n - position + 1;
   return l.pot * RULES.prizes * w * w * 6 / (n * (n + 1) * (2 * n + 1));
 }
+/**
+ * Prêmio de copa por alcançar uma fase; a do campeão é rounds + 1. A primeira não paga. Cada fase paga o dobro da anterior a metade
+ * dos clubes, então todas custam o mesmo, e a soma do ano é a fração inteira.
+ */
+export function cupPrize(pot: number, rounds: number, reached: number): number {
+  return reached < 2 ? 0 : pot * RULES.cupPrizes * 2 ** (reached - 2) / (rounds * 2 ** (rounds - 1));
+}
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
 /** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
@@ -194,12 +206,14 @@ export interface Month {
   /** AAAA-MM */
   label: string;
   tv: bigint; sponsorship: bigint; wages: bigint; stadium: bigint; academy: bigint; operations: bigint;
-  prizes: { key: string; cents: bigint }[];
+  prizes: Prize[];
   /** Dívida total até a qual o clube ainda consegue empréstimo. */
   creditLimit: bigint;
   /** Parcela do acordo que vence neste mês, com as que ficaram para trás. */
   installment?: bigint;
 }
+/** description: padrão, a classificação final da liga. */
+export interface Prize { key: string; cents: bigint; description?: string }
 export interface Draft { key: string; description: string; entries: { account: string; cents: bigint }[] }
 
 /**
@@ -218,7 +232,7 @@ export function closeBooks(b: Books, m: Month): Draft[] {
   const earn = (k: string, description: string, account: string, v: bigint): void => { add(k, description, ['cash', v], [account, -v]); cash += v; };
   earn(key('broadcasting'), 'Cota de transmissão', 'broadcasting', m.tv);
   earn(key('sponsorship'), 'Patrocínio', 'sponsorship', m.sponsorship);
-  for (const p of m.prizes) earn(p.key, 'Premiação pela classificação final', 'prizes', p.cents);
+  for (const p of m.prizes) earn(p.key, p.description ?? 'Premiação pela classificação final', 'prizes', p.cents);
 
   const costs = [['wages', 'Folha salarial', m.wages], ['maintenance', 'Manutenção do estádio', m.stadium], ['operations', 'Funcionamento do clube', m.operations], ['academy', 'Categorias de base', m.academy],
     ['interest', 'Juros da dívida', yearlyInterest(b) / 12n]] as const;

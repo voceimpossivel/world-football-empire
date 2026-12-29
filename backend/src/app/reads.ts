@@ -1,15 +1,15 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
 import { administered, permissionsOf } from '../modules/permissions/contract.ts';
-import { clubCards, clubDetail, clubHeads, teamHead, teamLabels } from '../modules/clubs/contract.ts';
+import { clubCards, clubDetail, clubHeads, reputationHistory, teamHead, teamLabels } from '../modules/clubs/contract.ts';
 import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
-import { clubFixtures, type FixturePage } from '../modules/calendar/contract.ts';
+import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
 import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
-import { bracket, currentEntries, divisionsOf, editionHeads, tableOf, type EditionHead, type TableRow, type Tie } from '../modules/competitions/contract.ts';
-import { officialUniverses } from '../modules/world/contract.ts';
+import { bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, type EditionHead, type TableRow } from '../modules/competitions/contract.ts';
+import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
 import { balances, transactions } from '../modules/finance/contract.ts';
@@ -33,9 +33,11 @@ export const myClubs = (db: Db, userId: string) => snapshot(db, async (tx) => {
 });
 
 export async function club(db: Db, clubId: string) {
-  const c = await clubDetail(db, clubId);
-  if (!c) throw new AppError('club_not_found');
-  return c;
+  return snapshot(db, async (tx) => {
+    const c = await clubDetail(tx, clubId);
+    if (!c) throw new AppError('club_not_found');
+    return { ...c, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
+  });
 }
 
 export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
@@ -78,7 +80,10 @@ export async function presence(db: Db, userId: string, clubId: string) {
 
 export const match = (db: Db, userId: string, matchId: string) => snapshot(db, (tx) => matchView(tx, matchId, userId));
 
-export const universes = async (db: Db) => ({ universes: await officialUniverses(db) });
+export const universes = (db: Db) => snapshot(db, async (tx) => {
+  const list = await officialUniverses(tx), paces = await paceOf(tx, list.map((u) => u.id));
+  return { universes: list.map((u) => ({ ...u, pace: paces.get(u.id) ?? null })) };
+});
 
 export const universeClubs = (db: Db, universeId: string, page: { country?: string | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
   if (!(await officialUniverses(tx)).some((u) => u.id === universeId)) throw new AppError('universe_not_found');
@@ -90,27 +95,52 @@ export const universeClubs = (db: Db, universeId: string, page: { country?: stri
 const publicEdition = ({ ranked: _, ...e }: EditionHead) => e;
 
 /** Situação da equipe na copa pelo último confronto dela. */
-function cupRun(ties: Tie[], teamId: string, champion: string | null): { round: number; status: 'alive' | 'eliminated' | 'champion' } | null {
-  const last = ties.filter((x) => x.homeTeamId === teamId || x.awayTeamId === teamId).at(-1);
+async function cupRun(tx: Tx, editionId: string, teamId: string, champion: string | null) {
+  const last = (await bracket(tx, editionId)).filter((x) => x.homeTeamId === teamId || x.awayTeamId === teamId).at(-1);
   if (!last) return null;
-  return { round: last.round, status: champion === teamId ? 'champion' : last.winnerTeamId === null || last.winnerTeamId === teamId ? 'alive' : 'eliminated' };
+  const status = champion === teamId ? 'champion' as const : last.winnerTeamId === null || last.winnerTeamId === teamId ? 'alive' as const : 'eliminated' as const;
+  return { round: last.round, rounds: (await cupCalendar(tx, editionId)).rounds, status };
 }
 
-export const clubCompetitions = (db: Db, clubId: string) => snapshot(db, async (tx) => {
+/** Sem temporada, a mais recente de cada equipe. */
+export const clubCompetitions = (db: Db, clubId: string, season?: string) => snapshot(db, async (tx) => {
   await requireClub(tx, clubId);
-  const mine = await currentEntries(tx, clubId), ids = [...new Set(mine.map((m) => m.editionId))];
+  const mine = await currentEntries(tx, clubId, season ?? null), ids = [...new Set(mine.map((m) => m.editionId))];
   const editions = new Map((await editionHeads(tx, ids)).map((e) => [e.id, e])), scoreless = await scorelessByEdition(tx, ids);
+  const champions = await teamLabels(tx, [...editions.values()].flatMap((e) => e.championTeamId ?? []));
   const competitions = [];
   for (const { teamId, category, editionId } of mine) {
     const e = editions.get(editionId)!, league = e.competition.format === 'league';
     const row = league ? (await tableOf(tx, e)).find((r) => r.teamId === teamId)! : null;
     competitions.push({
-      teamId, category, edition: publicEdition(e), matchesWithoutScore: scoreless.get(editionId) ?? 0,
+      teamId, category, edition: publicEdition(e), champion: e.championTeamId === null ? null : champions.get(e.championTeamId)!, matchesWithoutScore: scoreless.get(editionId) ?? 0,
       league: row && { position: row.position, played: row.played, points: row.points },
-      cup: league ? null : cupRun(await bracket(tx, editionId), teamId, e.championTeamId),
+      cup: league ? null : await cupRun(tx, editionId, teamId, e.championTeamId),
     });
   }
-  return { competitions };
+  return { seasons: await seasonsOf(tx, clubId), competitions };
+});
+
+const shown = (hundredths: number): number => Math.floor((hundredths + 50) / 100); // como o banco mostra a reputação do clube
+/**
+ * O que o clube já fez, só com o que está gravado: edições encerradas e a reputação levada de um ano ao outro. A origem de cada parte da
+ * reputação inclui o aperto financeiro, que é segredo do clube: só quem vê as finanças a recebe.
+ */
+export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
+  await requireClub(tx, clubId);
+  const past = await pastEditions(tx, clubId), changes = new Map((await reputationHistory(tx, clubId)).map((r) => [String(r.season), r]));
+  const inside = (await permissionsOf(tx, userId, clubId)).includes('finance.view'), first = past.filter((p) => p.category.endsWith('_first'));
+  return {
+    totals: { titles: first.filter((p) => p.champion).length, youthTitles: past.filter((p) => p.champion).length - first.filter((p) => p.champion).length,
+      promotions: first.filter((p) => p.outcome === 'promoted').length, relegations: first.filter((p) => p.outcome === 'relegated').length },
+    seasons: [...new Set([...past.map((p) => p.season), ...changes.keys()])].sort().reverse().map((season) => {
+      const r = changes.get(season);
+      return {
+        season, competitions: past.filter((p) => p.season === season).map(({ season: _, ...p }) => p),
+        reputation: r ? { before: shown(r.before), after: shown(r.after), parts: inside ? { performance: r.performance, titles: r.titles, division: r.division, finance: r.finance, adjustment: r.adjustment } : null } : null,
+      };
+    }),
+  };
 });
 
 export const editionStandings = (db: Db, editionId: string) => snapshot(db, async (tx) => {
@@ -118,6 +148,8 @@ export const editionStandings = (db: Db, editionId: string) => snapshot(db, asyn
   if (!e) throw new AppError('edition_not_found');
   const league = e.competition.format === 'league';
   const rows: TableRow[] = league ? await tableOf(tx, e) : [], ties = league ? [] : await bracket(tx, editionId);
+  const cup = league ? null : await cupCalendar(tx, editionId);
+  const played = new Map((await matchesOfFixtures(tx, (cup?.games ?? []).map((g) => g.fixtureId))).map(({ fixtureId, ...m }) => [fixtureId, m]));
   const names = await teamLabels(tx, [...rows.map((r) => r.teamId), ...ties.flatMap((x) => (x.awayTeamId === null ? [x.homeTeamId] : [x.homeTeamId, x.awayTeamId]))]);
   const team = (id: string) => names.get(id)!;
   const table = rows.map(({ teamId, ...r }) => ({ ...r, team: team(teamId) }));
@@ -125,7 +157,10 @@ export const editionStandings = (db: Db, editionId: string) => snapshot(db, asyn
   if (table[0]?.position === null) table.sort((a, b) => (a.team.name < b.team.name ? -1 : 1));
   return {
     edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null,
-    bracket: league ? null : ties.map((x) => ({ round: x.round, slot: x.slot, home: team(x.homeTeamId), away: x.awayTeamId === null ? null : team(x.awayTeamId), winnerTeamId: x.winnerTeamId, decidedBy: x.decidedBy })),
+    rounds: cup?.rounds ?? null,
+    bracket: league ? null : ties.map((x) => ({ round: x.round, slot: x.slot, home: team(x.homeTeamId), away: x.awayTeamId === null ? null : team(x.awayTeamId), winnerTeamId: x.winnerTeamId, decidedBy: x.decidedBy,
+      games: cup!.games.filter((g) => g.round === x.round && g.slot === x.slot).map(({ fixtureId, day, homeTeamId }) => ({ fixtureId, day, homeTeamId, match: played.get(fixtureId) ?? null })),
+    })),
   };
 });
 

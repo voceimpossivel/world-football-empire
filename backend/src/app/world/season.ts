@@ -7,6 +7,7 @@ import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
+import { openCup } from './cup.ts';
 import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
 
@@ -63,8 +64,8 @@ export async function turnSeason(tx: Tx, universeId: string, day: string): Promi
 
 type Membership = { teamId: string; from: string | null; ongoing: boolean };
 
-/** Fotografia do universo no último dia da temporada. */
-async function load(tx: Tx, universeId: string, day: string, next: string) {
+/** Fotografia do universo no último dia da temporada. only: só um clube e os atletas dele, sem os nomes da nova geração. */
+export async function load(tx: Tx, universeId: string, day: string, next: string, only: string | null = null) {
   const u = [universeId], nextYear = Number(next.slice(0, 4));
   // A folha de referência é a do primeiro fechamento do universo: sem finanças ligadas, ela evita que os salários subam ou murchem ano a ano.
   const reference = (await tx.query<{ d: string }>('SELECT coalesce(min(turned_on), $2::date)::text d FROM world.season_turn WHERE universe_id = $1', [universeId, day])).rows[0]!.d;
@@ -73,11 +74,13 @@ async function load(tx: Tx, universeId: string, day: string, next: string) {
      JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> $2::date JOIN clubs.team t ON t.id = s.team_id AND t.club_id = c.club_id
      WHERE c.universe_id = $1 AND c.period @> $2::date AND t.category = ANY($3) GROUP BY 1, 2`, [universeId, reference, CATEGORIES])).rows;
   const budgets = new Map(payroll.map((p) => [`${p.club_id}/${p.category}`, Number(p.cents)]));
-  // Transferências anteriores ao primeiro fechamento são desfeitas na conta: vender não encolhe o clube para sempre, nem comprar o engorda.
+  // Transferências, renovações, contratações e dispensas anteriores ao primeiro fechamento são desfeitas na conta: vender não encolhe o clube para sempre, nem comprar o engorda.
   for (const t of (await tx.query<{ club: string; category: Category; cents: string }>(
     `SELECT x.club, x.category, sum(x.cents)::text cents FROM transfers.transfer t
      CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
-     WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
+     WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2
+     UNION ALL SELECT club_id, category, sum(old_wage_cents_month - wage_cents_month)::text FROM contracts.offer WHERE universe_id = $1 AND outcome = 'accepted' AND made_on < $2::date GROUP BY 1, 2
+     UNION ALL SELECT club_id, category, sum(wage_cents_month)::text FROM contracts.release WHERE universe_id = $1 AND released_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
     const k = `${t.club}/${t.category}`;
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
   }
@@ -90,7 +93,7 @@ async function load(tx: Tx, universeId: string, day: string, next: string) {
   const clubs = clubRows.map((c): Club => ({
     ...c, categories: new Set(teams.filter((t) => t.club_id === c.id).map((t) => t.category)),
     budget: { men_first: budgets.get(`${c.id}/men_first`) ?? 0, men_u20: budgets.get(`${c.id}/men_u20`) ?? 0, men_u17: budgets.get(`${c.id}/men_u17`) ?? 0 },
-  })).filter((c) => c.categories.size > 0);
+  })).filter((c) => c.categories.size > 0 && (only === null || c.id === only));
   // A folha de referência é do clube que ele era: quem mudou de tamanho, de divisão ou de situação financeira persegue outra.
   const factors = await payrollFactors(tx, universeId, day, reference, clubs);
   for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f }; }
@@ -117,7 +120,8 @@ async function load(tx: Tx, universeId: string, day: string, next: string) {
      FROM players.player p JOIN world.country k ON k.id = p.country_id
      LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= $2::date ORDER BY x.effective_on DESC LIMIT 1) h ON true
      LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= ($2::date - interval '1 year')::date ORDER BY x.effective_on DESC LIMIT 1) o ON true
-     WHERE p.universe_id = $1 AND p.gender = 'men' AND (p.retired_on IS NULL OR p.retired_on > $3::date) ORDER BY p.id`, [universeId, day, next]);
+     WHERE p.universe_id = $1 AND p.gender = 'men' AND (p.retired_on IS NULL OR p.retired_on > $3::date)
+       AND ($4::bigint IS NULL OR p.id IN (SELECT player_id FROM contracts.contract WHERE club_id = $4 AND upper(period) > $2::date)) ORDER BY p.id`, [universeId, day, next, only]);
   const estimates = new Map((await tx.query<{ player_id: string; club_id: string; mid: number }>(
     `SELECT DISTINCT ON (e.player_id, e.club_id) e.player_id, e.club_id, ((e.low + e.high) / 2.0)::float8 mid FROM academy.potential_estimate e JOIN players.player p ON p.id = e.player_id
      WHERE p.universe_id = $1 AND e.estimated_on BETWEEN $2::date - 400 AND $2::date ORDER BY e.player_id, e.club_id, e.estimated_on DESC`, [universeId, day])).rows
@@ -146,7 +150,7 @@ async function load(tx: Tx, universeId: string, day: string, next: string) {
   }
 
   // Os nomes da nova geração saem dos nomes que o próprio país já usa, dos mais comuns aos mais raros: a cultura se mantém sem depender do gerador.
-  const people = (await tx.query<{ name: string; country: string }>('SELECT full_name name, country_id country FROM players.player WHERE universe_id = $1', u)).rows;
+  const people = only !== null ? [] : (await tx.query<{ name: string; country: string }>('SELECT full_name name, country_id country FROM players.player WHERE universe_id = $1', u)).rows;
   const usedNames = new Set(people.map((p) => plain(p.name))), names = new Map<string, NamePool>(), all = tally(people.map((p) => p.name));
   for (const country of new Set(clubs.map((c) => c.country))) {
     const local = tally(people.filter((p) => p.country === country).map((p) => p.name));
@@ -238,16 +242,17 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
 }
 
 /**
- * Cria a edição seguinte de cada país e categoria com todas as edições encerradas; as outras ficam registradas em season_hold.
+ * Cria a edição seguinte de cada país e categoria com todas as ligas encerradas; as outras ficam registradas em season_hold.
+ * Copa que não acabou não segura ninguém. País sem copa, de um universo anterior a ela, ganha a sua aqui.
  * A base acompanha a divisão do profissional: a liga sub-20 e a sub-17 de cada divisão são dos clubes que estarão nela no ano novo.
  * Quem cai leva a base junto e quem sobe a traz. Se o profissional está parado, a base repete os participantes.
  */
 async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
   const nextSeason = String(nextYear), held: HeldCompetition[] = [];
   const { rows } = await tx.query<{ country: string; code: string; category: string; season: string; open: number }>(
-    `WITH e AS (SELECT c.country_id, c.category, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
+    `WITH e AS (SELECT c.country_id, c.category, c.format, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
        FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id WHERE c.universe_id = $1 AND c.country_id IS NOT NULL AND x.season ~ '^[0-9]{4}$')
-     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished')::int "open" FROM e JOIN world.country k ON k.id = e.country_id
+     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND e.format = 'league')::int "open" FROM e JOIN world.country k ON k.id = e.country_id
      WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
   let editions = 0;
   // men_first vem primeiro: a base depende de quem ficou em cada divisão.
@@ -266,6 +271,11 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
       from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}`, minRestDays: WINDOW.minRestDays,
     });
     editions += made.filter((e) => e.created).length;
+    if (g.category !== 'men_first') continue;
+    // A mesma ordem de cabeças de chave que createNextSeason dá às copas: a classificação final do ano que acaba.
+    const teamIds = (await tx.query<{ t: string }>(`SELECT s.team_id t FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+      WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier, s.position`, [universeId, g.country, g.season])).rows.map((r) => r.t);
+    if (await openCup(tx, { universeId, countryId: g.country, season: nextSeason, teamIds, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:cup:${nextSeason}`)) })) editions++;
   }
   await insert(tx, 'competitions.season_hold', held.map((h) => ({
     universe_id: universeId, country_id: h.countryId, category: h.category, season: nextSeason, waiting_season: h.waitingSeason, reason: 'unfinished_editions',

@@ -1,14 +1,14 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { standings } from '../../modules/competitions/contract.ts';
+import { cupRounds, standings } from '../../modules/competitions/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, draw, form, leagueContext, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
-  sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type LeagueContext,
+  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, draw, form, leagueContext, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type LeagueContext, type Prize,
 } from './economy.ts';
 
 interface Club extends ClubEconomy { id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
@@ -120,6 +120,7 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
     for (const [i, c] of table.entries()) place.set(c.id, i + 1);
   }
   const prizes = await leaguePrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam);
+  for (const [id, list] of await cupPrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam)) prizes.set(id, [...(prizes.get(id) ?? []), ...list]);
   const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay);
   const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r])), ends: MonthEnd[] = [];
   const postings = ids.flatMap((id): Posting[] => {
@@ -147,16 +148,37 @@ const playing = async (tx: Tx, editionId: string): Promise<boolean> =>
 const fullYear = (first: string | null, day: string): boolean => first !== null && Date.parse(day) - Date.parse(first) >= 364 * 86_400_000;
 
 /** Prêmios de ligas profissionais encerradas e ainda não pagos. A temporada anterior entra para o caso de uma liga que terminou atrasada. */
-async function leaguePrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, { key: string; cents: bigint }[]>> {
+async function leaguePrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, Prize[]>> {
   const { rows } = await tx.query<{ e: string; team: string; tier: number; k: string }>(
     `SELECT e.id e, e.season || ':' || c.name k, s.team_id team, c.tier FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.final_standing s ON s.edition_id = e.id
      WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.state = 'finished' AND e.category = 'men_first' AND c.tier IS NOT NULL ORDER BY e.id, s.position`, [universeId, [String(year - 1), String(year)]]);
   const key = (editionId: string): string => `prize:${rows.find((r) => r.e === editionId)!.k}`, editions = [...new Set(rows.map((r) => r.e))];
   const paid = await postedKeys(tx, [...clubs.keys()], editions.map(key));
-  const out = new Map<string, { key: string; cents: bigint }[]>();
+  const out = new Map<string, Prize[]>();
   for (const e of editions.filter((x) => !paid.has(key(x)))) {
     const table = rows.filter((r) => r.e === e).map((r) => ({ ...byTeam.get(r.team)!, tier: r.tier })), context = leagueContext(table);
     for (const [i, c] of table.entries()) out.set(c.id, [...(out.get(c.id) ?? []), { key: key(e), cents: cents(prize(context, i + 1)) }]);
+  }
+  return out;
+}
+
+/** Prêmios de copa das fases alcançadas e ainda não pagas. Uma fase abre inteira de uma vez, então a chave dela vale para todos os clubes. */
+async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, Prize[]>> {
+  const { rows } = await tx.query<{ e: string; k: string; name: string; n: number; reached: number; teams: string[] }>(
+    `WITH cup AS (SELECT e.id, e.season || ':' || c.name k, c.name, e.entrants n, e.champion_team_id champion FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.format = 'cup' AND e.entrants IS NOT NULL)
+     SELECT cup.id e, k, name, n, t.round reached, array_agg(x.team::text ORDER BY x.team) teams FROM cup JOIN competitions.tie t ON t.edition_id = cup.id CROSS JOIN LATERAL (VALUES (t.home_team_id), (t.away_team_id)) x(team)
+       WHERE t.round > 1 GROUP BY 1, 2, 3, 4, 5
+     UNION ALL SELECT id, k, name, n, 0, ARRAY[champion::text] FROM cup WHERE champion IS NOT NULL ORDER BY 1, 5`, [universeId, [String(year - 1), String(year)]]);
+  const key = (r: { k: string; reached: number }): string => `prize:${r.k}:${r.reached || 'champion'}`;
+  const paid = await postedKeys(tx, [...clubs.keys()], rows.map(key)), out = new Map<string, Prize[]>();
+  for (const r of rows.filter((x) => !paid.has(key(x)))) {
+    const entrants = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [r.e])).rows.map((x) => byTeam.get(x.t)!);
+    const rounds = cupRounds(r.n), amount = cents(cupPrize(leagueContext(entrants).pot, rounds, r.reached || rounds + 1));
+    for (const t of r.teams) {
+      const { id } = byTeam.get(t)!;
+      out.set(id, [...(out.get(id) ?? []), { key: key(r), cents: amount, description: r.reached ? `${r.name}: fase ${r.reached} de ${rounds} alcançada` : `${r.name}: título` }]);
+    }
   }
   return out;
 }

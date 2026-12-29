@@ -217,6 +217,7 @@ class Match {
   template <class V> void visitSetup(V&& v) const;
 
   // Referencial da equipe: ataca para +x. Vale para pontos e velocidades, nos dois sentidos.
+  Vec3 inField(Vec3 p) const { return {clamp(p.x, -halfL(), halfL()), clamp(p.y, -halfW(), halfW()), 0}; }
   double dir(int team) const { return (team == 0) == (tick_ < totalTicks() / 2) ? 1.0 : -1.0; }
   Vec3 own(int team, Vec3 p) const { const double d = dir(team); return {p.x * d, p.y * d, p.z}; }
   double halfL() const { return cfg_.pitchLength / 2; }

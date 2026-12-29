@@ -44,6 +44,18 @@ struct MatchTest {
   void foul(int t, int i, int victim, double severity) { m.foul(t, i, {1 - t, victim}, severity); }
   void touch(int t, int i) { m.touch(t, i, 0); }
   void deflect(int t, int i) { m.deflect(t, i, {1, 0, 0}); }
+  void hold() { while (m.play_.phase == Phase::KeeperHolds) { m.updateRestart(); ++m.tick_; } }
+  // Cobra um pênalti com os 22 em campo e diz se virou gol até 2 s depois do chute.
+  static bool penaltyScores(std::uint64_t seed) {
+    Match m(config(seed), {squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)});
+    m.beginRestart(Restart::Penalty, 0, m.own(0, {m.halfL() - kPenaltySpot, 0, 0}), 20);
+    std::int64_t shot = -1;
+    while (m.tick_ < 4000 && (shot < 0 || m.tick_ < shot + 100)) {
+      m.step();
+      if (shot < 0 && !m.events_.empty() && m.events_.back().type == "shot") shot = m.tick_;
+    }
+    return m.score_[0] > 0;
+  }
   void second() { m.tick_ = m.totalTicks() / 2; }
   bool offside(int t, int i) const { return m.field_[t][i].offside; }
   int count(const std::string& type) const { int n = 0; for (const Event& e : m.events_) n += e.type == type; return n; }
@@ -188,6 +200,40 @@ static void foulsAndCards() {
     a.put(1, 0, 30, 0); a.put(1, 9, 0, 0); a.put(0, 9, 30.5, 0);
     a.foul(1, 0, 9, 0.2);
     CHECK(a.count("red_card") == 1 && a.m.player(1, 0).active && a.m.player(1, 0).roster == 9 && !a.m.player(1, 9).active);
+  }
+}
+
+static void outsideTheLines() {
+  {  // falta de quem ficou além da linha de fundo: na área, é pênalti
+    MatchTest a;
+    a.put(1, 3, 52, 6); a.put(1, 2, 48, 0); a.put(0, 9, 53.4, 6);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.count("penalty") == 1 && a.restart(Restart::Penalty, 0));
+  }
+  {  // fora da área, a cobrança é sobre a linha
+    MatchTest a;
+    a.put(1, 3, 10, 34.2); a.put(1, 2, 48, 0); a.put(0, 9, 10, 36);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.restart(Restart::DirectFreeKick, 0) && a.m.play().spot.y == 34 && a.m.ball().pos.y == 34);
+  }
+  {  // goleiro levado para dentro do gol com a bola nas mãos: não é gol
+    MatchTest a;
+    a.put(1, 0, 50, 0); a.put(1, 3, 30, 5); a.put(0, 9, 0, 0);
+    a.ball({47, 0, 0.5}, {8, 0, 0}, 0, 9);
+    a.fly(40);
+    CHECK(a.m.play().phase == Phase::KeeperHolds);
+    a.put(1, 0, 54, 0);
+    a.hold();
+    CHECK(a.m.play().phase == Phase::Play && std::fabs(a.m.ball().pos.x) <= 52.5 && a.count("goal") == 0);
+    a.fly(60);
+    CHECK(a.count("goal") == 0 && a.m.score(0) == 0);
+  }
+  {  // passe que entra no gol conta como finalização no alvo
+    MatchTest a;
+    a.put(0, 9, 30, 0);
+    a.ball({50, 0, 0.2}, {15, 0, 0}, 0, 9);
+    a.fly(40);
+    CHECK(a.m.score(0) == 1 && a.m.stats(0)[9].goals == 1 && a.m.stats(0)[9].shots == 1 && a.m.stats(0)[9].onTarget == 1);
   }
 }
 
@@ -392,7 +438,7 @@ static void wholeMatch() {
       std::uint32_t scored = 0, assists = 0, shots = 0, onTarget = 0, passes = 0, completed = 0;
       for (const PlayerStats& p : m.stats(t)) scored += p.goals, assists += p.assists, shots += p.shots, onTarget += p.onTarget, passes += p.passes, completed += p.completed;
       CHECK(fromEvents[t] == m.score(t) && static_cast<int>(scored) + own[t] == m.score(t));
-      CHECK(assists <= scored && onTarget <= shots && completed <= passes && passes > 100);
+      CHECK(assists <= scored && scored <= onTarget && onTarget <= shots && completed <= passes && passes > 100);
       goals += m.score(t);
     }
     CHECK(m.events().back().type == "full_time");
@@ -423,6 +469,10 @@ static void statistics() {
   // Os lados são iguais: a diferença média cabe no acaso de 48 partidas (3 erros-padrão, cerca de 1,0 gol).
   within("mandante menos visitante", s.goals[0] - s.goals[1], -1.0, 1.0);
 
+  int scoredPenalties = 0;
+  for (std::uint64_t seed = 1; seed <= 200; ++seed) scoredPenalties += MatchTest::penaltyScores(seed);
+  within("pênaltis convertidos", scoredPenalties / 200.0, 0.62, 0.86);
+
   // Atributos decidem: a mesma partida, com um time melhor.
   const Totals strong = season(48, 300, [](std::uint64_t seed, TeamSheet& home, TeamSheet&, std::vector<Command>&) { home = squad(seed * 2, 0.78); });
   within("time melhor: vitórias a mais", strong.wins[0] - strong.wins[1], 0.2, 1.0);
@@ -451,6 +501,7 @@ void footballTests(bool withStatistics) {
   goalsAndLines();
   offside();
   foulsAndCards();
+  outsideTheLines();
   goalkeeper();
   restartsAndSubstitutions();
   watchedDecisions();

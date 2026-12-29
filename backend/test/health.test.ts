@@ -184,7 +184,7 @@ test('virada: a reputação só muda pelo histórico, e a folha acompanha o club
   await inTx(db, async (tx) => {
     const { recordResult, closeEdition } = await import('../src/modules/competitions/contract.ts');
     const games = await rows<{ e: string; round: number; slot: number; h: string; a: string; rh: number; ra: number }>(tx, `SELECT f.edition_id e, f.round, f.slot, h.id h, a.id a, x.reputation rh, y.reputation ra FROM calendar.fixture f JOIN clubs.team h ON h.id = f.home_team_id JOIN clubs.team a ON a.id = f.away_team_id
-      JOIN clubs.club x ON x.id = h.club_id JOIN clubs.club y ON y.id = a.club_id WHERE f.category = 'men_first' ORDER BY 1, 2, 3`);
+      JOIN clubs.club x ON x.id = h.club_id JOIN clubs.club y ON y.id = a.club_id WHERE f.category = 'men_first' AND f.phase = 'league' ORDER BY 1, 2, 3`);
     for (const g of games) await recordResult(tx, { editionId: g.e, round: g.round, slot: g.slot, attempt: 1, homeTeamId: g.h, awayTeamId: g.a, homeScore: g.rh < g.ra ? 2 : 0, awayScore: g.rh < g.ra ? 0 : 2 });
     for (const e of new Set(games.map((g) => g.e))) assert.equal((await closeEdition(tx, e)).closed, true);
   });

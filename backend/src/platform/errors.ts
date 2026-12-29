@@ -47,12 +47,14 @@ export const ERRORS = {
   insufficient_funds: { status: 409, retry: false },
   /** Preço longe demais da avaliação do mercado. fields: feeCents, minimum:<centavos>, maximum:<centavos>. */
   price_out_of_range: { status: 409, retry: false },
-  /** O salário levaria a folha do clube comprador além do que ele sustenta. */
+  /** O salário levaria a folha do clube além do que ele sustenta; em acordo de dívida, o teto é menor. */
   payroll_limit: { status: 409, retry: false },
-  /** O motivo vem em fields: seller.minimum, seller.goalkeepers, buyer.maximum, buyer.over_age. */
+  /** O motivo vem em fields: seller.minimum, seller.goalkeepers, buyer.maximum, buyer.over_age; dentro do clube, from.* e to.*. */
   squad_limit: { status: 409, retry: false },
-  /** O motivo vem em fields: under_16, foreign_minor, retired, no_contract, moved_this_window. */
+  /** O motivo vem em fields: under_16, foreign_minor, retired, no_contract, moved_this_window, has_contract, own_player, released_this_season, not_started. */
   player_not_transferable: { status: 409, retry: false },
+  /** O atleta já respondeu três propostas deste clube no mês. fields: retry_on:<dia>. */
+  offer_limit: { status: 409, retry: false },
   conflict: { status: 409, retry: true },
   payload_too_large: { status: 413, retry: false },
   rate_limited: { status: 429, retry: true },

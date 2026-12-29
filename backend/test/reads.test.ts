@@ -38,12 +38,12 @@ test('meus clubes e página do clube', async (t) => {
   const mine = await get('/v1/me/clubs', 'finance_director');
   assert.deepEqual(mine.body, { clubs: [
     { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', universeId: s.universe, currentDay: '2027-01-10', roles: ['coach', 'finance_director'], permissions: ['contracts.view', 'finance.post', 'finance.view', 'lineup.edit', 'match.command', 'squad.view', 'training.edit', 'transfers.view'] },
-    { id: away, name: 'Longe', shortName: 'LG', universeId: world2, currentDay: '2027-03-01', roles: ['youth_coordinator'], permissions: ['lineup.edit_youth', 'squad.view', 'training.edit_youth'] },
+    { id: away, name: 'Longe', shortName: 'LG', universeId: world2, currentDay: '2027-03-01', roles: ['youth_coordinator'], permissions: ['lineup.edit_youth', 'squad.move_youth', 'squad.view', 'training.edit_youth'] },
   ] });
   assert.deepEqual((await get('/v1/me/clubs', 'nobody')).body, { clubs: [] });
 
   const { teams, ...club } = (await get(`/v1/clubs/${s.clubs[1]}`, 'nobody')).body;
-  assert.deepEqual(club, { id: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', universeId: s.universe, currentDay: '2027-01-10', control: 'ai', country: { id: s.country, code: 'AUR', name: 'Aurora' } });
+  assert.deepEqual(club, { id: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', universeId: s.universe, currentDay: '2027-01-10', control: 'ai', country: { id: s.country, code: 'AUR', name: 'Aurora' }, pace: null });
   assert.deepEqual(teams.map((x: { category: string }) => x.category), ['men_first', 'men_u20', 'men_u17']);
   for (const p of ['', '/fixtures', '/finance', '/presence']) await denied(`/v1/clubs/999999${p}`, 'owner', 404, 'club_not_found');
   const seen = await get(`/v1/clubs/${s.clubs[1]}/presence`, 'rival');
@@ -98,8 +98,8 @@ test('jogos: ordem, filtros, páginas sem falta nem repetição', async (t) => {
   assert.deepEqual(all.body['fixtures'].map((f: { id: string }) => f.id), [cup, s.fixture, inner, ...same]);
   const other = { clubId: s.clubs[1], name: 'Porto Bravo', shortName: 'T1' };
   assert.deepEqual(all.body['fixtures'].slice(0, 2), [
-    { id: cup, day: '2027-01-05', teamId: u20, category: 'men_u20', venue: 'away', opponent: other, competition: { id: comp, name: 'Copa Aurora sub-20', season: '2027' }, match: null },
-    { id: s.fixture, day: '2027-01-10', teamId: s.teams[0], category: 'men_first', venue: 'home', opponent: other, competition: null, match: { id: s.match, status: 'live', score: null } },
+    { id: cup, day: '2027-01-05', teamId: u20, category: 'men_u20', venue: 'away', opponent: other, competition: { id: comp, name: 'Copa Aurora sub-20', season: '2027', editionId: edition, format: 'league', round: 1, replay: false }, match: null },
+    { id: s.fixture, day: '2027-01-10', teamId: s.teams[0], category: 'men_first', venue: 'home', opponent: other, competition: null, match: { id: s.match, status: 'live', score: null, kickoffAt: null } },
   ]);
   const paged: string[] = [];
   let cursor: string | null = null, pages = 0;
@@ -188,5 +188,5 @@ test('placar do motor chega à partida e à agenda', async (t) => {
   const m = (await get(`/v1/matches/${s.match}`, 'rival')).body;
   const goals = (side: string) => m['events'].filter((e: { type: string; side: string }) => e.type === 'goal' && e.side === side).length;
   assert.deepEqual(m['score'], { home: goals('home'), away: goals('away') });
-  assert.deepEqual((await get(`/v1/clubs/${s.clubs[0]}/fixtures`)).body['fixtures'][0].match, { id: s.match, status: 'completed', score: m['score'] });
+  assert.deepEqual((await get(`/v1/clubs/${s.clubs[0]}/fixtures`)).body['fixtures'][0].match, { id: s.match, status: 'completed', score: m['score'], kickoffAt: null });
 });

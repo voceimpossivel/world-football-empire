@@ -39,12 +39,17 @@ export async function story(db: Db, universeId: string): Promise<Record<string, 
         (SELECT jsonb_agg(to_jsonb(m) - 'negotiation_id' ORDER BY seq) FROM transfers.move m WHERE m.negotiation_id = n.id),
         (SELECT to_jsonb(t) - '{negotiation_id,universe_id,player_id,from_club_id,to_club_id,sale_transaction_id,purchase_transaction_id}'::text[] FROM transfers.transfer t WHERE t.negotiation_id = n.id)
       FROM transfers.negotiation n JOIN players.player p ON p.id = n.player_id JOIN clubs.club v ON v.id = n.seller_club_id JOIN clubs.club c ON c.id = n.buyer_club_id WHERE n.universe_id = $1`,
+    propostas: `SELECT p.full_name, p.birth_date, c.name, to_jsonb(o) - '{universe_id,club_id,player_id,contract_id}'::text[] FROM contracts.offer o JOIN players.player p ON p.id = o.player_id JOIN clubs.club c ON c.id = o.club_id WHERE o.universe_id = $1`,
+    dispensas: `SELECT p.full_name, p.birth_date, c.name, to_jsonb(r) - '{universe_id,club_id,player_id,contract_id,transaction_id}'::text[] FROM contracts.release r JOIN players.player p ON p.id = r.player_id JOIN clubs.club c ON c.id = r.club_id WHERE r.universe_id = $1`,
     razao: `SELECT c.name, x.world_day, x.description, a.code, e.amount_cents FROM finance.entry e JOIN finance.transaction x ON x.id = e.transaction_id JOIN finance.account a ON a.id = e.account_id JOIN clubs.club c ON c.id = e.club_id WHERE c.universe_id = $1`,
     saldos: `SELECT c.name, a.code, a.balance_cents FROM finance.account a JOIN clubs.club c ON c.id = a.club_id WHERE c.universe_id = $1`,
     apertos: `SELECT c.name, d.since, d.until, d.peak_cents FROM finance.distress d JOIN clubs.club c ON c.id = d.club_id WHERE c.universe_id = $1`,
     acordos: `SELECT c.name, to_jsonb(r) - '{id,club_id,transaction_id}'::text[] FROM finance.recovery r JOIN clubs.club c ON c.id = r.club_id WHERE c.universe_id = $1`,
     reputacao: `SELECT c.name, c.reputation, to_jsonb(r) - '{universe_id,club_id}'::text[] FROM clubs.club c LEFT JOIN clubs.reputation_change r ON r.club_id = c.id WHERE c.universe_id = $1`,
     publico: `SELECT f.world_day, c.name, x.capacity, x.spectators FROM matches.attendance x JOIN matches.match m ON m.id = x.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id JOIN clubs.club c ON c.id = t.club_id WHERE f.universe_id = $1`,
+    copas: `SELECT c.name, e.season, t.round, t.slot, h.name, a.name, w.name, t.decided_by FROM competitions.tie t JOIN competitions.edition e ON e.id = t.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+      JOIN clubs.team x ON x.id = t.home_team_id JOIN clubs.club h ON h.id = x.club_id LEFT JOIN clubs.team y ON y.id = t.away_team_id LEFT JOIN clubs.club a ON a.id = y.club_id
+      LEFT JOIN clubs.team z ON z.id = t.winner_team_id LEFT JOIN clubs.club w ON w.id = z.club_id WHERE e.universe_id = $1`,
     inscritos: `SELECT c.name, e.season, e.state, e.draw_seed, n.seed, b.name FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = n.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,
     titulos: `SELECT c.name, e.season, s.position, s.points, s.outcome, b.name FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
       JOIN clubs.team t ON t.id = s.team_id JOIN clubs.club b ON b.id = t.club_id WHERE e.universe_id = $1`,

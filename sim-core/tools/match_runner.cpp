@@ -206,10 +206,12 @@ int main() try {
       int team = -1;
       PlayerSpec p;
       in >> team >> p.maxSpeed >> p.accel >> p.stamina;
-      if (team < 0 || team > 1) throw std::invalid_argument("bad team");
-      if (in && !(in >> std::ws).eof())
+      if (!in || team < 0 || team > 1) throw std::invalid_argument("bad player");
+      if (!in.eof() && !(in >> std::ws).eof()) {
         in >> p.strength >> p.passing >> p.dribbling >> p.finishing >> p.tackling >> p.positioning >> p.goalkeeping >> p.composure >> p.height;
-      else if (in.eof()) in.clear();
+        if (!in) throw std::invalid_argument("bad player");
+      }
+      in.clear();
       sheets[static_cast<std::size_t>(team)].roster.push_back(p);
     } else if (op == "CMD") {
       cmds.push_back(parseCommand(in));

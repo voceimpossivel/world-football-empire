@@ -36,16 +36,16 @@ export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Pr
   return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id) }]));
 }
 
-/** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. */
-export async function marketPlayers(tx: Tx, universeId: string, day: string, window: OpenWindow | null, position: Position | null = null): Promise<MarketPlayer[]> {
+/** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. clubId: só os deste clube. */
+export async function marketPlayers(tx: Tx, universeId: string, day: string, window: OpenWindow | null, position: Position | null = null, clubId: string | null = null): Promise<MarketPlayer[]> {
   const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; clubId: string; wage: string; until: string; category: Category } & Record<(typeof ATTRIBUTES)[number], number>>(
     `SELECT p.id, p.full_name name, p.birth_date::text birth, extract(year FROM age($2::date, p.birth_date))::int age, p.position, p.country_id country, k.confederation_id confederation,
        c.club_id "clubId", c.wage_cents_month::text wage, upper(c.period)::text "until", t.category, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
      FROM contracts.contract c JOIN players.player p ON p.id = c.player_id JOIN world.country k ON k.id = p.country_id
      JOIN academy.squad_member s ON s.player_id = p.id AND s.period @> $2::date + 1 JOIN clubs.team t ON t.id = s.team_id AND t.club_id = c.club_id AND t.category = ANY($3)
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
-     WHERE c.universe_id = $1 AND c.period @> $2::date + 1 AND (p.retired_on IS NULL OR p.retired_on > $2::date) AND p.gender = 'men' AND ($4::text IS NULL OR p.position = $4)
-       AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND lower(x.period) > $2::date + 1)`, [universeId, day, CATEGORIES, position]);
+     WHERE c.universe_id = $1 AND c.period @> $2::date + 1 AND (p.retired_on IS NULL OR p.retired_on > $2::date) AND p.gender = 'men' AND ($4::text IS NULL OR p.position = $4) AND ($5::bigint IS NULL OR c.club_id = $5)
+       AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND lower(x.period) > $2::date + 1)`, [universeId, day, CATEGORIES, position, clubId]);
   const moved = window?.open ? await movedInWindow(tx, universeId, Number(day.slice(0, 4)), window.code) : new Set<string>(), year = Number(day.slice(0, 4));
   const out = new Map<string, MarketPlayer>();
   for (const r of rows) {
@@ -58,6 +58,24 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, win
     });
   }
   return [...out.values()].sort((a, b) => compareText(a.key, b.key));
+}
+
+/** Atletas sem contrato nem elenco amanhã nem depois. clubId é o do último clube, ou vazio; category é provisória. released: dispensado nesta temporada. */
+export async function freePlayers(tx: Tx, universeId: string, day: string, only: { position?: Position; playerId?: string }): Promise<(MarketPlayer & { released: boolean })[]> {
+  const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; last: string | null; released: boolean } & Record<(typeof ATTRIBUTES)[number], number>>(
+    `SELECT p.id, p.full_name name, p.birth_date::text birth, extract(year FROM age($2::date, p.birth_date))::int age, p.position, p.country_id country, k.confederation_id confederation,
+       (SELECT c.club_id FROM contracts.contract c WHERE c.player_id = p.id ORDER BY c.period DESC LIMIT 1) "last",
+       EXISTS (SELECT 1 FROM contracts.release r WHERE r.player_id = p.id AND r.released_on >= date_trunc('year', $2::date)::date) released, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
+     FROM players.player p JOIN world.country k ON k.id = p.country_id
+     JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
+     WHERE p.universe_id = $1 AND p.gender = 'men' AND (p.retired_on IS NULL OR p.retired_on > $2::date + 1) AND ($3::text IS NULL OR p.position = $3) AND ($4::bigint IS NULL OR p.id = $4)
+       AND NOT EXISTS (SELECT 1 FROM contracts.contract c WHERE c.player_id = p.id AND upper(c.period) > $2::date + 1)
+       AND NOT EXISTS (SELECT 1 FROM academy.squad_member s WHERE s.player_id = p.id AND (upper_inf(s.period) OR upper(s.period) > $2::date + 1))`, [universeId, day, only.position ?? null, only.playerId ?? null]);
+  const year = Number(day.slice(0, 4));
+  return rows.map((r) => ({
+    id: r.id, key: `${r.name}|${r.birth}`, name: r.name, age: r.age, seasonAge: year - Number(r.birth.slice(0, 4)), position: r.position, country: r.country, confederation: r.confederation,
+    level: levelOf(r, r.position), potential: null, clubId: r.last ?? '', category: 'men_first' as const, wage: 0, until: day, moved: false, released: r.released,
+  })).sort((a, b) => compareText(a.key, b.key));
 }
 
 /** Fotografia do mercado. Exige o universo travado por quem chama: a partir daqui só esta transação mexe em elencos, contratos e caixa dos clubes. */
@@ -101,10 +119,17 @@ export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerC
   if (buyer.control === 'ai') return null; // a IA paga o que avalia e conta a folga da folha antes de oferecer
   const { min, max } = feeRange(m.rate, m.seed, p, m.year, seller.control);
   if (n.feeCents < min || n.feeCents > max) return 'price';
-  // Conta em atraso não derruba ninguém: sem este teto, uma pessoa contrataria todo mundo a qualquer salário. A folha é a de amanhã, com o que já se fechou hoje.
-  const h = (await financialHealth(tx, [buyer.id])).get(buyer.id)!, typical = h.projectedRevenueCents * BigInt(MARKET.humanPayrollPct) / 1200n;
+  // A folha é a de amanhã, com o que já se fechou hoje.
   const payroll = m.squads.get(buyer.id)!.reduce((sum, x) => sum + BigInt(x.wage), 0n);
-  return payroll + n.wageCentsMonth > (h.suggestedPayrollCents > typical ? h.suggestedPayrollCents : typical) ? 'payroll' : null;
+  return payroll + n.wageCentsMonth > (await payrollCeiling(tx, buyer.id)) ? 'payroll' : null;
+}
+/**
+ * Folha mensal até a qual uma pessoa ainda assume salário novo. Conta em atraso não derruba ninguém: sem este teto, ela contrataria todo mundo a
+ * qualquer salário. Em acordo de dívida vale só o que as contas sustentam.
+ */
+export async function payrollCeiling(tx: Tx, clubId: string): Promise<bigint> {
+  const h = (await financialHealth(tx, [clubId])).get(clubId)!, typical = h.projectedRevenueCents * BigInt(MARKET.humanPayrollPct) / 1200n;
+  return h.recovery || h.suggestedPayrollCents > typical ? h.suggestedPayrollCents : typical;
 }
 
 const CLOSES: Record<Obstacle, Reason> = {

@@ -1,4 +1,5 @@
 import type { AddressInfo } from 'node:net';
+import { fork, type ChildProcess } from 'node:child_process';
 import { connect, LIVE_LIMITS, migrate, SERVER_LIMITS } from '../platform/db.ts';
 import { oidcVerifier, purgeSessions } from '../modules/identity/contract.ts';
 import { createApi } from '../api/server.ts';
@@ -8,7 +9,7 @@ import { runConsumers } from './consumers.ts';
 import { pendingEvents } from '../platform/events.ts';
 import { gauge, internalErrors, metricsServer, processMetrics, within } from '../platform/metrics.ts';
 import { AlertLog, evaluate } from './alerts.ts';
-import { CONSUMERS, notReady, summary } from './ops.ts';
+import { CONSUMERS, notReady, summary, worlds } from './ops.ts';
 import { upgradeAll } from './universe-version.ts';
 
 const need = (k: string): string => {
@@ -44,6 +45,9 @@ if (metrics) {
   let query: Promise<[Record<string, string>, number][]> | undefined;
   gauge('wfe_events_pending', 'Eventos ainda não entregues, por consumidor. Some se o banco não responder.', () =>
     within(2000, query ??= pendingEvents(db, CONSUMERS).then((r) => r.map((p) => [{ consumer: p.consumer }, p.pending] as [Record<string, string>, number])).finally(() => { query = undefined; })));
+  let late: Promise<[Record<string, string>, number][]> | undefined;
+  gauge('wfe_world_late_seconds', 'Maior atraso de um universo com ritmo em relação à hora de andar. Some se o banco não responder.', () =>
+    within(2000, late ??= worlds(db).then((r) => [[{}, r[0]?.lateSeconds ?? 0]] as [Record<string, string>, number][]).finally(() => { late = undefined; })));
   metrics.listen(Number(metricsPort), process.env['WFE_METRICS_HOST'] ?? '127.0.0.1');
 }
 const setup = connect(need('WFE_DATABASE_URL')); // sem limite de tempo
@@ -52,6 +56,17 @@ await migrate(setup);
 for (const r of await upgradeAll(setup)) if ('error' in r) defect('universe_upgrade')(`universo ${r.universeId}: ${r.error}`);
 await setup.end();
 live.start();
+
+/** O mundo anda em outro processo, para fechar um dia não atrasar as partidas daqui. Se ele cair, outro continua de onde parou. */
+let world: ChildProcess | undefined, stopping = false;
+const startWorld = (): void => {
+  if (stopping) return;
+  world = fork(new URL('./world/worker.ts', import.meta.url));
+  world.on('message', () => internalErrors.inc({ where: 'world' }));
+  world.on('error', defect('world_process'));
+  world.once('exit', (code, signal) => { if (!stopping) { defect('world_process')(`o processo do mundo parou (${signal ?? code})`); setTimeout(startWorld, 1000).unref(); } });
+};
+startWorld();
 
 let running: Promise<unknown> = Promise.resolve();
 const timer = setInterval(() => { running = running.then(() => runConsumers(db)).catch(defect('consumers')); }, 1000);
@@ -65,6 +80,8 @@ const port = Number(process.env['PORT'] ?? 8080);
 api.listen(port, process.env['HOST'] ?? '127.0.0.1', () => console.log(`api na porta ${(api.address() as AddressInfo).port}`));
 
 for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
+  stopping = true;
+  world?.kill();
   clearInterval(timer);
   clearInterval(alertTimer);
   clearInterval(purgeTimer);

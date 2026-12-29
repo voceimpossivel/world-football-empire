@@ -106,6 +106,23 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
   });
 }
 
+/**
+ * Partida ao vivo que passou do prazo, tenha servidor ou não: o mesmo motor a joga até o fim com as ordens já registradas.
+ * Quem ainda a simulava perde a posse, e nada do que gravou fica pela metade.
+ */
+export function concludeOverdue(db: Db, matchId: string): Promise<{ hash: string; replayed: boolean }> {
+  return inTx(db, async (tx) => {
+    const m = await lockMatch(tx, matchId);
+    if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
+    if (m.status !== 'live') throw new AppError('match_not_live');
+    if (!(await tx.query('SELECT 1 FROM matches.kickoff WHERE match_id = $1 AND deadline_at <= clock_timestamp()', [m.id])).rowCount) throw new AppError('conflict');
+    for (const t of ['checkpoint', 'live_event', 'live']) await tx.query(`DELETE FROM matches.${t} WHERE match_id = $1`, [m.id]);
+    const r = await runMatch(await engineInput(tx, m));
+    await saveResult(tx, m, r);
+    return { hash: r.hash, replayed: false };
+  });
+}
+
 export type ReplayCheck = { ok: true; hash: string } | {
   ok: false; expected: string; actual: string;
   /** wrong_engine: este motor não serve para conferir a partida; nada se conclui sobre ela. */

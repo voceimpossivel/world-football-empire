@@ -56,7 +56,7 @@ test('escalação: papéis, sigilo, validação e versão', async (t) => {
   const squad = s.squads[0]!, first = `/v1/teams/${s.teams[0]}/lineup`, u20 = `/v1/teams/${await team(0, 'men_u20')}/lineup`;
   assert.deepEqual((await get(first)).body, {
     teamId: s.teams[0], clubId: s.clubs[0], category: 'men_first', currentDay: '2027-01-10', canEdit: true, version: 0, starters: [], bench: [],
-    orders: { formation: null, line: null, width: null, intensity: null }, updatedAt: null, updatedBy: null,
+    orders: { formation: null, line: null, width: null, intensity: null }, updatedAt: null, updatedBy: null, deadline: null,
   });
   for (const who of ['finance_director', 'rival', 'nobody']) await fails(get(first, who), 403, 'forbidden');
   for (const who of ['sporting_director', 'finance_director', 'youth_coordinator', 'rival', 'nobody']) await fails(send('PUT', first, who, pickOf(squad)), 403, 'forbidden');
@@ -171,7 +171,7 @@ test('competições: posição, tabela honesta sem placar, chave da copa', async
   const cup = await make('Copa', 'men_u20', 'cup', '2027', teams[1]!, { from: '2027-02-01', to: '2027-11-30' });
   const path = `/v1/clubs/${s.clubs[0]}/competitions`;
   const list = async (club = 0) => (await get(`/v1/clubs/${s.clubs[club]}/competitions`, 'nobody')).body['competitions'].map((c: any) => [c.edition.id, c.matchesWithoutScore, c.league, c.cup]);
-  assert.deepEqual(await list(), [[league, 0, { position: null, played: 0, points: 0 }, null], [cup, 0, null, { round: 1, status: 'alive' }]]);
+  assert.deepEqual(await list(), [[league, 0, { position: null, played: 0, points: 0 }, null], [cup, 0, null, { round: 1, rounds: 1, status: 'alive' }]]);
 
   // Partida concluída sem placar: conta à parte, e a tabela continua zerada e sem posição.
   const fixtures = (await db.query<{ id: string; home: string; edition: string }>('SELECT id, home_team_id home, edition_id edition FROM calendar.fixture WHERE edition_id = ANY($1) ORDER BY world_day, id', [[league, cup]])).rows;
@@ -188,12 +188,13 @@ test('competições: posição, tabela honesta sem placar, chave da copa', async
   await report(f1!.id, f1!.home === s.teams[1] ? [2, 0] : [0, 2]); // o clube 1 vence
   await report(c1!.id, c1!.home === teams[1]![0] ? [1, 0] : [0, 1]); // o clube 0 é campeão da copa
   await runConsumers(db);
-  assert.deepEqual(await list(), [[league, 1, { position: 2, played: 1, points: 0 }, null], [cup, 0, null, { round: 1, status: 'champion' }]]);
-  assert.deepEqual((await list(1))[1][3], { round: 1, status: 'eliminated' });
+  assert.deepEqual(await list(), [[league, 1, { position: 2, played: 1, points: 0 }, null], [cup, 0, null, { round: 1, rounds: 1, status: 'champion' }]]);
+  assert.deepEqual((await list(1))[1][3], { round: 1, rounds: 1, status: 'eliminated' });
   const table = (await get(`/v1/editions/${league}/standings`)).body['table'];
   assert.deepEqual(table.map((r: any) => [r.position, r.team.teamId, r.goalsFor, r.points]), [[1, s.teams[1], 2, 3], [2, s.teams[0], 0, 0]]);
   const tree = (await get(`/v1/editions/${cup}/standings`)).body;
   assert.deepEqual([tree['table'], tree['bracket'].length, tree['bracket'][0].winnerTeamId, tree['bracket'][0].decidedBy, tree['edition'].championTeamId], [null, 1, teams[1]![0], 'match', teams[1]![0]]);
+  assert.deepEqual([blank['rounds'], tree['rounds'], tree['bracket'][0].games], [null, 1, [{ fixtureId: c1!.id, day: '2027-02-01', homeTeamId: c1!.home, match: null }]]);
   assert.deepEqual((await get(`/v1/universes/${s.universe}/clubs`)).body['clubs'][0].division, { competitionId: blank['edition'].competition.id, name: 'Liga', tier: 1 });
   await fails(get('/v1/editions/999999/standings'), 404, 'edition_not_found');
   await fails(get('/v1/clubs/999999/competitions'), 404, 'club_not_found');
@@ -286,7 +287,7 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   assert.deepEqual([await control(mine), (await db.query('SELECT 1 FROM permissions.club_role WHERE club_id = $1', [mine])).rowCount], ['ai', 0]);
 
   // Escolha do clube: só universos oficiais, em páginas, filtrados por país.
-  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora' }] }] });
+  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora' }], pace: null }] });
   await fails(get(`/v1/universes/${custom}/clubs`), 404, 'universe_not_found');
   const all = `/v1/universes/${s.universe}/clubs`, p1 = (await get(`${all}?limit=3`)).body, p2 = (await get(`${all}?limit=3&cursor=${p1['nextCursor']}`)).body;
   assert.deepEqual([...p1['clubs'], ...p2['clubs']].map((c: any) => c.id), [...s.clubs, free, other]);
