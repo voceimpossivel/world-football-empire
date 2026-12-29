@@ -1,0 +1,52 @@
+/** A aparência de cada jogador: medidas do corpo e do rosto, pele, cabelo, barba e olhos. */
+
+/** Corte de cabelo, em metros de comprimento a partir do couro cabeludo. */
+export interface Cut { top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number }
+export interface Beard { /** 0 a 1. */ density: number; /** Metros. */ length: number; /** Só em volta da boca. */ goatee: boolean; moustache: number }
+export interface Look {
+  skin: string; hair: string; eyes: string; boots: string;
+  /** Escala do boneco, que mede 1,80 m. */ height: number;
+  /** Força de cada medida de faces.bin; 0 é o rosto médio. */ shape: Readonly<Record<string, number>>;
+  cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number;
+}
+export const MODEL_HEIGHT = 1.8;
+export const SKINS = ['#e3b594', '#d29d78', '#bd8560', '#a06a45', '#84532f', '#653d22', '#4b2c1a'];
+const HAIRS = ['#15110f', '#15110f', '#1f1712', '#2d2018', '#4a3320', '#7a5a34'], BOOTS = ['#f4f4f0', '#1a1c20', '#ff5a1f', '#e8ff3a', '#1fb6ff', '#ff2f6d'], EYES = ['#3a2415', '#2e1b10', '#4b3018', '#5b4326', '#5f6b52', '#6d8494'];
+const cut = (top: number, side: number, back: number, curl: number, fade: number, recede = 0, cover = 1): Cut => ({ top, side, back, curl, fade, recede, cover });
+/** Cortes comuns em campo. */
+export const CUTS = {
+  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.001, 0.001, 0.001, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.018, 0.004, 0.004, 0.15, 0.6), quiff: cut(0.026, 0.006, 0.007, 0.05, 0.35),
+  full: cut(0.022, 0.014, 0.018, 0.15, 0), curlyTop: cut(0.027, 0.003, 0.004, 0.9, 0.75), afroShort: cut(0.016, 0.011, 0.011, 0.8, 0.05), afro: cut(0.045, 0.036, 0.036, 0.85, 0), receding: cut(0.01, 0.006, 0.007, 0.1, 0.1, 0.02, 0.8),
+} as const satisfies Record<string, Cut>;
+export type CutName = keyof typeof CUTS;
+export const BEARDS = {
+  none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.003, goatee: false, moustache: 0.8 }, full: { density: 1, length: 0.008, goatee: false, moustache: 1 },
+  goatee: { density: 0.85, length: 0.003, goatee: true, moustache: 0.8 }, moustache: { density: 0, length: 0, goatee: false, moustache: 0.9 },
+} as const satisfies Record<string, Beard>;
+export type BeardName = keyof typeof BEARDS;
+
+/** Medidas que o sorteio usa e até onde vai cada uma. O que não está aqui só muda com referência. */
+const RANGE: Record<string, number> = {
+  muscle: 0.5, weight: 0.35, shoulders: 0.3, vshape: 0.4, thighs: 0.5, calves: 0.5, arms: 0.5, neckWide: 0.5, shapeA: 0.7, shapeB: 0.5, older: 0.5, headWide: 0.25, headLong: 0.25, headDeep: 0.3, headFat: 0.45, oval: 0.4, square: 0.45, triangular: 0.3, diamond: 0.25,
+  foreheadTall: 0.25, temples: 0.5, browAngle: 0.6, browHigh: 0.5, browOut: 0.4, eyeSize: 0.6, eyeApart: 0.6, eyeHigh: 0.4, eyeOpen: 0.7, eyeSlant: 0.7, eyeBag: 0.5, noseWide: 0.7, noseLong: 0.5, noseOut: 0.5, noseHump: 0.8, noseTip: 0.5, noseTipWide: 0.8, nostrils: 0.7, noseFlare: 0.6, noseBridge: 0.8,
+  mouthWide: 0.6, mouthHigh: 0.35, mouthCorners: 0.4, lipTop: 0.7, lipBottom: 0.6, chinWide: 0.6, chinLong: 0.4, chinOut: 0.5, jawBones: 0.7, chinCleft: 0.8, cheekBones: 0.7, cheekFull: 0.6, cheekInner: 0.5, earSize: 0.5, earWing: 0.5,
+};
+/** Sorteio que sai sempre igual para o mesmo código. */
+function drawer(key: string): () => number {
+  let h = 0x811c9dc5;
+  for (const c of key) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193);
+  h >>>= 0;
+  return () => { h = (h + 0x9e3779b9) >>> 0; let t = Math.imul(h ^ (h >>> 16), 0x21f0aaad); t = Math.imul(t ^ (t >>> 15), 0x735a2d97); return ((t ^ (t >>> 15)) >>> 0) / 2 ** 32; };
+}
+/** Aparência inventada, de quem não tem referência: não descreve ninguém. Sai do código do atleta, sempre a mesma. */
+export function lookOf(playerId: string): Look {
+  const roll = drawer(playerId), of = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)]!;
+  const skin = Math.floor(roll() * SKINS.length), shape: Record<string, number> = {};
+  for (const [name, most] of Object.entries(RANGE)) shape[name] = (roll() + roll() - 1) * most * (Math.min(1, 1.4 * Math.max(0.4, roll())));
+  const dark = skin > 2, cuts: CutName[] = dark ? ['buzz', 'buzz', 'crop', 'curlyTop', 'afroShort', 'short', 'shaved', 'bald', 'curlyTop', 'afro'] : ['short', 'short', 'crop', 'quiff', 'full', 'buzz', 'receding', 'quiff', 'curlyTop', 'shaved'];
+  const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
+  return {
+    skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,
+    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'stubble', 'stubble', 'short', 'short', 'full', 'goatee', 'moustache'])], brow: 0.45 + roll() * 0.45,
+  };
+}
