@@ -2,10 +2,12 @@
   "country": "JAM",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393811220"
+    "https://en.wikipedia.org/w/index.php?oldid=1393811220",
+    "https://www.rsssf.org/tablesj/jam2026.html"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["jam-montego-bay-united", "jam-arnett-gardens", "jam-chapelton-maroons", "jam-tivoli-gardens", "jam-waterhouse", "jam-cavalier", "jam-mount-pleasant", "jam-portmore-united", "jam-racing-united", "jam-tru-juice-f-c", "jam-dunbeholden", "jam-humble-lions-f-c", "jam-molynes-united", "jam-treasure-beach-f-c"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["jam-montego-bay-united", "jam-arnett-gardens", "jam-chapelton-maroons", "jam-tivoli-gardens", "jam-waterhouse", "jam-cavalier", "jam-mount-pleasant", "jam-portmore-united", "jam-racing-united", "jam-tru-juice-f-c", "jam-dunbeholden", "jam-humble-lions-f-c", "jam-molynes-united", "jam-treasure-beach-f-c"]}},
+    {"competition": "Tier II", "season": 2026, "tier": 2, "entries": {"clubes": ["jam-tru-juice-f-c", "jam-sakka-club-browns-town", "jam-jamaica-defence-force", "jam-lime-hall-fc", "jam-meadforest-fc", "jam-wifi-united-sc", "jam-grays-inn-sc", "jam-baptist-alliance-sc", "jam-progressive-fc", "jam-humble-lions-f-c", "jam-reno-fc", "jam-roaring-river-fc", "jam-duncans-united-fc", "jam-saint-bess-united-fc", "jam-falmouth-united-fc", "jam-steths-elite", "jam-petersfield-fc", "jam-holland-pyc"]}}
   ],
   "clubs": [
     {"id": "jam-montego-bay-united", "name": "Montego Bay United", "short": "MBU", "region": "08", "city": "Montego Bay", "founded": 1972, "stadium": "Catherine Hall Sports Complex", "capacity": 7000, "colours": ["#55C547", "#0840B9"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q3174704"},
@@ -21,6 +23,22 @@
     {"id": "jam-dunbeholden", "name": "Dunbeholden", "short": "DUN", "region": "14", "city": "Portmore", "founded": 1992, "stadium": "Dunbeholden Sports Complex", "capacity": 1500, "colours": ["#FF7F00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q65119211"},
     {"id": "jam-humble-lions-f-c", "name": "Humble Lions F.C.", "short": "HLF", "region": "14", "city": "Sligoville", "founded": 1974, "stadium": "Effortville Community Centre", "capacity": 1500, "colours": ["#FFFF00", "#FF0000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q2296121"},
     {"id": "jam-molynes-united", "name": "Molynes United", "short": "MOL", "region": null, "city": "Kingston", "founded": 1991, "stadium": "Jasceria Park Recreational Center", "capacity": 1500, "colours": ["#444444", "#00FF00"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q28225540"},
-    {"id": "jam-treasure-beach-f-c", "name": "Treasure Beach F.C.", "short": "TBF", "region": "11", "city": "Treasure Beach", "founded": 1993, "stadium": "STEHS", "capacity": 1200, "colours": ["#666699", "#99CC99"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q124250050"}
+    {"id": "jam-treasure-beach-f-c", "name": "Treasure Beach F.C.", "short": "TBF", "region": "11", "city": "Treasure Beach", "founded": 1993, "stadium": "STEHS", "capacity": 1200, "colours": ["#666699", "#99CC99"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q124250050"},
+    {"id": "jam-sakka-club-browns-town", "name": "Sakka Club Browns Town", "short": "SCB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-jamaica-defence-force", "name": "Jamaica Defence Force", "short": "JDF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-lime-hall-fc", "name": "Lime Hall FC", "short": "LHF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-meadforest-fc", "name": "Meadforest FC", "short": "MEA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-wifi-united-sc", "name": "Wifi-United SC", "short": "WUS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-grays-inn-sc", "name": "Grays Inn SC", "short": "GIS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-baptist-alliance-sc", "name": "Baptist Alliance SC", "short": "BAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-progressive-fc", "name": "Progressive FC", "short": "PRO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-reno-fc", "name": "Reno FC", "short": "REN", "region": null, "city": "Savanna-la-Mar", "founded": 1974, "stadium": "Frome Sports Club", "capacity": 2000, "colours": ["#4169E1", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q577368"},
+    {"id": "jam-roaring-river-fc", "name": "Roaring River FC", "short": "RRF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-duncans-united-fc", "name": "Duncans United FC", "short": "DUF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-saint-bess-united-fc", "name": "Saint Bess United FC", "short": "SBU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-falmouth-united-fc", "name": "Falmouth United FC", "short": "FUF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-steths-elite", "name": "STETHS Elite", "short": "STE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-petersfield-fc", "name": "Petersfield FC", "short": "PET", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "jam-holland-pyc", "name": "Holland PYC", "short": "HOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null}
   ]
 }
