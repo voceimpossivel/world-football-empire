@@ -31,7 +31,7 @@ export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<st
     `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface, crowd, var)
      SELECT x.f, $1, x.s, x.h, x.m, x.l, x.w, 'dry_grass', x.c, x.v FROM unnest($2::bigint[], $3::bigint[], $4::int[], $5::int[], $6::float8[], $7::float8[], $8::float8[], $9::boolean[]) WITH ORDINALITY x (f, s, h, m, l, w, c, v, n) ORDER BY n
      RETURNING id, fixture_id`,
-    [rules, matches.map((m) => m.fixtureId), matches.map((m) => m.seed), matches.map((m) => m.halfSeconds), matches.map((m) => m.maxSubstitutions), matches.map((m) => m.pitchLength), matches.map((m) => m.pitchWidth), matches.map((m) => m.crowd ?? null), matches.map((m) => m.var ?? false)]);
+    [rules, matches.map((m) => m.fixtureId), matches.map((m) => m.seed), matches.map((m) => m.halfSeconds), matches.map((m) => m.maxSubstitutions), matches.map((m) => m.pitchLength), matches.map((m) => m.pitchWidth), matches.map((m) => m.crowd ?? 0), matches.map((m) => m.var ?? false)]);
   const id = new Map(rows.map((r) => [r.fixture_id, r.id]));
   const line = matches.flatMap((m) => m.lineups.flatMap((l, side) => l.map((p, i) => ({
     match_id: id.get(m.fixtureId)!, side, roster_index: i, player_id: p.playerId, max_speed: p.maxSpeed, accel: p.accel, stamina: p.stamina, morale: p.morale ?? null, condition: p.condition ?? null,
