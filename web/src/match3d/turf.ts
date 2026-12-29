@@ -1,7 +1,9 @@
-/** Gramado: folhas, faixas de corte, manchas e desgaste. Tudo desenhado aqui, sem foto. */
+/** Gramado e linhas: folhas, faixas de corte, manchas e desgaste. Tudo desenhado aqui, sem foto. */
 import { Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
 import { underRoof, type Opening } from './light.ts';
 import { canvasOf, dice, type Pitch } from './paint.ts';
+/** Medidas da regra 1, as mesmas de sim-core/include/wfe/match.hpp. */
+const BOX = { depth: 16.5, half: 20.16 }, SMALL = { depth: 5.5, half: 9.16 }, SPOT = 11, CIRCLE = 9.15;
 
 /** Folhas de grama vistas de cima, repetindo sem emenda. Vermelho: altura; verde: variação de cor. */
 function blades(): CanvasTexture {
@@ -33,13 +35,15 @@ function patches(): CanvasTexture {
 }
 
 export function grass(pitch: Pitch, roof: Opening): Mesh {
-  const leaf = blades(), patch = patches(), L = (pitch.length / 2).toFixed(2), W = (pitch.width / 2).toFixed(2);
+  const f = (n: number) => n.toFixed(2), leaf = blades(), patch = patches(), L = (pitch.length / 2).toFixed(2), W = (pitch.width / 2).toFixed(2);
   const m = new MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.75 });
   m.onBeforeCompile = (s) => {
     s.uniforms['uLeaf'] = { value: leaf }; s.uniforms['uPatch'] = { value: patch };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = position.xy;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vField; uniform sampler2D uLeaf, uPatch;').replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-      vec2 f = vField, e = vec2(${L}, ${W}) - abs(f);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vField; uniform sampler2D uLeaf, uPatch;
+      // Quanto de uma linha de 12 cm cobre este ponto da imagem. De longe ela fica fraca, mas não some nem falha.
+      float lined(float d) { float w = max(fwidth(d), 1e-4); return clamp((0.06 - abs(d)) / w + 0.5, 0.0, 1.0) * pow(min(1.0, 0.12 / w), 0.45); }`).replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+      vec2 f = vField, q2 = abs(f), e = vec2(${L}, ${W}) - abs(f);
       float inside = smoothstep(-0.6, -0.4, min(e.x, e.y));
       vec4 leaf = texture2D(uLeaf, f * 0.31), turned = texture2D(uLeaf, mat2(0.8, 0.6, -0.6, 0.8) * f * 0.137);
       float big = texture2D(uPatch, f * 0.021).r, mid = texture2D(uPatch, f * 0.093 + 0.4).r, fine = texture2D(uPatch, f * 0.61).r;
@@ -58,22 +62,18 @@ export function grass(pitch: Pitch, roof: Opening): Mesh {
         + 0.55 * exp(-dot((q - vec2(${L} - 11.0, 0.0)) / vec2(1.1, 1.1), (q - vec2(${L} - 11.0, 0.0)) / vec2(1.1, 1.1))) + 0.35 * exp(-dot(f / 3.0, f / 3.0)) + 0.35 * exp(-pow((abs(f.y) - ${W} - 0.9) / 0.5, 2.0)) * step(f.x * f.y, 0.0);
       worn = smoothstep(0.35, 0.95, worn * (0.45 + 0.95 * fine + 0.35 * leaf.g));
       g = mix(g, vec3(0.150, 0.118, 0.058) * (0.7 + 0.6 * leaf.r), worn * 0.62);
-      diffuseColor.rgb = g;`);
+      // Cal, medida pela distância até cada linha.
+      vec2 spot = q2 - vec2(${L} - ${f(SPOT)}, 0.0); float white = 0.0;
+      white = max(lined(q2.x - ${L} + 0.06) * step(q2.y, ${W}), lined(q2.y - ${W} + 0.06) * step(q2.x, ${L}));
+      white = max(white, max(lined(f.x) * step(q2.y, ${W}), lined(length(f) - ${f(CIRCLE)})));
+      ${[BOX, SMALL].map((b) => `white = max(white, max(lined(q2.x - ${L} + ${f(b.depth)}) * step(q2.y, ${f(b.half + 0.06)}), lined(q2.y - ${f(b.half)}) * step(${L} - ${f(b.depth + 0.06)}, q2.x) * step(q2.x, ${L})));`).join('\n      ')}
+      white = max(white, max(lined(length(spot) - ${f(CIRCLE)}) * step(q2.x, ${L} - ${f(BOX.depth)}), lined(length(q2 - vec2(${L}, ${W})) - 1.0) * step(q2.x, ${L}) * step(q2.y, ${W})));
+      float dot_ = min(length(spot), length(f)); white = max(white, 1.0 - smoothstep(0.11, 0.11 + max(0.02, fwidth(dot_)), dot_));
+      diffuseColor.rgb = mix(g, vec3(0.80, 0.83, 0.77) * (0.72 + 0.4 * leaf.r), white * (0.62 + 0.38 * smoothstep(0.25, 0.6, leaf.r)));`);
   };
   m.customProgramCacheKey = () => 'turf';
   const mesh = new Mesh(new PlaneGeometry(pitch.length + 18, pitch.width + 16), underRoof(m, roof));
   mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
   mesh.userData['more'] = [leaf, patch];
   return mesh;
-}
-/** Cal sobre a grama: some um pouco entre as folhas. */
-export function chalk(roof: Opening, leaf: CanvasTexture): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({ color: '#e9ece4', roughness: 1, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  m.onBeforeCompile = (s) => {
-    s.uniforms['uLeaf'] = { value: leaf };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vField; uniform sampler2D uLeaf;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat h = texture2D(uLeaf, vField * 0.31).r; diffuseColor.rgb *= 0.72 + 0.4 * h; diffuseColor.a *= 0.62 + 0.38 * smoothstep(0.25, 0.6, h);');
-  };
-  m.customProgramCacheKey = () => 'chalk';
-  return underRoof(m, roof);
 }

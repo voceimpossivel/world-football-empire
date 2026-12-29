@@ -5,7 +5,7 @@ import { headingOf, turnBetween, type Action } from './motion.ts';
 
 export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' | null; detail: string }
 /** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
-interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean }
+interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number }
 
 const LONG = { kick: 0.6, cue: 3 };
 const slot = (m: Moment, home: boolean, roster: number): number => { const from = home ? 0 : 11; for (let i = from; i < from + 11; i++) if (m.players[i]!.roster === roster) return i; return -1; };
@@ -25,7 +25,7 @@ export class Actions {
       if (e.tick > tick + 4 * TICKS || e.tick < tick - 32 * TICKS) return true;
       if ((this.#track.reach(e.tick) ?? -1) < e.tick) return true;
       this.#track.sample(e.tick, this.#now);
-      const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0) => { if (player >= 0) this.#cues.push({ tick: e.tick, kind, player, side, home }); };
+      const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0) => { if (player >= 0) this.#cues.push({ tick: e.tick, kind, player, side, home, high: this.#now.ball.z }); };
       if (e.type === 'foul') cue('fall', slot(this.#now, !home, d('victim') ?? -1));
       else if (e.type === 'goal') cue('goal', d('own') === 1 ? -1 : slot(this.#now, home, d('player') ?? -1));
       else {
@@ -70,10 +70,12 @@ export class Actions {
       const at = since(c.tick);
       if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;
       if (c.kind === 'fall') { if (at >= 0) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
-      else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side }, aim: null };
+      else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high }, aim: null };
     }
     return out;
   }
+  /** Quem fez o gol deste tick, de 0 a 21; -1 se foi contra ou se o motor não diz. */
+  scorer(tick: number): number { return this.#cues.find((c) => c.kind === 'goal' && c.tick === tick)?.player ?? -1; }
   #strikesNear(tick: number, reach: number): Strike[] {
     const best = new Map<number, Strike>();
     for (const s of this.#track.strikes) if (Math.abs(s.tick - tick) <= reach) { const o = best.get(s.player); if (!o || Math.abs(s.tick - tick) < Math.abs(o.tick - tick)) best.set(s.player, s); }
