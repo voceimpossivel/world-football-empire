@@ -3,7 +3,7 @@ import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES } from '../../modules/players/contract.ts';
 import { replaceContract } from '../../modules/contracts/contract.ts';
 import { movePlayer } from '../../modules/academy/contract.ts';
-import { balance, lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
+import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
   advance, currentWindow, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
   type Negotiation, type OpenWindow, type Reason, type Terms,
@@ -26,13 +26,14 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 
 /** Clubes do universo. lock: ninguém assume nem larga um clube até o fim da transação, então quem decide por ele não muda no meio. */
 export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Promise<Map<string, MarketClub>> {
-  const { rows } = await tx.query<Omit<MarketClub, 'teams'>>(
+  const { rows } = await tx.query<Omit<MarketClub, 'teams' | 'recovering'>>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation
      FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 ORDER BY c.id${lock ? ' FOR SHARE OF c' : ''}`, [universeId]);
   const teams = (await tx.query<{ id: string; club: string; category: Category }>('SELECT id, club_id club, category FROM clubs.team WHERE universe_id = $1 AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const byClub = new Map(rows.map((c) => [c.id, new Map<Category, string>()]));
   for (const t of teams) byClub.get(t.club)!.set(t.category, t.id);
-  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)! }]));
+  const recovering = new Set((await recoveries(tx, rows.map((c) => c.id), { open: true })).map((r) => r.clubId));
+  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id) }]));
 }
 
 /** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. */
@@ -86,13 +87,14 @@ async function study(tx: Tx, m: Market, clubIds: Iterable<string>): Promise<void
 const buyerOf = (m: Market, id: string): Buyer => ({ club: m.clubs.get(id)!, squad: m.squads.get(id)!, money: m.money.get(id)!, rate: m.rate, seed: m.seed, year: m.year });
 const sellerOf = (m: Market, id: string): Seller => ({ ...buyerOf(m, id), day: m.day });
 
-export type Obstacle = Limit | Unfit | 'no_cash' | 'player_gone' | 'payroll' | 'price';
+export type Obstacle = Limit | Unfit | 'no_cash' | 'recovering' | 'player_gone' | 'payroll' | 'price';
 /** O que impede a transferência agora, pelas regras que valem para todos os clubes, de pessoa ou não. */
 export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint }): Promise<Obstacle | null> {
   const p = m.players.get(n.playerId), seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
   if (!p || p.clubId !== n.sellerClubId) return 'player_gone';
   const found = unfit(p, seller.country, buyer.country) ?? limit(p, m.squads.get(seller.id)!, m.squads.get(buyer.id)!, n.toCategory as Category);
   if (found) return found;
+  if (buyer.recovering) return 'recovering';
   await lockAccounts(tx, [buyer.id]);
   // Conta em atraso primeiro: comprar com ela aberta seria gastar o dinheiro dos outros.
   if ((await balance(tx, buyer.id, 'cash')) < n.feeCents || (await balance(tx, buyer.id, 'payables')) < 0n) return 'no_cash';
@@ -106,7 +108,7 @@ export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerC
 }
 
 const CLOSES: Record<Obstacle, Reason> = {
-  no_cash: 'no_cash', payroll: 'payroll_limit', price: 'fee_too_high', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
+  no_cash: 'no_cash', recovering: 'no_cash', payroll: 'payroll_limit', price: 'fee_too_high', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
   'seller.minimum': 'squad_minimum', 'seller.goalkeepers': 'squad_minimum', 'buyer.maximum': 'squad_full', 'buyer.over_age': 'squad_full',
 };
 

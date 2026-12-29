@@ -7,6 +7,7 @@ import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
+import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
 
 /** País e categoria sem edição nova, porque a anterior não terminou. */
@@ -90,6 +91,9 @@ async function load(tx: Tx, universeId: string, day: string, next: string) {
     ...c, categories: new Set(teams.filter((t) => t.club_id === c.id).map((t) => t.category)),
     budget: { men_first: budgets.get(`${c.id}/men_first`) ?? 0, men_u20: budgets.get(`${c.id}/men_u20`) ?? 0, men_u17: budgets.get(`${c.id}/men_u17`) ?? 0 },
   })).filter((c) => c.categories.size > 0);
+  // A folha de referência é do clube que ele era: quem mudou de tamanho, de divisão ou de situação financeira persegue outra.
+  const factors = await payrollFactors(tx, universeId, day, reference, clubs);
+  for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f }; }
   const clubOf = new Map(clubs.map((c) => [c.id, c]));
 
   // Vínculos de hoje e de amanhã. Quem está em equipe fora das três categorias não é assunto desta virada.

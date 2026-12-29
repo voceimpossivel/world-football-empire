@@ -43,6 +43,7 @@ export const ERRORS = {
   already_negotiating: { status: 409, retry: false },
   negotiation_closed: { status: 409, retry: false },
   not_your_turn: { status: 409, retry: false },
+  /** Em fields, debt_agreement: o clube tem dinheiro, mas está em acordo de dívida e não pode comprar. */
   insufficient_funds: { status: 409, retry: false },
   /** Preço longe demais da avaliação do mercado. fields: feeCents, minimum:<centavos>, maximum:<centavos>. */
   price_out_of_range: { status: 409, retry: false },

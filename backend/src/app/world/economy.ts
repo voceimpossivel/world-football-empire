@@ -23,7 +23,36 @@ export const RULES = {
   payrollFromReserve: .4,
   /** Parte da receita que a folha inicial costuma consumir; serve para medir o mercado do país. */
   openingPayroll: .59,
+  /** Em quantos anos a folha sugerida abre espaço para quitar as contas em atraso. */
+  arrearsYears: 3n,
+  /** Na virada, a folha de um clube com contas em atraso ou em acordo não desce disto, em fração da receita: abaixo não se monta um elenco. */
+  payrollFloor: .3,
+  /** Caixa, em receitas anuais, acima do qual o clube aumenta a folha, e até quantas vezes a de referência. */
+  ambitionReserve: .5, ambitionCap: 1.4,
 };
+
+/** Acordo de dívida: regras fixas e iguais para todos os clubes, de pessoa ou não. */
+export const RECOVERY = {
+  /** Começa no fechamento em que as contas em atraso completam estes meses sem parar e passam de um mês de receita. */
+  afterMonths: 6,
+  /** Avisa o clube quando faltam estes meses. */
+  warnMonths: 3,
+  /** Depois de romper um, o próximo só depois destes meses. */
+  waitMonths: 12,
+  /** Juros ao ano da dívida renegociada, em pontos-base. */
+  interestBp: 500n,
+  /** Meses iniciais só com juros: a folha leva tempo para encolher, porque contrato em vigor é respeitado. */
+  graceMonths: 12,
+  /** O prazo, depois da carência, é o menor número de anos em que parcela e juros do primeiro ano cabem nesta fração da receita; no máximo, o maior. */
+  service: .15, minYears: 3, maxYears: 15,
+  /**
+   * Desconto, só se não houve outro nestes anos: os juros cobrados durante o aperto e, se nem assim a dívida cabe no maior prazo, o que
+   * passa disso. Fora esse caso extremo, ninguém deixa de pagar o que gastou.
+   */
+  discountEveryYears: 10,
+  /** Parcelas que podem ficar para trás; na seguinte, o acordo se rompe e o que falta volta a ser conta em atraso. */
+  tolerance: 3,
+} as const;
 
 export interface ClubEconomy {
   reputation: number; profile: Profile;
@@ -87,7 +116,9 @@ export function prize(l: LeagueContext, position: number): number {
 }
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
-export const stadiumUpkeep = (c: ClubEconomy): number => (c.capacity ?? 0) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
+/** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
+const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, 1.3 * (2500 + c.reputation * c.reputation * 7.5));
+export const stadiumUpkeep = (c: ClubEconomy): number => openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile];
 
@@ -103,20 +134,60 @@ export function projectedRevenue(c: ClubEconomy, league: LeagueContext | null, e
 /** Receita que ampara crédito e folha: com um ano de história, a menor entre a realizada e a projetada; quem acabou de subir ou cair não se compromete. */
 export const revenueBase = (last12Cents: bigint, fullYear: boolean, projectedCents: bigint): bigint => (fullYear && last12Cents < projectedCents ? last12Cents : projectedCents);
 
-export interface Books { cash: bigint; /** Dívidas em valor positivo. */ loans: bigint; payables: bigint }
-const yearlyInterest = (b: Books): bigint => (b.loans * RULES.interestBp + b.payables * RULES.arrearsBp) / 10_000n;
+export interface Books {
+  cash: bigint; /** Dívidas em valor positivo. */ loans: bigint; payables: bigint;
+  /** O que falta de uma dívida em acordo, e os termos dele. */
+  settlement?: bigint; deal?: Terms | null;
+}
+/** Termos de um acordo em curso. Valem os do dia em que foi fechado, mesmo que RECOVERY mude depois. */
+export interface Terms { total: bigint; months: number; graceMonths: number; interestBp: bigint }
+const yearlyInterest = (b: Books): bigint => (b.loans * RULES.interestBp + b.payables * RULES.arrearsBp + (b.settlement ?? 0n) * (b.deal?.interestBp ?? 0n)) / 10_000n;
 
 /** Folha mensal que o clube sustenta pagando as demais despesas, juros e a amortização mínima. Quem tem caixa sobrando pode gastar um pouco dele. */
 export function suggestedPayroll(c: ClubEconomy, base: bigint, b: Books): bigint {
   const pct = (v: bigint, f: number): bigint => v * BigInt(Math.round(f * 1000)) / 1000n;
   const running = cents(stadiumUpkeep(c) + academyCost(c) + operatingCost(c));
-  const fixed = running + yearlyInterest(b) + b.loans * 12n / RULES.amortizationMonths + b.payables;
+  const fixed = running + yearlyInterest(b) + b.loans * 12n / RULES.amortizationMonths + b.payables / RULES.arrearsYears + (b.deal ? b.deal.total * 12n / BigInt(b.deal.months) : 0n);
   const left = pct(base, RULES.payrollMargin) - fixed, cap = pct(base, RULES.payrollCap);
   const reserve = (running + cap) * RULES.reserveMonths / 12n;
   const year = min(left, cap) + pct(max0(b.cash - reserve), RULES.payrollFromReserve);
   return year > 0n ? year / 12n : 0n;
 }
+/**
+ * Folha mensal que a virada persegue: a de referência acompanha o porte do clube (reputação e divisão), para cima e para baixo.
+ * Só quem tem contas em atraso ou acordo é obrigado a caber no que sustenta; os outros ainda podem gastar demais,
+ * e quem tem caixa parado aumenta a folha conforme o temperamento.
+ */
+export function payrollTarget(reference: number, opening: Size, now: Size & { profile: Profile }, money: { suggested: number; base: number; cash: number; troubled: boolean }): number {
+  const target = reference * size(now) / size(opening);
+  if (money.troubled) return Math.min(target, Math.max(money.suggested, money.base * RULES.payrollFloor / 12));
+  return Math.min(target * RULES.ambitionCap, target + AMBITION[now.profile] * Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12);
+}
+type Size = Pick<ClubEconomy, 'reputation' | 'tier'>;
+const size = (c: Size): number => referenceRevenue({ reputation: c.reputation, tier: c.tier, profile: 'conservative', capacity: null, market: 1 });
+/** Parte do caixa parado que o clube põe em salários a cada ano. Contrato dura mais que o caixa: é assim que clube rico também se complica. */
+const AMBITION: Record<Profile, number> = { developer: .12, buyer: .3, seller: .12, indebted: .3, investor: .35, traditional: .2, rebuilding: .15, conservative: .08 };
 export const creditLimit = (base: bigint): bigint => base * BigInt(Math.round(RULES.creditLimit * 1000)) / 1000n;
+
+// ===== acordo de dívida =====
+export interface Deal extends Terms { loans: bigint; arrears: bigint; discount: bigint }
+/** interest: juros lançados desde que as contas começaram a atrasar. */
+export function newDeal(b: Books, base: bigint, interest: bigint, repeated: boolean): Deal {
+  const debt = b.loans + b.payables, room = base * BigInt(Math.round(RECOVERY.service * 1000)) / 1000n;
+  // O maior principal que cabe: total/anos + total*juros = room.
+  const payable = room * 10_000n * BigInt(RECOVERY.maxYears) / (10_000n + RECOVERY.interestBp * BigInt(RECOVERY.maxYears));
+  const discount = repeated ? 0n : min(b.payables, interest + max0(debt - interest - payable)), total = debt - discount;
+  let years = RECOVERY.minYears;
+  while (years < RECOVERY.maxYears && total / BigInt(years) + total * RECOVERY.interestBp / 10_000n > room) years++;
+  return { loans: b.loans, arrears: b.payables, discount, total, months: years * 12, graceMonths: RECOVERY.graceMonths, interestBp: RECOVERY.interestBp };
+}
+/** Quanto ainda pode faltar n meses depois do início. */
+export const scheduled = (d: Terms, n: number): bigint => d.total * BigInt(Math.min(d.months, Math.max(0, d.months + d.graceMonths - n))) / BigInt(d.months);
+/** Como o acordo está depois de fechado o mês n. */
+export function dealState(d: Terms, n: number, settlement: bigint): 'running' | 'completed' | 'broken' {
+  if (settlement === 0n) return 'completed';
+  return settlement > scheduled(d, n - RECOVERY.tolerance) ? 'broken' : 'running';
+}
 
 // ===== fechamento do mês =====
 export interface Month {
@@ -126,13 +197,15 @@ export interface Month {
   prizes: { key: string; cents: bigint }[];
   /** Dívida total até a qual o clube ainda consegue empréstimo. */
   creditLimit: bigint;
+  /** Parcela do acordo que vence neste mês, com as que ficaram para trás. */
+  installment?: bigint;
 }
 export interface Draft { key: string; description: string; entries: { account: string; cents: bigint }[] }
 
 /**
  * Lançamentos do mês de um clube. Primeiro entra a receita. Faltando dinheiro para o mês e os atrasados, toma emprestado até o limite;
  * o que ainda faltar fica devido em payables, começando pelos juros, depois base, funcionamento e estádio, e por último salários.
- * Sobrando, quita atrasos e amortiza a dívida sem descer de um mês de despesa em caixa.
+ * Sobrando, quita atrasos, paga a parcela do acordo e amortiza a dívida sem descer de um mês de despesa em caixa.
  */
 export function closeBooks(b: Books, m: Month): Draft[] {
   const out: Draft[] = [];
@@ -161,8 +234,14 @@ export function closeBooks(b: Books, m: Month): Draft[] {
   const settled = min(b.payables, cash);
   add(key('arrears'), 'Quitação de contas em atraso', ['payables', settled], ['cash', -settled]);
   cash -= settled;
+  const owed = b.settlement ?? 0n, installment = min(m.installment ?? 0n, owed, cash);
+  add(key('installment'), 'Parcela do acordo de dívida', ['settlement', installment], ['cash', -installment]);
+  cash -= installment;
   // Quem tomou empréstimo neste mês está sem caixa, e o limite abaixo já dá zero.
-  const wanted = b.loans / RULES.amortizationMonths + max0(cash - due * RULES.reserveMonths) / 4n;
+  const spare = max0(cash - due * RULES.reserveMonths) / 4n, early = min(owed - installment, spare);
+  add(key('early-installment'), 'Parcelas adiantadas do acordo de dívida', ['settlement', early], ['cash', -early]);
+  cash -= early;
+  const wanted = b.loans / RULES.amortizationMonths + spare - early;
   const repaid = min(b.loans, wanted, max0(cash - due));
   add(key('repayment'), 'Amortização de empréstimo', ['loans', repaid], ['cash', -repaid]);
   return out;

@@ -74,6 +74,7 @@ function refuse(m: Market, playerId: string, o: Obstacle): never {
   }
   if (o === 'payroll') throw new AppError('payroll_limit', ['wageCentsMonth']);
   if (o === 'no_cash') throw new AppError('insufficient_funds');
+  if (o === 'recovering') throw new AppError('insufficient_funds', ['debt_agreement']);
   if (o.includes('.')) throw new AppError('squad_limit', [o]);
   throw new AppError('player_not_transferable', [o]);
 }
@@ -134,7 +135,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
       };
       // O que a própria pessoa pode consertar volta como erro, com a conversa ainda aberta; o que é do outro lado, settle resolve.
       const blocked = await obstacle(tx, m, { ...n, ...terms });
-      if (blocked && (blocked === 'price' || (blocked === 'no_cash' || blocked === 'payroll' ? side === 'buyer' : blocked.startsWith(`${side}.`)))) refuse(m, n.playerId, blocked);
+      if (blocked && (blocked === 'price' || (blocked === 'no_cash' || blocked === 'payroll' || blocked === 'recovering' ? side === 'buyer' : blocked.startsWith(`${side}.`)))) refuse(m, n.playerId, blocked);
       if (a.action === 'counter') await askPerson(tx, m, after = await advance(tx, n, m.day, { kind: 'counter', ...by, terms }));
       else after = await settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
     }

@@ -12,6 +12,7 @@ import { bracket, currentEntries, divisionsOf, editionHeads, tableOf, type Editi
 import { officialUniverses } from '../modules/world/contract.ts';
 import { balances, transactions } from '../modules/finance/contract.ts';
 import { clubPresence } from '../modules/multiplayer/contract.ts';
+import { clubHealth } from './club-health.ts';
 
 /** Leituras da interface de gestão. Um instante único do banco: saldo e extrato, elenco e dia nunca discordam na mesma resposta. */
 export const snapshot = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> => inTx(db, async (tx) => {
@@ -60,11 +61,12 @@ export const fixtures = (db: Db, clubId: string, page: FixturePage) => snapshot(
 });
 
 export const finance = (db: Db, userId: string, clubId: string, before: string | undefined, limit: number) => snapshot(db, async (tx) => {
-  await requireClub(tx, clubId);
+  const head = (await clubHeads(tx, [clubId]))[0];
+  if (!head) throw new AppError('club_not_found');
   if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
   const rows = await transactions(tx, clubId, before, limit + 1);
   const list = rows.slice(0, limit);
-  return { accounts: await balances(tx, clubId), transactions: list, nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
+  return { health: await clubHealth(tx, clubId, head.currentDay), accounts: await balances(tx, clubId), transactions: list, nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
 });
 
 export async function presence(db: Db, userId: string, clubId: string) {

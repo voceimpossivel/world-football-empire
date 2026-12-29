@@ -2,12 +2,13 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { standings } from '../../modules/competitions/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
-import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, type Posting } from '../../modules/finance/contract.ts';
+import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
 import type { Profile } from '../universe/generate.ts';
+import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, draw, form, leagueContext, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES,
-  sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type ClubEconomy, type LeagueContext,
+  academyCost, attendance, cents, closeBooks, creditLimit, draw, form, leagueContext, operatingCost, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type LeagueContext,
 } from './economy.ts';
 
 interface Club extends ClubEconomy { id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
@@ -102,7 +103,7 @@ async function seedOf(tx: Tx, universeId: string): Promise<string> {
 
 /**
  * Fecha o mês de todos os clubes do universo: TV, patrocínio e prêmios de liga encerrada; folha, estádio, funcionamento, base e juros;
- * empréstimo, atraso e amortização conforme o caixa. lastDay precisa ser o último dia do mês. Mês já fechado: closed false, nada muda.
+ * empréstimo, atraso, parcelas e amortização conforme o caixa; por fim, os acordos de dívida que começam ou acabam. lastDay precisa ser o último dia do mês. Mês já fechado: closed false, nada muda.
  */
 export async function closeMonth(tx: Tx, universeId: string, lastDay: string): Promise<{ closed: boolean; postings: number }> {
   const date = new Date(`${lastDay}T00:00:00Z`);
@@ -120,19 +121,26 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
   }
   const prizes = await leaguePrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam);
   const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay);
+  const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r])), ends: MonthEnd[] = [];
   const postings = ids.flatMap((id): Posting[] => {
     const c = clubs.get(id)!, b = books.get(id)!, league = c.editionId ? leagues.get(c.editionId)! : null;
-    return closeBooks({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents }, {
+    const deal = deals.get(id), base = revenueBase(b.revenueCents, fullYear(b.firstDay, lastDay), projected(c, leagues));
+    const drafts = closeBooks(booksOf(b, deal), {
       label, wages: wages.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
       tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, sponsorship: cents(sponsorship(c) / 12),
       stadium: cents(stadiumUpkeep(c) / 12), operations: cents(operatingCost(c) / 12), academy: cents(academyCost(c) / 12),
-      creditLimit: creditLimit(revenueBase(b.revenueCents, fullYear(b.firstDay, lastDay), projected(c, leagues))),
-    }).map((d) => ({ clubId: id, worldDay: lastDay, description: d.description, idempotencyKey: d.key, entries: d.entries }));
+      creditLimit: deal ? 0n : creditLimit(base), ...(deal ? { installment: b.settlementCents - scheduled(deal, monthsBetween(deal.since, lastDay)) } : {}),
+    });
+    const owed = (account: string, before: bigint): bigint => drafts.reduce((n, d) => d.entries.reduce((m, e) => (e.account === account ? m - e.cents : m), n), before);
+    ends.push({ clubId: id, base, before: b.distressSince, inDeal: !!deal, loans: owed('loans', b.loansCents), payables: owed('payables', b.payablesCents), settlement: owed('settlement', b.settlementCents) });
+    return drafts.map((d) => ({ clubId: id, worldDay: lastDay, description: d.description, idempotencyKey: d.key, entries: d.entries }));
   });
   await postMany(tx, postings);
+  await reviewDebts(tx, universeId, lastDay, ends);
   return { closed: true, postings: postings.length };
 }
 
+const booksOf = (b: Position, deal: Recovery | undefined): Books => ({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents, settlement: b.settlementCents, deal: deal ?? null });
 const playing = async (tx: Tx, editionId: string): Promise<boolean> =>
   (await tx.query(`SELECT 1 FROM competitions.edition WHERE id = $1 AND state <> 'scheduled' AND table_rule_id IS NOT NULL`, [editionId])).rowCount === 1;
 /** Um ano inteiro de lançamentos até o dia. */
@@ -155,18 +163,22 @@ async function leaguePrizes(tx: Tx, universeId: string, year: number, clubs: Map
 
 export interface FinancialHealth {
   cashCents: bigint;
-  /** Dívidas em valor positivo. debtCents soma as duas. */
-  loansCents: bigint; payablesCents: bigint; debtCents: bigint;
+  /** Dívidas em valor positivo: empréstimos, contas em atraso e o que falta de um acordo. debtCents soma as três. */
+  loansCents: bigint; payablesCents: bigint; settlementCents: bigint; debtCents: bigint;
   /** Salários mensais cheios dos contratos vigentes hoje. */
   payrollCents: bigint;
   /** Receita realizada nos últimos doze meses; menor que um ano normal enquanto o clube não tem um ano de razão. */
   revenue12mCents: bigint;
   /** Receita de um ano típico na divisão atual. Estimativa das regras, não promessa. */
   projectedRevenueCents: bigint;
+  /** A menor das duas, quando há um ano de história: a que ampara crédito e folha. */
+  baseCents: bigint;
   /** Folha mensal que o clube sustenta com as demais despesas e a dívida. */
   suggestedPayrollCents: bigint;
   /** Dia em que começou o aperto atual (contas em atraso), ou nulo. */
   distressSince: string | null;
+  /** Acordo de dívida em curso. */
+  recovery: Recovery | null;
 }
 
 /** Situação financeira no dia atual do universo de cada clube. Só lê. Clube inexistente não aparece no resultado. */
@@ -177,12 +189,13 @@ export async function financialHealth(tx: Tx, clubIds: string[]): Promise<Map<st
   for (const { u, day, ids } of rows) {
     const { clubs, leagues } = await economy(tx, u, day, false);
     const wages = await monthlyWages(tx, ids, day), books = await positions(tx, ids, day);
+    const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r]));
     for (const id of ids) {
-      const c = clubs.get(id)!, b = books.get(id)!, year = projected(c, leagues);
+      const c = clubs.get(id)!, b = books.get(id)!, year = projected(c, leagues), base = revenueBase(b.revenueCents, fullYear(b.firstDay, day), year);
       out.set(id, {
-        cashCents: b.cashCents, loansCents: b.loansCents, payablesCents: b.payablesCents, debtCents: b.loansCents + b.payablesCents, payrollCents: wages.get(id) ?? 0n,
-        revenue12mCents: b.revenueCents, projectedRevenueCents: year, distressSince: b.distressSince,
-        suggestedPayrollCents: suggestedPayroll(c, revenueBase(b.revenueCents, fullYear(b.firstDay, day), year), { cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents }),
+        cashCents: b.cashCents, loansCents: b.loansCents, payablesCents: b.payablesCents, settlementCents: b.settlementCents, debtCents: b.loansCents + b.payablesCents + b.settlementCents, payrollCents: wages.get(id) ?? 0n,
+        revenue12mCents: b.revenueCents, projectedRevenueCents: year, baseCents: base, distressSince: b.distressSince, recovery: deals.get(id) ?? null,
+        suggestedPayrollCents: suggestedPayroll(c, base, booksOf(b, deals.get(id))),
       });
     }
   }

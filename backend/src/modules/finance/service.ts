@@ -12,10 +12,11 @@ export interface Posting {
 
 export interface Posted { id: string; replayed: boolean }
 
-/** Plano de contas de todo clube. payables: o que o clube deveria ter pago e não pagou. */
+/** Plano de contas de todo clube. payables: o que o clube deveria ter pago e não pagou. settlement: dívida em acordo; debt_relief: o que os credores descontaram. */
 const CHART = [
   ['cash', 'asset'], ['stadium', 'asset'], ['loans', 'liability'], ['payables', 'liability'], ['equity', 'equity'],
-  ['tickets', 'revenue'], ['broadcasting', 'revenue'], ['sponsorship', 'revenue'], ['prizes', 'revenue'], ['player_sales', 'revenue'],
+  ['settlement', 'liability'],
+  ['tickets', 'revenue'], ['broadcasting', 'revenue'], ['sponsorship', 'revenue'], ['prizes', 'revenue'], ['player_sales', 'revenue'], ['debt_relief', 'revenue'],
   ['wages', 'expense'], ['maintenance', 'expense'], ['operations', 'expense'], ['academy', 'expense'], ['interest', 'expense'], ['player_purchases', 'expense'],
 ] as const;
 
