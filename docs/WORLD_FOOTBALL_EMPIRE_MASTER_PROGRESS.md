@@ -68,6 +68,8 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: revisão independente das fases B a G e correção dos defeitos achados (ver SECURITY).
+- 29/12/2026: fase F, medidor de equilíbrio.
 - 29/12/2026: fase D, linha de base do laboratório de carga.
 - 29/12/2026: fase C (replay com navegação e permissões, sem câmeras).
 - 29/12/2026: fases E (longevidade) e G (operação e segurança, sem painel).

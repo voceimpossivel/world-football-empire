@@ -79,16 +79,14 @@ export class ReplayPlayer {
 
   /** Quadros de 25 por segundo, já conferidos: saem do mesmo registro que deu o resultado oficial. */
   async frames(matchId: string, userId: string, fromTick: number, toTick: number): Promise<Frames> {
-    const { m, input } = await inTx(this.db, async (tx) => {
-      const { m } = await access(tx, matchId, userId);
-      return { m, input: await engineInput(tx, m) };
-    });
+    const { m } = await inTx(this.db, (tx) => access(tx, matchId, userId));
     const total = m.half_seconds * 2 * 50;
     if (fromTick > toTick || toTick > total || toTick - fromTick > MAX_WINDOW) throw new AppError('invalid_request', ['fromTick', 'toTick']);
     const from = Math.floor(fromTick / ALIGN) * ALIGN, to = Math.min(total, Math.ceil(toTick / ALIGN) * ALIGN);
     if (this.#busy >= this.slots) throw new AppError('replay_busy');
     this.#busy++;
     try {
+      const input = await inTx(this.db, (tx) => engineInput(tx, m));
       for (let again = false; ; again = true) {
         await this.#ensure(m, input);
         try { return await this.#play(m, input, from, to); } catch (e) {
