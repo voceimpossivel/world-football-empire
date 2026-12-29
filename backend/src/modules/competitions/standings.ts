@@ -12,12 +12,14 @@ export interface Standing {
   byLot: boolean;
 }
 
-function tally(teams: readonly string[], scores: readonly Score[], rule: TableRule): Map<string, Standing> {
+/** mini: só contam jogos entre estas equipes. Sem ela, jogo contra quem é de outro grupo conta para quem está neste. */
+function tally(teams: readonly string[], scores: readonly Score[], rule: TableRule, mini = false): Map<string, Standing> {
   const t = new Map(teams.map((teamId) => [teamId, { position: 0, teamId, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0, byLot: false }]));
   for (const s of scores) {
     const [h, a] = [t.get(s.homeTeamId), t.get(s.awayTeamId)];
-    if (!h || !a) continue; // na mini-tabela só contam jogos entre os empatados
+    if (mini && !(h && a)) continue;
     for (const [x, gf, ga] of [[h, s.homeScore, s.awayScore], [a, s.awayScore, s.homeScore]] as const) {
+      if (!x) continue;
       x.played++; x.goalsFor += gf; x.goalsAgainst += ga;
       if (gf > ga) { x.won++; x.points += rule.pointsWin; } else if (gf === ga) { x.drawn++; x.points += rule.pointsDraw; } else x.lost++;
     }
@@ -45,7 +47,7 @@ export function rank(entries: readonly { teamId: string; seed: number }[], score
     goal_difference: (g) => split(g, (id) => [totals(table.get(id)!)[1]!]),
     goals_for: (g) => split(g, (id) => [table.get(id)!.goalsFor]),
     wins: (g) => split(g, (id) => [table.get(id)!.won]),
-    head_to_head: (g) => { const mini = tally(g, scores, rule); return split(g, (id) => totals(mini.get(id)!)); },
+    head_to_head: (g) => { const mini = tally(g, scores, rule, true); return split(g, (id) => totals(mini.get(id)!)); },
     head_to_head_pair: (g) => (g.length === 2 ? criterion.head_to_head(g) : [g]),
   };
   let groups = split([...table.keys()], (id) => [table.get(id)!.points]);
