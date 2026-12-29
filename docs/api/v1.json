@@ -1382,6 +1382,43 @@
                     "additionalProperties": false
                   }
                 },
+                "unregistered": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "competition": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,17}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "deadline",
+                          "clubs"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "competition",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "attributes": {
                   "anyOf": [
                     {
@@ -1516,6 +1553,7 @@
                 "morale",
                 "injury",
                 "cards",
+                "unregistered",
                 "attributes",
                 "contract"
               ],
@@ -2274,6 +2312,7 @@
                         "over_age",
                         "injured",
                         "suspended",
+                        "unregistered",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -2317,6 +2356,7 @@
                         "over_age",
                         "injured",
                         "suspended",
+                        "unregistered",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -2658,6 +2698,7 @@
                         "over_age",
                         "injured",
                         "suspended",
+                        "unregistered",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]
@@ -2701,6 +2742,7 @@
                         "over_age",
                         "injured",
                         "suspended",
+                        "unregistered",
                         "not_goalkeeper",
                         "goalkeeper_outfield"
                       ]

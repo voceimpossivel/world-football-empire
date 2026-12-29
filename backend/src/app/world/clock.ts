@@ -17,6 +17,7 @@ import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { turnSeason } from './season.ts';
 import { moraleOn } from './morale.ts';
+import { unregisteredIn } from './registration.ts';
 import { candidates, limitForeigners, pickLineup, toEngine } from './lineup.ts';
 import { reinforce } from './shortage.ts';
 
@@ -113,11 +114,13 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const teams = rows.flatMap((f) => [f.home, f.away]);
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day);
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
-  const barred = (team: string): ReadonlySet<string> => banned.get(editionOf.get(team) ?? '') ?? new Set();
+  const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
+  const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys()])]));
+  const barred = (team: string): ReadonlySet<string> => out.get(team)!;
   const waiting = new Set(teams);
   const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct) => {
     waiting.delete(team);
-    // Quem está inscrito em duas equipes joga uma vez por dia, e suspenso não entra neste campeonato. Com desfalques demais, o clube completa a equipe.
+    // Quem está inscrito em duas equipes joga uma vez por dia, e suspenso ou não inscrito não entra neste campeonato. Com desfalques demais, o clube completa a equipe.
     const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId) && !barred(t).has(c.playerId));
     const all = await reinforce(tx, u, team, free(team), new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
