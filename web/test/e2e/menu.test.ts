@@ -30,6 +30,17 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   assert.equal(await phone.evaluate(() => document.activeElement?.textContent), 'Menu');
   assert.equal(await phone.locator('#side-body').isVisible(), false);
   looks.push(...await audit(phone, 'início no celular'));
+  // Elenco no celular: moral e atributos à vista, sem rolar para o lado, e a ordem se escolhe numa lista.
+  await phone.goto(`${s.origin}/club/${club}/squad`);
+  const card = phone.locator('.squad tbody tr').first();
+  await card.waitFor();
+  assert.equal(await card.locator('.heat').count(), 11);
+  const side = await phone.locator('.squad tbody td:visible').evaluateAll((all) => Math.max(...all.map((x) => x.getBoundingClientRect().right)));
+  assert.ok(side <= 390, `ficha passa da tela: ${side}`);
+  await phone.getByLabel('Ordenar por').selectOption('age');
+  const ages = (await phone.locator('.squad tbody td[data-label="Idade"]').allTextContents()).map(Number);
+  assert.deepEqual(ages, [...ages].sort((x, y) => y - x));
+  looks.push(...await audit(phone, 'elenco no celular'));
   assert.deepEqual(looks, []);
   assert.deepEqual([s.problems, s.logged], [[], []]);
 });

@@ -206,6 +206,7 @@ th[aria-sort] .sort { color: var(--ink); font-weight: 680; }
 .squad th, .squad td { padding-block: .375rem; }
 .squad tbody th { position: sticky; left: 0; background: var(--surface); min-width: 9rem; }
 .squad .heat { text-align: right; }
+.narrow { display: none; }
 .squad thead .num { padding-right: .5rem; }
 .num .sort span[aria-hidden] { width: auto; }
 /* Mais tinta, mais alto. O número continua legível: a tinta para em um terço. */
@@ -362,7 +363,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 .pulse dd:not(.hint) { align-self: center; font-size: 2.25rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pulse a { color: inherit; text-decoration: none; } .pulse a:hover { color: var(--pitch); text-decoration: underline; }
 .form { display: flex; gap: .25rem; margin: 0; padding: 0; list-style: none; }
-.form li { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 6px; border: 2px solid var(--control); font-size: 1rem; font-stretch: 100%; font-weight: 800; line-height: 1; }
+.form li { display: grid; place-items: center; flex: 0 1 1.75rem; min-width: 1.25rem; height: 1.75rem; border-radius: 6px; border: 2px solid var(--control); font-size: 1rem; font-stretch: 100%; font-weight: 800; line-height: 1; }
 .form [data-is='win'] { background: var(--on); border-color: var(--on); color: var(--surface); } .form [data-is='loss'] { border-color: var(--danger); color: var(--danger); }
 .mini th, .mini td { padding-block: .4375rem; } .mini tbody th { min-width: 0; }
 .sums { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
@@ -582,7 +583,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .eleven { padding-inline: .125rem; gap: .75rem .125rem; } .eleven a { padding-inline: .25rem; font-size: .8125rem; font-stretch: 75%; }
   .stacked.slim tbody tr { gap: .125rem 1rem; padding: .625rem 0; } .slim .bar { display: none; } .slim td { font-size: .9375rem; } .stacked.slim td[data-label]::before { content: attr(data-label) ': '; display: inline; }
   .stage .crest.xl { width: 5.5rem; height: 5.625rem; } .stage .clubs a { gap: 1.125rem; } .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .doors a { min-height: 8rem; padding: .875rem; } .tile-name { gap: .5rem; font-size: 1.0625rem; font-stretch: 80%; } .doors strong { font-size: 2rem; } .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-  .form li { width: 1.5rem; height: 1.5rem; font-size: .875rem; }
+  .form li { flex-basis: 1.5rem; height: 1.5rem; font-size: .875rem; }
   .filters .field { flex: 1 1 calc(50% - .5rem); } .tabs ul { flex-wrap: nowrap; overflow-x: auto; } .tabs a { white-space: nowrap; }
 }
 @container page (max-width: 20rem) { .doors, .wall { grid-template-columns: minmax(0, 1fr); } .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters .field { flex-basis: 100%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); background: linear-gradient(90deg, var(--side) 3rem, var(--surface) 3rem); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; } .stacked tr, .stacked.slim tbody tr, .stacked.deals tbody tr { grid-template-columns: minmax(0, 1fr); }
@@ -639,3 +640,18 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .posts > li { display: grid; gap: .5rem; }
 .posts > li + li { padding-top: 1.25rem; border-top: var(--border) solid var(--line); }
 .term { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+
+/* Elenco no celular: cada atleta é uma ficha, com moral e atributos à vista em vez de escondidos numa tabela que rola. */
+@container page (max-width: 44rem) {
+  .narrow { display: contents; }
+  .table-wrap:has(> .squad.stacked) { padding: 0 .875rem; }
+  .squad.stacked tbody tr { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem .25rem; }
+  .squad.stacked tbody th { position: static; grid-column: 1 / span 8; min-width: 0; }
+  .squad.stacked tbody td { grid-column: span 4; }
+  .squad.stacked tbody td.at { grid-column: 9 / -1; justify-self: end; text-align: right; }
+  .squad.stacked tbody td.heat { grid-column: span 2; padding: .25rem 0; text-align: center; border: 0; border-radius: 6px; font-weight: 680; }
+  .squad.stacked .fresh .bar { display: block; margin: .125rem 0 0; width: 80%; }
+  .squad.stacked .heat[data-label]::before { font-size: .75rem; font-weight: 500; }
+}
+@container page (max-width: 20rem) { .squad.stacked tbody tr { grid-template-columns: repeat(6, minmax(0, 1fr)); } .squad.stacked tbody :is(th, td.at) { grid-column: 1 / -1; justify-self: start; } .squad.stacked tbody td { grid-column: 1 / -1; } }
+.human { margin-left: .5rem; }

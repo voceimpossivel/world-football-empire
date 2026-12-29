@@ -172,9 +172,6 @@ export const ptBR = {
   'universes.allCountries': 'Todos',
   'universes.division': 'Divisão',
   'universes.reputation': 'Reputação',
-  'universes.control': 'Comando',
-  'universes.control.ai': 'Inteligência artificial',
-  'universes.control.human': 'Pessoa',
   'section.overview': 'Visão geral',
   'section.squad': 'Elenco',
   'section.lineup': 'Escalação',
@@ -292,7 +289,7 @@ export const ptBR = {
   'lineup.group.secondary': 'Também jogam aqui',
   'lineup.group.others': 'Improvisados',
   'lineup.fill': 'Preencher vagas vazias',
-  'lineup.fillHint': 'Usa atletas da posição, do mais descansado ao mais cansado.',
+  'lineup.fillHint': 'Escolhe o melhor de cada posição hoje, por atributos e descanso.',
   'lineup.bench': 'Reservas',
   'lineup.reserve': 'Reserva {n}',
   'lineup.orders': 'Ordens iniciais',
@@ -449,7 +446,7 @@ export const ptBR = {
   'competitions.won.penalties': '{winner} é campeão nos pênaltis',
   'competitions.waitingFor': 'A fase "{stage}" espera clubes que ainda disputam outro torneio.',
   'competitions.group': 'grupo {n}',
-  'stage.liga': 'Fase de liga',
+  'stage.liga': 'Primeira fase',
   'stage.grupos': 'Fase de grupos',
   'stage.quadrangular': 'Quadrangular',
   'stage.permanencia': 'Permanência',
@@ -1334,6 +1331,8 @@ export const ptBR = {
   'zones.worst': 'só os {n} piores entre os grupos',
   'zones.uncertain': 'A faixa pode mudar com o resultado de outros torneios.',
   'competitions.annual': 'Soma dos turnos',
+  'squad.sort': 'Ordenar por',
+  'universes.yours': 'Comandado por uma pessoa',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
