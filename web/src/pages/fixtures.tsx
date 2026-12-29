@@ -6,7 +6,7 @@ import type { ClubLook } from '../app/identity.ts';
 import { addDays, formOf, monthStart, upcoming } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Crest } from '../ui/club.tsx';
+import { Crest, duel } from '../ui/club.tsx';
 import { Button, Empty, Loaded, More, Select } from '../ui/kit.tsx';
 
 export type Fixture = Routes['getClubFixtures']['response']['fixtures'][number];
@@ -48,7 +48,7 @@ export function NextUp({ club, f }: { club: ClubLook; f: Fixture }) {
   const { t } = i18n;
   const us = <p key="us"><Crest club={club} size="xl" /><strong>{club.name}</strong></p>, them = <p key="them"><Crest club={f.opponent} size="xl" /><strong><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link></strong></p>;
   return (
-    <section className="next-up" aria-label={`${t('club.nextOne')}: ${club.name}`}>
+    <section className="next-up duelling" style={duel(...(f.venue === 'home' ? [club, f.opponent] : [f.opponent, club]) as [ClubLook, ClubLook])} aria-label={`${t('club.nextOne')}: ${club.name}`}>
       {f.venue === 'home' ? us : them}
       <div className="middle"><h2>{t('club.nextOne')}</h2><p className="versus" aria-hidden="true">{t('match.versus')}</p><p>{i18n.weekday(f.day)}</p><p>{f.competition?.name ?? t('fixtures.friendly')}</p><p>{i18n.code('category', f.category)}</p>{f.match && <Score match={f.match} />}</div>
       {f.venue === 'home' ? them : us}

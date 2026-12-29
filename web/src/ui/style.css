@@ -47,6 +47,8 @@ h2 { font-size: 1.375rem; font-stretch: 82%; font-weight: 780; line-height: 1.2;
 h3 { font-size: 1.125rem; line-height: 1.25; margin: 0; }
 h1:focus, main:focus { outline: none; }
 a { color: var(--pitch); text-underline-offset: .2em; }
+/* Nome em lista ou tabela já se entende como porta: o sublinhado aparece ao apontar ou focar. Em frase corrida ele fica. */
+:is(tbody, .games, .comps, .card, .fit, .roster, .ties, .offers, .subs, .next-up, .result, .hero, .champion, .eleven) a:not(:hover, :focus-visible) { text-decoration: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 button, input, select { font: inherit; color: inherit; }
 button, select, [role='option'] { cursor: pointer; }
@@ -66,7 +68,7 @@ kbd { font: inherit; font-size: .8125rem; font-stretch: 88%; border: 1px solid c
 /* ----- estrutura ----- */
 .shell { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); min-height: 100vh; }
 .side { background: var(--side); color: var(--side-ink); }
-.side :focus-visible, .login-side :focus-visible { outline-color: var(--focus-side); }
+.side :focus-visible { outline-color: var(--focus-side); }
 .side-top { padding: 1.25rem 1.25rem .75rem; }
 .side-body { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1.25rem; padding: .5rem .75rem 1.25rem; min-height: calc(100vh - 5rem); }
 .menu-btn { display: none; }
@@ -76,11 +78,17 @@ kbd { font: inherit; font-size: .8125rem; font-stretch: 88%; border: 1px solid c
 .side-link { border-color: transparent; }
 .search-btn:hover, .side-link:hover, .menu-btn:hover, .side nav a:hover { background: var(--side-hover); }
 .side nav { flex: 1; }
-.side nav a { position: relative; display: flex; align-items: center; gap: .625rem; padding: .5rem .625rem; border-radius: var(--radius); color: var(--side-soft); text-decoration: none; font-weight: 520; }
+.side nav a { position: relative; display: flex; align-items: center; gap: .625rem; padding: .375rem .625rem; border-radius: var(--radius); color: var(--side-soft); text-decoration: none; font-weight: 520; }
 .side nav a:hover { color: var(--side-ink); }
 /* A tela atual leva a bandeira do assistente na borda. */
 .side nav a[aria-current] { color: var(--side-ink); background: var(--side-hover); font-weight: 680; }
 .side nav a[aria-current]::before { content: ''; position: absolute; left: -.75rem; top: 0; bottom: 0; width: .3125rem; background: linear-gradient(var(--flag-a) 50%, var(--flag-b) 50%); }
+/* O bloco do clube leva as cores dele; os grupos dizem de que assunto é cada porta. */
+.nav-group { padding: .625rem .625rem .125rem; color: var(--side-soft); font-size: .8125rem; font-weight: 560; }
+.nav-club { margin-block: .5rem; border-radius: 10px; }
+.nav-crest { position: relative; overflow: hidden; border-radius: 8px; background: var(--side-hover); }
+.nav-crest::after { content: ''; position: absolute; inset: 0 -.5rem 0 auto; width: 1.75rem; transform: skewX(-18deg); background: linear-gradient(90deg, var(--second) 35%, var(--main) 35%); }
+:root[data-contrast='high'] .nav-crest::after { content: none; }
 .me { display: grid; gap: .625rem; border-top: 1px solid var(--side-line); padding: 1rem .125rem 0; }
 .me-name { font-weight: 680; overflow-wrap: anywhere; padding: 0 .5rem; }
 .me .field { padding: 0 .5rem; }
@@ -103,6 +111,13 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .btn.primary:hover { background: var(--cta-strong); border-color: var(--cta-line); }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
 .btn.quiet { border-color: transparent; background: none; color: var(--pitch); padding-inline: .25rem; text-decoration: underline; text-underline-offset: .2em; }
+.acts .btn.quiet { min-height: 2rem; padding: .1875rem .625rem; border-color: var(--line); background: var(--raised); color: var(--ink); font-size: .9375rem; font-stretch: 85%; text-decoration: none; white-space: nowrap; }
+.acts .btn.quiet:hover { border-color: var(--ink); } .acts .actions.tight { gap: .375rem; } .deals td:nth-child(2) { white-space: nowrap; }
+/* Teia de atributos: o desenho do atleta de relance; os números estão na tabela ao lado. */
+.web { display: block; width: 100%; max-width: 24rem; margin: -.25rem auto 0; overflow: visible; }
+.web .ring { fill: none; stroke: var(--line); stroke-width: 1; } .web .ring:first-child { fill: var(--raised); }
+.web .shape { fill: color-mix(in oklab, var(--pitch) 32%, transparent); stroke: var(--pitch); stroke-width: 2.5; stroke-linejoin: round; }
+.web .dot { fill: var(--pitch); } .web text { fill: var(--soft); font-size: 12px; font-stretch: 85%; font-weight: 640; } .web .value { fill: var(--ink); font-size: 15px; font-weight: 820; font-stretch: 78%; }
 .btn[aria-disabled] { opacity: .6; cursor: progress; }
 .btn:disabled { color: var(--soft); border-color: var(--line); background: var(--ground); cursor: not-allowed; }
 :root[data-contrast='high'][data-theme] .btn.primary:hover { color: var(--ground); background: var(--ink); }
@@ -168,7 +183,7 @@ dialog.palette { margin-top: 12vh; }
 .shortcuts > div { display: flex; justify-content: space-between; gap: 1rem; }
 
 /* ----- clube ----- */
-.nav-club > p { display: flex; align-items: center; gap: .625rem; padding: .75rem .625rem .5rem; font-size: 1.125rem; font-stretch: 85%; font-weight: 780; line-height: 1.15; overflow-wrap: anywhere; }
+.nav-crest { display: flex; align-items: center; gap: .625rem; padding: .625rem 2.25rem .625rem .625rem; font-size: 1.125rem; font-stretch: 85%; font-weight: 780; line-height: 1.15; overflow-wrap: anywhere; }
 .filters { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; }
 .filters .field { flex: 0 1 15rem; }
 .filters:has(.hint) { align-items: start; } .filters:has(.hint) > .btn, .filters:has(.hint) > .check { margin-top: 1.75rem; }
@@ -311,6 +326,9 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 :root[data-contrast='high'] .hero-stripes { width: 1.5rem; inset: 0 0 0 auto; transform: none; background: var(--main); border-left: 3px solid var(--side-ink); }
 
 .next-up, .result { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem 2rem; padding: 1.75rem 1.5rem; border-radius: 12px; border: max(1px, var(--border)) solid var(--side-line); color: var(--side-ink); background: var(--side); }
+/* Cada lado leva a cor do seu clube; o texto fica sobre o escuro. */
+.duelling { background: linear-gradient(102deg, var(--a) 1rem, transparent calc(1rem + 1px)), linear-gradient(-78deg, var(--b) 1rem, transparent calc(1rem + 1px)), radial-gradient(60% 130% at 0 50%, color-mix(in oklab, var(--a) 34%, transparent), transparent), radial-gradient(60% 130% at 100% 50%, color-mix(in oklab, var(--b) 34%, transparent), transparent), var(--side); }
+:root[data-contrast='high'] .duelling { background: var(--side); }
 .next-up > p, .result > p { display: grid; justify-items: center; gap: .75rem; text-align: center; font-size: 1.5rem; font-stretch: 82%; font-weight: 780; line-height: 1.15; }
 .next-up a, .result a { color: inherit; }
 .next-up, .result, .hero, .clubs a { overflow-wrap: anywhere; }
@@ -471,19 +489,65 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .card-price { display: grid; padding-top: .75rem; border-top: var(--border) solid var(--line); }
 .card-price strong { font-size: 1.375rem; font-stretch: 82%; font-weight: 780; font-variant-numeric: tabular-nums; }
 
-/* ----- entrada ----- */
-.login { display: grid; grid-template-columns: minmax(16rem, 5fr) 7fr; min-height: 100vh; }
-.login-side { position: relative; overflow: hidden; background: var(--side); padding: 2rem; }
-.login-side .brand { position: relative; font-size: 1.375rem; }
-.pitch { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--chalk); stroke-width: 3; }
-.pitch .grass { fill: var(--grass); stroke: none; } .pitch .mown { fill: var(--grass-mown); stroke: none; } .pitch .light { fill: rgb(255 255 255 / .09); stroke: none; } .pitch .tower { stroke: var(--side-line); stroke-width: 6; }
-:root[data-contrast='high'] .pitch .light { display: none; }
-.pitch circle { fill: #fff; stroke: none; }
-.login-main { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 2rem; padding: 2rem 1.25rem; }
-.login-box { width: 100%; max-width: 24rem; align-self: center; display: grid; gap: 1.25rem; }
+/* ----- cena de estádio: entrada e menu do jogo ----- */
+/* Sobre a imagem o texto é sempre claro, também no tema claro. No alto contraste a imagem sai. */
+:root:not([data-contrast='high']) .night {
+  --ground: #0a1424; --surface: #12213a; --raised: #1a2e4f; --ink: #eef4fb; --soft: #c3d1e3; --line: #2a4166; --control: #7d95b3;
+  --pitch: #5fdc9a; --pitch-strong: #8becb8; --on-pitch: #06281a; --danger: #ff9a8f; --danger-ground: #3a1a20; --info-ground: #173055; --cta-line: #f5c518; --focus: #f5c518; --on: #63d49c;
+  color: var(--ink); color-scheme: dark;
+}
+.art { background: #060d18 url('../art/stadium.webp') 72% 100% / cover no-repeat; }
+:root[data-contrast='high'] .art { background: var(--ground); }
+.wordmark { display: flex; align-items: center; gap: 1rem; font-stretch: 118%; font-weight: 760; line-height: 1.05; font-size: 1.375rem; }
+.wordmark .flag { width: 2.25rem; height: 1.6875rem; }
+.login { position: relative; min-height: 100vh; display: grid; grid-template-rows: auto 1fr; background-position: 82% 100%; }
+.login::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgb(6 13 24 / .88), rgb(6 13 24 / .5) 34%, transparent 62%), linear-gradient(rgb(6 13 24 / .75), transparent 9rem); } .login > * { position: relative; }
+:root[data-contrast='high'] .login::before { content: none; }
+.login-top { padding: 2rem clamp(1.25rem, 5vw, 4.5rem) 0; }
+.login-main { display: grid; align-content: center; justify-items: start; gap: 1.5rem; padding: 1.5rem clamp(1.25rem, 5vw, 4.5rem) 2.5rem; }
+.login-box { width: 100%; max-width: 27rem; display: grid; gap: 1.25rem; padding: 2rem; border-radius: 14px; background: rgb(6 13 24 / .9); border: 1px solid rgb(125 149 179 / .35); box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+:root[data-contrast='high'] .login-box { background: var(--ground); border: 2px solid var(--line); box-shadow: none; }
+.login-box h1 { font-size: 3rem; }
 .login-box form { display: grid; gap: 1rem; }
-.login-box form .btn { justify-self: start; min-width: 9rem; }
-.login-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.login-box form .btn { min-height: 3.25rem; font-size: 1.125rem; }
+.login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; }
+:root[data-contrast='high'] .login .login-main > .field { background: var(--ground); }
+.login-main > .field label { white-space: nowrap; }
+.login-main > .field { display: flex; align-items: center; gap: .75rem; padding: .375rem .375rem .375rem .875rem; border-radius: var(--radius); background: rgb(6 13 24 / .9); }
+
+.stage { position: relative; display: grid; align-content: end; gap: .75rem; min-height: 25rem; margin: -2rem calc(-1 * clamp(1rem, 4vw, 3rem)) 0; padding: 2rem clamp(1rem, 4vw, 3rem) 2.25rem; border-bottom: .375rem solid var(--main, var(--flag-a)); }
+.stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 13 24 / .94), rgb(6 13 24 / .72) 38%, rgb(6 13 24 / .05) 68%), linear-gradient(0deg, rgb(6 13 24 / .55), transparent 40%); }
+:root[data-contrast='high'] .stage::before { content: none; }
+.stage > * { position: relative; }
+.stage h1 { font-size: 1.125rem; font-stretch: 100%; font-weight: 640; color: var(--soft); }
+.stage .clubs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .5rem 2rem; }
+.stage .clubs a { padding: 0; gap: 1.75rem; background: none; border: 0; border-radius: 8px; }
+.stage .clubs a:hover strong { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .12em; }
+.stage .crest.xl { width: 8.5rem; height: 8.75rem; }
+.stage .clubs strong, .stage-title { font-size: clamp(2.5rem, 7cqi, 5rem); font-stretch: 72%; font-weight: 880; line-height: .98; text-wrap: balance; }
+.stage .clubs > :nth-last-child(n + 2) strong, .stage .clubs > :nth-last-child(n + 2) ~ li strong { font-size: 2.25rem; } .stage .clubs > :nth-last-child(n + 2) .crest, .stage .clubs > :nth-last-child(n + 2) ~ li .crest { width: 5rem; height: 5.125rem; }
+.stage .clubs a span span { color: var(--ink); font-size: 1.125rem; }
+.stage-empty { display: grid; gap: 1rem; max-width: 36rem; font-size: 1.125rem; }
+.stage-title { font-size: clamp(2.25rem, 5cqi, 3.5rem); }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; min-height: 3rem; padding-inline: 1.5rem; }
+
+/* ----- portas do menu ----- */
+.doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: .75rem; }
+@container page (min-width: 60rem) { .doors { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.doors a { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: .375rem; min-height: 9.5rem; height: 100%; padding: 1rem 1.125rem; border-radius: 10px; overflow: hidden; background: var(--side); border: max(1px, var(--border)) solid var(--side-line); color: var(--side-ink); text-decoration: none; transition: transform .16s ease-out, border-color .16s ease-out; }
+.doors a::after { content: ''; position: absolute; inset: auto 0 0; height: .25rem; background: var(--main); transform: scaleX(.18); transform-origin: left; transition: transform .22s ease-out; }
+.doors a:hover { border-color: var(--flag-a); transform: translateY(-3px); } .doors a:is(:hover, :focus-visible)::after { transform: none; }
+.doors :focus-visible { outline-color: var(--focus); }
+.tile-name { display: flex; align-items: center; gap: .625rem; font-size: 1.125rem; font-stretch: 88%; font-weight: 740; }
+.tile-name .icon { width: 1.5rem; height: 1.5rem; color: var(--flag-a); } :root[data-contrast='high'] .tile-name .icon { color: inherit; }
+.doors strong { align-self: end; font-size: 2.5rem; font-stretch: 74%; font-weight: 860; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile-say { grid-row: 3; color: var(--side-soft); font-size: .9375rem; line-height: 1.3; }
+
+/* ----- escolher o clube ----- */
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: .75rem; }
+.wall a { display: grid; justify-items: center; align-content: center; gap: .25rem; height: 100%; padding: 1.5rem .75rem 1.25rem; text-align: center; border-radius: 10px; background: var(--side); border: max(1px, var(--border)) solid var(--side-line); border-bottom: .3125rem solid var(--main); color: var(--side-soft); text-decoration: none; transition: transform .16s ease-out, border-color .16s ease-out; }
+.wall a:hover { transform: translateY(-3px); border-color: var(--flag-a); }
+.wall .crest { margin-bottom: .75rem; } .wall strong { color: var(--side-ink); font-size: 1.25rem; font-stretch: 82%; font-weight: 800; line-height: 1.15; }
 
 /* Pela largura da página em letras, não em pixels: vale para celular e para texto ampliado. */
 @container page (max-width: 44rem) {
@@ -509,11 +573,12 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
   .stacked.deals tbody tr { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: .125rem 1.25rem; padding: .625rem 0; } .deals td { font-size: .9375rem; font-stretch: 85%; } .deals td:nth-child(2) { grid-column: 1 / -1; color: var(--soft); font-size: .9375rem; } .stacked.deals td:nth-child(2)::before { display: none; }
   .eleven { padding-inline: .125rem; gap: .75rem .125rem; } .eleven a { padding-inline: .25rem; font-size: .8125rem; font-stretch: 75%; }
   .stacked.slim tbody tr { gap: .125rem 1rem; padding: .625rem 0; } .slim .bar { display: none; } .slim td { font-size: .9375rem; } .stacked.slim td[data-label]::before { content: attr(data-label) ': '; display: inline; }
+  .stage .crest.xl { width: 5.5rem; height: 5.625rem; } .stage .clubs a { gap: 1.125rem; } .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .doors a { min-height: 8rem; padding: .875rem; } .tile-name { gap: .5rem; font-size: 1.0625rem; font-stretch: 80%; } .doors strong { font-size: 2rem; } .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .form li { width: 1.5rem; height: 1.5rem; font-size: .875rem; }
   .filters .field { flex: 1 1 calc(50% - .5rem); } .tabs ul { flex-wrap: nowrap; overflow-x: auto; } .tabs a { white-space: nowrap; }
 }
-@container page (max-width: 20rem) { .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters .field { flex-basis: 100%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; } .stacked tr, .stacked.slim tbody tr, .stacked.deals tbody tr { grid-template-columns: minmax(0, 1fr); }
- .next-up, .result { grid-template-columns: minmax(0, 1fr); } .hero { flex-wrap: wrap; } .clubs a { flex-direction: column; align-items: start; padding: 1rem; border-left-width: .5rem; } .clubs .crest { width: 4.5rem; height: 4.625rem; } }
+@container page (max-width: 20rem) { .doors, .wall { grid-template-columns: minmax(0, 1fr); } .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters .field { flex-basis: 100%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; } .stacked tr, .stacked.slim tbody tr, .stacked.deals tbody tr { grid-template-columns: minmax(0, 1fr); }
+ .next-up, .result { grid-template-columns: minmax(0, 1fr); } .hero { flex-wrap: wrap; } .clubs a { flex-direction: column; align-items: start; padding: 1rem; border-left-width: .5rem; } .stage .clubs .crest.xl { width: 4.5rem; height: 4.625rem; } }
 /* No celular, os atalhos ficam presos embaixo. */
 .tabbar { display: none; }
 @media (max-width: 50rem) {
@@ -526,12 +591,22 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
   .shell { display: block; }
   .side-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; }
   .menu-btn { display: flex; }
-  .side-body { display: none; min-height: 0; position: static; padding: .5rem 1rem 1.25rem; }
-  .side.open .side-body { display: flex; }
-  .side nav a[aria-current]::before { left: -1rem; }
+  .side-top { position: sticky; top: 0; z-index: 5; background: var(--side); }
+  .side { display: contents; }
+  .side-body { display: none; min-height: 0; padding: 1rem 1rem 1.5rem; }
+  .side.open .side-body { display: flex; min-height: calc(100vh - 4.5rem); background: var(--side); color: var(--side-ink); position: static; }
+  .side.open ~ .tabbar { display: none; }
+  .side kbd { display: none; }
+  .side nav ul ul:not(:has(ul)) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr)); gap: .5rem; }
+  .side nav ul ul:not(:has(ul)) a { height: 100%; flex-direction: column; justify-content: center; gap: .375rem; padding: .875rem .25rem; text-align: center; font-size: .9375rem; font-stretch: 85%; font-weight: 640; line-height: 1.2; color: var(--side-ink); background: var(--side-hover); border: 1px solid var(--side-line); }
+  .side nav ul ul .icon { width: 1.75rem; height: 1.75rem; color: var(--flag-a); }
+  :root[data-contrast='high'] .side nav ul ul .icon { color: inherit; }
+  .side nav a[aria-current] { border-color: var(--flag-a) !important; } .side nav a[aria-current]::before { content: none; }
+  .nav-group { padding: 1rem 0 .5rem; font-size: 1rem; }
   .save-bar { position: static; }
-  .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .login-side { padding: 1.25rem; min-height: 7rem; }
+  .login { background-image: url('../art/stadium-tall.webp'); background-position: 50% 100%; } .login-top { padding-top: 1.5rem; }
+  .login-main { padding-block: 1rem 1.5rem; } .login-box { padding: 1.25rem; } .login-box h1 { font-size: 2.25rem; }
+  .stage { min-height: 0; padding-block: 1.75rem 1.5rem; background-position: 88% 100%; } .stage::before { background: linear-gradient(90deg, rgb(6 13 24 / .9), rgb(6 13 24 / .6)); }
 }
 /* Texto ampliado: uma palavra maior que a tela se divide em vez de empurrar a página. */
 @media (max-width: 30rem) { main { overflow-wrap: anywhere; } table { overflow-wrap: break-word; } h1, h2, h3 { hyphens: auto; } }
