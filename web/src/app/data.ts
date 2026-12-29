@@ -7,18 +7,22 @@ export interface Query<T> { data: T | undefined; error: ApiError | null; loading
 
 const asApiError = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError('bad_response'));
 
+/** O que identifica uma leitura: os parâmetros do endereço e os da consulta. */
+export type Reading<K extends keyof Routes> = Omit<Parameters<typeof reading<K>>[0], 'signal'>;
+declare function reading<K extends keyof Routes>(a: Parameters<Call>[1] & { params?: Routes[K]['params']; query?: Routes[K]['query'] }): void;
+
 /** Lê uma rota. Se a atualização falhar, mantém o dado anterior com o horário em que valia. */
-export function useQuery<K extends keyof Routes>(name: K, params: Routes[K]['params'], every?: number): Query<Routes[K]['response']> {
+export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, every?: number): Query<Routes[K]['response']> {
   const { call } = useSession();
-  const key = JSON.stringify([name, params]);
+  const key = JSON.stringify([name, args]);
   const [state, set] = useState<{ key: string; data?: Routes[K]['response']; error: ApiError | null; at: number }>({ key, error: null, at: 0 });
   const abort = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
     abort.current?.abort();
     const ctl = (abort.current = new AbortController());
-    const [n, p] = JSON.parse(key) as [K, Routes[K]['params']];
+    const [n, p] = JSON.parse(key) as [K, Reading<K>];
     try {
-      const data = await (call as (n: K, a: unknown) => Promise<Routes[K]['response']>)(n, { params: p, signal: ctl.signal });
+      const data = await (call as (n: K, a: unknown) => Promise<Routes[K]['response']>)(n, { ...p, signal: ctl.signal });
       if (!ctl.signal.aborted) set({ key, data, error: null, at: Date.now() });
     } catch (e) {
       if (!ctl.signal.aborted) set((s) => ({ ...(s.key === key ? s : { key, at: 0 }), error: asApiError(e) }));

@@ -20,6 +20,7 @@ export class ApiError extends Error {
 type Args<K extends keyof Routes> = {
   signal?: AbortSignal;
 } & (Record<string, never> extends Routes[K]['params'] ? { params?: undefined } : { params: Routes[K]['params'] })
+  & (Record<string, never> extends Routes[K]['query'] ? { query?: Routes[K]['query'] } : { query: Routes[K]['query'] })
   & (Routes[K]['body'] extends undefined ? { body?: undefined } : { body: Routes[K]['body'] });
 
 export type Call = <K extends keyof Routes>(name: K, args: Args<K>) => Promise<Routes[K]['response']>;
@@ -30,14 +31,9 @@ export function createClient(o: { token: () => string | null; onUnauthenticated:
   const send = o.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   return async (name, args) => {
     const r = routes[name];
-    const params = (args.params ?? {}) as Record<string, unknown>;
-    const query = new URLSearchParams();
-    let path = r.path;
-    for (const [k, v] of Object.entries(params)) {
-      if (v === undefined) continue;
-      if (path.includes(`{${k}}`)) path = path.replace(`{${k}}`, encodeURIComponent(String(v)));
-      else query.set(k, String(v));
-    }
+    const params = (args.params ?? {}) as Record<string, string>;
+    const path = r.path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(params[k]!));
+    const query = new URLSearchParams(Object.entries((args.query ?? {}) as Record<string, string | undefined>).filter((e): e is [string, string] => e[1] !== undefined));
     const token = r.auth ? o.token() : null;
     const timeout = AbortSignal.timeout(TIMEOUT);
     let res: Response, text: string;
