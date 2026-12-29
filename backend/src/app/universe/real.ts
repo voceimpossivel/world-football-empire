@@ -155,6 +155,14 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       ...(c.region ? { region: c.region } : {}),
     });
   }
+  const indexOf = new Map([...REAL.clubs.map((c, i) => [plain(c.name), i] as const), ...clubs.map((c, i) => [plain(c.name), i] as const)]);
+  const cup = (name: string, regulation: regulations.Published) => ({
+    country: home, name, regulation, pools: Object.fromEntries(Object.keys(regulation.pools).map((pool) => [pool, entrants(HOME, name, SEASON, pool).map((c) => {
+      const i = indexOf.get(plain(c.name));
+      if (i === undefined) throw new Error(`${name}: ${c.name} não está no mundo`);
+      return i;
+    })])),
+  });
   const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
   const league = (name: string, category: Category, tier: number, of: number, regulation?: regulations.Published): LeaguePlan => ({
     country: home, name, category, tier, clubs: at(of), slots: 4, ...(regulation ? { regulation } : {}),
@@ -163,6 +171,6 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
       league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1)],
-    cupName: 'Copa Nacional do Brasil', names: BRAZILIAN,
+    cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA)], names: BRAZILIAN,
   };
 }
