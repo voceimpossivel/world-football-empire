@@ -52,11 +52,16 @@ export function investigate(db: Db, userId: string, matchId: string): Promise<In
 }
 
 export interface AuditEntry { id: string; actorUserId: string | null; action: string; target: string; detail: Record<string, unknown>; at: Date }
-/** As 100 ações mais recentes registradas na auditoria. */
-export function recentAudit(db: Db, userId: string): Promise<AuditEntry[]> {
+/**
+ * 100 ações registradas, da mais nova para a mais antiga, a partir de `before`. Consultas a esta lista ficam gravadas mas não
+ * aparecem nela, senão recarregar a página empurraria o resto para fora. Partida em andamento não mostra quantas ordens um rollback anulou.
+ */
+export function auditLog(db: Db, userId: string, before?: string): Promise<AuditEntry[]> {
   return inTx(db, async (tx) => {
     await operator(tx, userId);
-    const { rows } = await tx.query<AuditEntry>('SELECT id, actor_user_id "actorUserId", action, target, detail, at FROM platform.audit ORDER BY id DESC LIMIT 100');
+    const { rows } = await tx.query<AuditEntry>(`SELECT id, actor_user_id "actorUserId", action, target, at,
+        CASE WHEN action = 'match.rollback' AND EXISTS (SELECT 1 FROM matches.match m WHERE 'match:' || m.id = target AND m.status = 'live') THEN detail - 'voided' ELSE detail END detail
+       FROM platform.audit WHERE action <> 'operations.audit_viewed' AND ($1::bigint IS NULL OR id < $1) ORDER BY id DESC LIMIT 100`, [before ?? null]);
     await audit(tx, userId, 'operations.audit_viewed', 'audit');
     return rows;
   });

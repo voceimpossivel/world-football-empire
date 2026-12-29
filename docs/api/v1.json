@@ -4380,6 +4380,100 @@
                 ],
                 "additionalProperties": false
               },
+              "orders": {
+                "type": "object",
+                "properties": {
+                  "home": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "formation": {
+                            "type": "string",
+                            "enum": [
+                              "4-4-2",
+                              "4-3-3",
+                              "3-5-2"
+                            ]
+                          },
+                          "line": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "intensity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "formation",
+                          "line",
+                          "width",
+                          "intensity"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "away": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "formation": {
+                            "type": "string",
+                            "enum": [
+                              "4-4-2",
+                              "4-3-3",
+                              "3-5-2"
+                            ]
+                          },
+                          "line": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "intensity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "formation",
+                          "line",
+                          "width",
+                          "intensity"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "home",
+                  "away"
+                ],
+                "additionalProperties": false
+              },
               "reset": {
                 "type": "boolean"
               },
@@ -4433,6 +4527,7 @@
               "teams",
               "frame",
               "control",
+              "orders",
               "reset",
               "events"
             ],
@@ -4477,6 +4572,107 @@
                   "away"
                 ],
                 "additionalProperties": false
+              },
+              "orders": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "home": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "formation": {
+                                "type": "string",
+                                "enum": [
+                                  "4-4-2",
+                                  "4-3-3",
+                                  "3-5-2"
+                                ]
+                              },
+                              "line": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "intensity": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "formation",
+                              "line",
+                              "width",
+                              "intensity"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "away": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "formation": {
+                                "type": "string",
+                                "enum": [
+                                  "4-4-2",
+                                  "4-3-3",
+                                  "3-5-2"
+                                ]
+                              },
+                              "line": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "intensity": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "formation",
+                              "line",
+                              "width",
+                              "intensity"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "home",
+                      "away"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "events": {
                 "type": "array",
@@ -4524,6 +4720,7 @@
               "count",
               "frames",
               "control",
+              "orders",
               "events"
             ],
             "additionalProperties": false
@@ -4535,7 +4732,8 @@
                 "type": "string",
                 "enum": [
                   "completed",
-                  "void"
+                  "void",
+                  "replaced"
                 ]
               },
               "hash": {
@@ -5195,9 +5393,16 @@
                   "pattern": "^[1-9][0-9]{0,17}$"
                 },
                 "voided": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "at": {
                   "type": "string",
@@ -5563,6 +5768,93 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {},
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": null,
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "actorUserId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "action": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": [
+                "id",
+                "actorUserId",
+                "action",
+                "target",
+                "detail",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getOperationsAuditBefore": {
+      "method": "GET",
+      "path": "/v1/operations/audit/before/{auditId}",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "auditId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "auditId"
+        ],
         "additionalProperties": false
       },
       "query": {

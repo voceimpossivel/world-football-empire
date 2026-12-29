@@ -45,11 +45,15 @@ const tickText = z.string().regex(/^(0|[1-9][0-9]{0,6})$/);
  * que tinha. Conexão que cai sem `end`: reconectar. frame e frames são base64 no formato dos quadros do replay.
  */
 const Control = z.strictObject({ home: z.enum(['human', 'autopilot']), away: z.enum(['human', 'autopilot']) });
+const Tactics = z.strictObject({ formation: z.enum(['4-4-2', '4-3-3', '3-5-2']), line: z.int(), width: z.int(), intensity: z.int() });
+const InForce = z.strictObject({ home: Tactics.nullable(), away: Tactics.nullable() });
 const LiveEvents = z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string() }));
 export const LiveStream = z.strictObject({
-  state: z.strictObject({ matchId: id, tickRate: z.int(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, reset: z.boolean(), events: LiveEvents }),
-  play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, events: LiveEvents }),
-  end: z.strictObject({ status: z.enum(['completed', 'void']), hash: z.string().nullable() }),
+  /** orders: ordens em vigor, só do lado em que a pessoa tem cargo. */
+  state: z.strictObject({ matchId: id, tickRate: z.int(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, orders: InForce, reset: z.boolean(), events: LiveEvents }),
+  play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, /** nulo quando nada mudou */ orders: InForce.nullable(), events: LiveEvents }),
+  /** replaced: a mesma pessoa abriu transmissões demais; não reconectar sozinho. */
+  end: z.strictObject({ status: z.enum(['completed', 'void', 'replaced']), hash: z.string().nullable() }),
 });
 
 const time = z.iso.datetime();
@@ -210,7 +214,7 @@ export const Operations = z.strictObject({
   failures: z.array(z.strictObject({ matchId: id, stillLive: z.boolean(), count: n, lastHour: n, servers: z.array(text), lastAt: when, lastPhase: text, lastTick: tick.nullable(), lastMessage: text })),
   pending: z.array(z.strictObject({ consumer: text, pending: n, oldestSeconds: z.number() })),
   refusedOrders: z.array(z.strictObject({ matchId: id, side, reason: text, count: n })),
-  rollbacks: z.array(z.strictObject({ matchId: id, fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, voided: n, at: when })),
+  rollbacks: z.array(z.strictObject({ matchId: id, fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, voided: n.nullable(), at: when })),
   autopilot: z.array(z.strictObject({ clubId: id, club: text, matches: n, switches: n, ended: n })),
 });
 /** Investigação de uma partida, com a prancheta dos dois lados. result: applied, o motivo da recusa, ou nulo antes do fim. */
@@ -264,6 +268,8 @@ export const routes = {
   getOperations: route('GET', '/v1/operations', 200, none, null, Operations),
   getOperationsMatch: route('GET', '/v1/operations/matches/{matchId}', 200, MatchParams, null, Investigation),
   getOperationsAudit: route('GET', '/v1/operations/audit', 200, none, null, AuditLog),
+  /** Página seguinte: ações anteriores a esta. */
+  getOperationsAuditBefore: route('GET', '/v1/operations/audit/before/{auditId}', 200, z.strictObject({ auditId: id }), null, AuditLog),
 } as const;
 export type Routes = typeof routes;
 

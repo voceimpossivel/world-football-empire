@@ -14,6 +14,8 @@ const lost = counter('wfe_matches_lost_total', 'Partidas que passaram a outro do
 export interface SupervisorOptions extends LiveOptions {
   /** Partidas por processo. Provisório: o número certo sai do laboratório de carga. */
   capacity?: number;
+  /** Conexões para conferir quem assiste. Sem isto, a plateia disputa o banco com a simulação. */
+  viewerDb?: Db;
   /** Tempo sem falha para esquecer as anteriores. */
   healthyMs?: number;
   /** 1 é tempo real. Outros valores servem para testes. */
@@ -126,13 +128,13 @@ export class LiveMatches {
   /** Transmite para `w` até ele sair ou a partida acabar aqui. `since` é o último id que ele recebeu. Devolve como sair. */
   watch = async (matchId: string, userId: string, since: string | undefined, w: Watcher): Promise<() => void> => {
     // A permissão vem antes: quem não pode ver um amistoso não descobre nem que ele está no ar.
-    const [v, teams] = await inTx(this.db, async (tx) => { const x = await viewer(tx, matchId, userId); return [x, await teamSheets(tx, x)] as const; });
+    const [v, teams] = await inTx(this.#o.viewerDb ?? this.db, async (tx) => { const x = await viewer(tx, matchId, userId); return [x, await teamSheets(tx, x)] as const; });
     if (v.m.status !== 'live') throw new AppError('match_over');
     return this.#get(matchId).watch(w, v.mine, since, {
       matchId, tickRate: 1000 / TICK_MS, pitch: { length: v.m.pitch_length_m, width: v.m.pitch_width_m, surface: v.m.surface }, teams });
   };
   /** Ainda pode assistir do mesmo jeito? Um cargo dado ou tirado muda o que se vê. */
-  mayWatch = async (matchId: string, userId: string): Promise<string> => { const v = await inTx(this.db, (tx) => viewer(tx, matchId, userId)); return v.mine.join(); };
+  mayWatch = async (matchId: string, userId: string): Promise<string> => { const v = await inTx(this.#o.viewerDb ?? this.db, (tx) => viewer(tx, matchId, userId)); return v.mine.join(); };
   watchers(): number { return [...this.running.values()].reduce((n, l) => n + l.watchers, 0); }
 
   /** Solta todas as partidas para que outro processo as assuma sem esperar o prazo. */

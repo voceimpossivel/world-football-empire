@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { connect as dial } from 'node:net';
 import { createApi } from '../src/api/server.ts';
-import { LiveStream } from '../src/api/v1.ts';
+import { LiveStream, toEngine } from '../src/api/v1.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { decodeFrame, EngineSession } from '../src/modules/engine/contract.ts';
-import { kickOff, LiveMatches, rollback } from '../src/modules/matches/contract.ts';
+import { kickOff, LiveMatch, LiveMatches, LostMatch, rollback } from '../src/modules/matches/contract.ts';
 import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
 import { idle } from './api-support.ts';
 import { freshDb, seed } from './support.ts';
@@ -50,7 +50,7 @@ async function setup(t: TestContext, o: { speed?: number; recheckMs?: number; ma
     })();
     return seen;
   };
-  return { db, s, live, login, watch };
+  return { db, s, live, login, watch, port };
 }
 const frames = (got: Msg[]): Buffer[] => got.flatMap((m) => {
   const b = Buffer.from(m.data.frames ?? m.data.frame ?? '', 'base64'), n = m.data.count ?? (m.event === 'state' ? 1 : 0);
@@ -162,12 +162,18 @@ test('limites: por pessoa, por servidor, cliente parado e cargo perdido', async 
   await until(() => live.running.has(s.match));
   const mine = [await watch(home), await watch(home), await watch(home)];
   const extra = await watch(home);
-  assert.deepEqual([extra.status, extra.body.code], [429, 'rate_limited']);
+  assert.equal(extra.status, 200, 'a nova toma o lugar da mais antiga');
+  await until(() => !mine[0]!.open);
+  assert.deepEqual(mine[0]!.got.at(-1)!.data, { status: 'replaced', hash: null });
   const rival = await watch(away);
   assert.equal(rival.status, 200);
   assert.equal(live.watchers(), 4);
+  const reserve = await watch(away);
+  assert.equal(reserve.status, 200, 'acima do limite, ainda há vaga para quem tem cargo');
   assert.equal((await watch(away)).status, 503);
-  mine[0]!.stop();
+  reserve.stop();
+  await until(() => live.watchers() === 4);
+  extra.stop();
   await until(() => live.watchers() === 3);
   assert.equal((await watch(home)).status, 200, 'sair devolve a vaga');
   // Perdeu o cargo: a transmissão acaba sozinha, e o amistoso deixa de existir para a pessoa.
@@ -175,6 +181,90 @@ test('limites: por pessoa, por servidor, cliente parado e cargo perdido', async 
   await until(() => !rival.open);
   assert.equal((await watch(away)).status, 404);
   assert.ok(mine[1]!.open);
+});
+
+test('plateia não ocupa a vaga dos treinadores', async (t) => {
+  const { db, s, live, login, watch } = await setup(t, { speed: 1, maxStreams: 2 });
+  const one = async (sql: string, args: unknown[] = []) => (await db.query(sql, args)).rows[0].id as string;
+  const rules = await one(`INSERT INTO competitions.rule_set (name, version, half_seconds, max_substitutions, pitch_length_m, pitch_width_m) VALUES ('L',1,60,5,105,68) RETURNING id`);
+  const c = await one(`INSERT INTO competitions.competition (universe_id, name, category) VALUES ($1,'Liga','men_first') RETURNING id`, [s.universe]);
+  const e = await one(`INSERT INTO competitions.edition (competition_id, season, rule_set_id, universe_id, category) VALUES ($1,'2027',$2,$3,'men_first') RETURNING id`, [c, rules, s.universe]);
+  await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE calendar.fixture SET edition_id = $1, category = 'men_first', phase = 'league', round = 1, slot = 1, attempt = 1`, [e]); });
+  await kickOff(db, s.match);
+  live.start(20);
+  await until(() => live.running.has(s.match));
+  const fan = await login('u2');
+  assert.deepEqual([(await watch(fan)).status, (await watch(fan)).status, (await watch(fan)).status], [200, 200, 503]);
+  assert.equal((await watch(await login('u0'))).status, 200);
+});
+
+test('quem cai durante a autenticação não vira espectador fantasma', async (t) => {
+  const { db, s, live, login, watch, port } = await setup(t, { speed: 1 });
+  await kickOff(db, s.match);
+  live.start(20);
+  await until(() => live.running.has(s.match));
+  const token = await login('u0');
+  for (let i = 0; i < 24; i++) {
+    const c = dial(port, '127.0.0.1');
+    c.on('error', () => {});
+    await new Promise<void>((ok) => c.once('connect', () => ok()));
+    c.write(`GET /v1/matches/${s.match}/live HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${token}\r\n\r\n`);
+    await sleep(i % 6);
+    if (i % 2) c.destroy(); else c.resetAndDestroy();
+  }
+  await sleep(500);
+  assert.equal(live.watchers(), 0);
+  assert.equal((await watch(token)).status, 200);
+});
+
+test('cada treinador vê as próprias ordens em vigor, e só as dele', async (t) => {
+  const { db, s, live, login, watch } = await setup(t, { speed: 5 });
+  await kickOff(db, s.match);
+  live.start(20);
+  await until(() => live.running.has(s.match));
+  const [home, away] = [await login('u0'), await login('u1')];
+  const w = await watch(home), rival = await watch(away), start = { formation: '4-4-2', line: 50, width: 50, intensity: 50 };
+  await until(() => w.got.length && rival.got.length);
+  assert.deepEqual(w.got[0]!.data.orders, { home: start, away: null });
+  assert.deepEqual(rival.got[0]!.data.orders, { home: null, away: start });
+  const send = (c: Parameters<typeof toEngine>[0]) => live.submit({ matchId: s.match, userId: s.users[0]!, side: 0, clientKey: c.clientKey, ...toEngine(c) });
+  await send({ side: 'home', clientKey: randomUUID(), type: 'set_formation', formation: '3-5-2' });
+  await send({ side: 'home', clientKey: randomUUID(), type: 'set_width', value: 80 });
+  const now = { ...start, formation: '3-5-2', width: 80 };
+  await until(() => events(w.got).length >= 3);
+  assert.deepEqual(w.got.findLast((m) => m.data.orders)!.data.orders, { home: now, away: null });
+  assert.ok(rival.got.slice(1).every((m) => !m.data.orders), 'o rival não recebe nem o aviso de que algo mudou');
+  // Outro servidor, sem lances guardados, como numa partida que começou antes de eles existirem.
+  await until(async () => (await db.query('SELECT 1 FROM matches.checkpoint')).rowCount);
+  await live.stop();
+  await db.query('DELETE FROM matches.live_event');
+  const next = new LiveMatches(db, { speed: 5, checkpointEvery: 250 });
+  t.after(() => next.stop());
+  Object.assign(live, { watch: next.watch, mayWatch: next.mayWatch });
+  next.start(20);
+  await until(() => next.running.has(s.match));
+  const again = await watch(home);
+  await until(() => again.got.length);
+  assert.deepEqual(again.got[0]!.data.orders, { home: now, away: null });
+  assert.ok(events(again.got).some((x) => x.includes('match_started')), 'refez do início e recuperou os lances');
+});
+
+test('rollback e checkpoint pegam as travas na mesma ordem', async (t) => {
+  const { db, s } = await setup(t);
+  await kickOff(db, s.match);
+  const live = await LiveMatch.open(db, s.match, { checkpointEvery: 5, leaseMs: 60_000 });
+  t.after(() => live.stop());
+  // Um rollback parado depois da primeira trava: o checkpoint tem de esperar por ela sem segurar a outra.
+  const tx = await db.connect();
+  try {
+    await tx.query('BEGIN');
+    await tx.query('SELECT 1 FROM matches.match WHERE id = $1 FOR UPDATE', [s.match]);
+    const going = live.advanceTo(live.head + 5).catch((e: unknown) => e);
+    await until(async () => (await db.query(`SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`)).rowCount);
+    await tx.query('UPDATE matches.live SET owner = NULL, lease_until = now() WHERE match_id = $1', [s.match]);
+    await tx.query('COMMIT');
+    assert.ok(await going instanceof LostMatch);
+  } finally { tx.release(); }
 });
 
 test('quem abre e não lê é desligado, sem crescer na memória', async (t) => {

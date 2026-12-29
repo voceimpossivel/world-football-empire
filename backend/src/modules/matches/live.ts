@@ -5,7 +5,7 @@ import { audit } from '../../platform/audit.ts';
 import { counter, histogram, LATENCY, SERVER_NAME } from '../../platform/metrics.ts';
 import { BadCheckpoint, EngineSession, runMatch, type Advance, type EngineCommand } from '../engine/contract.ts';
 import { engineInput, lockMatch, requireCoach, saveResult, submitCommand, type CommandInput } from './service.ts';
-import { Broadcast, type LiveEvent, type Watcher } from './broadcast.ts';
+import { Broadcast, type LiveEvent, type Order, type Watcher } from './broadcast.ts';
 import { decide, POLICIES, type Control, type Mode, type RollbackReason } from './policy.ts';
 
 const SAFE = 5;               // ticks entre pontos seguros
@@ -53,7 +53,8 @@ export class LiveMatch {
   #seen: [number | null, number | null] = [null, null];
   #queue: Promise<unknown> = Promise.resolve();
   #failed: Error | undefined;
-  #air = new Broadcast('0', []);
+  readonly #orders = new Map<string, Order>();
+  #air = new Broadcast('0', [], this.#orders);
   #told = 0;                  // eventos já contados
   #unsaved: (LiveEvent & { ordinal: number })[] = [];
 
@@ -100,8 +101,10 @@ export class LiveMatch {
         past: (await tx.query<LiveEvent & { checkpoint_tick: number }>('SELECT tick::int, type, team, seq, detail, checkpoint_tick::int FROM matches.live_event WHERE match_id = $1 ORDER BY ordinal', [matchId])).rows,
       };
     });
+    for (const c of input.commands) live.#orders.set(`${c.team}.${c.seq}`, c);
     try {
-      for (const c of [...saved, undefined]) {
+      // Toda partida tem lances desde o apito inicial. Checkpoint sem nenhum é de antes de eles serem guardados: refaz do início.
+      for (const c of [...(past.length ? saved : []), undefined]) {
         try {
           const s = await EngineSession.open(input, c?.state.toString('hex'));
           live.#session = s;
@@ -115,7 +118,7 @@ export class LiveMatch {
       if (live.#session.rulesVersion !== rules) throw new Error(`engine rules ${live.#session.rulesVersion}, match expects ${rules}`);
       live.head = live.resumedFrom = live.#session.tick;
       const known = past.filter((e) => e.checkpoint_tick <= live.resumedFrom).map(({ checkpoint_tick: _, ...e }) => e);
-      live.#air = new Broadcast(epoch, known);
+      live.#air = new Broadcast(epoch, known, live.#orders);
       live.#told = known.length;
       for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE) live.#session.send(c);
       live.#tell(await live.#session.advance(live.head)); // quadro atual, mesmo sem nada a refazer
@@ -171,7 +174,8 @@ export class LiveMatch {
   async #checkpoint(): Promise<void> {
     const s = await this.#session.checkpoint();
     const r = await this.db.query(
-      `WITH mine AS (SELECT match_id FROM matches.live WHERE match_id = $1 AND owner = $2 FOR SHARE), told AS (
+      `WITH m AS (SELECT id FROM matches.match WHERE id = $1 FOR KEY SHARE), -- a mesma ordem de travas do rollback: partida, depois live
+       mine AS (SELECT match_id FROM matches.live WHERE match_id = (SELECT id FROM m) AND owner = $2 FOR SHARE), told AS (
          INSERT INTO matches.live_event SELECT match_id, e.ordinal, $3, e.tick, e.type, e.team, e.seq, e.detail
          FROM mine, jsonb_to_recordset($6::jsonb) e(ordinal int, tick bigint, type text, team smallint, seq int, detail text)
          ON CONFLICT (match_id, ordinal) DO UPDATE SET checkpoint_tick = least(live_event.checkpoint_tick, excluded.checkpoint_tick))
@@ -211,6 +215,7 @@ export class LiveMatch {
     if (this.#failed) throw new AppError('match_server_unavailable');
     const tick = this.head + SAFE;
     const write: Promise<{ seq: number; replayed: boolean }> = submitCommand(this.db, c, tick, this.owner).then((ack) => {
+      if (!ack.replayed) this.#orders.set(`${c.side}.${ack.seq}`, c);
       if (!ack.replayed) this.#session.send({ receivedTick: String(tick), team: c.side, seq: ack.seq, type: c.type, a: c.a, b: c.b ?? 0 } satisfies EngineCommand);
       return ack;
     }).finally(() => this.#writes.delete(write));
