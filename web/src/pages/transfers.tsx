@@ -6,8 +6,10 @@ import { useAction, usePages, useQuery } from '../app/data.ts';
 import { POSITIONS, centsOf } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { ClubName, Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { FreeAgents } from './free-agents.tsx';
-import { Bar, Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, TableWrap, useErrorText } from '../ui/kit.tsx';
+import { MarketCard } from './market-card.tsx';
+import { Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
 
 type Negotiation = Routes['getTransfers']['response']['negotiations'][number];
 type Market = Routes['getTransfers']['response'];
@@ -107,10 +109,11 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
     // O aceite pode terminar em recusa do atleta: diz o que de fato aconteceu.
     say(state === 'open' ? t('transfers.answered') : t('transfers.ended', { state: i18n.code('transfers.state', state), reason: closeReason ? i18n.code('transfers.reason', closeReason) : '–' }));
   };
-  const buying = n.role === 'buyer', act = (k: Doing) => <Button key={k} kind={k === 'accept' ? 'primary' : 'plain'} aria-label={t(`transfers.${k}One`, { player: n.player.name })} onClick={() => { clear(); set(k); }}>{t(`transfers.${k}`)}</Button>;
+  const club = useClubLook(), buying = n.role === 'buyer', act = (k: Doing) => <Button key={k} kind={k === 'accept' ? 'primary' : 'plain'} aria-label={t(`transfers.${k}One`, { player: n.player.name })} onClick={() => { clear(); set(k); }}>{t(`transfers.${k}`)}</Button>;
   return (
     <li>
-      <p><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong>, {i18n.code('position', n.player.position)}, {t('transfers.years', { n: n.player.age })}</p>
+      <Shirt club={buying ? n.counterpart : club} keeper={n.player.position === 'GK'} />
+      <p className="offer-who"><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong> <Position code={n.player.position} full /> {t('transfers.years', { n: n.player.age })}</p>
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.money(n.feeCents)}</strong>{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.money(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
       <History n={n} />
@@ -146,16 +149,10 @@ function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; u
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
       </div>
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <p role="status">{t('transfers.noTargets')}</p> : (
-        <TableWrap><table>
-          <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.club')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('transfers.level')}</th><th scope="col" className="num">{t('transfers.guide')}</th>{canPropose && <th scope="col">{t('members.action')}</th>}</tr></thead>
-          <tbody>{players.map((p) => (
-            <tr key={p.id}>
-              <th scope="row"><Link to={href.player(p.id)}>{p.name}</Link></th><td><Link to={href.club(p.club.id)}>{p.club.name}</Link></td><td className="num">{p.age}</td>
-              <td className="with-bar"><span className="num">{t('player.between', { low: p.level.low, high: p.level.high })}</span><Bar value={p.level.high} low={p.level.low} /></td><td className="num">{i18n.money(p.guideFeeCents)}</td>
-              {canPropose && <td><Button kind="quiet" aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button></td>}
-            </tr>
-          ))}</tbody>
-        </table></TableWrap>
+        <ul className="market">{players.map((p) => (
+          <MarketCard key={p.id} player={p} club={p.club} price={[t('transfers.guide'), i18n.money(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
+            action={canPropose && <Button kind="primary" aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button>} />
+        ))}</ul>
       ); }}</Loaded>
       <More list={list} />
       {target && <Propose clubId={clubId} target={target} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void reload(); }} />}

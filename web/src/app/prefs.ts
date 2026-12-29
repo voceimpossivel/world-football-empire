@@ -1,7 +1,7 @@
 export interface Prefs { theme: 'system' | 'light' | 'dark'; contrast: boolean; scale: number; motion: boolean; keys: boolean; notify: boolean }
 export const SCALES = [90, 100, 115, 130, 150, 200];
 const KEY = 'wfe.prefs';
-const defaults: Prefs = { theme: 'system', contrast: false, scale: 100, motion: false, keys: true, notify: false };
+const defaults: Prefs = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false };
 
 /** Preferências deste aparelho. Valor estranho no armazenamento volta ao padrão, campo a campo. */
 export function parsePrefs(raw: string | null): Prefs {
@@ -9,7 +9,7 @@ export function parsePrefs(raw: string | null): Prefs {
   try { const j: unknown = JSON.parse(raw ?? '{}'); if (j && typeof j === 'object') v = j; } catch { /* padrão */ }
   const bool = (k: 'contrast' | 'motion' | 'keys' | 'notify') => (typeof v[k] === 'boolean' ? (v[k] as boolean) : defaults[k]);
   return {
-    theme: v.theme === 'light' || v.theme === 'dark' ? v.theme : 'system',
+    theme: v.theme === 'light' || v.theme === 'dark' || v.theme === 'system' ? v.theme : defaults.theme,
     scale: SCALES.includes(v.scale as number) ? (v.scale as number) : defaults.scale,
     contrast: bool('contrast'), motion: bool('motion'), keys: bool('keys'), notify: bool('notify'),
   };

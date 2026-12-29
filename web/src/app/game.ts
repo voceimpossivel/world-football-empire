@@ -12,6 +12,13 @@ export const POSITIONS = ['GK', 'RB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 
 /** Vagas na ordem do contrato (NewLineup em docs/api). */
 export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
 export const BENCH = 7;
+/** Onde o motor põe cada vaga, cópia de kFormations em sim-core/src/move.cpp. x: 0 é o próprio gol; y negativo é a direita de quem ataca. */
+export const FORMATIONS = {
+  '4-4-2': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.45, -.36], [.42, -.12], [.42, .12], [.45, .36], [.68, -.12], [.68, .12]],
+  '4-3-3': [[.04, 0], [.22, -.36], [.18, -.13], [.18, .13], [.22, .36], [.38, 0], [.48, -.2], [.48, .2], [.7, -.36], [.74, 0], [.7, .36]],
+  '3-5-2': [[.04, 0], [.18, -.22], [.16, 0], [.18, .22], [.45, -.42], [.4, -.16], [.38, 0], [.4, .16], [.45, .42], [.68, -.12], [.68, .12]],
+} as const;
+export type Formation = keyof typeof FORMATIONS;
 
 /** Centavos em texto viram decimal em texto: Intl formata texto sem perder precisão. */
 export function decimal(cents: string): string {
