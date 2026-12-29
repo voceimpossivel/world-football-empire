@@ -1,0 +1,240 @@
+import type { Tx } from '../../platform/db.ts';
+import { publish } from '../../platform/events.ts';
+import { ATTRIBUTES } from '../../modules/players/contract.ts';
+import { replaceContract } from '../../modules/contracts/contract.ts';
+import { movePlayer } from '../../modules/academy/contract.ts';
+import { balance, lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
+import {
+  advance, currentWindow, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
+  type Negotiation, type OpenWindow, type Reason, type Terms,
+} from '../../modules/transfers/contract.ts';
+import { CATEGORIES, type Category, type Position } from '../universe/generate.ts';
+import { financialHealth } from './finance.ts';
+import {
+  answerOffer, answerPlayer, appraiser, compareInterest, firstOffer, limit, lookingToday, MARKET, unfit, wageRate, wantedSize,
+  type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit,
+} from './market-rules.ts';
+import { compareText, levelOf, seedOf } from './season-plan.ts';
+
+/** O mercado no dia corrente, em memória. O que se conclui aqui vale nos elencos e contratos a partir de amanhã. */
+export interface Market {
+  universeId: string; seed: string; day: string; tomorrow: string; year: number; window: OpenWindow;
+  clubs: Map<string, MarketClub>; players: Map<string, MarketPlayer>; squads: Map<string, MarketPlayer[]>;
+  money: Map<string, Money>; rate: number;
+}
+const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Clubes do universo. lock: ninguém assume nem larga um clube até o fim da transação, então quem decide por ele não muda no meio. */
+export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Promise<Map<string, MarketClub>> {
+  const { rows } = await tx.query<Omit<MarketClub, 'teams'>>(
+    `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation
+     FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 ORDER BY c.id${lock ? ' FOR SHARE OF c' : ''}`, [universeId]);
+  const teams = (await tx.query<{ id: string; club: string; category: Category }>('SELECT id, club_id club, category FROM clubs.team WHERE universe_id = $1 AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const byClub = new Map(rows.map((c) => [c.id, new Map<Category, string>()]));
+  for (const t of teams) byClub.get(t.club)!.set(t.category, t.id);
+  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)! }]));
+}
+
+/** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. */
+export async function marketPlayers(tx: Tx, universeId: string, day: string, window: OpenWindow | null, position: Position | null = null): Promise<MarketPlayer[]> {
+  const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; clubId: string; wage: string; until: string; category: Category } & Record<(typeof ATTRIBUTES)[number], number>>(
+    `SELECT p.id, p.full_name name, p.birth_date::text birth, extract(year FROM age($2::date, p.birth_date))::int age, p.position, p.country_id country, k.confederation_id confederation,
+       c.club_id "clubId", c.wage_cents_month::text wage, upper(c.period)::text "until", t.category, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
+     FROM contracts.contract c JOIN players.player p ON p.id = c.player_id JOIN world.country k ON k.id = p.country_id
+     JOIN academy.squad_member s ON s.player_id = p.id AND s.period @> $2::date + 1 JOIN clubs.team t ON t.id = s.team_id AND t.club_id = c.club_id AND t.category = ANY($3)
+     JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
+     WHERE c.universe_id = $1 AND c.period @> $2::date + 1 AND (p.retired_on IS NULL OR p.retired_on > $2::date) AND p.gender = 'men' AND ($4::text IS NULL OR p.position = $4)
+       AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND lower(x.period) > $2::date + 1)`, [universeId, day, CATEGORIES, position]);
+  const moved = window?.open ? await movedInWindow(tx, universeId, Number(day.slice(0, 4)), window.code) : new Set<string>(), year = Number(day.slice(0, 4));
+  const out = new Map<string, MarketPlayer>();
+  for (const r of rows) {
+    // Inscrito em duas equipes: conta a mais alta.
+    const known = out.get(r.id);
+    if (known && CATEGORIES.indexOf(known.category) <= CATEGORIES.indexOf(r.category)) continue;
+    out.set(r.id, {
+      id: r.id, key: `${r.name}|${r.birth}`, name: r.name, age: r.age, seasonAge: year - Number(r.birth.slice(0, 4)), position: r.position, country: r.country, confederation: r.confederation,
+      level: levelOf(r, r.position), potential: null, clubId: r.clubId, category: r.category, wage: Number(r.wage), until: r.until, moved: moved.has(r.id),
+    });
+  }
+  return [...out.values()].sort((a, b) => compareText(a.key, b.key));
+}
+
+/** Fotografia do mercado. Exige o universo travado por quem chama: a partir daqui só esta transação mexe em elencos, contratos e caixa dos clubes. */
+export async function openMarket(tx: Tx, u: { id: string; day: string; seed: string }, window: OpenWindow, clubs?: Map<string, MarketClub>): Promise<Market> {
+  const all = await marketPlayers(tx, u.id, u.day, window), byClub = clubs ?? await marketClubs(tx, u.id, true);
+  const squads = new Map([...byClub.keys()].map((id) => [id, [] as MarketPlayer[]]));
+  for (const p of all) squads.get(p.clubId)!.push(p);
+  return {
+    universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: Number(u.day.slice(0, 4)), window,
+    clubs: byClub, players: new Map(all.map((p) => [p.id, p])), squads, money: new Map(), rate: wageRate(all),
+  };
+}
+
+/** Situação financeira e opinião dos donos sobre o potencial, só de quem vai decidir hoje. */
+async function study(tx: Tx, m: Market, clubIds: Iterable<string>): Promise<void> {
+  const ids = [...new Set(clubIds)].filter((id) => !m.money.has(id));
+  if (!ids.length) return;
+  for (const [id, h] of await financialHealth(tx, ids)) m.money.set(id, {
+    cash: Number(h.cashCents), loans: Number(h.loansCents), payables: Number(h.payablesCents), payroll: Number(h.payrollCents), suggested: Number(h.suggestedPayrollCents),
+  });
+  const { rows } = await tx.query<{ p: string; c: string; mid: number }>(
+    `SELECT DISTINCT ON (player_id, club_id) player_id p, club_id c, ((low + high) / 2.0)::float8 mid FROM academy.potential_estimate
+     WHERE club_id = ANY($1) AND estimated_on BETWEEN $2::date - 400 AND $2::date ORDER BY player_id, club_id, estimated_on DESC`, [ids, m.day]);
+  for (const r of rows) { const p = m.players.get(r.p); if (p?.clubId === r.c) p.potential = r.mid; }
+}
+
+const buyerOf = (m: Market, id: string): Buyer => ({ club: m.clubs.get(id)!, squad: m.squads.get(id)!, money: m.money.get(id)!, rate: m.rate, seed: m.seed, year: m.year });
+const sellerOf = (m: Market, id: string): Seller => ({ ...buyerOf(m, id), day: m.day });
+
+export type Obstacle = Limit | Unfit | 'no_cash' | 'player_gone';
+/** O que impede a transferência agora, pelas regras que valem para todos os clubes, de pessoa ou não. */
+export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint }): Promise<Obstacle | null> {
+  const p = m.players.get(n.playerId), seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
+  if (!p || p.clubId !== n.sellerClubId) return 'player_gone';
+  const found = unfit(p, seller.country, buyer.country) ?? limit(p, m.squads.get(seller.id)!, m.squads.get(buyer.id)!, n.toCategory as Category);
+  if (found) return found;
+  await lockAccounts(tx, [buyer.id]);
+  // Conta em atraso primeiro: comprar com ela aberta seria gastar o dinheiro dos outros.
+  return (await balance(tx, buyer.id, 'cash')) < n.feeCents || (await balance(tx, buyer.id, 'payables')) < 0n ? 'no_cash' : null;
+}
+
+const CLOSES: Record<Obstacle, Reason> = {
+  no_cash: 'no_cash', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
+  'seller.minimum': 'squad_minimum', 'seller.goalkeepers': 'squad_minimum', 'buyer.maximum': 'squad_full', 'buyer.over_age': 'squad_full',
+};
+
+/**
+ * Os clubes se acertaram: o atleta responde e, se aceita, tudo muda de lado nesta transação: dinheiro hoje, contrato e elenco amanhã.
+ * O que não puder ser cumprido cancela a negociação, com o motivo, sem mexer em mais nada.
+ */
+export async function settle(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
+  const blocked = await obstacle(tx, m, n);
+  if (blocked) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES[blocked] });
+  const p = m.players.get(n.playerId)!, seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
+  const answer = answerPlayer(m.seed, m.year, p, seller, m.squads.get(seller.id)!, buyer, Number(n.wageCentsMonth));
+  if (!answer.ok) return advance(tx, n, m.day, { kind: 'reject', side: 'player', reason: answer.reason, wageCentsMonth: BigInt(answer.minimum) });
+
+  await openAccounts(tx, [seller.id, buyer.id]);
+  await lockAccounts(tx, [seller.id, buyer.id]);
+  // Um atleta troca de clube no máximo uma vez por dia: dia, nome e nascimento bastam, e valem em qualquer banco.
+  const idempotencyKey = `transfer:${m.day}:${p.key}`, fee = n.feeCents;
+  const [sale, purchase] = await postMany(tx, [
+    { clubId: seller.id, worldDay: m.day, description: `Venda de ${p.name} ao ${buyer.name}`, idempotencyKey, entries: [{ account: 'cash', cents: fee }, { account: 'player_sales', cents: -fee }] },
+    { clubId: buyer.id, worldDay: m.day, description: `Compra de ${p.name} do ${seller.name}`, idempotencyKey, entries: [{ account: 'player_purchases', cents: fee }, { account: 'cash', cents: -fee }] },
+  ]);
+  if (sale!.replayed || purchase!.replayed) throw new Error(`transfer ${idempotencyKey} was already paid`);
+  const old = await replaceContract(tx, { universeId: m.universeId, playerId: p.id, from: seller.id, to: buyer.id, on: m.tomorrow, until: n.contractUntil, wageCentsMonth: String(n.wageCentsMonth) });
+  if (!old) throw new Error(`player ${p.id} has no contract to replace`);
+  await movePlayer(tx, { universeId: m.universeId, playerId: p.id, teamId: buyer.teams.get(n.toCategory as Category)!, on: m.tomorrow });
+  const done = await advance(tx, n, m.day, { kind: 'accept', side: 'player' });
+  await recordTransfer(tx, done, m.day, { fromCategory: p.category, ...old, saleTransactionId: sale!.id, purchaseTransactionId: purchase!.id });
+
+  m.squads.set(seller.id, m.squads.get(seller.id)!.filter((x) => x !== p));
+  m.squads.get(buyer.id)!.push(p);
+  for (const [id, sign, wage] of [[seller.id, 1, -p.wage], [buyer.id, -1, Number(n.wageCentsMonth)]] as const) { const x = m.money.get(id); if (x) { x.cash += sign * Number(fee); x.payroll += wage; } }
+  Object.assign(p, { clubId: buyer.id, category: n.toCategory, wage: Number(n.wageCentsMonth), until: n.contractUntil, potential: null, moved: true });
+  return done;
+}
+
+/** Todo contrato acaba na virada de um ano: seasons conta o ano corrente. */
+export const contractEnd = (year: number, seasons: number): string => `${year + seasons}-01-01`;
+/** Avisa que uma pessoa tem o que responder. */
+export async function askPerson(tx: Tx, m: Market, n: Negotiation): Promise<void> {
+  const clubId = n.awaiting === 'seller' ? n.sellerClubId : n.awaiting === 'buyer' ? n.buyerClubId : null;
+  if (clubId && m.clubs.get(clubId)!.control === 'human') await publish(tx, {
+    type: 'transfers.answer_needed', version: 1, source: 'transfers', universeId: m.universeId, dedupeKey: `answer-needed:${n.id}:${n.version}`, data: { negotiationId: n.id, clubId, expiresOn: n.expiresOn },
+  });
+}
+
+/** A resposta de um clube da IA. Quem manda no clube é uma pessoa: nada acontece, por mais que o prazo aperte. */
+async function reply(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
+  const side = n.awaiting!, id = side === 'seller' ? n.sellerClubId : n.buyerClubId, p = m.players.get(n.playerId);
+  if (!p || p.clubId !== n.sellerClubId || p.moved) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: 'player_gone' });
+  if (m.clubs.get(id)!.control === 'human') return n;
+  await study(tx, m, [id]);
+  const by = { side, control: 'ai' } as const, fee = Number(n.feeCents);
+  const no = (reason: Reason) => advance(tx, n, m.day, { kind: 'reject', ...by, reason });
+  const counter = async (cents: number) => { const next = await advance(tx, n, m.day, { kind: 'counter', ...by, terms: { ...n, feeCents: BigInt(cents) } }); await askPerson(tx, m, next); return next; };
+  const yes = async () => settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
+  if (side === 'seller') {
+    // Antes do preço: um clube no mínimo de atletas não vende ninguém.
+    if (limit(p, m.squads.get(id)!, [], p.category)?.startsWith('seller')) return no('squad_minimum');
+    const a = answerOffer(sellerOf(m, id), p, fee, n.version > 2);
+    return a.kind === 'accept' ? yes() : a.kind === 'reject' ? no(a.reason) : counter(a.fee);
+  }
+  const b = buyerOf(m, id), i = appraiser(b)(p, m.clubs.get(n.sellerClubId)!);
+  if (!i) return no('no_need');
+  if (fee <= i.max * 1.03 && fee <= b.money.cash) return yes();
+  return n.version > 3 || i.max < .7 * fee ? no('fee_too_high') : counter(i.max);
+}
+
+/** Abre a conversa do comprador com quem mais lhe interessa, se houver alguém. */
+async function shop(tx: Tx, m: Market, club: MarketClub, open: Negotiation[], tried: Set<string>, asked: Map<string, number>): Promise<Negotiation | null> {
+  const mine = open.filter((n) => n.buyerClubId === club.id && n.state === 'open').length;
+  if (mine >= MARKET.openPerBuyer || m.squads.get(club.id)!.filter((p) => p.category === 'men_first').length + mine >= wantedSize(club) + 2) return null;
+  const b = buyerOf(m, club.id), appraise = appraiser(b);
+  let best: Interest | null = null;
+  for (const p of m.players.values()) {
+    const seller = m.clubs.get(p.clubId)!;
+    if (tried.has(`${club.id}/${p.id}`) || (seller.control === 'human' && (asked.get(seller.id) ?? 0) >= MARKET.openPerHumanSeller)) continue;
+    const i = appraise(p, seller);
+    // O tamanho dos elencos é público: não se procura quem não pode vender.
+    if (i && (!best || compareInterest(i, best) < 0) && !limit(p, m.squads.get(seller.id)!, m.squads.get(club.id)!, 'men_first')) best = i;
+  }
+  if (!best) return null;
+  const { fee, seasons } = firstOffer(b, best), end = shift(m.day, MARKET.answerDays), p = best.player;
+  const terms: Terms = { feeCents: BigInt(fee), wageCentsMonth: BigInt(best.wage), contractUntil: contractEnd(m.year, seasons) };
+  const n = await propose(tx, {
+    universeId: m.universeId, playerId: p.id, sellerClubId: p.clubId, buyerClubId: club.id, windowCode: m.window.code, openedOn: m.day,
+    expiresOn: end < m.window.closesOn ? end : m.window.closesOn, toCategory: 'men_first', control: 'ai', ...terms,
+  });
+  tried.add(`${club.id}/${p.id}`);
+  asked.set(p.clubId, (asked.get(p.clubId) ?? 0) + 1);
+  await askPerson(tx, m, n);
+  return n;
+}
+
+export interface MarketDay { open: boolean; answered: number; offers: number; transfers: number; expired: number }
+/**
+ * O dia do mercado, na transação que fecha o dia do mundo. Primeiro as respostas, depois as conversas novas e por fim os prazos.
+ * Fora das janelas custa uma consulta. Nada aqui depende de id: a ordem vem da chave natural e da semente do universo.
+ */
+export async function marketDay(tx: Tx, u: { id: string; day: string; seed: string }): Promise<MarketDay> {
+  const out: MarketDay = { open: false, answered: 0, offers: 0, transfers: 0, expired: 0 };
+  const window = await currentWindow(tx, u.id, u.day);
+  if (!window?.open) return out;
+  out.open = true;
+  const clubs = await marketClubs(tx, u.id, true), started = await openNegotiations(tx, u.id);
+  const quiet = u.day > shift(window.closesOn, -MARKET.quietDays), looking = quiet ? [] : [...clubs.values()].filter((c) => lookingToday(u.seed, c, u.day));
+  if (!started.length && !looking.length) return out;
+  const m = await openMarket(tx, u, window, clubs), order = (...key: string[]): number => seedOf(u.seed, `market-order-${u.day}`, key.join('/'));
+  const nameOf = (id: string): string => clubs.get(id)!.name;
+
+  // Várias ofertas pelo mesmo atleta: o vendedor começa pela maior.
+  const people = new Map((await tx.query<{ id: string; key: string }>(`SELECT id, full_name || '|' || birth_date "key" FROM players.player WHERE id = ANY($1)`, [started.map((n) => n.playerId)])).rows.map((r) => [r.id, r.key]));
+  const queue = started.map((n) => ({ n, first: order(people.get(n.playerId)!), key: `${people.get(n.playerId)!}/${nameOf(n.buyerClubId)}` }))
+    .sort((a, b) => a.first - b.first || (a.n.feeCents === b.n.feeCents ? compareText(a.key, b.key) : a.n.feeCents > b.n.feeCents ? -1 : 1));
+  await study(tx, m, [...started.map((n) => (n.awaiting === 'seller' ? n.sellerClubId : n.buyerClubId)), ...looking.map((c) => c.id)]);
+  const now: Negotiation[] = [];
+  for (const { n } of queue) {
+    const after = await reply(tx, m, n);
+    if (after !== n) out.answered++;
+    if (after.state === 'completed') out.transfers++;
+    now.push(after);
+  }
+
+  if (looking.length) {
+    const tried = await triedSince(tx, u.id, window.opensOn), asked = new Map<string, number>();
+    for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
+    for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
+      const n = await shop(tx, m, c, now, tried, asked);
+      if (n) { now.push(n); out.offers++; }
+    }
+  }
+  for (const n of now) if (n.state === 'open') {
+    const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId;
+    if (gone) await advance(tx, n, u.day, { kind: 'cancel', side: 'system', reason: 'player_gone' });
+    else if (n.expiresOn <= u.day || window.closesOn <= u.day) { await advance(tx, n, u.day, { kind: 'expire', side: 'system', reason: window.closesOn <= u.day ? 'window_closed' : 'deadline' }); out.expired++; }
+  }
+  return out;
+}

@@ -1,0 +1,202 @@
+import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Category, type Position, type Profile } from '../universe/generate.ts';
+import { Rng } from '../universe/rng.ts';
+import type { Reason } from '../../modules/transfers/contract.ts';
+import { compareText, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
+
+/**
+ * Decisões do mercado. Puro e só com + - * /: a mesma fotografia dá as mesmas decisões em qualquer máquina, sem olhar ids nem a ordem das linhas.
+ * O comprador só conhece uma estimativa do nível dos atletas dos outros; salário, contrato e potencial de quem é de outro clube ele não vê.
+ */
+export const MARKET = {
+  /** Todo ano: uma antes da liga, que começa em fevereiro, e uma no meio. */
+  windows: [{ code: 'preseason', opens: '01-05', closes: '01-31' }, { code: 'midseason', opens: '07-01', closes: '07-31' }],
+  /** Dias para responder; o fim da janela vale mais. */
+  answerDays: 7,
+  /** Nos últimos dias os clubes da IA não abrem conversa nova: não haveria tempo de terminar. */
+  quietDays: 3,
+  /** Propostas da IA esperando resposta: por comprador e por clube humano. */
+  openPerBuyer: 2, openPerHumanSeller: 3,
+  /** Anos civis de contrato, contando o atual. Menor de 18: no máximo três. */
+  maxSeasons: 5, maxSeasonsMinor: 3,
+} as const;
+
+/**
+ * Temperamento no mercado. drive: chance de procurar alguém em cada dia de janela; spend: parte do caixa livre que arrisca em um atleta;
+ * reserve: meses de folha que não toca; pay e ask: quanto paga e pede sobre o valor de referência.
+ */
+export const STYLE: Record<Profile, { drive: number; spend: number; reserve: number; pay: number; ask: number }> = {
+  developer: { drive: .06, spend: .3, reserve: 4, pay: .95, ask: .85 }, buyer: { drive: .25, spend: .7, reserve: 2, pay: 1.15, ask: 1.05 },
+  seller: { drive: .06, spend: .35, reserve: 3, pay: .95, ask: .8 }, indebted: { drive: .05, spend: .2, reserve: 2, pay: .8, ask: .75 },
+  investor: { drive: .3, spend: .8, reserve: 2, pay: 1.25, ask: 1.15 }, traditional: { drive: .14, spend: .5, reserve: 3, pay: 1.05, ask: 1.1 },
+  rebuilding: { drive: .16, spend: .5, reserve: 3, pay: .95, ask: .95 }, conservative: { drive: .05, spend: .3, reserve: 6, pay: .85, ask: 1.1 },
+};
+
+export interface MarketClub {
+  id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null;
+  teams: ReadonlyMap<Category, string>;
+}
+export interface MarketPlayer {
+  id: string;
+  /** Nome e nascimento: chave natural, única no universo. */
+  key: string; name: string;
+  /** Anos completos hoje, para a proteção de menores; seasonAge é a que completa no ano, usada em elenco e valor. */
+  age: number; seasonAge: number;
+  position: Position; country: string; confederation: string | null;
+  /** Nível verdadeiro de hoje. Só o próprio clube o conhece; os outros veem observe(). */
+  level: number;
+  /** Meio da estimativa de potencial do próprio clube, se há uma. */
+  potential: number | null;
+  clubId: string; category: Category; wage: number; until: string;
+  /** Já mudou de clube nesta janela. */
+  moved: boolean;
+}
+export interface Money { cash: number; loans: number; payables: number; payroll: number; suggested: number }
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+/** Milhares de reais inteiros, em centavos. */
+const round = (cents: number): number => Math.max(100_000, Math.round(cents / 100_000) * 100_000);
+
+// ===== quanto se sabe e quanto vale =====
+/** O que o clube acha do nível de um atleta alheio. O erro é do observador, dura o ano todo e não some por perguntar de novo. */
+export function observe(seed: string, club: MarketClub, p: MarketPlayer, year: number): { level: number; low: number; high: number } {
+  const error = 2.5 + (p.seasonAge < 21 ? 1.5 : 0) + (p.country === club.country ? 0 : .5);
+  const level = p.level + error * new Rng(`${seed}/observer/${year}/${club.name}/${p.key}`).gauss();
+  const low = clamp(Math.round(level - 1.5 * error), 1, 98);
+  return { level, low, high: clamp(Math.round(level + 1.5 * error), low + 1, 99) };
+}
+const future = (level: number, age: number, potential: number | null): number => potential ?? level + Math.max(0, 21 - age) * 3;
+
+/** Quanto o atleta serve a um clube deste perfil, na escala de nível: a mesma régua da virada de temporada. */
+export function worth(profile: Profile, level: number, age: number, position: Position, potential: number | null = null): number {
+  const t = TASTE[profile];
+  return level + (age < 24 ? t.youth * Math.max(0, future(level, age, potential) - level) : 0) - t.veteran * Math.max(0, age - (position === 'GK' ? 33 : 30));
+}
+
+/** Anos de folha que valem um atleta, pela idade. */
+const CURVE: readonly (readonly [number, number])[] = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, 1], [33, .55], [35, .3], [39, .12]];
+function horizon(age: number): number {
+  if (age <= CURVE[0]![0]) return CURVE[0]![1];
+  for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1]!, [b, y] = CURVE[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
+  return CURVE.at(-1)![1];
+}
+/** Salário mensal médio pago no profissional por unidade de wageWeight: a régua de preços do universo. Preço acompanha salário, não caixa. */
+export function wageRate(players: readonly MarketPlayer[]): number {
+  let paid = 0, weight = 0;
+  for (const p of players) if (p.category === 'men_first') { paid += p.wage; weight += wageWeight(p.level, p.seasonAge); }
+  return weight ? paid / weight : 0;
+}
+/** Valor de referência em centavos. */
+export function value(rate: number, level: number, age: number, position: Position, potential: number | null = null): number {
+  const promise = age < 24 ? .4 * Math.max(0, future(level, age, potential) - level) : 0;
+  return 12 * rate * wageWeight(level + promise, 25) * horizon(age - (position === 'GK' ? 3 : 0));
+}
+
+// ===== elenco =====
+const demand = new Map<number, Map<Position, number>>();
+function need(size: number, p: Position): number {
+  let d = demand.get(size);
+  if (!d) { d = new Map(); for (const x of squadPositions(size, 'men_first')) d.set(x, (d.get(x) ?? 0) + 1); demand.set(size, d); }
+  return d.get(p) ?? 0;
+}
+export const wantedSize = (c: MarketClub): number => TASTE[c.profile].size;
+/** Do melhor para o pior aos olhos do clube, só o profissional e a posição pedida. */
+const depth = (c: MarketClub, squad: readonly MarketPlayer[], position: Position): MarketPlayer[] =>
+  squad.filter((p) => p.category === 'men_first' && p.position === position)
+    .map((p) => [p, worth(c.profile, p.level, p.seasonAge, p.position, p.potential)] as const).sort((a, b) => b[1] - a[1] || compareText(a[0].key, b[0].key)).map(([p]) => p);
+
+export type Unfit = 'under_16' | 'foreign_minor' | 'moved_this_window';
+/** Menor de 16 não se negocia; com 16 ou 17, só entre clubes do mesmo país. */
+export const unfit = (p: MarketPlayer, sellerCountry: string, buyerCountry: string): Unfit | null =>
+  p.age < 16 ? 'under_16' : p.age < 18 && sellerCountry !== buyerCountry ? 'foreign_minor' : p.moved ? 'moved_this_window' : null;
+
+export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age';
+/** O que a transferência estragaria nos elencos; nulo se cabe. */
+export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buyerSquad: readonly MarketPlayer[], to: Category): Limit | null {
+  const from = sellerSquad.filter((x) => x.category === p.category), rule = SQUAD[p.category];
+  if (from.length <= rule.min) return 'seller.minimum';
+  if (p.position === 'GK' && from.filter((x) => x.position === 'GK').length <= rule.keepers) return 'seller.goalkeepers';
+  if (p.seasonAge > MAX_AGE[to]) return 'buyer.over_age';
+  return buyerSquad.filter((x) => x.category === to).length >= SQUAD[to].max ? 'buyer.maximum' : null;
+}
+
+// ===== comprador =====
+export interface Buyer { club: MarketClub; squad: readonly MarketPlayer[]; money: Money; rate: number; seed: string; year: number }
+export interface Interest { player: MarketPlayer; /** Até quanto paga, em centavos. */ max: number; wage: number; score: number }
+
+/** O que o clube arrisca em um atleta hoje. Quem tem conta em atraso ou deve mais do que tem em caixa não compra. */
+export function purse({ club, money }: Buyer): number {
+  if (money.payables > 0 || money.loans > money.cash) return 0;
+  const s = STYLE[club.profile];
+  return Math.max(0, money.cash - s.reserve * money.payroll) * s.spend;
+}
+export const lookingToday = (seed: string, club: MarketClub, day: string): boolean => club.control === 'ai' && new Rng(`${seed}/market/${day}/${club.name}`).chance(STYLE[club.profile].drive);
+
+/** Avalia atletas de outros clubes para o profissional do comprador; nulo quando não interessa ou não cabe no bolso. */
+export function appraiser(b: Buyer): (p: MarketPlayer, seller: MarketClub) => Interest | null {
+  const { club, squad, money, rate, seed, year } = b, style = STYLE[club.profile], aim = clubLevel(club.reputation, club.profile), size = wantedSize(club);
+  // O primeiro reforço da janela pode esticar a folha; os seguintes, só com folga de verdade, ou os salários sobem todo ano.
+  const cash = purse(b), room = (squad.some((p) => p.moved) ? .75 : .95) * money.suggested - money.payroll, pros = squad.filter((p) => p.category === 'men_first');
+  // Quem paga abaixo da média do universo precisa chegar perto dela para tirar alguém de outro clube.
+  const own = Math.max(wageRate(pros), rate);
+  // Para interessar, o atleta precisa superar quem hoje ocupa a última vaga que a posição pede; vaga aberta aceita alguém um pouco abaixo do nível do clube.
+  const bar = new Map(POSITIONS.map((x) => {
+    const n = need(size, x), mine = depth(club, squad, x), last = mine[n - 1];
+    return [x, last ? { floor: worth(club.profile, last.level, last.seasonAge, x, last.potential), open: false } : { floor: aim - 8, open: true }] as const;
+  }));
+  return (p, seller) => {
+    if (cash <= 0 || room <= 0 || p.age < 18 || p.moved || p.category === 'men_u17' || seller.id === club.id) return null;
+    const { floor, open } = bar.get(p.position)!, seen = observe(seed, club, p, year).level, gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
+    if (gain < (open ? 0 : 3)) return null;
+    // Ninguém de um clube muito maior desce, e o clube sabe disso.
+    if (seller.reputation - club.reputation > 25 && seen > aim + 6) return null;
+    const mood = new Rng(`${seed}/taste/${year}/${club.name}/${p.key}`);
+    const fair = value(rate, seen, p.seasonAge, p.position) * style.pay * (1 + .04 * clamp(gain - 3, 0, 8)) * mood.range(.85, 1.15), max = Math.min(cash, fair);
+    if (max < .8 * fair) return null; // caro demais para o bolso: não adianta oferecer uma fração do que vale
+    const wage = Math.max(WAGE_FLOOR.men_first * 100, Math.round(own * wageWeight(seen, p.seasonAge) * mood.range(.97, 1.12) / 1000) * 1000);
+    if (wage > room) return null;
+    const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2;
+    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) - far - 6 * max / cash + 2 * mood.gauss() };
+  };
+}
+
+export const compareInterest = (a: Interest, b: Interest): number => b.score - a.score || compareText(a.player.key, b.player.key);
+/** Primeira oferta, com margem para negociar, e a duração do contrato oferecido. */
+export function firstOffer(b: Buyer, i: Interest): { fee: number; seasons: number } {
+  const r = new Rng(`${b.seed}/offer/${b.year}/${b.club.name}/${i.player.key}`), age = i.player.seasonAge;
+  const seasons = (age <= 22 ? r.int(3, 5) : age <= 28 ? r.int(3, 4) : age <= 31 ? r.int(2, 3) : age <= 33 ? r.int(1, 2) : 1) - (['conservative', 'indebted'].includes(b.club.profile) && age <= 31 ? 1 : 0);
+  return { fee: round(i.max * r.range(.8, 1)), seasons };
+}
+
+// ===== vendedor =====
+export interface Seller { club: MarketClub; squad: readonly MarketPlayer[]; money: Money; rate: number; seed: string; year: number; day: string }
+/** O preço que o clube pede: contrato perto do fim, reserva e aperto financeiro baixam; titular e destaque sobem. */
+export function askingPrice(s: Seller, p: MarketPlayer): number {
+  const { club, money } = s, order = depth(club, s.squad, p.position).indexOf(p), n = need(wantedSize(club), p.position);
+  const years = (Date.parse(p.until) - Date.parse(s.day)) / 31_557_600_000;
+  const contract = clamp(.35 + .3 * years, .4, 1.1), role = order < 0 ? 1 : order < Math.ceil(n / 2) ? 1.2 : order < n ? .95 : .7;
+  const star = p.level > clubLevel(club.reputation, club.profile) + 8 ? 1.25 : 1;
+  const pressure = money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
+  const mood = new Rng(`${s.seed}/ask/${s.year}/${club.name}/${p.key}`).range(.9, 1.1);
+  return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood);
+}
+export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } | { kind: 'reject'; reason: Reason };
+/** final: o vendedor já fez a sua contraproposta e agora só diz sim ou não. */
+export function answerOffer(s: Seller, p: MarketPlayer, fee: number, final: boolean): SaleAnswer {
+  const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
+  // Ficar sem cobertura na posição só por uma oferta fora do comum.
+  if (p.category === 'men_first' && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
+  if (fee >= ask * (final ? .95 : 1)) return { kind: 'accept' };
+  return final || fee < .5 * ask ? { kind: 'reject', reason: 'fee_too_low' } : { kind: 'counter', fee: ask };
+}
+
+// ===== atleta =====
+/** O atleta decide por salário, tamanho do clube, espaço no elenco atual e distância. Em caso de não, minimum é o salário que o convenceria. */
+export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, wage: number): { ok: true } | { ok: false; reason: Reason; minimum: number } {
+  const step = buyer.reputation - seller.reputation, order = depth(seller, sellerSquad, p.position).indexOf(p), spare = order >= need(wantedSize(seller), p.position);
+  const far = p.country === buyer.country || buyer.country === seller.country ? 0 : p.confederation === buyer.confederation ? .05 : .1;
+  const mood = new Rng(`${seed}/player/${year}/${buyer.name}/${p.key}`).range(-.06, .06);
+  const factor = clamp(1 - .008 * step + far + mood - (spare ? .12 : 0) - (p.seasonAge > 31 ? .05 : 0), .8, 1.6);
+  const minimum = Math.max(WAGE_FLOOR[p.category] * 100, Math.ceil(p.wage * factor / 1000) * 1000);
+  if (step < -30 && !spare && p.seasonAge < 32 && wage < 1.5 * minimum) return { ok: false, reason: 'club_level', minimum: Math.ceil(1.5 * minimum) };
+  return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };
+}

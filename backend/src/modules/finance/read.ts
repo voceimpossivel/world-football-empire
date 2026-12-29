@@ -27,7 +27,7 @@ export interface Position {
   cashCents: bigint;
   /** Dívidas em valor positivo: empréstimos e contas em atraso. */
   loansCents: bigint; payablesCents: bigint;
-  /** Receita nos doze meses até o dia, inclusive. */
+  /** Receita nos doze meses até o dia, inclusive. Venda de atleta fica fora: não se repete todo ano e não ampara crédito nem folha. */
   revenueCents: bigint;
   /** Primeiro dia do razão do clube; nulo sem lançamentos. */
   firstDay: string | null;
@@ -45,7 +45,7 @@ export async function positions(tx: Tx, clubIds: string[], day: string): Promise
      CROSS JOIN LATERAL (SELECT coalesce(sum(balance_cents) FILTER (WHERE code = 'cash'), 0) cash, -coalesce(sum(balance_cents) FILTER (WHERE code = 'loans'), 0) loans,
        -coalesce(sum(balance_cents) FILTER (WHERE code = 'payables'), 0) payables FROM finance.account WHERE club_id = c) b
      CROSS JOIN LATERAL (SELECT -coalesce(sum(e.amount_cents), 0) revenue FROM finance.transaction t JOIN finance.entry e ON e.transaction_id = t.id
-       JOIN finance.account a ON a.id = e.account_id AND a.kind = 'revenue'
+       JOIN finance.account a ON a.id = e.account_id AND a.kind = 'revenue' AND a.code <> 'player_sales'
        WHERE t.club_id = c AND t.world_day > ($2::date - interval '1 year')::date AND t.world_day <= $2::date) r`, [clubIds, day]);
   return new Map(rows.map((r) => [r.club, {
     cashCents: BigInt(r.cash), loansCents: BigInt(r.loans), payablesCents: BigInt(r.payables), revenueCents: BigInt(r.revenue), firstDay: r.first, distressSince: r.since,

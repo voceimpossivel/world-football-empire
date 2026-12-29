@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
+import { TERMS_REASONS } from '../modules/transfers/contract.ts';
+import { CATEGORIES, POSITIONS } from '../app/universe/generate.ts';
+import { MARKET } from '../app/world/market-rules.ts';
 
 /** Contrato público v1. Mudança incompatível exige v2; docs/api/v1.json é conferido por teste. */
 const id = z.string().regex(/^[1-9][0-9]{0,17}$/); // bigint como texto: JSON perde precisão acima de 2^53
@@ -184,6 +187,48 @@ export const UniverseClubs = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 
+const window = z.strictObject({ code: z.string(), opensOn: day, closesOn: day, open: z.boolean() });
+const clubLabel = z.strictObject({ clubId: id, name: z.string(), shortName: z.string() });
+const reason = z.enum([...TERMS_REASONS, 'completed', 'withdrawn']);
+/** Compra ou venda definitiva, à vista. Salário e prazo oferecidos ao atleta são nulos para o vendedor. */
+export const Negotiation = z.strictObject({
+  id, version: z.int().positive(), role: z.enum(['buyer', 'seller']), player: z.strictObject({ id, name: z.string(), position: z.string(), age: z.int() }), counterpart: clubLabel,
+  state: z.enum(['open', 'completed', 'rejected', 'withdrawn', 'expired', 'cancelled']), awaiting: z.enum(['buyer', 'seller']).nullable(),
+  feeCents: cents, wageCentsMonth: cents.nullable(), contractEndsOn: day.nullable(), category: z.string(),
+  openedOn: day, expiresOn: day, closedOn: day.nullable(), closeReason: reason.nullable(),
+  // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.
+  history: z.array(z.strictObject({
+    day, side: z.enum(['buyer', 'seller', 'player', 'system']), kind: z.enum(['offer', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'cancel']),
+    feeCents: cents, wageCentsMonth: cents.nullable(), reason: reason.nullable(),
+  })),
+});
+export const TransfersQuery = z.strictObject({ state: z.enum(['open', 'closed']).optional(), cursor: id.optional(), limit });
+/** window: a janela em curso ou a próxima; nula se o universo não tem mercado. */
+export const Transfers = z.strictObject({ currentDay: day, window: window.nullable(), canNegotiate: z.boolean(), negotiations: z.array(Negotiation), nextCursor: z.string().nullable() });
+const price = z.string().regex(/^[1-9][0-9]{0,14}$/);
+const seasons = z.int().min(1).max(MARKET.maxSeasons);
+/** seasons: anos civis de contrato, contando o atual; no máximo três para menor de 18. */
+export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, seasons, category: z.enum(CATEGORIES).default('men_first') });
+/** version: a última lida. O vendedor contrapropõe só o preço; retirar a proposta é só do comprador. */
+export const TransferAnswer = z.discriminatedUnion('action', [
+  z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']) }),
+  z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional() }),
+]);
+const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
+export const TargetsQuery = z.strictObject({
+  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), limit,
+  cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+});
+/** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono. */
+export const Targets = z.strictObject({
+  currentDay: day, window: window.nullable(),
+  players: z.array(z.strictObject({
+    id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string() }),
+    level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents,
+  })),
+  nextCursor: z.string().nullable(),
+});
+
 const none = z.strictObject({});
 const TeamParams = z.strictObject({ teamId: id });
 const ClubParams = z.strictObject({ clubId: id });
@@ -216,6 +261,10 @@ export const routes = {
   releaseClub: route('DELETE', '/v1/clubs/{clubId}/claim', 204, ClubParams, null, null),
   getUniverses: route('GET', '/v1/universes', 200, none, null, Universes),
   getUniverseClubs: route('GET', '/v1/universes/{universeId}/clubs', 200, z.strictObject({ universeId: id }), null, UniverseClubs, true, UniverseClubsQuery),
+  getTransfers: route('GET', '/v1/clubs/{clubId}/transfers', 200, ClubParams, null, Transfers, true, TransfersQuery),
+  proposeTransfer: route('POST', '/v1/clubs/{clubId}/transfers', 201, ClubParams, NewTransfer, Negotiation),
+  answerTransfer: route('POST', '/v1/clubs/{clubId}/transfers/{negotiationId}/answer', 200, z.strictObject({ clubId: id, negotiationId: id }), TransferAnswer, Negotiation),
+  getTransferTargets: route('GET', '/v1/clubs/{clubId}/transfer-targets', 200, ClubParams, null, Targets, true, TargetsQuery),
   getMatch: route('GET', '/v1/matches/{matchId}', 200, MatchParams, null, Match),
   submitCommand: route('POST', '/v1/matches/{matchId}/commands', 202, MatchParams, Command, CommandAck),
   attendMatch: route('PUT', '/v1/matches/{matchId}/attendance', 200, MatchParams, Attend, Attendance),
