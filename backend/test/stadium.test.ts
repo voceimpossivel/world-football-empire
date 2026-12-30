@@ -5,11 +5,12 @@ import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
 import { answerShowOffer, chooseVenue, clubStadium } from '../src/app/stadium.ts';
-import { advanceDay } from '../src/app/world/clock.ts';
 import { type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { attendanceAway, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM } from '../src/app/world/stadium-rules.ts';
-import { groundsOf, substitutes, takes } from '../src/app/world/stadiums.ts';
+import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
+import { marketSizes } from '../src/app/world/finance.ts';
+import { lockUniverse } from '../src/modules/world/contract.ts';
 import { recordNews } from '../src/modules/press/contract.ts';
 import { balanceDrift } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
@@ -155,7 +156,19 @@ test('mundo real: casas do cadastro, Maracanã dividido, shows só onde há cida
   assert.equal(g.stadiums.get(g.homes.get(fla.id)!.stadiumId)!.name, 'Maracanã');
   // Sem o Maracanã, a torcida do Flamengo cabe melhor em outro estádio da própria cidade.
   assert.deepEqual([substitutes(g, fla.id, fla.r, () => false)[0]!.stadium.name, substitutes(g, fla.id, fla.r, () => false)[0]!.distance], ['Nilton Santos', 'city']);
-  for (let i = 0; i < 24; i++) await advanceDay(db, u);
+  // Quatro meses só do que é dos estádios: propostas de show no fim do mês e o lugar de cada jogo do dia. As partidas não são jogadas, porque aqui não
+  // mudam nada e no mundo real custam minutos; o dia inteiro, com partida e bilheteria, está nos testes do mundo pequeno.
+  const seats = await inTx(db, async (tx) => {
+    const clock = await lockUniverse(tx, u), markets = await marketSizes(tx, u, clock.day);
+    for (let i = 0; i < 120; i++) {
+      const day = shift(clock.day, i);
+      await placeMatches(tx, { ...clock, day });
+      if (shift(day, 1).endsWith('-01')) await seekShows(tx, clock, day, markets);
+    }
+    return (await tx.query<{ reason: string; n: number }>('SELECT reason, count(*)::int n FROM infrastructure.venue v JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 GROUP BY 1', [u])).rows;
+  });
+  const by = new Map(seats.map((r) => [r.reason, r.n]));
+  assert.ok(by.get('home')! > 1000 && by.get('shared')! > 0 && by.get('show')! > 0, JSON.stringify(seats));
   assert.equal((await db.query(`SELECT 1 FROM infrastructure.venue v JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND v.reason <> 'home' GROUP BY v.stadium_id, f.world_day HAVING count(*) > 1`, [u])).rowCount, 0);
   const shows = (await db.query<{ people: number | null; capacity: number; club: string | null; answer: string }>('SELECT s.city_people people, s.capacity, x.club_id club, x.answer FROM infrastructure.show x JOIN infrastructure.stadium s ON s.id = x.stadium_id WHERE x.universe_id = $1', [u])).rows;
   assert.ok(shows.length > 10 && shows.every((s) => s.people && s.capacity >= STADIUM.minCapacity && s.answer), String(shows.length));
