@@ -103,7 +103,7 @@ async function call(tx: Tx, u: UniverseClock, w: { from: string; games: string[]
          WHERE n.team_id = t.id AND c.universe_id = $1 AND c.name = $4 AND e.season = left($2::text, 4)))
        AND NOT EXISTS (SELECT 1 FROM academy.call_up c WHERE c.team_id = t.id AND c.period && daterange($2::date, $3::date, '[]')) ORDER BY k.code`, [u.id, w.from, last, cup])).rows;
   if (!teams.length) return 0;
-  // Seleção com jogo oficial conta também com quem está sem clube.
+  // Seleção com jogo oficial conta também com quem está sem clube ou joga fora do jogo.
   const official = teams.filter((t) => t.games).map((t) => t.country);
   const fetch = async (countries: readonly string[]) => (await tx.query<Candidate & { country: string }>(
     `SELECT p.country_id country, p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", false "foreign", coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
@@ -149,7 +149,7 @@ const levelOf = (code: string): number => {
   for (const all of [regulations.AFRICA_RANKING, regulations.CONCACAF_RANKING]) if (all.includes(code)) return 66 - all.indexOf(code) * 18 / (all.length - 1);
   return 55;
 };
-/** País com poucos atletas no jogo e jogo oficial marcado: inventa quem falta, sem clube, para a seleção existir. */
+/** País com poucos atletas no jogo e jogo oficial marcado: inventa quem falta, para a seleção existir. Joga num clube que não está no jogo: fora do mercado e da virada de quem ficou sem clube. */
 async function complete(tx: Tx, u: UniverseClock, teams: readonly { code: string; country: string; missing: readonly Position[] }[]): Promise<void> {
   const people = (await tx.query<{ name: string; country: string }>('SELECT full_name name, country_id country FROM players.player WHERE universe_id = $1', [u.id])).rows, used = new Set(people.map((p) => plain(p.name)));
   const drafts = teams.flatMap((t) => {
@@ -159,7 +159,7 @@ async function complete(tx: Tx, u: UniverseClock, teams: readonly { code: string
   });
   const ids = await reserve(tx, 'players.player', drafts.length);
   await insert(tx, 'players.player', drafts.map(({ country, d }, i) => ({
-    id: ids[i], universe_id: u.id, country_id: country, full_name: d.fullName, birth_date: d.birthDate, gender: 'men', preferred_foot: d.foot, height_cm: d.heightCm, content_origin: 'procedural', position: d.position, secondary_positions: d.secondary,
+    id: ids[i], universe_id: u.id, country_id: country, full_name: d.fullName, birth_date: d.birthDate, gender: 'men', preferred_foot: d.foot, height_cm: d.heightCm, content_origin: 'procedural', position: d.position, secondary_positions: d.secondary, outside: true,
   })));
   await insert(tx, 'players.attribute_history', drafts.map(({ d }, i) => ({ player_id: ids[i], effective_on: u.day, ...d.attributes })));
   await createGrowthProfiles(tx, u.id, u.day, drafts.map(({ d }, i) => ({ playerId: ids[i]!, seed: seedOf(u.seed, 'growth', `${d.fullName}|${d.birthDate}`), goalkeeper: d.position === 'GK' })));

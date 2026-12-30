@@ -4,6 +4,7 @@ import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { createNationalTeams } from '../src/app/world/nationals.ts';
 import { openNations } from '../src/app/world/nations.ts';
+import { freePlayers } from '../src/app/world/market.ts';
 import { closeMonth } from '../src/app/world/finance.ts';
 import { regulations } from '../src/modules/competitions/contract.ts';
 import { progress, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from '../src/modules/competitions/tournament.ts';
@@ -118,6 +119,10 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
   assert.equal(stays.length, 40);
   assert.ok(stays.every((x) => x.players === 26 && x.back === x.last), JSON.stringify(stays.filter((x) => x.back !== x.last)));
   assert.ok(new Set(stays.map((x) => x.back)).size >= 5);
+  // Quem foi criado para a seleção joga fora do jogo: não aparece livre no mercado.
+  const outside = (await db.query<{ id: string }>('SELECT id FROM players.player WHERE outside')).rows.map((x) => x.id);
+  assert.ok(outside.length > 1500);
+  assert.deepEqual((await inTx(db, (tx) => freePlayers(tx, u, '2027-07-01', {}))).filter((x) => outside.includes(x.id)), []);
   // O mês fecha com torneio de seleções em andamento: nenhum clube recebe prêmio por ele.
   await inTx(db, (tx) => closeMonth(tx, u, '2027-11-30'));
 });
