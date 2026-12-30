@@ -359,5 +359,23 @@ Folha de abertura sobre a que o clube sustenta, em dois mundos (`financialHealth
 | Everton | 119% e 231% | 137% e 140% |
 | Tottenham | 63% e 69% | 72% e 67% |
 
-Entre os 1.272 pares clube e mundo de fora do Brasil, os que abrem acima de 130% caem de 419 para 317. Os que sobram são quase todos clubes pequenos, por
-outra causa ainda não corrigida. As Séries A e B não mudaram: a dívida do Corinthians ainda varia de um mundo para outro.
+Entre os 1.272 pares clube e mundo de fora do Brasil, os que abrem acima de 130% caem de 419 para 317. Os que sobravam eram sobretudo clubes sem liga no
+jogo, caso da seção seguinte. As Séries A e B não mudaram: a dívida do Corinthians ainda varia de um mundo para outro.
+
+### Clubes sem liga no jogo
+
+São 139 no mundo real: 64 de fora (Estrela Vermelha, Slovan Bratislava, Bradford City) e 75 pequenos do Brasil. Recebiam só patrocínio, 45% da receita
+usual, e abriam com a folha de quem também tem TV e bilheteria. São dois casos diferentes:
+
+- **Jogam um campeonato nacional que o jogo não mostra.** `unseenLeague` estima a renda dele: cota e prêmio médios para o porte e 17 jogos em casa contra
+  times iguais. Entra todo mês, com descrição que diz que é de fora do jogo. Vale para quem não tem divisão em país com menos de quatro divisões no jogo.
+- **Não jogam campeonato nacional nenhum.** É o caso do Brasil abaixo da Série D. A folha e a dívida de abertura passam a caber no patrocínio.
+
+Medida: mundo real, semente 7, doze fechamentos de mês seguidos, sem partidas. Faltam, portanto, estaduais, copas, mercado e virada, com e sem a mudança.
+
+| Clubes sem liga no jogo | Em aperto no fim do ano, antes | Depois |
+|---|---|---|
+| Brasil (75) | 44 | 9 |
+| Outros países (64) | 28 | 0 |
+
+É uma semente e um ano. O nível dos atletas dos 75 pequenos não mudou, só o salário: alguns podem sair no mercado por ganharem menos do que outros pagariam.

@@ -1,11 +1,13 @@
 {
   "country": "BFA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568108"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568108",
+    "https://www.rsssf.org/tablesb/burkf2026.html"
   ],
   "competitions": [
-    {"competition": "Première Division", "season": 2027, "tier": 1, "entries": {"clubes": ["bfa-as-faso-yennenga", "bfa-commune-fc", "bfa-salimata-et-tassere-fc", "bfa-asf-bobo-dioulasso", "bfa-majestic-sc", "bfa-rahimo-fc", "bfa-vitesse-fc", "bfa-rc-kadiogo", "bfa-us-forces-armees", "bfa-as-douanes", "bfa-as-maya-bobo", "bfa-as-sonabel", "bfa-focusport-fc", "bfa-rfc-bobo-dioulasso", "bfa-sf-cascades", "bfa-us-comoe"]}}
+    {"competition": "Première Division", "season": 2027, "tier": 1, "entries": {"clubes": ["bfa-as-faso-yennenga", "bfa-commune-fc", "bfa-salimata-et-tassere-fc", "bfa-asf-bobo-dioulasso", "bfa-majestic-sc", "bfa-rahimo-fc", "bfa-vitesse-fc", "bfa-rc-kadiogo", "bfa-us-forces-armees", "bfa-as-douanes", "bfa-as-maya-bobo", "bfa-as-sonabel", "bfa-focusport-fc", "bfa-rfc-bobo-dioulasso", "bfa-sf-cascades", "bfa-us-comoe"]}},
+    {"competition": "Deuxième Division", "season": 2026, "tier": 2, "entries": {"clubes": ["bfa-focusport-fc", "bfa-kozaf", "bfa-as-police", "bfa-as-de-tema", "bfa-as-leopards-de-saint-camille", "bfa-sahel-fc", "bfa-neuf-athletic-club", "bfa-as-ouagadougou", "bfa-as-koupela", "bfa-faso-athletic-club-ouagadougou", "bfa-us-ouagadougou", "bfa-sporting-fc-de-koubri"]}}
   ],
   "clubs": [
     {"id": "bfa-as-faso-yennenga", "name": "AS Faso-Yennenga", "short": "AFY", "region": "03", "city": "Uagadugu", "founded": 1947, "stadium": "Stade du 4-Août", "capacity": 40000, "colours": ["#1E6B57", "#FFFF30"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q286863"},
@@ -23,6 +25,17 @@
     {"id": "bfa-focusport-fc", "name": "FocuSport FC", "short": "FOC", "region": "03", "city": "Uagadugu", "founded": 2023, "stadium": "Stade municipal", "capacity": null, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q139498767"},
     {"id": "bfa-rfc-bobo-dioulasso", "name": "RFC Bobo-Dioulasso", "short": "RFC", "region": "09", "city": "Bobo Dioulasso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
     {"id": "bfa-sf-cascades", "name": "SF Cascades", "short": "SFC", "region": "02", "city": "Niangoloko", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q124831620"},
-    {"id": "bfa-us-comoe", "name": "US Comoé", "short": "USC", "region": "02", "city": "Banfora", "founded": 1985, "stadium": "Stade de Banfora", "capacity": 6000, "colours": ["#FFFF30", "#0000FF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q657651"}
+    {"id": "bfa-us-comoe", "name": "US Comoé", "short": "USC", "region": "02", "city": "Banfora", "founded": 1985, "stadium": "Stade de Banfora", "capacity": 6000, "colours": ["#FFFF30", "#0000FF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q657651"},
+    {"id": "bfa-kozaf", "name": "KOZAF", "short": "KOZ", "region": null, "city": "Ouagadougou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-as-police", "name": "AS Police", "short": "ASP", "region": null, "city": "Ouagadougou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-as-de-tema", "name": "AS de Tèma", "short": "ADT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-as-leopards-de-saint-camille", "name": "AS Léopards de Saint-Camille", "short": "ALD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-sahel-fc", "name": "Sahel FC", "short": "SAH", "region": null, "city": "Dori", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-neuf-athletic-club", "name": "Neuf Athlétic Club", "short": "NAC", "region": null, "city": "Ouagadougou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-as-ouagadougou", "name": "AS Ouagadougou", "short": "ASO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-as-koupela", "name": "AS Koupela", "short": "ASK", "region": null, "city": "Koupela", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-faso-athletic-club-ouagadougou", "name": "Faso Athletic Club Ouagadougou", "short": "FAC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-us-ouagadougou", "name": "US Ouagadougou", "short": "USO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "bfa-sporting-fc-de-koubri", "name": "Sporting FC de Koubri", "short": "SFD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null}
   ]
 }

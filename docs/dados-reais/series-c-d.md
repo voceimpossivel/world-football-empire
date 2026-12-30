@@ -2,11 +2,11 @@
 
 Parte de [Clubes e atletas reais](../DADOS_REAIS.md). As contagens desta página são só destas duas divisões.
 
-São 947 atletas de 76 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
+São 946 atletas de 76 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
 
 | | Clubes com atletas reais | Atletas reais | Nascimento | Só o ano | Só prova de maioridade |
 |---|---|---|---|---|---|
-| Série C | 24 de 24 | 376 | 244 | 128 | 4 |
+| Série C | 24 de 24 | 375 | 243 | 128 | 4 |
 | Série D | 52 de 96 | 571 | 253 | 313 | 5 |
 
 - **Nome real só com prova de que a pessoa é maior de 18 anos**, e um teste confere uma a uma: nascimento, ano ou presença num elenco profissional de 2024 (`seenPro`; o contrato profissional só é permitido a partir dos 16). Quase 500 atletas dos elencos lidos ficaram de fora por falta dessa prova, não por serem menores. O lugar deles é de atletas inventados.

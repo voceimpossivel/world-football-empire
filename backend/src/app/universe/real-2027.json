@@ -903,7 +903,8 @@
       {"name": "Caio Matheus", "pos": "MF", "birth": "2004-02-19", "wikidata": "Q110914601"},
       {"name": "Robert Santos", "pos": "MF", "birth": "2003-07-20", "wikidata": "Q124820791"},
       {"name": "Carlos Hernández", "pos": "FW", "country": "PAN", "birth": "2005-05-07"},
-      {"name": "Bruno Tubarão", "pos": "RB", "birth": "1995-03-05", "height": 180}
+      {"name": "Bruno Tubarão", "pos": "RB", "birth": "1995-03-05", "height": 180},
+      {"name": "Abner", "pos": "CB", "yearGuess": 2004}
     ]},
     {"name": "Criciúma", "short": "CRI", "tier": 2, "city": "Criciúma", "region": "SC", "founded": 1947, "stadium": "Heriberto Hülse", "capacity": 19225, "reputation": 56, "profile": "traditional", "colours": ["#FFC20E", "#111111"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Rodrigo", "pos": "DF", "birth": "1987-03-10", "wikidata": "Q97831926"},

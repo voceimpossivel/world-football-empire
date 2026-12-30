@@ -160,7 +160,7 @@ Match::Ruling Match::rule(int t, int i, Id victim, const Look& look) const {
   // Tentou jogar a bola dentro da área: o pênalti já pune, e o vermelho vira amarelo.
   if (look.severity > kSerious) return {true, penalty, 2, 0};
   if (denied && !penalty) return {true, penalty, 2, 1};
-  return {true, penalty, denied || look.severity > (promising ? 0.84 : 1.02) ? 1 : 0, 0};
+  return {true, penalty, denied || look.severity > (promising ? 0.90 : 1.08) ? 1 : 0, 0};
 }
 
 void Match::foul(int t, int i, Id victim, double severity) {

@@ -7,6 +7,8 @@ Registro próprio desta frente. Complementa `docs/WORLD_FOOTBALL_EMPIRE_MASTER_P
 - [x] Partida em 3D com material fotografado (céu, grama, concreto, asfalto, árvores, prédios) e cidade em volta do estádio (`town.ts`), abertura em etapas e menos desenho no celular. Na câmera de TV, 199 mil triângulos por quadro no lugar de 808 mil. Falta medir em aparelho real
 - [x] Fluidez da partida assistida (pedido de 29/12/2026: "está tudo travado no jogo assistido, deve ser fluido"): repetição sem a espera da bola parada, qualidade escolhida pelos trancos, arquivos e gravação baixados junto com o código. Ao vivo, com a bola parada, a tela revê o último lance em câmera lenta
 - [x] Movimentos da partida em 3D: dono da bola pelo último toque, pé que vai até a bola e pé de apoio preso ao gramado (`touch.ts`, `motion.ts`), peito e coxa, arremesso com as mãos, finta, carrinho e quedas quando o motor informa quem está no chão, goleiro atento que se abaixa e recolhe a bola, barreira que protege o corpo e salta com a cobrança, jeito próprio de correr e cansaço no corpo (`web/test/match3d.test.ts`). O cansaço é só aparência, calculado da corrida desenhada. Falta a revisão da pessoa e a medida em aparelho real
+- [x] Quem leva o carrinho reage: correndo, pula a perna do rival; devagar, tropeça e se segura (`#dodges` em `actions.ts`, `#hop` em `motion.ts`). Precisa das regras 7 do motor, que dizem quem está no chão.
+- [x] Uniformes: a distância entre cores leva o matiz em conta, e o visitante só troca quando confunde, primeiro para cores do próprio clube (`kit.ts`).
 
 ## Arquitetura
 
