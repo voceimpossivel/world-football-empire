@@ -88,6 +88,24 @@ test('livre de bom nível vai para clube do seu tamanho, e só aceita um bem men
   assert.equal(destiny(false, true), 'pequeno');
 });
 
+test('craque acima do nível de todos os clubes não fica sem time: vai para um do porte do que deixou', () => {
+  const club = (id: string, reputation: number): Club => ({ id, name: `Clube ${id}`, control: 'ai', reputation, profile: 'developer', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 24e7, men_u20: 0, men_u17: 0 } });
+  const squad = (c: Club, n: number): Athlete[] => squadPositions(24, 'men_first').slice(0, n).map((position, i): Athlete => ({
+    id: `${c.id}-${i}`, key: `${c.id}|${i}`, age: 25, position, country: '0', confederation: '1', level: 60, drop: 0, potential: null, club: c, category: 'men_first', until: '2030-01-01', wage: 5e6, idle: false,
+  }));
+  // Reputação 70 tem nível-alvo 65: um atleta de 80 fica muito acima de qualquer clube deste mundo.
+  const from = club('deixado', 70), rival = club('rival', 68), tiny = club('minusculo', 20);
+  from.control = 'human'; // quem o dispensou não o traz de volta
+  const star: Athlete = { id: 'craque', key: 'craque', age: 28, position: 'ST', country: '0', confederation: '1', level: 80, drop: 0, potential: null, club: from, category: 'men_first', until: null, wage: 1e7, idle: false };
+  const go = (clubs: Club[]): string | null => {
+    const full = squad(from, 24), crowd = Array.from({ length: 4 }, (_, i): Athlete => ({ ...full[0]!, id: `extra${i}`, key: `extra${i}`, position: 'CB' }));
+    const athletes = [...full, ...crowd, star, ...clubs.flatMap((c) => squad(c, 24).filter((x) => x.position !== 'ST'))];
+    return planSeason({ seed: '1', nextYear: 2028, clubs: [from, ...clubs], athletes, names: new Map([['0', NAMES]]), usedNames: new Set() }).outcomes.find((o) => o.athlete.id === star.id)!.club?.id ?? null;
+  };
+  assert.equal(go([rival, tiny]), 'rival');
+  assert.equal(go([tiny]), null);
+});
+
 test('no banco: sem goleiro no sub-20 nem no sub-17, a virada cria um na base em vez de parar', async (t) => {
   const db = await freshDb(t), { universeId } = await world(db, { ...smallUniverse, countries: 1, confederations: 1 }, 21);
   // Os goleiros da base viram atacantes: não sobra nenhum abaixo dos 21 anos no mundo.

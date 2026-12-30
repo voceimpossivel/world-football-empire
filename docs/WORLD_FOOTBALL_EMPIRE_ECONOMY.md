@@ -191,7 +191,8 @@ O ganho é pequeno (18%) e varia muito entre as sementes; não desfaz a queda da
 Achado do teste geral: na virada do ano, titulares sem contrato saíam de clubes grandes para clubes minúsculos, por uma fração do salário. Eram os clubes que escolhiam, um por vez, e ninguém recusava. Agora, em `planSeason` (`CHOICE`):
 
 - os atletas livres escolhem primeiro, do melhor ao pior, e cada um vai para o maior clube que ele melhora e que tem vaga e folha;
-- ele recusa clube cujo nível fica mais de 4 pontos abaixo do seu, e salário menor que 20% do anterior;
+- ele recusa clube cujo nível fica mais de 4 pontos abaixo do seu, a não ser que seja do porte do clube que deixou, e salário menor que 20% do anterior;
+- quem está acima da média do mundo e sobrou baixa a exigência uma vez: até 8 pontos, 30% do salário usual e até duas vagas além do elenco pretendido;
 - depois de uma temporada inteira parado, aceita qualquer clube e salário;
 - para completar o elenco mínimo, o clube procura antes quem aceita ir; só sem mais ninguém fica com quem não queria;
 - quem ainda está acima da média do mundo e ficou sem clube quase sempre espera uma proposta (10% param, eram 35%).
@@ -200,13 +201,14 @@ Medido com a mesma fotografia do mundo real em 31/12/2027 (criada sem jogar o an
 
 | Antes → depois | 1 | 2 | 3 |
 |---|---|---|---|
-| Trocaram de clube | 313 → 395 | 312 → 400 | 323 → 405 |
+| Trocaram de clube | 313 → 436 | 312 → 432 | 323 → 431 |
 | Nível mais de 10 pontos acima do clube novo | 30 → 0 | 35 → 0 | 27 → 0 |
-| De reputação 60 ou mais para menos de 45 | 33 → 22 | 28 → 24 | 30 → 19 |
-| Queda de 20 pontos ou mais de reputação | 114 → 101 | 102 → 118 | 102 → 100 |
-| Nível 60 ou mais, menos de 33 anos, sem clube em janeiro | 6 → 14 | 13 → 12 | 12 → 7 |
+| De reputação 60 ou mais para menos de 45 | 33 → 21 | 28 → 19 | 30 → 19 |
+| Queda de 20 pontos ou mais de reputação | 114 → 100 | 102 → 107 | 102 → 103 |
+| Nível 60 ou mais, menos de 33 anos, sem clube em janeiro | 6 → 0 | 13 → 0 | 12 → 0 |
+| Os mesmos, sem clube ou que pararam | 14 → 3 | 23 → 3 | 18 → 2 |
 
-Quem ainda desce muito é reserva: o nível dele já era o do clube menor. A quantidade de quedas de 20 pontos não mudou. Em 20 viradas de cinco universos pequenos, a diferença de nível entre clubes ficou igual (desvio médio de 5,16 para 5,07). Uma primeira versão, com queda de até 8 pontos e três vagas extras por clube, baixava para 4,74 e foi descartada.
+Quem ainda desce muito é reserva: o nível dele já era o do clube menor. A quantidade de quedas de 20 pontos não mudou. Em 20 viradas de cinco universos pequenos, a diferença de nível entre clubes ficou igual (desvio médio de 5,16 antes e depois). Uma versão com queda de até 8 pontos e três vagas extras já na primeira rodada baixava para 4,74 e foi descartada. Outra, sem a segunda rodada e sem olhar o clube anterior, deixava craques acima de 70 sem time em um mundo já jogado; o teste geral achou isso.
 
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 
