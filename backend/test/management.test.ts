@@ -71,6 +71,16 @@ test('escalação: papéis, sigilo, validação e versão', async (t) => {
   await db.query(`UPDATE players.player SET birth_date = '2006-12-31' WHERE id = $1`, [squad[4]]); // faz 21 em 2027
   await fails(send('PUT', u20, 'youth_coordinator', pickOf(squad, 1)), 400, 'invalid_request', ['starters.4.over_age']);
 
+  // A sugestão da comissão: quem vê o elenco lê, ninguém a grava por ler, e ela passa na validação como está.
+  for (const who of ['rival', 'nobody']) await fails(get(`${first}/suggested`, who), 403, 'forbidden');
+  assert.deepEqual((await get(`${first}/suggested`)).body['starters'], [], 'sem avaliação dos atletas não há sugestão');
+  await inTx(db, (tx) => recordAttributes(tx, '2027-01-04', squad.map((playerId) => ({ playerId, values: constant(50) }))));
+  const hint = (await get(`${first}/suggested`, 'coach')).body as { starters: { playerId: string; position: string }[]; bench: { playerId: string }[] };
+  assert.deepEqual([hint.starters.length, hint.starters[0]!.position, hint.bench.length], [11, 'GK', 5]);
+  assert.equal((await get(first)).body['version'], 0);
+  assert.equal((await send('PUT', first, 'coach', { version: 0, starters: hint.starters.map((p) => p.playerId), bench: hint.bench.map((p) => p.playerId) })).status, 200);
+  await db.query('DELETE FROM matches.preferred_lineup WHERE team_id = $1', [s.teams[0]]);
+
   // Cada regra, sozinha, recusa a escalação e diz onde e por quê.
   const swap = (i: number, id: string) => squad.map((p, k) => (k === i ? id : p));
   const refuse = (list: string[], field: string) => fails(send('PUT', first, 'coach', pickOf(list)), 400, 'invalid_request', [field]);
@@ -190,7 +200,7 @@ test('competições: posição, tabela honesta sem placar, chave da copa', async
   const zero = { position: null, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0, byLot: false };
   const blank = (await get(`/v1/editions/${league}/standings`, 'nobody')).body;
   assert.deepEqual([blank['matchesWithoutScore'], blank['bracket'], blank['table']], [1, null, [{ ...zero, team: label(0) }, { ...zero, team: label(1) }]]);
-  assert.deepEqual(blank['edition'], { id: league, season: '2027', state: 'scheduled', championTeamId: null, competition: { id: blank['edition'].competition.id, name: 'Liga', format: 'league', category: 'men_first', tier: 1 } });
+  assert.deepEqual(blank['edition'], { id: league, season: '2027', seasonStartsYear: 2027, state: 'scheduled', championTeamId: null, competition: { id: blank['edition'].competition.id, name: 'Liga', format: 'league', category: 'men_first', tier: 1 } });
 
   const report = (id: string, score: [number, number]) => inTx(db, (tx) => publish(tx, { type: 'matches.match_completed', version: 1, source: 'test', data: { matchId: id, fixtureId: id, score } }));
   await report(f1!.id, f1!.home === s.teams[1] ? [2, 0] : [0, 2]); // o clube 1 vence

@@ -6,7 +6,7 @@ import type { Published } from './regulations.ts';
 const TABLE: TableRule = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['wins', 'goal_difference', 'goals_for'] };
 const PAIR: TableRule = { ...TABLE, tiebreakers: [...TABLE.tiebreakers, 'head_to_head_pair'] };
 const CONDUCT: Conduct = { yellows: 3, bench: 12 };
-const GAPS = ['três amarelos e banco de 12 seguem o regulamento geral da CBF: a regra própria do estado não foi conferida', 'cartões não entram no desempate da classificação', 'a disputa de pênaltis é sorteada, sem usar os atletas, até o motor jogar a dele'];
+const GAPS = ['três amarelos e banco de 12 seguem o regulamento geral da CBF: a regra própria do estado não foi conferida', 'cartões não entram no desempate da classificação'];
 const BRACKET = 'os cruzamentos do mata-mata não foram achados: valem a melhor campanha contra a pior', TIE = 'o desempate da classificação segue a ordem mais comum: vitórias, saldo e gols';
 const at = (stage: string, from: number, to = from): Source => ({ stage, from, to }), winners = (stage: string): Source => ({ stage, take: 'winners' }), losers = (stage: string): Source => ({ stage, take: 'losers' });
 type Knockout = Extract<Stage, { kind: 'knockout' }>;

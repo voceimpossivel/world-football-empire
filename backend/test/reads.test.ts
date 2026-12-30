@@ -101,7 +101,7 @@ test('jogos: ordem, filtros, páginas sem falta nem repetição', async (t) => {
   const other = { clubId: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', colours: DEFAULT_COLOURS };
   assert.deepEqual(all.body['fixtures'].slice(0, 2), [
     { id: cup, day: '2027-01-05', teamId: u20, category: 'men_u20', venue: 'away', opponent: other, competition: { id: comp, name: 'Copa Aurora sub-20', season: '2027', editionId: edition, format: 'league', round: 1, replay: false, stage: null, leg: 1 }, match: null },
-    { id: s.fixture, day: '2027-01-10', teamId: s.teams[0], category: 'men_first', venue: 'home', opponent: other, competition: null, match: { id: s.match, status: 'live', score: null, kickoffAt: null } },
+    { id: s.fixture, day: '2027-01-10', teamId: s.teams[0], category: 'men_first', venue: 'home', opponent: other, competition: null, match: { id: s.match, status: 'live', score: null, penalties: null, kickoffAt: null } },
   ]);
   const paged: string[] = [];
   let cursor: string | null = null, pages = 0;
@@ -190,5 +190,5 @@ test('placar do motor chega à partida e à agenda', async (t) => {
   const m = (await get(`/v1/matches/${s.match}`, 'rival')).body;
   const goals = (side: string) => m['events'].filter((e: { type: string; side: string }) => e.type === 'goal' && e.side === side).length;
   assert.deepEqual(m['score'], { home: goals('home'), away: goals('away') });
-  assert.deepEqual((await get(`/v1/clubs/${s.clubs[0]}/fixtures`)).body['fixtures'][0].match, { id: s.match, status: 'completed', score: m['score'], kickoffAt: null });
+  assert.deepEqual((await get(`/v1/clubs/${s.clubs[0]}/fixtures`)).body['fixtures'][0].match, { id: s.match, status: 'completed', score: m['score'], penalties: null, kickoffAt: null });
 });
