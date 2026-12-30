@@ -73,6 +73,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   'Copa do Brasil': () => COPA_DATES,
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
   ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
+  ...Object.fromEntries(Object.entries(regulations.NATION_DATES).map(([k, d]) => [k, () => Object.fromEntries(Object.entries(d).map(([s, days]) => [s, [...days]]))])),
 };
 
 /** As mesmas semanas em outro ano, no mesmo dia da semana. remaining: rodadas que faltam de um campeonato já em andamento. */
@@ -89,7 +90,7 @@ export interface StagedSeason { competitionId: string; season: string; ruleSetId
 export async function openStagedSeason(tx: Tx, d: StagedSeason): Promise<{ editionId: string; created: boolean }> {
   const regulationId = await createRegulation(tx, d.regulation);
   const teams = Object.values(d.pools).flat(), { rows } = await tx.query<{ teamId: string; country: string; region: string | null }>(
-    `SELECT t.id "teamId", k.code country, c.region FROM unnest($1::bigint[]) WITH ORDINALITY x(id, n) JOIN clubs.team t ON t.id = x.id JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id ORDER BY x.n`, [teams]);
+    `SELECT t.id "teamId", k.code country, c.region FROM unnest($1::bigint[]) WITH ORDINALITY x(id, n) JOIN clubs.team t ON t.id = x.id LEFT JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = coalesce(c.country_id, t.country_id) ORDER BY x.n`, [teams]);
   const placeOf = new Map(rows.map((r) => [r.teamId, r]));
   const made = await createStagedEdition(tx, { competitionId: d.competitionId, season: d.season, ruleSetId: d.ruleSetId, regulationId, drawSeed: d.drawSeed, pools: Object.fromEntries(Object.entries(d.pools).map(([k, ids]) => [k, ids.map((t) => placeOf.get(t)!)])), ...(d.opening ? { opening: d.opening } : {}) });
   await scheduleEdition(tx, made.editionId, windowOf(d.regulation, d.season, d.opening?.rounds.length));

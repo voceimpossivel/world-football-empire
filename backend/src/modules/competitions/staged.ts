@@ -127,8 +127,11 @@ export async function stagedProgress(tx: Tx, editionId: string): Promise<Progres
   return { ...run(s), regulation: s.regulation, opening: s.opening };
 }
 
-const toGames = (p: Progress, from: number): Game[] =>
-  p.games.slice(from).map((g) => ({ round: g.round, slot: g.slot, attempt: g.leg, homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId, stage: g.stage }));
+/** Os jogos que o torneio tem agora e não tinha antes. Fase paralela que abre depois entra no meio da lista. */
+const toGames = (p: Progress, before: Progress | null): Game[] => {
+  const known = new Set(before?.games.map((g) => `${g.round}/${g.slot}/${g.leg}`));
+  return p.games.filter((g) => !known.has(`${g.round}/${g.slot}/${g.leg}`)).map((g) => ({ round: g.round, slot: g.slot, attempt: g.leg, homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId, stage: g.stage }));
+};
 
 /** Sorteia o que já dá para sortear. Fases que esperam vaga de outro torneio ficam para depois. */
 export async function openStaged(tx: Tx, e: EditionRow): Promise<Draw> {
@@ -137,7 +140,7 @@ export async function openStaged(tx: Tx, e: EditionRow): Promise<Draw> {
   await tx.query(`UPDATE competitions.edition SET entrants = $2, state = CASE WHEN $3 THEN 'running' ELSE state END WHERE id = $1`, [e.id, Object.values(s.regulation.pools).reduce((a, b) => a + b, 0), !!s.opening?.played.length]);
   const p = run(s);
   await saveTies(tx, e.id, p);
-  return { format: 'staged', rounds: s.regulation.stages.reduce((t, x, i) => t + roundsOf(x, sizes.get(x.key)!, i ? null : s.opening), 0), games: toGames(p, 0) };
+  return { format: 'staged', rounds: s.regulation.stages.reduce((t, x, i) => t + roundsOf(x, sizes.get(x.key)!, i ? null : s.opening), 0), games: toGames(p, null) };
 }
 
 /** Grava um resultado e tudo o que ele decide: confronto, fase seguinte, vagas em outros torneios e campeão. */
@@ -164,7 +167,7 @@ export async function recordStaged(tx: Tx, e: EditionRow, r: GameResult): Promis
 /** Leva ao banco a diferença entre dois momentos do torneio. */
 async function settle(tx: Tx, e: EditionRow, before: Progress, after: Progress): Promise<OpenedGames[]> {
   await saveTies(tx, e.id, after);
-  const games = toGames(after, before.games.length), out: OpenedGames[] = games.length ? [{ editionId: e.id, games }] : [];
+  const games = toGames(after, before), out: OpenedGames[] = games.length ? [{ editionId: e.id, games }] : [];
   for (const [award, teams] of Object.entries(after.awards)) if (!(award in before.awards)) {
     await tx.query('INSERT INTO competitions.award (edition_id, award, place, team_id) SELECT $1, $2, n, t FROM unnest($3::bigint[]) WITH ORDINALITY x(t, n)', [e.id, award, teams]);
     for (const teamId of teams) await publish(tx, {
@@ -174,7 +177,7 @@ async function settle(tx: Tx, e: EditionRow, before: Progress, after: Progress):
     const to = (await tx.query<{ id: string; pool: string }>('SELECT to_edition_id id, pool FROM competitions.feed WHERE (edition_id, award) = ($1,$2)', [e.id, award])).rows[0];
     if (to) out.push(...(await receive(tx, to.id, to.pool, teams, e.id)));
   }
-  if (after.championTeamId) {
+  if (after.finished) {
     if (e.tier !== null) await saveStandings(tx, e, finalTable(after, (await load(tx, e)).regulation));
     await finish(tx, e, after.championTeamId);
   }

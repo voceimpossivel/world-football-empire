@@ -12,7 +12,7 @@ import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
 import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
 import { EUROPE, resultsOf, SINGLE, UEFA } from './real-europe.ts';
-import { GUESTS } from './real-guests.ts';
+import { GUESTS, NATION_ONLY } from './real-guests.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
@@ -171,7 +171,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   if (typeof seed === 'number' && !Number.isSafeInteger(seed) || !/^\d{1,19}$/.test(String(seed))) throw new RangeError('a semente deve ser um inteiro não negativo');
   const canonical = BigInt(seed).toString(), root = new Rng(`wfe-real-2027/${canonical}`);
   const confederations = [...new Set([...REAL.countries, ...WORLD, ...FAR].map((c) => c.confederation))];
-  const extra = [...Object.entries(GUESTS).map(([code, g]) => ({ code, name: g.name, confederation: 'Europa' })), ...[...WORLD, ...FAR].filter((n) => !GUESTS[n.code]).map((n) => ({ code: n.code, name: n.name, confederation: n.confederation }))];
+  const extra = [...Object.entries(GUESTS).map(([code, g]) => ({ code, name: g.name, confederation: 'Europa' })), ...[...WORLD, ...FAR].filter((n) => !GUESTS[n.code]).map((n) => ({ code: n.code, name: n.name, confederation: n.confederation })), ...Object.entries(NATION_ONLY).map(([code, name]) => ({ code, name, confederation: 'Europa' }))];
   const listed = [...REAL.countries, ...extra.filter((x) => !REAL.countries.some((c) => c.code === x.code))];
   const countries = listed.map((c) => ({ confederation: confederations.indexOf(c.confederation), code: c.code, name: c.name }));
   const country = (code: string): number => {

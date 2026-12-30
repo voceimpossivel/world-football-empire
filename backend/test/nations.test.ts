@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { smallUniverse } from '../src/app/universe/generate.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { createNationalTeams } from '../src/app/world/nationals.ts';
+import { openNations } from '../src/app/world/nations.ts';
+import { closeMonth } from '../src/app/world/finance.ts';
+import { regulations } from '../src/modules/competitions/contract.ts';
+import { progress, type Entrant, type Progress, type Regulation, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { inTx } from '../src/platform/db.ts';
+import { freshDb } from './support.ts';
+import { fakeEngine, runTo } from './world-support.ts';
+
+const { EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
+
+test('eliminatórias da Euro: 54 seleções, 192 jogos, cada uma joga uma vez por rodada e pega cada rival em casa e fora', () => {
+  const known = EURO_GROUPS.flatMap((g) => g.teams.split(' ')), all = [...known, ...QUARTERS.flatMap((q) => q.teams)];
+  assert.equal(new Set(all).size, 54);
+  assert.deepEqual([...all].sort(), [...EURO_RANKING].sort());
+  assert.equal(new Set(LATE_ENTRIES.map((l) => l.award)).size, 8);
+  let total = 0;
+  for (const g of EURO_GROUPS) {
+    const n = g.teams.split(' ').length + (g.late ? 1 : 0), rounds = g.games.split(' / ').map((r) => r.split(' ')), games = rounds.flat();
+    assert.equal(rounds.length, g.days.split(' ').length, g.key);
+    assert.equal(new Set(games).size, n * (n - 1), g.key);
+    assert.equal(games.length, n * (n - 1), g.key);
+    for (const r of rounds) assert.equal(new Set(r.join('')).size, r.length * 2, g.key);
+    total += games.length;
+  }
+  assert.equal(total, 192);
+});
+
+const enter = (reg: Regulation, only?: (pool: string) => boolean): Entrant[] => { let n = 0; return Object.entries(reg.pools).flatMap(([pool, size]) => Array.from({ length: size }, (_, i) => ({ teamId: `${pool}-${i}`, pool, seed: ++n, country: 'X', region: null }))).filter((e) => !only || only(e.pool)); };
+const fresh = (p: Progress, results: StageResult[]) => p.games.filter((g) => !results.some((r) => r.round === g.round && r.slot === g.slot && r.leg === g.leg));
+
+test('quem decide em casa nas quartas da Liga das Nações é o primeiro da lista, em qualquer sorteio', () => {
+  for (let s = 1n; s <= 20n; s++) for (const g of progress(NATIONS_LEAGUE, enter(NATIONS_LEAGUE), s, []).games.filter((x) => x.leg === 2)) assert.ok(g.homeTeamId.endsWith('-0'), g.homeTeamId);
+});
+
+test('grupos sem a vaga da Liga das Nações começam em março; os outros esperam sem segurar ninguém', () => {
+  const late = (p: string) => p.endsWith('_liga'), entrants = enter(EURO_QUALIFIERS), early = progress(EURO_QUALIFIERS, entrants.filter((e) => !late(e.pool)), 1n, []);
+  const march = new Set(['grupo_g_marco', 'grupo_i_marco', 'grupo_h', 'grupo_j', 'grupo_k', 'grupo_l']);
+  assert.deepEqual(new Set(early.games.map((g) => g.stage)), march);
+  assert.equal(early.finished, false);
+  assert.equal(early.games.length, 4 * 20 + 2 * 4);
+  const whole = progress(EURO_QUALIFIERS, entrants, 1n, []), key = (g: { round: number; slot: number; leg: number }) => `${g.round}/${g.slot}/${g.leg}`;
+  // Os jogos já marcados não mudam de número nem de dono quando as vagas são preenchidas.
+  const after = new Map(whole.games.map((g) => [key(g), g]));
+  for (const g of early.games) assert.deepEqual(after.get(key(g)), g);
+});
+
+test('a tabela de março continua em junho, e vão à Euro os doze primeiros e os oito melhores segundos contra os quatro primeiros', () => {
+  const entrants = enter(EURO_QUALIFIERS), results: StageResult[] = [], strength = new Map(entrants.map((e, i) => [e.teamId, (i * 7) % 11]));
+  for (let p = progress(EURO_QUALIFIERS, entrants, 3n, results); !p.finished; p = progress(EURO_QUALIFIERS, entrants, 3n, results)) {
+    const next = fresh(p, results);
+    assert.ok(next.length);
+    for (const g of next) results.push({ round: g.round, slot: g.slot, leg: g.leg, homeScore: Math.max(0, Math.round((strength.get(g.homeTeamId)! - strength.get(g.awayTeamId)!) / 3)) + g.slot % 2, awayScore: Math.max(0, Math.round((strength.get(g.awayTeamId)! - strength.get(g.homeTeamId)!) / 3)) + g.round % 2 });
+  }
+  const p = progress(EURO_QUALIFIERS, entrants, 3n, results), stage = (k: string) => p.stages.find((s) => s.key === k)!.groups[0]!;
+  assert.equal(p.games.length, 192);
+  assert.equal(p.championTeamId, null);
+  assert.ok(stage('grupo_g').every((r) => r.played === 8));
+  assert.equal(p.awards['euro']!.length, 20);
+  assert.deepEqual(p.awards['euro']!.slice(0, 12), EURO_GROUPS.map((g) => stage(g.key)[0]!.teamId));
+  // Refaz a conta dos segundos à mão: só jogos contra os quatro primeiros do grupo.
+  const points = EURO_GROUPS.map((g) => {
+    const table = stage(g.key), me = table[1]!.teamId, top = new Set(table.slice(0, 4).map((r) => r.teamId)); let pts = 0, n = 0;
+    for (const x of p.games) if ((x.homeTeamId === me && top.has(x.awayTeamId)) || (x.awayTeamId === me && top.has(x.homeTeamId))) {
+      const r = results.find((y) => y.round === x.round && y.slot === x.slot)!, d = (r.homeScore - r.awayScore) * (x.homeTeamId === me ? 1 : -1); n++; pts += d > 0 ? 3 : d === 0 ? 1 : 0;
+    }
+    assert.equal(n, 6, g.key);
+    return { me, pts };
+  });
+  const inside = new Set(p.awards['euro']!.slice(12)), low = Math.min(...points.filter((x) => inside.has(x.me)).map((x) => x.pts));
+  assert.equal(inside.size, 8);
+  assert.ok(points.filter((x) => !inside.has(x.me)).every((x) => x.pts <= low));
+});
+
+test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas eliminatórias e o ano acaba com vinte vagas', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1 }, 7);
+  const { rows: [c] } = await db.query<{ id: string }>('SELECT min(id) id FROM world.confederation WHERE universe_id = $1', [u]);
+  await db.query('INSERT INTO world.country (universe_id, confederation_id, code, name) SELECT $1, $2, x, x FROM unnest($3::text[]) x', [u, c!.id, EURO_RANKING]);
+  await inTx(db, async (tx) => { await createNationalTeams(tx, u); await openNations(tx, { universeId: u, seed: '7' }); });
+  await runTo(db, u, '2027-11-18');
+  const { rows } = await db.query<{ name: string; state: string; champion: string | null; games: number; late: number }>(
+    `SELECT c.name, e.state, e.champion_team_id champion, (SELECT count(*)::int FROM competitions.result r WHERE r.edition_id = e.id) games,
+       (SELECT coalesce(max(abs(f.world_day - d.day)), 0)::int FROM calendar.fixture f JOIN competitions.result r ON r.edition_id = f.edition_id AND (r.round, r.slot, r.attempt) = (f.round, f.slot, f.attempt)
+          JOIN LATERAL (SELECT min(abs(f.world_day - x)) n, (array_agg(x ORDER BY abs(f.world_day - x)))[1] "day" FROM calendar.stage_days s, unnest(s.days) x WHERE s.edition_id = e.id AND s.stage = r.stage) d ON true WHERE f.edition_id = e.id) late
+     FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = ANY($1) ORDER BY 1`, [[EURO_QUALIFIERS.name, NATIONS_LEAGUE.name]]);
+  assert.deepEqual(rows.map((r) => [r.name, r.state, r.games, r.late]), [[EURO_QUALIFIERS.name, 'finished', 192, 0], [NATIONS_LEAGUE.name, 'finished', 12, 0]]);
+  assert.deepEqual(rows.map((r) => r.champion === null), [true, false]);
+  assert.equal((await db.query(`SELECT 1 FROM competitions.award WHERE award = 'euro'`)).rowCount, 20);
+  // Seleção sem atletas no jogo foi completada com inventados, sem clube, e só eles.
+  const { rows: [made] } = await db.query<{ n: number; real: number; nations: number }>(`SELECT count(*)::int n, count(*) FILTER (WHERE p.content_origin <> 'procedural')::int "real", count(DISTINCT p.country_id)::int nations FROM players.player p JOIN world.country k ON k.id = p.country_id WHERE k.code = ANY($1)`, [EURO_RANKING]);
+  assert.equal(made!.nations, 54);
+  assert.equal(made!.real, 0);
+  assert.ok(made!.n >= 54 * 36);
+  // O mês fecha com torneio de seleções em andamento: nenhum clube recebe prêmio por ele.
+  await inTx(db, (tx) => closeMonth(tx, u, '2027-11-30'));
+});

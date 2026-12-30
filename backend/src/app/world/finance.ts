@@ -237,7 +237,8 @@ async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<st
   // Quem joga para não cair não recebe por isso.
   for (const r of rows.filter((x) => !paid.has(key(x)) && (!x.regulation || !x.reached || titlePath(x.regulation).includes(x.reached)))) {
     const path = r.regulation && titlePath(r.regulation);
-    const entrants = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [r.e])).rows.map((x) => byTeam.get(x.t)!);
+    const entrants = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [r.e])).rows.flatMap((x) => byTeam.get(x.t) ?? []);
+    if (!entrants.length) continue; // torneio de seleções: nenhum clube recebe
     const rounds = path?.length ?? cupRounds(r.n), { pot } = leagueContext(entrants);
     // Com entrada em fases diferentes, vale a mesma conta: cada fase custa igual, dividida por quem chegou a ela.
     const amount = cents(r.regulation === null ? cupPrize(pot, rounds, r.reached || rounds + 1) : pot * RULES.cupPrizes / rounds / r.teams.length);
