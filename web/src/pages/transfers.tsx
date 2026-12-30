@@ -6,7 +6,8 @@ import { useAction, usePages, useQuery } from '../app/data.ts';
 import { POSITIONS, centsOf } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { ClubName, Position, Shirt, useClubLook } from '../ui/club.tsx';
+import { Jersey } from '../ui/athlete.tsx';
+import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { FreeAgents } from './free-agents.tsx';
 import { MarketCard } from './market-card.tsx';
 import { Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
@@ -112,7 +113,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
   const club = useClubLook(), buying = n.role === 'buyer', act = (k: Doing) => <Button key={k} kind={k === 'accept' ? 'primary' : 'plain'} aria-label={t(`transfers.${k}One`, { player: n.player.name })} onClick={() => { clear(); set(k); }}>{t(`transfers.${k}`)}</Button>;
   return (
     <li>
-      <Shirt club={buying ? n.counterpart : club} keeper={n.player.position === 'GK'} />
+      <Jersey id={n.player.id} name={n.player.name} club={buying ? n.counterpart : club} keeper={n.player.position === 'GK'} />
       <p className="offer-who"><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong> <Position code={n.player.position} full /> {t('transfers.years', { n: n.player.age })}</p>
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.money(n.feeCents)}</strong>{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.money(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>

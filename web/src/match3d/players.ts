@@ -191,6 +191,7 @@ else {
 }
 if (part == 1 || part == 2) rough = 0.74; else if (part == 3) rough = vRegion > 3.2 ? 0.9 : 0.34; else if (part == 5) rough = 0.05;
 // O avesso da pele só se vê por uma fresta: na sombra, sem brilho.
+if (!gl_FrontFacing && part == 1) tone *= 0.45;
 if (!gl_FrontFacing && (part == 6 || part == 4 || part == 0)) { tone *= 0.35; rough = 1.0; bump = 0.0; }
 diffuseColor.rgb = tone;`;
 /** Dobras do tecido. O lado da textura sai das derivadas na tela: a malha não guarda tangente. */
@@ -378,6 +379,14 @@ export class Figure {
       f.boundingSphere = REACH; f.bind(this.#mesh.skeleton, new Matrix4()); f.receiveShadow = true; this.root.add(f);
     }
     if (this.#fur) { this.#fur.visible = on; this.#fur.scale.copy(this.#mesh.scale); }
+  }
+  /** Só a camisa, sem o corpo, como no cabide. */
+  garment(): void {
+    const { index, region } = this.#cast.asset, g = this.#geometry.close.clone(), cloth = (v: number) => Math.round(region[v]! / 40) === 1, list: number[] = [];
+    for (let i = 0; i < index.length; i += 3) if (cloth(index[i]!) && cloth(index[i + 1]!) && cloth(index[i + 2]!)) list.push(index[i]!, index[i + 1]!, index[i + 2]!);
+    g.setIndex(list); g.setAttribute('position', this.#position).setAttribute('normal', this.#normal);
+    this.#mesh.geometry = this.#geometry.close = g;
+    if (this.#fur) this.#fur.visible = false;
   }
   pose(m: Motion, x: number, y: number): void {
     const lean = Math.sin(m.roll);

@@ -7,7 +7,7 @@ export interface Athlete { id: string; name: string; club: ClubLook; keeper: boo
 /** O modelo pesa alguns megabytes: quem pediu economia de dados fica com o desenho. */
 const frugal = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
-/** Camisa do atleta em 3D, de costas. O desenho simples fica no lugar até ela ficar pronta, ou de vez se o 3D estiver desligado. */
+/** Camisa do atleta em 3D, de costas e sem corpo: cor de pele e cabelo inventados não aparecem em lista de gente real. O desenho simples fica no lugar até ela ficar pronta, ou de vez se o 3D estiver desligado. */
 export function Jersey({ id, name, club, keeper }: Athlete) {
   const { prefs } = useUi(), ref = useRef<HTMLSpanElement>(null), [url, setUrl] = useState<string | null>(null);
   const { main, second } = club.colours ?? {};
@@ -29,7 +29,7 @@ export function Jersey({ id, name, club, keeper }: Athlete) {
   return <span className="jersey" ref={ref} aria-hidden="true">{url ? <img src={url} alt="" /> : <Shirt club={club} keeper={keeper} />}</span>;
 }
 
-/** Atleta de corpo inteiro, que gira com o dedo, o mouse ou as setas. */
+/** O atleta, que gira com o dedo, o mouse ou as setas. */
 export function Stand({ id, name, club, keeper, heightCm }: Athlete) {
   const { i18n: { t }, prefs } = useUi(), canvas = useRef<HTMLCanvasElement>(null), turn = useRef<((by: number) => number) | null>(null), from = useRef<number | null>(null);
   const [state, setState] = useState<'wait' | 'known' | 'invented' | 'none'>('wait');

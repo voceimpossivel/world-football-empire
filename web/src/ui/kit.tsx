@@ -180,7 +180,7 @@ export function Dialog({ title, onClose, children, className = '' }: { title: st
 let focusedPath = location.pathname;
 /** Trocar de tela leva o foco ao título, como um carregamento de página faria, mesmo quando o título só chega depois dos dados. */
 /** Com clube, vira o cabeçalho dele: escudo e cores. */
-export function PageTitle({ children, sub, club, small, art }: { children: string; sub?: ReactNode; club?: ClubLook | undefined; small?: boolean; art?: ReactNode }) {
+export function PageTitle({ children, sub, club, small, art, scene }: { children: string; sub?: ReactNode; club?: ClubLook | undefined; small?: boolean; art?: ReactNode; /** Título sobre a cena do estádio, em página que não é de um clube. */ scene?: boolean }) {
   const { i18n: { t } } = useUi();
   const path = usePath();
   const ref = useRef<HTMLHeadingElement>(null);
@@ -191,7 +191,7 @@ export function PageTitle({ children, sub, club, small, art }: { children: strin
     ref.current!.focus({ preventScroll: true });
   }, [path]);
   const text = <div className="page-title"><h1 ref={ref} tabIndex={-1}>{children}</h1>{sub}</div>;
-  return club !== undefined ? <Hero club={club} small={small ?? false} art={art}>{text}</Hero> : text;
+  return club !== undefined ? <Hero club={club} small={small ?? false} art={art}>{text}</Hero> : scene ? <div className="hero small">{text}</div> : text;
 }
 
 /** Cabeçalho de coluna que ordena. */

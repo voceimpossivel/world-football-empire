@@ -169,7 +169,7 @@ export function EditionPage({ editionId }: { editionId: string }) {
   return (
     <Loaded query={query}>{(d) => (
       <>
-        <PageTitle sub={<p className="lede">{i18n.code('category', d.edition.competition.category)}, {d.edition.season}, {t(`competitions.state.${d.edition.state}`)}</p>}>{d.edition.competition.name}</PageTitle>
+        <PageTitle scene sub={<p className="lede">{i18n.code('category', d.edition.competition.category)}, {d.edition.season}, {t(`competitions.state.${d.edition.state}`)}</p>}>{d.edition.competition.name}</PageTitle>
         {d.edition.championTeamId && <Champion d={d} />}
         {d.matchesWithoutScore > 0 && <Notice kind="info"><p>{t('competitions.withoutScore', { n: d.matchesWithoutScore })}</p></Notice>}
         {d.table?.every((r) => r.position === null) && <p className="hint">{t('competitions.alphabetical')}</p>}
