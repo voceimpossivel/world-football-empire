@@ -44,7 +44,9 @@ test('partida sub-17 usa o mesmo motor com campo e duração próprios', async (
   const s = await seed(db, 'men_u17', { half: 90, l: 100, w: 64 });
   await completeMatch(db, s.match);
   const m = await db.query<{ final_tick: string }>('SELECT final_tick FROM matches.match');
-  assert.equal(m.rows[0]!.final_tick, String(90 * 2 * 50));
+  // Dois tempos de 90 s; o que se perde com gol, cartão, troca ou lesão volta em acréscimos de menos de um minuto por lance.
+  const over = Number(m.rows[0]!.final_tick) - 90 * 2 * 50, lost = await db.query("SELECT 1 FROM matches.match_event WHERE type IN ('goal', 'injury', 'penalty', 'red_card', 'yellow_card', 'substitution')");
+  assert.ok(over >= 0 && over <= 60 * 50 * lost.rowCount!, `${over} tiques a mais com ${lost.rowCount} paradas`);
   assert.equal((await verifyReplay(db, s.match)).ok, true);
 });
 
