@@ -426,6 +426,8 @@ export const Player = z.strictObject({
       leagues: z.array(z.strictObject({ league: z.string(), season: z.string(), goals: count, penalties: count })), assists: count.nullable(), cleanSheets: count.nullable(),
     }).nullable(),
     honours: z.array(z.strictObject({ name: z.string(), years: z.array(z.int()) })),
+    // Pelo menos estes: só anos em que ele estava no clube ou na seleção sem dúvida.
+    titles: z.array(z.strictObject({ name: z.string(), team: z.string(), years: z.array(z.int()) })),
   }).nullable(),
   // Nulo: o atleta não é de um clube em que você vê o elenco. Do mais novo ao mais antigo, até 200.
   attributeHistory: z.array(attributes).nullable(),
