@@ -36,6 +36,17 @@ Mundo real padrão, semente 7, de 1 de agosto de 2027 à virada, sem jogos (`nod
 
 É uma execução só, de um semestre, e sem o efeito de jogos na moral.
 
+Seis temporadas em dois mundos pequenos (16 clubes, sementes 1 e 2, placares do motor simplificado, `bench/seasons.ts`), antes e depois desta mudança:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Gols por jogo, média das seis temporadas | 2,49 | 2,47 |
+| Atletas de nível 75 ou mais no sexto ano | 18 e 18 | 18 e 17 |
+| Clubes no vermelho no sexto ano | 1 e 0 | 0 e 0 |
+| Transferências pagas do segundo ao sexto ano, nos dois mundos | 89 | 41 |
+| Atletas que trocaram de clube, de 2027 a março de 2029, nos dois mundos | 439 | 457 |
+
+As vendas pagas caem pela metade, mas o total de trocas não: em 2028 nenhum atleta recusou proposta nesses mundos, e os clubes fizeram menos ofertas (de 27 para 10). A leitura é que eles já se reforçam de graça na virada. São mundos pequenos, com poucos destinos para um craque; falta repetir várias temporadas no mundo inteiro.
 
 ## O que ainda falta
 
