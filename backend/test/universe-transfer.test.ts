@@ -16,6 +16,7 @@ import { lockUniverse } from '../src/modules/world/contract.ts';
 import { setTrainingPlan } from '../src/modules/academy/contract.ts';
 import { createEdition, createRegulation, createStagedEdition, linkAward, type Regulation, type Source } from '../src/modules/competitions/contract.ts';
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
+import { clubTryouts, holdTryout, signCandidate } from '../src/app/academy.ts';
 import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { universeTables } from '../src/app/universe-catalog.ts';
@@ -85,6 +86,10 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO staff.idol (universe_id, club_id, name, line, from_year, to_year, deceased, content_origin) VALUES ($1,$2,'Ídolo de Teste','GK',1980,1990,true,'procedural')`, [u, game.club]);
   await db.query(`WITH i AS (INSERT INTO staff.idol (universe_id, club_id, name, line, deceased, content_origin) VALUES ($1,$2,'Ídola em Cargo','MF',false,'procedural') RETURNING *)
     INSERT INTO staff.post_term (universe_id, club_id, idol_id, idol_name, post, period, wage_cents_month, content_origin) SELECT universe_id, club_id, id, name, 'ambassador', '[2027-01-11,2027-05-01)', 300000, content_origin FROM i`, [u, game.club]);
+  // Uma peneira com um garoto assinado.
+  await inTx(db, (tx) => postTransaction(tx, { clubId: game.club, worldDay: '2027-01-10', description: 'aporte', idempotencyKey: 'aporte-peneira', entries: [{ account: 'cash', cents: 10_000_000_000n }, { account: 'equity', cents: -10_000_000_000n }] }));
+  const { tryout } = await holdTryout(db, home, game.club, { focus: 'any', costCents: (await clubTryouts(db, home, game.club)).costCents });
+  await signCandidate(db, home, game.club, tryout.id, 1);
   await runTo(db, u, '2027-01-15');
   await advanceDay(db, u, { checkpoint: async (p) => { if (p === 'created') await db.query(`UPDATE matches.match SET status = 'void'`); } });
 

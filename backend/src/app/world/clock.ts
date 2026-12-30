@@ -7,7 +7,7 @@ import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMat
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
-import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
+import { investmentAt, investmentsOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
@@ -105,12 +105,12 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 /** Quem joga em casa tem a casa cheia a favor. O público real do jogo só é contado depois dele e não chega ao motor. */
 const HOME_CROWD = 1;
 
-/** Equipes de base de quem teve um coordenador durante a semana inteira. As outras ficam no neutro. */
+/** Equipes de base de quem investe fora do usual ou teve um coordenador durante a semana inteira. As outras ficam no neutro. */
 async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, number>> {
-  const clubs = [...await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day)];
+  const led = await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day), invested = await investmentsOn(tx, u.id, shift(u.day, -6)), clubs = [...new Set([...led, ...invested.keys()])];
   if (!clubs.length) return new Map();
-  const { rows } = await tx.query<{ id: string }>('SELECT t.id FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
-  return new Map(rows.map((r) => [r.id, POST_EFFECT.youth_coordinator]));
+  const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
+  return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth]));
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {

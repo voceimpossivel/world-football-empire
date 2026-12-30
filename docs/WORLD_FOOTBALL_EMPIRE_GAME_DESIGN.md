@@ -12,7 +12,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 750 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol e 357 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, 26 clubes de fora delas e 59 de outros 32 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 1.580 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 750 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol e 357 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, 26 clubes de fora delas e 59 de outros 32 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 1.791 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada vai aos pênaltis na própria partida. O jogo extra com mando invertido, e o sorteio se empatar de novo, só valem se a partida não jogou a disputa.
@@ -120,9 +120,9 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito d
 |---|---|
 | Proprietário | tudo no clube, inclusive cargos e transferir a propriedade |
 | Treinador | ver elenco, escalar, treinar e comandar a partida, em todas as categorias |
-| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes |
-| Diretor financeiro | finanças; vê contratos e negociações |
-| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas |
+| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes; investir na base e fazer peneiras |
+| Diretor financeiro | finanças; vê contratos e negociações; investir na base |
+| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas; fazer peneiras |
 
 **Silêncio não é decisão.** O jogo não aceita, recusa nem vende nada em nome de um clube com pessoa. As exceções existem para o mundo não parar: completar uma escalação com vagas e renovar o mínimo de contratos na virada do ano. A prévia da virada mostra isso antes, e dá tempo de decidir diferente.
 
@@ -132,7 +132,7 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito d
 2. Toda decisão tem custo ou renúncia visível.
 3. Incerteza é mostrada como incerteza: potencial é faixa, volta de lesão é previsão, nível de atleta alheio é aproximado.
 4. A partida é explicável: o jogador consegue descobrir por que sofreu o gol.
-5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
+5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, só as de licença livre no Wikimedia Commons, com crédito e baixadas à parte; o direito de imagem do atleta não está liberado. Uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
 6. Sem vantagem paga.
 
 ## Perguntas que a fatia precisa responder

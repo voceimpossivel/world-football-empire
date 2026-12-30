@@ -1,6 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { cupRounds, stagedProgress, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
+import { INVESTMENT, investmentAt, investmentsOn, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
@@ -23,7 +24,8 @@ async function economy(tx: Tx, universeId: string, day: string, save: boolean): 
      LEFT JOIN LATERAL (SELECT e.edition_id, k.tier, e.seed FROM competitions.entry e JOIN competitions.edition d ON d.id = e.edition_id JOIN competitions.competition k ON k.id = d.competition_id
        WHERE e.team_id = t.id AND e.league_season = $2) l ON true
      WHERE c.universe_id = $1 ORDER BY c.id`, [universeId, day.slice(0, 4)]);
-  const all = rows.map((c) => ({ ...c, market: 1 }));
+  const invested = await investmentsOn(tx, universeId, day);
+  const all = rows.map((c) => ({ ...c, market: 1, academy: investmentAt(invested.get(c.id) ?? USUAL_LEVEL).cost }));
   // O gerador sorteia a riqueza de cada país, mas o banco só a mostra na folha dos clubes: é dela que sai o tamanho do mercado.
   const sizes = await markets(tx, universeId, [...new Set(all.map((c) => c.countryId))].sort(), async (missing) => {
     const wages = await monthlyWages(tx, all.map((c) => c.id), day);
@@ -150,6 +152,12 @@ export async function postWages(tx: Tx, universeId: string, clubId: string, day:
   const { clubs, leagues } = await economy(tx, universeId, day, false), c = clubs.get(clubId)!;
   const homeGames = (c.editionId ? leagues.get(c.editionId)!.clubs.length - 1 : 0) + 3; // e uns três de copa
   return Object.fromEntries(POSTS.map((p) => [p, BigInt(postWage(p, c, homeGames, POST_EFFECT[p])) * 100n])) as Record<Post, bigint>;
+}
+
+/** O que cada nível de investimento na base custa hoje a este clube, em centavos por mês, do 1 ao 5. */
+export async function academyCosts(tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint[]> {
+  const c = (await economy(tx, universeId, day, false)).clubs.get(clubId)!;
+  return INVESTMENT.map((i) => cents(academyCost({ ...c, academy: i.cost }) / 12));
 }
 
 const booksOf = (b: Position, deal: Recovery | undefined): Books => ({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents, settlement: b.settlementCents, deal: deal ?? null });

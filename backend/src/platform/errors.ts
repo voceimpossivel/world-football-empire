@@ -19,6 +19,7 @@ export const ERRORS = {
   invite_not_found: { status: 404, retry: false },
   idol_not_found: { status: 404, retry: false },
   post_not_found: { status: 404, retry: false },
+  tryout_not_found: { status: 404, retry: false },
   /** Também quando o apelido não é o daquele número: a resposta não diz qual dos dois existe. */
   user_not_found: { status: 404, retry: false },
   login_token_used: { status: 409, retry: false },
@@ -67,6 +68,10 @@ export const ERRORS = {
   offer_limit: { status: 409, retry: false },
   /** Cedo demais para repetir: conversa, papel no elenco ou capitão. fields: retry_on:<dia>; team quando o limite é da equipe. */
   too_soon: { status: 409, retry: false },
+  /** O clube fez uma peneira há pouco. fields: retry_on:<dia>. */
+  tryout_limit: { status: 409, retry: false },
+  /** A peneira já fechou, ou o clube já assinou com quantos podia. fields: closed, signed_limit. */
+  tryout_closed: { status: 409, retry: false },
   /** O cargo tem alguém sem data para sair: encerre antes. */
   post_taken: { status: 409, retry: false },
   candidate_gone: { status: 409, retry: false },
