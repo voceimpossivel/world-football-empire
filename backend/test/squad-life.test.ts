@@ -9,7 +9,7 @@ import { putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo }
 import { SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
 import { motivation } from '../src/app/world/morale.ts';
-import { toEngine, type Candidate } from '../src/app/world/lineup.ts';
+import { familiarity, toEngine, type Candidate } from '../src/app/world/lineup.ts';
 import { answerTalk, expectedShare, lastMentors, LIFE, mentorsOf, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
 import { nextFatigue } from '../src/modules/academy/condition.ts';
 import { outlook } from '../src/modules/medical/risk.ts';
@@ -203,4 +203,9 @@ test('contrato perto do fim aparece no dia a dia, e some para quem renova', asyn
   assert.equal(await seen(b!.playerId), null, 'faltam 184 dias');
   await end(a!.playerId, 900);
   assert.equal(await seen(a!.playerId), null);
+});
+
+test('volante e meia de ofício jogam no meio-campo quase como em casa', () => {
+  const at = (position: string, slot: string, secondary: string[] = []) => familiarity({ position, secondary } as Candidate, slot);
+  assert.deepEqual([at('CM', 'CM'), at('DM', 'CM'), at('AM', 'CM'), at('RW', 'CM'), at('DM', 'RW'), at('DM', 'CB'), at('DM', 'CB', ['CB'])], [1, .95, .95, .88, .88, .75, .95]);
 });
