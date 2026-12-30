@@ -6,22 +6,23 @@ export const SUN = new Vector3(-36, 38, -34).normalize();
 /** À noite a luz mais forte vem do alto, do mesmo lado. */
 export const LAMP = new Vector3(-20, 52, -30).normalize();
 /** Abertura da cobertura: meia medida em x e z, raio dos cantos e altura. */
-export interface Opening { x: number; z: number; r: number; y: number; /** 0 de dia, 1 à noite. Um só para todos os materiais da cena. */ night: IUniform<number> }
+export interface Opening { x: number; z: number; r: number; y: number; /** Centro, quando um lado cobre mais que o outro. */ cx: number; cz: number; /** Contorno da primeira fileira. */ inner: { x: number; z: number; r: number }; /** 0 de dia, 1 à noite. Um só para todos os materiais da cena. */ night: IUniform<number> }
 
 /** Conta de quanto sol chega a um ponto, para usar em qualquer material. A sombra do estádio é fixa: sai da geometria, sem mapa. */
-export const sunGlsl = (o: Opening): string => /* glsl */ `
+export const sunGlsl = (o: Opening, /** Fora do estádio: de dia sempre há sol; à noite, só a sobra dos refletores. */ outdoors = false): string => /* glsl */ `
 uniform float uNight;
 float boxed(vec3 p, vec2 size, float r) { vec2 q = abs(p.xz) - (size - r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 float openSky(vec3 p) {
   // Refletores apontados para o campo: a arquibancada recebe só a sobra.
-  if (uNight > 0.5) return p.y > ${o.y.toFixed(2)} ? 0.0 : mix(1.0, 0.07, smoothstep(-7.0, 9.0, boxed(p, vec2(${(o.x - 14).toFixed(2)}, ${(o.z - 14).toFixed(2)}), 12.0)));
+  if (uNight > 0.5) return p.y > ${o.y.toFixed(2)} ? 0.0 : mix(1.0, 0.07, smoothstep(-7.0, 9.0, boxed(p, vec2(${o.inner.x.toFixed(2)}, ${o.inner.z.toFixed(2)}), ${o.inner.r.toFixed(2)})));
+  ${outdoors ? 'return 1.0;' : ''}
   vec3 s = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(', ')});
   if (p.y > ${o.y.toFixed(2)}) return 1.0;
-  float far = (${o.y.toFixed(2)} - p.y) / s.y, d = boxed(vec3(p.x + s.x * far, 0.0, p.z + s.z * far), vec2(${o.x.toFixed(2)}, ${o.z.toFixed(2)}), ${o.r.toFixed(2)});
+  float far = (${o.y.toFixed(2)} - p.y) / s.y, d = boxed(vec3(p.x + s.x * far - ${o.cx.toFixed(2)}, 0.0, p.z + s.z * far - ${o.cz.toFixed(2)}), vec2(${o.x.toFixed(2)}, ${o.z.toFixed(2)}), ${o.r.toFixed(2)});
   return 1.0 - smoothstep(-0.35, 0.35, d);
 }`;
 /** Faz o material receber a sombra do estádio. Encadeia com o que o material já mudar no desenho. */
-export function underRoof<M extends Material>(m: M, o: Opening): M {
+export function underRoof<M extends Material>(m: M, o: Opening, outdoors = false): M {
   const before = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     before(s, r); s.uniforms['uNight'] = o.night;
@@ -31,12 +32,12 @@ export function underRoof<M extends Material>(m: M, o: Opening): M {
         ground = instanceMatrix * ground;
       #endif
       vGround = (modelMatrix * ground).xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGround;${sunGlsl(o)}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGround;${sunGlsl(o, outdoors)}`)
      .replace('void main() {', 'void main() {\n  float sky = openSky(vGround);');
     // O único sol da cena é a luz direcional 0.
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS());
   };
-  m.customProgramCacheKey = () => `${key}|roof`;
+  m.customProgramCacheKey = () => `${key}|roof${outdoors ? '|out' : ''}`;
   return m;
 }
 const LIGHTS = (): string => ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= sky;');

@@ -11,7 +11,8 @@ import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
-import { benchSeats, openingOf, seatsOf } from '../src/match3d/stadium.ts';
+import { benchSeats } from '../src/match3d/stadium.ts';
+import { layoutOf, seatsOf } from '../src/match3d/ground.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
 import { darkAt } from '../src/match3d/daylight.ts';
@@ -281,12 +282,12 @@ test('uniformes: os dois times e os goleiros nunca se confundem', () => {
 });
 
 test('estádio: a torcida fica fora do gramado, sob a mesma cobertura que faz a sombra, com ala visitante', () => {
-  const pitch = { length: 105, width: 68 }, seats = seatsOf(pitch), roof = openingOf(pitch);
+  const pitch = { length: 105, width: 68 }, land = layoutOf(pitch, null), seats = seatsOf(land), roof = land.opening;
   assert.ok(seats.length > 20_000 && seats.length < 45_000, `${seats.length} lugares`);
   assert.ok(seats.every((s) => (Math.abs(s.x) > pitch.length / 2 + 5 || Math.abs(s.z) > pitch.width / 2 + 5) && s.y > 1 && s.y < roof.y));
   const away = seats.filter((s) => s.away).length / seats.length;
   assert.ok(away > 0.03 && away < 0.25, `visitantes: ${away}`);
-  assert.deepEqual(seatsOf(pitch).slice(0, 50), seats.slice(0, 50), 'o mesmo estádio a cada visita');
+  assert.deepEqual(seatsOf(land).slice(0, 50), seats.slice(0, 50), 'o mesmo estádio a cada visita');
 });
 
 test('arquivo do jogador: completo, com todos os movimentos e pesos que somam um', () => {
@@ -363,4 +364,16 @@ test('comemoração: o autor corre para o canto, os companheiros vão atrás, e 
   for (let t = 0.05; t < 4; t += 0.05) { const now = revelAt(m, 9, t, 52.5, 34); for (const [i, r] of now) { const w = was.get(i)!; assert.ok(Math.hypot(r.x - w.x, r.y - w.y) < 0.6, `${i} em ${t.toFixed(2)} s`); assert.ok(Math.abs(r.x) < 52.5 && Math.abs(r.y) < 34); } was = now; }
   const d = (i: number) => Math.hypot(was.get(i)!.x - was.get(9)!.x, was.get(i)!.y - was.get(9)!.y);
   assert.ok(was.get(9)!.y > 12); assert.ok(d(5) < 36);
+});
+
+test('estádio pelas medidas: a lotação do desenho acompanha a capacidade, e cada lado tem os seus anéis', () => {
+  const pitch = { length: 105, width: 68 }, none = { outline: null, track: null, stands: null, corners: null, seats: null, sideGap: null, endGap: null };
+  for (const capacity of [800, 2500, 8000, 16000, 41000, 78000]) { const { places } = layoutOf(pitch, { name: '', capacity, plan: null }); assert.ok(Math.abs(places - capacity) < Math.max(capacity * 0.03, 350) /* uma fileira */, `${capacity} pedidos, ${places} no desenho`); }
+  const side = (tiers: number, roof: 'none' | 'full') => ({ tiers, roof }), venue = { name: '', capacity: 15000, plan: { ...none, outline: 'straight' as const, stands: { main: side(2, 'full'), opposite: side(1, 'none'), left: side(0, 'none'), right: side(1, 'none') } } };
+  const land = layoutOf(pitch, venue), seats = seatsOf(land), { inner } = land.opening;
+  assert.ok(!seats.some((s) => s.x < -inner.x), 'o lado aberto não tem ninguém');
+  const tall = (some: typeof seats) => some.reduce((m, s) => Math.max(m, s.y), 0); assert.ok(tall(seats.filter((s) => s.z < -inner.z)) > tall(seats.filter((s) => s.z > inner.z)) + 5, 'dois anéis de um lado, um do outro');
+  // Com pista, a primeira fileira fica mais longe do campo; estádio pela metade tem metade da gente.
+  const far = layoutOf(pitch, { ...venue, plan: { ...none, track: true } }); assert.ok(far.opening.inner.x > pitch.length / 2 + 20 && far.lawn.x > pitch.length / 2 + 3 && far.lawn.z > pitch.width / 2 + 3);
+  const half = seatsOf(land, 0.5).length / land.places; assert.ok(half > 0.42 && half < 0.58, `${half}`);
 });

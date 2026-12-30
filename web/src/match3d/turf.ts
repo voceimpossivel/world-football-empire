@@ -1,5 +1,6 @@
 /** Gramado e linhas: folhas, faixas de corte, manchas e desgaste. Tudo desenhado aqui, sem foto. */
 import { InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
+import type { Layout } from './ground.ts';
 import { underRoof, type Opening } from './light.ts';
 import { canvasOf, dice, type Pitch } from './paint.ts';
 /** Medidas da regra 1, as mesmas de sim-core/include/wfe/match.hpp. */
@@ -34,22 +35,23 @@ function patches(): CanvasTexture {
   return t;
 }
 
+type Lawn = Layout['lawn'];
 /** Camadas da grama de pé, e altura dela em metros. */
 const LAYERS = 9, TALL = 0.034;
 /** Grama com volume para os planos de perto: fatias finas, uma sobre a outra, cada vez com menos folhas. Fica em volta de quem a câmera segue. */
-export function tufts(pitch: Pitch, roof: Opening, ground: Mesh): InstancedMesh {
-  const size = 34, m = turfMaterial(pitch, roof, ground.userData['more'] as [CanvasTexture, CanvasTexture], true), mesh = new InstancedMesh(new PlaneGeometry(size, size, 1, 1), m, LAYERS), at = new Matrix4();
+export function tufts(pitch: Pitch, roof: Opening, lawn: Lawn, ground: Mesh): InstancedMesh {
+  const size = 34, m = turfMaterial(pitch, roof, lawn, ground.userData['more'] as [CanvasTexture, CanvasTexture], true), mesh = new InstancedMesh(new PlaneGeometry(size, size, 1, 1), m, LAYERS), at = new Matrix4();
   for (let i = 0; i < LAYERS; i++) mesh.setMatrixAt(i, at.makeTranslation(0, 0, ((i + 1) / LAYERS) * TALL));
   mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false;
   return mesh;
 }
-export function grass(pitch: Pitch, roof: Opening): Mesh {
-  const more = [blades(), patches()] as [CanvasTexture, CanvasTexture], mesh = new Mesh(new PlaneGeometry(pitch.length + 18, pitch.width + 16), turfMaterial(pitch, roof, more, false));
+export function grass(pitch: Pitch, roof: Opening, lawn: Lawn): Mesh {
+  const more = [blades(), patches()] as [CanvasTexture, CanvasTexture], mesh = new Mesh(new PlaneGeometry(2 * lawn.x, 2 * lawn.z), turfMaterial(pitch, roof, lawn, more, false));
   mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
   mesh.userData['more'] = more;
   return mesh;
 }
-function turfMaterial(pitch: Pitch, roof: Opening, [leaf, patch]: [CanvasTexture, CanvasTexture], tall: boolean): MeshStandardMaterial {
+function turfMaterial(pitch: Pitch, roof: Opening, lawn: Lawn, [leaf, patch]: [CanvasTexture, CanvasTexture], tall: boolean): MeshStandardMaterial {
   const f = (n: number) => n.toFixed(2), L = (pitch.length / 2).toFixed(2), W = (pitch.width / 2).toFixed(2);
   const m = new MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.75 });
   m.onBeforeCompile = (s) => {
@@ -59,6 +61,8 @@ function turfMaterial(pitch: Pitch, roof: Opening, [leaf, patch]: [CanvasTexture
       // Quanto de uma linha de 12 cm cobre este ponto da imagem. De longe ela fica fraca, mas não some nem falha.
       float lined(float d) { float w = max(fwidth(d), 1e-4); return clamp((0.06 - abs(d)) / w + 0.5, 0.0, 1.0) * pow(min(1.0, 0.12 / w), 0.45); }`).replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       vec2 f = vField, q2 = abs(f), e = vec2(${L}, ${W}) - abs(f);
+      // A grama acaba na mureta ou na pista, com os cantos redondos.
+      vec2 rim = q2 - vec2(${f(lawn.x - lawn.r)}, ${f(lawn.z - lawn.r)}); if (length(max(rim, 0.0)) + min(max(rim.x, rim.y), 0.0) > ${f(lawn.r)}) discard;
       float inside = smoothstep(-0.6, -0.4, min(e.x, e.y));
       vec4 leaf = texture2D(uLeaf, f * 0.31), turned = texture2D(uLeaf, mat2(0.8, 0.6, -0.6, 0.8) * f * 0.137);
       // De perto cada folha aparece: a mesma imagem, bem menor, com a base escura e a ponta clara.

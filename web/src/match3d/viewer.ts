@@ -19,7 +19,8 @@ import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import type { Pitch } from './paint.ts';
-import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, openingOf, seatsOf, stadium } from './stadium.ts';
+import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
+import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
 import { grass, tufts } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
@@ -69,6 +70,7 @@ export class Viewer {
   readonly #contacts: InstancedMesh;
   readonly #weak: boolean;
   readonly #roof: Opening;
+  readonly #land: Layout;
   readonly #halo: Object3D;
   readonly #streaks: InstancedMesh;
   readonly #sky: ReturnType<typeof sky>;
@@ -137,7 +139,7 @@ export class Viewer {
   #list: readonly PlayEvent[] = [];
   readonly #screens: Screens;
 
-  static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
+  static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** O estádio, se conhecido. */ venue?: Venue | null; /** Parte da lotação, de 0 a 1. */ full?: number; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
     const model = await load();
     if (!o.wanted()) return null;
     const v = new Viewer(canvas, label, o, model);
@@ -156,7 +158,7 @@ export class Viewer {
     for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
     parts.forEach((o, i) => { o.visible = shown[i]!; });
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, { asset, measures, maps, portraits }: Model) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -165,15 +167,15 @@ export class Viewer {
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 130, 520); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
-    const roof = this.#roof = openingOf(o.pitch), turf = grass(o.pitch, roof); this.#tufts = tufts(o.pitch, roof, turf);
+    const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, turf = grass(o.pitch, roof, land.lawn); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
     this.#contacts = contacts(PLAYERS + 5 + MOST);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5 + MOST);
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(land, o.full), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
@@ -422,7 +424,7 @@ export class Viewer {
     const x = limit(b.x + limit(b.vx * 0.35, 7), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.camera) {
-      case 'tv': eye.set(x * 0.8, 24, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
+      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
       case 'near': eye.set(x * 0.94, 6.5, Math.min(W + 12, z + 24)); look.set(x, 1, z); wide = 19; break;
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;

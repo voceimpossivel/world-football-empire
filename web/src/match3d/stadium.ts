@@ -1,7 +1,8 @@
-/** Campo com as medidas da simulação, traves, rede e um estádio genérico. Nada aqui representa um estádio de verdade. */
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, Vector3, type IUniform, type Material, type Texture } from 'three';
+/** Campo com as medidas da simulação, traves, rede e o estádio, erguido pelas medidas de ground.ts. Só a forma lembra o estádio de verdade: sem marcas, escudos nem fachada. */
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, Vector3, type IUniform, type Material, type Texture } from 'three';
 import { contrast } from '../app/identity.ts';
 import type { Seat } from './crowd.ts';
+import { AISLE, GAP, type Layout } from './ground.ts';
 import { apart } from './kit.ts';
 import { underRoof, type Opening } from './light.ts';
 import { canvasOf, dice, type Pitch } from './paint.ts';
@@ -44,72 +45,9 @@ export function goal(pitch: Pitch, side: 1 | -1, roof: Opening): Group {
   return g;
 }
 
-/** Contorno de cantos redondos em volta do campo: para cada distância andada no anel de dentro, o ponto afastado `d` para fora. */
-class Bowl {
-  readonly length: number;
-  readonly #sides: { from: number; long: number; at: (s: number, d: number) => [number, number, number, number] }[] = [];
-  readonly r: number;
-  constructor(L: number, W: number, r: number) {
-    this.r = r;
-    let from = 0;
-    const add = (long: number, at: (s: number, d: number) => [number, number, number, number]) => { this.#sides.push({ from, long, at }); from += long; };
-    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], q) => {
-      const cx = sx! * (L - r), cz = sz! * (W - r), next = q % 2 ? 2 * (W - r) : 2 * (L - r), end = ((q + 1) * Math.PI) / 2, [nx, nz] = [Math.cos(end), Math.sin(end)];
-      add((r * Math.PI) / 2, (s, d) => { const a = (q * Math.PI) / 2 + s / r, [c, n] = [Math.cos(a), Math.sin(a)]; return [cx + c * (r + d), cz + n * (r + d), c, n]; });
-      add(next, (s, d) => [cx + nx * (r + d) - nz * s, cz + nz * (r + d) + nx * s, nx, nz]);
-    });
-    this.length = from;
-  }
-  #side(u: number) { return this.#sides.findLast((x) => u >= x.from) ?? this.#sides[0]!; }
-  /** x, z e a direção para fora. */
-  at(u: number, d: number): [number, number, number, number] { const s = this.#side(u); return s.at(u - s.from, d); }
-  /** Quanto um passo no anel de dentro cresce no anel afastado `d`: só nos cantos. */
-  stretch(u: number, d: number): number { const s = this.#side(u); return s.long < this.r * 1.6 ? (this.r + d) / this.r : 1; }
-  /** Onde cortar o contorno para os cantos saírem redondos. */
-  cuts(): number[] { return [...this.#sides.flatMap((s) => { const n = Math.max(1, Math.round(s.long / (s.long < this.r * 1.6 ? 1.6 : 9))); return Array.from({ length: n }, (_, k) => s.from + (s.long * k) / n); }), this.length - 1e-6]; }
-  /** Faixa contínua que segue um perfil de pontos (afastamento, altura), com quinas vivas. uv: metros andados e metros de perfil. */
-  sweep(profile: readonly [number, number][]): BufferGeometry {
-    const at: number[] = [], uv: number[] = [], u = this.cuts();
-    let v = 0;
-    profile.slice(1).forEach((b, k) => {
-      const a = profile[k]!, tall = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      for (let i = 0; i + 1 < u.length; i++) {
-        const [p, q] = [u[i]!, u[i + 1]!], A = this.at(p, a[0]), B = this.at(q, a[0]), C = this.at(p, b[0]), D = this.at(q, b[0]);
-        at.push(A[0], a[1], A[1], C[0], b[1], C[1], B[0], a[1], B[1], B[0], a[1], B[1], C[0], b[1], C[1], D[0], b[1], D[1]);
-        uv.push(p, v, p, v + tall, q, v, q, v, p, v + tall, q, v + tall);
-      }
-      v += tall;
-    });
-    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)).setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
-    g.computeVertexNormals();
-    return g;
-  }
-}
-
-/** Dois anéis de arquibancada: afastamento e altura da primeira fileira, número de fileiras, fundura e degrau de cada uma. */
-const TIERS = [{ d: 0.6, h: 1.25, rows: 20, deep: 0.82, rise: 0.41 }, { d: 17.6, h: 12.6, rows: 23, deep: 0.8, rise: 0.6 }] as const;
-const AISLE = 13, GAP = 1.3, ROOF = { d: 14, y: 33 }, CORNER = 12;
-const bowlOf = (p: Pitch): Bowl => new Bowl(p.length / 2 + 9, p.width / 2 + 8, CORNER);
-/** Abertura da cobertura, que decide onde bate sol. */
-export const openingOf = (p: Pitch): Opening => ({ x: p.length / 2 + 9 + ROOF.d, z: p.width / 2 + 8 + ROOF.d, r: CORNER + ROOF.d, y: ROOF.y, night: { value: 0 } });
-
-/** Lugares ocupados. O visitante fica em um canto, como de costume. */
-export function seatsOf(p: Pitch): Seat[] {
-  const bowl = bowlOf(p), roll = dice(5), out: Seat[] = [];
-  for (const t of TIERS) for (let k = 0; k < t.rows; k++) {
-    const d = t.d + (k + 0.45) * t.deep;
-    for (let u = roll() * 0.5; u < bowl.length;) {
-      const wide = bowl.stretch(u, d), [x, z] = bowl.at(u, d);
-      if (u % AISLE > GAP / wide && roll() > 0.06) out.push({ x: x + (roll() - 0.5) * 0.12, y: t.h + k * t.rise, z: z + (roll() - 0.5) * 0.12, away: x > 36 && z < -26 });
-      u += (0.52 + roll() * 0.08) / wide;
-    }
-  }
-  return out;
-}
-
 /** Os dois telões, com o placar da imagem. */
 export interface Screens { show: (score: readonly [number, number] | null, /** Gols na disputa de pênaltis. */ kicks?: readonly [number, number] | null) => void }
-function screens(p: Pitch, colours: readonly string[], clubs: readonly [string, string]): Group {
+function screens(o: Layout, colours: readonly string[], clubs: readonly [string, string]): Group {
   const g = new Group(), W = 1024, H = 384;
   let last = '';
   const paint = (c: CanvasRenderingContext2D, score: readonly [number, number] | null, kicks: readonly [number, number] | null = null) => {
@@ -122,18 +60,24 @@ function screens(p: Pitch, colours: readonly string[], clubs: readonly [string, 
     c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2);
   };
   const map = canvasOf(W, H, (c) => paint(c, null)), face = new MeshBasicMaterial({ map, fog: false }), back = new MeshStandardMaterial({ color: '#181b21', roughness: 0.8 });
-  for (const s of [-1, 1]) { const m = new Mesh(new BoxGeometry(17, 6.4, 0.6), [back, back, back, back, face, back]); m.position.set(s * (p.length / 2 + 9 + ROOF.d + 1.2), ROOF.y - 5.4, 0); for (const x of [-6, 6]) { const rod = new Mesh(new BoxGeometry(0.18, 3, 0.18), back); rod.position.set(x, 4.4, 0); m.add(rod); } m.rotation.y = (-s * Math.PI) / 2; g.add(m); }
+  // Pendurado na cobertura; onde não há, sobre postes atrás da última fileira. Campo pequeno tem um só, menor.
+  for (const s of o.places < 9000 ? [1] : [-1, 1]) {
+    const part = o.parts[s > 0 ? 7 : 3]!, size = o.places < 9000 ? 0.55 : 1, m = new Mesh(new BoxGeometry(17, 6.4, 0.6), [back, back, back, back, face, back]), foot = part.roof ? 0 : part.top + 1.5;
+    m.position.set(s * (o.opening.inner.x + (part.roof ? part.roof.d + 1.2 : part.end + 2)), part.roof ? part.roof.y - 5.4 : foot + 3.2 * size, 0); m.scale.setScalar(size);
+    for (const x of [-6, 6]) { const long = part.roof ? 3 : foot / size + 3, rod = new Mesh(new BoxGeometry(part.roof ? 0.18 : 0.5, long, part.roof ? 0.18 : 0.5), back); rod.position.set(x, part.roof ? 4.4 : -3.2 - long / 2 + 3, part.roof ? 0 : -0.5); m.add(rod); }
+    m.rotation.y = (-s * Math.PI) / 2; g.add(m);
+  }
   g.userData['screens'] = { show: (score, kicks = null) => { const now = `${score}|${kicks}`; if (now === last) return; last = now; paint((map.image as HTMLCanvasElement).getContext('2d')!, score, kicks); map.needsUpdate = true; } } satisfies Screens;
   return g;
 }
 
-export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], roof: Opening): Group {
-  const g = new Group(), bowl = bowlOf(pitch);
+export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout): Group {
+  const g = new Group(), { bowl, tiers, parts, opening: roof } = o;
   const solid = (color: string, more: object = {}) => underRoof(new MeshStandardMaterial({ color, roughness: 0.9, side: DoubleSide, ...more }), roof);
-  const put = (profile: [number, number][], m: Material, shade = false) => { const x = new Mesh(bowl.sweep(profile), m); x.receiveShadow = shade; g.add(x); };
+  const put = (profile: [number, number][], m: Material, only?: (part: number) => boolean, shade = false) => { const x = new Mesh(bowl.sweep(profile, only), m); x.receiveShadow = shade; g.add(x); };
   const concrete = solid('#8d9097'), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
   // Degraus: piso de concreto e, no espelho, os assentos na cor do mandante, com escadas a cada treze metros.
-  const step = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, side: DoubleSide }), seat = new Color(apart(colours[0]!, '#ffffff') < 90 ? colours[2] ?? '#2a3a5c' : colours[0]!).multiplyScalar(0.55);
+  const step = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, side: DoubleSide }), seat = new Color(o.seats?.[0] ?? '#000000'); if (!o.seats) seat.set(apart(colours[0]!, '#ffffff') < 90 ? colours[2] ?? '#2a3a5c' : colours[0]!).multiplyScalar(0.55);
   step.onBeforeCompile = (s) => {
     s.uniforms['uSeat'] = { value: seat };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWalk; varying float vFlat; attribute float flat01;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWalk = uv; vFlat = flat01;');
@@ -143,21 +87,27 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
       diffuseColor.rgb = mix(mix(chairs, floor_ * 0.7, step(0.5, vFlat)), floor_ * mix(0.85, 0.6, vFlat), stair);`);
   };
   step.customProgramCacheKey = () => 'steps'; underRoof(step, roof);
-  for (const t of TIERS) {
+  for (const [i, t] of tiers.entries()) {
     const line: [number, number][] = [[t.d, t.h]];
     // O encosto sobe acima do piso de trás: esconde o degrau e dá volume à fileira.
     for (let k = 0; k < t.rows; k++) { const d = t.d + (k + 1) * t.deep, h = t.h + k * t.rise; line.push([d, h], [d, h + t.rise]); }
-    const x = bowl.sweep(line), n = x.getAttribute('position').count, each = n / (line.length - 1), flat = new Float32Array(n);
+    const x = bowl.sweep(line, (k) => parts[k]!.tiers > i), n = x.getAttribute('position').count, each = n / (line.length - 1), flat = new Float32Array(n);
     for (let i = 0; i < n; i++) flat[i] = Math.floor(i / each) % 2 ? 0 : 1;
     x.setAttribute('flat01', new BufferAttribute(flat, 1)); g.add(new Mesh(x, step));
   }
-  const [low, high] = TIERS, back = low.d + low.rows * low.deep, top: [number, number] = [high.d + high.rows * high.deep, high.h + high.rows * high.rise];
-  put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#3b424c')); put([[back, low.h + low.rows * low.rise], [back, 11.3]], dark); put([[back, 10.4], [high.d - 1.2, 10.4], [high.d - 1.2, 13.4], [high.d - 1.05, 13.4], [high.d, high.h]], concrete);
-  put([top, [top[0], ROOF.y + 3]], dark);
+  const low = tiers[0]!, after = (t: typeof low): [number, number] => [t.d + t.rows * t.deep, t.h + t.rows * t.rise];
+  put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#3b424c'));
+  // Entre um anel e o de cima: parede do corredor e parapeito.
+  tiers.slice(1).forEach((t, i) => { const [d, h] = after(tiers[i]!), has = (k: number) => parts[k]!.tiers > i + 1; put([[d, h], [d, h + 1.85]], dark, has); put([[d, h + 0.95], [t.d - 1.2, h + 0.95], [t.d - 1.2, h + 3.95], [t.d - 1.05, h + 3.95], [t.d, t.h]], concrete, has); });
+  const shell = underRoof(new MeshStandardMaterial({ color: '#9a9ea4', roughness: 0.9, side: DoubleSide }), roof, true);
+  // Fundo da arquibancada: sobe até a cobertura, ou só um parapeito, e desce por fora até o chão.
+  parts.forEach((q, k) => { if (q.tiers) { const wall = q.roof ? q.roof.y + 3 : q.top + 1.3, only = (i: number) => i === k; put([[q.end, q.top], [q.end, wall]], dark, only); put([[q.end + 0.4, wall], [q.end + 0.4, 0]], shell, only); put([[q.end, wall], [q.end + 0.4, wall]], concrete, only); } });
+  // Onde um setor acaba e o vizinho é mais baixo, a lateral aparece: fecha com concreto.
+  parts.forEach((q, k) => { for (const end of [0, 1]) { const n = parts[(k + (end ? 1 : 7)) % 8]!; if (q.tiers > n.tiers) g.add(new Mesh(flank(o, k, end, n.tiers), concrete)); } });
   // Guarda-corpo no alto da mureta: três tubos e um poste a cada dois metros.
   for (const y of [1.42, 1.62, 1.82]) g.add(new Mesh(bowl.sweep([[0.04, y], [0.09, y + 0.045]]), steel));
   { const n = Math.round(bowl.length / 2), post = new InstancedMesh(new BoxGeometry(0.05, 0.62, 0.05), steel, n), o = new Object3D(); for (let i = 0; i < n; i++) { const [x, z] = bowl.at((i * bowl.length) / n, 0.06); o.position.set(x, 1.55, z); o.updateMatrix(); post.setMatrixAt(i, o.matrix); } post.frustumCulled = false; g.add(post); }
-  // Anel de painéis entre os dois andares, aceso, com o nome do jogo e dos clubes.
+  // Anel de painéis entre os dois primeiros andares, aceso, com o nome do jogo e dos clubes.
   const words = ['WORLD FOOTBALL EMPIRE', clubs[0].toUpperCase(), 'WORLD FOOTBALL EMPIRE', clubs[1].toUpperCase()], plate = (i: number) => (i % 2 ? (colours[i === 1 ? 0 : 1] ?? '#10131a') : '#07101d');
   const board = canvasOf(2048, 64, (c) => {
     words.forEach((w, i) => { c.fillStyle = plate(i); c.fillRect(i * 512, 0, 512, 64); c.fillStyle = i % 2 ? inkOn(plate(i)) : '#f5c518'; c.font = `800 36px 'Archivo Variable', system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, i * 512 + 256, 34, 480); });
@@ -166,25 +116,48 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   });
   board.wrapS = RepeatWrapping;
   const lit = (t: Texture) => new MeshStandardMaterial({ color: '#111111', roughness: 0.35, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.1, side: DoubleSide });
-  const ribbon = bowl.sweep([[high.d - 1.24, 11.5], [high.d - 1.24, 12.9]]), uv = ribbon.getAttribute('uv') as BufferAttribute, loops = Math.round(bowl.length / 45);
+  const over = tiers[1], belt = after(low)[1] + 2.05;
+  if (over) {
+  const ribbon = bowl.sweep([[over.d - 1.24, belt], [over.d - 1.24, belt + 1.4]], (k) => parts[k]!.tiers > 1), uv = ribbon.getAttribute('uv') as BufferAttribute, loops = Math.round(bowl.length / 45);
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) / bowl.length) * loops, uv.getY(i) / 1.4);
   g.add(new Mesh(ribbon, lit(board)));
-  // Cobertura: telha, treliças, borda e refletores.
-  put([[top[0] + 1, ROOF.y + 3], [ROOF.d, ROOF.y]], solid('#e4e8ec', { roughness: 0.6 })); put([[ROOF.d, ROOF.y - 0.9], [ROOF.d, ROOF.y + 0.5], [ROOF.d + 0.4, ROOF.y + 0.5]], steel);
-  const ribs = Math.round(bowl.length / 8), span = top[0] - ROOF.d, rib = new InstancedMesh(new BoxGeometry(span, 0.55, 0.22), steel, ribs), lamps = new InstancedMesh(new BoxGeometry(0.25, 0.7, 3.2), new MeshBasicMaterial({ color: new Color('#fff8e6').multiplyScalar(2.2) }), ribs), o = new Object3D();
-  for (let i = 0; i < ribs; i++) {
-    const u = (i * bowl.length) / ribs, [x, z, nx, nz] = bowl.at(u, ROOF.d + span / 2), [lx, lz] = bowl.at(u, ROOF.d - 0.15);
-    o.position.set(x, ROOF.y + 0.75, z); o.rotation.set(0, Math.atan2(-nz, nx), Math.atan2(3, span + 1)); o.rotation.order = 'YXZ'; o.updateMatrix(); rib.setMatrixAt(i, o.matrix);
-    o.position.set(lx, ROOF.y - 0.4, lz); o.rotation.set(0, Math.atan2(-nz, nx), 0); o.updateMatrix(); lamps.setMatrixAt(i, o.matrix);
   }
-  rib.frustumCulled = lamps.frustumCulled = false; g.add(rib, lamps);
+  // Cobertura: telha, treliças, borda e refletores.
+  const tile = solid('#e4e8ec', { roughness: 0.6 }), lampAt: [number, number, number, number][] = [], ribAt: Matrix4[] = [], box = new Object3D();
+  parts.forEach((q, k) => {
+    if (!q.roof) return;
+    const only = (i: number) => i === k, { d, y } = q.roof, { from, long } = bowl.parts[k]!, n = Math.max(1, Math.round((long * bowl.stretch(from + 0.01, d)) / 8)), span = q.end - d;
+    put([[q.end + 1, y + 3], [d, y]], tile, only); put([[d, y - 0.9], [d, y + 0.5], [d + 0.4, y + 0.5]], steel, only);
+    for (let i = 0; i < n; i++) {
+      const u = from + ((i + 0.5) * long) / n, [x, z, nx, nz] = bowl.at(u, d + span / 2), [lx, lz] = bowl.at(u, d - 0.15), turn = Math.atan2(-nz, nx);
+      box.rotation.order = 'YXZ'; box.position.set(x, y + 0.75, z); box.rotation.set(0, turn, Math.atan2(3, span + 1)); box.scale.set(span, 1, 1); box.updateMatrix(); ribAt.push(box.matrix.clone()); lampAt.push([lx, y - 0.4, lz, turn]);
+    }
+  });
+  // Sem cobertura nos dois lados compridos, a luz vem de quatro torres nos cantos.
+  if (!parts[1]!.roof && !parts[5]!.roof) {
+    const mast = solid('#aeb6bf', { metalness: 0.4, roughness: 0.5 }), far = Math.max(8, parts[1]!.end, parts[5]!.end) * 0.8 + 5, tall = Math.max(24, roof.y + 12);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (roof.inner.x + far * 0.5), z = sz * (roof.inner.z + far), m = new Mesh(new CylinderGeometry(0.3, 0.6, tall, 8), mast); m.position.set(x, tall / 2, z); g.add(m);
+      for (let i = 0; i < 3; i++) lampAt.push([x - sx * 0.6, tall - 0.3 - i * 1.1, z, Math.atan2(sz * roof.inner.z, -sx * roof.inner.x)]);
+    }
+  }
+  const lamps = new InstancedMesh(new BoxGeometry(0.25, 0.7, 3.2), new MeshBasicMaterial({ color: new Color('#fff8e6').multiplyScalar(2.2) }), lampAt.length);
+  lampAt.forEach(([x, y, z, turn], i) => { box.position.set(x, y, z); box.rotation.set(0, turn, 0); box.scale.setScalar(1); box.updateMatrix(); lamps.setMatrixAt(i, box.matrix); }); lamps.frustumCulled = false; g.add(lamps);
+  if (ribAt.length) { const rib = new InstancedMesh(new BoxGeometry(1, 0.55, 0.22), steel, ribAt.length); ribAt.forEach((m, i) => rib.setMatrixAt(i, m)); rib.frustumCulled = false; g.add(rib); }
   // Clarão em volta de cada refletor, só à noite.
   const glow = canvasOf(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(225,235,255,.42)'); r.addColorStop(1, 'rgba(200,220,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
-  const spots = new Float32Array(Array.from({ length: ribs }, (_, i) => { const [x, z] = bowl.at((i * bowl.length) / ribs, ROOF.d - 0.4); return [x, ROOF.y - 0.4, z]; }).flat());
+  const spots = new Float32Array(lampAt.flatMap(([x, y, z]) => [x, y, z]));
   const halo = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(spots, 3)), new PointsMaterial({ map: glow, size: 9, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }));
   halo.name = 'halo'; halo.visible = false; halo.frustumCulled = false; g.add(halo);
-  const track = new Mesh(new PlaneGeometry(2 * pitch.length, 2 * pitch.width), solid('#5b6470'));
-  track.rotation.x = -Math.PI / 2; track.position.y = -0.06; track.receiveShadow = true; g.add(track);
+  const floor = new Mesh(new PlaneGeometry(1400, 1400), underRoof(new MeshStandardMaterial({ color: '#59616b', roughness: 0.95 }), roof, true));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; g.add(floor);
+  if (o.track) {
+    // Pista de atletismo: oito raias de borracha em volta do campo.
+    const lanes = canvasOf(8, 256, (c) => { c.fillStyle = '#7d3323'; c.fillRect(0, 0, 8, 256); c.fillStyle = '#cfc6bf'; for (let i = 0; i <= 8; i++) c.fillRect(0, Math.min(252, i * 31.5), 8, 2); }); lanes.wrapS = RepeatWrapping;
+    const run = bowl.sweep([[-10.6, -0.03], [-0.8, -0.03]]), uv = run.getAttribute('uv') as BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / 9.8);
+    const lane = new Mesh(run, underRoof(new MeshStandardMaterial({ map: lanes, roughness: 0.95, side: DoubleSide }), roof)); lane.receiveShadow = true; g.add(lane);
+  }
+  g.add(outside(o));
   // Painéis em volta do campo.
   const place = (length: number, x: number, z: number, turn: number) => {
     const t = board.clone(); t.repeat.set(length / 30, 1); t.needsUpdate = true;
@@ -195,13 +168,31 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   const bx = pitch.length / 2 + 5, bz = pitch.width / 2 + 5;
   place(pitch.length - 4, 0, -bz, 0); for (const s of [-1, 1]) { place(24, s * bx, 20, s * -Math.PI / 2); place(24, s * bx, -20, s * -Math.PI / 2); }
   g.add(benches(pitch, colours, roof));
-  const big = screens(pitch, colours, clubs); g.add(big); g.userData['screens'] = big.userData['screens'];
+  const big = screens(o, colours, clubs); g.add(big); g.userData['screens'] = big.userData['screens'];
   // Bandeirinhas de escanteio.
   const pole = solid('#f2f2f2'), cloth = solid('#e8402f');
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
     const p = new Mesh(new CylinderGeometry(0.02, 0.02, 1.5, 6), pole), f = new Mesh(new PlaneGeometry(0.42, 0.32), cloth);
     p.position.set((x * pitch.length) / 2, 0.75, (z * pitch.width) / 2); f.position.set((x * pitch.length) / 2 + 0.22, 1.33, (z * pitch.width) / 2); p.castShadow = f.castShadow = true; g.add(p, f);
   }
+  return g;
+}
+
+/** Lateral de um setor, do degrau ao chão, no começo ou no fim do trecho. */
+function flank(o: Layout, part: number, end: number, from: number): BufferGeometry {
+  const { from: u0, long } = o.bowl.parts[part]!, u = end ? u0 + long - 1e-3 : u0 + 1e-3, at: number[] = [], base = o.tiers.slice(0, from).reduce((h, t) => t.h + t.rows * t.rise, 0);
+  const strip = (d0: number, d1: number, h0: number, h1: number) => { const [x0, z0] = o.bowl.at(u, d0), [x1, z1] = o.bowl.at(u, d1); at.push(x0, 0, z0, x1, 0, z1, x1, h1, z1, x0, 0, z0, x1, h1, z1, x0, h0, z0); };
+  for (const t of o.tiers.slice(from, o.parts[part]!.tiers)) strip(t.d, t.d + t.rows * t.deep, Math.max(base, t.h), t.h + t.rows * t.rise);
+  const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.computeVertexNormals();
+  return g;
+}
+/** O que se vê por cima de uma arquibancada baixa: casas, prédios e árvores ao longe. Inventado. */
+function outside(o: Layout): Group {
+  const g = new Group(), roll = dice(41), n = 260, trees = 420, block = new InstancedMesh(new BoxGeometry(1, 1, 1), underRoof(new MeshStandardMaterial({ roughness: 0.95 }), o.opening, true), n), crown = new InstancedMesh(new SphereGeometry(1, 7, 5), underRoof(new MeshStandardMaterial({ color: '#3c5a2c', roughness: 1 }), o.opening, true), trees), m = new Object3D(), paint = new Color();
+  const near = Math.hypot(o.opening.inner.x, o.opening.inner.z) + Math.max(...o.parts.map((q) => q.end)) + 14;
+  for (let i = 0; i < n; i++) { const a = roll() * Math.PI * 2, d = near + 12 + roll() ** 1.4 * 230, h = 4 + roll() * 7 + (roll() > 0.8 ? 14 + roll() * 34 : 0); m.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d); m.rotation.y = roll() * 3; m.scale.set(9 + roll() * 12, h, 8 + roll() * 12); m.updateMatrix(); block.setMatrixAt(i, m.matrix); block.setColorAt(i, paint.setHSL(0.03 + roll() * 0.1, 0.03 + roll() ** 2 * 0.28, 0.28 + roll() * 0.4)); }
+  for (let i = 0; i < trees; i++) { const a = roll() * Math.PI * 2, d = near + roll() * 120, s = 2.4 + roll() * 3; m.position.set(Math.cos(a) * d, s * 1.1, Math.sin(a) * d); m.scale.set(s, s * 1.15, s); m.updateMatrix(); crown.setMatrixAt(i, m.matrix); crown.setColorAt(i, paint.setHSL(0.25 + roll() * 0.06, 0.35, 0.5 + roll() * 0.4)); }
+  block.frustumCulled = crown.frustumCulled = false; g.add(block, crown);
   return g;
 }
 
