@@ -8,7 +8,7 @@ import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { ABROAD, COACHES, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
-import { CAREERS, careerOf, honour } from '../src/app/universe/real-career.ts';
+import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { player as readPlayer } from '../src/app/reads.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
 import { EUROPE, SINGLE } from '../src/app/universe/real-europe.ts';
@@ -151,6 +151,27 @@ test('carreira: só de atleta do arquivo, com anos em ordem e números possívei
     { name: 'Bola de Prata', years: [2022, 2024, 2026] }, { name: 'Seleção mundial da FIFPRO', years: [2023, 2024, 2025, 2026] }, { name: 'Melhor da Serie A', years: [2024] },
     { name: 'Artilheiro da Série A', years: [2025] }, { name: 'Seleção da Série B', years: [2026] }]);
   for (const f of QUALITY.players) for (const a of f.awards ?? []) assert.ok(!/\d{4}/.test(honour(a.what).name) && honour(a.what).years.length, a.what);
+});
+
+test('títulos: só de campeão da lista, em ano inteiro de clube, e nunca de quem não é do jogo', () => {
+  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`)));
+  const champions = new Map(TITLES.competitions.map((c) => [c.name, new Map(c.champions)])), squads = new Set(TITLES.squads.map((s) => `${s.name}|${s.team}|${s.year}`));
+  for (const s of [...TITLES.competitions, ...TITLES.squads]) assert.ok(s.source.startsWith('https://en.wikipedia.org/wiki/'), s.name);
+  assert.equal(new Set(TITLES.players.map((p) => `${p.name}|${p.birth}`)).size, TITLES.players.length);
+  for (const p of TITLES.players) {
+    assert.ok(pros.has(`${p.name}|${p.birth}`) && p.titles.length > 0, p.name);
+    const career = careerOf(p.name, p.birth)!;
+    for (const [name, team, years] of p.titles) for (const y of years) {
+      if (squads.has(`${name}|${team}|${y}`)) continue;
+      assert.equal(champions.get(name)?.get(y), team, `${p.name}: ${name} ${y}`);
+      assert.ok(career.clubs.some((c) => c.name === team && c.from! < y && (c.to === null || c.to > y) && c.matches !== 0), `${p.name}: ${team} ${y}`);
+      assert.ok(y - Number(p.birth.slice(0, 4)) >= 18, `${p.name}: ${y}`);
+    }
+  }
+  const of = (name: string, birth: string, title: string) => careerOf(name, birth)!.titles.find((t) => t.name === title);
+  assert.deepEqual(of('Weverton', '1987-12-13', 'Libertadores'), { name: 'Libertadores', team: 'Palmeiras', years: [2020, 2021] });
+  assert.deepEqual(of('Neymar', '1992-02-05', 'Ouro olímpico'), { name: 'Ouro olímpico', team: 'Brasil', years: [2016] });
+  assert.equal(careerOf('Weverton', '1987-12-14'), null);
 });
 
 test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, sem repetir o profissional', () => {

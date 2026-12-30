@@ -5,7 +5,7 @@ import { ClubPage, canOpen } from '../pages/club.tsx';
 import { EditionPage } from '../pages/competitions.tsx';
 import { HomePage } from '../pages/home.tsx';
 import { MatchPage } from '../pages/match.tsx';
-import { OperationsAuditPage, OperationsMatchPage, OperationsPage } from '../pages/operations.tsx';
+import { OperationsAuditPage, OperationsMatchPage, OperationsPage, OperationsWorldsPage } from '../pages/operations.tsx';
 import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
 import { ChampionshipsPage } from '../pages/championships.tsx';
@@ -38,11 +38,17 @@ const BEAT = 20_000;
 function usePresence(status: 'online' | 'busy'): boolean {
   const { call } = useSession();
   const [lost, setLost] = useState(false);
+  // Um aviso por vez: atrasado na rede, o anterior chegaria depois e apagaria a escolha nova.
+  const last = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     let alive = true;
     const beat = () => {
       if (document.hidden) return;
-      call('setPresence', { body: { status } }).then(() => alive && setLost(false), (e: { code?: string }) => alive && setLost(e.code === 'offline'));
+      last.current = last.current.then(async () => {
+        if (!alive) return;
+        const e = await call('setPresence', { body: { status } }).then(() => null, (x: { code?: string }) => x);
+        if (alive) setLost(e?.code === 'offline');
+      });
     };
     beat();
     const timer = setInterval(beat, BEAT);
@@ -214,6 +220,7 @@ function Frame() {
         {route.page === 'account' && <AccountPage />}
         {route.page === 'preferences' && <PreferencesPage />}
         {route.page === 'operations' && <OperationsPage />}
+        {route.page === 'operationsWorlds' && <OperationsWorldsPage />}
         {route.page === 'operationsAudit' && <OperationsAuditPage />}
         {route.page === 'operationsMatch' && <OperationsMatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'notFound' && <><PageTitle>{t('notFound.title')}</PageTitle><p><Link to="/">{t('notFound.back')}</Link></p></>}
