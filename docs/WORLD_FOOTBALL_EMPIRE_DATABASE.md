@@ -34,7 +34,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | staff | coach, match_plan, idol, post_term | ídolos reais do clube e os cargos que ocupam no jogo: um por cargo e um cargo por pessoa em cada universo, falecido nunca, sempre até o fim de um mês; um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
 | medical | injury | uma lesão aberta por atleta; ninguém lesionado na escalação; data real de volta oculta |
 | press | news | modelo e parâmetros, nunca o texto; o banco confere o fato de origem; o mesmo fato não vira notícia duas vezes |
-| transfers | season_window, negotiation, move, transfer | janelas, propostas e lances imutáveis; proteção de menores; transferência nunca pela metade |
+| transfers | season_window, country_window, negotiation, move, transfer | janelas, propostas e lances imutáveis; proteção de menores; transferência nunca pela metade |
 
 ## Escolhas
 
@@ -66,7 +66,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0001 a 0005 | base: modelo, contas, determinismo, integridade, continuidade da partida |
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
-| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), divisão nacional em fases (0051), estaduais (0052), torneios em fases (0048; a 0047 é dos clubes reais) |
+| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), divisão nacional em fases (0051), estaduais (0052), torneios em fases (0048; a 0047 é dos clubes reais); janela de transferência por país (0053) |
 | 0070 | o que pesa na partida: moral e fôlego na escalação, torcida e VAR na partida |
 | 0071 | mata-mata: prorrogação, pênaltis e gols da ida; placar dos 90 minutos e da disputa |
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |

@@ -4,6 +4,7 @@ import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { candidates } from '../src/app/world/lineup.ts';
+import { reinforce } from '../src/app/world/shortage.ts';
 import { chosenLineups } from '../src/app/management.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { conditionsOf, processDay, processWeek } from '../src/modules/academy/contract.ts';
@@ -87,7 +88,7 @@ test('dia: parado perde condição e físico, não se machuca de novo, volta na 
       const r = await processInjuries(tx, { id, day, seed }), again = await processInjuries(tx, { id, day, seed });
       assert.deepEqual([again.injured, again.returned, again.absent], [0, 0, r.absent], day);
       assert.ok(r.absent.includes(out));
-      assert.equal(r.absent.includes(brief), day < '2027-01-15');
+      if (day <= '2027-01-17') assert.equal(r.absent.includes(brief), day < '2027-01-15'); // depois da volta pode se machucar de novo
       total += r.injured;
       await processDay(tx, id, day, r.absent);
       if (day === '2027-01-14') { const c = await conditionsOf(tx, [out, twin]); assert.ok(c.get(out)! < c.get(twin)! - .05, 'perde ritmo'); }
@@ -163,6 +164,25 @@ test('elenco dizimado: a base completa o profissional, sem desfalcar quem també
   assert.equal((await x.db.query(`SELECT 1 FROM platform.event WHERE type = 'players.player_created'`)).rowCount, 0, 'havia gente: ninguém é criado');
   // A chamada vale um dia: ninguém mudou de equipe.
   assert.deepEqual(await squadOf(x.db, x.teams.men_u20), x.squads.men_u20);
+});
+
+test('banco: o profissional sem desfalque grave completa os reservas com a base, que só cede quem sobra no jogo dela', async (t) => {
+  const db = await freshDb(t), u = await foundUniverse(db, TINY, 8), id = u.universeId;
+  const team = (await col(db, `SELECT id FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' ORDER BY id LIMIT 1`, [id]))[0]!, day = '2027-02-01';
+  await inTx(db, async (tx) => {
+    const all = (await candidates(tx, [team], day)).get(team)!, first = all.find((c) => c.position === 'GK')!;
+    const own = [first, ...all.filter((c) => c.position !== 'GK').slice(0, 14)], clock = { id, day, seed: '8' };
+    const call = (bench: number, playing: Parameters<typeof reinforce>[6]) => reinforce(tx, clock, team, own, bench, new Set(), playing);
+    const idle = await call(12, () => null);
+    assert.equal(idle.length, 23);
+    assert.deepEqual(idle.slice(0, own.length), own, 'quem já estava continua');
+    assert.ok(idle.filter((c) => c.position === 'GK').length >= 2, 'goleiro reserva');
+    assert.equal(new Set(idle.map((c) => c.playerId)).size, idle.length);
+    assert.equal((await call(4, () => null)).length, 16, 'só o goleiro reserva: o banco deste campeonato já está cheio');
+    const base = await candidates(tx, [...new Set(idle.slice(own.length).map((c) => (c as unknown as { homeTeamId: string }).homeTeamId))], day);
+    const short = (n: number) => (x: string) => (base.get(x) ?? []).slice(0, n);
+    assert.equal((await call(12, short(18))).length, own.length, 'a base joga hoje e só tem o time e sete reservas');
+  });
 });
 
 test('caso extremo: o clube inteiro lesionado ainda joga nas três categorias, igual em outro banco e depois de quedas', async (t) => {

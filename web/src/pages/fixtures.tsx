@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, usePages, useQuery } from '../app/data.ts';
 import type { ClubLook } from '../app/identity.ts';
-import { addDays, formOf, monthStart, upcoming } from '../app/game.ts';
+import { addDays, formOf, instant, monthStart, upcoming } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Crest } from '../ui/club.tsx';
@@ -20,7 +20,7 @@ export function Score({ match }: { match: Fixture['match'] }) {
   const { t } = i18n;
   const now = useNow(), at = match && upcoming(match, now);
   if (!match) return <span className="hint">{t('match.notPlayed')}</span>;
-  return <Link to={href.match(match.id)} className="score">{at ? t('match.at', { at: i18n.at(at, now) }) : match.status !== 'completed' ? t(`match.status.${match.status}`) : match.score ? `${match.score.home}–${match.score.away}` : t('match.noScore')}</Link>;
+  return <Link to={href.match(match.id)} className="score">{at ? t('match.at', { at: i18n.at(at, now) }) : instant(match) ? t('match.playing') : match.status !== 'completed' ? t(`match.status.${match.status}`) : match.score ? `${match.score.home}–${match.score.away}` : t('match.noScore')}</Link>;
 }
 
 /** O placar é sempre mandante primeiro; a etiqueta diz o que ele significou para a equipe desta lista. */

@@ -38,7 +38,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 
 ## Mercado
 
-Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de janeiro e 1 a 31 de julho. Regras em `src/app/world/market.ts` e `market-rules.ts`.
+Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de janeiro e 1 a 31 de julho. No mundo real, os clubes do Brasil seguem as datas da CBF para 2027, de 4 de janeiro a 2 de março e de 19 de julho a 10 de setembro, repetidas todo ano. Vale a janela do país de quem compra: um clube pode vender ao exterior com a sua fechada. As janelas dos vizinhos não foram achadas e ficam com as do jogo. As janelas extras da CBF, só para transferência nacional, ainda não existem. Regras em `src/app/world/market.ts` e `market-rules.ts`.
 
 - Proposta, contraproposta, aceite ou recusa, com 7 dias para responder. O dinheiro muda no dia do acordo; contrato e elenco, no dia seguinte.
 - No fechamento, o jogo confere de novo caixa, tamanho mínimo e máximo dos elencos, goleiros e se o comprador não tem contas atrasadas nem acordo de dívida. Um atleta muda de clube no máximo uma vez por janela.
@@ -165,3 +165,5 @@ Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos tes
 Sem os estaduais, 11 dos 14 clubes sem divisão terminavam o ano em aperto. Com eles são 17 de 38: a proporção cai, mas eles ainda passam de abril a dezembro pagando folha e estrutura quase sem jogos. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.
 
 Com os nove vizinhos no mundo, o mesmo teste (semente 7, motor de teste, até 31/12/2027) terminou com 8 dos 158 clubes deles em aperto, e com 16 de 38 entre os brasileiros sem divisão. Os prêmios da Libertadores e da Sul-Americana seguem a regra das copas: uma verba pelo tamanho dos inscritos, dividida por fase. Os valores reais não foram usados.
+
+Com os dezessete estaduais (393 clubes, mesmo teste e semente), 30 dos 75 clubes brasileiros sem divisão terminaram 2027 em aperto, contra 6 dos 96 da Série D. A proporção continua perto de 40%: mais estaduais dão jogos até março, mas não mudam o resto do ano.
