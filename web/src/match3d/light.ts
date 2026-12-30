@@ -36,6 +36,8 @@ export function underRoof<M extends Material>(m: M, o: Opening, outdoors = false
      .replace('void main() {', 'void main() {\n  float sky = openSky(vGround);');
     // O único sol da cena é a luz direcional 0.
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS());
+    // Lá fora o chão é cinza: o verde do campo não chega às paredes.
+    if (outdoors) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#if defined(USE_ENVMAP) && defined(STANDARD) && defined(RE_IndirectDiffuse)\n irradiance = mix(vec3(dot(irradiance, vec3(0.3, 0.55, 0.15))), irradiance, 0.12); radiance = mix(vec3(dot(radiance, vec3(0.3, 0.55, 0.15))), radiance, 0.4);\n#endif`);
   };
   m.customProgramCacheKey = () => `${key}|roof${outdoors ? '|out' : ''}`;
   return m;
@@ -54,7 +56,7 @@ export function plainSky(): HemisphereLight { return new HemisphereLight('#dfe6e
 
 /** Tudo que muda entre dia e noite, fora os materiais. */
 export const MOODS = {
-  day: { from: SUN, colour: '#ffeed2', power: 4.7, fog: '#b9c4cc', around: 1.55, plain: 2.4, exposure: 1.08, sky: { top: '#7f9dbd', low: '#e9e7e1', glow: 1 } },
+  day: { from: SUN, colour: '#fff4e4', power: 5.1, fog: '#bcc8d2', around: 1.3, plain: 2.4, exposure: 1.08, sky: { top: '#7f9dbd', low: '#ffffff', glow: 1 } },
   night: { from: LAMP, colour: '#eef4ff', power: 4.9, fog: '#0b1019', around: 0.62, plain: 1.3, exposure: 1.12, sky: { top: '#04070f', low: '#1a2436', glow: 0 } },
 } as const;
 export type Mood = keyof typeof MOODS;
@@ -66,24 +68,27 @@ export function sun(): DirectionalLight {
   return l;
 }
 
-export function sky(mood: Mood = 'day'): Mesh<SphereGeometry, ShaderMaterial> {
+/** Céu fotografado, guardado em raiz (até 4 vezes o branco) e sem o disco do sol, que é a luz direcional. Vai do alto até um pouco abaixo do horizonte. */
+const PHOTO = { floor: -2.8125, sun: 304.5 / 512 };
+export function sky(photo: Texture, mood: Mood = 'day'): Mesh<SphereGeometry, ShaderMaterial> {
   const SKY = MOODS[mood].sky;
   return new Mesh(new SphereGeometry(400, 32, 16), new ShaderMaterial({
-    side: BackSide, depthWrite: false, uniforms: { top: { value: new Color(SKY.top) }, low: { value: new Color(SKY.low) }, sun: { value: SUN }, glow: { value: SKY.glow } },
+    side: BackSide, depthWrite: false, uniforms: { top: { value: new Color(SKY.top) }, low: { value: new Color(SKY.low) }, sun: { value: SUN }, glow: { value: SKY.glow }, photo: { value: photo } },
     vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 top, low, sun; uniform float glow; varying vec3 d; void main() { vec3 n = normalize(d); float s = max(dot(n, sun), 0.0);
-      gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.7, n.y)) + vec3(1.0, 0.82, 0.55) * glow * (pow(s, 6.0) * 0.25 + pow(s, 90.0) * 0.8), 1.0);\n#include <colorspace_fragment>\n}`,
+    fragmentShader: `uniform vec3 top, low, sun; uniform float glow; uniform sampler2D photo; varying vec3 d; void main() { vec3 n = normalize(d); float s = max(dot(n, sun), 0.0);
+      // Girado para o sol da foto cair no sol da cena. O nível fixo evita a emenda onde o ângulo dá a volta.
+      vec2 at = vec2(fract((atan(n.z, n.x) - atan(sun.z, sun.x)) / 6.283185 + ${PHOTO.sun.toFixed(5)}), clamp((degrees(asin(clamp(n.y, -1.0, 1.0))) - ${PHOTO.floor.toFixed(4)}) / ${(90 - PHOTO.floor).toFixed(4)}, 0.004, 0.996));
+      vec3 seen = textureLod(photo, at, 0.0).rgb; seen *= seen * 4.0;
+      gl_FragColor = vec4(mix(mix(low, top, smoothstep(0.0, 0.7, n.y)), seen * low + vec3(1.0, 0.86, 0.66) * pow(s, 400.0) * 3.0, glow), 1.0);\n#include <colorspace_fragment>\n}`,
   }));
 }
 
 /** O que cerca o campo, visto pelos reflexos: céu aberto em cima, arquibancada escura em volta, grama embaixo. */
-export function surroundings(r: WebGLRenderer, mood: Mood = 'day'): Texture {
-  const dark = mood === 'night', s = new Scene(), dome = sky(mood), gen = new PMREMGenerator(r), wall = new MeshBasicMaterial({ color: dark ? '#15171c' : '#6e6b66', side: BackSide }), floor = new MeshBasicMaterial({ color: dark ? '#33451f' : '#4d6330' });
+export function surroundings(r: WebGLRenderer, photo: Texture, mood: Mood = 'day'): Texture {
+  const dark = mood === 'night', s = new Scene(), dome = sky(photo, mood), gen = new PMREMGenerator(r), wall = new MeshBasicMaterial({ color: dark ? '#15171c' : '#6e6b66', side: BackSide }), floor = new MeshBasicMaterial({ color: dark ? '#33451f' : '#4d6330' });
   const stand = new Mesh(new BoxGeometry(170, 34, 130), [wall, wall, new MeshBasicMaterial({ visible: false }), floor, wall, wall]), grass = new Mesh(new PlaneGeometry(170, 130), floor);
   stand.position.y = 14; grass.rotation.x = -Math.PI / 2; grass.position.y = -2;
   s.add(dome, stand, grass);
-  // A luz que enche a sombra é quase neutra: com o azul do céu inteiro, a grama na sombra ficava esverdeada demais.
-  if (!dark) { (dome.material.uniforms['top']!.value as Color).set('#b4b4ae'); (dome.material.uniforms['low']!.value as Color).set('#d9d2c6'); }
   // Duas fileiras de refletores, que brilham na pele, na bola e nas chuteiras.
   const lamps = [-1, 1].map((z) => { const m = new Mesh(new BoxGeometry(130, 3, 2), new MeshBasicMaterial({ color: new Color('#f2f6ff').multiplyScalar(14) })); m.position.set(0, 30, z * 52); m.visible = dark; s.add(m); return m; });
   const out = gen.fromScene(s, 0.03, 0.5, 900, { size: 64 });

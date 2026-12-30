@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { useUi } from '../app/context.tsx';
+import { useAction, useQuery } from '../app/data.ts';
+import { addDays } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { Button, Confirm, Loaded, Notice, Panel } from '../ui/kit.tsx';
+import '../ui/academy.css';
+
+type Crew = Routes['getCrew']['response'];
+type Job = Crew['jobs'][number];
+type Hired = Job['terms'][number];
+type Candidate = Job['candidates'][number];
+const LEVELS = [1, 2, 3, 4, 5];
+
+/** O que a pessoa muda no jogo. O número vem do servidor e tem um sentido por função. */
+function useEffectText(): (job: Job['job'], effect: number) => string {
+  const { i18n } = useUi();
+  return (job, effect) => i18n.t(`crew.effect.${job}`, { n: job === 'fitness_coach' ? i18n.number(effect) : i18n.percent(job === 'physio' ? effect : effect - 1) });
+}
+
+function Level({ n }: { n: number }) {
+  const { i18n: { t } } = useUi();
+  return <span className="crew-level"><span className="levels-steps" aria-hidden="true">{LEVELS.map((x) => <i key={x} data-fill={x <= n || undefined} />)}</span>{t('crew.level', { n })}</span>;
+}
+
+function JobCard({ clubId, today, j, canManage, reload }: { clubId: string; today: string; j: Job; canManage: boolean; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const effect = useEffectText(), [doing, set] = useState<{ kind: 'hire'; name: string } | { kind: 'end'; term: Hired } | null>(null), { busy, error, run, clear } = useAction();
+  const open = j.terms.some((x) => x.endsOn === null), starts = addDays(j.terms.at(-1)?.endsOn ?? today, 1), name = t(`crew.job.${j.job}`);
+  // Com o diálogo aberto, o salário mostrado e enviado é sempre o da última leitura.
+  const chosen: Candidate | undefined = doing?.kind === 'hire' ? j.candidates.find((c) => c.name === doing.name) : undefined;
+  const close = () => { set(null); clear(); };
+  const send = async () => {
+    let said = '';
+    const ok = await run(async (call) => {
+      try {
+        if (doing!.kind === 'end') { const { term } = await call('endCrewMember', { params: { clubId, termId: doing!.term.id } }); said = t('posts.ended', { who: term.name, day: i18n.day(term.endsOn!) }); }
+        else { const { term } = await call('hireCrewMember', { params: { clubId }, body: { job: j.job, name: chosen!.name, wageCentsMonth: chosen!.wageCentsMonth } }); said = t('crew.hired', { who: term.name, day: i18n.day(term.startsOn) }); }
+      } finally { await reload(); }
+    });
+    if (ok) { say(said); close(); }
+  };
+  return (
+    <li className="crew-job">
+      <h3>{name}</h3>
+      <p className="hint">{t(`crew.about.${j.job}`)}</p>
+      {!j.terms.length && <p>{t('crew.vacant')}</p>}
+      {j.terms.map((x) => (
+        <div key={x.id} className="crew-row" data-on>
+          <div><strong>{x.name}</strong><Level n={x.level} /><p>{effect(j.job, x.effect)}</p><p className="hint">{x.startsOn > today && `${t('posts.from', { day: i18n.day(x.startsOn) })} `}{x.endsOn && `${t('posts.until', { day: i18n.day(x.endsOn) })} `}{t('posts.wage', { value: i18n.money(x.wageCentsMonth) })}</p></div>
+          {canManage && !x.endsOn && <Button aria-label={t('crew.endOne', { who: x.name })} onClick={() => { clear(); set({ kind: 'end', term: x }); }}>{t('posts.end')}</Button>}
+        </div>
+      ))}
+      {!open && (j.candidates.length > 0 ? j.candidates.map((c) => (
+        <div key={c.name} className="crew-row">
+          <div><strong>{c.name}</strong><Level n={c.level} /><p>{effect(j.job, c.effect)}</p><p className="hint">{t('posts.wage', { value: i18n.money(c.wageCentsMonth) })}</p></div>
+          {canManage && <Button aria-label={t('crew.hireOne', { who: c.name })} onClick={() => { clear(); set({ kind: 'hire', name: c.name }); }}>{t('crew.hire')}</Button>}
+        </div>
+      )) : <p className="hint">{t('crew.nobody')}</p>)}
+      {chosen && <Confirm title={t('crew.hireTitle', { who: chosen.name })} action={t('crew.hire')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{name}. {effect(j.job, chosen.effect)}</p><p>{t('posts.callHint', { day: i18n.day(starts), value: i18n.price(chosen.wageCentsMonth) })}</p></Confirm>}
+      {doing?.kind === 'hire' && !chosen && <Confirm title={t('crew.hireTitle', { who: doing.name })} action={t('app.close')} busy={false} error={error} onConfirm={close} onClose={close}><p>{t('error.candidate_gone')}</p></Confirm>}
+      {doing?.kind === 'end' && <Confirm danger title={t('crew.endTitle', { who: doing.term.name })} action={t('posts.end')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{t('crew.endHint')}</p></Confirm>}
+    </li>
+  );
+}
+
+/** Quem cuida do corpo e da evolução dos atletas. São pessoas inventadas, contratadas por mês, e valem para o clube todo. */
+export function CrewPanel({ clubId, today }: { clubId: string; today: string }) {
+  const { i18n: { t } } = useUi();
+  const query = useQuery('getCrew', { params: { clubId } }, WORLD_REFRESH);
+  return (
+    <Panel title={t('crew.title')}>
+      <p className="hint">{t('crew.hint')}</p>
+      <Loaded query={query}>{(d) => (
+        <>
+          {!d.canManage && <Notice kind="info"><p>{t('crew.readOnly')}</p></Notice>}
+          <ul className="crew">{d.jobs.map((j) => <JobCard key={j.job} clubId={clubId} today={today} j={j} canManage={d.canManage} reload={query.reload} />)}</ul>
+        </>
+      )}</Loaded>
+    </Panel>
+  );
+}

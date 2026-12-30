@@ -227,12 +227,14 @@ export function profileOf(r: Rng, reputation: number, tier: number, founded: num
   ] as const);
 }
 
-export function openingEntries(r: Rng, club: ClubMind, capacity: number, payroll: bigint): ClubPlan['opening'] {
-  const debt = { developer: .15, buyer: .45, seller: .25, indebted: 1.3, investor: .1, traditional: .5, rebuilding: .6, conservative: .02 }[club.profile];
+/** Dívida usual de cada perfil, em anos de receita. */
+export const DEBT: Record<Profile, number> = { developer: .15, buyer: .45, seller: .25, indebted: 1.3, investor: .1, traditional: .5, rebuilding: .6, conservative: .02 };
+/** owed: dívida de abertura já decidida, como fração da receita; sem ela, sai do perfil e de um sorteio. */
+export function openingEntries(r: Rng, club: ClubMind, capacity: number, payroll: bigint, owed?: number): ClubPlan['opening'] {
   const months = { developer: 4, buyer: 4, seller: 5, indebted: 2, investor: 8, traditional: 3, rebuilding: 3, conservative: 7 }[club.profile];
   const reais = (n: number): bigint => BigInt(Math.round(n / 1000)) * 100_000n;
   const cash = payroll * BigInt(months) + reais(club.revenue * r.range(.02, .06));
-  const stadium = reais(capacity * r.range(900, 1800)), loans = reais(club.revenue * debt * r.range(.7, 1.3));
+  const stadium = reais(capacity * r.range(900, 1800)), loans = reais(club.revenue * (owed ?? DEBT[club.profile] * r.range(.7, 1.3)));
   // Dívida maior que os bens deixa o patrimônio negativo, isto é, a débito.
   return [{ account: 'cash', cents: cash }, { account: 'stadium', cents: stadium }, { account: 'loans', cents: -loans }, { account: 'equity', cents: loans - cash - stadium }]
     .filter((e) => e.cents !== 0n);
