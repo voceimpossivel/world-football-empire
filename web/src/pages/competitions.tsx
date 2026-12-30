@@ -4,7 +4,8 @@ import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { roundKey, seasonName } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
-import { href } from '../app/paths.ts';
+import { href, type EditionView } from '../app/paths.ts';
+import { EditionGames, EditionLeaders } from './championships.tsx';
 import { Score } from './fixtures.tsx';
 import { ClubName, Crest } from '../ui/club.tsx';
 import { Empty, Icon, Loaded, Notice, PageTitle, Panel, Select, StandingHeads, TableWrap } from '../ui/kit.tsx';
@@ -170,7 +171,25 @@ function Leader({ d }: { d: Standings }) {
   return <div className="champion"><Crest club={first.team} size="xl" /><p><span>{t('competitions.leader')}</span> <strong><Link to={href.club(first.team.clubId)}>{first.team.name}</Link></strong> <span>{t('dash.points', { points: first.points, played: first.played })}</span></p></div>;
 }
 
-export function EditionPage({ editionId }: { editionId: string }) {
+function Table({ d, mine }: { d: Standings; mine: Set<string> }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (
+    <>
+      {d.edition.championTeamId ? <Champion d={d} /> : <Leader d={d} />}
+      {d.matchesWithoutScore > 0 && <Notice kind="info"><p>{t('competitions.withoutScore', { n: d.matchesWithoutScore })}</p></Notice>}
+      {d.table?.every((r) => r.position === null) && <p className="hint">{t('competitions.alphabetical')}</p>}
+      {d.table && <LeagueTable rows={d.table} mine={mine} zones={d.zones} />}
+      {d.waitingFor && <Notice kind="info"><p>{t('competitions.waitingFor', { stage: i18n.code('stage', d.waitingFor) })}</p></Notice>}
+      {d.stages?.filter((s) => s.kind === 'groups').map((s) => <Groups key={s.key} stage={s} mine={mine} only={d.stages!.length === 1} />)}
+      {[...(d.table ?? []), ...(d.stages ?? []).flatMap((s) => s.groups.flat())].some((r) => r.position !== null && r.byLot) && <p className="hint">* {t('table.byLot')}</p>}
+      {d.annual && <Panel title={t('competitions.annual')}><LeagueTable rows={d.annual.table} mine={mine} zones={d.annual.zones} /></Panel>}
+      {d.bracket && (d.bracket.length ? <Bracket mine={mine} ties={d.bracket} total={d.rounds} stages={d.stages} champion={d.edition.championTeamId} /> : d.stages ? null : <Empty title={t('competitions.noBracket')}><p>{t('competitions.noBracketHint')}</p></Empty>)}
+    </>
+  );
+}
+
+export function EditionPage({ editionId, view }: { editionId: string; view: EditionView }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const mine = new Set(useMe().clubs.map((c) => c.id));
@@ -179,15 +198,8 @@ export function EditionPage({ editionId }: { editionId: string }) {
     <Loaded query={query}>{(d) => (
       <>
         <PageTitle scene sub={<p className="lede">{i18n.code('category', d.edition.competition.category)}, {seasonName(d.edition)}, {t(`competitions.state.${d.edition.state}`)}</p>}>{d.edition.competition.name}</PageTitle>
-        {d.edition.championTeamId ? <Champion d={d} /> : <Leader d={d} />}
-        {d.matchesWithoutScore > 0 && <Notice kind="info"><p>{t('competitions.withoutScore', { n: d.matchesWithoutScore })}</p></Notice>}
-        {d.table?.every((r) => r.position === null) && <p className="hint">{t('competitions.alphabetical')}</p>}
-        {d.table && <LeagueTable rows={d.table} mine={mine} zones={d.zones} />}
-        {d.waitingFor && <Notice kind="info"><p>{t('competitions.waitingFor', { stage: i18n.code('stage', d.waitingFor) })}</p></Notice>}
-        {d.stages?.filter((s) => s.kind === 'groups').map((s) => <Groups key={s.key} stage={s} mine={mine} only={d.stages!.length === 1} />)}
-        {[...(d.table ?? []), ...(d.stages ?? []).flatMap((s) => s.groups.flat())].some((r) => r.position !== null && r.byLot) && <p className="hint">* {t('table.byLot')}</p>}
-        {d.annual && <Panel title={t('competitions.annual')}><LeagueTable rows={d.annual.table} mine={mine} zones={d.annual.zones} /></Panel>}
-        {d.bracket && (d.bracket.length ? <Bracket mine={mine} ties={d.bracket} total={d.rounds} stages={d.stages} champion={d.edition.championTeamId} /> : d.stages ? null : <Empty title={t('competitions.noBracket')}><p>{t('competitions.noBracketHint')}</p></Empty>)}
+        <nav className="tabs" aria-label={d.edition.competition.name}><ul>{(['table', 'games', 'leaders'] as const).map((v) => <li key={v}><Link to={href.edition(editionId, v)} aria-current={v === view ? 'page' : undefined}>{t(`champs.view.${v === 'table' && d.edition.competition.format === 'cup' ? 'bracket' : v}`)}</Link></li>)}</ul></nav>
+        {view === 'games' ? <EditionGames editionId={editionId} format={d.edition.competition.format} /> : view === 'leaders' ? <EditionLeaders editionId={editionId} /> : <Table d={d} mine={mine} />}
       </>
     )}</Loaded>
   );

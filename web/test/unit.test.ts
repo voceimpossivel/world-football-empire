@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { ATTRIBUTES, FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { ATTRIBUTES, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -54,7 +54,10 @@ test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/'), { page: 'club', clubId: '12', section: 'overview', teamId: null });
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
-  for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
+  assert.deepEqual(matchPath('/championships'), { page: 'championships' });
+  assert.deepEqual(matchPath('/edition/3'), { page: 'edition', editionId: '3', view: 'table' });
+  assert.deepEqual(matchPath('/edition/3/games'), { page: 'edition', editionId: '3', view: 'games' });
+  for (const p of ['/edition/3/x', '/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
   const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true, sound: false };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
@@ -323,4 +326,15 @@ test('temporada que atravessa o ano leva os dois; a do ano civil, um só', () =>
   assert.equal(seasonName({ season: '2027', seasonStartsYear: 2026 }), '2026/27');
   assert.equal(seasonName({ season: '2100', seasonStartsYear: 2099 }), '2099/00');
   assert.equal(seasonName({ season: '2027', seasonStartsYear: 2027 }), '2027');
+});
+
+test('campeonatos do mundo: a casa primeiro, divisões antes das copas, regionais à parte', () => {
+  const BR = { id: '1', name: 'Brasil' }, AR = { id: '2', name: 'Argentina' };
+  const c = (name: string, country: typeof BR | null, tier: number | null, region: string | null = null, decider = false) => ({ name, country, tier, region, decider });
+  const all = [c('Repescagem', BR, null, null, true), c('Copa', BR, null), c('Série B', BR, 2), c('Paulista', BR, null, 'SP'), c('Série A', BR, 1), c('Primera', AR, 1), c('Libertadores', null, null)];
+  const seen = byCountry(all, '1', 'pt-BR');
+  assert.deepEqual(seen.map((g) => g.country?.name ?? '-'), ['Brasil', '-', 'Argentina']);
+  assert.deepEqual(seen[0]!.list.map((x) => x.name), ['Série A', 'Série B', 'Copa', 'Repescagem']);
+  assert.deepEqual(seen[0]!.regional.map((x) => x.name), ['Paulista']);
+  assert.deepEqual(byCountry(all, null, 'pt-BR').map((g) => g.country?.name ?? '-'), ['-', 'Argentina', 'Brasil']);
 });

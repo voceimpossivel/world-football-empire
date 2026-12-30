@@ -102,6 +102,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Campeonatos:** o confronto ou o grupo de quem comanda vem primeiro e marcado. No mata-mata, as duas fases mais recentes ficam abertas e as antigas recolhidas, com a soma dos gols de ida e volta ao lado de cada clube.
 - **Moral:** a API manda de -1 a 1; a tela mostra cinco faixas com nome e uma seta (`ui/morale.tsx`). Na escalação, só aparece quem está fora do normal.
 - **Campeonatos em andamento:** o líder só aparece em tabela única com jogo disputado e sem confronto decidido; grupos não têm um líder só. Dois destinos de fase na mesma tabela (oitavas e repescagem) têm cores diferentes. No celular, gols pró e contra saem da tabela e o saldo fica.
+- **Campeonatos do mundo** (`pages/championships.tsx`, `/championships`): divisões, depois copas; os regionais ficam recolhidos. Cada campeonato tem três endereços: classificação, `/games` (rodada da vez, dita pelo servidor) e `/leaders`. Gol sem autor na súmula gera aviso, e jogo sem sofrer gol é da equipe, não do goleiro.
 - **Finanças:** contas sem movimento ficam em uma linha, com o nome de cada uma. Negociações em aberto só ocupam espaço quando existem.
 - **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.

@@ -8,6 +8,7 @@ import { MatchPage } from '../pages/match.tsx';
 import { OperationsAuditPage, OperationsMatchPage, OperationsPage } from '../pages/operations.tsx';
 import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
+import { ChampionshipsPage } from '../pages/championships.tsx';
 import { UniversesPage } from '../pages/universes.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { Dialog, Flag, Icon, Notice, PageTitle, Select, type IconName } from '../ui/kit.tsx';
@@ -56,7 +57,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const all: Destination[] = [
     { to: href.home(), label: t('nav.home'), icon: 'home' },
     ...clubs.flatMap((c) => sections(c).map((d): Destination => ({ ...d, label: d.to === href.club(c.id) ? c.name : `${c.name}: ${d.label}` }))),
-    { to: href.universes(), label: t('universes.title'), icon: 'world' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
+    { to: href.championships(), label: t('champs.title'), icon: 'competitions' }, { to: href.universes(), label: t('universes.title'), icon: 'world' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
     ...(profile.operator ? [{ to: href.operations(), label: t('ops.title'), icon: 'operations' } as const] : []),
   ];
   const [query, setQuery] = useState('');
@@ -181,6 +182,7 @@ function Frame() {
                 })}</ul></li>
                 : item({ to: href.club(c.id), label: c.name, icon: 'club' })))}
               <li><p className="nav-group">{t('nav.group.game')}</p><ul>
+                {item({ to: href.championships(), label: t('champs.title'), icon: 'competitions' }, path === href.championships() || path.startsWith('/edition/'))}
                 {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
                 {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}
                 {item({ to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' })}
@@ -200,9 +202,10 @@ function Frame() {
         <LiveNow />
         {route.page === 'home' && <HomePage />}
         {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}
+        {route.page === 'championships' && <ChampionshipsPage />}
         {route.page === 'universes' && <UniversesPage />}
         {route.page === 'player' && <PlayerPage key={route.playerId} playerId={route.playerId} />}
-        {route.page === 'edition' && <EditionPage key={route.editionId} editionId={route.editionId} />}
+        {route.page === 'edition' && <EditionPage key={route.editionId} editionId={route.editionId} view={route.view} />}
         {route.page === 'match' && <MatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'account' && <AccountPage />}
         {route.page === 'preferences' && <PreferencesPage />}
