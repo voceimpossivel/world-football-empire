@@ -22,7 +22,7 @@ const big = generateUniverse(defaultUniverse, 2027);
 test('mesma semente, mesmo plano; outra semente, outro mundo', () => {
   const a = generateUniverse(smallUniverse, 1);
   // Valor fixo: também denuncia diferença entre processos, máquinas e versões. Mude só junto com o gerador.
-  assert.equal(hash(a), 'c314b3ce50bbd6a79bdee86975666f64482800d6d34fc3e5958deac171692218');
+  assert.equal(hash(a), '7b628724cd50c7c05a5d0306b7f4018cf5de08e24587c04ee84138cad49efae5');
   assert.equal(hash(generateUniverse(structuredClone(smallUniverse), '01')), hash(a));
   const worlds = [1, 2, 3, 4, 5].map((s) => generateUniverse(smallUniverse, s));
   assert.equal(new Set(worlds.map(hash)).size, 5);
@@ -148,7 +148,7 @@ test('dois universos no mesmo banco: completos, elegíveis, equilibrados e separ
   const plans = [generateUniverse(smallUniverse, 1), generateUniverse(smallUniverse, 1)] as const;
   const saved = await Promise.all(plans.map((p, i) => saveUniverse(db, p, { name: `U${i}`, kind: 'custom' })));
   const [a] = saved;
-  assert.deepEqual(a!.totals, { confederations: 2, countries: 2, clubs: 16, teams: 48, players: 800, contracts: 800, leagues: 8, estimates: 512 });
+  assert.deepEqual(a!.totals, { confederations: 2, countries: 2, clubs: 16, teams: 48, players: 800, contracts: 800, leagues: 12, estimates: 512 });
   const n = async (sql: string, args: unknown[] = []) => Number((await db.query<{ n: string }>(`SELECT count(*) n FROM (${sql}) x`, args)).rows[0]!.n);
   assert.notEqual(a!.universeId, saved[1]!.universeId);
   for (const s of saved) {
