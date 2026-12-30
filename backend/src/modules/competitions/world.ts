@@ -51,6 +51,17 @@ const MEXICO: Published = {
     'as datas do Apertura 2027 são estimadas', 'não há rebaixamento, como na vida real', CARDS, WINDOWS, LIST],
 };
 
+/** A Liga de Expansión: um turno só em cada semestre, e a mesma liguilla de oito. Não dá acesso à Liga MX. */
+const EXPANSION: Published = {
+  name: 'Liga de Expansión MX', version: 2027, pools: { clubes: 16 }, conduct: { yellows: 5, bench: 9 },
+  stages: [{ key: 'clausura', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs: 2, table: LIGA_MX, rounds: [1, 15] }, ...liguilla('clausura'),
+    { key: 'apertura', kind: 'groups', from: [at('clausura', 1, 16)], groups: 1, legs: 2, table: LIGA_MX, like: 'clausura', rounds: [16, 30] }, ...liguilla('apertura')],
+  champion: winners('apertura_final'), awards: { primeiro_semestre: [winners('clausura_final')] },
+  sources: ['https://www.contramuro.com/listo-el-calendario-del-torneo-clausura-2027-de-liga-expansion/', 'https://balonlatino.net/liga-de-expansion-clausura-2027-calendario/', 'https://en.wikipedia.org/wiki/2026%E2%80%9327_Liga_de_Expansi%C3%B3n_MX_season'],
+  simplified: ['o campeão registrado do ano é o do segundo semestre; o do primeiro fica como vaga "primeiro_semestre"', 'o Campeón de Campeones, entre os vencedores dos dois torneios, não é jogado', 'quem recebe quem na fase regular é sorteado, e não o da tabela publicada',
+    'o desempate da liguilla é o da Liga MX, sem conferência em fonte', 'as datas do Apertura 2027 são estimadas', 'não há acesso nem rebaixamento, como na vida real', 'sem árbitro de vídeo, o que não foi conferido em fonte', CARDS, WINDOWS, LIST],
+};
+
 /**
  * Estado ou província de cada clube, na ordem que junta tanto as cinco divisões de 2027–28, de seis em seis, quanto as duas conferências, de quinze em quinze.
  * A Califórnia vai em duas partes (CAN e CAS), porque o San Jose fica na divisão Noroeste, longe dos vizinhos do sul.
@@ -99,7 +110,7 @@ const split = (key: string, from: number, to: number, legs: 1 | 2, beside = fals
 const HALVES: Partial<Published> = { champion: at('titulo', 1), order: [at('titulo', 1, 6), at('permanencia', 1, 6)] };
 
 export const WORLD_CALENDAR: readonly CalendarLeague[] = [
-  { code: 'MEX', league: MEXICO },
+  { code: 'MEX', league: MEXICO, second: { list: 'Liga de Expansión MX', league: EXPANSION } },
   {
     code: 'NOR', league: single('Eliteserien', 16, 2, NORDIC, VAR, ['https://www.eliteserien.no/nyheter/slik-spilles-2027-sesongen', ...OBOS], [TIES], FALL),
     // Do terceiro ao sexto, em jogo único e em escada: 5º x 6º, o 4º espera quem passar e o 3º espera o seguinte.
