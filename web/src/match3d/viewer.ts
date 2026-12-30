@@ -68,6 +68,15 @@ const rimOf = (o: Layout): Vector3[] => o.bowl.parts.flatMap((s, i) => { const p
 /** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
 const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
 
+/** Leva `at` até `to` como uma mola amortecida, que chega sem passar do ponto. */
+const PULL = new Vector3();
+function ease(at: Vector3, speed: Vector3, to: Vector3, w: number, dt: number): void {
+  const fade = Math.exp(-w * dt), off = at.sub(to);
+  PULL.copy(off).multiplyScalar(w).add(speed);
+  speed.addScaledVector(PULL, -w * dt).multiplyScalar(fade);
+  off.addScaledVector(PULL, dt).multiplyScalar(fade).add(to);
+}
+
 export class Viewer {
   readonly track: Track;
   readonly clock = new Clock();
@@ -122,6 +131,8 @@ export class Viewer {
   readonly #sheets: Texture[] = [];
   readonly #eye = new Vector3();
   readonly #look = new Vector3();
+  /** Velocidade da câmera e do ponto para onde ela olha. */
+  readonly #eyeing = new Vector3(); readonly #looking = new Vector3();
   readonly #watch: ResizeObserver;
   #fov = 28;
   #end: 1 | -1 = 1;
@@ -559,12 +570,17 @@ export class Viewer {
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
-    const k = this.#cut ? 1 : 1 - Math.exp(-dt * (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
-    this.#eye.lerp(eye, k); this.#look.lerp(look, k); this.#fov += (fov - this.#fov) * k;
+    const rate = (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2));
+    if (this.#cut) { this.#eye.copy(eye); this.#look.copy(look); this.#fov = fov; this.#eyeing.set(0, 0, 0); this.#looking.set(0, 0, 0); }
+    else {
+      // Câmera com peso, como em um tripé: ganha e perde velocidade aos poucos, em vez de dar um tranco a cada passe.
+      ease(this.#eye, this.#eyeing, eye, 2 * rate, dt); ease(this.#look, this.#looking, look, 2 * rate, dt); this.#fov += (fov - this.#fov) * (1 - Math.exp(-dt * rate));
+    }
     // Tela estreita: a bola nunca sai do quadro. A câmera anda junto quando ela chega perto da borda.
     if (!this.#hold && !this.#still && (this.camera === 'tv' || this.camera === 'near')) {
       const half = this.#eye.distanceTo(this.#look) * Math.tan((this.#fov * Math.PI) / 360) * v.aspect * 0.62, out = b.x - this.#look.x, push = out - limit(out, half);
       this.#look.x += push; this.#eye.x += push;
+      if (push) this.#looking.x = this.#eyeing.x = b.vx * this.speed;
     }
     this.#cut = false;
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld(); this.#hide();
