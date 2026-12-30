@@ -28,6 +28,12 @@ export const MARKET = {
   wageCeiling: 15,
   /** Quanto o salário de um atleta pesa na régua, no máximo, em vezes a relação mediana entre salário e nível. Na fundação ninguém passa disso. */
   wageOutlier: 5,
+  /** Em folhas de um ano que o clube sustenta: o orçamento da primeira contratação da janela e o máximo por um atleta; e a parte do empréstimo a pagar no ano. */
+  budget: .4, dearest: .8, loanDue: .12,
+  /** Meses de folha em caixa a partir dos quais o primeiro reforço da janela pode passar da folha sugerida. */
+  flush: 4, stretch: 1.15,
+  /** Quanto menos interessa, por ano acima dos 28, quem não poderá ser vendido depois. */
+  resale: 1.2,
   /** Quanto a mais os clubes procuram, em pontos de interesse, quem precisa vender por causa de um acordo de dívida. */
   recoveringAppeal: 4,
   /** Parte do empréstimo em aberto que o clube guarda em caixa antes de comprar: um ano de amortização mínima e folga para os juros. */
@@ -36,6 +42,8 @@ export const MARKET = {
   wageStretch: 1.3,
   /** Quantos pontos de reputação um atleta aceita descer sem um salário fora do comum: titular novo, e a folga de quem é reserva ou veterano. */
   descent: 30, descentSlack: 10,
+  /** O mesmo para quem está no auge e sobraria no clube novo: craque de clube grande não vai para um médio. */
+  proud: 8,
   /** Ir para um país que não é o dele pesa como descer mais: no mesmo continente e em outro. Voltar para casa não pesa. */
   abroad: 10, overseas: 20,
 } as const;
@@ -97,7 +105,7 @@ export function worth(profile: Profile, level: number, age: number, position: Po
 }
 
 /** Anos de folha que valem um atleta, pela idade. */
-const CURVE: readonly (readonly [number, number])[] = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, 1], [33, .55], [35, .3], [39, .12]];
+const CURVE: readonly (readonly [number, number])[] = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, .8], [33, .35], [35, .15], [39, .05]];
 function horizon(age: number): number {
   if (age <= CURVE[0]![0]) return CURVE[0]![1];
   for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1]!, [b, y] = CURVE[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
@@ -115,10 +123,13 @@ export function wageRate(players: readonly MarketPlayer[], category: Category = 
   for (const p of all) { paid += Math.min(p.wage, most * p.weight); weight += p.weight; }
   return paid / weight;
 }
+/** O nível em que o preço é o que a régua de salários diz; acima sobe mais depressa que ela, abaixo desce. Sem isso, um craque custava um ano do próprio salário. */
+const PIVOT = 60;
 /** Valor de referência em centavos. */
 export function value(rate: number, level: number, age: number, position: Position, potential: number | null = null): number {
   const promise = age < 24 ? .4 * Math.max(0, future(level, age, potential) - level) : 0;
-  return 12 * rate * wageWeight(level + promise, 25) * horizon(age - (position === 'GK' ? 3 : 0));
+  const q = Math.max(level + promise, 10) / PIVOT, q5 = q * q * q * q * q;
+  return 12 * rate * wageWeight(level + promise, 25) * q5 * horizon(age - (position === 'GK' ? 3 : 0));
 }
 /**
  * Entre dois clubes de pessoas o preço fica numa faixa ao redor da avaliação do mercado: sem ela, dois amigos passariam todo o caixa de um clube
@@ -167,10 +178,13 @@ export interface Interest { player: MarketPlayer; /** Até quanto paga, em centa
  * O que o clube arrisca em um atleta hoje. Quem tem acordo de dívida ou conta em atraso não compra. Empréstimo em dia não impede, como no futebol
  * de verdade: o clube separa parte dele e gasta do que sobra.
  */
-export function purse({ club, money }: Buyer): number {
+export function purse({ club, squad, money }: Buyer): number {
   if (club.recovering || money.payables > 0) return 0;
   const s = STYLE[club.profile];
-  return Math.max(0, money.cash - MARKET.loanSetAside * money.loans - s.reserve * money.payroll) * s.spend;
+  const spare = Math.max(0, money.cash - MARKET.loanSetAside * money.loans - s.reserve * money.payroll) * s.spend, year = 12 * money.suggested;
+  // A primeira contratação da janela sai do orçamento do ano, como na vida real, e não só do que sobra parado.
+  const planned = squad.some((p) => p.moved) ? 0 : Math.min(MARKET.budget * year * s.spend, money.cash - MARKET.loanDue * money.loans - 2 * money.payroll);
+  return Math.min(Math.max(spare, planned, 0), MARKET.dearest * year);
 }
 /**
  * Quanto a folha mensal ainda aguenta para um reforço desta posição. Quem chega toma a vaga de alguém, que sai por venda ou no fim do contrato:
@@ -178,7 +192,8 @@ export function purse({ club, money }: Buyer): number {
  */
 export function wageRoom({ club, squad, money }: Buyer, position: Position): number {
   const replaced = depth(club, squad, position)[need(wantedSize(club), position) - 1];
-  return (squad.some((p) => p.moved) ? .75 : .95) * money.suggested - money.payroll + (replaced?.wage ?? 0);
+  const first = money.cash > MARKET.flush * money.payroll ? MARKET.stretch : .95;
+  return (squad.some((p) => p.moved) ? .75 : first) * money.suggested - money.payroll + (replaced?.wage ?? 0);
 }
 export const lookingToday = (seed: string, club: MarketClub, day: string): boolean => club.control === 'ai' && new Rng(`${seed}/market/${day}/${club.name}`).chance(STYLE[club.profile].drive);
 
@@ -234,12 +249,12 @@ export function appraiser(b: Buyer): Appraiser {
   };
   const judge = (p: MarketPlayer, seller: MarketClub): Interest | null => {
     if (cash <= 0 || p.age < 18 || p.moved || p.category === 'men_u17' || seller.id === club.id) return null;
-    const error = observerError(club, p), off = error * MOST_GAUSS, below = descent(p, seller, club) > 25, [least, most] = range(p.position, p.seasonAge);
-    if (p.level + off < least || p.level - off > most || (below && p.level - off > aim + 6)) return null;
+    const error = observerError(club, p), off = error * MOST_GAUSS, down = descent(p, seller, club), [least, most] = range(p.position, p.seasonAge);
+    if (p.level + off < least || p.level - off > most || (down > 25 && p.level - off > aim + 6)) return null;
     const { floor, open, room } = bar.get(p.position)!, seen = p.level + error * observer(p.key).gauss(), gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
     if (gain < (open ? 0 : 3)) return null;
     // Ninguém de um clube muito maior desce, e o clube sabe disso.
-    if (below && seen > aim + 6) return null;
+    if ((down > 25 && seen > aim + 6) || down > drop(seen, p.seasonAge, club)) return null;
     if (seen > most) return null;
     const mood = taste(p.key);
     const fair = base(seen, p.seasonAge, p.position, gain) * mood.range(.85, 1.15), max = Math.min(cash, fair);
@@ -247,7 +262,7 @@ export function appraiser(b: Buyer): Appraiser {
     const wage = pay(seen, p.seasonAge, mood.range(.97, 1.12));
     if (wage > room) return null;
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2;
-    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : 0) - far - 6 * max / cash + 2 * mood.gauss() };
+    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : 0) - far - MARKET.resale * Math.max(0, p.seasonAge - 28) - 6 * max / cash + 2 * mood.gauss() };
   };
   function* within(shelves: Shelves): Generator<MarketPlayer> {
     if (cash <= 0) return;
@@ -260,6 +275,10 @@ export function appraiser(b: Buyer): Appraiser {
   }
   return Object.assign(judge, { within });
 }
+
+/** Quanto um atleta aceita descer: menos quanto mais ele sobra no clube que o quer, enquanto ainda está no auge. */
+const drop = (level: number, age: number, to: MarketClub): number =>
+  clamp(MARKET.descent - (age > 31 ? 1.5 : 3) * Math.max(0, level - clubLevel(to.reputation, to.profile) - 2), age > 31 ? 2 * MARKET.proud : MARKET.proud, MARKET.descent);
 
 /** O tamanho da descida aos olhos do atleta: a diferença entre os clubes e, se ele deixa o país em que joga por outro que não é o seu, a mudança. */
 export const descent = (p: MarketPlayer, from: MarketClub, to: MarketClub): number =>
@@ -327,7 +346,7 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
   const mood = new Rng(`${seed}/player/${year}/${buyer.name}/${p.key}`).range(-.06, .06);
   const factor = clamp(1 - .008 * step + far + mood - (spare ? .12 : 0) - (p.seasonAge > 31 ? .05 : 0), .8, 1.6);
   const minimum = Math.max(WAGE_FLOOR[p.category] * 100, Math.ceil(p.wage * factor / 1000) * 1000);
-  const limit = MARKET.descent + (spare || p.seasonAge > 31 ? MARKET.descentSlack : 0);
+  const limit = drop(p.level, p.seasonAge, buyer) + (spare || p.seasonAge > 31 ? MARKET.descentSlack : 0);
   if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: 'club_level', minimum: Math.ceil(1.5 * minimum) };
   return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };
 }
