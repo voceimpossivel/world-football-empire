@@ -75,7 +75,7 @@ constexpr double kRest[4] = {0.0, 0.05, 0.03, 0.01};           // fôlego recupe
 constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equipe e do dia de cada um
 // O elenco vale o que vale contra quem está do outro lado: só parte da distância até o nível de uma primeira divisão chega ao campo.
 // Sem isto a Série A com elencos reais saía com 4,8 gols por jogo; bench/league-lab.ts mede.
-constexpr double kTop = 0.70, kGap = 0.55;        // nível de uma primeira divisão e quanto da diferença conta
+constexpr double kTop = 0.70, kGap = 0.75;        // nível de uma primeira divisão e quanto da diferença conta
 constexpr double kField = 0.57, kKeeper = 0.83;   // o que esse nível vale em campo e no gol
 // Finalizar e defender o gol são ofício de um só: a diferença conta mais que a dos outros atributos.
 constexpr double kSpecial = 0.15, kStriker = 0.76;

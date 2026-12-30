@@ -308,6 +308,7 @@ class Match {
   void tackle(int t, int i);
   bool ballControlled() const;
   bool headingIn(int defending) const;
+  Vec3 keepIn(Vec3 from, Vec3 vel) const;
   void strike(int t, int i, Vec3 velocity, Vec3 spin, double cooldown);
 
   // decide.cpp

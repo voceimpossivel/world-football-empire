@@ -86,6 +86,7 @@ void Match::resolveContacts(Vec3 from) {
       if (free) {
         if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !(play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot))
           reach = z < p.height * 1.35 + 0.15 ? 0.56 + 0.90 * p.goalkeeping : 0;  // braços
+        else if (z < 0.9 && play_.shotTeam == 1 - t) reach = 1.1;
         else if (z < 0.6) reach = t == play_.lastTeam ? 0.95 : 0.50;  // o companheiro espera a bola; o rival estica a perna
         else if (z < 1.3) reach = 0.6;
         else if (z < p.height + 0.25 + 0.35 * p.strength) reach = 0.55;           // cabeça, com salto
@@ -206,7 +207,7 @@ void Match::control(int t, int i, double difficulty) {
     const double l = lengthXY(d);
     if (o.active && l < 4 && l > 1e-6) away = away + d * ((4 - l) / (4 * l));
   }
-  const Vec3 step = r.vel * 0.7 + away * 1.6;
+  const Vec3 step = keepIn(ball_.pos, r.vel * 0.7 + away * 1.6);
   ball_.vel = {step.x + rng_.gauss() * error, step.y + rng_.gauss() * error, 0};
   if (ball_.pos.z > kBallRadius + 0.05) ball_.vel.z = std::min(0.0, ball_.vel.z) * 0.2;
   ball_.spin = {};
