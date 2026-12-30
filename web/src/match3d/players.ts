@@ -23,7 +23,7 @@ float noise(vec3 x) {
 /** Degradê: quanto mais forte, mais alto os lados ficam raspados. */
 float fadeAt(float y) { float up = 0.030 * smoothstep(0.75, 1.0, uCut.y); return smoothstep(1.672 + up, 1.752 + up * 0.6, y); }
 /** Entradas: o recuo é maior nas têmporas do que no meio da testa. */
-float recess(vec3 p) { return uCut.x * smoothstep(0.09, 0.14, p.z + 0.03 * smoothstep(0.03, 0.05, abs(p.x))) * mix(0.35, 1.0, smoothstep(0.012, 0.040, abs(p.x))); }
+float recess(vec3 p) { return (uCut.x + 0.0045) * smoothstep(0.09, 0.14, p.z + 0.03 * smoothstep(0.03, 0.05, abs(p.x))) * mix(0.35, 1.0, smoothstep(0.012, 0.040, abs(p.x))); }
 /** Quanto cabelo há no ponto, de 0 a 1: fields.r é a distância da linha; uCut traz recuo, degradê, cobertura e crespo. */
 float hairiness(vec3 p, float line) {
   float inside = (line - 0.5) / 8.0 - recess(p) + 0.005 * (noise(p * vec3(110.0, 60.0, 60.0)) - 0.5), high = fadeAt(p.y);
@@ -109,7 +109,7 @@ if (part == 6 || part == 4) {
     float patches = noise(vRest * 70.0 + uSeed * 37.0) * 0.6 + noise(vRest * 210.0 + uSeed * 11.0) * 0.4 - 0.5, red = (cheek * 0.6 + nose * 0.45 + ear * 0.7) * (0.6 + 0.8 * fract(uSeed * 7.0));
     vec3 skin = mix(d, vec3(0.97, 0.94, 0.87), neck);
     skin *= mix(vec3(1.0), mix(vec3(1.05, 0.82, 0.78), vec3(1.05, 0.9, 0.86), uDark), clamp(red, 0.0, 1.0) * 0.75) * mix(vec3(1.0), vec3(0.86, 0.80, 0.84), under * (0.35 + 0.65 * uAge));
-    skin *= 1.0 + (patches * vec3(0.10, 0.16, 0.18) + fine * vec3(0.75, 0.95, 1.0) + pore * 0.045) * (1.0 - neck);
+    skin *= 1.0 + (patches * vec3(0.10, 0.16, 0.18) + fine * vec3(0.95, 1.2, 1.3) + pore * 0.09) * (1.0 - neck);
     // Três faixas do rosto: testa dourada, meio corado, queixo mais frio. O sol pega mais no alto da testa, no nariz e nas maçãs.
     float brow_ = smoothstep(1.700, 1.722, vRest.y), low_ = 1.0 - smoothstep(1.600, 1.632, vRest.y), front_ = smoothstep(0.06, 0.12, vRest.z), sunny = clamp(cheek * 0.7 + nose * 0.8 + brow_ * front_ * 0.6, 0.0, 1.0);
     skin *= mix(vec3(1.0), vec3(1.03, 1.0, 0.90), brow_ * front_ * 0.8) * mix(vec3(1.0), vec3(0.90, 0.93, 0.95), low_ * front_ * 0.8) * mix(vec3(1.0), vec3(0.92, 0.80, 0.74), sunny * (0.25 + 0.55 * fract(uSeed * 23.0)) * (1.0 - 0.6 * uDark));
@@ -121,11 +121,13 @@ if (part == 6 || part == 4) {
     skin *= mix(vec3(1.0), vec3(0.42, 0.33, 0.3), mole * 0.7);
     // Sombra de contato: a luz não chega ao fundo da órbita, ao lado das asas do nariz, às narinas e debaixo do lábio.
     #define PIT(px, py, sx, sy) exp(-pow((ax - (px)) / (sx), 2.0) - pow((vRest.y - (py)) / (sy), 2.0))
-    float fore = smoothstep(0.10, 0.13, vRest.z), pit = PIT(0.0165, 1.692, 0.0065, 0.0085) * 0.55 + PIT(0.032, 1.6975, 0.016, 0.0035) * 0.45 + PIT(0.0205, 1.6435, 0.0028, 0.0075) * 0.25 + PIT(0.0, 1.6325, 0.013, 0.0035) * 0.35 + PIT(0.0, 1.5995, 0.015, 0.0035) * 0.40 + PIT(0.0285 + (1.64 - vRest.y) * 0.35, 1.632, 0.0028, 0.011) * (0.12 + 0.3 * uAge);
+    float fore = smoothstep(0.10, 0.13, vRest.z), pit = PIT(0.0165, 1.691, 0.0070, 0.0090) * 0.85 + PIT(0.032, 1.6955, 0.017, 0.0045) * 0.60 + PIT(0.030, 1.6765, 0.014, 0.0040) * 0.22 + PIT(0.0205, 1.6435, 0.0028, 0.0075) * 0.25 + PIT(0.0, 1.6325, 0.013, 0.0035) * 0.35 + PIT(0.0, 1.5995, 0.015, 0.0035) * 0.40 + PIT(0.0285 + (1.64 - vRest.y) * 0.35, 1.632, 0.0028, 0.011) * (0.12 + 0.3 * uAge);
     skin *= mix(vec3(1.0), vec3(0.50, 0.40, 0.38), clamp((1.0 - 0.6 * smoothstep(0.0009, 0.0035, fwidth(vRest.y))) * (pit * 1.35 + PIT(0.0115, 1.668, 0.0040, 0.016) * 0.08 + PIT(0.0072, 1.6395, 0.0036, 0.0022) * 0.9) * fore, 0.0, 1.0));
     // Relevo próprio: o que afunda neste rosto escurece e avermelha, o que salta clareia.
     float sunk = clamp(vHollow.x * 0.8 + vHollow.y * 0.55, -1.0, 1.0) * mix(1.0, 0.5, smoothstep(1.632, 1.645, vRest.y) * (1.0 - smoothstep(0.022, 0.030, ax))) * (1.0 - neck) * smoothstep(1.56, 1.60, vRest.y);
     skin *= mix(vec3(1.0), vec3(0.50, 0.37, 0.32), max(0.0, sunk)) * (1.0 + 0.16 * max(0.0, -sunk));
+    // Debaixo do queixo a luz quase não chega.
+    skin *= mix(vec3(1.0), vec3(0.55, 0.47, 0.44), smoothstep(1.578, 1.562, vRest.y - 0.18 * (0.13 - vRest.z)) * smoothstep(-0.02, 0.05, vRest.z) * 0.75);
     // Barba feita: sombra fria no queixo e no maxilar de todo adulto, mais forte em quem tem o cabelo escuro.
     skin *= mix(vec3(1.0), vec3(0.84, 0.87, 0.90), smoothstep(-0.002, 0.014, beard) * (1.0 - uDark) * (0.35 + 0.65 * fract(uSeed * 13.0)));
     tone = uSkin * vec3(0.87, 0.9, 0.97) * skin; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, 0.86);
@@ -161,17 +163,18 @@ if (part == 6 || part == 4) {
     tone = mix(tone, uHair * mix(0.7 + 0.6 * thread, (0.5 + 0.7 * whisk) * mix(1.0, 0.7, cropped), styled), max(cover, join_ * 1.1 * mix(0.5, 1.0, root)));
     // Sobrancelha fio a fio, deitado para fora, mais rala nas pontas.
     // O desenho é de cada um: altura, arco, grossura e comprimento (uArch), com a cauda fina para fora.
-    float along = clamp((ax - 0.0125) / (0.0405 * uArch.w), 0.0, 1.0), ridge = 1.6992 + 0.0035 * uArch.x + (0.0042 + 0.0030 * uArch.y) * sin(3.1416 * pow(along, 1.35) * 0.80) , thick = (0.0032 + 0.0040 * uBrow) * uArch.z * mix(0.80, 1.0, smoothstep(0.0, 0.22, along)) * mix(1.0, 0.32, smoothstep(0.45, 1.0, along));
+    float along = clamp((ax - 0.0125) / (0.0405 * uArch.w), 0.0, 1.0), ridge = 1.6992 + 0.0035 * uArch.x + (0.0030 + 0.0026 * uArch.y) * sin(3.1416 * pow(along, 1.35) * 0.80) , thick = (0.0028 + 0.0035 * uBrow) * uArch.z * mix(0.80, 1.0, smoothstep(0.0, 0.22, along)) * mix(1.0, 0.32, smoothstep(0.45, 1.0, along));
     float slant = vRest.y - ridge, hairs = noise(vec3(ax * 420.0 + slant * 260.0 * (1.0 - along), slant * 1900.0, 1.0)) * 0.6 + noise(vec3(ax * 800.0, slant * 3400.0, 5.0)) * 0.4;
-    float brow = (1.0 - smoothstep(0.35, 1.25, abs(slant) / thick + (hairs - 0.5) * 0.6)) * smoothstep(0.0095, 0.0150, ax + (hairs - 0.5) * 0.004) * (1.0 - smoothstep(0.0125 + 0.0385 * uArch.w, 0.0125 + 0.0420 * uArch.w, ax)) * smoothstep(0.06, 0.08, vRest.z) * (0.70 + 0.30 * smoothstep(0.0, 0.25, along));
-    tone = mix(tone, uBrows * (0.6 + 0.7 * hairs), clamp(brow, 0.0, 0.88) * mix(0.62, 1.0, near_));
+    float brow = (1.0 - smoothstep(0.35, 1.25, abs(slant) / thick + (hairs - 0.5) * 0.6)) * smoothstep(0.0095, 0.0150, ax + (hairs - 0.5) * 0.004) * (1.0 - smoothstep(0.0125 + 0.0385 * uArch.w, 0.0125 + 0.0420 * uArch.w, ax)) * smoothstep(0.06, 0.08, vRest.z) * mix(0.55, 1.0, smoothstep(0.0, 0.30, along)) * (0.72 + 0.45 * smoothstep(0.30, 0.62, hairs));
+    tone = mix(tone, mix(uBrows, tone, 0.18) * (0.75 + 0.6 * hairs), clamp(brow, 0.0, 0.84) * mix(0.62, 1.0, near_));
     // Testa, nariz e lábios brilham mais que a bochecha, e o brilho quebra nos poros.
-    float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.62, 0.46, clamp(oily, 0.0, 1.0)) + pore * 0.16 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); float sweat = (brow_ * front_ + nose + cheek * 0.5) * smoothstep(0.42, 0.72, noise(vRest * 95.0 + uSeed * 7.0)) * (1.0 - max(cover, brow)); rough = mix(rough, 0.30, clamp(sweat, 0.0, 1.0) * 0.6); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
+    float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.70, 0.52, clamp(oily, 0.0, 1.0)) + pore * 0.30 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); float sweat = (brow_ * front_ + nose + cheek * 0.5) * smoothstep(0.42, 0.72, noise(vRest * 95.0 + uSeed * 7.0)) * (1.0 - max(cover, brow)); rough = mix(rough, 0.30, clamp(sweat, 0.0, 1.0) * 0.6); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
     bump = (d.g * 0.6 + fine * 1.3 + pore * 0.12 + (hairs - 0.5) * brow * 0.8) * (1.0 - neck);
 #endif
   }
 } else if (part == 0) {
   tone = mix(tone, uSkin * 0.9 * vec3(0.94), smoothstep(1.5, 1.55, vRest.y) * (1.0 - smoothstep(0.08, 0.11, abs(vRest.x))));
+  tone *= mix(vec3(1.0), vec3(0.62, 0.54, 0.50), smoothstep(1.50, 1.56, vRest.y) * smoothstep(0.0, 0.05, vRest.z) * (1.0 - smoothstep(0.05, 0.10, abs(vRest.x))) * 0.7);
   float leg = edge(uSock - vRest.y) * step(abs(vRest.x), 0.5);
   vec3 sock = mix(uSocks, uTrim, 1.0 - edge(abs(vRest.y - uSock + 0.03) - 0.012));
   // Luvas do goleiro: do punho para a ponta dos dedos.
