@@ -929,7 +929,7 @@ export const ptBR = {
   'transfers.noClosed': 'Nenhuma negociação encerrada',
   'transfers.noClosedHint': 'Compras, vendas e recusas aparecem aqui.',
   'transfers.upTo': 'Até {value} (o caixa)',
-  'transfers.noneWithin': 'Ninguém com estes filtros cabe no caixa do clube. Mude os filtros ou escolha qualquer valor.',
+  'transfers.noneWithin': 'Ninguém com estes filtros cabe no caixa e na folha do clube. Mude os filtros ou escolha qualquer valor.',
   'transfers.search': 'Procurar atletas',
   'transfers.searchHint': 'O nível é uma estimativa dos observadores do seu clube. O valor de referência não é o pedido do dono.',
   'transfers.level': 'Nível estimado',

@@ -586,7 +586,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .doors a::after { content: ''; position: absolute; inset: auto 0 0; height: .25rem; background: var(--main); transform: scaleX(.18); transform-origin: left; transition: transform .22s ease-out; }
 .doors a:hover { border-color: var(--flag-a); transform: translateY(-3px); } .doors a:is(:hover, :focus-visible)::after { transform: none; }
 .doors :focus-visible { outline-color: var(--focus); }
-.tile-name { display: flex; align-items: center; gap: .625rem; font-size: 1.125rem; font-stretch: 88%; font-weight: 740; }
+.tile-name { display: flex; align-items: center; gap: .5rem; font-size: 1.0625rem; letter-spacing: -.01em; font-stretch: 80%; font-weight: 740; }
 .tile-name .icon { width: 1.5rem; height: 1.5rem; color: var(--flag-a); } :root[data-contrast='high'] .tile-name .icon { color: inherit; }
 .doors strong { align-self: end; font-size: 2.5rem; font-stretch: 74%; font-weight: 860; line-height: 1; font-variant-numeric: tabular-nums; }
 .tile-say { grid-row: 3; color: var(--side-soft); font-size: .9375rem; line-height: 1.3; }

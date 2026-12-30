@@ -100,6 +100,14 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   looks.push(...await audit(buyer, 'proposta com o salário sugerido'));
   await buyer.keyboard.press('Escape');
   await price.selectOption({ label: 'Qualquer' });
+  // E no salário que a folha sustenta, quando sobra algum.
+  const pay = search.getByLabel('Salário por mês');
+  if (await pay.count()) {
+    const room = whole(/[\d.,]+/.exec((await pay.locator('option:checked').textContent())!)![0]);
+    await rows.first().waitFor();
+    for (const n of await rows.locator('.card-note').allTextContents()) { const w = /por ([\d.,]+) por mês/.exec(n); assert.ok(!w || whole(w[1]!) <= room, `${n} em ${room}`); }
+    await pay.selectOption({ label: 'Qualquer' });
+  }
   // Doze por vez, para não encher a tela do celular; "Mostrar mais" traz os seguintes, sem repetir.
   const PAGE = 12, more = buyer.locator('.panel', { hasText: 'Procurar atletas' }).getByRole('button', { name: 'Mostrar mais' });
   await rows.nth(Math.min(wanted, PAGE) - 1).waitFor();

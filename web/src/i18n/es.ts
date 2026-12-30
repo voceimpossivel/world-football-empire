@@ -930,7 +930,7 @@ export const es: Messages = {
   'transfers.noClosed': 'Ninguna negociación cerrada',
   'transfers.noClosedHint': 'Compras, ventas y rechazos aparecen aquí.',
   'transfers.upTo': 'Hasta {value} (la caja)',
-  'transfers.noneWithin': 'Nadie con estos filtros cabe en la caja del club. Cambia los filtros o elige ver cualquier precio.',
+  'transfers.noneWithin': 'Nadie con estos filtros cabe en la caja y la masa salarial del club. Cambia los filtros o elige cualquier valor.',
   'transfers.search': 'Buscar jugadores',
   'transfers.searchHint': 'El nivel es una estimación de los ojeadores de tu club. El valor de referencia no es lo que pide el dueño.',
   'transfers.level': 'Nivel estimado',

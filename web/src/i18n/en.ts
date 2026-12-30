@@ -930,7 +930,7 @@ export const en: Messages = {
   'transfers.noClosed': 'No closed negotiations',
   'transfers.noClosedHint': 'Purchases, sales and refusals appear here.',
   'transfers.upTo': 'Up to {value} (our cash)',
-  'transfers.noneWithin': 'Nobody matching these filters fits the club’s cash. Change the filters or show every price.',
+  'transfers.noneWithin': 'Nobody matching these filters fits the club’s cash and payroll. Change the filters or choose any value.',
   'transfers.search': 'Find players',
   'transfers.searchHint': 'The level is an estimate by your club’s scouts. The reference value is not the owner’s asking price.',
   'transfers.level': 'Estimated level',
