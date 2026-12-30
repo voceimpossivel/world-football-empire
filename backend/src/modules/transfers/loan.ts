@@ -20,6 +20,11 @@ export async function loansOf(db: Db | Tx, ownerClubId: string, since: string): 
   return (await db.query<Loan>(`SELECT ${LOAN} FROM transfers.loan WHERE owner_club_id = $1 AND coalesce(recalled_on, ends_on) > $2::date ORDER BY starts_on DESC, id DESC`, [ownerClubId, since])).rows;
 }
 
+/** Quem estará no clube amanhã emprestado por outro: atleta e dono. */
+export async function hostedBy(db: Db | Tx, hostClubId: string, day: string): Promise<Map<string, string>> {
+  return new Map((await db.query<{ p: string; o: string }>('SELECT player_id p, owner_club_id o FROM transfers.loan WHERE host_club_id = $1 AND starts_on <= $2::date + 1 AND coalesce(recalled_on, ends_on) > $2::date + 1', [hostClubId, day])).rows.map((r) => [r.p, r.o]));
+}
+
 /** Dono do atleta que joga hoje por outro clube, ou nulo. */
 export async function lentBy(db: Db | Tx, playerId: string, day: string): Promise<string | null> {
   return (await db.query<{ c: string }>('SELECT owner_club_id c FROM transfers.loan WHERE player_id = $1 AND starts_on <= $2::date AND coalesce(recalled_on, ends_on) > $2::date', [playerId, day])).rows[0]?.c ?? null;

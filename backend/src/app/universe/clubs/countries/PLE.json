@@ -1,6 +1,6 @@
 {
   "country": "PLE",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://www.rsssf.org/tablesp/pales2023.html"
   ],
@@ -12,7 +12,7 @@
   ],
   "clubs": [
     {"id": "ple-jabal-mukabar", "name": "Jabal Mukabar", "short": "JAB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
-    {"id": "ple-hilal-al-quds", "name": "Hilal Al-Quds", "short": "HAQ", "region": null, "city": "Jerusalém Oriental", "founded": 1972, "stadium": "Faisal Al-Husseini International Stadium", "capacity": 12500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q5760778"},
+    {"id": "ple-hilal-al-quds", "name": "Hilal Al-Quds", "short": "HAQ", "region": null, "city": "Jerusalém Oriental", "founded": 1972, "stadium": "Faisal Al-Husseini International Stadium", "capacity": 12500, "colours": ["#D0021B", "#0000FF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q5760778"},
     {"id": "ple-shabab-al-khalil", "name": "Shabab Al-Khalil", "short": "SAK", "region": null, "city": "Hebrom", "founded": 1943, "stadium": "Hussein Bin Ali Stadium", "capacity": 8000, "colours": ["#000040", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q7459992"},
     {"id": "ple-al-thahriyeh", "name": "Al-Thahriyeh", "short": "ALT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "ple-markaz-balata", "name": "Markaz Balata", "short": "MAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
@@ -21,7 +21,7 @@
     {"id": "ple-shabab-al-smoa", "name": "Shabab Al-Smoa", "short": "SAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "ple-al-bireh", "name": "Al-Bireh", "short": "ALB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "ple-ahli-al-khalil", "name": "Ahli Al-Khalil", "short": "AAK", "region": null, "city": "Hebrom", "founded": 1974, "stadium": "Hussein Bin Ali Stadium", "capacity": 8000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q21686714"},
-    {"id": "ple-shabab-al-am-ari", "name": "Shabab Al-Am'ari", "short": "SAA", "region": null, "city": "Al-Ram", "founded": 1953, "stadium": "Faisal Al-Husseini International Stadium", "capacity": 12500, "colours": ["#004044", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q4117023"},
+    {"id": "ple-shabab-al-am-ari", "name": "Shabab Al-Am'ari", "short": "SAA", "region": null, "city": "Al-Ram", "founded": 1953, "stadium": "Faisal Al-Husseini International Stadium", "capacity": 12500, "colours": ["#111111", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q4117023"},
     {"id": "ple-islami-qalqilya", "name": "Islami Qalqilya", "short": "ISL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "ple-khadamat-rafah", "name": "Khadamat Rafah", "short": "KHA", "region": null, "city": "Rafah", "founded": 1951, "stadium": "Rafah Sports Complex", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q16121488"},
     {"id": "ple-shabab-rafah", "name": "Shabab Rafah", "short": "SHA", "region": null, "city": "Rafah", "founded": 1953, "stadium": "Rafah Municipal Stadium", "capacity": 5000, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q12247587"},

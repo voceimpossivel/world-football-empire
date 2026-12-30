@@ -1,6 +1,6 @@
 {
   "country": "PAN",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://es.wikipedia.org/w/index.php?oldid=176949373",
     "https://es.wikipedia.org/w/index.php?oldid=176949503"
@@ -13,7 +13,7 @@
     {"id": "pan-alianza-fc", "name": "Alianza FC", "short": "ALI", "region": "8", "city": "Cidade do Panamá", "founded": 1963, "stadium": "Rommel Fernández Gutiérrez", "capacity": 23000, "colours": ["#F8F8FF", "#028E6E"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2227845"},
     {"id": "pan-tauro-fc", "name": "Tauro FC", "short": "TAU", "region": "8", "city": "Cidade do Panamá", "founded": 1984, "stadium": "Rommel Fernández Gutiérrez", "capacity": 23000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q921299"},
     {"id": "pan-cd-universitario", "name": "CD Universitario", "short": "CDU", "region": "8", "city": "Penonomé", "founded": 1974, "stadium": "Universidad Latina", "capacity": 4700, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q2212675"},
-    {"id": "pan-ca-independiente", "name": "CA Independiente", "short": "CAI", "region": "10", "city": "La Chorrera", "founded": 1982, "stadium": "Agustín Muquita Sánchez", "capacity": 3000, "colours": ["#99916B", "#000000"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2979808"},
+    {"id": "pan-ca-independiente", "name": "CA Independiente", "short": "CAI", "region": "10", "city": "La Chorrera", "founded": 1982, "stadium": "Agustín Muquita Sánchez", "capacity": 3000, "colours": ["#1450A0", "#111111"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2979808"},
     {"id": "pan-san-francisco-fc", "name": "San Francisco FC", "short": "SAN", "region": "10", "city": "La Chorrera", "founded": 1971, "stadium": "Agustín Muquita Sánchez", "capacity": 3000, "colours": ["#CC0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2060037"},
     {"id": "pan-veraguas-united-fc", "name": "Veraguas United FC", "short": "VUF", "region": null, "city": "Santiago de Veraguas", "founded": 2022, "stadium": "Aristocles Castillo", "capacity": 3000, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q110967274"},
     {"id": "pan-cd-plaza-amador", "name": "CD Plaza Amador", "short": "CPA", "region": "8", "city": "Cidade do Panamá", "founded": 1955, "stadium": "COS Sports Plaza", "capacity": 1100, "colours": ["#0049AF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q1871928"},

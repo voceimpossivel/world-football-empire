@@ -1,6 +1,6 @@
 {
   "country": "GNB",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=241278473",
     "https://www.rsssf.org/tablesg/gbis2026.html"
@@ -12,7 +12,7 @@
   "clubs": [
     {"id": "gnb-cupelum-fc", "name": "Cupelum FC", "short": "CUP", "region": "BS", "city": "Bissau", "founded": null, "stadium": "Stade Lino Correia", "capacity": 12000, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": null},
     {"id": "gnb-fccb-cuntum", "name": "FCCB Cuntum", "short": "FCB", "region": "BS", "city": "Bissau", "founded": null, "stadium": "Stade Lino Correia", "capacity": 12000, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": null},
-    {"id": "gnb-sc-bissau", "name": "SC Bissau", "short": "SCB", "region": "BS", "city": "Bissau", "founded": 1936, "stadium": "Stade Lino Correia", "capacity": 12000, "colours": ["#008000", "#000000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2491262"},
+    {"id": "gnb-sc-bissau", "name": "SC Bissau", "short": "SCB", "region": "BS", "city": "Bissau", "founded": 1936, "stadium": "Stade Lino Correia", "capacity": 12000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2491262"},
     {"id": "gnb-sport-bissau-e-benfica", "name": "Sport Bissau e Benfica", "short": "SBE", "region": "BS", "city": "Bissau", "founded": 1944, "stadium": "Stade Lino Correia", "capacity": 12000, "colours": ["#FE1927", "#FEFEFE"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2830545"},
     {"id": "gnb-udi-bissau", "name": "UDI Bissau", "short": "UDI", "region": "BS", "city": "Bissau", "founded": 1971, "stadium": "Stade Lino Correia", "capacity": 12000, "colours": ["#0A7A36", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q3551879"},
     {"id": "gnb-adr-mansaba", "name": "ADR Mansaba", "short": "ADR", "region": "N", "city": "Mansabá", "founded": null, "stadium": "Stade municipal", "capacity": null, "colours": ["#000000", "#FFEF00"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q618284"},
@@ -20,13 +20,13 @@
     {"id": "gnb-fc-cumura", "name": "FC Cumura", "short": "FCU", "region": null, "city": "Cumeré", "founded": null, "stadium": "Serrekunda East Mini-Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "gnb-fc-pelundo", "name": "FC Pelundo", "short": "FCP", "region": null, "city": "Pelundo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "gnb-hafia-fc", "name": "Hafia FC", "short": "HAF", "region": "BS", "city": "Bissau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
-    {"id": "gnb-sc-bafata", "name": "SC Bafatá", "short": "SBA", "region": "L", "city": "Bafatá", "founded": 1937, "stadium": "Stade da Rocha", "capacity": 5000, "colours": ["#FEFEFE", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q3297841"},
-    {"id": "gnb-sport-portos-de-bissau", "name": "Sport Portos de Bissau", "short": "SPD", "region": "BS", "city": "Bissau", "founded": 1957, "stadium": "Campo dos Portos de Bissau", "capacity": null, "colours": ["#1953FE", "#0000FF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q16849588"},
+    {"id": "gnb-sc-bafata", "name": "SC Bafatá", "short": "SBA", "region": "L", "city": "Bafatá", "founded": 1937, "stadium": "Stade da Rocha", "capacity": 5000, "colours": ["#0A7A36", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q3297841"},
+    {"id": "gnb-sport-portos-de-bissau", "name": "Sport Portos de Bissau", "short": "SPD", "region": "BS", "city": "Bissau", "founded": 1957, "stadium": "Campo dos Portos de Bissau", "capacity": null, "colours": ["#FFFFFF", "#1953FE"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q16849588"},
     {"id": "gnb-cdr-gabu", "name": "CDR Gabú", "short": "CDR", "region": "L", "city": "Gabu", "founded": null, "stadium": "Stade municipa", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
-    {"id": "gnb-cf-os-balantas", "name": "CF Os Balantas", "short": "COB", "region": "N", "city": "Mansôa", "founded": 1946, "stadium": "Stade Corca Sow", "capacity": 3000, "colours": ["#009900", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q2659166"},
+    {"id": "gnb-cf-os-balantas", "name": "CF Os Balantas", "short": "COB", "region": "N", "city": "Mansôa", "founded": 1946, "stadium": "Stade Corca Sow", "capacity": 3000, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q2659166"},
     {"id": "gnb-massaf-sc", "name": "Massaf SC", "short": "MAS", "region": "TO", "city": "Cacine", "founded": null, "stadium": "Stade municipal", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "gnb-os-arada-fc", "name": "Os Arada FC", "short": "OAF", "region": "N", "city": "Nhacra", "founded": null, "stadium": "Stade municipal", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
-    {"id": "gnb-estrela-negra-bissau", "name": "Estrela Negra Bissau", "short": "ENB", "region": null, "city": "Bissau", "founded": 1937, "stadium": "Estádio Lino Correia", "capacity": 12000, "colours": ["#FFFF00", "#FF0000"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q3059051"},
+    {"id": "gnb-estrela-negra-bissau", "name": "Estrela Negra Bissau", "short": "ENB", "region": null, "city": "Bissau", "founded": 1937, "stadium": "Estádio Lino Correia", "capacity": 12000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q3059051"},
     {"id": "gnb-academia-mepa", "name": "Academia MEPA", "short": "ACA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
     {"id": "gnb-gdr-quelele", "name": "GDR Quelelé", "short": "GDR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
     {"id": "gnb-bijagos-fc", "name": "Bijagós FC", "short": "BIJ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q20313319"},
@@ -43,7 +43,7 @@
     {"id": "gnb-sc-pitche", "name": "SC Pitche", "short": "SCP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
     {"id": "gnb-fc-tombali", "name": "FC Tombali", "short": "FCT", "region": null, "city": null, "founded": null, "stadium": "Catio Soccer Stadium", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q7818669"},
     {"id": "gnb-djata-fc-fulacunda", "name": "Djata FC Fulacunda", "short": "DFF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
-    {"id": "gnb-estrela-cantanhez-fc", "name": "Estrela Cantanhêz FC", "short": "ECF", "region": null, "city": "Cubucaré", "founded": 2009, "stadium": "Estádio da Estrela", "capacity": 1200, "colours": ["#CCFFCC", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q15727325"},
+    {"id": "gnb-estrela-cantanhez-fc", "name": "Estrela Cantanhêz FC", "short": "ECF", "region": null, "city": "Cubucaré", "founded": 2009, "stadium": "Estádio da Estrela", "capacity": 1200, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q15727325"},
     {"id": "gnb-fc-quinara", "name": "FC Quinara", "short": "FCQ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q7272075"},
     {"id": "gnb-futebol-clube-buba", "name": "Futebol Clube Buba", "short": "FUT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
     {"id": "gnb-fc-os-lagartos", "name": "FC Os Lagartos", "short": "FOL", "region": null, "city": "Bambadinca", "founded": null, "stadium": null, "capacity": null, "colours": ["#CCFFCC", "#008000"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q20716506"},

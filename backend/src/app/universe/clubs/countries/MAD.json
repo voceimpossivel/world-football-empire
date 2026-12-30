@@ -1,6 +1,6 @@
 {
   "country": "MAD",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568298"
   ],
@@ -22,7 +22,7 @@
     {"id": "mad-co-police-nationale", "name": "CO Police Nationale", "short": "CPN", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "mad-co-police-nationale-5", "name": "CO Police Nationale 5", "short": "COP", "region": null, "city": "Imerintsiatosika", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "mad-dignitas-dfc", "name": "Dignitas DFC", "short": "DIG", "region": null, "city": "Alasora", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
-    {"id": "mad-disciples-fc", "name": "Disciples FC", "short": "DIS", "region": null, "city": "Miarinarivo", "founded": 2020, "stadium": "Estadio Municipal de Toamasina", "capacity": 2500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q130134290"},
+    {"id": "mad-disciples-fc", "name": "Disciples FC", "short": "DIS", "region": null, "city": "Miarinarivo", "founded": 2020, "stadium": "Estadio Municipal de Toamasina", "capacity": 2500, "colours": ["#0000FF", "#D0021B"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q130134290"},
     {"id": "mad-elgeco-plus-fc", "name": "Elgeco Plus FC", "short": "EPF", "region": null, "city": "Antananarivo", "founded": 1948, "stadium": "Elgeco Plus Stadium", "capacity": 5000, "colours": ["#F47A1F", "#111111"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q15727370"},
     {"id": "mad-fc-clinique-zanatany", "name": "FC Clinique Zanatany", "short": "FCZ", "region": null, "city": "Antananarivo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "mad-gendarmerie-nationale-fc", "name": "Gendarmerie Nationale FC", "short": "GNF", "region": null, "city": "Toliara", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
