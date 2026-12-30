@@ -75,7 +75,7 @@ function screens(o: Layout, colours: readonly string[], clubs: readonly [string,
 export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout, photo: Texture): Group {
   const g = new Group(), { bowl, tiers, parts, opening: roof } = o;
   const solid = (color: string, more: object = {}) => underRoof(new MeshStandardMaterial({ color, roughness: 0.9, side: DoubleSide, ...more }), roof);
-  const put = (profile: [number, number][], m: Material, only?: (part: number) => boolean, shade = false) => { const x = new Mesh(bowl.sweep(profile, only), m); x.receiveShadow = shade; g.add(x); };
+  const put = (profile: [number, number][], m: Material, only?: (part: number, u: number) => boolean, shade = false) => { const x = new Mesh(bowl.sweep(profile, only), m); x.receiveShadow = shade; g.add(x); };
   photo.wrapS = photo.wrapT = RepeatWrapping; photo.repeat.set(1 / 4.8, 1 / 4.8);
   // A foto do concreto tem cinza médio 0,5: a cor do material compensa.
   const concrete = solid('#c3c7cf', { map: photo }), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
@@ -128,9 +128,9 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   // Cobertura: telha, treliças, borda e refletores.
   const tile = solid('#e4e8ec', { roughness: 0.6 }), lampAt: [number, number, number, number][] = [], ribAt: Matrix4[] = [], box = new Object3D();
   parts.forEach((q, k) => {
-    if (!q.roof) return;
-    const only = (i: number) => i === k, { d, y } = q.roof, { from, long } = bowl.parts[k]!, n = Math.max(1, Math.round((long * bowl.stretch(from + 0.01, d)) / 8)), span = q.end - d;
-    put([[q.end + 1, y + 3], [d, y]], tile, only); put([[d, y - 0.9], [d, y + 0.5], [d + 0.4, y + 0.5]], steel, only);
+    const cover = q.roof ?? q.brim; if (!cover) return;
+    const { d, y } = cover, whole = bowl.parts[k]!, from = whole.from + whole.long * (q.brim?.a ?? 0), long = whole.long * (q.brim ? q.brim.b - q.brim.a : 1), only = (i: number, u: number) => i === k && u >= from && u <= from + long, n = Math.max(1, Math.round((long * bowl.stretch(from + 0.01, d)) / 8)), span = q.end - d;
+    put([[q.end + 1, y + 3], [d, y]], tile, only); if (q.brim) put([[q.end, q.top], [q.end, y + 3]], dark, only), put([[q.end + 0.4, y + 3], [q.end + 0.4, q.top]], shell, only); put([[d, y - 0.9], [d, y + 0.5], [d + 0.4, y + 0.5]], steel, only);
     for (let i = 0; i < n; i++) {
       const u = from + ((i + 0.5) * long) / n, [x, z, nx, nz] = bowl.at(u, d + span / 2), [lx, lz] = bowl.at(u, d - 0.15), turn = Math.atan2(-nz, nx);
       box.rotation.order = 'YXZ'; box.position.set(x, y + 0.75, z); box.rotation.set(0, turn, Math.atan2(3, span + 1)); box.scale.set(span, 1, 1); box.updateMatrix(); ribAt.push(box.matrix.clone()); lampAt.push([lx, y - 0.4, lz, turn]);
