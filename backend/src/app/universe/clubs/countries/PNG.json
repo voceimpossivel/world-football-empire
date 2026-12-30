@@ -8,7 +8,7 @@
     {"competition": "Premier Soccer League", "season": 2026, "tier": 1, "entries": {"clubes": ["png-gulf-komara-fc", "png-png-hekari-fc", "png-lae-city-fc", "png-port-moresby-strikers", "png-agmark-fc-morobe-wawens", "png-admiralty-island-fc", "png-kula-fc", "png-madang-united-fc", "png-lae-city-dwellers-fc", "png-ncd-fc", "png-finschhafen-bavarians-fc", "png-wawa-fc"]}}
   ],
   "clubs": [
-    {"id": "png-gulf-komara-fc", "name": "Gulf Komara FC", "short": "GKF", "region": null, "city": "Kerema", "founded": 2018, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q65117329"},
+    {"id": "png-gulf-komara-fc", "name": "Gulf Komara FC", "short": "GKF", "region": null, "city": "Kerema", "founded": 2018, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q65117329"},
     {"id": "png-png-hekari-fc", "name": "PNG Hekari FC", "short": "PNG", "region": null, "city": "Port Moresby", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "png-lae-city-fc", "name": "Lae City FC", "short": "LAE", "region": null, "city": "Lae", "founded": 2014, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": ["#74ACDF", "#1E2952"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q22299018"},
     {"id": "png-port-moresby-strikers", "name": "Port Moresby Strikers", "short": "PMS", "region": null, "city": "Port Moresby", "founded": 2017, "stadium": null, "capacity": null, "colours": ["#89CFF0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q65120486"},
