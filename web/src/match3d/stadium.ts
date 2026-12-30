@@ -3,9 +3,9 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, 
 import { contrast } from '../app/identity.ts';
 import type { Seat } from './crowd.ts';
 import { AISLE, GAP, type Layout } from './ground.ts';
+import { facade } from './town.ts';
 import { apart } from './kit.ts';
 import { underRoof, type Opening } from './light.ts';
-import { facade, town } from './town.ts';
 import { canvasOf, type Pitch } from './paint.ts';
 
 /** Letra branca, ou escura quando o fundo é claro. */
@@ -72,11 +72,11 @@ function screens(o: Layout, colours: readonly string[], clubs: readonly [string,
   return g;
 }
 
-export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout, trees: Texture, photo: Texture, road: Texture, windows: Texture, cars: ArrayBuffer | null = null): Group {
+export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout, photo: Texture): Group {
   const g = new Group(), { bowl, tiers, parts, opening: roof } = o;
   const solid = (color: string, more: object = {}) => underRoof(new MeshStandardMaterial({ color, roughness: 0.9, side: DoubleSide, ...more }), roof);
   const put = (profile: [number, number][], m: Material, only?: (part: number) => boolean, shade = false) => { const x = new Mesh(bowl.sweep(profile, only), m); x.receiveShadow = shade; g.add(x); };
-  road.wrapS = road.wrapT = RepeatWrapping; photo.wrapS = photo.wrapT = RepeatWrapping; photo.repeat.set(1 / 4.8, 1 / 4.8);
+  photo.wrapS = photo.wrapT = RepeatWrapping; photo.repeat.set(1 / 4.8, 1 / 4.8);
   // A foto do concreto tem cinza médio 0,5: a cor do material compensa.
   const concrete = solid('#c3c7cf', { map: photo }), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
   // Degraus: piso de concreto e, no espelho, os assentos na cor do mandante, com escadas a cada treze metros.
@@ -158,7 +158,6 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
     const run = bowl.sweep([[-10.6, -0.03], [-0.8, -0.03]]), uv = run.getAttribute('uv') as BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / 9.8);
     const lane = new Mesh(run, underRoof(new MeshStandardMaterial({ map: lanes, roughness: 0.95, side: DoubleSide }), roof)); lane.receiveShadow = true; g.add(lane);
   }
-  g.add(town(o, trees, photo, road, windows, cars));
   // Painéis em volta do campo.
   const place = (length: number, x: number, z: number, turn: number) => {
     const t = board.clone(); t.repeat.set(length / 30, 1); t.needsUpdate = true;

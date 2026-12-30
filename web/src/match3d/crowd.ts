@@ -6,7 +6,7 @@ import { SUN, sunGlsl, type Opening } from './light.ts';
 import { Motion, type Action } from './motion.ts';
 import { dice } from './paint.ts';
 import { lookOf } from './look.ts';
-import { nameSheet, type Squad } from './players.ts';
+import { nameSheet, type Figure, type Squad } from './players.ts';
 
 /** Um lugar na arquibancada: posição dos pés e se é da ala visitante. */
 export interface Seat { x: number; y: number; z: number; away: boolean }
@@ -14,20 +14,23 @@ const COLS = 16, VISITORS = 24, KINDS = 32, CELL = { w: 64, h: 128, wide: 1.15, 
 const CLOTHES = ['#e6e3dc', '#23262d', '#7c8696', '#3f6fa8', '#2f4668', '#8c93a0', '#a83232', '#3e6a4c', '#f4f2ee', '#15171b'];
 
 /** Quatro fileiras: 32 pessoas paradas e as mesmas 32 comemorando. Um quarto delas veste a cor do visitante. Uma pessoa por passo: quem chama devolve a vez à página entre uma e outra. */
-function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[], bench: boolean): Generator<void> {
+function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[], bench: boolean): Generator<Promise<unknown> | void> {
   const s = new Scene(), top = new DirectionalLight('#ffffff', 1.7), blank = nameSheet([]), roll = dice(41), view = new OrthographicCamera(-CELL.wide / 2, CELL.wide / 2, CELL.tall - 0.05, -0.05, -5, 5);
   top.position.set(-0.7, 1.4, 0.9); s.add(new HemisphereLight('#ffffff', '#6d6a66', 1.9), top);
   const begin = () => { const old = { target: r.getRenderTarget(), tone: r.toneMapping, shadow: r.shadowMap.enabled, clear: r.getClearAlpha(), auto: r.autoClear };
     r.toneMapping = 0; r.shadowMap.enabled = false; r.setClearAlpha(0); r.autoClear = false;
     return () => { r.setRenderTarget(old.target); r.toneMapping = old.tone; r.shadowMap.enabled = old.shadow; r.setClearAlpha(old.clear); r.autoClear = old.auto; };
   };
-  const first = begin(); rt.scissorTest = false; r.setRenderTarget(rt); r.clear(); rt.scissorTest = true; first();
+  // Só se desfazem no fim: sem ninguém usando, o programa da placa seria apagado e traduzido de novo a cada pessoa.
+  const done: Figure[] = [], first = begin(); rt.scissorTest = false; r.setRenderTarget(rt); r.clear(); rt.scissorTest = true; first();
   for (const i of only) {
     const f = squad.create(), team = i < 24 ? kits.home : kits.away, pick = () => staff ? '#1b2130' : CLOTHES[Math.floor(roll() * CLOTHES.length)]!, staff = bench && i % 8 === 7, fan = bench ? !staff : i < 13 || (i >= 24 && i < 29), shirt = fan ? team.shirt : pick(), pants = bench && fan ? team.shorts : ['#1d2431', '#2c2c30', '#3b4a63', '#57504a'][i % 4]!;
     f.dress({ shirt, trim: fan ? team.trim : shirt, ink: shirt, edge: shirt, pattern: fan ? team.pattern : 0, shorts: pants, socks: pants }, { ...lookOf(`fan${i * 13}`), boots: '#1c1c1e' }, blank.texture, [0, 0, 0, 0]);
     // Calça na maior parte da arquibancada e na comissão técnica.
     if (staff || (!bench && i % 5 !== 0)) f.trousers();
     s.add(f.root);
+    // O primeiro traduz o programa da placa sem parar a página.
+    if (i === only[0]) { const back = begin(); r.setRenderTarget(rt); const ready = r.compileAsync(s, view); back(); yield ready; }
     const end = begin();
     for (const wild of [0, 1]) {
       const m = new Motion(asset), a: Action | null = wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : bench || i % 5 < 3 ? { kind: 'sit', at: 0 } : null, turn = (roll() - 0.5) * 0.7;
@@ -37,15 +40,15 @@ function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset
       rt.viewport.set(x, y, CELL.w, CELL.h); rt.scissor.set(x, y, CELL.w, CELL.h);
       r.setRenderTarget(rt); r.render(s, view);
     }
-    end(); s.remove(f.root); f.root.removeFromParent(); f.dispose();
+    end(); s.remove(f.root); f.root.removeFromParent(); done.push(f);
     yield;
   }
-  blank.texture.dispose();
+  for (const f of done) f.dispose(); blank.texture.dispose();
 }
 
 export class Crowd {
   readonly mesh: Mesh;
-  /** Fotografa uma pessoa a cada passo. Precisa ir até o fim antes do primeiro desenho. */ readonly portraits: Generator<void>;
+  /** Fotografa uma pessoa a cada passo. Precisa ir até o fim antes do primeiro desenho. */ readonly portraits: Generator<Promise<unknown> | void>;
   readonly #rt: WebGLRenderTarget;
   readonly #geometry = new InstancedBufferGeometry();
   readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, uNight: { value: 0 } };

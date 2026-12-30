@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
@@ -17,7 +17,7 @@ import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
-import { walkers } from './town.ts';
+import { town, walkers } from './town.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import type { Pitch } from './paint.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
@@ -34,19 +34,34 @@ export interface Status { tick: number; score: [number, number] | null; /** Falt
 const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
 /** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
+/** Celular: a placa desenha por blocos, e o acabamento de câmera custa a ela mais que a cena inteira. Começa no meio e só sobe se sobrar folga. */
+const POCKET = [{ ratio: 1.75, shadow: true, crowd: 0.9, lens: false }, { ratio: 1.35, shadow: true, crowd: 0.75, lens: false }, { ratio: 1, shadow: true, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.45, lens: false }] as const;
+/** Sem placa de vídeo quem desenha é o processador: menos pontos e descanso entre os quadros, para os botões responderem desde o começo. */
+const BARE = [{ ratio: 0.6, shadow: false, crowd: 0.35, lens: false }] as const;
+const pocket = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
 
-interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; heaven: Texture; trees: Texture; field: Texture; cement: Texture; tar: Texture; windows: Texture; cars: ArrayBuffer | null; portraits: Portraits }
-let assets: Promise<Model> | null = null;
+interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; heaven: Texture; field: Texture; cement: Texture; portraits: Portraits }
+/** O que fica em volta do estádio: chega depois, com a partida já na tela. */
+interface Around { trees: Texture; tar: Texture; windows: Texture; cars: ArrayBuffer | null }
+let assets: Promise<Model> | null = null, around: Promise<Around> | null = null;
+const bytes = async (name: string): Promise<ArrayBuffer> => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string): Promise<Texture> => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
+function loadAround(): Promise<Around> {
+  around ??= Promise.all([image('trees'), image('asphalt'), image('walls'), bytes('cars.bin').catch(() => null)]).then(([trees, tar, windows, cars]) => ({ trees, tar, windows, cars })).catch((e: unknown) => { around = null; throw e; });
+  return around;
+}
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
 function load(): Promise<Model> {
-  const bytes = async (name: string) => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string) => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'), image('sky'), image('trees'), image('turf'), image('concrete'), image('asphalt'), image('walls'), bytes('cars.bin').catch(() => null),
+  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'), image('sky'), image('turf'), image('concrete'),
     // Sem este arquivo a partida acontece igual, com rostos inventados.
     bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
-    .then(([body, faces, atlas, cloth, face, fields, lines, heaven, trees, field, cement, tar, windows, cars, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, heaven, trees, field, cement, tar, windows, cars, portraits })).catch((e: unknown) => { assets = null; throw e; });
+    .then(([body, faces, atlas, cloth, face, fields, lines, heaven, field, cement, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, heaven, field, cement, portraits })).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
+
+const SPOT = new Vector3();
+/** Pontos do alto da arquibancada; onde não há arquibancada, o chão. */
+const rimOf = (o: Layout): Vector3[] => o.bowl.parts.flatMap((s, i) => { const p = o.parts[i]!, n = Math.max(3, Math.ceil(s.long / 8)); return Array.from({ length: n }, (_, k) => { const [x, z] = o.bowl.at(s.from + ((k + 0.5) / n) * s.long, p.end); return new Vector3(x, p.top, z); }); });
 
 /** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
 const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
@@ -128,6 +143,15 @@ export class Viewer {
   #held = 0;
   #seen = true;
   #level = 1;
+  #levels: readonly { ratio: number; shadow: boolean; crowd: number; lens: boolean }[] = LEVELS;
+  /** O alto das arquibancadas, em volta: decide se a cidade aparece. */
+  readonly #rim: readonly Vector3[];
+  #town: Group | null = null;
+  readonly #stands: Group;
+  readonly #rough: Texture;
+  #gone = false;
+  /** Torcida, bancos e cidade já estão na cena. */
+  filled = false;
   #slow = 0;
   #count = 0;
   #begun = 0;
@@ -147,24 +171,59 @@ export class Viewer {
     const v = new Viewer(canvas, label, o, model);
     // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
     canvas.style.opacity = '0';
-    for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } }
+    if (v.#weak) for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } } else { await breath(); await v.#compile(v.#scene); if (!o.wanted()) { v.dispose(); return null; } }
     canvas.style.opacity = ''; v.#cut = true;
     v.#request = requestAnimationFrame(v.#frame);
+    // Com a bola já rolando na tela, chegam a torcida, os bancos e a cidade, um pouco por quadro.
+    void v.#fill().catch(() => { /* sem a cidade a partida acontece igual */ });
     return v;
   }
+  /** Traduz os programas da placa todos ao mesmo tempo e sem parar a página, para o destino em que serão usados. */
+  async #compile(what: Object3D): Promise<void> {
+    const r = this.#renderer, old = r.getRenderTarget(); r.setRenderTarget(this.#lens?.target ?? null);
+    const done = r.compileAsync(what, this.#view, this.#scene); r.setRenderTarget(old); await done;
+  }
+  async #fill(): Promise<void> {
+    // Vários passos por quadro enquanto couberem em poucos milésimos.
+    let since = performance.now();
+    const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
+    for (const group of [this.#crowd, this.#bench]) {
+      for (const wait of group.portraits) { await wait; await turn(); if (this.#gone) return; }
+      await this.#compile(group.mesh); if (this.#gone) return;
+      this.#scene.add(group.mesh);
+    }
+    const { trees, tar, windows, cars } = await loadAround(); await turn(); if (this.#gone) return;
+    const dressed = (t: Texture, anisotropy: number, colour = true) => { const x = t.clone(); if (colour) x.colorSpace = SRGBColorSpace; x.minFilter = LinearMipmapLinearFilter; x.anisotropy = anisotropy; x.needsUpdate = true; return x; };
+    const road = dressed(tar, 8, false); road.wrapS = road.wrapT = RepeatWrapping;
+    const all = town(this.#land, dressed(trees, 4), this.#rough, road, dressed(windows, 4), this.#weak || this.#levels === POCKET ? null : cars);
+    await turn(); if (this.#gone) { disposeAll(all); return; }
+    await this.#compile(all); if (this.#gone) { disposeAll(all); return; }
+    this.#town = all; this.#stands.add(all); this.#dressTown(); this.filled = true;
+  }
+  /** Carros prontos só onde sobra força; sombra do sol só de dia. */
+  #dressTown(): void {
+    const lens = this.#levels[this.#level]!.lens, find = (n: string) => this.#town?.getObjectByName(n), fine = find('cars-fine'), easy = find('cars-plain'), shade = find('shade');
+    if (fine) fine.visible = lens; if (easy) easy.visible = !fine || !lens; if (shade) shade.visible = this.#mood === 'day';
+  }
+  /** De dentro do estádio a cidade só aparece por cima da arquibancada: se o alto dela está fora do quadro, não se desenha nada lá fora. */
+  #hide(): void {
+    if (!this.#town) return;
+    const eye = this.#view.position, seen = this.#rim.some((p) => { SPOT.copy(p).project(this.#view); return SPOT.z < 1 && Math.abs(SPOT.x) < 1.25 && SPOT.y < 1.02; });
+    this.#town.visible = seen; const low = this.#town.getObjectByName('low'); if (low) low.visible = this.#rim.some((p) => eye.y > p.y * 0.92);
+  }
   *#prepare(): Generator<void> {
-    yield; yield* this.#crowd.portraits; yield* this.#bench.portraits;
+    yield;
     // Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas.
     const parts = this.#scene.children.flatMap((o) => (o.children.length && !(o instanceof Mesh) ? o.children : [o])).filter((o) => o.visible && !(o instanceof Light)), shown = parts.map((o) => o.visible);
     for (const o of parts) o.visible = false;
     for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
     parts.forEach((o, i) => { o.visible = shown[i]!; });
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, trees, field, cement, tar, windows, cars, portraits }: Model) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, field, cement, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
+    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.debug.checkShaderErrors = false; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     // As texturas morrem com a cena; as imagens ficam guardadas.
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
@@ -174,14 +233,11 @@ export class Viewer {
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#photo = heaven.clone(); this.#photo.generateMipmaps = false; this.#photo.minFilter = LinearFilter; this.#photo.needsUpdate = true; this.#sky = sky(this.#photo); this.#streaks = streaks(PLAYERS + 5 + MOST);
-    const wood = trees.clone(); wood.colorSpace = SRGBColorSpace; wood.minFilter = LinearMipmapLinearFilter; wood.anisotropy = 4; wood.needsUpdate = true;
-    const rough = cement.clone(); rough.anisotropy = 4; rough.needsUpdate = true;
-    const walls = windows.clone(); walls.colorSpace = SRGBColorSpace; walls.anisotropy = 4; walls.needsUpdate = true;
-    const road = tar.clone(); road.anisotropy = 8; road.needsUpdate = true;
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, wood, rough, road, walls, weak ? null : cars); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    const rough = this.#rough = cement.clone(); rough.anisotropy = 4; rough.needsUpdate = true;
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
@@ -204,14 +260,16 @@ export class Viewer {
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
-    if (weak) this.#level = LEVELS.length - 1;
+    this.#rim = rimOf(land);
+    if (pocket()) { this.#levels = POCKET; this.#level = 1; }
+    if (weak) { this.#levels = BARE; this.#level = 0; this.#rest = 160; }
     this.night = false;
     this.#fit();
   }
   /** Dia ou noite. Pode mudar com a partida na tela. */
   set night(yes: boolean) {
     const mood = this.#mood = yes ? 'night' : 'day', m = MOODS[mood], s = this.#scene, u = this.#sky.material.uniforms;
-    this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes; const shade = this.#scene.getObjectByName('shade'); if (shade) shade.visible = !yes;
+    this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes; this.#dressTown();
     this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#tone();
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
     if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, this.#photo, mood); s.environmentIntensity = m.around; }
@@ -226,15 +284,14 @@ export class Viewer {
   #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); this.#officials.reset(); }
 
   #fit(): void {
-    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd, lens } = LEVELS[this.#level]!;
+    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd, lens } = this.#levels[this.#level]!;
     if (!w || !h) return;
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
     this.#renderer.setSize(w, h, false);
     if (lens && Lens.fits(this.#renderer)) { this.#lens ??= new Lens(); this.#lens.size(this.#renderer.domElement.width, this.#renderer.domElement.height); } else { this.#lens?.dispose(); this.#lens = null; }
     this.#tone();
     this.#sun.castShadow = shadow; this.#crowd.share = crowd;
-    // Carros prontos só onde sobra força; nos outros aparelhos, os simples.
-    const fine = this.#scene.getObjectByName('cars-fine'), easy = this.#scene.getObjectByName('cars-plain'); if (fine) fine.visible = lens; if (easy) easy.visible = !fine || !lens;
+    this.#dressTown();
     this.#view.aspect = w / h;
   }
   /** A curva do filme muda com o caminho até a tela, para a luz ficar parecida nos dois. */
@@ -245,9 +302,9 @@ export class Viewer {
     this.#slow += ms; this.#count++;
     // Muito lento decide logo, para a página não ficar presa esperando a conta.
     if (this.#count < 45 && this.#slow < 1500) return;
-    const mean = this.#slow / this.#count, last = LEVELS.length - 1;
+    const mean = this.#slow / this.#count, last = this.#levels.length - 1;
     this.#slow = this.#count = 0;
-    if (mean > 30 && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
+    if (mean > (this.#levels === POCKET ? 23 : 30) && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
     // Sobe só no começo, para não ficar trocando.
     else if (mean < 17.5 && this.#level > 0 && this.#begun < 4) { this.#begun++; this.#level--; this.#fit(); }
     // No mínimo e ainda pesado: desenha menos vezes e deixa folga para os botões responderem.
@@ -451,11 +508,11 @@ export class Viewer {
       eye.set(at, 13, Math.min(W + 20, deep + 40)); look.set(at, 0.6, deep); wide = Math.min(34, 13 + Math.abs(marks.line - marks.x) * 5);
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
-    const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan((wide * (0.45 + 0.55 * narrow)) / v.aspect / 2 / dist) * 180) / Math.PI);
+    const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
     const k = this.#cut ? 1 : 1 - Math.exp(-dt * (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
     this.#eye.lerp(eye, k); this.#look.lerp(look, k); this.#fov += (fov - this.#fov) * k;
     this.#cut = false;
-    v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld();
+    v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld(); this.#hide();
     // A sombra acompanha a jogada em passos inteiros, para a borda não tremer.
     const sx = Math.round(limit(this.#look.x, L - 20) / 4) * 4, sz = Math.round((this.#look.z * 0.6) / 4) * 4;
     this.#sun.target.position.set(sx, 0, sz); this.#sun.position.copy(MOODS[this.#mood].from).multiplyScalar(90).add(this.#sun.target.position);
@@ -463,7 +520,7 @@ export class Viewer {
   cut(): void { this.#cut = true; }
 
   dispose(): void {
-    this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
+    this.#gone = true; this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
     for (const m of [...this.#men, ...this.#extras]) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
     disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#lens?.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();

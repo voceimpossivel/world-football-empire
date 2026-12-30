@@ -150,5 +150,7 @@ export function town(o: Layout, photo: Texture, wall: Texture, road: Texture, wi
   const card = new PlaneGeometry(1, 1); card.translate(0, 0.5, 0); { const up = card.getAttribute('normal'); for (let i = 0; i < 4; i++) up.setXYZ(i, SUN.x * 0.6, 0.8, SUN.z * 0.6); }
   mesh(card, forest(o, photo), trees); { const lata = plain(0.28, 0.25); lata.vertexColors = true; lata.side = DoubleSide; mesh(car(), lata, autos); const plainCars = g.children.at(-1)!; plainCars.name = 'cars-plain'; if (models && autos.length) { const fine = new Group(), coat = lacquer(o), list = g.children.length; fine.name = 'cars-fine'; readCars(models).forEach((shape, k, all) => mesh(shape, coat, autos.filter((_, i) => i % all.length === k).map((e) => ({ ...e, size: [e.size[0], e.size[0], e.size[0]] })))); fine.add(...g.children.slice(list)); g.add(fine); } } { const cast_ = plain(0.9); cast_.map = wall; mesh(box, cast_, pillars); }
   cast(box, blocks); cast(ball, crowns); cast(box, cars); cast(box, pillars); g.add(shade);
+  // Tudo que é baixo fica junto: de dentro do estádio nada disso aparece.
+  const low = new Group(); low.name = 'low'; low.add(floor, shade, ...g.children.filter((c) => c.name.startsWith('cars'))); g.add(low);
   return g;
 }
