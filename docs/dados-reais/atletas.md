@@ -67,9 +67,9 @@ O que continua **estimado**: a reputação dos clubes, que diz o tamanho deles; 
 
 ## Carreira dos atletas
 
-A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 1.819 dos 4.783 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Cerca de 1.470 têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; para 193 atletas das Séries A e B, os clubes, jogos e gols vêm do quadro de carreira da **Wikipédia em inglês**, mais completo, e o campo `source` leva ao artigo; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá.
+A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 1.819 dos 4.783 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Quase todos (1.795) têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; para 878 atletas (193 das Séries A e B e o resto da Europa), os clubes, jogos e gols vêm do quadro de carreira da **Wikipédia em inglês**, mais completo, e o campo `source` leva ao artigo; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá.
 
-- **Os números são de liga e costumam estar atrasados**, porque voluntários os atualizam. Nos clubes brasileiros o quadro da Wikipédia costuma somar o estadual ao nacional. Total incompatível com isso fica nulo, como os 712 jogos do Cássio no Corinthians, que contam todas as competições. Valem como "pelo menos", até a leitura. Falta clube, principalmente recente: por isso a ficha não soma nada como total de carreira. Nulo é "não se sabe", nunca zero.
+- **Os números são de liga e costumam estar atrasados**, porque voluntários os atualizam. Nos clubes brasileiros o quadro da Wikipédia costuma somar o estadual ao nacional. Total incompatível com isso fica nulo, como os 712 jogos do Cássio no Corinthians e os 789 do Fábio no Cruzeiro (mais de 45 por ano em passagem longa). Valem como "pelo menos", até a leitura. Falta clube, principalmente recente: por isso a ficha não soma nada como total de carreira. Nulo é "não se sabe", nunca zero.
 - Só entra quem foi ligado à Wikidata por nome e nascimento iguais. Trinta ligações mais fracas ficaram de fora, e quem não tem data de nascimento também.
 - Saíram os números impossíveis, como mais gols do que o plausível para os jogos, gols de goleiro e anos antes da infância.
 - Os nomes dos clubes são os do nosso catálogo quando o item da Wikidata é o mesmo; aí a ficha leva à página do clube, se ele estiver no mundo. Os outros ficam como na Wikidata, com os brasileiros abreviados.
@@ -77,7 +77,7 @@ A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez 
 
 ## Títulos
 
-O campo `career.titles` traz os títulos de 593 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
+O campo `career.titles` traz os títulos de 627 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
 
 - **Clube:** Libertadores, Sul-Americana, Séries A e B, Copa do Brasil, Liga dos Campeões, Liga Europa, Liga Conferência, os campeonatos de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, e as copas dos cinco primeiros. O campeão de cada ano é cruzado com os anos do atleta no clube, os mesmos da carreira.
 - **A lista é "pelo menos estes".** Ficam de fora o ano de chegada, o de saída, o ano com outra passagem no meio, quem não jogou pelo clube, quem ainda não tinha 18 anos, e toda passagem sem data de fim quando o atleta já está em outro clube. Por isso faltam títulos conhecidos, como a Série A de 2018 do Weverton e a Libertadores de 2019 do Arrascaeta, ganhas no ano em que chegaram.
