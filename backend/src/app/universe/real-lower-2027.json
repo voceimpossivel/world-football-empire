@@ -48,7 +48,8 @@
       {"name": "Gaspar", "pos": "FW", "birth": "2002-07-31", "wikidata": "Q115803615"},
       {"name": "Wenderson", "pos": "MF", "birth": "1999-04-27", "wikidata": "Q109440433", "height": 174},
       {"name": "Zé Breno", "pos": "DM", "yearGuess": 2004},
-      {"name": "Nathan Pescador", "pos": "AM", "yearGuess": 1996}
+      {"name": "Nathan Pescador", "pos": "AM", "yearGuess": 1996},
+      {"name": "Hudson", "pos": "DM", "yearGuess": 2001}
     ]},
     {"id": "bra-ponte-preta", "squadAsOf": "2026-12-04", "source": "https://en.wikipedia.org/wiki/Associação_Atlética_Ponte_Preta", "players": [
       {"name": "Guilherme Viana", "pos": "GK", "seenPro": "2024-11-29"},
@@ -194,7 +195,7 @@
       {"name": "Rokenedy", "pos": "GK", "birth": "2002-08-16"},
       {"name": "Breno Roma", "pos": "CB", "yearGuess": 2000},
       {"name": "Júnior Sergipano", "pos": "CB", "yearGuess": 2000},
-      {"name": "Léo Pereira", "pos": "RB", "yearGuess": 1998},
+      {"name": "Léo Pereira", "pos": "RB", "birth": "1998-01-20"},
       {"name": "PK", "pos": "LB", "yearGuess": 1994},
       {"name": "Athirson", "pos": "DM", "birth": "2003-08-13"},
       {"name": "Caio Garcia", "pos": "DM", "yearGuess": 2004},
@@ -214,7 +215,18 @@
       {"name": "Wellington Carvalho", "pos": "CB", "birth": "1993-02-15", "wikidata": "Q7981342"},
       {"name": "Arthur Henrique", "pos": "LB", "birth": "1994-05-17"},
       {"name": "Camacho", "pos": "DM", "birth": "1990-03-02", "wikidata": "Q5615958", "height": 181},
-      {"name": "Wallyson", "pos": "FW", "birth": "1988-10-17", "wikidata": "Q2005429", "height": 179}
+      {"name": "Wallyson", "pos": "FW", "birth": "1988-10-17", "wikidata": "Q2005429", "height": 179},
+      {"name": "Wallace", "pos": "GK", "yearGuess": 1996},
+      {"name": "Pedro Costa", "pos": "RB", "yearGuess": 1993},
+      {"name": "Rian", "pos": "RB", "yearGuess": 2004},
+      {"name": "Fabão", "pos": "CB", "yearGuess": 1999},
+      {"name": "Darlan Santos", "pos": "CB", "yearGuess": 2001},
+      {"name": "Léo Coltro", "pos": "CB", "yearGuess": 1999, "height": 190},
+      {"name": "Geilson", "pos": "DM", "yearGuess": 2001},
+      {"name": "Matheus Santos", "pos": "DM", "yearGuess": 2000},
+      {"name": "Guilherme Santos", "pos": "FW", "birth": "2001-05-13", "height": 181},
+      {"name": "Márcio Maranhão", "pos": "FW", "yearGuess": 1999},
+      {"name": "João Guilherme", "pos": "FW", "yearGuess": 2004}
     ]},
     {"id": "bra-barra-sc", "squadAsOf": "2026-09-01", "source": "https://en.wikipedia.org/wiki/Barra_Futebol_Clube_(SC)", "players": [
       {"name": "Léo Duarte", "pos": "DF", "birth": "1999-03-23", "wikidata": "Q124694992"},
@@ -450,7 +462,7 @@
       {"name": "Fernando", "pos": "CB", "yearGuess": 2001},
       {"name": "Wellington Vieira", "pos": "CB", "yearGuess": 2001},
       {"name": "Igor Nunes", "pos": "RB", "yearGuess": 1997},
-      {"name": "Negueba", "pos": "RB", "yearGuess": 1999},
+      {"name": "Negueba", "pos": "RB", "birth": "1999-05-20"},
       {"name": "Railson", "pos": "DM", "yearGuess": 2000},
       {"name": "Felipe Pará", "pos": "DM", "yearGuess": 2002},
       {"name": "Jorge", "pos": "AM", "yearGuess": 1998},
@@ -483,7 +495,13 @@
       {"name": "Brandão", "pos": "FW", "yearGuess": 1996},
       {"name": "Vinni Faria", "pos": "FW", "yearGuess": 2000},
       {"name": "Klayver", "pos": "FW", "birth": "2003-08-25"},
-      {"name": "Fabinho", "pos": "DM", "yearGuess": 1986}
+      {"name": "Fabinho", "pos": "DM", "yearGuess": 1986},
+      {"name": "Evandro", "pos": "LB", "yearGuess": 1997},
+      {"name": "Ismael", "pos": "CB", "yearGuess": 2007},
+      {"name": "Carlos Coppetti", "pos": "DM", "yearGuess": 1994},
+      {"name": "Henrique", "pos": "AM", "yearGuess": 2005},
+      {"name": "Augusto Galvan", "pos": "AM", "yearGuess": 1999},
+      {"name": "Dudu Figueiredo", "pos": "AM", "yearGuess": 1991}
     ]},
     {"id": "bra-manaus", "squadAsOf": "2026-12-04", "source": "https://eusoumanausfc.com.br/", "players": [
       {"name": "Digão", "pos": "GK", "yearGuess": 1998, "height": 197},
@@ -603,7 +621,7 @@
       {"name": "Caio Felipe", "pos": "DF", "birth": "1999-02-02", "wikidata": "Q94750961"},
       {"name": "Jonh Wilquer", "pos": "GK", "yearGuess": 1998, "height": 188},
       {"name": "Lucas Sales", "pos": "CB", "yearGuess": 2000, "height": 186},
-      {"name": "Gustavo Café", "pos": "RB", "yearGuess": 2003, "height": 175},
+      {"name": "Gustavo Café", "pos": "RB", "height": 175, "birth": "2003-03-17"},
       {"name": "Vogler", "pos": "RB", "yearGuess": 2005},
       {"name": "Vinícius de Paiva", "pos": "LB", "yearGuess": 1996, "height": 174},
       {"name": "Guilherme Mantuan", "pos": "DM", "height": 178, "birth": "1997-08-02"},
@@ -611,21 +629,21 @@
       {"name": "Hiago Monteiro", "pos": "AM", "yearGuess": 2003, "height": 163},
       {"name": "Bruno Martins", "pos": "AM", "yearGuess": 2003, "height": 171},
       {"name": "Erik Gabriel", "pos": "FW", "yearGuess": 1999, "height": 168},
-      {"name": "Di Maria", "pos": "ST", "yearGuess": 1999, "height": 193},
+      {"name": "Di Maria", "pos": "ST", "height": 193, "birth": "1999-01-23"},
       {"name": "Renato Henrique", "pos": "FW", "birth": "1993-10-10", "height": 179}
     ]},
     {"id": "bra-sousa", "squadAsOf": "2026-12-08", "source": "https://soesporte.com.br/", "players": [
       {"name": "Jailson", "pos": "MF", "birth": "1992-10-09", "wikidata": "Q104205844"},
       {"name": "Dedé", "pos": "CB", "yearGuess": 1995, "height": 190},
-      {"name": "Luã Niger", "pos": "RB", "yearGuess": 1998},
-      {"name": "Gabriel Fontes", "pos": "LB", "yearGuess": 2000},
+      {"name": "Luã Niger", "pos": "RB", "birth": "1998-04-24"},
+      {"name": "Gabriel Fontes", "pos": "LB", "birth": "2000-06-10"},
       {"name": "Victor Pereira", "pos": "DM", "yearGuess": 2003},
       {"name": "Henrique Rodrigues", "pos": "MF", "yearGuess": 2003},
       {"name": "Rhuann Patrick", "pos": "FW", "birth": "1995-04-07"}
     ]},
     {"id": "bra-jataiense", "squadAsOf": "2026-10-06", "source": "https://esportegoiano.com.br/", "players": [
       {"name": "Phelipe Megiolaro", "pos": "GK", "birth": "1999-02-08"},
-      {"name": "Willian Barão", "pos": "CB", "yearGuess": 1999},
+      {"name": "Willian Barão", "pos": "CB", "birth": "1999-03-18"},
       {"name": "Talison Ruan", "pos": "CB", "yearGuess": 2000},
       {"name": "João Parisotto", "pos": "LB", "yearGuess": 1998},
       {"name": "Jair", "pos": "DM", "yearGuess": 2001},
@@ -662,7 +680,7 @@
     {"id": "bra-luverdense", "squadAsOf": "2026-12-08", "source": "https://www.sonoticias.com.br/", "players": [
       {"name": "Capellari", "pos": "GK", "yearGuess": 2001},
       {"name": "Cauã França", "pos": "GK", "yearGuess": 2001},
-      {"name": "Kaique Feijó", "pos": "GK", "yearGuess": 2006},
+      {"name": "Kaique Feijó", "pos": "GK", "birth": "2005-12-17"},
       {"name": "Matheus Nicola", "pos": "GK", "yearGuess": 2007},
       {"name": "Lucas Silva", "pos": "CB", "yearGuess": 2003},
       {"name": "Handerson", "pos": "CB", "yearGuess": 1998},
@@ -673,7 +691,7 @@
       {"name": "Daniel Lopes", "pos": "DM", "yearGuess": 2005},
       {"name": "Luiz Fernando", "pos": "DM", "yearGuess": 2001},
       {"name": "Roni", "pos": "DM", "yearGuess": 2002},
-      {"name": "Ygor Ortega", "pos": "DM", "yearGuess": 2006},
+      {"name": "Ygor Ortega", "pos": "DM", "birth": "2006-01-17"},
       {"name": "Felipe Faustino", "pos": "AM", "yearGuess": 2006},
       {"name": "João Vithor", "pos": "AM", "yearGuess": 2005},
       {"name": "Raul Mendes", "pos": "AM", "birth": "2000-05-04"},
@@ -866,7 +884,8 @@
       {"name": "Be Miranda", "pos": "DM", "yearGuess": 2006},
       {"name": "Carlos Maia", "pos": "DM", "yearGuess": 2001},
       {"name": "Gustavo", "pos": "FW", "yearGuess": 2002},
-      {"name": "Erverson", "pos": "ST", "yearGuess": 1998}
+      {"name": "Erverson", "pos": "ST", "yearGuess": 1998},
+      {"name": "Felipe Rangel", "pos": "FW", "yearGuess": 2002}
     ]},
     {"id": "bra-imperatriz", "squadAsOf": "2026-12-06", "source": "https://imirante.com/", "players": [
       {"name": "Tiago Bettim", "pos": "CB", "yearGuess": 2000},
@@ -891,6 +910,14 @@
       {"name": "Danilo Borges", "pos": "DM", "yearGuess": 2001},
       {"name": "Dionathã", "pos": "FW", "yearGuess": 1998},
       {"name": "Luam Parede", "pos": "ST", "yearGuess": 1995}
+    ]},
+    {"id": "bra-potiguar-de-mossoro", "squadAsOf": "2026-12-28", "source": "https://agorarn.com.br/", "players": [
+      {"name": "Rafael Carioca", "pos": "LB", "yearGuess": 1992},
+      {"name": "Maurício", "pos": "LB", "yearGuess": 2006},
+      {"name": "Henrique Halls", "pos": "CB", "yearGuess": 2002, "height": 195},
+      {"name": "Wilson", "pos": "AM", "yearGuess": 1996},
+      {"name": "Gabriel Mancha", "pos": "FW", "yearGuess": 1998},
+      {"name": "Paulinho", "pos": "FW", "yearGuess": 1992}
     ]}
   ]
 }
