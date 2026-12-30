@@ -2,7 +2,7 @@ import type { Db } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
 import { editionFixtures, editionRounds } from '../modules/calendar/contract.ts';
 import { teamLabels } from '../modules/clubs/contract.ts';
-import { competitionsOf, editionHeads } from '../modules/competitions/contract.ts';
+import { competitionsOf, editionHeads, roundsBefore } from '../modules/competitions/contract.ts';
 import { matchesOfFixtures } from '../modules/matches/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { AUTHOR } from './world/press.ts';
@@ -28,11 +28,11 @@ async function visible(tx: Parameters<typeof editionHeads>[0], userId: string, e
 /** Os jogos de uma rodada; sem dizer qual, a do primeiro jogo de hoje em diante ou, passados todos, a última. */
 export const editionRound = (db: Db, userId: string, editionId: string, asked?: number) => snapshot(db, async (tx) => {
   await visible(tx, userId, editionId);
-  const { rounds, current } = await editionRounds(tx, editionId), round = asked ?? current;
-  if (round === null) return { round: null, rounds, fixtures: [] };
+  const { rounds, current } = await editionRounds(tx, editionId), round = asked ?? current, before = await roundsBefore(tx, editionId);
+  if (round === null) return { round: null, rounds, roundsBefore: before, fixtures: [] };
   const list = await editionFixtures(tx, editionId, round), played = new Map((await matchesOfFixtures(tx, list.map((f) => f.id))).map(({ fixtureId, ...m }) => [fixtureId, m]));
   const names = await teamLabels(tx, list.flatMap((f) => [f.homeTeamId, f.awayTeamId]));
-  return { round, rounds, fixtures: list.map(({ homeTeamId, awayTeamId, ...f }) => ({ ...f, home: names.get(homeTeamId)!, away: names.get(awayTeamId)!, match: played.get(f.id) ?? null })) };
+  return { round, rounds, roundsBefore: before, fixtures: list.map(({ homeTeamId, awayTeamId, ...f }) => ({ ...f, home: names.get(homeTeamId)!, away: names.get(awayTeamId)!, match: played.get(f.id) ?? null })) };
 });
 
 const TOP = 20;

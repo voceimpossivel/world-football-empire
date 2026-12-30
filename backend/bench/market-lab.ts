@@ -40,6 +40,11 @@ try {
         strength.push({ year: Number(day.slice(0, 4)), top: mean(clubs.slice(0, q)), low: mean(clubs.slice(-q)), idle, signed });
       } finally { tx.release(); }
     }
+    if (day.endsWith('-12-31') && v.json) {
+      // Um ano por linha: uma medida longa interrompida não perde o que já rodou.
+      const y = Number(day.slice(0, 4)), now = await report(db, u, y, y);
+      console.error(JSON.stringify({ seed: v.seed, seconds: Math.round(performance.now() / 1000), strength: strength.at(-1), year: now.years[0], signals: now.signals.map((x) => x.rule) }));
+    }
     day = (await advanceDay(db, u, { parallel: 2 })).day;
   }
   const r = await report(db, u, first, first + seasons - 1), mi = (c: number | undefined) => Math.round((c ?? 0) / 1e7) / 10;

@@ -7743,6 +7743,11 @@
               "additionalProperties": false
             }
           },
+          "roundsBefore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "fixtures": {
             "type": "array",
             "items": {
@@ -8003,6 +8008,7 @@
         "required": [
           "round",
           "rounds",
+          "roundsBefore",
           "fixtures"
         ],
         "additionalProperties": false
