@@ -7,7 +7,7 @@ import { windowOf } from '../src/app/world/divisions.ts';
 import { progress, type StageResult } from '../src/modules/competitions/tournament.ts';
 import { editionStandings } from '../src/app/reads.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { EUROPE, resultsOf } from '../src/app/universe/real-europe.ts';
+import { EUROPE, resultsOf, SINGLE } from '../src/app/universe/real-europe.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 
@@ -91,18 +91,18 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   assert.equal(fa.length, 32);
   assert.ok(fa.every((g) => g.endsWith('2027-01-10')) && fa.includes('Chelsea x Manchester United 2027-01-10') && fa.includes('Crewe Alexandra x Notts County 2027-01-10'), fa.join('; '));
   assert.deepEqual(await drawn('EFL Cup'), ['Crystal Palace x Liverpool 2027-02-03', 'Everton x Manchester City 2027-01-13', 'Liverpool x Crystal Palace 2027-01-13', 'Manchester City x Everton 2027-02-03']);
-  assert.equal((await db.query('SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = ANY($1)', [regulations.EUROPE_CUPS.map((c) => c.now.name)])).rowCount, 130);
+  assert.equal((await db.query('SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = ANY($1)', [regulations.EUROPE_CUPS.map((c) => c.now.name)])).rowCount, 162);
 
   await inTx(db, async (tx) => {
     const ask = `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
       JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) OR c.name = ANY($2) ORDER BY f.world_day, f.id`;
-    const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(ask, [EUROPE.map((e) => e.code), regulations.UEFA.map((r) => r.name)])).rows;
+    const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(ask, [[...EUROPE, ...SINGLE].map((e) => e.code), regulations.UEFA.map((r) => r.name)])).rows;
     for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
       queue.push(...o.games.map((x) => ({ editionId: o.editionId, round: x.round, slot: x.slot, attempt: x.attempt, homeTeamId: x.homeTeamId, awayTeamId: x.awayTeamId })));
   });
   const open = async (day: string) => inTx(db, (tx) => openEuropeanSeasons(tx, { id: u.universeId, seed: '7', day }));
   assert.equal(await open('2027-06-20'), 0);
-  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [28, 0]);
+  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [39, 0]);
   const members = async (name: string, season: string) => (await db.query<{ id: string }>('SELECT team_id id FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [await edition(name, season)])).rows.map((r) => r.id);
   for (const e of EUROPE) {
     const was = [await members(e.titles[0], '2027'), await members(e.titles[1], '2027')], now = [await members(e.titles[0], '2028'), await members(e.titles[1], '2028')];
@@ -130,7 +130,7 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   const [had, has] = uefa as [{ id: string; country: string }[][], { id: string; country: string }[][]], quota = (l: { country: string }[]): string[] => l.map((x) => x.country).sort();
   assert.equal(new Set(has.flat().map((x) => x.id)).size, 108);
   for (const i of [0, 1, 2]) assert.deepEqual(quota(has[i]!), quota(had[i]!), regulations.UEFA[i]!.name);
-  const codes = EUROPE.map((e) => e.code), abroad = (l: { id: string; country: string }[][]): string[] => l.flat().filter((x) => !codes.includes(x.country as typeof codes[number])).map((x) => x.id).sort();
+  const codes = [...EUROPE, ...SINGLE].map((e) => e.code), abroad = (l: { id: string; country: string }[][]): string[] => l.flat().filter((x) => !codes.includes(x.country)).map((x) => x.id).sort();
   assert.deepEqual(abroad(has), abroad(had));
   for (const e of EUROPE) {
     const order = (await db.query<{ t: string }>('SELECT team_id::text t FROM competitions.final_standing WHERE edition_id = $1 ORDER BY position', [await edition(e.titles[0])])).rows.map((r) => r.t);
