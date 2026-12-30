@@ -1969,12 +1969,10 @@ export const ptBR = {
   'ground.unnamed': 'Centro do clube',
   'ground.opened': 'aberto em {year}',
   'ground.pitches': 'Campos prontos',
-  'ground.effect': 'Evolução da base',
   'ground.estimated': 'O número de campos é suposto pelo jogo: não achamos uma fonte.',
   'ground.source': 'Fonte dos dados',
   'ground.work': 'Um campo em obra, pronto em {day}.',
   'ground.most': 'O centro já tem todos os campos que ajudam na evolução.',
-  'ground.next': 'Mais um campo custa {price} e fica pronto em {days} dias. A evolução da base passa de {from} para {to}.',
   'ground.build': 'Construir campo',
   'ground.ask': 'Construir mais um campo?',
   'ground.explain': 'O clube paga {price} hoje. O campo fica pronto em {days} dias.',
@@ -2019,6 +2017,14 @@ export const ptBR = {
   'daily.mentorNobody': 'Nenhum veterano livre: precisa ter 26 anos ou mais e boa liderança.',
   'daily.mentorCard': 'Mentor: {mentor}.',
   'daily.mentorWait': 'Pode ter outro mentor em {day}.',
+  'ground.effect': 'Ritmo de evolução dos atletas da base',
+  'ground.effectHint': 'Compara quanto os atletas da base evoluem por semana com um centro médio, de cinco campos.',
+  'ground.faster': '{n}% mais rápido',
+  'ground.slower': '{n}% mais lento',
+  'ground.same': 'igual ao de um centro médio',
+  'ground.next': 'Mais um campo custa {price} e fica pronto em {days} dias. O ritmo de evolução passa a ser {to}.',
+  'ground.cash': 'O clube tem {cash} em caixa.',
+  'ground.short': 'O clube tem {cash} em caixa: não dá para pagar agora.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
