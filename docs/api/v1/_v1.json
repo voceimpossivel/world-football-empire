@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "errors": {
+    "invalid_request": {
+      "status": 400,
+      "retry": false
+    },
+    "unauthenticated": {
+      "status": 401,
+      "retry": false
+    },
+    "login_token_invalid": {
+      "status": 401,
+      "retry": false
+    },
+    "forbidden": {
+      "status": 403,
+      "retry": false
+    },
+    "route_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "club_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "team_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "player_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "edition_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "universe_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "match_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "negotiation_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "session_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "invite_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "show_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "fixture_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "stadium_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "idol_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "post_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "tryout_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "loan_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "user_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "login_token_used": {
+      "status": 409,
+      "retry": false
+    },
+    "handle_taken": {
+      "status": 409,
+      "retry": false
+    },
+    "version_conflict": {
+      "status": 409,
+      "retry": false
+    },
+    "world_being_created": {
+      "status": 409,
+      "retry": false
+    },
+    "club_taken": {
+      "status": 409,
+      "retry": false
+    },
+    "club_not_claimable": {
+      "status": 409,
+      "retry": false
+    },
+    "already_has_club": {
+      "status": 409,
+      "retry": false
+    },
+    "club_cooldown": {
+      "status": 409,
+      "retry": false
+    },
+    "role_already_held": {
+      "status": 409,
+      "retry": false
+    },
+    "last_owner": {
+      "status": 409,
+      "retry": false
+    },
+    "invite_closed": {
+      "status": 409,
+      "retry": false
+    },
+    "invite_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "transfer_pending": {
+      "status": 409,
+      "retry": false
+    },
+    "match_not_live": {
+      "status": 409,
+      "retry": false
+    },
+    "match_not_completed": {
+      "status": 409,
+      "retry": false
+    },
+    "replay_unavailable": {
+      "status": 409,
+      "retry": false
+    },
+    "order_undone": {
+      "status": 409,
+      "retry": false
+    },
+    "order_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "match_over": {
+      "status": 409,
+      "retry": false
+    },
+    "window_closed": {
+      "status": 409,
+      "retry": false
+    },
+    "already_negotiating": {
+      "status": 409,
+      "retry": false
+    },
+    "negotiation_closed": {
+      "status": 409,
+      "retry": false
+    },
+    "not_your_turn": {
+      "status": 409,
+      "retry": false
+    },
+    "both_sides": {
+      "status": 409,
+      "retry": false
+    },
+    "pair_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "insufficient_funds": {
+      "status": 409,
+      "retry": false
+    },
+    "price_out_of_range": {
+      "status": 409,
+      "retry": false
+    },
+    "payroll_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "wage_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "squad_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "player_not_transferable": {
+      "status": 409,
+      "retry": false
+    },
+    "offer_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "offer_closed": {
+      "status": 409,
+      "retry": false
+    },
+    "venue_unavailable": {
+      "status": 409,
+      "retry": false
+    },
+    "work_unavailable": {
+      "status": 409,
+      "retry": false
+    },
+    "too_soon": {
+      "status": 409,
+      "retry": false
+    },
+    "tryout_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "work_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "tryout_closed": {
+      "status": 409,
+      "retry": false
+    },
+    "loan_refused": {
+      "status": 409,
+      "retry": false
+    },
+    "post_taken": {
+      "status": 409,
+      "retry": false
+    },
+    "candidate_gone": {
+      "status": 409,
+      "retry": false
+    },
+    "idol_unavailable": {
+      "status": 409,
+      "retry": false
+    },
+    "conflict": {
+      "status": 409,
+      "retry": true
+    },
+    "payload_too_large": {
+      "status": 413,
+      "retry": false
+    },
+    "rate_limited": {
+      "status": 429,
+      "retry": true
+    },
+    "internal": {
+      "status": 500,
+      "retry": false
+    },
+    "login_unavailable": {
+      "status": 503,
+      "retry": true
+    },
+    "match_server_unavailable": {
+      "status": 503,
+      "retry": true
+    },
+    "replay_busy": {
+      "status": 503,
+      "retry": true
+    }
+  }
+}

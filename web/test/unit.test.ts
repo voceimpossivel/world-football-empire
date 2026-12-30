@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CONTRACT, toType } from '../scripts/generate-api.ts';
+import { contract, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
@@ -29,7 +29,7 @@ test('todos os idiomas têm as mesmas variáveis em cada texto', () => {
 });
 
 test('todo código de erro do servidor tem texto', () => {
-  const { errors } = JSON.parse(readFileSync(CONTRACT, 'utf8')) as { errors: object };
+  const { errors } = contract();
   for (const e of Object.keys(errors)) assert.ok(`error.${e}` in LOCALES['pt-BR'].messages, `falta o texto de error.${e} em web/src/i18n (pt-BR, en e es)`);
 });
 
