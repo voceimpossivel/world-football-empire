@@ -103,6 +103,8 @@ const MERIT = .5;
 /** Inventado num clube real fica perto do nível dele: com o sorteio do mundo fictício, clubes da segunda divisão europeia tinham atletas do nível de Haaland. */
 const INVENTED = { spread: 3.2, known: { noise: .7, wear: 1 } };
 
+/** Idade mínima sorteada na temporada para quem tem nome real e não tem data: com 19 no ano, já fez 18 no primeiro dia. O jogo não mostra nome real com menos que isso. */
+const NAMED_AGE = 19;
 function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }, /** Se sabe quem mais jogou por ele em 2026. */ covered = false): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
   const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99): number => {
@@ -118,7 +120,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
   const shift = mean(players.map((p) => (p.star ?? 0) * 5)) - mean(worth);
   const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || a.i - b.i).map(({ p, i }) => {
-    const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : r.weighted(FIRST_AGES);
+    const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
     // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram; nada se é goleiro titular).
     const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
     // O nome sorteado é descartado: vale o verdadeiro.
@@ -188,7 +190,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   };
   const home = country(HOME), perDivision = REAL.clubs.filter((c) => c.tier === 1).length;
   const config: UniverseConfig = {
-    countries: countries.length, confederations: confederations.length, divisions: 4, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20 }, startDay: START,
+    countries: countries.length, confederations: confederations.length, divisions: 4, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20, men_u15: 18 }, startDay: START,
   };
   // A base é formada só em casa: uma origem basta.
   const origins = [{ pool: BRAZILIAN, confederation: countries[home]!.confederation }];
@@ -348,7 +350,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   return {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
-      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-20 do Brasil, Segunda Divisão', 'men_u20', 2, 2), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1), league('Liga Sub-17 do Brasil, Segunda Divisão', 'men_u17', 2, 2),
+      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-20 do Brasil, Segunda Divisão', 'men_u20', 2, 2), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1), league('Liga Sub-17 do Brasil, Segunda Divisão', 'men_u17', 2, 2), league('Liga Sub-15 do Brasil', 'men_u15', 1, 1), league('Liga Sub-15 do Brasil, Segunda Divisão', 'men_u15', 2, 2),
       ...abroad.flatMap((n): LeaguePlan[] => [{ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league },
         // As filiais vêm no fim: elas têm caminho próprio, porque não sobem.
         ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: [false, true].flatMap((b) => n.lower.filter((c) => (c.reserve === true) === b).map((c) => ids.get(c.id)!).sort(byStrength)), regulation: n.second.league }] : [])]),

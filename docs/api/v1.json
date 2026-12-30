@@ -9100,7 +9100,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "size": {
@@ -9198,7 +9199,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "level": {
@@ -10185,11 +10187,34 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "shortName",
+                    "colours"
                   ],
                   "additionalProperties": false
                 },
@@ -10205,7 +10230,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "startsOn": {
@@ -10391,11 +10417,34 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "shortName",
+                    "colours"
                   ],
                   "additionalProperties": false
                 },
@@ -11030,7 +11079,8 @@
                       "enum": [
                         "men_first",
                         "men_u20",
-                        "men_u17"
+                        "men_u17",
+                        "men_u15"
                       ]
                     },
                     {
@@ -11182,7 +11232,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "outcome": {
@@ -11215,7 +11266,8 @@
                       "enum": [
                         "men_first",
                         "men_u20",
-                        "men_u17"
+                        "men_u17",
+                        "men_u15"
                       ]
                     },
                     {
@@ -11275,7 +11327,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "size": {
@@ -11732,6 +11785,10 @@
           "cursor": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
+          },
+          "maxWageCentsMonth": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
           }
         },
         "required": [
@@ -11913,7 +11970,8 @@
             "enum": [
               "men_first",
               "men_u20",
-              "men_u17"
+              "men_u17",
+              "men_u15"
             ]
           }
         },
@@ -17693,7 +17751,8 @@
             "enum": [
               "men_first",
               "men_u20",
-              "men_u17"
+              "men_u17",
+              "men_u15"
             ]
           }
         },
@@ -18453,6 +18512,10 @@
           "minLevel": {
             "type": "string",
             "pattern": "^[1-9][0-9]?$"
+          },
+          "maxFeeCents": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
           },
           "limit": {
             "default": "50",

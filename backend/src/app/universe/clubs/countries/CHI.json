@@ -1,6 +1,6 @@
 {
   "country": "CHI",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393742957",
     "https://en.wikipedia.org/w/index.php?oldid=1392146096",
@@ -58,7 +58,7 @@
     {"id": "chi-santiago-city", "name": "Santiago City", "short": "SAC", "region": "RM", "city": "Santiago", "founded": 2020, "stadium": "Estadio Municipal Las Condes", "capacity": null, "colours": ["#FFA0D0", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q113517534"},
     {"id": "chi-santiago-morning", "name": "Santiago Morning", "short": "SAM", "region": "RM", "city": "Santiago", "founded": 1903, "stadium": "Estadio Municipal de La Pintana", "capacity": 5000, "colours": ["#FFFFFF", "#000000"], "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q1023222"},
     {"id": "chi-trasandino", "name": "Trasandino", "short": "TRA", "region": "VS", "city": "Los Andes", "founded": 1906, "stadium": "Estadio Regional de Los Andes", "capacity": 3300, "colours": ["#008B00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q3312620"},
-    {"id": "chi-union-la-calera", "name": "Unión La Calera", "short": "ULC", "region": null, "city": "La Calera", "founded": 1954, "stadium": "Nicolás Chahuán Nazar", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 47, "wikidata": "Q719383"},
-    {"id": "chi-universidad-de-concepcion", "name": "Universidad de Concepción", "short": "UNV", "region": null, "city": "Concepción", "founded": 1994, "stadium": "Ester Roa Rebolledo", "capacity": 33000, "colours": null, "tier": 2, "ranking": null, "reputation": 47, "wikidata": "Q721560"}
+    {"id": "chi-union-la-calera", "name": "Unión La Calera", "short": "ULC", "region": null, "city": "La Calera", "founded": 1954, "stadium": "Nicolás Chahuán Nazar", "capacity": 10000, "colours": ["#EE0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 47, "wikidata": "Q719383"},
+    {"id": "chi-universidad-de-concepcion", "name": "Universidad de Concepción", "short": "UNV", "region": null, "city": "Concepción", "founded": 1994, "stadium": "Ester Roa Rebolledo", "capacity": 33000, "colours": ["#FFFF00", "#010633"], "tier": 2, "ranking": null, "reputation": 47, "wikidata": "Q721560"}
   ]
 }

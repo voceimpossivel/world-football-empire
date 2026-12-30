@@ -43,7 +43,7 @@ export async function payrollFactors(tx: Tx, universeId: string, day: string, re
   const now = await finals(tx, universeId, year), then = reference === day ? now : await finals(tx, universeId, Number(reference.slice(0, 4)));
   const money = await financialHealth(tx, clubs.map((c) => c.id)), out = new Map<string, number>();
   for (const c of clubs) {
-    const wages = (c.budget.men_first + c.budget.men_u20 + c.budget.men_u17) / 100, h = money.get(c.id)!, r = sizes.get(c.id)!, s = now.get(c.id);
+    const wages = (c.budget.men_first + c.budget.men_u20 + c.budget.men_u17 + (c.budget.men_u15 ?? 0)) / 100, h = money.get(c.id)!, r = sizes.get(c.id)!, s = now.get(c.id);
     if (!wages) continue;
     const tier = s ? s.tier + (s.outcome === 'relegated' ? 1 : s.outcome === 'promoted' ? -1 : 0) : null;
     const troubled = h.payablesCents > 0n || h.recovery !== null, smaller = s?.outcome === 'relegated' && s.tier === 1 ? .75 : 1;
