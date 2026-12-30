@@ -51,7 +51,7 @@ Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de jane
 - **Salário recusado não encerra a conversa da IA:** se o atleta pede até 30% mais e a folha aguenta, o clube paga. O histórico guarda o oferecido e o combinado. A pessoa vê quanto o atleta queria e decide.
 - Menores: ver YOUTH_ACADEMY.
 - **Quem está em aperto vende mais fácil:** clube da IA em acordo ou com atraso pede 35% menos, e os outros procuram mais quem está em acordo.
-- **Fora desta versão:** empréstimo de atleta, cláusulas, agentes, parcelas e comissões.
+- **Fora desta versão:** empréstimo de atleta por clubes da IA (o de pessoas está em YOUTH_ACADEMY), cláusulas, agentes, parcelas e comissões.
 - Universo criado antes da migração 0017 não tem janelas e portanto não tem mercado, até alguém chamar `openWindows` para ele. Não há comando para isso.
 
 ## Contratos decididos pela pessoa

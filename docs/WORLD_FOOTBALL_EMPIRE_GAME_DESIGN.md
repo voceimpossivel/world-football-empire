@@ -94,7 +94,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 |---|---|
 | Proprietário | tudo no clube, inclusive cargos e transferir a propriedade |
 | Treinador | ver elenco, escalar, treinar e comandar a partida, em todas as categorias |
-| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes; investir na base e fazer peneiras |
+| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres, emprestar e mover entre equipes; investir na base e fazer peneiras |
 | Diretor financeiro | finanças; vê contratos e negociações; investir na base |
 | Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas; fazer peneiras |
 
