@@ -8,9 +8,16 @@ export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' |
 /** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
 interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number; ball?: Spot }
 
-interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null; /** Finta: 1 corta para a esquerda, -1 para a direita; `at` em segundos desde o toque. */ feint?: { dir: number; at: number } | null }
+interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Na barreira: segundos desde a cobrança. */ wall?: number; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null; /** Finta: 1 corta para a esquerda, -1 para a direita; `at` em segundos desde o toque. */ feint?: { dir: number; at: number } | null }
 
 const LONG = { kick: 0.6, cue: 3 };
+/** Quem está na barreira: do time que defende, à distância da regra e ombro a ombro com outro. */
+export function wallOf(m: Moment): number[] {
+  const taker = nearest(m, 4), from = taker < 0 ? -1 : taker < 11 ? 11 : 0;
+  if (from < 0) return [];
+  const near = m.players.map((p, i) => ({ p, i })).filter(({ p, i }) => i > from && i < from + 11 && p.on && Math.abs(Math.hypot(p.x - m.ball.x, p.y - m.ball.y) - 9.5) < 2);
+  return near.filter((a) => near.some((b) => b !== a && Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) < 1.1)).map((a) => a.i);
+}
 const slot = (m: Moment, home: boolean, roster: number): number => { const from = home ? 0 : 11; for (let i = from; i < from + 11; i++) if (m.players[i]!.roster === roster) return i; return -1; };
 
 export class Actions {
@@ -103,7 +110,7 @@ export class Actions {
       if (o.action?.kind === 'kick' && t.strike === null && Math.abs(o.action.at) < Math.abs(at)) continue;
       o.action = t.kind === 'head' && (t.strike !== null || t.z > 1.5) ? { kind: 'head', at: at / stretch, high: t.z } : { kind: 'chest', at: at / stretch }; o.aim = null;
     }
-    this.#duels(m, out);
+    this.#duels(m, out); this.#wall(m, out);
     for (const c of this.#cues) {
       const at = since(c.tick);
       if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;
@@ -122,6 +129,13 @@ export class Actions {
       else if (at >= 0) out[f.player] = { action: { kind: 'fall', at, long }, aim: null };
     }
     return out;
+  }
+  /** Barreira na falta, da espera até um segundo depois da cobrança. */
+  #wall(m: Moment, out: Act[]): void {
+    const waiting = m.phase === PHASE.restart && m.restart === RESTART.direct;
+    const s = this.#track.strikes.filter((x) => x.tick > m.tick - TICKS && x.tick <= m.tick + TICKS).at(waiting ? 0 : -1);
+    if (!waiting) { if (!s || s.tick - 2 < this.#track.first) return; this.#track.sample(s.tick - 2, this.#before); if (this.#before.phase !== PHASE.restart || this.#before.restart !== RESTART.direct) return; }
+    for (const i of wallOf(waiting ? m : this.#before)) out[i]!.wall = s ? (m.tick - s.tick) / TICKS : -9;
   }
   /** Disputa no chão: quem toma a bola entra baixo, e quem a tem abre o braço para o rival que aperta. */
   #duels(m: Moment, out: Act[]): void {

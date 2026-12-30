@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ApiError } from '../src/api/client.ts';
 import { revelAt } from '../src/match3d/revel.ts';
 import { leaversAt } from '../src/match3d/leavers.ts';
-import { Actions } from '../src/match3d/actions.ts';
+import { Actions, wallOf } from '../src/match3d/actions.ts';
 import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
@@ -608,4 +608,18 @@ test('goleiro atento: com a bola perto ele se abaixa de luvas à frente, com os 
   const near = at(12), far = at(60);
   assert.ok(near.joint('hips')[1] < far.joint('hips')[1] - 0.04, 'quadril mais baixo'); assert.ok(near.joint('handL')[2] > far.joint('handL')[2] + 0.2, 'luvas à frente');
   assert.ok(Math.abs(near.lowest()) < 0.03, `pés a ${near.lowest()}`);
+});
+
+test('barreira: quem está ombro a ombro à distância da regra junta as mãos e salta com a cobrança; o resto, não', () => {
+  const m = emptyMoment(); m.ball.x = 20; m.ball.y = 0;
+  m.players.forEach((p, i) => { p.on = true; p.x = -30 + i; p.y = i % 2 ? 25 : -25; });
+  Object.assign(m.players[5]!, { x: 19.6, y: 0 }); // quem cobra
+  [14, 15, 16].forEach((i, k) => Object.assign(m.players[i]!, { x: 29.5, y: (k - 1) * 0.7 }));
+  Object.assign(m.players[17]!, { x: 20, y: 9.5 }); // à mesma distância, sozinho
+  assert.deepEqual(wallOf(m), [14, 15, 16]);
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const at = (wall: number) => { const x = new Motion(a); for (let i = 0; i < 60; i++) x.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx: 9.5, by: 0, keeper: false, action: null, aim: null, wall }); return x; };
+  const wait = at(-9), up = at(0.32), hands = wait.joint('handL'), other = wait.joint('handR');
+  assert.ok(Math.hypot(hands[0] - other[0], hands[1] - other[1], hands[2] - other[2]) < 0.25, 'mãos juntas');
+  assert.ok(Math.abs(wait.lowest()) < 0.04 && up.lowest() > 0.12, `pés a ${wait.lowest()} esperando e ${up.lowest()} no salto`);
 });

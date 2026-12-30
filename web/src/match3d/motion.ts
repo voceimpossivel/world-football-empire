@@ -27,6 +27,7 @@ export interface Step {
   /** Machucado: pisa mal com uma das pernas. */ limp?: boolean;
   /** De 0 a 1: bote na bola do rival, com o corpo baixo. */ low?: number;
   /** Finta de corpo: o lado do corte e os segundos desde o toque. */ feint?: { dir: number; at: number } | null;
+  /** Na barreira: segundos desde a cobrança, negativo antes dela. */ wall?: number;
   /** Protege a bola: direção até o rival que aperta, e quanto. */ guard?: { x: number; y: number; w: number } | null;
 }
 
@@ -122,7 +123,7 @@ export class Motion {
     this.#front += (Math.cos(off) - this.#front) * ease;
     this.#side += (Math.sin(off) - this.#side) * ease;
     this.#weigh(s, ease);
-    this.#move(s); this.#tire(s); this.#gait(s); this.#alert(s); this.#fresh = false;
+    this.#move(s); this.#tire(s); this.#gait(s); this.#alert(s); this.#shield(s); this.#fresh = false;
     if (this.#drive > 0.05) this.#over('sprint', this.#phase, this.#drive * 0.7, true);
     this.#plant(s);
     // Giro parado: cintura e peito vão à frente das pernas.
@@ -234,7 +235,7 @@ export class Motion {
   #faced = 0;
   /** Passada do tamanho da velocidade, e pé de apoio firme no gramado enquanto o corpo passa por cima. */
   #plant(s: Step): void {
-    const a = s.action, free = s.px === undefined || s.py === undefined || s.game <= 1e-4 || s.game > s.dt * 3 || (a !== null && a.kind !== 'kick' && a.kind !== 'hold' && a.kind !== 'raise' && a.kind !== 'throw' && a.kind !== 'chest' && !(a.kind === 'head' && (a.high ?? 9) < 1.8));
+    const a = s.action, free = (s.wall ?? -1) > -0.15 || s.px === undefined || s.py === undefined || s.game <= 1e-4 || s.game > s.dt * 3 || (a !== null && a.kind !== 'kick' && a.kind !== 'hold' && a.kind !== 'raise' && a.kind !== 'throw' && a.kind !== 'chest' && !(a.kind === 'head' && (a.high ?? 9) < 1.8));
     if (free) { if (s.game > 1e-4) for (const f of Object.values(this.#soles)) f.set = false; else for (const n of ['L', 'R'] as const) if (this.#soles[n].set && s.px !== undefined) this.#shift(n, this.#soles[n].ox, this.#soles[n].oy, 1); return; }
     const h = this.heading, sin = Math.sin(h), cos = Math.cos(h), wx = s.vx + (s.sx ?? 0), wy = s.vy + (s.sy ?? 0), v = Math.hypot(wx, wy), long = clamp(this.#reach, 0.6, 1.7) - 1;
     // Direção da corrida, vista do corpo: esquerda e frente.
@@ -375,6 +376,16 @@ export class Motion {
     this.#lift(this.#neck, 0.24 * k); this.hips[1]! -= (0.075 + bob) * k;
     for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.42 * k); this.#bend(this.#at(`shin${n}`), 0.72 * k); this.#bend(this.#at(`foot${n}`), -0.3 * k); this.#arm(n, [0.6, -0.5, 0.5 + bob], [0.12, 0.2 + bob * 2, 0.95], k * 0.9); }
     this.hips[1]! -= this.lowest() * k;
+  }
+  /** Barreira: mãos juntas à frente do corpo enquanto espera, e salto com a cobrança. */
+  #cover = 0;
+  #shield(s: Step): void {
+    const at = s.wall === undefined || s.action || this.#speed > 2.5 ? null : s.wall - this.#own * 0.09;
+    this.#cover += ((at === null || at > 0.7 ? 0 : 1) - this.#cover) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
+    if (this.#cover < 0.02) return;
+    if (at !== null && at > -0.3) { const clip = this.#a.clips['jump']!; this.#over('jump', (0.72 + (at - 0.3) * 1.4) / clip.seconds, smooth(-0.12, 0.08, at) * (1 - smooth(0.6, 0.85, at))); }
+    this.#lift(this.#neck, -0.08 * this.#cover);
+    for (const n of ['L', 'R'] as const) this.#arm(n, [0.1, -0.97, 0.22], [-0.42, -0.68, 0.6], this.#cover * 0.95);
   }
   /** Gira um osso para o lado, no plano do peito. */
   #roll(bone: number, angle: number): void {
