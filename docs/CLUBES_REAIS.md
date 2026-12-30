@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**9762 clubes em 203 países e 477 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**9919 clubes em 203 países e 485 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Armênia (`ARM`) | 24 | 100 | 100 | 100 | 66 | 54 | Premier Liga (12); First League (13, 2026) |
 | Aruba (`ARU`) | 11 | 72 | 72 | 100 | 72 | 72 | Division di Honor (11) |
 | Austrália (`AUS`) | 42 | 100 | 100 | 100 | 100 | 90 | A-League Men (12); National Premier Leagues NSW (16, 2026); National Premier Leagues Victoria (14, 2026) |
-| Áustria (`AUT`) | 28 | 100 | 100 | 100 | 89 | 96 | Bundesliga (12); 2. Liga (16) |
+| Áustria (`AUT`) | 91 | 39 | 39 | 100 | 59 | 36 | Bundesliga (12); 2. Liga (16); Regionalliga Ost (16); Regionalliga West (16); Regionalliga Nord (15); Regionalliga Süd (16) |
 | Azerbaijão (`AZE`) | 21 | 100 | 100 | 100 | 90 | 85 | Premier Liga (12); Primeira Divisão (10, 2026) |
 | Bahamas (`BAH`) | 8 | 37 | 37 | 37 | 37 | 0 | BFA Senior League (8, 2026) |
 | Bahrein (`BHR`) | 21 | 61 | 57 | 76 | 66 | 66 | Premier League (12); Second Division (12, 2026) |
@@ -57,7 +57,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Coreia do Sul (`KOR`) | 42 | 100 | 97 | 100 | 97 | 92 | K League 1 (14); K League 2 (15); K3 League (15, 2025) |
 | Costa Rica (`CRC`) | 24 | 100 | 100 | 100 | 95 | 95 | Primera División (10, 2026); Segunda División (14, 2026) |
 | Costa do Marfim (`CIV`) | 44 | 52 | 47 | 100 | 52 | 54 | Ligue 1 (16); Ligue 2 (28) |
-| Croácia (`CRO`) | 26 | 100 | 100 | 100 | 100 | 100 | HNL (10); Prva NL (16) |
+| Croácia (`CRO`) | 42 | 71 | 71 | 100 | 90 | 61 | HNL (10); Prva NL (16); Druga NL (16) |
 | Cuba (`CUB`) | 16 | 100 | 43 | 100 | 68 | 81 | Campeonato Nacional (16, 2026) |
 | Curaçao (`CUW`) | 10 | 100 | 10 | 100 | 90 | 90 | Promé Divishon (10, 2022) |
 | Dinamarca (`DEN`) | 48 | 100 | 97 | 100 | 100 | 100 | Superliga (12); 1ª Divisão (12); 2ª Divisão (12); 3ª Divisão (12) |
@@ -69,7 +69,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Equador (`ECU`) | 32 | 100 | 100 | 100 | 84 | 84 | LigaPro Serie A (16); LigaPro Serie B (12) |
 | Escócia (`SCO`) | 93 | 100 | 100 | 100 | 97 | 93 | Premiership (12); Championship (10); League One (10); League Two (10); Lowland League East (16); Lowland League West (17); Highland League (18) |
 | Eslováquia (`SVK`) | 56 | 78 | 78 | 75 | 85 | 64 | Primeira Liga (12); 2. Liga (16); 3. Liga (28) |
-| Eslovênia (`SVN`) | 24 | 100 | 91 | 100 | 100 | 100 | PrvaLiga (10); Segunda Liga (16, 2026) |
+| Eslovênia (`SVN`) | 52 | 53 | 48 | 100 | 73 | 46 | PrvaLiga (10); Segunda Liga (16, 2026); 3. SNL (28) |
 | Espanha (`ESP`) | 496 | 100 | 78 | 100 | 97 | 95 | La Liga (20); Segunda División (22); Primera Federación (40); Segunda Federación (90); Tercera Federación (324) |
 | Essuatíni (`SWZ`) | 16 | 62 | 56 | 100 | 56 | 50 | Premier League (16) |
 | Estados Unidos (`USA`) | 260 | 100 | 55 | 99 | 100 | 73 | Major League Soccer (30); USL Championship (25, 2026); USL League One (17, 2026); MLS Next Pro (30, 2026); USL League Two (158, 2026) |
@@ -193,7 +193,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Taiwan (`TPE`) | 18 | 50 | 44 | 38 | 66 | 77 | Premier League (8); Football League 2 (10) |
 | Tajiquistão (`TJK`) | 28 | 50 | 39 | 71 | 50 | 39 | Higher League (12, 2026); First League (16, 2026) |
 | Tanzânia (`TAN`) | 32 | 96 | 96 | 100 | 56 | 46 | Premier League (16, 2026); Championship League (16, 2026) |
-| Tchéquia (`CZE`) | 32 | 100 | 100 | 100 | 96 | 96 | Primeira Liga (16); Liga Nacional (16) |
+| Tchéquia (`CZE`) | 82 | 48 | 45 | 100 | 75 | 58 | Primeira Liga (16); Liga Nacional (16); ČFL (32); MSFL (18) |
 | Timor-Leste (`TLS`) | 20 | 45 | 40 | 50 | 40 | 45 | Primeira Divisão (10, 2026); Segunda Divisaun (10, 2026) |
 | Togo (`TOG`) | 29 | 55 | 41 | 68 | 48 | 51 | Première Division (14); Deuxième Division (16, 2026) |
 | Trinidad e Tobago (`TRI`) | 12 | 66 | 58 | 100 | 66 | 66 | Premier Football League (12) |
@@ -294,8 +294,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - A reputação da primeira divisão de dez países da Europa (Inglaterra, Espanha, Itália, Alemanha, França, Portugal, Holanda, Bélgica, Turquia e Escócia) é **estimada** com a posição nas ligas de 2025/26 (peso 0,6) e 2024/25 (peso 0,4). O coeficiente da Uefa é o piso de quem está entre os primeiros dele, e nenhum clube que joga na Uefa em 2026/27 foi baixado. Quem subiu de divisão fica na parte de baixo. O peso de cada parte é escolha do projeto.
 - A reputação da primeira divisão de 13 países de fora da Europa (Egito, Marrocos, Tunísia, Argélia, África do Sul, Japão, Coreia do Sul, Arábia Saudita, Catar, Emirados, Austrália, México e Estados Unidos) é **estimada** com a posição nas duas últimas ligas terminadas. A África soma o ranking de clubes de cinco anos da CAF para 2026/27, e a América do Norte, os dez primeiros da Concacaf em 20/12/2026. A AFC só publica ranking por país: na Ásia entram as campanhas na Champions League Elite desde 2024/25 e os títulos da Champions League Two. O peso de cada parte é escolha do projeto.
 - Uniforme branco com desenho por cima não prova a cor: nesses clubes novos a cor ficou nula.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.801 clubes sem estádio, 2.852 sem capacidade, 2.411 sem fundação, 2.983 sem cores, 1.448 sem cidade e 4.057 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
-- 437 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.934 clubes sem estádio, 2.989 sem capacidade, 2.482 sem fundação, 3.117 sem cores, 1.448 sem cidade e 4.162 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
+- 461 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
 - Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira. A segunda divisão ainda falta em cerca de 80 países, como Bolívia, Guatemala, Quênia e Costa do Marfim.
 - No quinto lote (11 países e dez divisões de acesso do Brasil), as listas do Cazaquistão e do Nepal são de 2025. Na Austrália só entraram as ligas de Nova Gales do Sul e de Victoria. A lista do Panamá não traz data e foi lida como a de 2026; a da Costa Rica é a do Apertura 2025. Nelas, cinco nomes que já estavam na primeira divisão da mesma temporada ficaram de fora: Unión Coclé, Universidad Latina e Veraguas United, no Panamá, Guadalupe e Liberia, na Costa Rica.
@@ -310,6 +310,7 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - O nome do clube é o usado na Wikipédia em que a lista foi lida; acentos e formas locais podem diferir.
 - A Sul-Americana está na ordem das vagas de cada país, sem ranking.
 - No Brasil, clubes sem posição no ranking ficam no fim das listas, em ordem alfabética.
+- As terceiras divisões da Tchéquia (ČFL e MSFL), da Croácia (Druga NL), da Eslovênia (3. SNL) e da Áustria (quatro Regionalligen) vêm de tabelas de 2026–27 publicadas por imprensa, clubes, Wikipédia e sites de resultado, sem segunda tabela para cruzar em todas. A Regionalliga Nord tem 15 clubes, porque Salzburgo só preencheu sete vagas. No grupo da Caríntia da Regionalliga Süd, três dos oito clubes (ATSV Wolfsberg, Donau Klagenfurt e Bleiburg) vêm de uma lista de fórum. As fichas desses clubes vêm da Wikidata.
 
 ## Acrescentar um país
 

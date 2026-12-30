@@ -1,13 +1,16 @@
 {
   "country": "CRO",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393651368",
-    "https://en.wikipedia.org/w/index.php?oldid=1393651361"
+    "https://en.wikipedia.org/w/index.php?oldid=1393651361",
+    "https://sportnet.hr/sportnetklub/nogomet-1/supersport-druga-nl-2026-27-jedinstvena-treca-363107/",
+    "https://www.nk-varteks.com/component/joomsport/table/80-supersport-druga-nl-2026-27"
   ],
   "competitions": [
     {"competition": "HNL", "season": 2027, "tier": 1, "entries": {"clubes": ["cro-dinamo-zagreb", "cro-hajduk-split", "cro-lokomotiva", "cro-osijek", "cro-istra-1961", "cro-rijeka", "cro-varazdin", "cro-gorica", "cro-rudes", "cro-slaven-belupo"]}},
-    {"competition": "Prva NL", "season": 2027, "tier": 2, "entries": {"clubes": ["cro-cibalia", "cro-karlovac-1919", "cro-opatija", "cro-segesta", "cro-dubrava", "cro-dugopolje", "cro-vukovar", "cro-hrvace", "cro-orijent", "cro-croatia-zmijavci", "cro-kustosija", "cro-sesvete", "cro-bsk-bijelo-brdo", "cro-jadran-lp", "cro-mladost", "cro-dinamo-ii"]}}
+    {"competition": "Prva NL", "season": 2027, "tier": 2, "entries": {"clubes": ["cro-cibalia", "cro-karlovac-1919", "cro-opatija", "cro-segesta", "cro-dubrava", "cro-dugopolje", "cro-vukovar", "cro-hrvace", "cro-orijent", "cro-croatia-zmijavci", "cro-kustosija", "cro-sesvete", "cro-bsk-bijelo-brdo", "cro-jadran-lp", "cro-mladost", "cro-dinamo-ii"]}},
+    {"competition": "Druga NL", "season": 2027, "tier": 3, "entries": {"clubes": ["cro-jarun", "cro-uljanik", "cro-uskok", "cro-radnik-krizevci", "cro-solin", "cro-trnje", "cro-grobnican", "cro-varteks", "cro-bjelovar", "cro-lucko", "cro-dugo-selo", "cro-hrvatski-dragovoljac", "cro-inker", "cro-zagora", "cro-slavonija", "cro-koprivnica"]}}
   ],
   "clubs": [
     {"id": "cro-dinamo-zagreb", "name": "Dinamo Zagreb", "short": "DIN", "region": "21", "city": "Zagreb", "founded": 1911, "stadium": "Maksimir", "capacity": 24851, "colours": ["#0000FE", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 67, "wikidata": "Q172803"},
@@ -35,6 +38,22 @@
     {"id": "cro-bsk-bijelo-brdo", "name": "BSK Bijelo Brdo", "short": "BSK", "region": "14", "city": "Bijelo Brdo", "founded": 1935, "stadium": "Stadion BSK", "capacity": 1200, "colours": ["#FFFC17", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q6954491"},
     {"id": "cro-jadran-lp", "name": "Jadran LP", "short": "JAD", "region": "19", "city": "Ploče", "founded": 1959, "stadium": "Jadranovo", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q9193729"},
     {"id": "cro-mladost", "name": "Mladost", "short": "MLA", "region": "07", "city": "Ždralovi", "founded": 1933, "stadium": "Stadion Brdo", "capacity": 1000, "colours": ["#C0392B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q9179602"},
-    {"id": "cro-dinamo-ii", "name": "Dinamo II", "short": "DII", "region": "21", "city": "Zagreb", "founded": 1967, "stadium": "Ivan Laljak-Ivić Stadium", "capacity": 5228, "colours": ["#0000FE", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q5513963", "reserve": true}
+    {"id": "cro-dinamo-ii", "name": "Dinamo II", "short": "DII", "region": "21", "city": "Zagreb", "founded": 1967, "stadium": "Ivan Laljak-Ivić Stadium", "capacity": 5228, "colours": ["#0000FE", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q5513963", "reserve": true},
+    {"id": "cro-jarun", "name": "Jarun", "short": "JAR", "region": "21", "city": "Zagreb", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "cro-uljanik", "name": "Uljanik", "short": "ULJ", "region": "18", "city": "Pula", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "cro-uskok", "name": "Uskok", "short": "USK", "region": null, "city": "Klis", "founded": 1930, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q6954606"},
+    {"id": "cro-radnik-krizevci", "name": "Radnik Križevci", "short": "RAD", "region": null, "city": "Križevci", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "cro-solin", "name": "Solin", "short": "SOL", "region": null, "city": "Solin", "founded": 1919, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q289347"},
+    {"id": "cro-trnje", "name": "Trnje", "short": "TRN", "region": "21", "city": "Zagreb", "founded": 1924, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q6954602"},
+    {"id": "cro-grobnican", "name": "Grobničan", "short": "GRO", "region": null, "city": "Čavle", "founded": 1932, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q6954508"},
+    {"id": "cro-varteks", "name": "Varteks", "short": "VAT", "region": "05", "city": "Varaždin", "founded": 2011, "stadium": "Stadion Anđelko Herjavec", "capacity": 10800, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q6954603"},
+    {"id": "cro-bjelovar", "name": "Bjelovar", "short": "BJE", "region": null, "city": "Bjelovar", "founded": 1908, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q764751"},
+    {"id": "cro-lucko", "name": "Lučko", "short": "LUC", "region": "21", "city": "Zagreb", "founded": 1931, "stadium": "Stadion Lučko", "capacity": 1500, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q431801"},
+    {"id": "cro-dugo-selo", "name": "Dugo Selo", "short": "DUS", "region": null, "city": "Dugo Selo", "founded": 1923, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q6954503"},
+    {"id": "cro-hrvatski-dragovoljac", "name": "Hrvatski Dragovoljac", "short": "HRD", "region": "21", "city": "Zagreb", "founded": 1975, "stadium": "Stadion NŠC Stjepan Spajić", "capacity": 5000, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q1258871"},
+    {"id": "cro-inker", "name": "Inker", "short": "INK", "region": null, "city": "Zaprešić", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "cro-zagora", "name": "Zagora", "short": "ZAG", "region": null, "city": "Unešić", "founded": 1948, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q6954614"},
+    {"id": "cro-slavonija", "name": "Slavonija", "short": "SLV", "region": null, "city": "Požega", "founded": 1946, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q6954596"},
+    {"id": "cro-koprivnica", "name": "Koprivnica", "short": "KOP", "region": "06", "city": "Koprivnica", "founded": 1950, "stadium": "Gradski stadion u Koprivnici", "capacity": 4000, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": "Q967179"}
   ]
 }
