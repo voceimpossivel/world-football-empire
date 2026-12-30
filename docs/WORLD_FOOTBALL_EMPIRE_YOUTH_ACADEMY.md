@@ -75,7 +75,7 @@ O mundo real passa de 7.646 para 8.422 jogos marcados na fundação, 10% a mais,
 
 ## Sub-15
 
-Garotos de 14 e 15 anos, todos inventados, em jogos de dois tempos de 35 minutos. Quem completa 16 no ano novo sobe ao sub-17 na virada, se tem nível; a nova geração entra no sub-15, e o sub-17 só completa vagas com quem tem 16. Peneira: até 15 anos, o garoto assina no sub-15. O conselho manda subir quem tem 15 e já está acima do meio do sub-17. Ninguém do sub-15 é negociado nem emprestado.
+Garotos de 14 e 15 anos, todos inventados também no mundo real, em jogos de dois tempos de 35 minutos. Quem completa 16 no ano novo sobe ao sub-17 na virada, se tem nível; a nova geração entra no sub-15, e o sub-17 só completa vagas com quem tem 16. Peneira: até 15 anos, o garoto assina no sub-15. O conselho manda subir quem tem 15 e já está acima do meio do sub-17. Ninguém do sub-15 é negociado nem emprestado.
 
 É opcional na configuração (`squads.men_u15`): um universo criado antes dele segue sem sub-15, com garotos de 14 a 16 anos no sub-17, como era.
 
@@ -86,6 +86,8 @@ Garotos de 14 e 15 anos, todos inventados, em jogos de dois tempos de 35 minutos
 
 - Cada equipe tem um plano semanal: foco (equilibrado, físico, técnico, tático ou goleiros) e intensidade de 0 a 100. Mudança vale a partir da semana seguinte.
 - O cansaço sobe com jogo e treino e baixa toda noite, de 18% a 34%: mais fôlego recupera antes, e a idade pesa a partir dos 28. Quem só treina em intensidade 50 fica perto de 94%; depois de 90 minutos, um atleta comum volta a uns 90% em uma semana. Os valores são **supostos**. Atleta cansado perde posição na escalação da IA e entra em campo com menos fôlego.
+- **Plano individual** (`academy.athlete_plan`), do dia seguinte em diante, em qualquer equipe: carga automática, descanso, leve, normal ou extra, e um foco próprio. Descansar recupera mais e evolui menos; treinar mais cansa e aumenta o risco. Na automática, a comissão alivia quem chega ao dia com cansaço de 30% ou mais, também nos clubes de IA.
+- **Risco de lesão** mostrado em quatro níveis, com o motivo: cansaço, idade, histórico ou volta recente. É uma leitura do mesmo modelo que sorteia as lesões, não uma previsão.
 
 ## Lesões
 

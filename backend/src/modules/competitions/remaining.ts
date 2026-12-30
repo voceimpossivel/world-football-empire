@@ -4,12 +4,16 @@ import type { Opening } from './tournament.ts';
 type Pair = readonly [number, number];
 
 /**
- * Tabela do que falta de um turno e returno: cada jogo ainda não disputado cai numa rodada, sem clube repetido nela, no menor número de rodadas
+ * Tabela do que falta de um campeonato de dois a quatro turnos: cada jogo ainda não disputado cai numa rodada, sem clube repetido nela, no menor número de rodadas
  * que a busca achar. A ordem real dos jogos não é seguida. Puro: os mesmos placares e a mesma semente dão a mesma tabela.
  */
-export function remainingRounds(clubs: number, played: Opening['played'], seed: bigint): Pair[][] {
-  const done = new Set(played.map(([h, a]) => `${h}/${a}`)), games: Pair[] = [];
-  for (let h = 1; h <= clubs; h++) for (let a = 1; a <= clubs; a++) if (h !== a && !done.has(`${h}/${a}`)) games.push([h, a]);
+export function remainingRounds(clubs: number, played: Opening['played'], seed: bigint, legs = 2): Pair[][] {
+  const done = new Map<string, number>(), games: Pair[] = [], each = Math.floor(legs / 2), hosts = new Array<number>(clubs + 1).fill(0);
+  for (const [h, a] of played) { done.set(`${h}/${a}`, (done.get(`${h}/${a}`) ?? 0) + 1); hosts[h]!++; }
+  const add = (h: number, a: number): void => { games.push([h, a]); hosts[h]!++; };
+  for (let h = 1; h <= clubs; h++) for (let a = 1; a <= clubs; a++) if (h !== a) for (let n = done.get(`${h}/${a}`) ?? 0; n < each; n++) add(h, a);
+  // Número ímpar de turnos: o jogo a mais é na casa de quem recebeu menos vezes.
+  if (legs % 2) for (let h = 1; h <= clubs; h++) for (let a = h + 1; a <= clubs; a++) if ([`${h}/${a}`, `${a}/${h}`].every((k) => (done.get(k) ?? 0) <= each)) { if (hosts[a]! < hosts[h]!) add(a, h); else add(h, a); }
   if (!games.length) return [];
   const left = new Array<number>(clubs + 1).fill(0);
   for (const [h, a] of games) { left[h]!++; left[a]!++; }

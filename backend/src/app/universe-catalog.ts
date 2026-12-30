@@ -17,7 +17,7 @@ const SKIP: Record<string, string> = {
   'world.pace': 'hora real da instalação de origem; no destino, quem opera define o ritmo', 'matches.kickoff': 'idem',
   'matches.replay_cache': 'refeito a partir do registro', 'matches.replay_keyframe': 'refeito a partir do registro',
   'matches.failure': 'diagnóstico dos servidores de origem',
-  'platform.event': 'fila de entrega da instalação de origem; o efeito já está nos dados', 'platform.event_consumption': 'idem',
+  'platform.event': 'fila de entrega da instalação de origem; o efeito já está nos dados', 'platform.event_consumption': 'idem', 'platform.event_cursor': 'idem',
   'platform.audit': 'auditoria da instalação de origem, com ações de pessoas',
   'platform.integrity_run': 'conferência do banco de origem', 'platform.alert': 'operação da instalação de origem',
   'public.schema_migration': 'conferida pelo manifesto',
