@@ -73,7 +73,9 @@ void main() {
   #include <tonemapping_fragment>
   // Revelação: contraste nos meios-tons e cor um pouco menos viva nas sombras, como na transmissão.
   vec3 t = gl_FragColor.rgb; float l = dot(t, vec3(0.2126, 0.7152, 0.0722));
-  t = max(mix(vec3(l), t, 0.72 + 0.5 * smoothstep(0.0, 0.16, l)), 0.0); t = pow(t, vec3(1.3)) * 1.22;
+  t = max(mix(vec3(l), t, 0.72 + 0.5 * smoothstep(0.0, 0.16, l)), 0.0); 
+  // O contraste vale dos meios-tons para cima: aplicado também às sombras, pele escura contra a luz virava silhueta.
+  t = mix(t * 1.3, pow(t, vec3(1.3)) * 1.22, smoothstep(0.0, 0.3, l));
   gl_FragColor.rgb = t;
   #include <colorspace_fragment>
   gl_FragColor.rgb += (grain(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.022;
