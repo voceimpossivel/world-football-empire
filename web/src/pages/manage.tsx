@@ -1,0 +1,68 @@
+import { useState, type ReactNode } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { useUi } from '../app/context.tsx';
+import { useQuery } from '../app/data.ts';
+import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
+import { Morale } from '../ui/morale.tsx';
+import { Button, Failure, Panel } from '../ui/kit.tsx';
+import { Release, Renew } from './contracts.tsx';
+import { Alerts, Care } from './daily.tsx';
+import { LOAN_AGE, LendButton } from './loans.tsx';
+import { MoveButton, targets } from './move.tsx';
+
+type Player = Routes['getPlayer']['response'];
+
+/** O contrato de hoje e o que ele permite: renovar, emprestar e dispensar. `children` são os botões que não dependem dele. */
+function Terms({ p, clubId, reload, children }: { p: Player; clubId: string; reload: () => Promise<unknown>; children: ReactNode }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH), [doing, set] = useState<'renew' | 'release' | null>(null), d = query.data;
+  const c = d?.contracts.find((x) => x.player.id === p.id && x.startsOn <= d.currentDay), close = () => set(null);
+  const done = async () => { await Promise.all([query.reload(), reload()]); };
+  return (
+    <>
+      {c && <dl className="facts"><div><dt>{t('contracts.until')}</dt><dd>{i18n.day(c.endsOn)}</dd></div><div><dt>{t('transfers.wage')}</dt><dd>{i18n.money(c.wageCentsMonth)}</dd></div></dl>}
+      <div className="actions">
+        {children}
+        {c && d?.canManage && <>
+          <Button onClick={() => set('renew')}>{t('contracts.renew')}</Button>
+          {c.player.age >= LOAN_AGE && <LendButton clubId={clubId} who={{ id: p.id, name: p.name, contractId: c.contractId }} onDone={done} />}
+          {c.severanceCents !== null && <Button kind="danger" onClick={() => set('release')}>{t('contracts.release')}</Button>}
+        </>}
+      </div>
+      {c && doing === 'renew' && <Renew clubId={clubId} c={c} today={d!.currentDay} reload={done} onClose={close} />}
+      {c && c.severanceCents !== null && doing === 'release' && <Release clubId={clubId} c={c} reload={done} onClose={close} />}
+    </>
+  );
+}
+
+function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }; team: NonNullable<Player['team']>; mine: MyClub; reload: () => Promise<void> }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const life = useQuery('getSquadLife', { params: { teamId: team.id } }, WORLD_REFRESH), teams = useQuery('getClub', { params: { clubId: club.id } }).data?.teams ?? [], [caring, care] = useState(false);
+  const man = life.data?.players.find((x) => x.playerId === p.id), to = targets(mine, teams, team.category), done = async () => { await Promise.all([life.reload(), reload()]); };
+  const buttons = <>{man && <Button kind="primary" onClick={() => care(true)}>{t('manage.care')}</Button>}<MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category }} to={to} onDone={done} /></>;
+  return (
+    <Panel title={t('manage.title')}>
+      {!man && <Failure error={life.error} retry={life.reload} />}
+      {man && <>
+        <Alerts p={man} />
+        <dl className="facts">
+          <div><dt>{t('squad.morale')}</dt><dd>{man.morale === null ? '–' : <Morale value={man.morale} />}</dd></div>
+          <div><dt>{t('squad.condition')}</dt><dd>{man.condition === null ? '–' : i18n.percent(man.condition)}</dd></div>
+          <div><dt>{t('daily.minutes7')}</dt><dd>{i18n.number(man.load.minutes7)}</dd></div>
+          <div><dt>{t('daily.role')}</dt><dd>{man.role.promised ? t(`daily.role.${man.role.promised}`) : t('daily.roleNone')}</dd></div>
+        </dl>
+      </>}
+      {mine.permissions.includes('contracts.view') ? <Terms p={p} clubId={club.id} reload={reload}>{buttons}</Terms> : <div className="actions">{buttons}</div>}
+      {caring && man && <Care p={man} life={life.data!} reload={done} onClose={() => care(false)} />}
+    </Panel>
+  );
+}
+
+/** Tudo o que se decide sobre um atleta do próprio clube, na página dele. Cada botão só aparece a quem pode. */
+export function Manage({ p, reload }: { p: Player; reload: () => Promise<void> }) {
+  const mine = useMe().clubs.find((c) => c.id === p.club?.id);
+  if (!mine?.permissions.includes('squad.view') || !p.club || !p.team || p.retired) return null;
+  return <Desk key={p.team.id} p={p} club={p.club} team={p.team} mine={mine} reload={reload} />;
+}

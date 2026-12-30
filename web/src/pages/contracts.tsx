@@ -6,6 +6,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
+import { LOAN_AGE, LendDialog, LoansPanel } from './loans.tsx';
 import { useClubLook } from '../ui/club.tsx';
 import { Button, Check, Confirm, Empty, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
@@ -13,7 +14,7 @@ import { Deal } from './deal.tsx';
 type Contracts = Routes['getClubContracts']['response'];
 type Contract = Contracts['contracts'][number];
 type Team = { id: string; category: string };
-type Doing = { what: 'renew' | 'release' | 'move'; c: Contract };
+type Doing = { what: 'renew' | 'lend' | 'release' | 'move'; c: Contract };
 
 export function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; reload: () => Promise<void>; onClose: () => void }) {
   const { i18n, say } = useUi();
@@ -32,6 +33,17 @@ export function Release({ clubId, c, reload, onClose }: { clubId: string; c: Con
     <Confirm danger title={t('contracts.releaseTitle', { player: c.player.name })} action={t('contracts.release')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
       <p>{t('contracts.releaseText', { value: i18n.price(c.severanceCents!) })}</p>{c.injured && <p>{t('contracts.releaseInjured')}</p>}
     </Confirm>
+  );
+}
+
+export function Renew({ clubId, c, today, reload, onClose }: { clubId: string; c: Contract; today: string; reload: () => Promise<void>; onClose: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n, close = () => { onClose(); void reload(); };
+  return (
+    <Deal title={t('contracts.renewTitle', { player: c.player.name })} wage={c.wageCentsMonth} seasons={Math.min(5, Number(c.endsOn.slice(0, 4)) - Number(today.slice(0, 4)) + 2)} offersLeft={c.offersLeft} onClose={close}
+      extra={<p className="hint">{t('contracts.renewHint', { day: i18n.day(c.endsOn) })}</p>}
+      send={(call, terms) => call('renewContract', { params: { clubId, playerId: c.player.id }, body: { contractId: c.contractId, ...terms } })}
+      onSigned={(a) => { say(t('contracts.renewed', { player: c.player.name, day: i18n.day(a.contractEndsOn) })); close(); }} />
   );
 }
 
@@ -91,7 +103,7 @@ function Preview({ clubId }: { clubId: string }) {
 }
 
 export function ContractsSection({ clubId, teams, canMove }: { clubId: string; teams: Team[]; canMove: boolean }) {
-  const { i18n, say } = useUi();
+  const { i18n } = useUi();
   const { t } = i18n;
   const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH);
   const club = useClubLook();
@@ -110,6 +122,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
             <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
             <p className="hint">{t('contracts.limitHint')}{d.debtAgreement && ` ${t('contracts.debt')}`}</p>
           </Panel>
+          <LoansPanel quiet clubId={clubId} onChange={query.reload} />
           <Panel title={t('contracts.title')}>
             <p className="hint">{t('contracts.tomorrow')}</p>
             <div className="filters">
@@ -126,7 +139,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
                       <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.injured && `, ${t('injury.injured')}`}</span></th>
                       <td role="cell" data-label={t('club.team')}>{c.category ? i18n.code('category', c.category) : '–'}</td><td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
                       <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}</td>
-                      {acts && <td role="cell" className="acts"><div className="actions tight">{d.canManage && started && act('renew', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</div></td>}
+                      {acts && <td role="cell" className="acts"><div className="actions tight">{d.canManage && started && act('renew', c)}{d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</div></td>}
                     </tr>
                   );
                 })}</tbody>
@@ -134,10 +147,8 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
             )}
           </Panel>
           <Preview clubId={clubId} />
-          {now && doing.what === 'renew' && <Deal title={t('contracts.renewTitle', { player: now.player.name })} wage={now.wageCentsMonth} seasons={Math.min(5, Number(now.endsOn.slice(0, 4)) - Number(d.currentDay.slice(0, 4)) + 2)} offersLeft={now.offersLeft} onClose={() => { close(); void query.reload(); }}
-            extra={<p className="hint">{t('contracts.renewHint', { day: i18n.day(now.endsOn) })}</p>}
-            send={(call, terms) => call('renewContract', { params: { clubId, playerId: now.player.id }, body: { contractId: now.contractId, ...terms } })}
-            onSigned={(a) => { say(t('contracts.renewed', { player: now.player.name, day: i18n.day(a.contractEndsOn) })); close(); void query.reload(); }} />}
+          {now && doing.what === 'renew' && <Renew clubId={clubId} c={now} today={d.currentDay} reload={query.reload} onClose={close} />}
+          {now && doing.what === 'lend' && <LendDialog clubId={clubId} who={{ id: now.player.id, name: now.player.name, contractId: now.contractId }} onDone={query.reload} onClose={close} />}
           {now && doing.what === 'release' && now.severanceCents !== null && <Release clubId={clubId} c={now} reload={query.reload} onClose={close} />}
           {now && doing.what === 'move' && now.category && <Move clubId={clubId} c={now} teams={teams} reload={query.reload} onClose={close} />}
         </div>
