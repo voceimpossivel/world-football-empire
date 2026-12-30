@@ -72,7 +72,7 @@ vec3 tone = uSkin * 0.78 * tint; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11
 if (part == 6 || part == 4) {
   // Rosto: a textura traz a pele clara à esquerda e a escura à direita; a cor é a do jogador.
   vec3 f = texture2D(uFields, vAtlas).rgb, d = mix(texture2D(uFace, vAtlas * vec2(0.5, 1.0)).rgb, texture2D(uFace, vAtlas * vec2(0.5, 1.0) + vec2(0.5, 0.0)).rgb, uDark) * 2.0;
-  float thread = strands(vRest), much = hairiness(vRest, f.r), beard = (f.g - 0.5) / 20.0;
+  float thread = strands(vRest), much = hairiness(vRest, f.r), beard = (f.g - 0.5) / 20.0 + 0.0045 * step(0.001, uBeard.y) * smoothstep(0.05, 0.08, vRest.z);
   float chin = (1.0 - smoothstep(0.55, 1.12, length(vec2(vRest.x / (0.029 - 0.22 * max(0.0, vRest.y - 1.588)), (vRest.y - 1.586) / 0.026)) + 0.35 * (noise(vRest * 420.0) - 0.5))) * smoothstep(0.1, 0.12, vRest.z), lip = smoothstep(1.617, 1.622, vRest.y) * (1.0 - smoothstep(0.03, 0.036, abs(vRest.x))) * smoothstep(0.08, 0.10, vRest.z);
   float rough_ = smoothstep(-0.003, mix(0.016, 0.0195, step(0.003, uBeard.y)), beard + (uBeard.y > 0.001 ? 0.004 * (noise(vRest * 320.0) - 0.3) : 0.0)) * mix(uBeard.x * mix(1.0, chin, uBeard.z), uBeard.w, lip);
   if (part == 4) {
@@ -80,7 +80,7 @@ if (part == 6 || part == 4) {
 #ifdef FUR
     // Camadas da pele até a ponta: em cada uma sobram menos fios, e os de dentro ficam na sombra dos de fora.
     // O bigode é curto demais para ter volume: fica pintado na pele, fio a fio.
-    float there = jaw ? rough_ * (1.0 - lip) : much;
+    float there = jaw ? rough_ * (1.0 - lip * (1.0 - smoothstep(0.024, 0.032, abs(vRest.x)))) : much;
     // Penteado: o fio nasce num ponto e a ponta cai mais atrás e mais embaixo; crespo cresce reto.
     vec3 lean = jaw ? vec3(0.0, -0.004, 0.0) : (vec3(sign(vRest.x) * 0.10, -0.45, -1.0) + uSweep * smoothstep(1.735, 1.76, vRest.y) * vec3(smoothstep(-0.040, -0.026, vRest.x) * 3.0 - 1.4, 0.0, 0.7)) * uLong * 1.5 * (1.0 - 0.85 * uCut.w), q = vRest - lean * vLayer;
     // Crespo alto: o cacho muda também da raiz à ponta; sem isso as camadas repetem o mesmo desenho e viram espetos.
@@ -93,12 +93,12 @@ if (part == 6 || part == 4) {
     // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
     float front = jaw ? 1.0 : smoothstep(-0.001, 0.024, (f.r - 0.5) / 8.0 - recess(vRest) + 0.007 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
     float thin = 0.18 + 0.85 * front - noise(vec3(q.x * 3400.0, q.y * 420.0, q.z * 420.0)); if (thin < -0.12) discard;
-    float need = mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.1, 0.95, there)) * 1.05;
+    float need = mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.1, 0.95, there)) * (jaw ? 0.85 : 1.05);
     // A beirada do fio some aos poucos dentro do ponto da tela, em vez de serrilhar.
     float sharp = clamp(fwidth(vRest.x) * 900.0 + fwidth(vRest.y) * 300.0, 0.05, 0.18); veil = clamp((wild - need) / sharp + 0.95, 0.0, 1.0) * clamp(thin / 0.12 + 0.8, 0.0, 1.0);
     if (veil < 0.08 || (jaw && uBeard.y < 0.001)) discard;
     vec3 dye = jaw ? uJaw : mix(uHair, uTips, smoothstep(0.35, 0.85, vLayer) * smoothstep(1.735, 1.765, vRest.y) * smoothstep(-0.03, 0.05, vRest.z) * smoothstep(0.35, 0.62, lock_));
-    tone = dye * mix(0.30, 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.14 + 3.4 * lock_ * lock_, ring), flat_) * mix(1.15, 1.0, front); rough = 0.82; bump = wild * 1.6;
+    tone = dye * mix(jaw ? 0.55 : 0.30, jaw ? 1.40 : 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.14 + 3.4 * lock_ * lock_, ring), flat_) * mix(1.15, 1.0, front); rough = 0.82; bump = wild * 1.6;
 #else
     float there = jaw ? rough_ : much, fray = noise(vRest * (jaw ? 1500.0 : 1100.0));
     if (there < 0.32 + 0.5 * fray || (jaw && uBeard.y < 0.001)) discard;
@@ -185,6 +185,8 @@ if (part == 6 || part == 4) {
     float whisk = noise(vec3((ax - (1.63 - vRest.y) * 0.7 * smoothstep(0.0, 0.012, ax)) * 2300.0, vRest.y * 260.0, 7.0)) * 0.7 + root * 0.3, styled = lip * (uBeard.x > 0.0 && uBeard.x < 0.9 && uBeard.y < 0.001 ? 0.0 : 1.0), tash = lip * uBeard.w * smoothstep(0.13, 0.14, vRest.z) * smoothstep(1.6205, 1.6245, vRest.y - ax * -0.12) * (1.0 - smoothstep(1.632, 1.639, vRest.y + ax * 0.22)) * (1.0 - smoothstep(0.027, 0.037, ax)) * (0.85 + 0.15 * smoothstep(0.0, 0.005, ax));
     // Barba aparada: o bigode é a mesma sombra de fios do queixo, só um pouco mais cerrada.
     float cropped = styled * mix(0.6, 1.0, step(0.9, uBeard.x)), join_ = step(0.9, uBeard.x) * uBeard.w * exp(-pow((ax - 0.0335 - (1.612 - vRest.y) * 0.15) / 0.0048, 2.0)) * smoothstep(1.590, 1.600, vRest.y) * (1.0 - smoothstep(1.622, 1.631, vRest.y)) * smoothstep(0.1, 0.12, vRest.z); cover = mix(cover, mix(max(smoothstep(0.55 - 0.60 * tash, 0.85 - 0.60 * tash, whisk), tash * 0.6) * smoothstep(0.0, 0.5, tash), tash * 1.5 * mix(0.75, 1.0, smoothstep(0.25, 0.75, root)), cropped), styled);
+    // Ao lado da boca a barba comprida encontra o bigode, sem moldura de pele no meio.
+    cover = max(cover, rough_ * 0.95 * dots * step(0.001, uBeard.y) * smoothstep(0.025, 0.031, ax));
     tone = mix(tone, maneAt(vRest) * mix(0.7 + 0.6 * thread, (0.5 + 0.7 * whisk) * mix(1.0, 0.7, cropped), styled), clamp(max(cover, join_ * 1.1 * mix(0.5, 1.0, root)), 0.0, 0.94));
     // Sobrancelha fio a fio, deitado para fora, mais rala nas pontas.
     // O desenho é de cada um: altura, arco, grossura e comprimento (uArch), com a cauda fina para fora.

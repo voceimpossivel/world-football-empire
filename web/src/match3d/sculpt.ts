@@ -153,9 +153,10 @@ function hairAt({ cut }: Look, x: number, y: number, z: number, /** Quanto a pel
   return (length * (1 + lumps) + 0.0012) * smooth(-0.004, 0.012 + 0.8 * length, inside - line) - 0.0025 * smooth(0.006, -0.004, inside - line);
 }
 function beardAt({ beard }: Look, x: number, y: number, z: number, grown: number): number {
-  const inside = grown / 20, jaw = smooth(0.045, 0.075, z), chin = smooth(0.034, 0.024, Math.abs(x)) * smooth(0.1, 0.12, z), lip = smooth(1.618, 1.622, y) * smooth(0.034, 0.03, Math.abs(x));
+  const inside = grown / 20 + 0.0045 * smooth(0.05, 0.08, z), jaw = smooth(0.045, 0.075, z), chin = smooth(0.034, 0.024, Math.abs(x)) * smooth(0.1, 0.12, z), lip = smooth(1.618, 1.622, y) * smooth(0.034, 0.03, Math.abs(x));
   const full = beard.goatee ? chin : 0.65 + 0.35 * chin, length = beard.length * (full * (1 - lip) + lip * beard.moustache * 0.5) * (1 + 0.3 * noise(x * 160, y * 160, z * 160));
-  return length * jaw * smooth(0, 0.007, inside) - 0.0015 * smooth(0.003, -0.001, inside);
+  // O volume cresce aos poucos a partir da borda: rente na bochecha, cheio no queixo.
+  return length * jaw * smooth(-0.001, 0.019, inside) - 0.0015 * smooth(0.003, -0.001, inside);
 }
 
 function neckOf(asset: PlayerAsset): { i: number; give: number; near: number[]; share: number[] }[] {
