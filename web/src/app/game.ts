@@ -234,6 +234,8 @@ export const strongest = (players: readonly SquadPlayer[]): SquadPlayer[] => {
   const level = (p: SquadPlayer) => rated({ ...p, condition: 1 }, p.position);
   return players.filter((p) => p.attributes && !p.injury && p.position !== 'GK').sort((a, b) => level(b) - level(a)).slice(0, 3);
 };
+/** A temporada como o torcedor escreve: a que atravessa o ano leva os dois, "2026/27". */
+export const seasonName = (e: { season: string; seasonStartsYear: number }): string => (Number(e.season) === e.seasonStartsYear + 1 ? `${e.seasonStartsYear}/${e.season.slice(-2)}` : e.season);
 export function meanCondition(players: readonly Pick<SquadPlayer, 'condition'>[]): number | null {
   const known = players.flatMap((p) => (p.condition === null ? [] : [p.condition]));
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;

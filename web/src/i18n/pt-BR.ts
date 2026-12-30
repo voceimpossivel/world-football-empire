@@ -1326,6 +1326,7 @@ export const ptBR = {
   'nav.close': 'Fechar',
   'menu.label': 'Menu do clube',
   'menu.choose': 'Escolha o seu clube',
+  'menu.noneFree': 'Nenhum clube livre neste país.',
   'menu.strongest': 'Os clubes mais fortes ainda sem comando. Toque em um para conhecer e assumir.',
   'menu.open': 'Aberto',
   'menu.closed': 'Fechado',

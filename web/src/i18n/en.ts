@@ -1327,6 +1327,7 @@ export const en: Messages = {
   'nav.close': 'Close',
   'menu.label': 'Club menu',
   'menu.choose': 'Choose your club',
+  'menu.noneFree': 'No club without a manager in this country.',
   'menu.strongest': 'The strongest clubs nobody runs yet. Tap one to look around and take over.',
   'menu.open': 'Open',
   'menu.closed': 'Closed',
