@@ -3,7 +3,7 @@ import { type Attributes, type Position } from './generate.ts';
 
 /**
  * Do que o atleta fez ao que ele joga. O arquivo traz só fatos públicos (jogos, gols, seleção, prêmios e o que a página dele diz do estilo), com a fonte;
- * a conta fica aqui, à vista. Nenhuma nota de jogo, site ou empresa entra. Fórmula e limites em docs/DADOS_REAIS.md.
+ * a conta fica aqui, à vista. Nenhuma nota de jogo, site ou empresa entra. Fórmula e limites em docs/dados-reais/atletas.md.
  */
 export interface Facts {
   name: string; birth?: string;

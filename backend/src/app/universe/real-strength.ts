@@ -2,7 +2,7 @@ import data from './real-standings.json' with { type: 'json' };
 
 /**
  * Força do elenco dos clubes das Séries A e B, medida pelos pontos que fizeram de 2024 a 2026, no lugar de palpite. A reputação continua
- * dizendo o tamanho do clube (receita, público); aqui se diz só quão forte é o time. Fontes no arquivo; a conta, em docs/DADOS_REAIS.md.
+ * dizendo o tamanho do clube (receita, público); aqui se diz só quão forte é o time. Fontes no arquivo; a conta, em docs/dados-reais/atletas.md.
  */
 interface Season { year: number; /** Peso do ano. */ weight: number; first: Record<string, number>; second: Record<string, number> }
 export const STANDINGS = data as unknown as { readOn: string; sources: string[]; seasons: Season[] };
