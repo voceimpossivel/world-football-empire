@@ -503,6 +503,8 @@ export const Targets = z.strictObject({
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
     level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), fitsPayroll: z.boolean(),
+    // Público, como em getPlayer. year: jogos por clube no ano do calendário até hoje, em todas as competições.
+    secondaryPositions: z.array(z.string()), preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), year: z.strictObject({ matches: count, goals: count, assists: count }),
   })),
   nextCursor: z.string().nullable(),
 });

@@ -3,6 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
+import { clubTotals } from '../modules/matches/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
@@ -188,14 +189,17 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     const guide = Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7;
     return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
-  const page = found.slice(0, f.limit), last = page.at(-1), heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
+  const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);
+  const cards = new Map((await playersOn(tx, ids, me.day)).map((c) => [c.id, c])), done = await clubTotals(tx, ids, `${year}-01-01`, me.day);
+  const heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
   return {
     currentDay: me.day, window: window satisfies OpenWindow | null,
     players: page.map(({ p, low, high, guide, ask, interest, fits }) => {
-      const c = heads.get(p.clubId)!;
+      const c = heads.get(p.clubId)!, card = cards.get(p.id)!;
       return {
         id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
         guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, fitsPayroll: fits,
+        secondaryPositions: card.secondaryPositions, preferredFoot: card.preferredFoot as 'left' | 'right' | 'both', heightCm: card.heightCm, year: done.get(p.id) ?? { matches: 0, goals: 0, assists: 0 },
       };
     }),
     nextCursor: found.length > page.length ? `${last!.rank}_${last!.sum}_${last!.p.id}` : null,
