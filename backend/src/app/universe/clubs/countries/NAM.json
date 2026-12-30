@@ -61,7 +61,7 @@
     {"id": "nam-city-boys", "name": "City Boys", "short": "CIT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "nam-celtic", "name": "Celtic", "short": "CEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "nam-oranjemund", "name": "Oranjemund", "short": "ORA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "nam-blue-boys", "name": "Blue Boys", "short": "BLB", "region": null, "city": "Swakopmund", "founded": 1958, "stadium": "Mondesa Stadium", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q885638"},
+    {"id": "nam-blue-boys", "name": "Blue Boys", "short": "BLB", "region": null, "city": "Swakopmund", "founded": 1958, "stadium": "Mondesa Stadium", "capacity": 2000, "colours": ["#007FFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q885638"},
     {"id": "nam-ramblers", "name": "Ramblers", "short": "RAM", "region": null, "city": "Windhoek", "founded": 1945, "stadium": "Ramblers Stadium", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q1999744"},
     {"id": "nam-orlando-pirates", "name": "Orlando Pirates", "short": "ORL", "region": null, "city": "Windhoek", "founded": 1963, "stadium": "Sam Nujoma Stadium", "capacity": 10300, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q739821"}
   ]
