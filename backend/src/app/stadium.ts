@@ -40,7 +40,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
     currentDay: c.currentDay, canManage: may.includes('stadium.manage'),
     home: {
       // A sigla do estado diz algo no Brasil; nos outros países o cadastro traz códigos que ninguém usa.
-      ...brief(stadium), region: /^(?!bra-)[a-z]{3}-/.test(stadium.key) ? null : stadium.region, openedYear: stadium.openedYear, plan: stadium.plan, source: stadium.source,
+      ...brief(stadium), region: /^(?!bra-)[a-z]{3}-/.test(stadium.key) ? null : stadium.region, openedYear: stadium.openedYear, plan: stadium.plan, surface: stadium.surface, source: stadium.source,
       owner: stadium.ownerKind ? { kind: stadium.ownerKind, name: stadium.ownerName! } : null, tenure: home.tenure, rentPercent: Math.round(ground.rent * 100),
       others: [...g.homes.values()].filter((h) => h.stadiumId === stadium.id && h.clubId !== clubId).map((h) => ({ clubId: h.clubId, name: h.club, tenure: h.tenure })),
     },

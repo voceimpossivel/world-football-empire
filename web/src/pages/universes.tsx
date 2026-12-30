@@ -35,12 +35,12 @@ function Clubs({ universe }: { universe: Universe }) {
   );
 }
 
-export function UniversesPage() {
+export function UniversesPage({ at }: { at: string | null }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const list = useQuery('getUniverses', {}, WORLD_REFRESH);
   const { clubs } = useMe();
-  const [picked, pick] = useState<string | null>(null);
+  const [picked, pick] = useState<string | null>(at);
   return (
     <>
       <PageTitle scene sub={<p className="lede">{t('universes.intro')}</p>}>{t('universes.title')}</PageTitle>
@@ -50,6 +50,7 @@ export function UniversesPage() {
         return (
           <>
             {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, u.name] as const)} onChange={pick} /></div>}
+            {universe.access !== 'official' && <p><Link to={href.worlds()}>{t('worlds.title')}</Link></p>}
             <p>{t('universes.today', { name: universe.name, day: i18n.day(universe.currentDay) })}</p>
             {universe.pace && <WorldClock pace={universe.pace} today={universe.currentDay} />}
             <Clubs key={universe.id} universe={universe} />

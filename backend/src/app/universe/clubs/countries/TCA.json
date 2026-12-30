@@ -8,13 +8,13 @@
     {"competition": "Provo Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["tca-swa-sharks-fc", "tca-academy-eagles", "tca-teachers-fc", "tca-cheshire-hall", "tca-flamingo", "tca-teachers-young-strikers", "tca-beaches-fc", "tca-provo-united-sc"]}}
   ],
   "clubs": [
-    {"id": "tca-swa-sharks-fc", "name": "SWA Sharks FC", "short": "SWA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
-    {"id": "tca-academy-eagles", "name": "Academy Eagles", "short": "ACA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "tca-swa-sharks-fc", "name": "SWA Sharks FC", "short": "SWA", "region": null, "city": "Providenciales", "founded": 1996, "stadium": "TCIFA National Academy", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q17511578"},
+    {"id": "tca-academy-eagles", "name": "Academy Eagles", "short": "ACA", "region": null, "city": "Providenciales", "founded": 2018, "stadium": "TCIFA National Academy", "capacity": 3000, "colours": ["#1450A0", "#FFD100"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q135268358"},
     {"id": "tca-teachers-fc", "name": "Teachers FC", "short": "TEA", "region": null, "city": "Turks and Caicos Islands", "founded": 2012, "stadium": "TCIFA National Academy", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q25428108"},
     {"id": "tca-cheshire-hall", "name": "Cheshire Hall", "short": "CHE", "region": null, "city": "Turks and Caicos Islands", "founded": 1999, "stadium": "TCIFA National Academy", "capacity": 3000, "colours": ["#ED1C24", "#000000"], "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q16250519"},
     {"id": "tca-flamingo", "name": "Flamingo", "short": "FLA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "tca-teachers-young-strikers", "name": "Teachers Young Strikers", "short": "TYS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "tca-beaches-fc", "name": "Beaches FC", "short": "BEA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
-    {"id": "tca-provo-united-sc", "name": "Provo United SC", "short": "PUS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null}
+    {"id": "tca-teachers-young-strikers", "name": "Teachers Young Strikers", "short": "TYS", "region": null, "city": null, "founded": null, "stadium": "TCIFA National Academy", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q141304101"},
+    {"id": "tca-beaches-fc", "name": "Beaches FC", "short": "BEA", "region": null, "city": "Providenciales", "founded": 2000, "stadium": "TCIFA National Academy", "capacity": 3000, "colours": ["#6600BB", "#000000"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q4875854"},
+    {"id": "tca-provo-united-sc", "name": "Provo United SC", "short": "PUS", "region": null, "city": null, "founded": 2024, "stadium": "TCIFA National Academy", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q134883355"}
   ]
 }

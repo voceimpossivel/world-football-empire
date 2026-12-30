@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CONTRACT, toType } from '../scripts/generate-api.ts';
+import { contract, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
@@ -29,7 +29,7 @@ test('todos os idiomas têm as mesmas variáveis em cada texto', () => {
 });
 
 test('todo código de erro do servidor tem texto', () => {
-  const { errors } = JSON.parse(readFileSync(CONTRACT, 'utf8')) as { errors: object };
+  const { errors } = contract();
   for (const e of Object.keys(errors)) assert.ok(`error.${e}` in LOCALES['pt-BR'].messages, `falta o texto de error.${e} em web/src/i18n (pt-BR, en e es)`);
 });
 
@@ -55,12 +55,15 @@ test('escolha de idioma e formatos', () => {
 test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/'), { page: 'club', clubId: '12', section: 'overview', teamId: null });
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
+  assert.deepEqual(matchPath('/universes/4'), { page: 'universes', universeId: '4' });
+  assert.deepEqual(matchPath('/worlds/new/shared'), { page: 'newWorld', mode: 'shared' });
+  assert.deepEqual(matchPath('/join/AB2C-DE3F'), { page: 'join', code: 'AB2C-DE3F' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
   assert.deepEqual(matchPath('/championships'), { page: 'championships' });
   assert.deepEqual(matchPath('/nation/4'), { page: 'nation', teamId: '4' });
   assert.deepEqual(matchPath('/edition/3'), { page: 'edition', editionId: '3', view: 'table' });
   assert.deepEqual(matchPath('/edition/3/games'), { page: 'edition', editionId: '3', view: 'games' });
-  for (const p of ['/edition/3/x', '/nation/x', '/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
+  for (const p of ['/edition/3/x', '/nation/x', '/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin', '/worlds/new', '/join/', '/join/a%2Fb']) assert.equal(matchPath(p).page, 'notFound', p);
   const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true, sound: false };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
@@ -153,7 +156,7 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const p = (id: string, position: string, condition: number | null) => ({ id, position, condition });
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
-  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'RW', 'sem meia de ofício ali, entra alguém da mesma linha, e não na defesa nem no ataque');
+  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'CM', 'o meia de ofício joga no meio, não aberto nem na defesa');
   assert.ok(full.bench.includes('10'), 'goleiro não joga na linha');
   assert.equal(fillByPosition({ ...d, starters: Array<null>(11).fill(null) }, [p('30', 'CB', 1)]).starters[0], null, 'nem o zagueiro vai para o gol');
   const men = ['GK', 'GK', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'ST', 'ST', 'ST', 'LW', 'RB', 'LB', 'LB', 'RW', 'CM', 'CB', 'CM', 'GK'].map((position, i) => p(`m${i}`, position, 1 - i / 100));

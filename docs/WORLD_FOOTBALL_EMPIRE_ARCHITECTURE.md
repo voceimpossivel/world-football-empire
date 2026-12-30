@@ -64,7 +64,7 @@ Reação (torcida, avisos) usa evento. A imprensa é exceção: é um gancho do 
 
 ## API e erros
 
-- O contrato público é escrito em `backend/src/api/v1.ts` e publicado em `docs/api/v1.json`. Um teste falha se os dois divergirem. Mudança incompatível cria a v2.
+- O contrato público é escrito em `backend/src/api/v1.ts` e publicado em `docs/api/v1/`, um arquivo por rota, para dois PRs só conflitarem se mudam a mesma. Um teste falha se os dois divergirem; `WFE_UPDATE_CONTRACT=1` regrava a pasta. Mudança incompatível cria a v2.
 - Identificadores trafegam como texto, porque JSON perde precisão em inteiros grandes.
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
@@ -134,6 +134,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **História e ídolos:** `web/src/pages/history.tsx` mostra `getClubAbout` a qualquer pessoa e, a quem trabalha no clube, os cargos de `getClubPosts`. O aviso de que o cargo é ficção aparece no painel e na confirmação. O texto da história só existe em português, e as outras línguas dizem isso.
 - **Identidade dos clubes:** escudo e camisa são desenhos genéricos feitos a partir do nome do clube (`web/src/app/identity.ts`), iguais em qualquer aparelho. Clube com escudo em domínio público no Commons (`web/src/app/crests.json`) mostra o arquivo de `web/public/crests/`; a lista de fontes e o aviso de marca registrada ficam em Preferências. Nenhuma foto ou uniforme oficial é usado. As cores são as do campo `colours` do clube, quando a API o manda; sem ele, também saem do nome.
 - **Camisa dos clubes:** clube com cores conhecidas nunca veste desenho sorteado. Os 43 clubes da lista `TRADITION` (`web/src/app/identity.ts`) usam o tipo tradicional (listras, faixas, diagonal, metades) com as próprias cores; os demais, camisa lisa. É só o tipo de desenho, sem marca nem detalhe de temporada, e cada clube tem a fonte em `docs/dados-reais/camisas.md`. `kitOf` dá a camisa fora de jogo e `kitsFor` as de uma partida, em que o visitante troca se confundir. A camisa plana, que aparece antes da 3D ou no lugar dela, tem o mesmo corte e o mesmo desenho.
+- **Escalação e elenco no celular.** O campo vem logo após a formação; o aviso do time da comissão, as médias e os botões ficam abaixo dele, na mesma ordem para o teclado. Com troca por salvar e o time completo, o botão de salvar acompanha a tela, acima dos atalhos. No elenco, os onze atributos ficam recolhidos em cada ficha (`.more-row`); fechada, ela mostra o atributo pelo qual a lista está ordenada.
 - **Campo da escalação:** cada vaga aparece onde o motor a põe em cada formação, com uma cópia de `kFormations` em `web/src/app/game.ts`; um teste de unidade falha se as duas divergirem. É um editor da escalação, não uma partida.
 
 Os pedidos feitos ao backend até a manhã de 29/12/2026 foram atendidos e estão em uso. As duas cores principais de cada clube junto do nome, para clubes conhecidos, chegam com os dados reais.

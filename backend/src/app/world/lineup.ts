@@ -32,10 +32,12 @@ const WEIGHTS: Record<string, Partial<Record<Skill, number>>> = {
   ST: { finishing: 5, positioning: 2, pace: 1, strength: 1, composure: 1 },
 };
 
-const familiarity = (c: Candidate, slot: string): number => {
+/** As formações só têm meio-campista: volante e meia de ofício jogam ali como em casa, quase sem perda. */
+const MIDDLE = new Set(['DM', 'CM', 'AM']);
+export const familiarity = (c: Pick<Candidate, 'position' | 'secondary'>, slot: string): number => {
   if (c.position === slot) return 1;
   if ((c.position === 'GK') !== (slot === 'GK')) return .3;
-  if (c.secondary.includes(slot)) return .95;
+  if (c.secondary.includes(slot) || (MIDDLE.has(c.position) && MIDDLE.has(slot))) return .95;
   return [.88, .75, .65, .6][Math.abs(LINE[c.position]! - LINE[slot]!)]!;
 };
 /** Quanto o atleta rende naquela posição hoje: atributos, costume e cansaço. */

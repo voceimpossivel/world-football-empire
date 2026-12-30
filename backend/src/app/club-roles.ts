@@ -4,7 +4,7 @@ import { AppError } from '../platform/errors.ts';
 import { findHandles, handlesOf, lockPerson, lockUser } from '../modules/identity/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import {
-  actingAs, cancelInvites, canGrant, clubStaff, grantable, grantRole, invite, inviteById, lockClubRoles, MAX_PENDING, pendingOfClub, pendingOfUser, recordDeparture, revokeRole,
+  actingAs, cancelInvites, canGrant, clubStaff, enterWorld, grantable, grantRole, invite, inviteById, lockClubRoles, lockWorld, MAX_PENDING, moveOn, pendingOfClub, pendingOfUser, recordDeparture, revokeRole,
   rolesInUniverse, settleInvite, type Invite, type Role,
 } from '../modules/permissions/contract.ts';
 import { mayJoin } from './claims.ts';
@@ -109,6 +109,9 @@ export function acceptInvite(db: Db, userId: string, inviteId: string): Promise<
     if (!i.open || !(await canGrant(tx, i.invitedBy, clubId, role))) throw new AppError('invite_closed');
     if (mine.some((r) => r.clubId !== clubId)) throw new AppError('already_has_club');
     if (!mine.length) await mayJoin(tx, userId, clubId);
+    // Em mundo de pessoas, aceitar um cargo é também entrar no mundo, se houver vaga.
+    const world = await lockWorld(tx, universeId);
+    if (world) await enterWorld(tx, world, userId);
     await actingAs(tx, userId, `invite:${inviteId}`);
     await settleInvite(tx, inviteId, 'accepted');
     if (role === 'owner') {
@@ -119,6 +122,7 @@ export function acceptInvite(db: Db, userId: string, inviteId: string): Promise<
       await audit(tx, userId, 'clubs.transfer', `club:${clubId}`, { universeId, from: i.invitedBy, to: userId });
     }
     await grantRole(tx, universeId, clubId, userId, role);
+    if (world) await moveOn(tx, universeId);
     return { clubId, role, replayed: false };
   });
 }

@@ -58,6 +58,8 @@ test('pedido de verdade: o clube da IA pede, recusar tira da lista, aceitar empr
   const club = await s.one('SELECT id::text v FROM clubs.club ORDER BY reputation DESC, id LIMIT 1', []);
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  // A uma pessoa só pedem quem tem contrato para o ano seguinte: sem isto, o mundo pequeno fica com um pedido só.
+  await s.db.query(`UPDATE contracts.contract SET period = daterange(lower(period), '2029-01-01') WHERE club_id = $1 AND upper(period) = '2028-01-01'`, [club]);
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
   await page.goto(`${s.origin}/club/${club}/contracts`);
   await visible(page, 'Folha salarial');

@@ -1,0 +1,168 @@
+{
+  "method": "GET",
+  "path": "/v1/universes/{universeId}/clubs",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "universeId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "universeId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "country": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "limit": {
+        "default": "50",
+        "type": "string",
+        "pattern": "^([1-9][0-9]?|100)$"
+      }
+    },
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "shortName": {
+              "type": "string"
+            },
+            "colours": {
+              "type": "object",
+              "properties": {
+                "main": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-F]{6}$"
+                },
+                "second": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-F]{6}$"
+                }
+              },
+              "required": [
+                "main",
+                "second"
+              ],
+              "additionalProperties": false
+            },
+            "country": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "reputation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "control": {
+              "type": "string",
+              "enum": [
+                "human",
+                "ai"
+              ]
+            },
+            "division": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "competitionId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "tier": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "competitionId",
+                    "name",
+                    "tier"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "shortName",
+            "colours",
+            "country",
+            "reputation",
+            "control",
+            "division"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "nextCursor": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "clubs",
+      "nextCursor"
+    ],
+    "additionalProperties": false
+  }
+}

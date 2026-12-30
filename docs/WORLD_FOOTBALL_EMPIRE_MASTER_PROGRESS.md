@@ -18,7 +18,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Limites entre módulos no código e no banco
 - [x] Núcleo de simulação com tempo fixo e replay
 - [x] Primeira medição de custo por tick e tamanho de snapshot
-- [x] Contrato de API versionado (`docs/api/v1.json`) e política de erros
+- [x] Contrato de API versionado (`docs/api/v1/`) e política de erros
 - [x] Integração contínua no GitHub, em Linux e Windows
 - [x] Hash de referência conferido no Windows (MSVC), idêntico ao do Linux
 - [ ] Revisão do dono do projeto
@@ -90,7 +90,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 59 Otimização, segurança e testes | carga medida em uma máquina, revisões internas, alertas | rede e máquina reais, revisão por terceiros; as pendências de SECURITY |
 | 60 Lançamento | nada | tudo |
 
-Rotas em `docs/api/v1.json`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
+Rotas em `docs/api/v1/`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
 
 ## Etapa 10
 
@@ -182,12 +182,13 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: mundos de pessoas, solo ou com amigos por convite (código e link), com ritmo à mão ou com hora marcada; migração 0130. Testado no navegador com duas pessoas ao mesmo tempo, com login de teste; o login real do Supabase segue sem teste.
 - 30/12/2026: 255 atletas reais com posição mais exata (Wikidata); pontas deixam de virar centroavantes, goleiro reserva não passa do titular e o sorteio dos inventados tem teto.
 - 30/12/2026: jogos do mesmo dia são preparados em ordem fixa; antes, a mesma semente podia contar histórias diferentes quando um atleta servia a duas equipes no dia.
 - 30/12/2026: elencos de Palmeiras, Flamengo, Botafogo, Atlético Mineiro, Atlético Goianiense, Goiás, Chapecoense e Cuiabá atualizados com voltas de empréstimo, saídas e anúncios de dezembro.
-- 30/12/2026: carreira real de 1.819 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
+- 30/12/2026: carreira real de 3.167 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
 - 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.849 fichas em `real-quality.json`; mais 113 atletas da Europa.
-- 30/12/2026: títulos de 593 atletas reais na ficha (`career.titles`), do cruzamento das listas de campeões com os anos em cada clube; só os que não deixam dúvida. Clubes, jogos e gols de 193 atletas das Séries A e B refeitos pela Wikipédia.
+- 30/12/2026: títulos de 688 atletas reais na ficha (`career.titles`), do cruzamento das listas de campeões com os anos em cada clube; só os que não deixam dúvida. Clubes, jogos e gols de 2.541 atletas pela Wikipédia; posição exata de mais 1.111, segunda posição de 235 e pé de 119, com fonte.
 - 30/12/2026: a moral da equipe espera do favorito o que ele faz em campo; clube grande deixou de viver em baixa.
 - 30/12/2026: estatísticas e nota de cada atleta por partida e por temporada (migração 0092).
 - 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
@@ -196,6 +197,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
+- 30/12/2026: motor 0.11.0 (regras 9): marcador batido na corrida pode segurar o rival; faltas de 10 para 24 por jogo e amarelos de 2,6 para 3,6, com a posse dentro dos três limites.
 - 30/12/2026: motor 0.10.0 (regras 8): bola mais colada ao pé, limites de posse em teste automático, gols e finalizações mais espalhados, assistência em perto de 60% dos gols, laterais que sobem, zagueiro que não perde a bola na própria área, menos carrinhos e barreira de até cinco homens.
 - 30/12/2026: motor 0.9.0 (regras 7): corridas à área, escanteio que vira gol, chute de longe, artilheiros menos exagerados, carrinho que desliza, menos vermelhos, favorito e divisões fracas mais perto do real.
 - 30/12/2026: motor 0.8.0 (regras 6): escanteios, impedimentos e laterais mais perto do real, favorito vence mais; quem está na frente corta o passe, a bola vai mais colada ao pé e o drible sem necessidade caiu a um terço; o quadro diz quem tem a bola.
