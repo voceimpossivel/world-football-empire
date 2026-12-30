@@ -1,13 +1,15 @@
 {
   "country": "URU",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393741861",
-    "https://en.wikipedia.org/w/index.php?oldid=1391309118"
+    "https://en.wikipedia.org/w/index.php?oldid=1391309118",
+    "https://es.wikipedia.org/wiki/Campeonato_Uruguayo_de_Segunda_Divisi%C3%B3n_2027"
   ],
   "competitions": [
     {"competition": "Liga AUF", "season": 2027, "tier": 1, "entries": {"clubes": ["uru-penarol", "uru-nacional", "uru-albion", "uru-deportivo-maldonado", "uru-montevideo-wanderers", "uru-racing", "uru-cerro", "uru-defensor-sporting", "uru-montevideo-city-torque", "uru-juventud", "uru-liverpool", "uru-central-espanol", "uru-colon", "uru-rentistas", "uru-boston-river", "uru-plaza-colonia"]}},
-    {"competition": "Segunda División", "season": 2026, "tier": 2, "entries": {"clubes": ["uru-colon", "uru-rentistas", "uru-plaza-colonia", "uru-paysandu", "uru-fenix", "uru-miramar-misiones", "uru-tacuarembo", "uru-cerrito", "uru-huracan", "uru-la-luz", "uru-oriental", "uru-atenas", "uru-river-plate", "uru-uruguay-montevideo"]}}
+    {"competition": "Segunda División", "season": 2027, "tier": 2, "entries": {"clubes": ["uru-atenas", "uru-bella-italia", "uru-bella-vista", "uru-cerro-largo", "uru-danubio", "uru-fenix", "uru-huracan", "uru-la-luz", "uru-miramar-misiones", "uru-oriental", "uru-paysandu", "uru-progreso", "uru-river-plate", "uru-tacuarembo"]}},
+    {"competition": "Segunda División", "season": 2026, "entries": {"clubes": ["uru-colon", "uru-rentistas", "uru-plaza-colonia", "uru-paysandu", "uru-fenix", "uru-miramar-misiones", "uru-tacuarembo", "uru-cerrito", "uru-huracan", "uru-la-luz", "uru-oriental", "uru-atenas", "uru-river-plate", "uru-uruguay-montevideo"]}}
   ],
   "clubs": [
     {"id": "uru-penarol", "name": "Peñarol", "short": "PEN", "region": "MO", "city": "Montevideo", "founded": 1891, "stadium": "Campeón del Siglo", "capacity": 40700, "colours": ["#FFE517", "#000000"], "tier": 1, "ranking": 6, "reputation": 72, "wikidata": "Q16320"},
@@ -30,12 +32,17 @@
     {"id": "uru-fenix", "name": "Fénix", "short": "FEN", "region": "MO", "city": "Montevideo", "founded": 1916, "stadium": "Parque Capurro", "capacity": 10000, "colours": ["#FFFFFF", "#5B2A86"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q978110"},
     {"id": "uru-miramar-misiones", "name": "Miramar Misiones", "short": "MIR", "region": "MO", "city": "Montevideo", "founded": 1980, "stadium": "Charrúa", "capacity": 14000, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q1024474"},
     {"id": "uru-tacuarembo", "name": "Tacuarembó", "short": "TAC", "region": "TA", "city": "Tacuarembó", "founded": 1998, "stadium": "Raúl Goyenola", "capacity": 12000, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q751503"},
-    {"id": "uru-cerrito", "name": "Cerrito", "short": "CEI", "region": "MO", "city": "Montevideo", "founded": 1929, "stadium": "Parque Maracaná", "capacity": 8000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q719677"},
+    {"id": "uru-cerrito", "name": "Cerrito", "short": "CEI", "region": "MO", "city": "Montevideo", "founded": 1929, "stadium": "Parque Maracaná", "capacity": 8000, "colours": ["#FFFF00", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 34, "wikidata": "Q719677"},
     {"id": "uru-huracan", "name": "Huracán", "short": "HUR", "region": "MO", "city": "Montevideo", "founded": 1954, "stadium": "Parque Palermo", "capacity": 6500, "colours": ["#0000FF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q923308"},
     {"id": "uru-la-luz", "name": "La Luz", "short": "LAL", "region": "MO", "city": "Montevideo", "founded": 1929, "stadium": "Parque Palermo", "capacity": 6500, "colours": ["#FFFFFF", "#0A7A36"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q2354999"},
     {"id": "uru-oriental", "name": "Oriental", "short": "ORI", "region": "CA", "city": "La Paz", "founded": 1924, "stadium": "Parque Palermo", "capacity": 6500, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q3681548"},
     {"id": "uru-atenas", "name": "Atenas", "short": "ATE", "region": "MA", "city": "San Carlos", "founded": 1928, "stadium": "Ateniense", "capacity": 6000, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q386543"},
     {"id": "uru-river-plate", "name": "River Plate", "short": "RIV", "region": "MO", "city": "Montevideo", "founded": 1932, "stadium": "Parque Federico Omar Saroldi", "capacity": 6000, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q980573"},
-    {"id": "uru-uruguay-montevideo", "name": "Uruguay Montevideo", "short": "URU", "region": "MO", "city": "Montevideo", "founded": 1921, "stadium": "Parque ANCAP", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q2623620"}
+    {"id": "uru-uruguay-montevideo", "name": "Uruguay Montevideo", "short": "URU", "region": "MO", "city": "Montevideo", "founded": 1921, "stadium": "Parque ANCAP", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": null, "ranking": null, "reputation": 32, "wikidata": "Q2623620"},
+    {"id": "uru-bella-italia", "name": "Bella Italia", "short": "BEL", "region": null, "city": "Montevideo", "founded": 2023, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q119296366"},
+    {"id": "uru-bella-vista", "name": "Bella Vista", "short": "BEV", "region": null, "city": "Montevideo", "founded": 1920, "stadium": "Parque ANCAP", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q645684"},
+    {"id": "uru-cerro-largo", "name": "Cerro Largo", "short": "CEL", "region": null, "city": "Melo", "founded": 2002, "stadium": "Arquitecto Antonio Ubilla", "capacity": 7000, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q1055895"},
+    {"id": "uru-danubio", "name": "Danubio", "short": "DAN", "region": null, "city": "Montevideo", "founded": 1932, "stadium": "Jardines del Hipódromo", "capacity": 16000, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q584316"},
+    {"id": "uru-progreso", "name": "Progreso", "short": "PRO", "region": null, "city": "Montevideo", "founded": 1917, "stadium": "Abraham Paladino", "capacity": 3800, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q420106"}
   ]
 }

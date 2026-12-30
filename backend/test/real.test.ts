@@ -8,6 +8,7 @@ import { entrants } from '../src/app/universe/clubs/index.ts';
 import { ABROAD, COACHES, LOWER, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { EUROPE, SINGLE } from '../src/app/universe/real-europe.ts';
 import { NEIGHBOURS } from '../src/app/universe/real-neighbours.ts';
+import { FAR, WORLD } from '../src/app/universe/real-world.ts';
 import { clubProfile } from '../src/modules/clubs/contract.ts';
 import { idolsOf } from '../src/modules/staff/contract.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
@@ -92,6 +93,9 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
     assert.ok(divisions.has(c.id), c.id);
     assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z0-9.-]+\.com(\.br)?\/|jornalopiniao\.net\/)/.test(c.source), c.id);
     assert.ok(c.players.length >= 5 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
+    // Lista esquecida numa página editada há pouco: o Joinville entrou com o elenco de 2019, de 36,6 anos em média.
+    const years = c.players.flatMap((p) => p.birth ? [Number(p.birth.slice(0, 4))] : p.yearGuess ? [p.yearGuess] : []);
+    assert.ok(!years.length || 2026 - years.reduce((a, b) => a + b, 0) / years.length <= 35, `${c.id}: elenco velho demais`);
     for (const p of c.players) {
       assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
       assert.ok(!p.birth || /^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '1980' && p.birth <= '2008-12-29', p.name);
@@ -186,16 +190,16 @@ test('setor sem posição exata vai para onde falta gente; quem tem posição n�
 test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treinadores e primeira rodada', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
-  assert.deepEqual([u.totals.clubs, u.totals.leagues], [871, 41]);
+  assert.deepEqual([u.totals.clubs, u.totals.leagues], [1349, 70]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), [...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].reduce((n, c) => n + c.players.length, 0));
-  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', ...NEIGHBOURS.map((n) => n.title), ...EUROPE.flatMap((n) => n.titles), ...SINGLE.map((n) => n.first.name), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneo por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'ENG', 'GER', 'FRA'].flatMap((c) => { const e = EUROPE.find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), 'Copa Libertadores', 'Copa Sul-Americana']);
+  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', ...NEIGHBOURS.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), ...EUROPE.flatMap((n) => n.titles), ...SINGLE.map((n) => n.first.name), ...FAR.map((n) => n.first.name), ...WORLD.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneio por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'SWE', 'ENG', 'GER', 'FRA', 'KOR', 'NOR'].flatMap((c) => { const e = [...EUROPE, ...WORLD.map((x) => ({ ...x, cups: [] }))].find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), 'Copa Libertadores', 'Copa Sul-Americana']);
   assert.deepEqual(await one(`SELECT c.tier || ' ' || r.name || ' ' || e.entrants n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
     WHERE c.category = 'men_first' AND c.tier IS NOT NULL AND c.name LIKE '% do Brasil' ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
   // Recopa nas datas da Conmebol, com a volta na casa do campeão da Libertadores; são os outros jogos dos dois que mudam de dia.
   assert.deepEqual(await one(`SELECT x.world_day || ' ' || h.name || ' x ' || a.name n FROM calendar.fixture x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
     JOIN clubs.team s ON s.id = x.home_team_id JOIN clubs.club h ON h.id = s.club_id JOIN clubs.team v ON v.id = x.away_team_id JOIN clubs.club a ON a.id = v.club_id WHERE c.name = 'Recopa Sul-Americana' ORDER BY x.world_day`), ['2027-02-18 Boca Juniors x Palmeiras', '2027-02-25 Palmeiras x Boca Juniors']);
-  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '871');
+  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '1349');
   assert.deepEqual((await db.query(`SELECT c.name club, s.name FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'public' ORDER BY c.id`)).rows, COACHES.map(({ club, name }) => ({ club, name })));
   assert.deepEqual(await one(`SELECT c.name n FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'procedural' AND c.name = ANY('{${REAL.clubs.map((c) => `"${c.name}"`).join()}}')`), ['Athletic']);
   const fla = u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Flamengo')]!, about = (await clubProfile(db, fla))!;

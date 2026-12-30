@@ -21,6 +21,7 @@ import { turnSeason } from './season.ts';
 import { assistantEnvironment, crewDay } from './crew.ts';
 import { moraleOn, motivation } from './morale.ts';
 import { settlingOn } from './settling.ts';
+import { nationalDay } from './nationals.ts';
 import { unregisteredIn } from './registration.ts';
 import { candidates, limitForeigners, pickLineup, toEngine } from './lineup.ts';
 import { reinforce } from './shortage.ts';
@@ -56,6 +57,7 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
   return inTxAgain(db, async (tx) => {
     const clock = await lockUniverse(tx, universeId);
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
+    await nationalDay(tx, clock);
     await prepareMatches(tx, clock);
     await settleStadiums(tx, clock.id); // idem, de antes dos estádios
     await placeMatches(tx, clock);
@@ -120,9 +122,9 @@ async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, n
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null }>(
     `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, f.attempt leg, o.home_score "firstHome", o.away_score "firstAway", g.body regulation, ht.category, k.format, k.tier,
-       ARRAY[f.world_day::text, h.name, ht.category, a.name, at.category] key
-     FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id JOIN clubs.club h ON h.id = ht.club_id
-     JOIN clubs.team at ON at.id = f.away_team_id JOIN clubs.club a ON a.id = at.club_id
+       ARRAY[f.world_day::text, coalesce(h.name, 'seleção ' || hk.code), ht.category, coalesce(a.name, 'seleção ' || ak.code), at.category] key
+     FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id LEFT JOIN clubs.club h ON h.id = ht.club_id LEFT JOIN world.country hk ON hk.id = ht.country_id
+     JOIN clubs.team at ON at.id = f.away_team_id LEFT JOIN clubs.club a ON a.id = at.club_id LEFT JOIN world.country ak ON ak.id = at.country_id
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.rule_set r ON r.id = e.rule_set_id
      LEFT JOIN competitions.regulation g ON g.id = e.regulation_id LEFT JOIN competitions.competition k ON k.id = e.competition_id
      LEFT JOIN competitions.result o ON f.attempt = 2 AND (o.edition_id, o.round, o.slot, o.attempt) = (f.edition_id, f.round, f.slot, 1)
@@ -139,10 +141,12 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     waiting.delete(team);
     // Quem está inscrito em duas equipes joga uma vez por dia, e suspenso ou não inscrito não entra neste campeonato. Com desfalques demais, o clube completa a equipe.
     const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId) && !barred(t).has(c.playerId));
-    const all = await reinforce(tx, u, team, free(team), conduct.bench, new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
+    // Seleção não tem clube: sem base para completar o time e, por enquanto, sem treinador próprio.
+    const b = bench.get(team), rest = b ? null : free(team);
+    const all = rest ?? await reinforce(tx, u, team, free(team), conduct.bench, new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team);
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
-    const coached = b.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
+    const coached = b?.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
     const xi = coached ? coached.xi : pickLineup(squad, conduct.bench, mine);
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);

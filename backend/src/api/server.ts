@@ -10,7 +10,9 @@ import * as identity from '../modules/identity/contract.ts';
 import { invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
 import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
+import * as championships from '../app/championships.ts';
 import * as reads from '../app/reads.ts';
+import * as nationals from '../app/national-reads.ts';
 import * as management from '../app/management.ts';
 import * as transfers from '../app/transfers.ts';
 import * as life from '../app/squad-life.ts';
@@ -190,6 +192,9 @@ export function createApi(deps: Deps): Server {
       return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
     },
     signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
+    getUniverseCompetitions: ({ auth, params }) => championships.universeCompetitions(db, auth.userId, params.universeId),
+    getEditionFixtures: async ({ auth, params, query }) => await championships.editionRound(db, auth.userId, params.editionId, query.round) as Out<Routes['getEditionFixtures']['response']>,
+    getEditionLeaders: ({ auth, params }) => championships.editionLeaders(db, auth.userId, params.editionId),
     getStandings: ({ auth, params }) => reads.editionStandings(db, auth.userId, params.editionId),
     getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,
     claimClub: ({ auth, params }) => claimClub(db, auth.userId, params.clubId),
@@ -203,6 +208,9 @@ export function createApi(deps: Deps): Server {
     acceptInvite: ({ auth, params }) => clubRoles.acceptInvite(db, auth.userId, params.inviteId),
     declineInvite: ({ auth, params }) => clubRoles.declineInvite(db, auth.userId, params.inviteId),
     getUniverses: () => reads.universes(db),
+    getNationalTeams: ({ auth, params }) => nationals.nationalTeams(db, auth.userId, params.universeId),
+    getNationalTeam: ({ auth, params }) => nationals.nationalTeam(db, auth.userId, params.teamId),
+    getClubCallUps: ({ auth, params }) => nationals.clubCallUps(db, auth.userId, params.clubId),
     getUniverseClubs: ({ auth, params, query }) => reads.universeClubs(db, auth.userId, params.universeId, query),
     getTransfers: async ({ auth, params, query }) => await transfers.listNegotiations(db, auth.userId, params.clubId, query) as Out<Routes['getTransfers']['response']>,
     proposeTransfer: async ({ auth, params, body }) => await transfers.proposeTransfer(db, auth.userId, params.clubId, body) as Out<Routes['proposeTransfer']['response']>,
