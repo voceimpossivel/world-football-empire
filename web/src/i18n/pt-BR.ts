@@ -2279,6 +2279,22 @@ export const ptBR = {
   'loan.declined': 'Pedido do {club} por {player} recusado.',
   'dash.asks': '{club}: pediram emprestado {names}. Responda até {day}.',
   'dash.asksSee': 'Ver pedidos',
+  'borrow.title': 'Pegar emprestado',
+  'borrow.hint': 'Atletas que outros clubes emprestariam ao seu até {to}. Depois disso, voltam.',
+  'borrow.none': 'Ninguém para emprestar hoje',
+  'borrow.noneHint': 'Só clubes de reputação igual ou maior que a do seu emprestam a ele.',
+  'borrow.role': 'No seu time',
+  'borrow.free': 'O dono paga todo o salário.',
+  'borrow.wePay': 'Seu clube paga {value} por mês do salário.',
+  'borrow.theyPay': 'O dono paga {value} ao seu clube de uma vez.',
+  'borrow.take': 'Pegar emprestado',
+  'borrow.takeTitle': 'Pegar {player} emprestado do {club}?',
+  'borrow.dates': 'Joga pelo seu clube de {from} a {to} e depois volta ao dono.',
+  'borrow.recall': 'O dono pode chamá-lo de volta antes.',
+  'borrow.done': '{player} chega do {club} em {day}.',
+  'borrow.more': 'Mostrar mais ({n})',
+  'error.why.guests_limit': 'O clube já recebeu dois emprestados, o máximo.',
+  'error.why.not_offered': 'O dono já não oferece esse atleta nessas condições.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
