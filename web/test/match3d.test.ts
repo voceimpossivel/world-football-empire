@@ -463,8 +463,8 @@ test('lateral: a bola sai das mãos, sem virar chute', () => {
 
 test('passada: o pé de apoio não escorrega no gramado, de frente, de lado nem de costas', () => {
   const a = readPlayer(file('player.bin')), dt = 1 / 60;
-  for (const [v, bx, by] of [[1.2, 50, 0], [2, 50, 0], [5, 50, 0], [1.2, 0, 50], [2, 0, 50], [1.2, -50, 0]] as const) {
-    const m = new Motion(a), slips: number[] = []; let px = 0, was: number[][] | null = null;
+  for (const id of ['a', 'b', 'c', 'd']) for (const [v, bx, by] of [[1.2, 50, 0], [2, 50, 0], [3, 50, 0], [5, 50, 0], [7, 50, 0], [1.2, 0, 50], [2, 0, 50], [1.2, -50, 0]] as const) {
+    const m = new Motion(a), slips: number[] = []; let px = 0, was: number[][] | null = null; m.manner = mannerOf(id);
     for (let i = 0; i < 400; i++) {
       px += v * dt; m.step({ dt, game: dt, vx: v, vy: 0, bx, by, px, py: 0, keeper: bx !== 50, action: null, aim: null });
       const { L, R } = m.ankles(), h = m.heading, now = [L, R].map((k) => [px + k[2] * Math.sin(h) + k[0] * Math.cos(h), -k[2] * Math.cos(h) + k[0] * Math.sin(h), k[1]]);
@@ -472,7 +472,8 @@ test('passada: o pé de apoio não escorrega no gramado, de frente, de lado nem 
       was = now;
     }
     slips.sort((p, q) => p - q);
-    assert.ok(slips[Math.floor(slips.length / 2)]! < 0.15, `a ${v} m/s o pé mais firme anda a ${slips[Math.floor(slips.length / 2)]} m/s`);
+    // Correndo, perto de metade dos quadros tem os dois pés no ar: vale o terço em que um deles está firme.
+    const firm = slips[Math.floor(slips.length * 0.35)]!; assert.ok(firm < 0.05, `a ${v} m/s o pé mais firme anda a ${firm} m/s`);
   }
 });
 
@@ -618,8 +619,13 @@ test('barreira: quem está ombro a ombro à distância da regra junta as mãos e
   Object.assign(m.players[17]!, { x: 20, y: 9.5 }); // à mesma distância, sozinho
   assert.deepEqual(wallOf(m), [14, 15, 16]);
   const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
-  const at = (wall: number) => { const x = new Motion(a); for (let i = 0; i < 60; i++) x.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx: 9.5, by: 0, keeper: false, action: null, aim: null, wall }); return x; };
-  const wait = at(-9), up = at(0.32), hands = wait.joint('handL'), other = wait.joint('handR');
-  assert.ok(Math.hypot(hands[0] - other[0], hands[1] - other[1], hands[2] - other[2]) < 0.25, 'mãos juntas');
-  assert.ok(Math.abs(wait.lowest()) < 0.04 && up.lowest() > 0.12, `pés a ${wait.lowest()} esperando e ${up.lowest()} no salto`);
+  const at = (id: string, wall: number) => { const x = new Motion(a); x.manner = mannerOf(id); for (let i = 0; i < 60; i++) x.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx: 9.5, by: 0, keeper: false, action: null, aim: null, wall }); return x; };
+  const peaks = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => {
+    const wait = at(id, -9), hands = wait.joint('handL'), other = wait.joint('handR');
+    assert.ok(Math.hypot(hands[0] - other[0], hands[1] - other[1], hands[2] - other[2]) < 0.25, 'mãos juntas');
+    assert.ok(Math.abs(wait.lowest()) < 0.04, `pés a ${wait.lowest()} esperando`);
+    return [0.2, 0.3, 0.4, 0.5, 0.6].map((t) => ({ t, high: at(id, t).lowest() })).reduce((x, y) => (y.high > x.high ? y : x));
+  });
+  for (const p of peaks) assert.ok(p.high > 0.08, `salto de ${p.high}`);
+  assert.ok(Math.max(...peaks.map((p) => p.high)) - Math.min(...peaks.map((p) => p.high)) > 0.03, 'ninguém salta igual');
 });
