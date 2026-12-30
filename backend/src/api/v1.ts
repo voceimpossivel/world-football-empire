@@ -308,6 +308,27 @@ export const Standings = z.strictObject({
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });
+/** Todos os campeonatos do universo. country nulo: continental. region: estadual. decider: mata-mata entre divisões, sem título. edition: em andamento ou, sem nenhuma, a próxima ou a última. */
+export const UniverseCompetitions = z.strictObject({ competitions: z.array(z.strictObject({
+  id, name: z.string(), country: country.nullable(), region: z.string().nullable(), category: z.string(), tier: z.int().nullable(), format: z.enum(['league', 'cup', 'staged']), decider: z.boolean(),
+  edition: z.strictObject({ id, season: z.string(), seasonStartsYear: z.int(), state: z.enum(['scheduled', 'running', 'finished']), championTeamId: id.nullable() }),
+  lastChampion: z.strictObject({ season: z.string(), team: teamLabel }).nullable(),
+})) });
+export const EditionRoundQuery = z.strictObject({ round: z.string().regex(/^[1-9][0-9]{0,3}$/).transform(Number).optional() });
+/** round: a pedida ou a do primeiro jogo de hoje em diante; nula sem jogos marcados. rounds: só as já marcadas. */
+export const EditionRound = z.strictObject({
+  round: z.int().positive().nullable(), rounds: z.array(z.strictObject({ round: z.int().positive(), stage: z.string().nullable(), from: day, to: day, games: count })),
+  fixtures: z.array(z.strictObject({
+    id, day, round: z.int().positive(), slot: z.int().nullable(), leg: z.union([z.literal(1), z.literal(2)]), replay: z.boolean(), stage: z.string().nullable(), home: teamLabel, away: teamLabel,
+    match: z.strictObject({ id, status: matchStatus, score, penalties: score, kickoffAt: time.nullable() }).nullable(),
+  })),
+});
+const leader = { playerId: id, name: z.string(), team: teamLabel };
+/** Até vinte de cada. goalsWithoutAuthor: gols que a súmula não atribui a ninguém; acima de zero, a artilharia está incompleta. cleanSheets: da equipe, não do goleiro. */
+export const EditionLeaders = z.strictObject({
+  matches: count, goals: count, goalsWithoutAuthor: count, scorers: z.array(z.strictObject({ ...leader, goals: count })), cards: z.array(z.strictObject({ ...leader, yellows: count, reds: count })),
+  cleanSheets: z.array(z.strictObject({ team: teamLabel, matches: count, cleanSheets: count })),
+});
 export const Player = z.strictObject({
   id, universeId: id, currentDay: day, name: z.string(), position: z.string(), secondaryPositions: z.array(z.string()), birthDate: day, age: z.int(),
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
@@ -556,6 +577,9 @@ export const routes = {
   movePlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/move', 200, ClubPlayerParams, NewMove, MoveResult),
   getFreeAgents: route('GET', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, null, FreeAgents, true, FreeAgentsQuery),
   signFreeAgent: route('POST', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, NewSigning, OfferResult),
+  getUniverseCompetitions: route('GET', '/v1/universes/{universeId}/competitions', 200, z.strictObject({ universeId: id }), null, UniverseCompetitions),
+  getEditionFixtures: route('GET', '/v1/editions/{editionId}/fixtures', 200, z.strictObject({ editionId: id }), null, EditionRound, true, EditionRoundQuery),
+  getEditionLeaders: route('GET', '/v1/editions/{editionId}/leaders', 200, z.strictObject({ editionId: id }), null, EditionLeaders),
   getStandings: route('GET', '/v1/editions/{editionId}/standings', 200, z.strictObject({ editionId: id }), null, Standings),
   getPlayer: route('GET', '/v1/players/{playerId}', 200, z.strictObject({ playerId: id }), null, Player),
   claimClub: route('POST', '/v1/clubs/{clubId}/claim', 200, ClubParams, null, Claim),
