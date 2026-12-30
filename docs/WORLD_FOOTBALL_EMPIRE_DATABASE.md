@@ -121,7 +121,7 @@ A copa não tem tabela própria: usa as de `competitions`. Universo anterior a e
 - O tempo cresce em proporção às linhas. A memória do Node fica entre 310 e 360 MB nos três tamanhos.
 - A importação é uma única transação longa. Num servidor em uso ela atrasa a limpeza do banco: prefira fazê-la fora do horário de jogo.
 - A pasta exportada ocupa mais que o banco (5,2 GB para 100 temporadas); não é comprimida.
-- **Universo padrão recém-fundado** (168 clubes, 10.752 atletas): 15,6 MB, ou 1,2 MB com gzip; exporta em 1,0 s e importa em 3,1 s, na máquina de nuvem.
+- **Universo padrão recém-fundado** (168 clubes, 10.752 atletas, antes do sub-15): 15,6 MB, ou 1,2 MB com gzip; exporta em 1,0 s e importa em 3,1 s, na máquina de nuvem.
 - **Não medido:** o universo padrão depois de anos jogados, e o efeito em partidas ao vivo no mesmo banco.
 
 ## Pendências conhecidas

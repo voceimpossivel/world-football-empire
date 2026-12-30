@@ -159,7 +159,7 @@ test('o plano usa os nomes, as cores e as datas do arquivo, e só inventa a base
   }
   // Nenhum menor de verdade: na base, real é só quem está no arquivo do sub-20, e nenhum inventado repete o nome de um atleta real.
   const names = new Set([...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
-  assert.ok(plan.players.every((p) => p.category !== 'men_u17' || p.origin === undefined));
+  assert.ok(plan.players.every((p) => !['men_u17', 'men_u15'].includes(p.category) || p.origin === undefined));
   for (const [i, c] of REAL.clubs.entries()) {
     const youth = plan.players.filter((p) => p.club === i && p.category === 'men_u20'), real = youth.filter((p) => p.origin), file = REAL_U20.find((x) => x.club === c.name)?.players ?? [];
     assert.deepEqual(real.map((p) => [p.fullName, p.birthDate]), file.map((p) => [p.name, p.birth]), c.name);
@@ -180,6 +180,10 @@ test('mesma semente, mesmo mundo; outra semente muda as estimativas, nunca os cl
   for (const s of [-1, 1.5, 'abc', '']) assert.throws(() => realUniverse(s), RangeError);
 });
 
+test('nome real sem data recebe uma sorteada que já dá 18 anos no primeiro dia do mundo', () => {
+  for (const seed of [3, 4, 9]) assert.deepEqual(realUniverse(seed).players.filter((p) => p.origin === 'public' && p.birthDate > '2009-01-10').map((p) => `${p.fullName} ${p.birthDate}`), [], `semente ${seed}`);
+});
+
 test('setor sem posição exata vai para onde falta gente; quem tem posição não muda', () => {
   const p = (pos: string) => ({ name: pos, pos });
   assert.deepEqual(placeSquad([p('DF'), p('CB'), p('RB'), p('DF'), p('GK')]), ['LB', 'CB', 'RB', 'CB', 'GK']);
@@ -189,10 +193,10 @@ test('setor sem posição exata vai para onde falta gente; quem tem posição n�
 test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treinadores e primeira rodada', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
-  assert.deepEqual([u.totals.clubs, u.totals.leagues], [871, 41]);
+  assert.deepEqual([u.totals.clubs, u.totals.leagues], [871, 43]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), [...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].reduce((n, c) => n + c.players.length, 0));
-  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', ...NEIGHBOURS.map((n) => n.title), ...EUROPE.flatMap((n) => n.titles), ...SINGLE.map((n) => n.first.name), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneo por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'ENG', 'GER', 'FRA'].flatMap((c) => { const e = EUROPE.find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), 'Copa Libertadores', 'Copa Sul-Americana']);
+  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', 'Liga Sub-15 do Brasil', 'Liga Sub-15 do Brasil, Segunda Divisão', ...NEIGHBOURS.map((n) => n.title), ...EUROPE.flatMap((n) => n.titles), ...SINGLE.map((n) => n.first.name), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa Sub-15 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneo por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'ENG', 'GER', 'FRA'].flatMap((c) => { const e = EUROPE.find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), 'Copa Libertadores', 'Copa Sul-Americana']);
   assert.deepEqual(await one(`SELECT c.tier || ' ' || r.name || ' ' || e.entrants n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
     WHERE c.category = 'men_first' AND c.tier IS NOT NULL AND c.name LIKE '% do Brasil' ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
   // Recopa nas datas da Conmebol, com a volta na casa do campeão da Libertadores; são os outros jogos dos dois que mudam de dia.

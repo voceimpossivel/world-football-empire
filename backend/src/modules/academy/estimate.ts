@@ -11,6 +11,12 @@ export interface Observation {
 /** confidence é a segurança declarada pelo observador, não a probabilidade medida de acerto. */
 export interface Estimate { low: number; high: number; confidence: number }
 
+/** A faixa que se mostra não começa abaixo do nível que o atleta já tinha: ninguém aposta que um jovem vá acabar pior. A gravada continua inteira. */
+export function seenPotential(e: { low: number; high: number }, level: number): { low: number; high: number } {
+  const low = Math.min(99, Math.max(e.low, Math.floor(level)));
+  return { low, high: Math.max(e.high, low + 1) };
+}
+
 const START = 12 * 365, WEEKS = 22 * 52;
 const typical = new Map<boolean, readonly number[]>();
 /** Nível de um atleta médio a cada semana, dos 12 aos 34 anos. */
