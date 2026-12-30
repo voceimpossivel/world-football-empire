@@ -12,6 +12,8 @@ import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/matc
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
+import { InstancedMesh, Matrix4, Vector3 } from 'three';
+import { town } from '../src/match3d/town.ts';
 import { layoutOf, seatsOf } from '../src/match3d/ground.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
@@ -376,4 +378,13 @@ test('estádio pelas medidas: a lotação do desenho acompanha a capacidade, e c
   // Com pista, a primeira fileira fica mais longe do campo; estádio pela metade tem metade da gente.
   const far = layoutOf(pitch, { ...venue, plan: { ...none, track: true } }); assert.ok(far.opening.inner.x > pitch.length / 2 + 20 && far.lawn.x > pitch.length / 2 + 3 && far.lawn.z > pitch.width / 2 + 3);
   const half = seatsOf(land, 0.5).length / land.places; assert.ok(half > 0.42 && half < 0.58, `${half}`);
+});
+
+test('entorno do estádio: nada invade o campo nem a arquibancada, e o contorno afastado fecha a volta', () => {
+  const land = layoutOf({ length: 105, width: 68 }, { name: '', capacity: 9000, plan: null }), ring = land.bowl.ring(20, 3);
+  assert.deepEqual(ring.at(-1)![1], ring[0]![0]);
+  for (const [a, b] of ring) { assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6); assert.ok(Math.abs(a[0]) > land.opening.inner.x + 13 || Math.abs(a[1]) > land.opening.inner.z + 13); }
+  const { inner } = land.opening; let some = 0;
+  town(land).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const [a, b] = [Math.abs(p.x) - inner.x + inner.r, Math.abs(p.z) - inner.z + inner.r], away = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - inner.r; assert.ok(away > 1, `${p.x} ${p.z}`); } });
+  assert.ok(some > 500);
 });

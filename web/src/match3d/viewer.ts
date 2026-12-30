@@ -166,7 +166,7 @@ export class Viewer {
     // As texturas morrem com a cena; as imagens ficam guardadas.
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
-    s.fog = new Fog('#b9c9d6', 130, 520); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
+    s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, turf = grass(o.pitch, roof, land.lawn); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
     this.#contacts = contacts(PLAYERS + 5 + MOST);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
@@ -205,7 +205,7 @@ export class Viewer {
   /** Dia ou noite. Pode mudar com a partida na tela. */
   set night(yes: boolean) {
     const mood = this.#mood = yes ? 'night' : 'day', m = MOODS[mood], s = this.#scene, u = this.#sky.material.uniforms;
-    this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes;
+    this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes; const shade = this.#scene.getObjectByName('shade'); if (shade) shade.visible = !yes;
     this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#tone();
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
     if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, mood); s.environmentIntensity = m.around; }
@@ -425,7 +425,7 @@ export class Viewer {
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.camera) {
       case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
-      case 'near': eye.set(x * 0.94, 6.5, Math.min(W + 12, z + 24)); look.set(x, 1, z); wide = 19; break;
+      case 'near': eye.set(x * 0.97, 4.4, Math.min(W + 7, z + 19)); look.set(x, 1.1, z); wide = 15; break;
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
     }

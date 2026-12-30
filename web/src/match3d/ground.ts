@@ -33,6 +33,8 @@ export class Bowl {
   #side(u: number) { return this.#sides.findLast((x) => u >= x.from) ?? this.#sides[0]!; }
   /** x, z e a direção para fora. */
   at(u: number, d: number): [number, number, number, number] { const s = this.#side(u); return s.at(u - s.from, d); }
+  /** O contorno afastado `d`, em pedaços de mais ou menos `step` metros. */
+  ring(d: number, step: number): [[number, number], [number, number]][] { const n = Math.round((this.length + 2 * Math.PI * d) / step), p = Array.from({ length: n }, (_, i): [number, number] => { const [x, z] = this.at((i * this.length) / n, d); return [x, z]; }); return p.map((a, i) => [a, p[(i + 1) % n]!]); }
   /** Quanto um passo no anel de dentro cresce no anel afastado `d`: só nos cantos. */
   stretch(u: number, d: number): number { const s = this.#side(u); return s.round ? (this.r + d) / this.r : 1; }
   /** Onde cortar o contorno para os cantos saírem redondos. */
