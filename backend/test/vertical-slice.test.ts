@@ -201,10 +201,10 @@ test('fatia vertical: três pessoas, dois clubes, do login ao dia seguinte à ro
     assert.ok(got.frames.length > 1000, `${got.frames.length} quadros`);
   }
   const eyes = seen(w1.got.frames);
-  // Dois minutos e ordens que chegam em instantes diferentes a cada execução: conduções são procuradas no sub-20, que é sempre o mesmo jogo.
+  // Dois minutos e ordens que chegam em instantes diferentes a cada execução: conduções são procuradas no sub-20, que é sempre o mesmo jogo, em dez minutos dele: sai perto de uma condução longa a cada dois.
   const base: ReturnType<typeof seen>[] = [];
-  for (const from of [0, 1500, 3000, 4500]) { const p = await get(ana, `/matches/${u20.id}/replay/${from}/${from + 1500}`); base.push(seen(framesOf(p.frames, p.count))); }
-  t.diagnostic(`ao vivo, 120 s de jogo: ${JSON.stringify(eyes)}, placar ${final.score.home} a ${final.score.away}, ${final.events.map((e: Json) => `${e.tick} ${e.type} ${e.detail}`).join('; ')}; dois minutos do sub-20: ${JSON.stringify(base)}`);
+  for (let from = 0; from < 30_000; from += 1500) { const p = await get(ana, `/matches/${u20.id}/replay/${from}/${from + 1500}`); base.push(seen(framesOf(p.frames, p.count))); }
+  t.diagnostic(`ao vivo, 120 s de jogo: ${JSON.stringify(eyes)}, placar ${final.score.home} a ${final.score.away}, ${final.events.map((e: Json) => `${e.tick} ${e.type} ${e.detail}`).join('; ')}; dez minutos do sub-20: ${JSON.stringify(base)}`);
   assert.ok(eyes.passes >= 3 && base.reduce((n, b) => n + b.passes, 0) >= 5 && base.reduce((n, b) => n + b.carries, 0) >= 1);
   // Cada lado viu as próprias ordens valerem e nada da prancheta do outro.
   const last = (g: typeof w1.got) => g.plays.map((p) => p['orders']).filter(Boolean).at(-1) ?? g.state!['orders'];
