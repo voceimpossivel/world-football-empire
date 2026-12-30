@@ -158,6 +158,8 @@ const coachOf = (club: string): Pick<ClubPlan, 'coach'> => {
 };
 
 /** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
+/** Parte da receita usual que sobra a quem não tem liga: o patrocínio, a mesma fração de RULES.sponsorship em world/economy.ts. */
+const SPONSORSHIP_ONLY = .45;
 /** Dívida máxima com que um clube do catálogo abre o mundo, em anos de receita. O jogo não empresta mais que RULES.creditLimit. */
 const OPENING_DEBT = .5;
 /** Clubes com mais de 300 milhões de libras de dívida publicada; ver docs/DADOS_REAIS.md. Abrem perto do teto, qualquer que seja o perfil. */
@@ -235,7 +237,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     }
     seen.add(c.id);
     tiers.push(division);
-    enlist(c, { country: home, tier: division ?? 4, wealth: .75, origins, name: c.name });
+    // Quem não tem divisão vive de patrocínio e do estadual, e monta o elenco para isso.
+    enlist(c, { country: home, tier: division ?? 4, wealth: division === null ? .75 * SPONSORSHIP_ONLY : .75, origins, name: c.name });
   }
   const indexOf = new Map([...REAL.clubs.map((c, i) => [plain(c.name), i] as const), ...clubs.map((c, i) => [plain(c.name), i] as const)]);
   const place = (c: { name: string }, name: string): number => {
