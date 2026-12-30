@@ -517,7 +517,7 @@ export class Viewer {
     const all = [...this.#men, ...this.#extras];
     // Pés no ar, sombra de contato mais fraca e larga.
     all.forEach((man, i) => {
-      const at = man.figure.root.position, lying = Math.min(1, Math.abs(Math.sin(man.motion.roll)) + Math.max(0, -man.motion.hips[1]! * 1.6)), size = man.figure.root.visible ? 1.15 + lying * 0.9 : 0;
+      const at = man.figure.root.position, lying = Math.min(1, Math.abs(Math.sin(man.motion.roll)) + Math.max(0, -man.motion.hips[1]! * 1.6)), size = man.figure.root.visible ? 1.3 + lying * 0.9 : 0;
       this.#contacts.setMatrixAt(i, this.#spot.makeScale(size, 1, size).setPosition(at.x, 0.016, at.z));
     });
     this.#contacts.instanceMatrix.needsUpdate = true;
