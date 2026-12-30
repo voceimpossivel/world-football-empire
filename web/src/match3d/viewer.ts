@@ -138,6 +138,8 @@ export class Viewer {
   #begun = 0;
   /** Pausa entre um desenho e outro, em ms. */
   #rest = 0;
+  /** A placa ainda desenha o quadro anterior; só se olha sem placa de vídeo. */
+  #drawing = false;
   #drawn = 0;
   /** Tempo real e de jogo que passou sem desenho. */
   #owed: [number, number] = [0, 0];
@@ -152,7 +154,7 @@ export class Viewer {
     const v = new Viewer(canvas, label, o, model);
     // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
     canvas.style.opacity = '0';
-    if (v.#weak) for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } } else { await breath(); await v.#compile(v.#scene); if (!o.wanted()) { v.dispose(); return null; } }
+    if (v.#weak) for (const _ of v.#prepare()) { await v.#settled(); if (!o.wanted()) { v.dispose(); return null; } } else { await breath(); await v.#compile(v.#scene); if (!o.wanted()) { v.dispose(); return null; } }
     canvas.style.opacity = ''; v.#cut = true;
     v.#request = requestAnimationFrame(v.#frame);
     // Com a bola já rolando na tela, chegam a torcida e os bancos, um pouco por quadro.
@@ -164,12 +166,22 @@ export class Viewer {
     const r = this.#renderer, old = r.getRenderTarget(); r.setRenderTarget(this.#lens?.target ?? null);
     const done = r.compileAsync(what, this.#view, this.#scene); r.setRenderTarget(old); await done;
   }
+  /**
+   * Espera a placa terminar o que já recebeu. O desenho corre em outro processo: sem esta espera a página parece
+   * pronta e fica segundos sem responder aos cliques, enquanto a fila anda.
+   */
+  async #settled(): Promise<void> {
+    const gl = this.#renderer.getContext() as WebGL2RenderingContext, sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), begun = performance.now();
+    gl.flush(); await breath();
+    while (sync && !gl.isContextLost() && gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED && performance.now() - begun < 8000) await new Promise((ok) => setTimeout(ok, 15));
+    if (sync) gl.deleteSync(sync);
+  }
   async #fill(): Promise<void> {
     // Vários passos por quadro enquanto couberem em poucos milésimos.
     let since = performance.now();
     const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
     for (const group of [this.#crowd, this.#bench]) {
-      for (const wait of group.portraits) { await wait; await turn(); if (this.#gone) return; }
+      for (const wait of group.portraits) { await wait; if (this.#weak) await this.#settled(); await turn(); if (this.#gone) return; }
       await this.#compile(group.mesh); if (this.#gone) return;
       this.#scene.add(group.mesh);
     }
@@ -268,7 +280,7 @@ export class Viewer {
     // Sobe só no começo, para não ficar trocando.
     else if (mean < 17.5 && this.#level > 0 && this.#begun < 4) { this.#begun++; this.#level--; this.#fit(); }
     // No mínimo e ainda pesado: desenha menos vezes e deixa folga para os botões responderem.
-    if (this.#level === last && mean > 50) this.#rest = Math.min(400, mean * 2);
+    if (this.#level === last && mean > 50 && !this.#weak) this.#rest = Math.min(400, mean * 2);
   }
 
   readonly #frame = (at: number): void => {
@@ -305,10 +317,12 @@ export class Viewer {
     // Do campo parado para o lance revisto, e de volta: corte.
     if (Math.abs(step) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     this.#owed[0] += dt; this.#owed[1] += Math.min(1, Math.max(0, step) / TICKS);
-    if (at - this.#drawn < this.#rest) return;
+    if (this.#drawing || at - this.#drawn < this.#rest) return;
     const [real, game] = this.#owed;
     this.#drawn = at; this.#owed = [0, 0];
     this.#draw(real, game);
+    // Descansa tanto quanto o quadro custou.
+    if (this.#weak) { const begun = performance.now(); this.#drawing = true; void this.#settled().then(() => { this.#drawing = false; this.#drawn = performance.now(); this.#rest = Math.min(1500, Math.max(160, this.#drawn - begun)); }); }
   };
 
   /** Bola na rede, corte para o autor e, fora do ao vivo, o gol de novo por trás da rede. */
