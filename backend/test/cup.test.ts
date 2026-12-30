@@ -144,6 +144,28 @@ test('mata-mata jogado pelo relógio: a volta soma a ida, o empate vai à disput
   assert.ok(Fixtures.parse(await fixtures(db, user, club, { limit: 50 })).fixtures.some((f) => f.match?.penalties && f.match.score?.home !== undefined));
 });
 
+test('final de copa no fim da temporada: fica na data, e o jogo da liga já adiado para aquele dia é antecipado', async (t) => {
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, smallUniverse, 5);
+  const league = (await db.query<{ id: string; day: string }>(`SELECT e.id, (w.last_day - 4)::text "day" FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN calendar.edition_window w ON w.edition_id = e.id
+     WHERE c.universe_id = $1 AND c.tier = 1 AND c.category = 'men_first' ORDER BY e.id LIMIT 1`, [u])).rows[0]!;
+  // O penúltimo jogo de um finalista já tinha sido adiado para o dia da final: depois dele só resta a última rodada.
+  const late = (await db.query<{ id: string; team: string }>(`SELECT id, home_team_id team FROM calendar.fixture WHERE edition_id = $1 AND round = (SELECT max(round) - 1 FROM calendar.fixture WHERE edition_id = $1) ORDER BY id LIMIT 1`, [league.id])).rows[0]!;
+  await db.query('UPDATE calendar.fixture SET world_day = $2 WHERE id = $1', [late.id, league.day]);
+  const rival = (await db.query<{ id: string }>(`SELECT n.team_id id FROM competitions.entry n JOIN calendar.fixture f ON f.id = $2 WHERE n.edition_id = $1 AND n.team_id NOT IN (f.home_team_id, f.away_team_id) ORDER BY n.seed LIMIT 1`, [league.id, late.id])).rows[0]!.id;
+  const cup = await inTx(db, async (tx) => {
+    const ruleSetId = (await tx.query<{ id: string }>('SELECT max(id) id FROM competitions.rule_set')).rows[0]!.id;
+    const competitionId = (await tx.query<{ id: string }>(`INSERT INTO competitions.competition (universe_id, name, category, format) VALUES ($1,'Final','men_first','staged') RETURNING id`, [u])).rows[0]!.id;
+    const regulation: Regulation = { name: 'Final', version: 1, pools: { todos: 2 }, champion: { stage: 'final', take: 'winners' }, stages: [{ key: 'final', kind: 'knockout', from: [{ pool: 'todos' }], legs: 1, tie: ['penalties'], pairing: 'open', host: 'draw', neutral: true }] };
+    const { editionId } = await createStagedEdition(tx, { competitionId, season: '2027', ruleSetId, regulationId: await createRegulation(tx, regulation), drawSeed: 1n, pools: { todos: [late.team, rival].map((teamId) => ({ teamId, country: 'AAA' })) } });
+    await scheduleEdition(tx, editionId, { from: await today(db, u), to: league.day, stages: { final: [league.day] } });
+    return editionId;
+  });
+  const dayOf = async (sql: string, id: string): Promise<string> => (await db.query<{ d: string }>(`SELECT world_day::text d FROM calendar.fixture WHERE ${sql} = $1`, [id])).rows[0]!.d;
+  assert.equal(await dayOf('edition_id', cup), league.day);
+  assert.ok(await dayOf('id', late.id) < league.day);
+  assert.equal(await count(db, `SELECT 1 FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) gap FROM calendar.team_day WHERE team_id = ANY($1)) x WHERE gap < 3`, [[late.team, rival]]), 0);
+});
+
 test('prêmio de copa: as fases somam a fração inteira, e cada uma vale o dobro da anterior', () => {
   for (const rounds of [1, 2, 5, 7]) {
     const total = Array.from({ length: rounds }, (_, i) => i + 2).reduce((sum, r) => sum + cupPrize(1000, rounds, r) * 2 ** (rounds + 1 - r), 0);
