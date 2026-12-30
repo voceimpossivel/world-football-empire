@@ -1,6 +1,6 @@
 {
   "country": "AUT",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392993748",
     "https://en.wikipedia.org/w/index.php?oldid=1391703062",
@@ -59,8 +59,8 @@
     {"id": "aut-mattersburger-sv-2020", "name": "Mattersburger SV 2020", "short": "MAT", "region": null, "city": "Mattersburg", "founded": 2020, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q139731841"},
     {"id": "aut-sv-donau", "name": "SV Donau", "short": "SVD", "region": "9", "city": "Vienna", "founded": 1910, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1423811"},
     {"id": "aut-leobendorf", "name": "Leobendorf", "short": "LEO", "region": null, "city": "Leobendorf", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q29033019"},
-    {"id": "aut-favoritner-ac", "name": "Favoritner AC", "short": "FAV", "region": "9", "city": "Vienna", "founded": 1910, "stadium": null, "capacity": null, "colours": ["#D0021B", "#111111"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q450449"},
-    {"id": "aut-sv-horn", "name": "SV Horn", "short": "SVH", "region": null, "city": "Horn", "founded": 1922, "stadium": null, "capacity": null, "colours": ["#1450A0", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q689889"},
+    {"id": "aut-favoritner-ac", "name": "Favoritner AC", "short": "FAV", "region": "9", "city": "Vienna", "founded": 1910, "stadium": "FavAC-Platz", "capacity": 5000, "colours": ["#D0021B", "#111111"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q450449"},
+    {"id": "aut-sv-horn", "name": "SV Horn", "short": "SVH", "region": null, "city": "Horn", "founded": 1922, "stadium": "Sportsplatz Horn", "capacity": 3500, "colours": ["#1450A0", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q689889"},
     {"id": "aut-wienerberg", "name": "Wienerberg", "short": "WIN", "region": "9", "city": "Vienna", "founded": 1921, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q873407"},
     {"id": "aut-hohenems", "name": "Hohenems", "short": "HOH", "region": null, "city": "Hohenems", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q2521451"},
     {"id": "aut-imst", "name": "Imst", "short": "IMS", "region": null, "city": "Imst", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
@@ -71,7 +71,7 @@
     {"id": "aut-rothis", "name": "Röthis", "short": "ROT", "region": null, "city": "Röthis", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "aut-wsg-tirol-ii", "name": "WSG Tirol II", "short": "WTI", "region": "7", "city": "Innsbruck", "founded": null, "stadium": null, "capacity": null, "colours": ["#00924F", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": null, "reserve": true},
     {"id": "aut-st-johann", "name": "St. Johann", "short": "STJ", "region": null, "city": "St. Johann in Tirol", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
-    {"id": "aut-kufstein", "name": "Kufstein", "short": "KUF", "region": null, "city": "Kufstein", "founded": 1987, "stadium": null, "capacity": null, "colours": ["#1450A0", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q453016"},
+    {"id": "aut-kufstein", "name": "Kufstein", "short": "KUF", "region": null, "city": "Kufstein", "founded": 1987, "stadium": "Kufstein Arena", "capacity": 5000, "colours": ["#1450A0", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q453016"},
     {"id": "aut-reichenau", "name": "Reichenau", "short": "REI", "region": "7", "city": "Innsbruck", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q2208229"},
     {"id": "aut-lauterach", "name": "Lauterach", "short": "LAU", "region": null, "city": "Lauterach", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "aut-rheindorf-altach-ii", "name": "Rheindorf Altach II", "short": "RAI", "region": "8", "city": "Altach", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": null, "reserve": true},

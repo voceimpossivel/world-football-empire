@@ -1,6 +1,6 @@
 {
   "country": "CUW",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242077171"
   ],
@@ -11,7 +11,7 @@
     {"id": "cuw-crksv-jong-colombia", "name": "CRKSV Jong Colombia", "short": "CJC", "region": "CW", "city": "Boca Samí", "founded": 1951, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#FFDD00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q1024288"},
     {"id": "cuw-crksv-jong-holland", "name": "CRKSV Jong Holland", "short": "CJH", "region": "CW", "city": "Willemstad", "founded": 1919, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#FE1927", "#1952DD"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q2132112"},
     {"id": "cuw-csd-barber", "name": "CSD Barber", "short": "CSD", "region": "CW", "city": "Barber", "founded": 1951, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#FFFFFF", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q1940547"},
-    {"id": "cuw-inter-willemstad", "name": "Inter Willemstad", "short": "INT", "region": "CW", "city": "Willemstad", "founded": null, "stadium": "Bramendiweg Sportpark", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "cuw-inter-willemstad", "name": "Inter Willemstad", "short": "INT", "region": "CW", "city": "Willemstad", "founded": 1939, "stadium": "Bramendiweg Sportpark", "capacity": 1000, "colours": ["#008700", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q388414"},
     {"id": "cuw-rksv-centro-dominguito", "name": "RKSV Centro Dominguito", "short": "RCD", "region": "CW", "city": "Willemstad", "founded": 1952, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#EE0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q2410594"},
     {"id": "cuw-rksv-scherpenheuvel", "name": "RKSV Scherpenheuvel", "short": "RKS", "region": "CW", "city": "Willemstad", "founded": 1960, "stadium": "Stade -Antoine-Maduro", "capacity": null, "colours": ["#008000", "#EE0000"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q20022091"},
     {"id": "cuw-rkvfc-sithoc", "name": "RKVFC Sithoc", "short": "RKV", "region": "CW", "city": "Willemstad", "founded": 1942, "stadium": "Stade Ergilio-Hato", "capacity": null, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q957047"},

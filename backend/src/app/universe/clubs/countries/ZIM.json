@@ -1,6 +1,6 @@
 {
   "country": "ZIM",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391308962",
     "https://www.zimfootballdata.com/tournament_stats.php?t=uftn0010",
@@ -36,7 +36,7 @@
     {"id": "zim-golden-eagles", "name": "Golden Eagles", "short": "GOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-cp-chemicals", "name": "CP Chemicals", "short": "CPC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-chingwere", "name": "Chingwere", "short": "CHN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
-    {"id": "zim-chegutu-pirates", "name": "Chegutu Pirates", "short": "CHE", "region": null, "city": "Chegutu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "zim-chegutu-pirates", "name": "Chegutu Pirates", "short": "CHE", "region": null, "city": "Chegutu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q135246272"},
     {"id": "zim-g-t-mine", "name": "G & T Mine", "short": "GTM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-cranborne-bullets", "name": "Cranborne Bullets", "short": "CRA", "region": null, "city": "Harare", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-jumbo-giants", "name": "Jumbo Giants", "short": "JUM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
@@ -52,7 +52,7 @@
     {"id": "zim-africa-mineral-ventures", "name": "Africa Mineral Ventures", "short": "AMV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-tenax", "name": "Tenax", "short": "TEN", "region": null, "city": "Mutare", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-deportivo-la-murambinda", "name": "Deportivo LA Murambinda", "short": "DLM", "region": null, "city": "Murambinda", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
-    {"id": "zim-green-fuel", "name": "Green Fuel", "short": "GRE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "zim-green-fuel", "name": "Green Fuel", "short": "GRE", "region": null, "city": null, "founded": null, "stadium": "Green Fuel Arena", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q134429266"},
     {"id": "zim-great-zimbabwe-university", "name": "Great Zimbabwe University", "short": "GZU", "region": null, "city": "Masvingo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-bikita-chida", "name": "Bikita Chida", "short": "BIK", "region": null, "city": "Bikita", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-masvingo-united", "name": "Masvingo United", "short": "MAS", "region": null, "city": "Masvingo", "founded": 1997, "stadium": "Mucheke Stadium", "capacity": 10000, "colours": ["#0000FF", "#DD0000"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q3067884"},
@@ -63,7 +63,7 @@
     {"id": "zim-manica-diamonds-u19", "name": "Manica Diamonds U19", "short": "MDU", "region": null, "city": "Mutare", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFD700", "#009900"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
     {"id": "zim-fc-wangu-mazodze", "name": "FC Wangu Mazodze", "short": "FWM", "region": null, "city": "Masvingo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-grand-legacy", "name": "Grand Legacy", "short": "GRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
-    {"id": "zim-bikita-minerals", "name": "Bikita Minerals", "short": "BIM", "region": null, "city": "Bikita", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "zim-bikita-minerals", "name": "Bikita Minerals", "short": "BIM", "region": null, "city": "Bikita", "founded": null, "stadium": "Lithium Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q134836533"},
     {"id": "zim-chivhu-fc", "name": "Chivhu FC", "short": "CHF", "region": null, "city": "Chivhu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null}
   ]
 }

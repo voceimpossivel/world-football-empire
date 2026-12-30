@@ -1,6 +1,6 @@
 {
   "country": "ITA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393500113",
     "https://en.wikipedia.org/w/index.php?oldid=1393711835",
@@ -210,7 +210,7 @@
     {"id": "ita-tau-calcio-altopascio", "name": "Tau Calcio Altopascio", "short": "TAU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "ita-terranuova-traiana", "name": "Terranuova Traiana", "short": "TER", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "ita-trastevere", "name": "Trastevere", "short": "TRA", "region": "62", "city": "Rome", "founded": 2012, "stadium": "Vittorio Bachelet stadium", "capacity": null, "colours": ["#831D1C", "#FFFFFF"], "tier": 4, "ranking": null, "reputation": 32, "wikidata": "Q24938121"},
-    {"id": "ita-tropical-coriano", "name": "Tropical Coriano", "short": "TRO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "ita-tropical-coriano", "name": "Tropical Coriano", "short": "TRO", "region": null, "city": null, "founded": 1953, "stadium": "Stadio Comunale Daniele Grandi", "capacity": 1500, "colours": null, "tier": 4, "ranking": null, "reputation": 32, "wikidata": "Q124719028"},
     {"id": "ita-turris", "name": "Turris", "short": "TUR", "region": "72", "city": "Torre del Greco", "founded": 1944, "stadium": "Stadio Amerigo Liguori", "capacity": 5300, "colours": ["#FF4040", "#FFFFFF"], "tier": 4, "ranking": null, "reputation": 32, "wikidata": "Q591456"},
     {"id": "ita-unione-la-rocca-altavilla", "name": "Unione La Rocca Altavilla", "short": "ULR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "ita-unipomezia", "name": "UniPomezia", "short": "UNP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 32, "wikidata": null},

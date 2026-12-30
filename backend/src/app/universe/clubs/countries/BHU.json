@@ -1,6 +1,6 @@
 {
   "country": "BHU",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391306758"
   ],
@@ -17,6 +17,6 @@
     {"id": "bhu-southern-city", "name": "Southern City", "short": "SOU", "region": "31", "city": "Gelephu", "founded": null, "stadium": "Gelephu Public Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "bhu-tensung", "name": "Tensung", "short": "TEN", "region": "24", "city": "Wangdue Phodrang", "founded": 2016, "stadium": "MTC Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q30115811"},
     {"id": "bhu-tsirang", "name": "Tsirang", "short": "TSI", "region": "21", "city": "Damphu", "founded": null, "stadium": "Tsirang Artificial Turf", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "bhu-ugyen-academy", "name": "Ugyen Academy", "short": "UGY", "region": "23", "city": "Punakha", "founded": null, "stadium": "Ugyen Academy Ground", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 15, "wikidata": null}
+    {"id": "bhu-ugyen-academy", "name": "Ugyen Academy", "short": "UGY", "region": "23", "city": "Punakha", "founded": 2002, "stadium": "Ugyen Academy Ground", "capacity": 1000, "colours": ["#1E90FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 15, "wikidata": "Q7877950"}
   ]
 }

@@ -1,6 +1,6 @@
 {
   "country": "GUA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391307490",
     "https://es.wikipedia.org/w/index.php?oldid=176691822"
@@ -27,7 +27,7 @@
     {"id": "gua-nueva-concepcion", "name": "Nueva Concepción", "short": "NUE", "region": null, "city": "Nueva Concepción", "founded": 1994, "stadium": "José Luis Ibarra", "capacity": null, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q5260749"},
     {"id": "gua-puerto-san-jose", "name": "Puerto San José", "short": "PSJ", "region": null, "city": "Puerto San José", "founded": null, "stadium": "Vicente Arévalo", "capacity": null, "colours": ["#0000D0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q33111882"},
     {"id": "gua-quiche", "name": "Quiché", "short": "QUI", "region": null, "city": "Santa Cruz del Quiché", "founded": null, "stadium": "Municipal de Santa Cruz del Quiché", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "gua-deportivo-iztapa", "name": "Deportivo Iztapa", "short": "DEP", "region": null, "city": "Puerto de Iztapa", "founded": null, "stadium": "El Morón", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-deportivo-iztapa", "name": "Deportivo Iztapa", "short": "DEP", "region": null, "city": "Puerto de Iztapa", "founded": 1960, "stadium": "El Morón", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q5260741"},
     {"id": "gua-san-pedro", "name": "San Pedro", "short": "SAN", "region": null, "city": "San Pedro Sacatepéquez", "founded": 1994, "stadium": "Municipal Sampedrano", "capacity": null, "colours": ["#AF0500", "#FFD100"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q5260755"},
     {"id": "gua-solola", "name": "Sololá", "short": "SOL", "region": null, "city": "Sololá", "founded": 2012, "stadium": "Xambá", "capacity": 3500, "colours": ["#FFEF00", "#009D71"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q6131628"},
     {"id": "gua-suchitepequez", "name": "Suchitepéquez", "short": "SUC", "region": null, "city": "Mazatenango", "founded": 1960, "stadium": "Carlos Salazar Hijo", "capacity": 11000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q2979902"},

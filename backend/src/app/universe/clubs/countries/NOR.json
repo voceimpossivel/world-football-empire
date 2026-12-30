@@ -1,6 +1,6 @@
 {
   "country": "NOR",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392723933",
     "https://en.wikipedia.org/w/index.php?oldid=1393227028",
@@ -163,7 +163,7 @@
     {"id": "nor-lyn-2", "name": "Lyn 2", "short": "LYX", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#0000FF"], "tier": 4, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
     {"id": "nor-sandefjord-2", "name": "Sandefjord 2", "short": "SAE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": ["#0000FF", "#D0021B"], "tier": 4, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
     {"id": "nor-sarpsborg-08-2", "name": "Sarpsborg 08 2", "short": "SAP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
-    {"id": "nor-fram-larvik", "name": "Fram Larvik", "short": "FRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nor-fram-larvik", "name": "Fram Larvik", "short": "FRA", "region": null, "city": "Larvik", "founded": 1894, "stadium": "Framparken", "capacity": 4000, "colours": ["#FF0000", "#FFFFFF"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q2483534"},
     {"id": "nor-brumunddal", "name": "Brumunddal", "short": "BRU", "region": null, "city": null, "founded": 2003, "stadium": "Sveum Idrettspark", "capacity": 4000, "colours": ["#FFFFFF", "#0000FF"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q4978827"},
     {"id": "nor-bjorkelangen", "name": "Bjørkelangen", "short": "BJO", "region": null, "city": null, "founded": 1910, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q17750492"}
   ]

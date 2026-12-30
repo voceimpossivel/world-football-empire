@@ -1,6 +1,6 @@
 {
   "country": "BDI",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568119",
     "https://www.rsssf.org/tablesb/buru2026.html"
@@ -29,7 +29,7 @@
     {"id": "bdi-deira-academy-fc", "name": "Deira Academy FC", "short": "DAF", "region": "BM", "city": "Bujumbura", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "bdi-kizuka-mandarine", "name": "Kizuka Mandarine", "short": "KIZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "bdi-ubumwe-academy-fc", "name": "Ubumwe Academy FC", "short": "UAF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "bdi-magara-young-boys", "name": "Magara Young Boys", "short": "MYB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bdi-magara-young-boys", "name": "Magara Young Boys", "short": "MYB", "region": null, "city": null, "founded": 2012, "stadium": "Stade Urunani", "capacity": 7000, "colours": ["#FF0000", "#FFFF00"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q115803808"},
     {"id": "bdi-les-guepiers-du-lac", "name": "Les Guépiers du Lac", "short": "LES", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "bdi-les-jeunes-athletiques", "name": "Les Jeunes Athlétiques", "short": "LJA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "bdi-ckfa-football-academy", "name": "CKFA Football Academy", "short": "CFA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null}
