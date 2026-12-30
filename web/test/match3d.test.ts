@@ -9,7 +9,7 @@ import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
-import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
+import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from '../src/match3d/frames.ts';
 import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
 import { asides, holder, Lean, reaches, runup } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
@@ -555,6 +555,19 @@ test('quadro novo: quem tocou e quem é o dono vêm do motor, e não de quem est
   const track = new Track(), m = emptyMoment(); track.add(bytes, count);
   assert.equal(track.sample(8, m), true); assert.equal(m.owner, 7); assert.equal(holder(track, m), 7);
   track.sample(2, m); assert.equal(m.owner, -1); assert.equal(holder(track, m), -1);
+});
+
+test('bola parada: o anel fica com quem vai cobrar, e não com quem fez a falta ao lado', () => {
+  const size = 16 + PLAYERS * 9 + 10, count = 2, bytes = new Uint8Array(size * count);
+  for (let i = 0; i < count; i++) {
+    const v = new DataView(bytes.buffer, i * size, size), end = size - 10; v.setUint32(0, i * 2, true);
+    // O 4 fez a falta e está ao lado da bola; o 18 vai cobrar: longe no primeiro quadro, junto dela no segundo.
+    for (let p = 0; p < PLAYERS; p++) { v.setUint8(16 + p * 9, p); v.setInt16(17 + p * 9, p === 4 ? 30 : p === 18 ? (i ? 90 : 900) : 3000, true); }
+    v.setUint8(end + 2, PHASE.restart); v.setUint8(end + 3, RESTART.direct); v.setUint8(end + 4, 255); v.setUint8(end + 5, 255); v.setUint8(end + 6, 255); v.setUint8(end + 7, 18); v.setUint8(end + 8, 255);
+  }
+  const track = new Track(), m = emptyMoment(); track.add(bytes, count);
+  assert.ok(track.sample(0, m)); assert.equal(holder(track, m), -1);
+  assert.ok(track.sample(2, m)); assert.equal(holder(track, m), 18);
 });
 
 test('estádio: a arquibancada acompanha o muro verdadeiro, lado a lado, e a cabine fica dentro dele', () => {
