@@ -176,7 +176,10 @@ test('a fase paralela não segura o mata-mata, e o torneio só acaba com as duas
   assert.equal(p.championTeamId, null);
   // Grupos em 6 rodadas e quadrangular em outras 6: as quartas abrem na 13ª, e o quadrangular não está no caminho do título.
   assert.deepEqual(titlePath(CARIOCA), [1, 13, 14, 15]);
-  assert.throws(() => stageSizes({ ...CARIOCA, champion: { stage: 'permanencia', from: 1, to: 1 }, stages: CARIOCA.stages.map((s) => (s.key === 'final' ? { ...s, from: [{ stage: 'permanencia', from: 1, to: 2 }] } : s)) }), /fase paralela/);
+// Fase que sai da paralela espera por ela, mesmo com o caminho do título todo jogado.
+  const late2 = { ...CARIOCA, stages: [...CARIOCA.stages, { key: 'extra', kind: 'knockout' as const, from: [{ stage: 'permanencia', from: 1, to: 2 }], legs: 1 as const, tie: ['penalties' as const], pairing: 'ranked' as const, host: 'merit' as const }] };
+  assert.equal(progress(late2, e, 9n, results.filter((r) => !late.includes(r))).stages.some((s) => s.key === 'extra'), false);
+  assert.equal(progress(late2, e, 9n, results).stages.some((s) => s.key === 'extra'), true);
 });
 
 test('zonas da tabela: vêm do regulamento, cobrem só colocações que existem e dizem quando dependem de outro torneio', () => {

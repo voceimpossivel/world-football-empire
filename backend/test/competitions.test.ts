@@ -149,7 +149,7 @@ test('liga: só partida com placar conta, evento repetido não muda nada, encerr
   assert.deepEqual((await events(db, 'competitions.title_won')).map((d) => d['teamId']), [final[0]!.teamId]);
 
   // Reentrega de tudo e novo pedido de encerramento: nenhuma linha muda.
-  const print = async () => { const f = await inTx(db, fingerprint); delete f['platform.event_consumption']; return f; };
+  const print = async () => { const f = await inTx(db, fingerprint); delete f['platform.event_consumption']; delete f['platform.event_cursor']; return f; };
   const before = await print();
   await db.query('DELETE FROM platform.event_consumption');
   assert.equal(await runConsumers(db), 22);

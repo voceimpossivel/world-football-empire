@@ -204,7 +204,7 @@ test('caso extremo: o clube inteiro lesionado ainda joga nas três categorias, i
 test('quem se machuca em campo sai da partida direto para o departamento médico; expulso conta só o que jogou', async (t) => {
   fakeEngine(t, { cards: true });
   const db = await freshDb(t), u = await foundUniverse(db, TINY, 8);
-  await runTo(db, u.universeId, '2027-05-01');
+  await runTo(db, u.universeId, '2027-07-01');
   const { rows } = await db.query<{ match: string; type: string; player: string; day: string; id: string | null; again: boolean }>(
     `SELECT e.match_id "match", e.type, l.player_id player, f.world_day::text "day", i.id,
        EXISTS (SELECT 1 FROM medical.injury o WHERE o.player_id = l.player_id AND o.injured_on < f.world_day AND o.heals_on > f.world_day) again
