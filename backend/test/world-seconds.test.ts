@@ -10,7 +10,7 @@ const LADDERS = regulations.WORLD_CALENDAR.flatMap((x) => (x.second ? [{ code: x
   regulations.SOUTH_AMERICA.flatMap((x) => (x.second ? [{ code: x.code, first: x.league, second: x.second.league, playoffs: [] }] : [])));
 
 test('segundas divisões: datas em ordem, três dias entre jogos e o mata-mata depois das duas ligas', () => {
-  assert.deepEqual(LADDERS.map((x) => x.code), ['MEX', 'NOR', 'SWE', 'KOR', 'ISL', 'GEO', 'FRO', 'ARG', 'URU', 'CHI', 'COL', 'ECU', 'PER', 'PAR']);
+  assert.deepEqual(LADDERS.map((x) => x.code), ['MEX', 'NOR', 'SWE', 'KOR', 'IRL', 'FIN', 'ISL', 'EST', 'GEO', 'FRO', 'ARG', 'URU', 'CHI', 'COL', 'ECU', 'PER', 'PAR']);
   for (const l of LADDERS) for (const year of ['2027', '2028', '2033']) {
     const spans = [l.first, l.second, ...l.playoffs].map((r) => windowOf(r, year));
     for (const w of spans) {
@@ -21,8 +21,8 @@ test('segundas divisões: datas em ordem, três dias entre jogos e o mata-mata d
   }
 });
 
-test('México, Islândia, Geórgia, Ilhas Faroé, Noruega, Suécia, Coreia e sete países da América do Sul: um ano de resultados, quem sobe, quem cai e o mata-mata entre as divisões', async (t) => {
-  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Segundas', leagues: ['MEX', 'ISL', 'GEO', 'FRO'] }), codes = LADDERS.map((l) => l.code);
+test('México, Irlanda, Finlândia, Estônia, Islândia, Geórgia, Ilhas Faroé, Noruega, Suécia, Coreia e sete países da América do Sul: um ano de resultados, quem sobe, quem cai e o mata-mata entre as divisões', async (t) => {
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Segundas', leagues: ['MEX', 'IRL', 'FIN', 'EST', 'ISL', 'GEO', 'FRO'] }), codes = LADDERS.map((l) => l.code);
   const table = async (code: string, season: string) => (await db.query<{ tier: number; team: string; outcome: string | null }>(
     `SELECT c.tier, s.team_id team, s.outcome FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id
      WHERE k.code = $1 AND e.season = $2 AND c.tier IS NOT NULL ORDER BY c.tier, s.position`, [code, season])).rows;
@@ -46,7 +46,7 @@ test('México, Islândia, Geórgia, Ilhas Faroé, Noruega, Suécia, Coreia e set
          JOIN competitions.entry n ON n.edition_id = e.id AND n.team_id = e.champion_team_id WHERE c.country_id = $1 AND c.decider AND e.season = $2 ORDER BY c.name`, [k!.id, season]);
       assert.deepEqual(played.map((d) => d.state), l.playoffs.map(() => 'finished'), `${l.code} ${season}`);
       const now = await table(l.code, season), // No México não há acesso nem queda.
-        direct = l.code === 'MEX' ? 0 : ['KOR', 'GEO'].includes(l.code) ? 1 : l.code === 'URU' ? 3 : 2, won = played.filter((d) => d.pool === 'segunda');
+        direct = l.code === 'MEX' ? 0 : ['KOR', 'GEO', 'IRL', 'FIN', 'EST'].includes(l.code) ? 1 : l.code === 'URU' ? 3 : 2, won = played.filter((d) => d.pool === 'segunda');
       const up = [...now.filter((x) => x.tier === 2 && x.outcome === 'promoted').map((x) => x.team), ...won.map((d) => d.winner)], down = [...now.filter((x) => x.tier === 1 && x.outcome === 'relegated').map((x) => x.team), ...won.map((d) => d.holder)];
       swaps += won.length; holds += played.length - won.length;
       assert.deepEqual([up.length, down.length], [direct + won.length, direct + won.length], `${l.code} ${season}`);

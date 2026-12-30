@@ -20,7 +20,7 @@ test('México: na liguilla passa quem fez melhor campanha, e só a final vai à 
 
 test('ligas de ano civil, menos as de data publicada: três dias entre rodadas, fora das datas FIFA, dentro do ano e com as datas anunciadas', () => {
   const alone = regulations.WORLD_CALENDAR.filter((x) => !['MEX', 'NOR', 'SWE', 'KOR'].includes(x.code)).flatMap((x) => [x, ...(x.second ? [{ code: x.code, league: x.second.league }] : [])]);
-  assert.equal(alone.length, 14);
+  assert.equal(alone.length, 17);
   for (const { code, league } of alone) for (const year of ['2027', '2028', '2034']) {
     const stages = windowOf(league, year).stages!;
     assert.deepEqual(Object.keys(stages).sort(), league.stages.map((x) => x.key).sort(), code);

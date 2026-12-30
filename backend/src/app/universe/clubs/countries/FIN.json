@@ -5,11 +5,13 @@
     "https://en.wikipedia.org/w/index.php?oldid=1392065527",
     "https://en.wikipedia.org/w/index.php?oldid=1391308547",
     "https://en.wikipedia.org/w/index.php?oldid=1393138255",
-    "https://www.veikkausliiga.com/uutiset/2026/12/15/jalkapalloliigan-uusi-aikakausi-alkaa-2-huhtikuuta-tassa-on-kauden-2027-otteluohjelma"
+    "https://www.veikkausliiga.com/uutiset/2026/12/15/jalkapalloliigan-uusi-aikakausi-alkaa-2-huhtikuuta-tassa-on-kauden-2027-otteluohjelma",
+    "https://jalkapalloliiga.fi/uutiset/2026/10/26/karsinnat-takana-ykkosliigan-kauden-2027-joukkueet-selvilla"
   ],
   "competitions": [
     {"competition": "Veikkausliiga", "season": 2027, "tier": 1, "entries": {"clubes": ["fin-kups", "fin-hjk", "fin-fc-inter", "fin-fc-lahti", "fin-ilves", "fin-tps", "fin-ac-oulu", "fin-sjk", "fin-vps", "fin-ff-jaro", "fin-if-gnistan", "fin-ktp"]}},
     {"competition": "Veikkausliiga", "season": 2026, "entries": {"clubes": ["fin-kups", "fin-hjk", "fin-fc-inter", "fin-fc-lahti", "fin-ilves", "fin-tps", "fin-ac-oulu", "fin-sjk", "fin-vps", "fin-ff-jaro", "fin-if-gnistan", "fin-ifk-mariehamn"]}},
+    {"competition": "Ykkösliiga", "season": 2027, "tier": 2, "entries": {"clubes": ["fin-ifk-mariehamn", "fin-haka", "fin-pk-35", "fin-mp", "fin-jippo", "fin-japs", "fin-eif", "fin-tampere-united", "fin-rops", "fin-klubi-04"]}},
     {"competition": "Ykkösliiga", "season": 2026, "tier": 2, "entries": {"clubes": ["fin-mp", "fin-ktp", "fin-sjk-akatemia", "fin-haka", "fin-japs", "fin-klubi-04", "fin-pk-35", "fin-eif", "fin-jippo", "fin-kapa"]}},
     {"competition": "Ykkönen", "season": 2026, "tier": 3, "entries": {"clubes": ["fin-kups-akatemia", "fin-tampere-united", "fin-jazz", "fin-jjk-jyvaskyla", "fin-vjs", "fin-kpv", "fin-rops", "fin-ols", "fin-pkku", "fin-inter-turku-ii", "fin-salpa", "fin-tpv"]}}
   ],
@@ -36,12 +38,12 @@
     {"id": "fin-eif", "name": "EIF", "short": "EIF", "region": "18", "city": "Raseborg", "founded": 1905, "stadium": "Ekenäs Centrumplan", "capacity": 1400, "colours": ["#007144", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q5350396"},
     {"id": "fin-jippo", "name": "JIPPO", "short": "JIP", "region": "13", "city": "Joensuu", "founded": 2001, "stadium": "Mehtimäki", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q1536736"},
     {"id": "fin-kapa", "name": "KäPa", "short": "KAP", "region": "18", "city": "Helsinki", "founded": 1956, "stadium": "Brahenkenttä", "capacity": 1200, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q6453430"},
-    {"id": "fin-tampere-united", "name": "Tampere United", "short": "TAM", "region": "11", "city": "Tampere", "founded": 1998, "stadium": "Tammelan Stadion", "capacity": 8017, "colours": ["#4169E1", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 20, "wikidata": "Q223610"},
+    {"id": "fin-tampere-united", "name": "Tampere United", "short": "TAM", "region": "11", "city": "Tampere", "founded": 1998, "stadium": "Tammelan Stadion", "capacity": 8017, "colours": ["#4169E1", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q223610"},
     {"id": "fin-jazz", "name": "Jazz", "short": "JAZ", "region": "17", "city": "Pori", "founded": 1934, "stadium": "UK-Tekonurmi", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q1387226"},
     {"id": "fin-jjk-jyvaskyla", "name": "JJK Jyväskylä", "short": "JJK", "region": "08", "city": "Jyväskylä", "founded": 2000, "stadium": "Harjun stadion", "capacity": 5000, "colours": ["#A72C32", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q736332"},
     {"id": "fin-vjs", "name": "VJS", "short": "VJS", "region": "18", "city": "Vantaa", "founded": 1970, "stadium": "Myyrmäen jalkapallostadion", "capacity": 4320, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q11900390"},
     {"id": "fin-kpv", "name": "KPV", "short": "KPV", "region": "07", "city": "Kokkola", "founded": 1930, "stadium": "Kokkolan keskuskenttä", "capacity": 3000, "colours": ["#008833", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q574997"},
-    {"id": "fin-rops", "name": "RoPS", "short": "ROP", "region": "10", "city": "Rovaniemi", "founded": 1950, "stadium": "Rovaniemen keskuskenttä", "capacity": 2803, "colours": ["#0042FF", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q853508"},
+    {"id": "fin-rops", "name": "RoPS", "short": "ROP", "region": "10", "city": "Rovaniemi", "founded": 1950, "stadium": "Rovaniemen keskuskenttä", "capacity": 2803, "colours": ["#0042FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q853508"},
     {"id": "fin-ols", "name": "OLS", "short": "OLS", "region": "14", "city": "Oulu", "founded": 1880, "stadium": "Castrén", "capacity": 2500, "colours": ["#FFFF00", "#0000FF"], "tier": 3, "ranking": null, "reputation": 17, "wikidata": "Q4345739"},
     {"id": "fin-pkku", "name": "PKKU", "short": "PKK", "region": "18", "city": "Tuusula", "founded": 2005, "stadium": "Kalevan Urheilupuisto", "capacity": 2500, "colours": ["#FF2000", "#000000"], "tier": 3, "ranking": null, "reputation": 17, "wikidata": "Q7127938"},
     {"id": "fin-inter-turku-ii", "name": "Inter Turku II", "short": "ITI", "region": "19", "city": "Turku", "founded": null, "stadium": "Veritas Stadion", "capacity": 9072, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
