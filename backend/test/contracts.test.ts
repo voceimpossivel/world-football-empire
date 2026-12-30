@@ -243,7 +243,7 @@ test('temporadas passadas e histórico do clube saem do que está gravado', asyn
   const now = (await get('competitions')).body, past = (await get('competitions?season=2027')).body, none = await get('competitions?season=1999');
   assert.deepEqual([now['seasons'], none.status, none.body['competitions'], (await get('competitions?season=x')).status], [['2028', '2027'], 200, [], 400]);
   assert.ok(now['competitions'].every((c: any) => c.edition.season === '2028' && c.champion === null));
-  assert.deepEqual(past['competitions'].map((c: any) => c.edition.competition.format).sort(), ['cup', 'league']);
+  assert.deepEqual(past['competitions'].map((c: any) => c.edition.competition.format).sort(), ['cup', 'cup', 'cup', 'league', 'league', 'league'], 'profissional, sub-20 e sub-17');
   for (const c of past['competitions'].filter((c: any) => c.edition.competition.format === 'league')) { // a copa ficou por jogar
     assert.equal(c.edition.state, 'finished');
     assert.equal(c.champion.teamId, c.edition.championTeamId);
