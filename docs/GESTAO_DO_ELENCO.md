@@ -7,7 +7,8 @@ Notas desta frente ficam aqui, para não disputar os documentos comuns.
 `GET /v1/teams/{teamId}/squad-life` reúne o que quem treina precisa ver, e cinco ações mudam o grupo. Regras em `src/modules/squad/rules.ts`; os números são **suposições de projeto**.
 
 - **Moral explicada.** Cada atleta mostra as partes da própria moral: fase da equipe, minutos, papel, conversas, braçadeira e o quanto o capitão segura.
-- **Fase da equipe.** Vale a surpresa: o placar contra o que a diferença de reputação costuma dar. O que se espera saiu de 3.269 jogos do mundo real com o motor (`bench/mood-lab.ts`): quem tem 20 pontos ou mais de vantagem faz 69% dos pontos possíveis, com empate valendo meio, e não os 91% que a conta antiga esperava; por isso os clubes grandes viviam em baixa mesmo ganhando. Vencer ou perder por um gol pesa menos do que por três.
+- **Fase da equipe.** Vale a surpresa: o placar contra o que a diferença de reputação costuma dar. O que se espera saiu de 8.396 jogos do mundo real com o motor de regras 8 (`bench/mood-lab.ts`): quem tem 20 pontos ou mais de vantagem faz 76% dos pontos possíveis, com empate valendo meio, e nunca se espera mais do que isso. A conta anterior, das regras 5, esperava 65% e deixava os grandes em alta à toa. Se o motor mudar o quanto o favorito vence, medir de novo. Vencer ou perder por um gol pesa menos do que por três.
+- **Minutos esperados.** Cada um espera minutos pelo lugar na própria posição (`placesOf`), não pelo nível no elenco inteiro: é titular quem entra nos onze em pelo menos duas das três formações; sete outros disputam vaga; o resto é reserva ou promessa, e o goleiro reserva não espera revezar. Antes, 699 de 1.349 equipes reais tinham três ou mais zagueiros esperando ser titulares; agora são 6. A cobrança só começa com cinco jogos.
 - **Papel combinado** (peça-chave, titular, rodízio, reserva ou promessa). Prometer mais do que ele se acha anima na hora e cobra minutos depois. Rebaixar abate, e ele só aceita metade da redução. Um papel novo só depois de 30 dias.
 - **Conversas** (elogiar, cobrar, encorajar, explicar): três por semana em cada equipe e uma a cada 14 dias com o mesmo atleta. O efeito depende do momento, passa em 28 dias e perde força quando o assunto se repete. Cada atleta responde melhor a um assunto, que só aparece depois da primeira conversa.
 - **Capitão.** Calma, experiência e tempo de clube fazem um líder, que segura até um quarto da moral ruim da equipe. Quem perde a braçadeira se abate.
@@ -33,6 +34,8 @@ Notas desta frente ficam aqui, para não disputar os documentos comuns.
 | Gols por jogo; vitórias do mandante | 2,30; 42,9% | 2,21; 40,2% |
 
 As diferenças de lesões, gols e mando cabem no acaso desta amostra.
+
+**Minutos por posição e moral das regras 8**, dois mundos, as mesmas sementes, a segunda temporada, cerca de 400 jogos adultos: a moral de quem entra em campo ia de -0,63 a 0,76 e passou a ir de -0,52 a 0,57, com média de 0,02 nos dois casos. Lesões (37,9 e 37,2 por mil horas), mando (44,5% e 43,7%) e evolução até 23 anos (1,81 e 1,82) ficaram iguais. Os gols foram de 2,79 para 2,49 por jogo, mais do que o acaso costuma dar nesta amostra; falta conferir em amostra maior.
 
 **Uma pessoa cuidando do elenco** contra a mesma pessoa parada (`backend/bench/manage-lab.ts`): em 1.194 jogos, nenhum ganho claro de pontos (-0,09 por jogo, erro de 0,06), e com comissão também não (-0,05, erro de 0,06). A comissão reduziu os dias de lesão de 632 para 535 e melhorou a evolução. Prometer papel de peça-chave a muitos piora a moral. É o ponto mais fraco desta parte do jogo.
 
