@@ -76,9 +76,11 @@ diffuseColor.rgb = mix(uHair, uTips, smoothstep(0.3, 0.9, vStrip.y) * step(0.0, 
       for (let k = 0; k < 3; k++) { out[k]! /= far; high += (q[k]! - p[k]!) * out[k]!; }
       // A camada já vem penteada: a mecha segue para onde ela deita.
       const up = smooth(0.55, 0.9, out[1]!), brow = smooth(0.35, 0.8, out[2]!), fringe = cut.fringe ?? 0, lift = (cut.lift ?? 0) * brow, sweep = (cut.sweep ?? 0) * up;
-      way[0] = sweep * (p[0]! > -0.032 ? 1.2 : -0.8) + (roll() - 0.5) * 0.9; way[1] = -(1 - up) * 1.0 - (brow > 0.4 && roll() < (curly ? 0.35 : 0.12) ? 0.9 : 0); way[2] = up * (fringe ? (p[2]! > 0.0 ? 1 : -1) : -1) * (1 - sweep * 0.6) + (roll() - 0.5) * 0.3;
+      // Poucos fios soltos caem na testa: finos e curtos, para não virarem pontas grossas.
+      const falls = brow > 0.4 && roll() < (curly ? 0.35 : lift > 0.2 ? 0.05 : 0.12), wisp = falls && !curly ? 0.45 : fringe && brow > 0.3 ? 0.7 : 1;
+      way[0] = sweep * (p[0]! > -0.032 ? 1.2 : -0.8) + (roll() - 0.5) * 0.9; way[1] = -(1 - up) * 1.0 - (falls ? 0.9 : 0); way[2] = up * (fringe ? (p[2]! > 0.0 ? 1 : -1) : -1) * (1 - sweep * 0.6) + (roll() - 0.5) * 0.3;
       if (fringe && brow > 0.3) { way[1] = -0.9; way[2] = 0.5; } if (lift > 0.2) { way[0]! *= 0.2; way[1]! += 0.12 * lift; way[2]! -= 1.3 * lift; }
-      const length = Math.min(curly ? 0.022 : 0.05, Math.max(0.011, high * (curly ? 1.6 : 2.6))) * (0.75 + 0.55 * roll()), wide = (curly ? 0.0036 : 0.0062) * (few ? 1.35 : 1) * (0.7 + 0.6 * roll()) * (cut.fade > 0.5 && brow < 0.1 && smooth(1.672 + shaved, 1.752 + shaved * 0.6, p[1]!) < 0.55 ? 0 : 1), turn = (roll() < 0.5 ? -1 : 1) * (6 + 4 * roll()), start = roll() * 6.28, mark = roll(), rise = high * (0.9 + (curly ? 0.22 : lift > 0.2 ? 0.12 : 0.7) * roll() ** 2), wave = curly * (0.0042 + 0.0034 * roll());
+      const length = Math.min(curly ? 0.022 : 0.05, Math.max(0.011, high * (curly ? 1.6 : 2.6))) * (0.75 + 0.55 * roll()) * (falls && !curly ? 0.6 : 1), wide = (curly ? 0.0036 : 0.0062) * (few ? 1.35 : 1) * wisp * (0.7 + 0.6 * roll()) * (cut.fade > 0.5 && brow < 0.1 && smooth(1.672 + shaved, 1.752 + shaved * 0.6, p[1]!) < 0.55 ? 0 : 1), turn = (roll() < 0.5 ? -1 : 1) * (6 + 4 * roll()), start = roll() * 6.28, mark = roll(), rise = high * (0.9 + (curly ? 0.22 : lift > 0.2 ? 0.12 : 0.7) * roll() ** 2), wave = curly * (0.0042 + 0.0034 * roll());
       const now = [p[0]!, p[1]!, p[2]!];
       for (let s = 0; s <= STEPS; s++) {
         const t = s / STEPS; let r = 0, d = 0, w = 0;
