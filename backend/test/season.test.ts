@@ -86,7 +86,7 @@ test('dez viradas sem jogos: população, elencos, idades, contratos e nível co
     AND d.wage_cents_month = c.wage_cents_month WHERE lower(c.period) > '2027-12-31' AND (d.player_id IS NULL OR d.contract_until < upper(c.period))`), 0);
   assert.equal(await n(db, `SELECT 1 FROM contracts.season_decision WHERE (reason IN ('minimum_squad', 'position_need', 'potential') AND kind IN ('not_renewed', 'released')) OR (kind = 'retired') <> (reason = 'career_end')`), 0);
   // Sem gols, nenhuma liga terminou: nada novo foi criado, e o motivo ficou registrado todo ano.
-  assert.equal(await n(db, 'SELECT 1 FROM competitions.edition'), 8);
+  assert.equal(await n(db, 'SELECT 1 FROM competitions.edition'), 12);
   assert.equal(await n(db, `SELECT 1 FROM competitions.season_hold WHERE waiting_season = '2027' AND reason = 'unfinished_editions'`), 10 * 2 * 3);
 });
 
@@ -147,7 +147,7 @@ test('competições: base acompanha a divisão do profissional, e a edição que
   await play(db, all.filter((g) => g !== late));
   await walkTo(db, w.universeId, '2027-12-31');
   const s = await turn(db, w.universeId, '2027-12-31');
-  assert.equal(s.editions, 9, 'sete ligas e a primeira copa de cada país');
+  assert.equal(s.editions, 15, 'dez ligas e a primeira copa de cada país e categoria, menos a parada');
   assert.deepEqual(s.held, [{ countryId: stuck.countryId, category: 'men_u17', waitingSeason: '2027', openEditions: 1 }]);
   const clubs = async (season: string, country: string, category: string, tier: number) => (await db.query<{ c: string }>(
     `SELECT t.club_id c FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = n.team_id
@@ -157,6 +157,13 @@ test('competições: base acompanha a divisão do profissional, e a edição que
     assert.equal(top.filter((c) => !before.includes(c)).length, 1, 'um clube subiu');
     assert.deepEqual(await clubs('2028', country, 'men_u20', 1), top);
     assert.deepEqual(await clubs('2028', country, 'men_u17', 1), country === stuck.countryId ? [] : top);
+  }
+  // As ligas das duas divisões e a copa de cada categoria de base têm todos os clubes do país, cada um uma vez.
+  for (const [country, category] of w.countryIds.flatMap((c) => [[c, 'men_u20'], [c, 'men_u17']] as const)) if (country !== stuck.countryId || category !== 'men_u17') {
+    const all = [...await clubs('2028', country, category, 1), ...await clubs('2028', country, category, 2)];
+    assert.equal(new Set(all).size, 8);
+    assert.equal(all.length, 8);
+    assert.equal(await n(db, `SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'cup' AND e.season = '2028' AND c.country_id = ${country} AND c.category = '${category}'`), 8);
   }
   const span = (await db.query(`SELECT min(world_day)::text a, max(world_day)::text b FROM calendar.fixture WHERE world_day > '2027-12-31'`)).rows[0];
   assert.deepEqual(span, { a: '2028-02-01', b: '2028-11-30' });
@@ -176,7 +183,7 @@ test('competições: base acompanha a divisão do profissional, e a edição que
   await play(db, [late]);
   await walkTo(db, w.universeId, '2028-12-31');
   const second = await turn(db, w.universeId, '2028-12-31');
-  assert.equal(second.editions, 1);
+  assert.equal(second.editions, 3, 'as duas ligas e a copa dela');
   assert.equal(second.held.length, 5);
   assert.equal((await clubs('2029', stuck.countryId, 'men_u17', 1)).length, 4);
 });
