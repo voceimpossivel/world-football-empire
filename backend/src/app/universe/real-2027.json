@@ -299,7 +299,7 @@
       {"name": "Lucas Emanoel", "pos": "MF"},
       {"name": "Juan Cantillo", "pos": "MF", "country": "COL", "birth": "2003-01-08"},
       {"name": "Matheus Pereira", "pos": "MF", "birth": "1998-02-25", "height": 181, "wikidata": "Q21064573"},
-      {"name": "Eros Mancuso", "pos": "RB", "country": "ARG", "yearGuess": 1999},
+      {"name": "Eros Mancuso", "pos": "RB", "country": "ARG", "birth": "1999-04-17"},
       {"name": "Neris", "pos": "DF", "birth": "1992-06-17", "height": 192, "wikidata": "Q20048078"},
       {"name": "Vinícius Silvestre", "pos": "GK", "birth": "1994-03-28", "height": 195, "wikidata": "Q26256234"},
       {"name": "Paulinho", "pos": "DF", "birth": "2005-05-23", "wikidata": "Q117219407"},
@@ -639,7 +639,7 @@
       {"name": "Marquinhos Gabriel", "pos": "AM", "birth": "1990-07-21", "height": 174, "wikidata": "Q3849814"},
       {"name": "Ryan", "pos": "FW"},
       {"name": "Willian Formiga", "pos": "LB", "birth": "1995-01-22", "wikidata": "Q29052530"},
-      {"name": "Anderson Jesus", "pos": "DF"},
+      {"name": "Anderson Jesus", "pos": "DF", "birth": "1995-03-02", "wikidata": "Q105660375"},
       {"name": "Dudu", "pos": "MF", "birth": "2001-12-03", "wikidata": "Q142102528"},
       {"name": "Igor Cariús", "pos": "LB", "birth": "1993-05-01", "height": 173, "wikidata": "Q58821137"},
       {"name": "Everton Galdino", "pos": "RW", "birth": "1997-03-17", "height": 177, "wikidata": "Q115681890"},
@@ -712,7 +712,6 @@
     ]},
     {"name": "Athletic", "short": "ATH", "tier": 2, "city": "São João del-Rei", "region": "MG", "founded": 1909, "stadium": "Joaquim Portugal", "capacity": 6000, "reputation": 46, "profile": "developer", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-04-15", "players": [
       {"name": "Eduardo Freire", "pos": "GK", "birth": "2004-05-25"},
-      {"name": "Jhonatan Luiz", "pos": "GK"},
       {"name": "Gabriel Índio", "pos": "DF", "birth": "2008-07-26", "wikidata": "Q140762043", "byName": true},
       {"name": "Jhonatan Silva", "pos": "DF", "birth": "1999-07-13"},
       {"name": "Lucas Belezi", "pos": "DF", "birth": "2003-05-08", "height": 186, "wikidata": "Q130629640"},
@@ -733,7 +732,7 @@
       {"name": "Cauã", "pos": "FW"},
       {"name": "Dixon Vera", "pos": "FW", "country": "ECU"},
       {"name": "Gabriel Moysés", "pos": "FW", "birth": "2002-08-15"},
-      {"name": "Leandro Alves", "pos": "FW"},
+      {"name": "Leandro Alves", "pos": "FW", "birth": "1999-01-16", "wikidata": "Q97187102"},
       {"name": "Léo Chú", "pos": "FW", "birth": "2000-04-06", "height": 178, "wikidata": "Q84306003"},
       {"name": "Ronaldo Tavares", "pos": "FW", "country": "POR", "birth": "1997-07-22", "height": 194, "wikidata": "Q22162778"},
       {"name": "Ruan Assis", "pos": "FW", "birth": "2004-04-20", "wikidata": "Q118903045", "byName": true},
@@ -984,7 +983,7 @@
       {"name": "Luiz Otávio", "pos": "MF", "birth": "1997-03-18", "height": 174, "wikidata": "Q84305410"}
     ]},
     {"name": "Ferroviária", "short": "AFE", "tier": 2, "city": "Araraquara", "region": "SP", "founded": 1950, "stadium": "Fonte Luminosa", "capacity": 20000, "reputation": 44, "profile": "developer", "colours": ["#7A1531", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
-      {"name": "Lucas Rodrigues", "pos": "DF"},
+      {"name": "Lucas Rodrigues", "pos": "DF", "birth": "1999-07-04", "wikidata": "Q102939885"},
       {"name": "Erik", "pos": "DF", "birth": "2005-04-18"},
       {"name": "Ricardinho", "pos": "MF", "birth": "1989-03-27", "height": 174, "wikidata": "Q23639373"},
       {"name": "Fábio Soares", "pos": "FW", "birth": "2004-12-03", "wikidata": "Q126914125"},
@@ -1062,7 +1061,7 @@
       {"name": "Gui Mariano", "pos": "CB", "yearGuess": 2000},
       {"name": "Willian Farias", "pos": "DM", "birth": "1989-06-06", "height": 178},
       {"name": "Gregory", "pos": "DM", "yearGuess": 2002},
-      {"name": "Isaque", "pos": "AM", "yearGuess": 1997},
+      {"name": "Isaque", "pos": "AM", "birth": "1997-04-22", "wikidata": "Q96382908"},
       {"name": "Thales", "pos": "FW", "yearGuess": 2006},
       {"name": "Enzo Munerato", "pos": "FW", "yearGuess": 2005}
     ]},
@@ -1239,7 +1238,7 @@
       {"name": "Daniel Davi", "pos": "?", "birth": "2005-06-15"},
       {"name": "Hyoran", "pos": "AM", "birth": "1993-05-25", "wikidata": "Q19958146"},
       {"name": "João Pedro Constancio", "pos": "?", "birth": "2005-04-27"},
-      {"name": "Marcos Almeida", "pos": "?"},
+      {"name": "Marcos Almeida", "pos": "?", "birth": "1991-01-14", "wikidata": "Q24896854"},
       {"name": "João Victor Galdino", "pos": "?", "birth": "2005-07-31"},
       {"name": "Matheus Salustiano", "pos": "CB", "birth": "1993-04-19", "wikidata": "Q28648824"},
       {"name": "Hwaskar", "pos": "?", "birth": "2006-02-25"},
@@ -1248,7 +1247,7 @@
       {"name": "Alex Alves", "pos": "GK", "birth": "1986-11-08", "wikidata": "Q17305614"},
       {"name": "Romisson", "pos": "CM", "birth": "1996-09-09"},
       {"name": "Leonardo Lang", "pos": "?", "birth": "1998-08-05"},
-      {"name": "Augusto Silva", "pos": "?"},
+      {"name": "Augusto Silva", "pos": "?", "birth": "1997-04-16", "wikidata": "Q132172902"},
       {"name": "Rodrigo Andrade", "pos": "CM", "birth": "1997-02-03", "height": 174, "wikidata": "Q29578605"},
       {"name": "Breno Ruan", "pos": "?", "birth": "2005-04-27"},
       {"name": "Foguinho", "pos": "DM", "birth": "1992-06-15", "wikidata": "Q107315088"},
@@ -1257,7 +1256,7 @@
       {"name": "Júnior Oliveira", "pos": "GK", "birth": "1990-01-02"},
       {"name": "Alef Manga", "pos": "ST", "birth": "1994-11-29", "height": 190, "wikidata": "Q106643466"},
       {"name": "Diogo Batista", "pos": "DF", "birth": "2003-08-29", "height": 173, "wikidata": "Q120333492"},
-      {"name": "Luizão", "pos": "CB", "yearGuess": 2002}
+      {"name": "Luizão", "pos": "CB", "birth": "2002-03-08", "wikidata": "Q112228314"}
     ]},
     {"name": "Sport", "short": "SPO", "tier": 2, "city": "Recife", "region": "PE", "founded": 1905, "stadium": "Ilha do Retiro", "capacity": 32983, "reputation": 60, "profile": "rebuilding", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-18", "players": [
       {"name": "Denis", "pos": "GK", "birth": "1987-04-14", "height": 188},
