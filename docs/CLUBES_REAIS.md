@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**9888 clubes em 203 países e 483 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**9919 clubes em 203 países e 485 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Armênia (`ARM`) | 24 | 100 | 100 | 100 | 66 | 54 | Premier Liga (12); First League (13, 2026) |
 | Aruba (`ARU`) | 11 | 72 | 72 | 100 | 72 | 72 | Division di Honor (11) |
 | Austrália (`AUS`) | 42 | 100 | 100 | 100 | 100 | 90 | A-League Men (12); National Premier Leagues NSW (16, 2026); National Premier Leagues Victoria (14, 2026) |
-| Áustria (`AUT`) | 60 | 55 | 55 | 100 | 65 | 48 | Bundesliga (12); 2. Liga (16); Regionalliga Ost (16); Regionalliga West (16) |
+| Áustria (`AUT`) | 91 | 39 | 39 | 100 | 59 | 36 | Bundesliga (12); 2. Liga (16); Regionalliga Ost (16); Regionalliga West (16); Regionalliga Nord (15); Regionalliga Süd (16) |
 | Azerbaijão (`AZE`) | 21 | 100 | 100 | 100 | 90 | 85 | Premier Liga (12); Primeira Divisão (10, 2026) |
 | Bahamas (`BAH`) | 8 | 37 | 37 | 37 | 37 | 0 | BFA Senior League (8, 2026) |
 | Bahrein (`BHR`) | 21 | 61 | 57 | 76 | 66 | 66 | Premier League (12); Second Division (12, 2026) |
@@ -294,8 +294,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - A reputação da primeira divisão de dez países da Europa (Inglaterra, Espanha, Itália, Alemanha, França, Portugal, Holanda, Bélgica, Turquia e Escócia) é **estimada** com a posição nas ligas de 2025/26 (peso 0,6) e 2024/25 (peso 0,4). O coeficiente da Uefa é o piso de quem está entre os primeiros dele, e nenhum clube que joga na Uefa em 2026/27 foi baixado. Quem subiu de divisão fica na parte de baixo. O peso de cada parte é escolha do projeto.
 - A reputação da primeira divisão de 13 países de fora da Europa (Egito, Marrocos, Tunísia, Argélia, África do Sul, Japão, Coreia do Sul, Arábia Saudita, Catar, Emirados, Austrália, México e Estados Unidos) é **estimada** com a posição nas duas últimas ligas terminadas. A África soma o ranking de clubes de cinco anos da CAF para 2026/27, e a América do Norte, os dez primeiros da Concacaf em 20/12/2026. A AFC só publica ranking por país: na Ásia entram as campanhas na Champions League Elite desde 2024/25 e os títulos da Champions League Two. O peso de cada parte é escolha do projeto.
 - Uniforme branco com desenho por cima não prova a cor: nesses clubes novos a cor ficou nula.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.906 clubes sem estádio, 2.961 sem capacidade, 2.466 sem fundação, 3.090 sem cores, 1.448 sem cidade e 4.147 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
-- 457 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.934 clubes sem estádio, 2.989 sem capacidade, 2.482 sem fundação, 3.117 sem cores, 1.448 sem cidade e 4.162 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
+- 461 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
 - Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: **a da Série B do Equador é a de 2025** (`season` 2025), a mais nova achada. A segunda divisão ainda falta em cerca de 80 países, como Bolívia, Guatemala, Quênia e Costa do Marfim.
 - No quinto lote (11 países e dez divisões de acesso do Brasil), as listas do Cazaquistão e do Nepal são de 2025. Na Austrália só entraram as ligas de Nova Gales do Sul e de Victoria. A lista do Panamá não traz data e foi lida como a de 2026; a da Costa Rica é a do Apertura 2025. Nelas, cinco nomes que já estavam na primeira divisão da mesma temporada ficaram de fora: Unión Coclé, Universidad Latina e Veraguas United, no Panamá, Guadalupe e Liberia, na Costa Rica.
@@ -310,7 +310,7 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - O nome do clube é o usado na Wikipédia em que a lista foi lida; acentos e formas locais podem diferir.
 - A Sul-Americana está na ordem das vagas de cada país, sem ranking.
 - No Brasil, clubes sem posição no ranking ficam no fim das listas, em ordem alfabética.
-- As terceiras divisões da Tchéquia (ČFL e MSFL), da Croácia (Druga NL), da Eslovênia (3. SNL) e da Áustria (Regionalliga Ost e West) vêm de tabelas de 2026–27 publicadas por imprensa, clubes e sites de resultado, sem segunda tabela para cruzar em todas. As outras duas chaves da Áustria, Nord e Süd, faltam: só achei listas incompletas. As fichas desses clubes vêm da Wikidata.
+- As terceiras divisões da Tchéquia (ČFL e MSFL), da Croácia (Druga NL), da Eslovênia (3. SNL) e da Áustria (quatro Regionalligen) vêm de tabelas de 2026–27 publicadas por imprensa, clubes, Wikipédia e sites de resultado, sem segunda tabela para cruzar em todas. A Regionalliga Nord tem 15 clubes, porque Salzburgo só preencheu sete vagas. No grupo da Caríntia da Regionalliga Süd, três dos oito clubes (ATSV Wolfsberg, Donau Klagenfurt e Bleiburg) vêm de uma lista de fórum. As fichas desses clubes vêm da Wikidata.
 
 ## Acrescentar um país
 
