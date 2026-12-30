@@ -7,12 +7,14 @@ const SECOND = 'BEL TUR SCO AUT SUI POL JPN SRB UKR ROU'.split(' ');
 const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU SRB KSA EGY ALG'.split(' ');
 /** A Copa dos Campeões da Concacaf, com os clubes de países sem liga no jogo que a disputam. */
 export const CONCACAF = 'CONCACAF';
-export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS, CONCACAF])].sort();
+/** A Liga dos Campeões da AFC, a da Ásia, também com quem só joga por ela. */
+export const AFC = 'AFC';
+export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS, CONCACAF, AFC])].sort();
 
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
 export type ExtraLeagues = 'all' | readonly string[];
 
-/** Lê a escolha escrita na linha de comando: "padrao", "todas" ou siglas separadas por vírgula. CONCACAF é a copa de clubes, não um país. */
+/** Lê a escolha escrita na linha de comando: "padrao", "todas" ou siglas separadas por vírgula. CONCACAF e AFC são torneios de clubes, não países. */
 export function parseLeagues(text: string): ExtraLeagues {
   if (text === 'todas') return 'all';
   if (text === 'padrao') return [];

@@ -7,6 +7,7 @@ import { generateUniverse, type Category, type LeaguePlan, type UniverseConfig }
 import { realUniverse } from '../universe/real.ts';
 import type { ExtraLeagues } from '../universe/leagues.ts';
 import { appointCoaches } from './coaches.ts';
+import { openAfc } from './afc.ts';
 import { openConcacaf } from './concacaf.ts';
 import { openContinental, openRecopa } from './continental.ts';
 import { openUefaSeason } from './uefa.ts';
@@ -64,6 +65,11 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       const { fase1, oitavas } = plan.concacaf, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[...fase1, ...oitavas].map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
       const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!);
       await openConcacaf(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: { fase1: teams(fase1), oitavas: teams(oitavas) } });
+    }
+    if (plan.afc) {
+      const { oeste, leste } = plan.afc, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[...oeste, ...leste].map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
+      const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!);
+      await openAfc(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: { oeste: teams(oeste), leste: teams(leste) } });
     }
     // Depois de todas as ligas: a copa ocupa as folgas que elas deixam.
     for (const [i, countryId] of u.countryIds.entries()) {

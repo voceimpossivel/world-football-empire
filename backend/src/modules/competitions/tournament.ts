@@ -60,9 +60,10 @@ export interface KnockoutStage {
    * open: sorteio livre. seeded: a metade de melhor campanha contra a outra, por sorteio. ranked: melhor contra pior, segundo contra penúltimo. fixed: o mesmo, na ordem da chave: com `bracket` nas fases seguintes, os dois melhores só se encontram na final.
    * duos: na ordem de chegada, os dois primeiros contra os dois últimos, os dois seguintes contra os dois anteriores, e assim por diante, com sorteio dentro de cada par.
    * published: a chave publicada do torneio, em `slots`. numbered: a chave publicada quando ninguém vem de grupos, em `seats`.
+   * zones: quem vem de um grupo contra quem vem do outro, por sorteio, com o melhor de cada lado em metades opostas da chave.
    * bracket: vencedores vizinhos da fase anterior. national: só entre clubes do mesmo país. inside: dentro do grupo de origem, melhor contra pior.
    */
-  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside' | 'published' | 'numbered';
+  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside' | 'published' | 'numbered' | 'zones';
   /**
    * Com `published`: cada confronto pela colocação e pela letra do grupo, na ordem de `from` ('1A', '2C'). '3' é um dos melhores terceiros: a letra dele
    * sai de `thirds`, que diz, para cada conjunto de grupos com terceiro classificado, de que grupo vem o adversário de cada '3', na ordem dos confrontos.
@@ -567,6 +568,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
       const pairs: [string, string][] = stage.pairing === 'fixed' ? bracket(half).map((i) => [ranked[i]!, ranked[ranked.length - 1 - i]!])
         : stage.pairing === 'ranked' ? ranked.slice(0, half).map((t, i) => [t, ranked[ranked.length - 1 - i]!])
         : stage.pairing === 'published' ? published(stage, teams, state, reg.name)
+        : stage.pairing === 'zones' ? zones(ranked, (t) => groupOf.get(t), (l, k) => shuffle(l, hash64(seed, LABEL.pairs, k)), `${reg.name}: ${stage.key}`)
         : stage.pairing === 'numbered' ? stage.seats!.map(([a, b]) => [teams[a - 1]!, teams[b - 1]!])
         : stage.pairing === 'inside' ? inside(teams, state.get((stage.from[0] as { stage: string }).stage)!)
         : stage.pairing === 'bracket' ? Array.from({ length: half }, (_, i) => [teams[2 * i]!, teams[2 * i + 1]!])
@@ -629,6 +631,15 @@ export function finalTable(p: Progress, reg?: Regulation): (Standing & { outcome
     .sort((a, b) => block(a.teamId) - block(b.teamId) || a.position - b.position || b.points - a.points || b.won - a.won
       || b.goalsFor - b.goalsAgainst - a.goalsFor + a.goalsAgainst || b.goalsFor - a.goalsFor) // no fim, a ordem dos grupos, que é a do sorteio
     .map((s, i) => ({ ...s, position: i + 1, outcome: up.has(s.teamId) ? 'promoted' : down.has(s.teamId) ? 'relegated' : null }));
+}
+
+/** ranked: da melhor à pior campanha. O melhor de cada lado abre uma metade da chave; o resto é sorteado, sempre um lado contra o outro. */
+function zones(ranked: readonly string[], groupOf: (t: string) => string | undefined, draw: (l: readonly string[], k: number) => string[], where: string): [string, string][] {
+  const sides = [ranked.filter((t) => groupOf(t) === groupOf(ranked[0]!)), ranked.filter((t) => groupOf(t) !== groupOf(ranked[0]!))] as const, half = ranked.length / 2;
+  if (sides[0].length !== half || new Set(sides[1].map(groupOf)).size !== 1) throw new RangeError(`${where} não junta dois lados iguais`);
+  const [a, b] = [draw(sides[0].slice(1), 0), draw(sides[1].slice(1), 1)], pairs: [string, string][] = [];
+  for (let i = 0; i < half; i++) pairs.push(i === 0 ? [sides[0][0]!, b.shift()!] : i === half / 2 ? [sides[1][0]!, a.shift()!] : [a.shift()!, b.shift()!]);
+  return pairs;
 }
 
 /** Ordem dos n confrontos na chave, pelo lugar do mais forte: com oito, 1, 8, 4, 5, 2, 7, 3 e 6. Fora das potências de dois, a ordem natural. */

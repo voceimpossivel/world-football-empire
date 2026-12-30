@@ -19,7 +19,7 @@ import { QUALITY, factsOf, merit, shaped } from './real-quality.ts';
 import { strengthOf } from './real-strength.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
-import { chosen, CONCACAF, wants, type ExtraLeagues } from './leagues.ts';
+import { AFC, chosen, CONCACAF, wants, type ExtraLeagues } from './leagues.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
@@ -192,8 +192,12 @@ const coachOf = (club: string): Pick<ClubPlan, 'coach'> => {
 };
 
 /** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
-/** Renda dos clubes de cada país que só tem a copa da Concacaf no jogo, como fração da de um clube brasileiro igual. Estimativa nossa. */
-const VISITOR_WEALTH: Record<string, number> = { CAN: .6, CRC: .5, HON: .4, JAM: .3, HAI: .2 }, VISITOR_FOREIGN = ['ARG', 'COL', 'BRA', 'MEX'];
+/** Países que só têm no jogo o torneio de clubes do continente: a renda, como fração da de um clube brasileiro igual, e de onde vêm os estrangeiros. Estimativa nossa. */
+const LATIN = ['ARG', 'COL', 'BRA', 'MEX'], VISITORS: Record<string, { wealth: number; foreign: string[] }> = {
+  CAN: { wealth: .6, foreign: LATIN }, CRC: { wealth: .5, foreign: LATIN }, HON: { wealth: .4, foreign: LATIN }, JAM: { wealth: .3, foreign: LATIN }, HAI: { wealth: .2, foreign: LATIN },
+  IRN: { wealth: .5, foreign: ['BRA', 'POR', 'CRO'] }, UZB: { wealth: .4, foreign: ['SRB', 'UKR', 'BRA'] }, IRQ: { wealth: .4, foreign: ['BRA', 'TUN', 'MAR'] }, THA: { wealth: .35, foreign: ['BRA', 'JPN', 'KOR'] },
+  CHN: { wealth: .7, foreign: ['BRA', 'POR', 'ARG'] }, MAS: { wealth: .5, foreign: ['ESP', 'BRA', 'ARG'] }, VIE: { wealth: .35, foreign: ['BRA', 'FRA', 'AUS'] },
+};
 /** Parte da receita usual que sobra a quem não tem liga: o patrocínio, a mesma fração de RULES.sponsorship em world/economy.ts. */
 const SPONSORSHIP_ONLY = .45;
 /** Dívida máxima com que um clube do catálogo abre o mundo, em anos de receita. O jogo não empresta mais que RULES.creditLimit. */
@@ -348,9 +352,10 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   });
   // Copa dos Campeões da Concacaf: quem vem de país sem liga no mundo entra só por ela.
   const champions = wants(leagues, CONCACAF) ? { fase1: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'fase1'), oitavas: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'oitavas') } : null;
-  const visitors = [...new Set([...champions?.fase1 ?? [], ...champions?.oitavas ?? []].map((c) => c.id.slice(0, 3).toUpperCase()))].filter((code) => ![...world, ...far].some((n) => n.code === code)).sort().map((code) => ({
-    code, index: country(code), wealth: VISITOR_WEALTH[code]!, names: nationNames(code) ?? SPANISH, foreign: VISITOR_FOREIGN, lower: [] as ListedClub[], outside: new Set<string>(),
-    clubs: [...champions!.fase1, ...champions!.oitavas].filter(isListed).filter((c) => c.id.startsWith(`${code.toLowerCase()}-`)),
+  const asia = wants(leagues, AFC) ? { oeste: entrants('AFC', regulations.AFC_2027.name, SEASON, 'oeste'), leste: entrants('AFC', regulations.AFC_2027.name, SEASON, 'leste') } : null;
+  const travellers = [...champions?.fase1 ?? [], ...champions?.oitavas ?? [], ...asia?.oeste ?? [], ...asia?.leste ?? []].filter(isListed), codeOf = (c: ListedClub): string => c.id.slice(0, 3).toUpperCase();
+  const visitors = [...new Set(travellers.map(codeOf))].filter((code) => ![...world, ...far].some((n) => n.code === code)).sort().map((code) => ({
+    code, index: country(code), ...VISITORS[code]!, names: nationNames(code)!, lower: [] as ListedClub[], outside: new Set<string>(), clubs: travellers.filter((c) => codeOf(c) === code),
   }));
   const abroadToo = [...world, ...far, ...visitors];
   // Quem está nos torneios da Uefa e vem de um país cuja liga o jogo ainda não disputa.
@@ -443,6 +448,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
       ...[...world, ...visitors].flatMap((n) => (n.code === 'MEX' ? [['01-02', '02-05'], ['07-01', '09-05']] : [['01-05', '03-25'], ['07-08', '08-31']]).map(([opens, closes], i) => ({ country: n.index, code: i ? 'midseason' : 'preseason', opens: opens!, closes: closes! })))],
     continental, recopa, names: BRAZILIAN,
     ...(champions ? { concacaf: { fase1: champions.fase1.map((c) => ids.get(c.id)!), oitavas: champions.oitavas.map((c) => ids.get(c.id)!) } } : {}),
+    ...(asia ? { afc: { oeste: asia.oeste.map((c) => ids.get(c.id)!), leste: asia.leste.map((c) => ids.get(c.id)!) } } : {}),
     uefa: uefa.map((t) => {
       const at = new Map(t.clubs.map((c, i) => [c.id, i + 1]));
       return { regulation: t.regulation, clubs: t.clubs.map((c) => ids.get(c.id)!), opening: { played: t.results.map(([h, a, x, y]) => [at.get(h)!, at.get(a)!, x, y] as const), rounds: t.fixtures.map((r) => r.map(([h, a]) => [at.get(h)!, at.get(a)!] as const)) } };

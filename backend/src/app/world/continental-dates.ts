@@ -53,6 +53,7 @@ const LEAGUES: Readonly<Record<string, () => Record<string, string[]>>> = {
     clausura: sundays('06-27', '09-19'), clausura_quartas: y('10-10', '10-17'), clausura_semifinal: y('10-24', '10-31'), clausura_final: y('11-07', '11-18'), final: y('11-28', '12-05'),
   }),
 };
+const AFC_KNOCKOUT = { oitavas_oeste: y('03-09', '03-16'), oitavas_leste: y('03-10', '03-17'), quartas: y('04-24'), semifinal: y('04-28'), final: y('05-01') };
 /** Libertadores às quartas e Sul-Americana às quintas. As datas do meio da fase de grupos são suposição: só começo e fim foram achados. */
 export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
   ...LEAGUES,
@@ -63,6 +64,12 @@ export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string
   'Recopa Sul-Americana': () => ({ final: y('02-18', '02-25') }),
   // Uma data por jogo de cada fase: na vida real a primeira fase vai de 2 a 25 de fevereiro, e as outras duram de dois a três dias.
   'Copa dos Campeões da Concacaf': () => ({ fase1: y('02-17', '02-24'), oitavas: y('03-10', '03-17'), quartas: y('04-07', '04-14'), semifinal: y('04-28', '05-05'), final: y('06-05') }),
+  // Fim da temporada 2026–27: na vida real cada rodada ocupa dois dias, as oitavas vão de 1 a 17 de março e as finais de 23 de abril a 1º de maio.
+  'Liga dos Campeões da AFC 2027': () => ({ oeste: y('02-09', '02-15'), leste: y('02-10', '02-16'), ...AFC_KNOCKOUT }),
+  // As seguintes repetem as semanas da de 2026–27.
+  'Liga dos Campeões da AFC': () => ({
+    oeste: [...['09-15', '10-13', '10-27', '11-03', '11-24', '12-08'].map((d) => `2026-${d}`), ...y('02-09', '02-16')], leste: [...['09-16', '10-14', '10-28', '11-04', '11-25', '12-02'].map((d) => `2026-${d}`), ...y('02-10', '02-17')], ...AFC_KNOCKOUT,
+  }),
   'Copa Sul-Americana': () => ({
     fase1: y('02-24', '03-03'), grupos: y('04-08', '04-15', '04-29', '05-06', '05-20', '05-27'), playoff: y('07-22', '07-29'),
     oitavas: y('08-12', '08-19'), quartas: y('09-09', '09-16'), semifinal: y('10-14', '10-21'), final: y('11-20'),
