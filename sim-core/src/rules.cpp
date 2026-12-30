@@ -44,13 +44,13 @@ void Match::checkBounds() {
       beginRestart(Restart::Corner, 1 - defending, {side * (halfL() - 0.3), (p.y > 0 ? 1.0 : -1.0) * (halfW() - 0.3), 0}, 34);
     } else {
       emit("goal_kick", defending, "");
-      beginRestart(Restart::GoalKick, defending, {side * (halfL() - kSmallBoxDepth), (p.y > 0 ? 1.0 : -1.0) * 5.0, 0}, 30);
+      beginRestart(Restart::GoalKick, defending, {side * (halfL() - kSmallBoxDepth), (p.y > 0 ? 1.0 : -1.0) * 5.0, 0}, 26);
     }
   } else if (std::fabs(p.y) > halfW() + kBallRadius) {
     const int team = 1 - play_.lastTeam;
     if (play_.doubt.raised && play_.doubt.team == team) return lateFlag();
     emit("throw_in", team, "");
-    beginRestart(Restart::ThrowIn, team, {clamp(p.x, -halfL() + 0.5, halfL() - 0.5), p.y > 0 ? halfW() : -halfW(), 0}, 16);
+    beginRestart(Restart::ThrowIn, team, {clamp(p.x, -halfL() + 0.5, halfL() - 0.5), p.y > 0 ? halfW() : -halfW(), 0}, 13);
   }
 }
 
@@ -84,8 +84,9 @@ void Match::score(int team, bool ownGoal, Id s, std::int64_t when) {
     PlayerStats& st = stat(s.team, s.i);
     ++st.goals;
     // Passe, condução ou desvio que entra também foi ao gol: a súmula nunca tem mais gols que finalizações.
-    if (play_.shotTeam != s.team && play_.parryTeam != s.team) ++st.shots, ++st.onTarget;
-    else if (play_.shotTeam == s.team) ++st.onTarget;
+    if (play_.shotTeam == s.team) ++st.onTarget;
+    else if (play_.parryTeam != s.team) ++st.shots, ++st.onTarget;
+    else if (stat(1 - team, 0).saves > 0) --stat(1 - team, 0).saves;  // espalmou e entrou assim mesmo: não foi defesa
     if (play_.assistTeam == s.team && play_.assistTo == s.i && play_.assistPlayer != s.i && field_[s.team][play_.assistPlayer].active) {
       ++stat(s.team, play_.assistPlayer).assists;
       detail += " assist=" + std::to_string(field_[s.team][play_.assistPlayer].roster);

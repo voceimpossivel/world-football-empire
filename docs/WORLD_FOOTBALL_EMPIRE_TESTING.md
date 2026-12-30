@@ -6,13 +6,13 @@
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.915 de 3.915 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.926 de 3.926 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência; em ARM os sanitizers jogam só as partidas de referência curtas e os lances montados (`--brief`), porque o conjunto inteiro passa de 13 minutos |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 354 testes: 353 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Backend com PostgreSQL 16 | 381 testes: 380 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
 | Interface, unidade | 57 de 57 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 45 de 45 testes |
 
