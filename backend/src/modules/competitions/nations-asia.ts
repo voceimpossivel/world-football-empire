@@ -53,5 +53,5 @@ export const ASIA_CUP: Published = {
 export const ASIA_DATES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   [ASIA_CUP.name]: { ...Object.fromEntries(ASIA_GROUPS.map((g) => [g.key, parse(g).map((r) => r.day)])), oitavas: ['2028-01-08'], quartas: ['2028-01-13'], semifinal: ['2028-01-17'], final: ['2028-01-21'] },
 };
-/** Da mais forte à mais fraca, pelo ranking da FIFA usado no sorteio. */
-export const ASIA_RANKING = 'JPN IRN KOR AUS UZB QAT IRQ KSA JOR UAE OMA SYR BHR THA CHN PLE VIE TJK KGZ PRK IDN KUW SGP YEM'.split(' ');
+/** As 46 da Ásia, da mais forte à mais fraca, pelo ranking da FIFA de dezembro de 2026: https://www.fussball-wm.eu/en/world-ranking/asia */
+export const ASIA_RANKING = 'JPN IRN AUS KOR KSA UZB QAT IRQ UAE JOR OMA SYR THA PLE CHN BHR VIE TJK KGZ LBN IDN PRK MAS KUW PHI IND TKM YEM SGP HKG MYA AFG MDV CAM TPE NEP BAN SRI LAO MNG BHU MAC BRU PAK TLS GUM'.split(' ');

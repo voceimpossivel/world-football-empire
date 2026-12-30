@@ -50,5 +50,5 @@ export const CONCACAF_DATES: Readonly<Record<string, Readonly<Record<string, rea
   [GOLD_PRELIMS.name]: { repescagem: ['2027-03-26', '2027-03-30'] },
   [GOLD_CUP.name]: { grupos: ['2027-06-17', '2027-06-21', '2027-06-25', '2027-06-30'], quartas: ['2027-07-04'], semifinal: ['2027-07-07'], final: ['2027-07-11'] },
 };
-/** Da mais forte à mais fraca: as quatro da Liga das Nações, a repescagem na ordem publicada do ranking e as da Liga B. */
-export const CONCACAF_RANKING = 'MEX USA PAN CAN JAM CRC HAI HON GUA CUW SUR TRI SLV DOM GUF NCA PUR ARU CUB GUY VIN LCA'.split(' ');
+/** As 35 da Concacaf na FIFA, da mais forte à mais fraca, pelo ranking de dezembro de 2026: https://www.fussball-wm.eu/en/world-ranking */
+export const CONCACAF_RANKING = 'MEX USA CAN PAN CRC JAM HON CUW HAI GUA SLV TRI SUR NCA DOM GUY SKN PUR CUB LCA ATG VIN GRN BER BRB MSR BLZ ARU DMA CAY TCA VIR BAH VGB AIA'.split(' ');

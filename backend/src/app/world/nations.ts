@@ -3,7 +3,7 @@ import { linkAward, regulations } from '../../modules/competitions/contract.ts';
 import { openCupSeason } from './divisions.ts';
 import { seedOf } from './season-plan.ts';
 
-const { ASIA_CUP, ASIA_GROUPS, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, CONCACAF_ENTRIES, CONCACAF_FINALS, GOLD_CUP, GOLD_PRELIMS, NATIONS_LEAGUE, EURO_QUALIFIERS, EURO_GROUPS, QUARTERS, LATE_ENTRIES } = regulations;
+const { ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES, ASIA_CUP, ASIA_GROUPS, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, CONCACAF_ENTRIES, CONCACAF_FINALS, GOLD_CUP, GOLD_PRELIMS, NATIONS_LEAGUE, EURO_QUALIFIERS, EURO_GROUPS, QUARTERS, LATE_ENTRIES } = regulations;
 
 /** Os torneios de seleções de 2027, como estão no começo do ano: Europa, África e América do Norte e Central. Os oito das quartas entram nas eliminatórias pelo resultado delas. */
 export async function openNations(tx: Tx, u: { universeId: string; seed: string }): Promise<void> {
@@ -21,5 +21,6 @@ export async function openNations(tx: Tx, u: { universeId: string; seed: string 
   const prelims = await open(GOLD_PRELIMS, { repescagem: of(CONCACAF_ENTRIES.repescagem) }), gold = await open(GOLD_CUP, { semifinalistas: of(CONCACAF_ENTRIES.semifinalistas), convidada: of(CONCACAF_ENTRIES.convidada), liga_b: of(CONCACAF_ENTRIES.liga_b) });
   await linkAward(tx, prelims.editionId, 'copa_ouro', gold.editionId, 'repescagem');
   await open(ASIA_CUP, Object.fromEntries(ASIA_GROUPS.map((g) => [g.key, of(g.teams.split(' '))])));
+  for (const r of [ASIA_WORLD, CONCACAF_WORLD]) { const { primeira, segunda } = WORLD_ENTRIES[r.name]!; await open(r, { primeira: of(primeira), segunda: of(segunda) }); }
   for (const l of LATE_ENTRIES) await linkAward(tx, league.editionId, l.award, euro.editionId, l.pool);
 }
