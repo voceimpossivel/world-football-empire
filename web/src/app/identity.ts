@@ -48,14 +48,16 @@ export function contrast(a: string, b: string): number {
 }
 
 /**
- * Desenho tradicional da camisa titular, só de clubes em que ele é notório. É o tipo de desenho com as cores do clube, não a cópia de um uniforme:
- * nada de marca, patrocínio ou detalhe de temporada. Vem de conhecimento geral, sem conferência em fonte. `true`: a camisa é da segunda cor.
+ * Desenho da camisa titular, só de clubes em que uma fonte o descreve (docs/dados-reais/camisas.md). É o tipo de desenho com as cores do clube, não a
+ * cópia de um uniforme: nada de marca, patrocínio ou detalhe de temporada. `true`: a camisa é da segunda cor. Um par de cores: as do clube não trazem a da camisa.
  */
-const TRADITION = new Map<string, readonly [(typeof PATTERNS)[number], boolean?]>([
-  ...['Athletico Paranaense', 'Atlético Mineiro', 'Avaí', 'Botafogo', 'Ceará', 'Figueirense', 'Fluminense', 'Grêmio', 'Juventude', 'Náutico', 'Operário Ferroviário', 'Paysandu',
+const TRADITION = new Map<string, readonly [(typeof PATTERNS)[number], (true | readonly [string, string])?]>([
+  ...['Atlético Mineiro', 'Avaí', 'Botafogo', 'Ceará', 'Figueirense', 'Fluminense', 'Grêmio', 'Juventude', 'Náutico', 'Operário Ferroviário', 'Paysandu',
     'Juventus', 'Udinese', 'Newcastle United', 'Sunderland', 'Sheffield United', 'Stoke City', 'Sporting Gijón', 'Real Betis', 'Real Sociedad', 'Espanyol', 'Porto', 'Peñarol'].map((n) => [n, ['stripes']] as const),
-  ...['Flamengo', 'Fortaleza', 'Santa Cruz', 'Sport', 'Vitória', 'Celtic', 'Queens Park Rangers', 'Reading'].map((n) => [n, ['hoops']] as const),
-  ['Coritiba', ['hoops', true]], ['São Paulo', ['band']], ['Vasco da Gama', ['sash']], ['Ponte Preta', ['sash', true]], ['Rayo Vallecano', ['sash']], ['Blackburn Rovers', ['halves']], ['Corinthians', ['plain', true]],
+  ...['Atlético Goianiense', 'Flamengo', 'Fortaleza', 'Santa Cruz', 'Sport', 'Vitória', 'Celtic', 'Queens Park Rangers'].map((n) => [n, ['hoops']] as const),
+  ['Coritiba', ['hoops', true]], ['Reading', ['hoops', true]], ['São Paulo', ['band']], ['Criciúma', ['band']], ['CRB', ['band', true]],
+  ['Vasco da Gama', ['sash']], ['Ponte Preta', ['sash', true]], ['Athletico Paranaense', ['sash', true]], ['Rayo Vallecano', ['sash']], ['Blackburn Rovers', ['halves']],
+  ['Corinthians', ['plain', true]], ['Bahia', ['plain', ['#FFFFFF', '#0B4EA2']]],
 ]);
 
 export function identityOf({ name, colours }: ClubLook): Identity {
@@ -64,9 +66,9 @@ export function identityOf({ name, colours }: ClubLook): Identity {
   const h = hash(name), [main, second] = colours ? [colours.main, colours.second] : COLOURS[h % COLOURS.length]!;
   // Vermelho com preto, por exemplo, não se lê: as letras vão para branco ou preto.
   const ink = contrast(main, second) >= 3 ? second : contrast(main, '#ffffff') >= contrast(main, '#10131a') ? '#ffffff' : '#10131a';
-  // Clube com cores conhecidas não ganha desenho sorteado: sem tradição notória, camisa lisa. O sorteio é só para clube sem cor nenhuma.
-  const pattern = PATTERNS[(h >>> 8) % PATTERNS.length]!, [worn, swap] = (colours && TRADITION.get(name)) || [colours ? 'plain' : pattern];
-  return { main, second, ink, pattern, shape: SHAPES[(h >>> 16) % SHAPES.length]!, initials: initialsOf(name), wear: { main: swap ? second : main, second: swap ? main : second, pattern: worn } };
+  // Clube com cores conhecidas não ganha desenho sorteado: sem fonte que descreva o desenho, camisa lisa. O sorteio é só para clube sem cor nenhuma.
+  const pattern = PATTERNS[(h >>> 8) % PATTERNS.length]!, [worn, swap] = (colours && TRADITION.get(name)) || [colours ? 'plain' : pattern], from = swap === true ? [second, main] as const : swap ?? [main, second] as const;
+  return { main, second, ink, pattern, shape: SHAPES[(h >>> 16) % SHAPES.length]!, initials: initialsOf(name), wear: { main: from[0], second: from[1], pattern: worn } };
 }
 
 export type Line = 'gk' | 'def' | 'mid' | 'att';

@@ -703,6 +703,9 @@ test('clube com cores conhecidas veste o desenho tradicional ou camisa lisa, nun
   assert.deepEqual(worn('Flamengo', '#C8102E', '#111111'), ['#C8102E', 'hoops']);
   assert.deepEqual(worn('Vasco da Gama', '#111111', '#FFFFFF'), ['#111111', 'sash']);
   assert.deepEqual(worn('Corinthians', '#111111', '#FFFFFF'), ['#FFFFFF', 'plain']);
+  assert.deepEqual(worn('Bahia', '#0B4EA2', '#E30613'), ['#FFFFFF', 'plain']);
+  assert.deepEqual(worn('Athletico Paranaense', '#C8102E', '#111111'), ['#111111', 'sash']);
+  assert.deepEqual(worn('CRB', '#D2122E', '#FFFFFF'), ['#FFFFFF', 'band']);
   assert.deepEqual(worn('Palmeiras', '#006437', '#FFFFFF'), ['#006437', 'plain']);
   for (let i = 0; i < 100; i++) assert.equal(worn(`Clube ${i}`, '#0b3d91', '#ffffff')[1], 'plain');
 });
