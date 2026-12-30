@@ -75,7 +75,7 @@ if (part == 6 || part == 4) {
     // Fio liso anda em mechas: umas acabam antes das outras, e entre elas fica sombra. É o que separa cabelo penteado de escova.
     float lock_ = noise(vec3(q.x * 210.0 + noise(q * 60.0) * 1.6, q.y * 34.0, q.z * 40.0)) * 0.65 + noise(vec3(q.x * 520.0, q.y * 70.0, q.z * 85.0)) * 0.35, flat_ = jaw ? 0.0 : 1.0 - smoothstep(0.25, 0.6, uCut.w);
     // Cacho solto: bolas de fio com sombra entre elas.
-    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.0160, 0.0170, uLong) * (1.0 - uRows); vec3 curl_ = vRest + 0.004 * vec3(noise(vRest * 150.0), noise(vRest * 150.0 + 9.0), noise(vRest * 150.0 + 21.0)); lock_ = mix(lock_, smoothstep(0.0, 0.42, abs(noise(curl_ * 105.0) - 0.5) * 2.0) * 0.8 + noise(vRest * 520.0) * 0.2, step(0.01, ring)); flat_ = max(flat_, ring);
+    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.0105, 0.0125, uLong) * (1.0 - uRows); vec3 curl_ = vRest + 0.004 * vec3(noise(vRest * 150.0), noise(vRest * 150.0 + 9.0), noise(vRest * 150.0 + 21.0)); lock_ = mix(lock_, smoothstep(0.0, 0.42, abs(noise(curl_ * 150.0) - 0.5) * 2.0) * 0.8 + noise(vRest * 520.0) * 0.2, step(0.01, ring)); flat_ = max(flat_, ring);
     // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
     float front = jaw ? 1.0 : smoothstep(0.001, 0.019, (f.r - 0.5) / 8.0 - recess(vRest) + 0.004 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
     float thin = 0.18 + 0.85 * front - noise(vec3(q.x * 2100.0, q.y * 190.0, q.z * 260.0)); if (thin < -0.12) discard;
