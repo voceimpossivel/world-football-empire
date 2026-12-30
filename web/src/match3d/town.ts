@@ -1,5 +1,5 @@
 /** O que há em volta do estádio: fachada com pilares, esplanada, estacionamento, ruas, casas, prédios e árvores. Tudo inventado; nenhum prédio de verdade. */
-import { BoxGeometry, BufferAttribute, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, type Material } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, type Material, type Texture } from 'three';
 import type { Layout } from './ground.ts';
 import { SUN, underRoof } from './light.ts';
 import { dice } from './paint.ts';
@@ -24,10 +24,31 @@ export const facade = (o: Layout): MeshStandardMaterial => underRoof(painted(new
   float bay = abs(fract(vAlong.x / 7.0) - 0.5) * 2.0; hole *= 1.0 - smoothstep(0.86, 0.9, bay);
   diffuseColor.rgb = mix(diffuseColor.rgb * 0.62, mix(diffuseColor.rgb * (0.9 + 0.1 * hash2(floor(vAlong / 2.0))), vec3(0.055, 0.06, 0.07), hole), soft);`, 'totalEmissiveRadiance += vec3(1.0, 0.78, 0.48) * hole * soft * uNight * 0.16;'), o.opening, true);
 
-export function town(o: Layout): Group {
+/** Um carro comum, de uns sessenta triângulos: lataria na cor de cada um, vidro, rodas e faróis na cor do vértice. */
+function car(): BufferGeometry {
+  const at: number[] = [], paint: number[] = [], put = (c: readonly number[], ...p: number[][]) => { for (let i = 1; i + 1 < p.length; i++) for (const q of [p[0]!, p[i]!, p[i + 1]!]) { at.push(...q); paint.push(...c); } };
+  const LATA = [1, 1, 1], GLASS = [0.05, 0.06, 0.075], TYRE = [0.03, 0.03, 0.032], W = 0.87;
+  // Perfil de lado, da frente (z negativo) para trás: [z, altura, meia largura].
+  const low = 0.24, side: [number, number, number][] = [[-2.12, 0.62, 0.72], [-1.95, 0.74, 0.8], [-0.98, 0.93, W], [1.35, 0.97, W], [2.0, 0.93, 0.8], [2.1, 0.6, 0.74]];
+  for (let i = 0; i + 1 < side.length; i++) { const [a, h, w] = side[i]!, [b, k, v] = side[i + 1]!; put(LATA, [-w, h, a], [-v, k, b], [v, k, b], [w, h, a]); put(LATA, [w, h, a], [v, k, b], [v, low, b], [w, low, a]); put(LATA, [-w, low, a], [-v, low, b], [-v, k, b], [-w, h, a]); }
+  const [f0, b0] = [side[0]!, side.at(-1)!]; put(LATA, [f0[2], low, f0[0]], [-f0[2], low, f0[0]], [-f0[2], f0[1], f0[0]], [f0[2], f0[1], f0[0]]); put(LATA, [-b0[2], low, b0[0]], [b0[2], low, b0[0]], [b0[2], b0[1], b0[0]], [-b0[2], b0[1], b0[0]]);
+  // Vidros inclinados e teto.
+  const [B, T] = [[-1.0, 1.62, 0.78, 0.93], [-0.32, 1.12, 0.62, 1.44]] as const, [p, q, r, s] = [[-B[2], B[3], B[0]], [B[2], B[3], B[0]], [B[2], 0.96, B[1]], [-B[2], 0.96, B[1]]], [t, u, v, w] = [[-T[2], T[3], T[0]], [T[2], T[3], T[0]], [T[2], T[3], T[1]], [-T[2], T[3], T[1]]];
+  put(GLASS, p, t, u, q); put(GLASS, q, u, v, r); put(GLASS, r, v, w, s); put(GLASS, s, w, t, p); put(LATA, t, w, v, u);
+  for (const z of [-1.3, 1.3]) for (const x of [-1, 1]) { const ring = Array.from({ length: 8 }, (_, i) => [x * 0.885, 0.32 + 0.32 * Math.sin((-x * i * Math.PI) / 4), z + 0.32 * Math.cos((-x * i * Math.PI) / 4)]); put(TYRE, ...ring); put([0.4, 0.4, 0.42], ...ring.map(([, h, k]) => [x * 0.89, 0.32 + (h! - 0.32) * 0.55, z + (k! - z) * 0.55])); }
+  for (const x of [-0.52, 0.52]) { put([1.5, 1.5, 1.45], [x + 0.17, 0.52, -2.13], [x - 0.17, 0.52, -2.13], [x - 0.17, 0.64, -2.13], [x + 0.17, 0.64, -2.13]); put([0.5, 0.02, 0.02], [x - 0.17, 0.62, 2.12], [x + 0.17, 0.62, 2.12], [x + 0.17, 0.78, 2.08], [x - 0.17, 0.78, 2.08]); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(paint), 3)); g.computeVertexNormals();
+  return g;
+}
+
+/** Quatro árvores fotografadas de lado, sempre viradas para a câmera. */
+const forest = (o: Layout, photo: Texture): MeshStandardMaterial => underRoof(painted(new MeshStandardMaterial({ map: photo, alphaTest: 0.45, roughness: 1, envMapIntensity: 0.8 }), 'forest',
+  'vec2 to = normalize(cameraPosition.xz - instanceMatrix[3].xz); transformed = vec3(position.x * to.y, position.y, -position.x * to.x); vMapUv = vec2((uv.x + floor(fract(instanceMatrix[3].x * 0.713 + instanceMatrix[3].z * 0.391) * 4.0)) / 4.0, uv.y);', '', 'diffuseColor.rgb *= 1.75;'), o.opening, true);
+
+export function town(o: Layout, photo: Texture): Group {
   const g = new Group(), roll = dice(41), { inner } = o.opening, wide = Math.max(...o.parts.map((q) => q.end), 4), X = inner.x + wide, Z = inner.z + wide, R = inner.r + wide, m = new Object3D(), paint = new Color();
   const out = (x: number, z: number) => { const [a, b] = [Math.abs(x) - (X - R), Math.abs(z) - (Z - R)]; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - R; };
-  const mesh = (shape: BoxGeometry | SphereGeometry, mat: MeshStandardMaterial, list: { at: [number, number, number]; size: [number, number, number]; turn: number; colour: Color }[], shade = false) => {
+  const mesh = (shape: BufferGeometry, mat: MeshStandardMaterial, list: { at: [number, number, number]; size: [number, number, number]; turn: number; colour: Color }[], shade = false) => {
     if (!list.length) return;
     const x = new InstancedMesh(shape, mat, list.length); x.frustumCulled = false; x.receiveShadow = shade;
     list.forEach((e, i) => { m.position.set(...e.at); m.rotation.set(0, e.turn, 0); m.scale.set(...e.size); m.updateMatrix(); x.setMatrixAt(i, m.matrix); x.setColorAt(i, e.colour); });
@@ -48,8 +69,8 @@ export function town(o: Layout): Group {
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; g.add(floor);
 
   type Item = Parameters<typeof mesh>[2][number];
-  const blocks: Item[] = [], crowns: Item[] = [], trunks: Item[] = [], cars: Item[] = [], cabins: Item[] = [], pillars: Item[] = [];
-  const tree = (x: number, z: number, s: number) => { crowns.push({ at: [x, s * 1.45, z], size: [s, s * 0.95, s], turn: roll() * 6, colour: new Color().setHSL(0.22 + roll() * 0.08, 0.3 + roll() * 0.18, 0.10 + roll() * 0.09) }); trunks.push({ at: [x, s * 0.45, z], size: [0.3, s, 0.3], turn: 0, colour: new Color('#5a4632') }); };
+  const blocks: Item[] = [], crowns: Item[] = [], trees: Item[] = [], cars: Item[] = [], autos: Item[] = [], pillars: Item[] = [];
+  const tree = (x: number, z: number, s: number) => { crowns.push({ at: [x, s * 1.45, z], size: [s, s * 0.95, s], turn: roll() * 6, colour: new Color().setHSL(0.22 + roll() * 0.08, 0.3 + roll() * 0.18, 0.10 + roll() * 0.09) }); trees.push({ at: [x, 0, z], size: [s * 3.3, s * 3.3, s * 3.3], turn: 0, colour: new Color().setHSL(0.17 + roll() * 0.1, 0.25, 0.68 + roll() * 0.3) }); };
   // Quadras: casas baixas com telhado, e prédios em algumas.
   const far = 5;
   for (let i = -far; i <= far; i++) for (let j = -far; j <= far; j++) {
@@ -68,7 +89,7 @@ export function town(o: Layout): Group {
   const paints = ['#e8e8e6', '#b9bdc2', '#17191c', '#3b3f45', '#8f1d1d', '#1d3a6b', '#d9d6cc', '#5c6067'], size = Math.max(X, Z) + WALK + PARK;
   for (let z = -Math.ceil(size / 16) * 16; z <= size; z += 16) for (const s of [-5.6, 5.6]) for (let x = -Math.ceil(size / 2.6) * 2.6; x <= size; x += 2.6) {
     const at = out(x, z + s); if (at < WALK + 4.5 || at > WALK + PARK - 3 || roll() > 0.62) continue;
-    const colour = new Color(paints[Math.floor(roll() * paints.length)]!), dx = (roll() - 0.5) * 0.3; cars.push({ at: [x + dx, 0.62, z + s], size: [1.78, 0.72, 4.2], turn: 0, colour }); cabins.push({ at: [x + dx, 1.18, z + s + 0.2], size: [1.5, 0.52, 2.2], turn: 0, colour: new Color('#1b2026') });
+    const colour = new Color(paints[Math.floor(roll() * paints.length)]!), dx = (roll() - 0.5) * 0.3; cars.push({ at: [x + dx, 0.62, z + s], size: [1.7, 0.9, 4.1], turn: 0, colour }); const k = 0.96 + roll() * 0.1; autos.push({ at: [x + dx, 0, z + s], size: [k, k * (0.96 + roll() * 0.18), k], turn: (roll() > 0.5 ? Math.PI : 0) + (roll() - 0.5) * 0.05, colour });
   }
   // Pilares da fachada.
   o.parts.forEach((q, k) => {
@@ -90,7 +111,8 @@ export function town(o: Layout): Group {
     float glass = smoothstep(0.24, 0.28, pane.x) * (1.0 - smoothstep(0.72, 0.76, pane.x)) * smoothstep(0.3, 0.34, pane.y) * (1.0 - smoothstep(0.76, 0.8, pane.y)) * step(abs(vFace.y), 0.5);
     if (vFace.y > 0.5) diffuseColor.rgb = vTall < 12.0 ? vec3(0.30, 0.115, 0.06) * (0.75 + 0.5 * hash2(vec2(vWho, 2.0))) * (0.85 + 0.15 * step(0.5, fract(vBox.x * 1.6))) : vec3(0.19);
     else diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.72, 1.0, smoothstep(0.0, 3.0, vBox.y)), vec3(0.05, 0.065, 0.085), mix(0.22, glass, lift));`, `totalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * mix(0.10, glass * step(0.62, hash2(floor(wall) + floor(vWho))), lift) * step(abs(vFace.y), 0.5) * uNight * 0.7;`), o.opening, true), blocks);
-  mesh(ball, plain(1), crowns); mesh(box, plain(1), trunks); mesh(box, plain(0.35, 0.3), cars, true); mesh(box, plain(0.15, 0.4), cabins); mesh(box, plain(0.9), pillars);
+  const card = new PlaneGeometry(1, 1); card.translate(0, 0.5, 0); { const up = card.getAttribute('normal'); for (let i = 0; i < 4; i++) up.setXYZ(i, SUN.x * 0.6, 0.8, SUN.z * 0.6); }
+  mesh(card, forest(o, photo), trees); { const lata = plain(0.28, 0.25); lata.vertexColors = true; lata.side = DoubleSide; mesh(car(), lata, autos); } mesh(box, plain(0.9), pillars);
   cast(box, blocks); cast(ball, crowns); cast(box, cars); cast(box, pillars); g.add(shade);
   return g;
 }

@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
@@ -35,15 +35,15 @@ const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de l
 /** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
 
-interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; portraits: Portraits }
+interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; heaven: Texture; trees: Texture; portraits: Portraits }
 let assets: Promise<Model> | null = null;
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
 function load(): Promise<Model> {
   const bytes = async (name: string) => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string) => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'),
+  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'), image('sky'), image('trees'),
     // Sem este arquivo a partida acontece igual, com rostos inventados.
     bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
-    .then(([body, faces, atlas, cloth, face, fields, lines, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, portraits })).catch((e: unknown) => { assets = null; throw e; });
+    .then(([body, faces, atlas, cloth, face, fields, lines, heaven, trees, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, heaven, trees, portraits })).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
 
@@ -73,6 +73,7 @@ export class Viewer {
   readonly #land: Layout;
   readonly #halo: Object3D;
   readonly #streaks: InstancedMesh;
+  readonly #photo: Texture;
   readonly #sky: ReturnType<typeof sky>;
   readonly #plain: HemisphereLight | null;
   readonly #around: Partial<Record<Mood, Texture>> = {};
@@ -158,7 +159,7 @@ export class Viewer {
     for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
     parts.forEach((o, i) => { o.visible = shown[i]!; });
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, portraits }: Model) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, trees, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -171,8 +172,9 @@ export class Viewer {
     this.#contacts = contacts(PLAYERS + 5 + MOST);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
-    this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5 + MOST);
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    this.#photo = heaven.clone(); this.#photo.generateMipmaps = false; this.#photo.minFilter = LinearFilter; this.#photo.needsUpdate = true; this.#sky = sky(this.#photo); this.#streaks = streaks(PLAYERS + 5 + MOST);
+    const wood = trees.clone(); wood.colorSpace = SRGBColorSpace; wood.minFilter = LinearMipmapLinearFilter; wood.anisotropy = 4; wood.needsUpdate = true;
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, wood); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
     this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(land, o.full), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
@@ -208,7 +210,7 @@ export class Viewer {
     this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes; const shade = this.#scene.getObjectByName('shade'); if (shade) shade.visible = !yes;
     this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#tone();
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
-    if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, mood); s.environmentIntensity = m.around; }
+    if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, this.#photo, mood); s.environmentIntensity = m.around; }
   }
   /** Só depois de um toque da pessoa: antes disso o navegador não deixa tocar nada. */
   set sound(on: boolean) { if (on === (this.#sound !== null)) return; if (on) this.#sound = new Sound(); else { this.#sound?.dispose(); this.#sound = null; } }
