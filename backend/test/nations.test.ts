@@ -15,7 +15,7 @@ import { editionStandings } from '../src/app/reads.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
-const { ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES, ASIA_CUP, ASIA_GROUPS, ASIA_RANKING, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING, CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS, EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
+const { EURO, ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES, ASIA_CUP, ASIA_GROUPS, ASIA_RANKING, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING, CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS, EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
 
 test('eliminatórias da Euro: 54 seleções, 192 jogos, cada uma joga uma vez por rodada e pega cada rival em casa e fora', () => {
   const known = EURO_GROUPS.flatMap((g) => g.teams.split(' ')), all = [...known, ...QUARTERS.flatMap((q) => q.teams)];
@@ -139,6 +139,20 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
   const { rows: called } = await db.query<{ players: number; back: string }>(`SELECT count(*)::int players, (upper(period) - 1)::text back FROM academy.call_up WHERE lower(period) = '2027-12-17' GROUP BY team_id, period`);
   assert.equal(called.length, 24);
   assert.ok(called.every((x) => x.players === 26) && called.filter((x) => x.back <= '2028-01-05').length === 8);
+  // Novembro de 2027 define a repescagem de março; a repescagem, a Euro de junho. A Inglaterra e as outras três sedes nunca ficam todas de fora.
+  await runTo(db, u, '2028-07-10');
+  const { rows: euro } = await db.query<{ name: string; state: string; champion: boolean; teams: number; games: number; decider: boolean; first: string; last: string }>(`SELECT c.name, e.state, c.decider, e.champion_team_id IS NOT NULL champion, (SELECT count(*)::int FROM competitions.entry n WHERE n.edition_id = e.id) teams,
+       count(*)::int games, min(f.world_day)::text "first", max(f.world_day)::text "last" FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN calendar.fixture f ON f.edition_id = e.id
+       JOIN competitions.result r ON r.edition_id = e.id AND (r.round, r.slot, r.attempt) = (f.round, f.slot, f.attempt) WHERE c.name = $1 OR c.name LIKE 'Repescagem da Euro%' GROUP BY e.id, c.id ORDER BY 1`, [EURO.name]);
+  assert.deepEqual(euro[0], { name: EURO.name, state: 'finished', decider: false, champion: true, teams: 24, games: 51, first: '2028-06-09', last: '2028-07-09' });
+  assert.ok(euro.length === 2 && euro[1]!.state === 'finished' && euro[1]!.decider && !euro[1]!.champion && ['8 6', '12 9', '8 8'].includes(`${euro[1]!.teams} ${euro[1]!.games}`), JSON.stringify(euro[1]));
+  assert.ok(euro[1]!.first === '2028-03-23' && ['2028-03-27', '2028-03-28'].includes(euro[1]!.last)) // dois caminhos acabam um dia antes;
+  const { rows: squads } = await db.query<{ players: number; back: string; last: string }>(`SELECT count(*)::int players, (upper(x.period) - 1)::text back, (SELECT max(f.world_day)::text FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id AND c.name = $1
+       WHERE x.team_id IN (f.home_team_id, f.away_team_id)) "last" FROM academy.call_up x WHERE lower(x.period) = '2028-06-02' GROUP BY x.team_id, x.period`, [EURO.name]);
+  assert.equal(squads.length, 24);
+  assert.ok(squads.every((x) => x.players === 26 && x.back >= x.last));
+  assert.equal((await db.query(`SELECT 1 FROM calendar.fixture f JOIN calendar.fixture g ON g.world_day = f.world_day AND g.id > f.id AND ARRAY[f.home_team_id, f.away_team_id] && ARRAY[g.home_team_id, g.away_team_id]
+     JOIN clubs.team t ON t.id = f.home_team_id AND t.club_id IS NULL`)).rowCount, 0);
 });
 
 test('África: as tabelas de novembro saem dos placares, a sede fica fora da conta e passam 21; na Concacaf, sete da repescagem', () => {

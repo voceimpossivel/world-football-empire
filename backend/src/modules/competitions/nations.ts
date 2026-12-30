@@ -2,6 +2,7 @@ import { AFRICA_CUP, AFRICA_DATES, AFRICA_QUALIFIERS } from './nations-africa.ts
 import { CONCACAF_DATES, CONCACAF_FINALS, GOLD_CUP, GOLD_PRELIMS } from './nations-concacaf.ts';
 import { ASIA_CUP, ASIA_DATES } from './nations-asia.ts';
 import { ASIA_WORLD, CONCACAF_WORLD, WORLD_DATES } from './nations-world.ts';
+import { EURO_DATES } from './euro.ts';
 import type { GroupStage, KnockoutStage, Source } from './tournament.ts';
 import type { Published } from './regulations.ts';
 
@@ -63,6 +64,8 @@ const MARCH = '_marco', EARLY = 2, splits = (g: Group): boolean => g.late !== un
 const EURO_TABLE = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['head_to_head', 'goal_difference', 'goals_for', 'away_goals', 'wins', 'away_wins'] } as const;
 const base = { kind: 'groups', groups: 1, legs: 2, table: EURO_TABLE, beside: true } as const;
 
+/** A classificação geral das 54, colocação por colocação: decide as sedes, a repescagem e os potes do sorteio. */
+const OVERALL = Object.fromEntries([1, 2, 3, 4, 5].map((place): [string, Source[]] => { const all = EURO_GROUPS.filter((g) => g.teams.split(' ').length + (g.late ? 1 : 0) >= place).map((g) => g.key); return [`colocacao_${place}`, [{ stages: all, place, best: all.length, against: 4 }]]; }));
 export const EURO_QUALIFIERS: Published = {
   name: 'Eliminatórias da Euro 2028', version: 2027,
   // A vaga em aberto antes dos conhecidos: ela é o número 1 do grupo.
@@ -75,10 +78,9 @@ export const EURO_QUALIFIERS: Published = {
   ],
   conduct: { yellows: 3, bench: 12, varFrom: EURO_GROUPS.find(splits)!.key + MARCH },
   champion: null,
-  awards: { euro: [...EURO_GROUPS.map((g): Source => ({ stage: g.key, from: 1, to: 1 })), { stages: EURO_GROUPS.map((g) => g.key), place: 2, best: 8, against: 4 }] },
+  awards: { euro: [...EURO_GROUPS.map((g): Source => ({ stage: g.key, from: 1, to: 1 })), { stages: EURO_GROUPS.map((g) => g.key), place: 2, best: 8, against: 4 }], ...OVERALL },
   sources: SOURCES,
   simplified: [
-    'a repescagem de março de 2028 e as duas vagas guardadas para os países-sede ainda não são disputadas no jogo',
     'depois dos critérios de campo vem o sorteio: cartões e a classificação da Liga das Nações não desempatam',
     'a contagem de amarelos e o número de reservas são suposição: o regulamento não foi lido',
   ],
@@ -93,8 +95,11 @@ export const NATION_DATES: Readonly<Record<string, Readonly<Record<string, reado
     const days = g.days.split(' ').map((d) => `2027-${d}`);
     return splits(g) ? [[g.key + MARCH, days.slice(0, EARLY)], [g.key, days.slice(EARLY)]] : [[g.key, days]];
   })),
-  ...AFRICA_DATES, ...CONCACAF_DATES, ...ASIA_DATES, ...WORLD_DATES,
+  ...AFRICA_DATES, ...CONCACAF_DATES, ...ASIA_DATES, ...WORLD_DATES, ...EURO_DATES,
 };
 /** As 54 seleções das eliminatórias, da mais forte à mais fraca: a ordem dos potes do sorteio de dezembro de 2026. */
 export const EURO_RANKING = 'ENG POR FRA GER ESP BEL NED NOR GRE ITA DEN CRO WAL SRB TUR CZE SUI SWE AUT NIR SVN BIH HUN IRL UKR SCO KVX POL ISR ROU GEO MKD MNE ALB ISL SVK EST BLR FRO CYP FIN MDA ARM BUL KAZ LUX LVA SMR MLT AZE LTU AND GIB LIE'.split(' ');
+/** Quem venceu o grupo na Liga das Nações de 2026–27, na ordem dela: Ligas A, B e C, e o melhor da D. */
+export const LEAGUE_WINNERS = 'ENG POR FRA GER SUI SWE AUT NIR MNE ALB ISL SVK MLT'.split(' ');
+/** Os que abrem junto com o mundo. */
 export const NATIONS: readonly Published[] = [NATIONS_LEAGUE, EURO_QUALIFIERS, AFRICA_QUALIFIERS, AFRICA_CUP, CONCACAF_FINALS, GOLD_PRELIMS, GOLD_CUP, ASIA_CUP, ASIA_WORLD, CONCACAF_WORLD];

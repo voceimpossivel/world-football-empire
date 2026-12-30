@@ -37,7 +37,7 @@ export function windowCalledOn(day: string): { from: string; games: string[] } |
 
 /** Torneio de seleções fora das datas FIFA: a apresentação e a final. Quem o disputa fica com a seleção até cair. */
 export interface NationalCup { name: string; from: string; to: string; /** As fases de grupos: até a última acabar, ninguém sabe ao certo quem segue. */ groups: string[] }
-export const NATIONAL_CUPS: readonly NationalCup[] = ([[regulations.AFRICA_CUP, '2027-06-16'], [regulations.GOLD_CUP, '2027-06-16'], [regulations.ASIA_CUP, '2027-12-17']] as const).map(([c, from]) => ({ name: c.name, from, groups: c.stages.filter((s) => s.kind === 'groups').map((s) => s.key), to: Object.values(regulations.NATION_DATES[c.name]!).flat().sort().at(-1)! }));
+export const NATIONAL_CUPS: readonly NationalCup[] = ([[regulations.AFRICA_CUP, '2027-06-16'], [regulations.GOLD_CUP, '2027-06-16'], [regulations.ASIA_CUP, '2027-12-17'], [regulations.EURO, '2028-06-02']] as const).map(([c, from]) => ({ name: c.name, from, groups: c.stages.filter((s) => s.kind === 'groups').map((s) => s.key), to: Object.values(regulations.NATION_DATES[c.name]!).flat().sort().at(-1)! }));
 
 /** A próxima data FIFA depois da convocação que já saiu: o dia da lista e o primeiro e o último dia. */
 export function nextWindow(day: string, calledFrom: string | null, cups: readonly NationalCup[] = []): { calledOn: string; from: string; to: string } {

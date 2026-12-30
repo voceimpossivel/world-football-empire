@@ -1,4 +1,5 @@
 import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
+import { openEuro } from './euro.ts';
 import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
@@ -100,6 +101,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', 'observers')); // sem o dia: cada observador erra sempre para o mesmo lado, e a faixa não pula de um mês para o outro
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);
+    await openEuro(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
     await showRevenue(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); }
