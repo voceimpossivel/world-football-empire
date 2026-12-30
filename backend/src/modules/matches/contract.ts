@@ -1,5 +1,5 @@
 export { submitCommand, completeMatch, concludeOverdue, verifyReplay, type CommandInput } from './service.ts';
-export { recordAttendance, type Crowd } from './attendance.ts';
+export { attendanceOf, recordAttendance, type Crowd } from './attendance.ts';
 export { matchView, matchesOfFixtures, scorelessByEdition, type MatchView, type MatchSummary } from './read.ts';
 export {
   FORMATIONS, forgetLineups, openingOrders, preferredLineups, savePreferred,
