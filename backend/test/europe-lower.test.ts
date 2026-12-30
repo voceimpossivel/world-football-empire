@@ -5,7 +5,7 @@ import { windowOf } from '../src/app/world/divisions.ts';
 import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { resultsOf } from '../src/app/universe/real-europe.ts';
-import { recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
+import { editionHeads, recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 
@@ -48,6 +48,9 @@ test('dez países: do meio da temporada real ao fim, quem sobe, quem cai e os ma
   const entries = async (code: string, season: string) => (await db.query<{ tier: number; team: string; pool: string }>(
     `SELECT c.tier, n.team_id team, n.pool FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id
      WHERE k.code = $1 AND e.season = $2 AND c.tier IS NOT NULL AND c.category = 'men_first' ORDER BY c.tier, n.seed`, [code, season])).rows;
+  // As duas divisões e a repescagem são da temporada que começou em 2026.
+  const { rows: heads } = await db.query<{ id: string }>(`SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) AND e.regulation_id IS NOT NULL`, [LOWER.map((l) => l.code)]);
+  assert.deepEqual([heads.length, ...new Set((await editionHeads(db, heads.map((h) => h.id))).map((e) => e.seasonStartsYear))], [LOWER.reduce((n, l) => n + 2 + l.playoffs.length, 0), 2026]);
   let swaps = 0, holds = 0;
   for (const season of ['2027', '2028', '2029']) {
     const next = String(Number(season) + 1);
