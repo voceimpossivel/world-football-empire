@@ -180,8 +180,8 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
-- 30/12/2026: carreira real de 1.841 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
-- 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.857 fichas em `real-quality.json`; mais 113 atletas da Europa.
+- 30/12/2026: carreira real de 1.837 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
+- 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.856 fichas em `real-quality.json`; mais 113 atletas da Europa.
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
