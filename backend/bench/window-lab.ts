@@ -1,21 +1,30 @@
 /**
  * As duas janelas do primeiro ano do mundo real, sem jogar as partidas: só o fechamento dos meses e o mercado. Mede preços e quem compra.
- * Uso: node bench/window-lab.ts [--seed=7]
+ * Com --year segue até a virada, com os pré-contratos do segundo semestre, e mede quem se nega a renovar e quem fica sem clube.
+ * Uso: node bench/window-lab.ts [--seed=7] [--year] [--from=2027-06-20]: --from pula o começo do ano, para conferir depressa o segundo semestre
  */
 import type { TestContext } from 'node:test';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { marketClubs, marketDay, openMarket } from '../src/app/world/market.ts';
 import * as M from '../src/app/world/market-rules.ts';
 import { closeMonth, financialHealth } from '../src/app/world/finance.ts';
+import { merit } from '../src/app/world/ambition.ts';
+import { preContractDay } from '../src/app/world/pre-contracts.ts';
+import { turnSeason } from '../src/app/world/season.ts';
+import { levelOf } from '../src/app/world/season-plan.ts';
+import { ATTRIBUTES } from '../src/modules/players/contract.ts';
 import { connect, inTx, migrate } from '../src/platform/db.ts';
 import { cluster } from '../test/cluster.ts';
 
+const whole = process.argv.includes('--year'), sought = { approaches: 0, signed: 0, stayed: 0 };
 const cleanup: (() => unknown)[] = [], seed = process.argv.find((a) => a.startsWith('--seed='))?.slice(7) ?? '7';
 const server = await cluster({ after: (f: () => unknown) => { cleanup.unshift(f); } } as unknown as TestContext), db = connect(server.url);
 try {
   await migrate(db);
   const u = (await foundUniverse(db, 'real', seed)).universeId, info = (await db.query<{ seed: string; day: string }>('SELECT seed::text, current_day::text "day" FROM world.universe WHERE id = $1', [u])).rows[0]!;
-  for (let t = Date.parse(info.day); t <= Date.parse('2027-09-05'); t += 864e5) {
+  const from = process.argv.find((a) => a.startsWith('--from='))?.slice(7);
+  for (let t = Date.parse(info.day); from && t < Date.parse(from); t += 864e5) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
+  for (let t = Date.parse(from ?? info.day); t <= Date.parse(whole ? '2027-12-31' : '2027-09-05'); t += 864e5) {
     const day = new Date(t).toISOString().slice(0, 10), last = new Date(t + 864e5).getUTCDate() === 1;
     if (/-(01-12|07-02)$/.test(day) && process.argv.includes('--why')) await inTx(db, async (tx) => {
       // Por que cada clube grande não acha ninguém neste dia.
@@ -28,7 +37,7 @@ try {
         return { clube: club.name, perfil: club.profile, elenco: b.squad.filter((p) => p.category === 'men_first').length, quer: M.wantedSize(club), caixa: +(money.cash / M1).toFixed(0), emprestimo: +(money.loans / M1).toFixed(0), bolso: +(M.purse(b) / M1).toFixed(0), folha: +(money.payroll / M1).toFixed(1), sugerida: +(money.suggested / M1).toFixed(1), servem: n, melhor: best ? `${best.player.name} ${best.player.level.toFixed(0)} ${(best.max / M1).toFixed(0)}` : '' };
       }));
     });
-    await inTx(db, async (tx) => { await marketDay(tx, { id: u, day, seed: info.seed }); if (last) await closeMonth(tx, u, day); await tx.query('UPDATE world.universe SET current_day = $2::date + 1 WHERE id = $1', [u, day]); });
+    await inTx(db, async (tx) => { await marketDay(tx, { id: u, day, seed: info.seed }); if (whole) { const x = await preContractDay(tx, { id: u, day, seed: info.seed }); for (const k of ['approaches', 'signed', 'stayed'] as const) sought[k] += x[k]; } if (last) await closeMonth(tx, u, day); if (day.endsWith('-12-31')) { const s = await turnSeason(tx, u, day); console.log('virada', JSON.stringify(s.decisions), 'livres', s.freeAgents); } await tx.query('UPDATE world.universe SET current_day = $2::date + 1 WHERE id = $1', [u, day]); });
   }
   const show = async (title: string, sql: string) => { console.log(title); console.table((await db.query(sql, [u])).rows); };
   await show('por janela, em milhões', `SELECT CASE WHEN completed_on < '2027-05-01' THEN 'janeiro' ELSE 'julho' END janela, count(*)::int n, count(*) FILTER (WHERE fee_cents >= 2e9)::int "20+", (sum(fee_cents)/1e8)::int soma, (max(fee_cents)/1e8)::int maior FROM transfers.transfer WHERE universe_id = $1 GROUP BY 1`);
@@ -44,4 +53,15 @@ try {
   await show('quem saiu de clube de reputação 85 ou mais descendo 15 ou mais', `SELECT full_name atleta, de, de_rep::int, para, para_rep::int, round(fee_cents / 1e8, 1)::float8 milhoes, round(old_wage_cents_month / 1e8, 2)::float8 salario FROM (${moves}) m WHERE de_rep >= 85 AND de_rep - para_rep >= 15 ORDER BY old_wage_cents_month DESC LIMIT 15`);
   await show('recusas', `SELECT coalesce(close_reason, state) motivo, count(*)::int n FROM transfers.negotiation WHERE universe_id = $1 GROUP BY 1 ORDER BY 2 DESC LIMIT 7`);
   await show('em aperto', `SELECT count(*)::int clubes FROM finance.distress d JOIN clubs.club c ON c.id = d.club_id WHERE c.universe_id = $1 AND d.until IS NULL`);
+  if (whole) {
+    console.log('pré-contratos', sought);
+    await show('pré-contratos por diferença de reputação', `SELECT CASE WHEN d >= 10 THEN 'sobe 10+' WHEN d >= 3 THEN 'sobe 3 a 9' WHEN d > -3 THEN 'igual' WHEN d > -10 THEN 'desce 3 a 9' ELSE 'desce 10+' END passo, count(*)::int n FROM (SELECT b.reputation - a.reputation d FROM transfers.pre_contract x JOIN clubs.club a ON a.id = x.from_club_id JOIN clubs.club b ON b.id = x.to_club_id WHERE x.universe_id = $1) z GROUP BY 1 ORDER BY 2 DESC`);
+    await show('pré-contratos com clube de 85 ou mais', `SELECT p.full_name atleta, 2027 - extract(year FROM p.birth_date)::int idade, a.name de, a.reputation::int, b.name para, b.reputation::int rep FROM transfers.pre_contract x JOIN players.player p ON p.id = x.player_id JOIN clubs.club a ON a.id = x.from_club_id JOIN clubs.club b ON b.id = x.to_club_id WHERE x.universe_id = $1 AND greatest(a.reputation, b.reputation) >= 85 ORDER BY b.reputation DESC, p.full_name LIMIT 25`);
+    await show('saídas na virada', `SELECT kind, reason, count(*)::int n FROM contracts.season_decision WHERE universe_id = $1 AND from_category = 'men_first' AND kind = 'not_renewed' GROUP BY 1, 2 ORDER BY 3 DESC`);
+    const { rows } = await db.query(`SELECT p.full_name, p.position, 2027 - extract(year FROM p.birth_date)::int idade, a.name de, a.reputation::float8 rep, b.name para, b.reputation::float8 rep2, p.retired_on IS NOT NULL parou, ${ATTRIBUTES.map((x) => `h.${x}`).join(', ')} FROM contracts.season_decision d
+      JOIN players.player p ON p.id = d.player_id JOIN clubs.club a ON a.id = d.club_id LEFT JOIN contracts.contract k ON k.player_id = p.id AND k.period @> '2028-01-01'::date LEFT JOIN clubs.club b ON b.id = k.club_id
+      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id ORDER BY effective_on DESC LIMIT 1) h ON true WHERE d.universe_id = $1 AND d.kind = 'not_renewed' AND d.reason = 'player_choice'`, [u]);
+    const men = rows.map((r) => ({ atleta: r.full_name, idade: r.idade, nivel: Math.round(levelOf(r, r.position)), merece: Math.round(merit(levelOf(r, r.position))), de: r.de, rep: Math.round(r.rep), para: r.para, rep2: r.rep2 && Math.round(r.rep2), parou: r.parou })).sort((a, b) => b.nivel - a.nivel);
+    console.log('negaram-se a renovar e saíram:', men.length, 'sem clube:', men.filter((x) => !x.para && !x.parou).length, 'pararam:', men.filter((x) => x.parou).length); console.table(men.slice(0, 25));
+  }
 } finally { await db.end(); for (const f of cleanup) await f(); }

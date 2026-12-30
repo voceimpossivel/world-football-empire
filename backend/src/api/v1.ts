@@ -513,11 +513,14 @@ export const Targets = z.strictObject({
 const category = z.enum(CATEGORIES);
 const athlete = z.strictObject({ id, name: z.string(), position: z.string(), age: z.int() });
 /** Contratos que valem a partir de amanhã. severanceCents: quanto custa dispensar hoje; nulo para quem ainda não começou. wagesLimitCentsMonth: folha até a qual cabe salário novo. */
+/** will: o que o atleta do profissional diria hoje a uma renovação, com willReason; gone já assinou com nextClub para o ano que vem. suitors: clubes cuja proposta ele estuda. */
 export const ClubContracts = z.strictObject({
   currentDay: day, canManage: z.boolean(), wagesCentsMonth: cents, wagesLimitCentsMonth: cents, debtAgreement: z.boolean(),
   contracts: z.array(z.strictObject({
     contractId: id, player: athlete, category: category.nullable(), startsOn: day, endsOn: day, wageCentsMonth: cents, endsThisSeason: z.boolean(), injured: z.boolean(),
     severanceCents: cents.nullable(), offersLeft: z.int().min(0),
+    will: z.enum(['stays', 'hesitant', 'refuses', 'gone']).nullable(), willReason: z.enum(['ambition', 'unhappy', 'outside_offer']).nullable(),
+    suitors: z.array(z.strictObject({ clubId: id, name: z.string(), decidesOn: day })), nextClub: z.strictObject({ clubId: id, name: z.string() }).nullable(),
   })),
 });
 /** O que a virada faria com o elenco de hoje. Quem não aparece em players segue como está. missing: quantos atletas o jogo ainda traria para a equipe poder jogar. */
@@ -525,7 +528,7 @@ export const SeasonPreview = z.strictObject({
   currentDay: day, turnsOn: day, canManage: z.boolean(),
   players: z.array(z.strictObject({
     player: athlete, category, outcome: z.enum(['renewed', 'not_renewed', 'released', 'promoted']),
-    reason: z.enum(['level', 'potential', 'position_need', 'payroll', 'squad_full', 'squad_limit', 'age_limit', 'minimum_squad', 'no_human_decision']),
+    reason: z.enum(['level', 'potential', 'position_need', 'payroll', 'squad_full', 'squad_limit', 'age_limit', 'minimum_squad', 'no_human_decision', 'player_choice']),
     toCategory: category.nullable(), contract: z.strictObject({ endsOn: day, wageCentsMonth: cents }).nullable(), mayRetire: z.boolean(),
   })),
   teams: z.array(z.strictObject({ category, size: count, goalkeepers: count, minimum: count, maximum: count, missing: count })),
@@ -535,7 +538,7 @@ export const Renewal = z.strictObject({ contractId: id, wageCentsMonth: price, s
 export const NewSigning = z.strictObject({ playerId: id, wageCentsMonth: price, seasons, category: category.default('men_first') });
 /** Recusa também é 200: asks é o que o atleta assinaria hoje, nulo se por ora nada. */
 export const OfferResult = z.strictObject({
-  playerId: id, kind: z.enum(['renewal', 'free_agent']), outcome: z.enum(['accepted', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'long_contract']).nullable(),
+  playerId: id, kind: z.enum(['renewal', 'free_agent']), outcome: z.enum(['accepted', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'long_contract', 'ambition', 'unhappy', 'outside_offer']).nullable(),
   category: z.string(), wageCentsMonth: cents, contractEndsOn: day, asks: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), contractEndsOn: day }).nullable(),
   contractId: id.nullable(), offersLeft: z.int().min(0), replayed: z.boolean(),
 });
@@ -555,6 +558,33 @@ export const FreeAgents = z.strictObject({
   currentDay: day, window: window.nullable(), canSign: z.boolean(),
   players: z.array(z.strictObject({ id, name: z.string(), age: z.int(), position: z.string(), countryId: id, level: z.strictObject({ low: rating, high: rating }), guideWageCentsMonth: cents, ...profile })),
   nextCursor: z.string().nullable(),
+});
+
+const seeking = z.strictObject({ opensOn: day, closesOn: day, open: z.boolean() });
+/** seasons conta só as temporadas no clube novo, a partir de 1º de janeiro. */
+export const NewPreContract = z.strictObject({ playerId: id, wageCentsMonth: price, seasons });
+/** listening: gostou e decide em decidesOn; até lá o clube dele pode renovar. Recusa também é 200: asks é o que ele ouviria, nulo quando salário nenhum o convence. */
+export const PreContractAnswer = z.strictObject({
+  playerId: id, outcome: z.enum(['listening', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'ambition']).nullable(), decidesOn: day.nullable(), wageCentsMonth: cents, contractEndsOn: day,
+  asks: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), contractEndsOn: day }).nullable(), offersLeft: z.int().min(0), replayed: z.boolean(),
+});
+export const PreContractTargetsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true });
+/** Quem está nos últimos seis meses de contrato com outro clube. Vazio fora de period. Os campos valem como em Targets. */
+export const PreContractTargets = z.strictObject({
+  currentDay: day, period: seeking, canSign: z.boolean(),
+  players: z.array(z.strictObject({
+    id, name: z.string(), age: z.int(), position: z.string(), countryId: id, club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }), level: z.strictObject({ low: rating, high: rating }),
+    guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), fitsPayroll: z.boolean(), ...profile,
+  })),
+  nextCursor: z.string().nullable(),
+});
+/** in: vem para este clube; out: sai dele. day: quando ele decide ou quando assinou. Salário e prazo só de quem vem. */
+export const PreContracts = z.strictObject({
+  currentDay: day, period: seeking, startsOn: day,
+  deals: z.array(z.strictObject({
+    player: athlete, club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }), direction: z.enum(['in', 'out']), state: z.enum(['deciding', 'signed']), day,
+    wageCentsMonth: cents.nullable(), contractEndsOn: day.nullable(),
+  })),
 });
 
 /** minImportance: 1 traz tudo, 3 só o principal. Sem locale, vale o idioma do perfil. */
@@ -769,6 +799,9 @@ export const routes = {
   movePlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/move', 200, ClubPlayerParams, NewMove, MoveResult),
   getFreeAgents: route('GET', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, null, FreeAgents, true, FreeAgentsQuery),
   signFreeAgent: route('POST', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, NewSigning, OfferResult),
+  getPreContracts: route('GET', '/v1/clubs/{clubId}/pre-contracts', 200, ClubParams, null, PreContracts),
+  getPreContractTargets: route('GET', '/v1/clubs/{clubId}/pre-contract-targets', 200, ClubParams, null, PreContractTargets, true, PreContractTargetsQuery),
+  offerPreContract: route('POST', '/v1/clubs/{clubId}/pre-contracts', 200, ClubParams, NewPreContract, PreContractAnswer),
   getUniverseCompetitions: route('GET', '/v1/universes/{universeId}/competitions', 200, z.strictObject({ universeId: id }), null, UniverseCompetitions),
   getEditionFixtures: route('GET', '/v1/editions/{editionId}/fixtures', 200, z.strictObject({ editionId: id }), null, EditionRound, true, EditionRoundQuery),
   getEditionLeaders: route('GET', '/v1/editions/{editionId}/leaders', 200, z.strictObject({ editionId: id }), null, EditionLeaders),

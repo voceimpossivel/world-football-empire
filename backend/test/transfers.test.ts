@@ -364,8 +364,8 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
   }
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
   // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
-  // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce.
-  assert.equal(sum.digest('hex'), '8b6913686ee1265ea33977d3ef1cc1e8');
+  // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce. Sem a recusa por ambição (snubs), volta a dar 8b6913686ee1265ea33977d3ef1cc1e8.
+  assert.equal(sum.digest('hex'), 'c7893e03675857a79c29ac9177ed756c');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
@@ -418,7 +418,7 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   assert.deepEqual([[31, {}], [29, {}], [39, near], [41, near], [49, overseas], [51, overseas]].map(([r, c]) => goes(r as number, c as object)), [true, false, false, true, false, true]);
   assert.deepEqual([goes(31, overseas, 26, '3'), goes(21, {}, 33), goes(19, {}, 33), goes(39, overseas, 33), goes(41, overseas, 33)], [true, true, false, false, true]);
   // Quem sobraria no clube novo desce bem menos: no auge quase nada, veterano um pouco.
-  assert.deepEqual([goes(53, {}, 26, '1', 90), goes(51, {}, 26, '1', 90), goes(45, {}, 33, '1', 90), goes(30, {}, 33, '1', 90)], [true, false, true, false]);
+  assert.deepEqual([goes(57, {}, 26, '1', 90), goes(53, {}, 26, '1', 90), goes(45, {}, 33, '1', 90), goes(30, {}, 33, '1', 90)], [true, false, true, false]);
   // O preço cresce mais depressa que o salário: perto da média custa o de sempre, e um craque custa vários anos do que ganha.
   const years = (level: number) => value(1, level, 25, 'ST') / (12 * wageWeight(level, 25));
   assert.ok(years(85) > 4 * years(60) && years(50) < .5 * years(60), `${years(50)} ${years(60)} ${years(85)}`);

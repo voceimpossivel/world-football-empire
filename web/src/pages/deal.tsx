@@ -7,11 +7,13 @@ import { centsOf } from '../app/game.ts';
 import { Button, Dialog, Failure, Notice, Select } from '../ui/kit.tsx';
 import { MoneyField, SEASONS, whole } from './transfers.tsx';
 
-export type Answer = Routes['renewContract']['response'];
+type Full = Routes['renewContract']['response'];
+/** O que as propostas a um atleta têm em comum: renovação, contratação de livre e pré-contrato. */
+export type Answer = Pick<Full, 'outcome' | 'reason' | 'asks' | 'offersLeft' | 'contractEndsOn'>;
 export interface Terms { wageCentsMonth: string; seasons: number }
 
 /** Proposta direta ao atleta, sem outro clube no meio. Ele responde na hora, e uma recusa diz o que assinaria hoje. */
-export function Deal({ title, wage: first, seasons: from, offersLeft, send, extra, onClose, onSigned }: { title: string; wage: string; seasons: number; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
+export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHint, send, extra, onClose, onSigned }: { title: string; wage: string; seasons: number; seasonsHint?: string; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [wage, setWage] = useState(whole(first));
@@ -37,7 +39,7 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, send, extr
           {answer.asks && <Button onClick={() => { setExact(answer.asks!.wageCentsMonth); setWage(whole(answer.asks!.wageCentsMonth)); setSeasons(String(answer.asks!.seasons) as typeof seasons); }}>{t('deal.useAsks')}</Button>}
         </Notice>}
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
-        <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
+        <Select label={t('transfers.seasons')} hint={seasonsHint ?? t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         {extra}
         {left !== null && <p className="hint">{t('deal.left', { n: left })}</p>}
         <Failure error={error} />

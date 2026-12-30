@@ -45,7 +45,9 @@ test('resposta do atleta: o que ele pede ele aceita, e contrato curto custa mais
     assert.deepEqual(ask(a.asks!.wage, a.asks!.years), { ok: true }, `${seasonAge} ${years}`);
     assert.equal(ask(a.asks!.wage - 1000, a.asks!.years).ok, false, 'pede o mínimo, sem folga');
     const small = { ...club, reputation: 20, name: 'B' }, b = ask(100_000, years, small);
-    if (!b.ok) assert.deepEqual(ask(b.asks!.wage, b.asks!.years, small), { ok: true });
+    // No auge e bom demais para o clube pequeno, salário nenhum o convence.
+    if (!b.ok && b.reason === 'ambition') { assert.equal(b.asks, null); assert.equal(ask(9e12, years, small).ok, false); }
+    else if (!b.ok) assert.deepEqual(ask(b.asks!.wage, b.asks!.years, small), { ok: true });
   }
   assert.equal(refused, 1200);
   const wants = (years: number) => { const a = answerDeal('s', 2027, base, club, [], club, 5_000_000, 1, years); return a.ok ? 0 : a.asks!.wage; };

@@ -19,7 +19,7 @@ const FIRST = `('men_first', 'women_first')`;
  * Sem rivalidade no banco, não há clássico; aperto financeiro é segredo do clube, e não vira notícia.
  */
 export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
-  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await showsToday(tx, u)];
+  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await endings(tx, u), ...await showsToday(tx, u)];
   if (games.played) list.push(...await titles(tx, u));
   if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first), ...await moved(tx, games.first));
   if (u.day.endsWith('-12-31')) list.push(...await champions(tx, u), ...await scorers(tx, u), ...await retirements(tx, u));
@@ -193,6 +193,18 @@ async function transfers(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
      FROM transfers.transfer x JOIN players.player p ON p.id = x.player_id JOIN clubs.club b ON b.id = x.to_club_id JOIN clubs.club s ON s.id = x.from_club_id
      WHERE x.universe_id = $1 AND x.completed_on = $2 AND x.to_category IN ${FIRST} ORDER BY x.negotiation_id`, [u.id, u.day, u.day.slice(0, 4)]);
   return rows.map((r) => ({ code: 'transfer', importance: r.tier === 1 ? 2 : 1, category: r.category, clubId: r.to, otherClubId: r.from, playerId: r.playerId, negotiationId: r.id, params: { player: r.player, club: r.club, other: r.other } }));
+}
+
+/**
+ * Pré-contratos assinados hoje, e atletas de clubes de pessoas que outro clube procurou: assim a pessoa sabe a tempo de renovar. Valores não saem daqui.
+ */
+async function endings(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
+  const { rows } = await tx.query<{ code: 'pre_contract' | 'courted'; playerId: string; player: string; to: string; club: string; from: string; other: string; big: boolean }>(
+    `SELECT x.code, p.id "playerId", p.full_name player, b.id "to", b.name club, s.id "from", s.name other, greatest(b.reputation, s.reputation) >= 80 big
+     FROM (SELECT 'pre_contract' code, player_id, to_club_id, from_club_id FROM transfers.pre_contract WHERE universe_id = $1 AND signed_on = $2
+       UNION ALL SELECT DISTINCT 'courted', a.player_id, a.to_club_id, a.from_club_id FROM transfers.approach a JOIN clubs.club c ON c.id = a.from_club_id WHERE a.universe_id = $1 AND a.made_on = $2 AND a.outcome = 'listening' AND c.control = 'human') x
+     JOIN players.player p ON p.id = x.player_id JOIN clubs.club b ON b.id = x.to_club_id JOIN clubs.club s ON s.id = x.from_club_id ORDER BY 1, 2, 4`, [u.id, u.day]);
+  return rows.map((r) => ({ code: r.code, importance: r.code === 'pre_contract' && r.big ? 2 : 1, category: 'men_first', clubId: r.to, otherClubId: r.from, playerId: r.playerId, params: { player: r.player, club: r.club, other: r.other } }));
 }
 
 /** Retrospecto da virada: os campeões do profissional na temporada que acaba hoje. */
