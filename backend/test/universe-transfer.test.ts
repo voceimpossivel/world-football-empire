@@ -227,7 +227,7 @@ test('importado no meio de um dia da temporada, com outros ids, o mundo conta a 
   await fall('played');
   await assert.rejects(exportUniverse(a, ua, dir), /resultado\(s\) que ainda não chegaram/);
   await fall('consumed');
-  assert.equal((await a.query(`SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup' WHERE e.universe_id = $1 AND e.state = 'running'`, [ua])).rowCount, 1, 'copa pela metade');
+  assert.equal((await a.query(`SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup' WHERE e.universe_id = $1 AND e.state = 'running'`, [ua])).rowCount, 3, 'copas pela metade');
   await exportUniverse(a, ua, dir);
   const { universeId: ub } = await importUniverse(b, dir);
   assert.notEqual(ub, ua);
@@ -238,7 +238,7 @@ test('importado no meio de um dia da temporada, com outros ids, o mundo conta a 
   const told = await story(a, ua);
   assert.deepEqual(await story(b, ub), told);
   // Empate na copa pede outro jogo: descontados esses, o total é sempre o mesmo.
-  assert.equal(Number(told['jogos']!.split(':')[0]) - (await a.query('SELECT 1 FROM calendar.fixture WHERE attempt = 2')).rows.length, 63);
+  assert.equal(Number(told['jogos']!.split(':')[0]) - (await a.query('SELECT 1 FROM calendar.fixture WHERE attempt = 2')).rows.length, 105);
   for (const db of [a, b]) {
     assert.deepEqual((await checkIntegrity(db, 4)).flatMap((c) => c.problems), []);
     assert.deepEqual(await balanceDrift(db), []);

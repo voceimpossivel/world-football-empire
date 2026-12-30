@@ -3,13 +3,13 @@ import { seedOf } from '../../platform/seed.ts';
 import { createEdition, createTableRule, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
-import { generateUniverse, type LeaguePlan, type UniverseConfig } from '../universe/generate.ts';
+import { generateUniverse, type Category, type LeaguePlan, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
 import { appointCoaches } from './coaches.ts';
 import { openContinental, openRecopa } from './continental.ts';
 import { openUefaSeason } from './uefa.ts';
 import { openCupSeason, openStagedSeason } from './divisions.ts';
-import { openCup } from './cup.ts';
+import { openCup, YOUTH } from './cup.ts';
 import { openDecider } from './europe-season.ts';
 import { measureMarkets } from './finance.ts';
 import { createNationalTeams } from './nationals.ts';
@@ -61,6 +61,8 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     // Depois de todas as ligas: a copa ocupa as folgas que elas deixam.
     for (const [i, countryId] of u.countryIds.entries()) {
       const cups = (plan.cups ?? []).filter((c) => c.country === i), code = plan.countries[i]!.code;
+      const inLeagues = (category: Category): string[] => u.leagues.filter((l) => l.countryId === countryId && l.category === category).sort((a, b) => a.tier - b.tier).flatMap((l) => l.teamIds);
+      for (const category of YOUTH) await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, category, teamIds: inLeagues(category), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, category, 'cup')) });
       if (cups.length) {
         const wanted = [...new Set(cups.flatMap((c) => Object.values(c.pools).flat()))].map((c) => u.clubIds[c]!);
         const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
@@ -72,8 +74,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       if (plan.cups) await openDecider(tx, { universeId: u.universeId, countryId, code, seed: plan.seed }, plan.season);
       // No mundo real, país sem copa própria escrita fica sem copa: não se inventa uma.
       if (plan.cups) continue;
-      const teamIds = u.leagues.filter((l) => l.countryId === countryId && l.category === 'men_first').sort((a, b) => a.tier - b.tier).flatMap((l) => l.teamIds);
-      await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, teamIds, drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[i]!.code, 'men_first', 'cup')) });
+      await openCup(tx, { universeId: u.universeId, countryId, season: plan.season, teamIds: inLeagues('men_first'), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, plan.countries[i]!.code, 'men_first', 'cup')) });
     }
     if (plan.continental) {
       const wanted = [...new Set(plan.continental.flatMap((c) => Object.values(c.pools).flat()))].map((c) => u.clubIds[c]!);
