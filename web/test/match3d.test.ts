@@ -342,6 +342,7 @@ test('aparência: looks.json só usa medidas, cortes e barbas que existem', () =
   const measures = readFaces(file('faces.bin')), known = JSON.parse(new TextDecoder().decode(file('looks.json'))) as Portraits;
   for (const [name, all] of Object.entries(known.players)) for (const x of all) {
     assert.ok(x.cut in CUTS, name); assert.match(x.skin + x.hair, /^(#[0-9a-f]{6}){2}$/, name);
+    if (x.trim) assert.ok(x.trim.length <= 3 && x.trim[0]! >= 0.5 && x.trim[0]! <= 1.8 && (x.trim[1] ?? 1) <= 3.5, name);
     for (const [k, v] of Object.entries(x.shape)) assert.ok(k in measures && Math.abs(v) <= 1, `${name}: ${k} ${v}`);
   }
 });

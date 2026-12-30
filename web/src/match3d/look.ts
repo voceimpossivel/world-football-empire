@@ -68,7 +68,7 @@ export function lookOf(playerId: string): Look {
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; whiskers?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; arch?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** 0 a 1: linhas da pele, pela idade real. */ age?: number; /** Desvios da cabeça medidos na foto, na ordem de `MAN`. */ head?: readonly number[];
+  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; whiskers?: string; tips?: string; /** Altura do topo, comprimento dos lados e caimento para o lado vistos na foto, em relação ao corte. */ trim?: readonly number[]; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; arch?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** 0 a 1: linhas da pele, pela idade real. */ age?: number; /** Desvios da cabeça medidos na foto, na ordem de `MAN`. */ head?: readonly number[];
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
 export interface Build { club: string; /** Há homônimo em outro clube. */ only?: boolean; kg: number; cm: number }
@@ -83,12 +83,18 @@ function bodyOf(b: Build): Record<string, number> {
   const over = (b.kg / (b.cm / 100) ** 2 - 23) / 3.5, near = (v: number, most: number) => Math.max(-most, Math.min(most, v));
   return { weight: near(over, 1), muscle: near(over * 0.8, 0.8), thighs: near(over * 0.8, 0.8), arms: near(over * 0.8, 0.8) };
 }
+/** Lados mais cheios que os do corte também perdem o degradê. */
+function trimmed(cut: Cut, trim?: readonly number[]): Cut {
+  if (!trim) return cut;
+  const [tall = 1, sides = 1, sweep = 0] = trim;
+  return { ...cut, top: cut.top * tall, side: cut.side * sides, back: cut.back * sides, fade: sides > 1.4 ? cut.fade * 0.4 : cut.fade, ...(sweep ? { sweep } : {}) };
+}
 export function lookFor(p: Person, club: string, known: Portraits): Look {
   const born = lookOf(p.playerId), build = known.enabled ? only(known.builds?.[p.name], club, p.name) : null, base = build ? { ...born, shape: { ...born.shape, ...bodyOf(build) } } : born, height = p.heightCm ? p.heightCm / 100 / MODEL_HEIGHT : base.height, real = portraitOf(p, club, known);
   if (!real) return { ...base, height };
   const cut = CUTS[real.cut];
   return {
-    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, arch: real.arch ?? base.arch, brows: real.brows ?? real.hair, age: real.age ?? base.age, ...(real.tips ? { tips: real.tips } : {}), ...(real.whiskers ? { whiskers: real.whiskers } : {}), cut: { ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede }, beard: BEARDS[real.beard],
+    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, arch: real.arch ?? base.arch, brows: real.brows ?? real.hair, age: real.age ?? base.age, ...(real.tips ? { tips: real.tips } : {}), ...(real.whiskers ? { whiskers: real.whiskers } : {}), cut: trimmed({ ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede }, real.trim), beard: BEARDS[real.beard],
     shape: { ...base.shape, ...(real.head ? headOf(real.head) : {}), ...real.shape },
   };
 }
