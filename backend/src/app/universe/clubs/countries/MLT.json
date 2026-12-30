@@ -1,6 +1,6 @@
 {
   "country": "MLT",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393392123",
     "https://en.wikipedia.org/w/index.php?oldid=1393651381"
@@ -18,7 +18,7 @@
     {"id": "mlt-hibernians", "name": "Hibernians", "short": "HIB", "region": "39", "city": "Paola", "founded": 1922, "stadium": "Tony Bezzina Stadium", "capacity": 2968, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q936187"},
     {"id": "mlt-amrun-spartans", "name": "Ħamrun Spartans", "short": "AMR", "region": "18", "city": "Ħamrun", "founded": 1907, "stadium": "Victor Tedesco Stadium", "capacity": 2000, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q343030"},
     {"id": "mlt-birzebbuga-st-peter-s", "name": "Birżebbuġa St. Peter's", "short": "BSP", "region": "05", "city": "Birżebbuġa", "founded": 1946, "stadium": "Centenary Stadium", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q393281"},
-    {"id": "mlt-marsaxlokk", "name": "Marsaxlokk", "short": "MAR", "region": "28", "city": "Marsaxlokk", "founded": 1949, "stadium": "Marsaxlokk Ground", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q386670"},
+    {"id": "mlt-marsaxlokk", "name": "Marsaxlokk", "short": "MAR", "region": "28", "city": "Marsaxlokk", "founded": 1949, "stadium": "Marsaxlokk Ground", "capacity": 1000, "colours": ["#0000FF", "#FFD100"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q386670"},
     {"id": "mlt-mosta", "name": "Mosta", "short": "MOS", "region": "32", "city": "Mosta", "founded": 1935, "stadium": "Charles Abela Memorial Stadium", "capacity": 700, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q391790"},
     {"id": "mlt-sliema-wanderers", "name": "Sliema Wanderers", "short": "SLI", "region": "56", "city": "Sliema", "founded": 1909, "stadium": "Tigne Sports Complex", "capacity": 1000, "colours": ["#0000FF", "#81DAF5"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1289495"},
     {"id": "mlt-zabbar-st-patrick", "name": "Żabbar St. Patrick", "short": "ZSP", "region": "64", "city": "Żabbar", "founded": 1912, "stadium": "Il-Foss Ground", "capacity": 1000, "colours": ["#FFCC00", "#000000"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q300812"},
@@ -32,11 +32,11 @@
     {"id": "mlt-attard", "name": "Attard", "short": "ATT", "region": "01", "city": "Attard", "founded": 1974, "stadium": "Attard Football Ground", "capacity": 1500, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q58247"},
     {"id": "mlt-melita", "name": "Melita", "short": "MEL", "region": "48", "city": "San Ġiljan", "founded": 1933, "stadium": "Melita FC Ground", "capacity": 500, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q2092786"},
     {"id": "mlt-mgarr-united", "name": "Mgarr United", "short": "MGA", "region": "31", "city": "Mgarr", "founded": 1967, "stadium": "Mgarr Stadium", "capacity": 500, "colours": ["#00CC00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q9197184"},
-    {"id": "mlt-santa-lucia", "name": "Santa Lucia", "short": "SAN", "region": "53", "city": "Santa Luċija", "founded": 1974, "stadium": "Santa Lucia Football Pitch", "capacity": 800, "colours": ["#FFF000", "#5B0CB3"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q142581"},
+    {"id": "mlt-santa-lucia", "name": "Santa Lucia", "short": "SAN", "region": "53", "city": "Santa Luċija", "founded": 1974, "stadium": "Santa Lucia Football Pitch", "capacity": 800, "colours": ["#1450A0", "#FFF000"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q142581"},
     {"id": "mlt-sirens", "name": "Sirens", "short": "SIR", "region": "51", "city": "St. Paul's Bay", "founded": 1968, "stadium": "Sirens Stadium", "capacity": 600, "colours": ["#3000D0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q7530160"},
     {"id": "mlt-st-andrews", "name": "St. Andrews", "short": "STA", "region": null, "city": "St. Andrew's", "founded": 1968, "stadium": "Luxol Stadium", "capacity": 800, "colours": ["#552A79", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q484990"},
     {"id": "mlt-tarxien-rainbows", "name": "Tarxien Rainbows", "short": "TAR", "region": "59", "city": "Tarxien", "founded": 1934, "stadium": "Tony Cassar Sports Ground", "capacity": 1000, "colours": ["#00CCFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q930725"},
     {"id": "mlt-zebbug-rangers", "name": "Żebbuġ Rangers", "short": "ZEB", "region": "66", "city": "Żebbuġ", "founded": 1943, "stadium": "Żebbuġ Ground", "capacity": 1000, "colours": ["#009E60", "#FFCC33"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q312423"},
-    {"id": "mlt-zurrieq", "name": "Żurrieq", "short": "ZUR", "region": "68", "city": "Żurrieq", "founded": 1949, "stadium": "Żurrieq Football Ground", "capacity": 100, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q312768"}
+    {"id": "mlt-zurrieq", "name": "Żurrieq", "short": "ZUR", "region": "68", "city": "Żurrieq", "founded": 1949, "stadium": "Żurrieq Football Ground", "capacity": 100, "colours": ["#FF0000", "#1450A0"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q312768"}
   ]
 }

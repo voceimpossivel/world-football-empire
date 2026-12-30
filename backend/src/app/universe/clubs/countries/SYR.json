@@ -1,6 +1,6 @@
 {
   "country": "SYR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393486287",
     "https://en.wikipedia.org/w/index.php?oldid=1388978775"
@@ -19,9 +19,9 @@
     {"id": "syr-al-jaish", "name": "Al-Jaish", "short": "ALJ", "region": "DI", "city": "Damascus", "founded": 1947, "stadium": "Al-Fayhaa Stadium", "capacity": 15000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q285711"},
     {"id": "syr-al-nawair", "name": "Al-Nawair", "short": "ALN", "region": "HM", "city": "Hama", "founded": 1945, "stadium": "Hama Municipal Stadium", "capacity": 22000, "colours": ["#333399", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q4120032"},
     {"id": "syr-al-taliya", "name": "Al-Taliya", "short": "ALT", "region": "HM", "city": "Hama", "founded": 1941, "stadium": "Hama Municipal Stadium", "capacity": 22000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q292199"},
-    {"id": "syr-al-fotuwa", "name": "Al-Fotuwa", "short": "ALF", "region": "DY", "city": "Deir ez-Zor", "founded": 1930, "stadium": "Deir ez-Zor Municipal Stadium", "capacity": 13000, "colours": ["#BF40BF", "#301934"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q286618"},
+    {"id": "syr-al-fotuwa", "name": "Al-Fotuwa", "short": "ALF", "region": "DY", "city": "Deir ez-Zor", "founded": 1930, "stadium": "Deir ez-Zor Municipal Stadium", "capacity": 13000, "colours": ["#FFD100", "#1450A0"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q286618"},
     {"id": "syr-al-shorta", "name": "Al-Shorta", "short": "ALS", "region": "DI", "city": "Damascus", "founded": 1947, "stadium": "Al-Jalaa Stadium", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q286289"},
-    {"id": "syr-al-wahda", "name": "Al-Wahda", "short": "ALW", "region": "DI", "city": "Damascus", "founded": 1928, "stadium": "Al-Jalaa Stadium", "capacity": 10000, "colours": ["#FF5F00", "#000000"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q181868"},
+    {"id": "syr-al-wahda", "name": "Al-Wahda", "short": "ALW", "region": "DI", "city": "Damascus", "founded": 1928, "stadium": "Al-Jalaa Stadium", "capacity": 10000, "colours": ["#14213D", "#FF5F00"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q181868"},
     {"id": "syr-damascus-al-ahli", "name": "Damascus Al-Ahli", "short": "DAA", "region": "DI", "city": "Damascus", "founded": 1932, "stadium": "Al-Jalaa Stadium", "capacity": 10000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q281422"},
     {"id": "syr-qamishli", "name": "Qamishli", "short": "QAM", "region": "HA", "city": "Qamishli", "founded": 2015, "stadium": "Martyrs of 12 March Stadium", "capacity": 10000, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q141724833"},
     {"id": "syr-al-assi", "name": "Al-Assi", "short": "ALA", "region": null, "city": "Hama", "founded": 2018, "stadium": "Hama Industrial Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},

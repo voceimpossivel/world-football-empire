@@ -1,6 +1,6 @@
 {
   "country": "OMA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242616337",
     "https://alroya.om/post/392674/"
@@ -15,7 +15,7 @@
     {"id": "oma-saham-club", "name": "Saham Club", "short": "SAH", "region": "BS", "city": "Saham", "founded": 1972, "stadium": "Sohar Regional Sports Complex", "capacity": 19000, "colours": ["#262A45", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q2839368"},
     {"id": "oma-al-mussanah-club", "name": "Al-Mussanah Club", "short": "AMC", "region": null, "city": "Al-Musannah", "founded": 1970, "stadium": "Al-Seeb Stadium", "capacity": 14000, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q16826722"},
     {"id": "oma-al-seeb-sc", "name": "Al-Seeb SC", "short": "ASS", "region": "MA", "city": "Seeb", "founded": 1972, "stadium": "Al-Seeb Stadium", "capacity": 14000, "colours": ["#FFFFFF", "#00792B"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2829278"},
-    {"id": "oma-al-shabab-sc", "name": "Al-Shabab SC", "short": "ALS", "region": "BJ", "city": "Barka", "founded": 2003, "stadium": "Al-Seeb Stadium", "capacity": 14000, "colours": ["#89CFF0", "#00A083"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q4703212"},
+    {"id": "oma-al-shabab-sc", "name": "Al-Shabab SC", "short": "ALS", "region": "BJ", "city": "Barka", "founded": 2003, "stadium": "Al-Seeb Stadium", "capacity": 14000, "colours": ["#FFFFFF", "#89CFF0"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q4703212"},
     {"id": "oma-bahla-club", "name": "Bahla Club", "short": "BAH", "region": "DA", "city": "Bahla", "founded": 1971, "stadium": "Nizwa Sport Complex", "capacity": 10000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2674996"},
     {"id": "oma-dhofar-scsc", "name": "Dhofar SCSC", "short": "DHO", "region": "ZU", "city": "Salalah", "founded": 1968, "stadium": "Al Saada Sports Complex", "capacity": 12000, "colours": ["#EF190E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q3025731"},
     {"id": "oma-fanja-sc", "name": "Fanja SC", "short": "FAN", "region": "DA", "city": "Fanja", "founded": 1970, "stadium": "Al-Seeb Stadium", "capacity": 14000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q632695"},

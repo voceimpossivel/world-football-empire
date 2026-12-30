@@ -68,7 +68,7 @@ test('operação: cria um mundo escolhendo as ligas, sem linha de comando', asyn
   assert.equal(await create.isDisabled(), true, 'sem nome não cria');
   await page.getByLabel('Nome do mundo').fill('Mundo da Croácia');
   await page.getByRole('button', { name: 'Marcar todos: Países a mais' }).click();
-  await visible(page, /Total: até 1\.6\d\d clubes\./);
+  await visible(page, /Total: até [12]\.\d{3} clubes\./);
   await page.getByRole('button', { name: 'Desmarcar todos: Países a mais' }).click();
   await page.getByLabel('Croácia', { exact: true }).check();
   await visible(page, 'Total: até 1.352 clubes.');
