@@ -189,7 +189,10 @@ test('fatia vertical: três pessoas, dois clubes, do login ao dia seguinte à ro
   lap('fim da partida ao vivo');
   const final = await get(ana, `/matches/${id}`), subs = (x: Json[]) => x.filter((e) => e['type'] === 'substitution').map((e) => [e['side'], e['detail']]).sort();
   assert.deepEqual([final.status, w1.got.end?.['status'], w2.got.end?.['status']], ['completed', 'completed', 'completed']);
-  assert.deepEqual(subs(final.events), [[venue, 'out=6 in=12'], [away, 'out=7 in=13']].sort());
+  // As ordens entram na hora em que chegam, então a partida muda a cada execução: troca a mais só vale para quem se machucou.
+  const wanted = [[venue, 'out=6 in=12'], [away, 'out=7 in=13']].sort(), key = (x: unknown[]) => x.join(' ');
+  const hurt = new Set((final.events as Json[]).filter((e) => e['type'] === 'injury').map((e) => `${e['side']} ${/player=(\d+)/.exec(e['detail'])![1]}`));
+  assert.deepEqual(subs(final.events).filter((x) => wanted.some((w) => key(w) === key(x)) || !hurt.has(`${x[0]} ${/out=(\d+)/.exec(x[1] as string)![1]}`)), wanted);
   for (const { got } of [w1, w2]) {
     const open = (x: Json[]) => x.filter((e) => !e['type'].startsWith('command_')).map((e) => [e['tick'], e['type'], e['side'], e['detail']]);
     assert.deepEqual(open(got.events), open(final.events), 'a transmissão mostrou os lances da súmula, um por um');

@@ -49,7 +49,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 05 Universo geográfico | gerador por semente: confederações, países, ligas e divisões; acesso e descenso; copa nacional | torneios entre países; federações como instituição |
 | 06 Clubes | identidade, reputação que muda com os resultados, perfil, estádio, três equipes, finanças, cargos e histórico | departamentos, estrutura do clube e outras categorias |
 | 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
-| 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com regulamentos reais: Brasil, dez estaduais, nove ligas da Conmebol, Libertadores e Sul-Americana; prazo de inscrição; suspensão por cartões em todas as competições | listas de inscritos; seleções; os demais campeonatos; suspensão por cartão |
+| 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com regulamentos reais: Brasil, dezessete estaduais, nove ligas da Conmebol, Libertadores e Sul-Americana; prazo de inscrição; suspensão por cartões em todas as competições | listas de inscritos; seleções; os demais campeonatos; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
 | 11 a 14 Unreal, estádios, jogadores 3D, locomoção | partida em 3D no navegador, ao vivo e na repetição (`web/src/match3d`) | revisão da pessoa, medida em aparelhos reais, estádios diferentes; Unreal |
@@ -183,6 +183,9 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: Série A nas 38 datas publicadas pela CBF; jogo da liga ou da primeira fase do estadual é remarcado quando cai junto de copa ou torneio continental.
+- 29/12/2026: mais sete estaduais de 2027 no mundo real (PA, MA, MS, RN, PB, ES e AL), com 37 clubes a mais.
+- 29/12/2026: Recopa Sul-Americana no mundo real, nas datas de 2027; na simulação até abril, os jogos do Paulista e da Copa do Brasil do Palmeiras cederam o lugar.
 - 29/12/2026: primeira divisão dos outros nove países da Conmebol, Libertadores e Sul-Americana no mundo real, com 158 clubes a mais e as vagas de cada ano.
 - 29/12/2026: dez campeonatos estaduais de 2027 no mundo real, com 24 clubes a mais (migração 0052).
 - 29/12/2026: Copa do Brasil e Supercopa reais no mundo, no lugar da copa nacional inventada.

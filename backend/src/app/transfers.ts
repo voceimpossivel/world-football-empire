@@ -49,7 +49,7 @@ export const listNegotiations = (db: Db, userId: string, clubId: string, page: {
   const rows = await clubNegotiations(tx, clubId, { open: page.state && page.state === 'open', before: page.cursor, limit: page.limit + 1 });
   const list = rows.slice(0, page.limit);
   return {
-    currentDay: me.day, window: await currentWindow(tx, me.universeId, me.day), canNegotiate: me.canNegotiate,
+    currentDay: me.day, window: await currentWindow(tx, me.universeId, me.day, clubId), canNegotiate: me.canNegotiate,
     negotiations: await views(tx, clubId, me.day, list), nextCursor: rows.length > list.length ? list.at(-1)!.id : null,
   };
 });
@@ -59,11 +59,13 @@ type Check = (tx: Tx, universeId: string) => Promise<void>;
  * O que dá para recusar sem travar nada é recusado antes: clube, cargo, janela e o que o pedido cita. Depois trava, nesta ordem, os cargos do clube e
  * o universo, e confere tudo de novo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio.
  */
-async function act<T>(db: Db, userId: string, clubId: string, exists: Check, work: (tx: Tx, m: Market) => Promise<T>): Promise<T> {
+async function act<T>(db: Db, userId: string, clubId: string, negotiationId: string | null, exists: Check, work: (tx: Tx, m: Market) => Promise<T>): Promise<T> {
+  // Vale a janela de quem compra, que numa resposta pode ser o outro clube, de outro país.
+  const buyer = async (tx: Tx): Promise<string> => (negotiationId === null ? clubId : (await negotiation(tx, negotiationId))?.buyerClubId ?? clubId);
   await snapshot(db, async (tx) => {
     const me = await viewer(tx, userId, clubId);
     if (!me.canNegotiate) throw new AppError('forbidden');
-    if (!(await currentWindow(tx, me.universeId, me.day))?.open) throw new AppError('window_closed');
+    if (!(await currentWindow(tx, me.universeId, me.day, await buyer(tx)))?.open) throw new AppError('window_closed');
     await exists(tx, me.universeId);
   });
   return inShortTx(db, async (tx) => {
@@ -71,10 +73,10 @@ async function act<T>(db: Db, userId: string, clubId: string, exists: Check, wor
     const c = await clubControl(tx, clubId);
     if (!c) throw new AppError('club_not_found');
     if (!(await permissionsOf(tx, userId, clubId)).includes('transfers.negotiate')) throw new AppError('forbidden');
-    const u = await lockUniverse(tx, c.universeId), window = await currentWindow(tx, u.id, u.day);
-    if (!window?.open) throw new AppError('window_closed');
+    const u = await lockUniverse(tx, c.universeId), common = await currentWindow(tx, u.id, u.day);
+    if (!common || !(await currentWindow(tx, u.id, u.day, await buyer(tx)))!.open) throw new AppError('window_closed');
     await exists(tx, u.id); // na espera, outra pessoa pode ter respondido
-    return work(tx, await openMarket(tx, u, window));
+    return work(tx, await openMarket(tx, u, common));
   });
 }
 
@@ -99,7 +101,7 @@ function until(m: Market, playerId: string, seasons: number): string {
 
 export interface NewProposal { playerId: string; feeCents: string; wageCentsMonth: string; /** Anos civis de contrato, contando o atual. */ seasons: number; category: Category }
 /** Propõe em nome do clube. Clube da IA responde quando o dia fechar; clube de pessoa, quando ela quiser ou o prazo vencer. */
-export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewProposal): Promise<NegotiationView> => act(db, userId, clubId, async (tx, universeId) => {
+export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewProposal): Promise<NegotiationView> => act(db, userId, clubId, null, async (tx, universeId) => {
   if (!(await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [p.playerId, universeId])).rowCount) throw new AppError('player_not_found');
 }, async (tx, m) => {
   const target = m.players.get(p.playerId);
@@ -108,9 +110,9 @@ export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewPr
   const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents), wageCentsMonth: BigInt(p.wageCentsMonth) };
   const blocked = await obstacle(tx, m, deal);
   if (blocked) await refuse(tx, m, p.playerId, blocked);
-  const end = shift(m.day, MARKET.answerDays);
+  const end = shift(m.day, MARKET.answerDays), window = m.windowOf(clubId);
   const n = await propose(tx, {
-    ...deal, universeId: m.universeId, windowCode: m.window.code, openedOn: m.day, expiresOn: end < m.window.closesOn ? end : m.window.closesOn, control: 'human', actor: userId,
+    ...deal, universeId: m.universeId, windowCode: window.code, openedOn: m.day, expiresOn: end < window.closesOn ? end : window.closesOn, control: 'human', actor: userId,
     contractUntil: until(m, p.playerId, p.seasons),
   });
   await askPerson(tx, m, n);
@@ -126,7 +128,7 @@ export type Answer = { version: number } & (
  * Responde em nome do clube. version é a que a pessoa leu: se a outra parte falou antes, version_conflict e nada muda.
  * No aceite o atleta responde na hora, e a transferência inteira acontece, ou não, nesta mesma transação.
  */
-export const answerTransfer = (db: Db, userId: string, clubId: string, negotiationId: string, a: Answer): Promise<NegotiationView> => act(db, userId, clubId, async (tx) => {
+export const answerTransfer = (db: Db, userId: string, clubId: string, negotiationId: string, a: Answer): Promise<NegotiationView> => act(db, userId, clubId, negotiationId, async (tx) => {
   const n = await negotiation(tx, negotiationId);
   if (!n || ![n.buyerClubId, n.sellerClubId].includes(clubId)) throw new AppError('negotiation_not_found');
   if (n.state !== 'open') throw new AppError('negotiation_closed');
@@ -166,9 +168,9 @@ export interface TargetFilter { position: Position; country?: string | undefined
  * observadores do clube enxergam, a mesma que a IA usaria. Atributos, potencial, salário e contrato dos outros não aparecem.
  */
 export const transferTargets = (db: Db, userId: string, clubId: string, f: TargetFilter) => snapshot(db, async (tx) => {
-  const me = await viewer(tx, userId, clubId), window = await currentWindow(tx, me.universeId, me.day), year = Number(me.day.slice(0, 4));
+  const me = await viewer(tx, userId, clubId), window = await currentWindow(tx, me.universeId, me.day, clubId), year = Number(me.day.slice(0, 4));
   const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [me.universeId])).rows[0]!;
-  const clubs = await marketClubs(tx, me.universeId, false), club = clubs.get(clubId)!, all = await marketPlayers(tx, me.universeId, me.day, window, f.position);
+  const clubs = await marketClubs(tx, me.universeId, false), club = clubs.get(clubId)!, all = await marketPlayers(tx, me.universeId, me.day, f.position);
   const rate = wageRate(all);
   const found = all.flatMap((p) => {
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
