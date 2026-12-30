@@ -101,7 +101,7 @@
       {"name": "Júnior Santos", "pos": "RW", "birth": "1994-10-11", "height": 188, "wikidata": "Q56065071"},
       {"name": "Cadu", "pos": "FW", "birth": "2004-05-24", "height": 188, "wikidata": "Q118399075"}
     ]},
-    {"name": "Bahia", "short": "BAH", "tier": 1, "city": "Salvador", "region": "BA", "founded": 1931, "stadium": "Arena Fonte Nova", "capacity": 50052, "reputation": 77, "profile": "investor", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": "2026-12-19", "players": [
+    {"name": "Bahia", "short": "BAH", "tier": 1, "city": "Salvador", "region": "BA", "founded": 1931, "stadium": "Arena Fonte Nova", "capacity": 50052, "reputation": 77, "profile": "investor", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": "2026-12-29", "players": [
       {"name": "Caio Suassuna", "pos": "FW", "birth": "2007-03-23", "wikidata": "Q139831472"},
       {"name": "Marco Moreno", "pos": "DF", "country": "ESP", "birth": "2001-02-20", "height": 190},
       {"name": "Kanu", "pos": "CB", "birth": "1997-03-07", "height": 186, "wikidata": "Q55364063"},
@@ -128,7 +128,8 @@
       {"name": "Ronaldo", "pos": "GK", "birth": "1996-08-22", "height": 194},
       {"name": "Kayky", "pos": "FW", "birth": "2003-06-11"},
       {"name": "Sidney", "pos": "DM", "yearGuess": 2006},
-      {"name": "Fredi", "pos": "CB", "yearGuess": 2006}
+      {"name": "Fredi", "pos": "CB", "yearGuess": 2006},
+      {"name": "Wagner Leonardo", "pos": "CB", "birth": "1999-07-23", "height": 183, "wikidata": "Q61995785"}
     ]},
     {"name": "Corinthians", "short": "COR", "tier": 1, "city": "São Paulo", "region": "SP", "founded": 1910, "stadium": "Arena Corinthians", "capacity": 47252, "reputation": 78, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Hugo Souza", "pos": "GK", "birth": "1999-01-31", "height": 196, "star": 1},
@@ -219,7 +220,8 @@
       {"name": "Wanderson", "pos": "LW", "country": "BEL", "birth": "1994-10-07", "height": 175, "wikidata": "Q17327541"},
       {"name": "Luciano Rodríguez", "pos": "ST", "country": "URU", "birth": "2003-07-16", "height": 179, "wikidata": "Q106267810"},
       {"name": "Keny Arroyo", "pos": "LW", "country": "ECU", "birth": "2006-02-14", "height": 176, "wikidata": "Q123488359"},
-      {"name": "Fabrizio Peralta", "pos": "MF", "country": "PAR", "birth": "2002-08-02", "height": 176}
+      {"name": "Fabrizio Peralta", "pos": "MF", "country": "PAR", "birth": "2002-08-02", "height": 176},
+      {"name": "Walace", "pos": "DM", "birth": "1995-04-04", "height": 178, "wikidata": "Q17403521"}
     ]},
     {"name": "Flamengo", "short": "FLA", "tier": 1, "city": "Rio de Janeiro", "region": "RJ", "founded": 1895, "stadium": "Maracanã", "capacity": 78838, "reputation": 90, "profile": "buyer", "colours": ["#C8102E", "#111111"], "squadAsOf": "2026-12-28", "players": [
       {"name": "Agustín Rossi", "pos": "GK", "country": "ARG", "star": 1, "birth": "1995-08-21", "height": 183, "wikidata": "Q20736318"},
@@ -316,7 +318,6 @@
     {"name": "Grêmio", "short": "GRE", "tier": 1, "city": "Porto Alegre", "region": "RS", "founded": 1903, "stadium": "Arena do Grêmio", "capacity": 60540, "reputation": 76, "profile": "traditional", "colours": ["#0D80BF", "#111111"], "squadAsOf": "2026-12-29", "players": [
       {"name": "Weverton", "pos": "GK", "birth": "1987-12-13", "height": 189, "wikidata": "Q8040741"},
       {"name": "Fabián Balbuena", "pos": "CB", "country": "PAR", "birth": "1991-08-23", "height": 188, "wikidata": "Q16297591"},
-      {"name": "Wagner Leonardo", "pos": "CB", "birth": "1999-07-23", "height": 183, "wikidata": "Q61995785"},
       {"name": "Walter Kannemann", "pos": "CB", "country": "ARG", "birth": "1991-03-14", "height": 183, "wikidata": "Q3612361"},
       {"name": "Juan Nardoni", "pos": "MF", "country": "ARG", "birth": "2002-07-14", "height": 180, "wikidata": "Q66929490"},
       {"name": "Gustavo Martins", "pos": "CB", "birth": "2002-08-11", "height": 191, "wikidata": "Q107011960"},
@@ -444,7 +445,8 @@
       {"name": "Nogueira", "pos": "MF", "birth": "2008-12-18"},
       {"name": "Bruno Santos", "pos": "MF", "birth": "2007-05-14"},
       {"name": "Gustavo Hobold", "pos": "GK", "birth": "2006-09-18"},
-      {"name": "Gabriel Correia", "pos": "DF", "birth": "2006-02-01"}
+      {"name": "Gabriel Correia", "pos": "DF", "birth": "2006-02-01"},
+      {"name": "Eduardo", "pos": "AM", "yearGuess": 1989}
     ]},
     {"name": "Palmeiras", "short": "PAL", "tier": 1, "city": "São Paulo", "region": "SP", "founded": 1914, "stadium": "Arena Palestra Itália", "capacity": 43713, "reputation": 89, "profile": "investor", "colours": ["#006437", "#FFFFFF"], "squadAsOf": "2026-12-23", "players": [
       {"name": "Carlos Miguel", "pos": "GK", "birth": "1998-10-09", "height": 204, "wikidata": "Q115518500"},
@@ -661,20 +663,14 @@
     {"name": "Vitória", "short": "VIT", "tier": 1, "city": "Salvador", "region": "BA", "founded": 1899, "stadium": "Barradão", "capacity": 30793, "reputation": 66, "profile": "seller", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Lucas Arcanjo", "pos": "GK", "birth": "1998-08-08", "height": 189, "wikidata": "Q123353427"},
       {"name": "Emanuel Brítez", "pos": "CB", "country": "ARG", "birth": "1992-03-26", "height": 178, "wikidata": "Q52418817"},
-      {"name": "Darlan", "pos": "DF", "birth": "2003-07-03", "wikidata": "Q141685307"},
       {"name": "Camutanga", "pos": "CB", "birth": "1993-09-27", "wikidata": "Q113169020"},
       {"name": "Emmanuel Martínez", "pos": "MF", "country": "ARG", "birth": "1994-06-04", "height": 177, "wikidata": "Q21152705"},
-      {"name": "Marinho", "pos": "RW", "birth": "1990-05-29", "height": 168, "wikidata": "Q3869209"},
-      {"name": "Alex Bruno", "pos": "FW", "birth": "1999-01-07", "wikidata": "Q141414551"},
       {"name": "Matheuzinho", "pos": "AM", "birth": "1997-10-18", "height": 165, "wikidata": "Q124609177"},
       {"name": "Diego Tarzia", "pos": "FW", "country": "ARG", "birth": "2003-04-26", "wikidata": "Q136808099"},
       {"name": "Ramon", "pos": "LB", "birth": "2001-03-13", "height": 179, "wikidata": "Q97169033"},
-      {"name": "Walace", "pos": "DM", "birth": "1995-04-04", "height": 178, "wikidata": "Q17403521"},
       {"name": "Rúben Ismael", "pos": "MF", "country": "POR", "birth": "1999-03-25", "height": 190, "wikidata": "Q105890027"},
       {"name": "Kauan Coutinho", "pos": "DF", "birth": "2007-03-15"},
-      {"name": "Lucas Silva", "pos": "FW", "birth": "1999-08-27", "wikidata": "Q64031791"},
       {"name": "Dudu", "pos": "MF", "birth": "1999-06-05", "height": 186, "wikidata": "Q117422068"},
-      {"name": "Fabrí", "pos": "FW", "birth": "2000-10-08", "height": 186, "wikidata": "Q64743436"},
       {"name": "Cacá", "pos": "CB", "birth": "1999-04-25", "height": 185, "wikidata": "Q59205578"},
       {"name": "Edenilson", "pos": "DF", "birth": "2005-06-07"},
       {"name": "Anderson Pato", "pos": "FW", "birth": "2002-09-28", "wikidata": "Q138694000"},
@@ -685,8 +681,6 @@
       {"name": "Gabriel Baralhas", "pos": "DM", "birth": "1998-10-10", "height": 177, "wikidata": "Q47537608"},
       {"name": "Nathan Mendes", "pos": "DF", "birth": "2002-08-19", "height": 182, "wikidata": "Q111913921"},
       {"name": "Fabiano", "pos": "DF", "birth": "2000-03-14", "height": 175, "wikidata": "Q108113058"},
-      {"name": "Yuri Sena", "pos": "GK", "birth": "2001-01-03", "wikidata": "Q61130681"},
-      {"name": "Ignacio Laquintana", "pos": "FW", "country": "URU", "birth": "1999-02-01", "height": 177, "wikidata": "Q58307976"},
       {"name": "Renato Kayzer", "pos": "ST", "birth": "1996-02-17", "height": 178, "wikidata": "Q22279980"},
       {"name": "Jamerson", "pos": "LB", "birth": "1998-09-09", "height": 177, "wikidata": "Q115707747"},
       {"name": "Zé Vitor", "pos": "MF", "birth": "2000-05-02", "height": 194, "wikidata": "Q125747190"},
@@ -694,7 +688,9 @@
       {"name": "Caíque Gonçalves", "pos": "MF", "birth": "1995-10-10", "wikidata": "Q19665306"},
       {"name": "Mateus Silva", "pos": "DF", "birth": "1998-10-07", "height": 175, "wikidata": "Q115688449"},
       {"name": "Pablo Baianinho", "pos": "MF", "birth": "2003-08-03", "wikidata": "Q126902086"},
-      {"name": "Pepê", "pos": "AM", "birth": "1998-01-06", "height": 178, "wikidata": "Q60736566"}
+      {"name": "Pepê", "pos": "AM", "birth": "1998-01-06", "height": 178, "wikidata": "Q60736566"},
+      {"name": "Richard", "pos": "GK", "birth": "1991-03-01", "wikidata": "Q59207572"},
+      {"name": "Carlos Terán", "pos": "CB", "country": "COL", "birth": "2000-09-24", "height": 188}
     ]},
     {"name": "Athletic", "short": "ATH", "tier": 2, "city": "São João del-Rei", "region": "MG", "founded": 1909, "stadium": "Joaquim Portugal", "capacity": 6000, "reputation": 46, "profile": "developer", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-04-15", "players": [
       {"name": "Eduardo Freire", "pos": "GK", "birth": "2004-05-25"},
