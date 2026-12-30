@@ -44,7 +44,7 @@ const groupBy = <T,>(l: readonly T[], key: (x: T) => string): Map<string, T[]> =
 interface Row { edition: string; day: string; match: string; club: string }
 test('meia temporada: quem devia estar fora ficou, e só pelo tempo certo', async (t) => {
   fakeEngine(t, { cards: true });
-  const db = await freshDb(t), u = await foundUniverse(db, TINY, 2), id = u.universeId;
+  const db = await freshDb(t), u = await foundUniverse(db, TINY, 3), id = u.universeId;
   await runTo(db, id, '2027-07-01');
   const games = (await db.query<Row>(`SELECT f.edition_id edition, f.world_day::text "day", m.id "match", t.club_id club FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
     JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE f.edition_id IS NOT NULL ORDER BY f.world_day, m.id`)).rows;
@@ -86,7 +86,8 @@ test('meia temporada: quem devia estar fora ficou, e só pelo tempo certo', asyn
 
   // O dono vê a suspensão no elenco e na escalação salva, e quem está fora não é escalado.
   const day = await today(db, id), next = await suspendedNext(db, (await db.query<{ id: string }>('SELECT id FROM clubs.team WHERE universe_id = $1', [id])).rows.map((r) => r.id), day);
-  const { team, player } = (await db.query<{ team: string; player: string }>(`SELECT DISTINCT ON (x.t) x.t team, x.p player FROM unnest($1::bigint[], $2::bigint[]) x(t, p) JOIN academy.squad_member m ON m.team_id = x.t AND m.player_id = x.p AND m.period @> $3::date ORDER BY x.t, x.p LIMIT 1`,
+  const { team, player } = (await db.query<{ team: string; player: string }>(`SELECT DISTINCT ON (x.t) x.t team, x.p player FROM unnest($1::bigint[], $2::bigint[]) x(t, p) JOIN academy.squad_member m ON m.team_id = x.t AND m.player_id = x.p AND m.period @> $3::date
+    WHERE NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = x.p AND i.returned_on IS NULL) ORDER BY x.t, x.p LIMIT 1`,
     [[...next].flatMap(([t, s]) => [...s].map(() => t)), [...next].flatMap(([, s]) => [...s]), day])).rows[0]!;
   const owner = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('dona') RETURNING id`)).rows[0]!.id;
   await claimClub(db, owner, (await db.query<{ c: string }>('SELECT club_id c FROM clubs.team WHERE id = $1', [team])).rows[0]!.c);

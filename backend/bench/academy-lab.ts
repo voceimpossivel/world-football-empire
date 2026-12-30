@@ -1,14 +1,14 @@
 /** Quanto cada nível de investimento muda um jovem dos 15 aos 21, e o que se encontra em uma peneira. Só contas puras: segundos. node bench/academy-lab.ts */
 import { OPEN_DOOR, TRYOUT } from '../src/app/academy.ts';
 import { INVESTMENT } from '../src/modules/academy/contract.ts';
-import { advanceWeek, constant, drawTraits, rating } from '../src/modules/academy/growth.ts';
+import { advanceWeek, constant, drawCeiling, drawTraits, rating } from '../src/modules/academy/growth.ts';
 import { PRODIGY, rngOf } from '../src/app/world/season-plan.ts';
 
 const N = 1500, mean = (l: number[]): number => l.reduce((a, b) => a + b, 0) / l.length, sorted = (l: number[]): number[] => [...l].sort((a, b) => a - b);
 console.log('Nível aos 21 de quem tinha 40 aos 15, treino 50 e 45 minutos por semana (mesmos atletas em todos os níveis)');
 for (const i of INVESTMENT) for (const lead of [1, 1.05]) {
   const end = Array.from({ length: N }, (_, n) => {
-    const a = { seed: n * 7919 + 13, goalkeeper: false, ...drawTraits(n * 7919 + 13) };
+    const me = { seed: n * 7919 + 13, goalkeeper: false, ...drawTraits(n * 7919 + 13) }, a = { ...me, ceiling: drawCeiling(me, 40, 15 * 365) };
     let values = constant(40), carry = constant(0);
     for (let w = 0; w < 6 * 52; w++) ({ values, carry } = advanceWeek(a, { ageDays: 15 * 365 + 7 * w, week: 3000 + w, focus: 'balanced', intensity: 50, minutes: 45, environment: i.growth * lead, motivation: 1 }, values, carry));
     return rating(values, false);
