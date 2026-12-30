@@ -29,8 +29,10 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
     assert.match(c.short, /^[A-Z]{3}$/);
     assert.ok(c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
     assert.ok((PROFILES as readonly string[]).includes(c.profile) && c.founded >= 1890 && c.founded < 2027 && c.capacity >= 1000, c.name);
-    // Na pré-temporada um clube em reformulação tem poucos nomes confirmados (Santa Cruz, 14); o jogo completa com inventados.
-    assert.ok(c.players.length >= 14, `${c.name}: ${c.players.length}`);
+    // Na pré-temporada um clube em reformulação tem poucos nomes confirmados (Santa Cruz, 13); o jogo completa com inventados.
+    assert.ok(c.players.length >= 13, `${c.name}: ${c.players.length}`);
+    // Nome real só com prova de que a pessoa é maior de 18 anos.
+    for (const p of c.players) assert.ok(p.birth ?? p.yearGuess ?? p.seenPro, `${c.name}: ${p.name}`);
     assert.equal(new Set(c.players.map((p) => plain(p.name))).size, c.players.length, `${c.name}: nome repetido`);
     for (const p of c.players) {
       assert.ok([...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
@@ -154,6 +156,9 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
     assert.ok(divisions.has(c.id), c.id);
     assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z0-9.-]+\.com(\.br)?\/|jornalopiniao\.net\/)/.test(c.source), c.id);
     assert.ok(c.players.length >= 5 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
+    // Lista esquecida numa página editada há pouco: o Joinville entrou com o elenco de 2019, de 36,6 anos em média.
+    const years = c.players.flatMap((p) => p.birth ? [Number(p.birth.slice(0, 4))] : p.yearGuess ? [p.yearGuess] : []);
+    assert.ok(!years.length || 2026 - years.reduce((a, b) => a + b, 0) / years.length <= 35, `${c.id}: elenco velho demais`);
     for (const p of c.players) {
       assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
       assert.ok(!p.birth || /^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '1980' && p.birth <= '2008-12-29', p.name);

@@ -11,8 +11,8 @@ export const STANDINGS = data as unknown as { readOn: string; sources: string[];
 export const DIVISION_GAP = 24;
 /** Pontos na Série B de quem acabava de subir da C: média dos oito casos de 2025 e 2026. */
 const NEWCOMER = 41;
-/** Escala: 90 para quem faz 79 pontos por ano na Série A, e 0,72 por ponto. Mantém a distância que o jogo já tinha entre o primeiro e os que sobem. */
-const TOP = 90, TOP_POINTS = 79.4, PER_POINT = .72;
+/** Escala: 84 para quem faz 79 pontos por ano na Série A, e 0,63 por ponto. Com 90 e 0,72, Flamengo e Palmeiras passavam de Barcelona e Manchester City. */
+const TOP = 84, TOP_POINTS = 79.4, PER_POINT = .63;
 
 /** Pontos por ano, na medida da Série A. Quem não jogou nenhuma das duas em 2026 subiu da C. */
 export function pointsOf(club: string): number {
