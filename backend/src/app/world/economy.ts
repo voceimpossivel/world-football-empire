@@ -67,6 +67,8 @@ export interface ClubEconomy {
   capacity: number | null;
   /** 1 é o país padrão. */
   market: number;
+  /** Quanto o clube gasta na base, sobre o usual do porte dele. Ausente: 1, como em todo clube da IA. */
+  academy?: number;
 }
 export interface LeagueContext { clubs: number; /** Soma das receitas de referência dos participantes. */ pot: number }
 
@@ -155,7 +157,7 @@ export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RUL
 const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, 1.3 * (2500 + c.reputation * c.reputation * 7.5));
 export const stadiumUpkeep = (c: ClubEconomy): number => openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
-export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile];
+export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
 
 export const operatingCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.operations;
 

@@ -1,11 +1,13 @@
 {
   "country": "HAI",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://es.wikipedia.org/w/index.php?oldid=176650494"
+    "https://es.wikipedia.org/w/index.php?oldid=176650494",
+    "https://rezonodwes.com/2026/12/football-le-championnat-national-masculin-de-2eme-division-debutera-le-10-janvier-2027/"
   ],
   "competitions": [
-    {"competition": "Ligue Haïtienne", "season": 2027, "tier": 1, "entries": {"clubes": ["hai-racing-club-haitien", "hai-violette-ac", "hai-tempete-fc", "hai-as-capoise", "hai-fica", "hai-real-hope-fa", "hai-don-bosco-pv", "hai-juventus-des-cayes", "hai-ouanaminthe", "hai-racing-gonaives", "hai-america-des-cayes", "hai-as-cavaly"]}}
+    {"competition": "Ligue Haïtienne", "season": 2027, "tier": 1, "entries": {"clubes": ["hai-racing-club-haitien", "hai-violette-ac", "hai-tempete-fc", "hai-as-capoise", "hai-fica", "hai-real-hope-fa", "hai-don-bosco-pv", "hai-juventus-des-cayes", "hai-ouanaminthe", "hai-racing-gonaives", "hai-america-des-cayes", "hai-as-cavaly"]}},
+    {"competition": "Championnat National D2", "season": 2027, "tier": 2, "entries": {"clubes": ["hai-limbe-fc", "hai-eclair-ac", "hai-as-trou-du-nord", "hai-assma", "hai-us-papaye", "hai-epja", "hai-aigle-noir-ac", "hai-amateur-sc", "hai-lionceaux-fc", "hai-star-509", "hai-club-sportif-saint-louis", "hai-roulado-fc", "hai-as-grand-goave", "hai-as-petit-goave", "hai-les-cayes-fc", "hai-eclair-fc", "hai-victoria-fc"]}}
   ],
   "clubs": [
     {"id": "hai-racing-club-haitien", "name": "Racing Club Haïtien", "short": "RCH", "region": "OU", "city": "Porto Príncipe", "founded": 1923, "stadium": "Stade Sylvio Cator", "capacity": 15000, "colours": ["#FFFF00", "#000099"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q638657"},
@@ -19,6 +21,23 @@
     {"id": "hai-ouanaminthe", "name": "Ouanaminthe", "short": "OUA", "region": "NE", "city": "Ouanaminthe", "founded": 2011, "stadium": "Parc Notre Dame", "capacity": 1500, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q21070944"},
     {"id": "hai-racing-gonaives", "name": "Racing Gônaïves", "short": "RAC", "region": "AR", "city": "Gonaïves", "founded": 1962, "stadium": "Parc Stenio Vincent", "capacity": 1500, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q3094730"},
     {"id": "hai-america-des-cayes", "name": "America des Cayes", "short": "ADC", "region": "SD", "city": "Les Cayes", "founded": 1973, "stadium": "Land des Gabions", "capacity": 2000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q4749637"},
-    {"id": "hai-as-cavaly", "name": "AS Cavaly", "short": "ACA", "region": "OU", "city": "Léogâne", "founded": 1975, "stadium": "Parc Julia Vilbon", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q4654446"}
+    {"id": "hai-as-cavaly", "name": "AS Cavaly", "short": "ACA", "region": "OU", "city": "Léogâne", "founded": 1975, "stadium": "Parc Julia Vilbon", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q4654446"},
+    {"id": "hai-limbe-fc", "name": "Limbé FC", "short": "LIM", "region": null, "city": "Limbé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-eclair-ac", "name": "Éclair AC", "short": "ECL", "region": null, "city": "Gonaïves", "founded": 1951, "stadium": "Parc Vincent", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q25427914"},
+    {"id": "hai-as-trou-du-nord", "name": "AS Trou-du-Nord", "short": "ATD", "region": null, "city": "Trou-du-Nord", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-assma", "name": "ASSMA", "short": "ASS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-us-papaye", "name": "US Papaye", "short": "USP", "region": null, "city": "Papaye", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-epja", "name": "EPJA", "short": "EPJ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-aigle-noir-ac", "name": "Aigle Noir AC", "short": "ANA", "region": null, "city": "Port-au-Prince", "founded": 1951, "stadium": "Stade Sylvio Cator", "capacity": 10500, "colours": ["#00FA9A", "#000000"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q2113090"},
+    {"id": "hai-amateur-sc", "name": "Amateur SC", "short": "AMA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-lionceaux-fc", "name": "Lionceaux FC", "short": "LIO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-star-509", "name": "Star 509", "short": "STA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-club-sportif-saint-louis", "name": "Club Sportif Saint-Louis", "short": "CSS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-roulado-fc", "name": "Roulado FC", "short": "ROU", "region": null, "city": "Gonâve Island", "founded": 1989, "stadium": "Parc Savil Dessaint", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q5411688"},
+    {"id": "hai-as-grand-goave", "name": "AS Grand-Goâve", "short": "AGG", "region": null, "city": "Grand-Goâve", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-as-petit-goave", "name": "AS Petit-Goâve", "short": "APG", "region": null, "city": "Petit-Goâve", "founded": 2011, "stadium": "Parc Anglade", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q16149131"},
+    {"id": "hai-les-cayes-fc", "name": "Les Cayes FC", "short": "LES", "region": null, "city": "Les Cayes", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-eclair-fc", "name": "Éclair FC", "short": "ECA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "hai-victoria-fc", "name": "Victoria FC", "short": "VIC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null}
   ]
 }

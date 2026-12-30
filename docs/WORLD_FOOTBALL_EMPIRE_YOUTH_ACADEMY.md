@@ -1,6 +1,6 @@
 # Categorias de base
 
-**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada e ligas de base. **Não existe:** captação, observadores, treinadores e estrutura com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
+**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada, ligas de base, investimento com efeito, peneiras, conselho da comissão sobre cada jovem e empréstimo para ganhar rodagem. **Não existe:** rede de observadores, treinadores e instalações físicas com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
 
 ## Evolução
 
@@ -9,9 +9,50 @@ Toda semana, em `src/modules/academy/growth.ts`, cada atributo muda por: curva d
 - **Maturação é individual:** dois atletas de 15 anos podem estar em fases físicas diferentes. Isso torna enganosa a avaliação precoce, de propósito.
 - **Perfil de crescimento oculto** (`academy.growth_profile`), sorteado ao criar o atleta. Não é um teto chamado "potencial": são fatores, e nenhuma rota os mostra.
 - **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada.
-- **Ainda sem efeito:** ambiente e motivação existem na fórmula, mas o relógio do mundo não os informa e valem sempre o neutro.
+- **Ambiente** é o investimento do clube na base vezes o coordenador, quando há um. **Motivação** existe na fórmula, mas o relógio do mundo ainda não a informa e vale sempre o neutro.
 
 Os números do modelo são suposições de projeto. O teste `growth.test.ts` simula gerações e mostra que a maioria não chega ao profissional, há promessas que falham e estrelas tardias, e mais minutos ou melhor treino levam mais longe.
+
+## Investimento na base
+
+Cinco níveis (`INVESTMENT`, em `src/modules/academy/program.ts`). O 2 é o usual, em que ficam todos os clubes da IA e quem não decidiu nada. A mudança vale do mês seguinte em diante e custa meses inteiros; o mês em curso não muda, nem direto no banco. Quem larga o clube deixa a base voltar ao usual.
+
+| Nível | Custo sobre o usual | Evolução semanal | Nova geração da virada | Erro de quem avalia peneira |
+|---|---|---|---|---|
+| 1 | 0,5 | -5% | -1 ponto | 5 |
+| 2 | 1 | neutro | 0 | 4 |
+| 3 | 1,5 | +3% | +0,7 | 3,3 |
+| 4 | 2,2 | +6% | +1,3 | 2,7 |
+| 5 | 3 | +8% | +1,8 | 2,3 |
+
+A nova geração usa a média dos doze meses do ano: investir só em dezembro quase não rende. Os números são **supostos**. Medido em `bench/academy-lab.ts`, com 1.500 atletas de nível 40 aos 15 anos: a média aos 21 vai de 52,7 (nível 1) a 53,3 (2) e 54,2 (5); os que chegam a 60 vão de 3% a 5% e 8%, e a 11% com coordenador.
+
+## Peneiras
+
+O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inventados, de 14 a 16 anos no ano, com posição pedida ou de todas. Uma a cada 90 dias, nunca depois de 15 de dezembro; 21 dias para decidir; até três assinam, com contrato de três temporadas, e entram no sub-17 no dia seguinte. Quem não assina nunca vira atleta do universo.
+
+- A API mostra faixas de nível e de potencial, com o erro do observador; os atributos verdadeiros ficam ocultos em `academy.tryout_candidate.draft`.
+- Nível e potencial saem na mesma escala, a da página do atleta (`rating`). O conselho compara posições diferentes, então usa `levelOf`, que desconta o que é próprio de cada uma, e leva a estimativa para essa escala.
+- Quem aparece é, em média, quatro pontos mais fraco do que a safra que o clube já acompanhava. Os três que os observadores mais gostam ficam 1,6 (nível 1), 3 (nível 2) e 5,5 pontos (nível 5) acima da safra comum.
+- Os clubes da IA não fazem peneira.
+
+## Conselho da comissão
+
+`GET /v1/clubs/{clubId}/academy` traz, para cada jovem, nível, evolução em 90 dias, estimativa, minutos no ano, prazos e um conselho com motivos: promover, subir ao sub-20, renovar, dispensar, emprestar, dar minutos ou manter. É opinião, em `adviseOn`: usa só o que o clube vê e erra junto com a estimativa dele.
+
+## Empréstimo
+
+O clube de uma pessoa empresta um atleta de 16 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
+
+- **Quem aceita:** o clube só o recebe se ele entra no melhor time (titular) ou no segundo (rodízio), pela mesma conta que escala os clubes da IA. Goleiro, só como titular.
+- **Dinheiro:** quem recebe paga o que costuma pagar por aquele nível. O resto do salário até o fim do acordo o dono paga no dia, de uma vez.
+- **Volta antecipada:** depois de 30 dias, com a janela aberta. O que foi pago adiantado não volta.
+- **Não sai:** lesionado, quem deixaria a equipe abaixo do mínimo, com a janela fechada ou a menos de 60 dias do fim do ano. Emprestado não é vendido, renovado nem dispensado.
+- No banco são três contratos seguidos (dono, quem recebeu, dono) e o acordo em `transfers.loan`.
+
+Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco garotos do sub-20 em cada um de dois mundos: emprestados jogaram 828 e 504 minutos, contra 468 e 432 dos mesmos garotos em casa, e evoluíram 0,62 e 0,72 ponto contra 0,52 e 0,70. O ganho é pequeno porque a temporada ali tem uns dez jogos. Só no modelo de evolução, aos 18 anos, 38 jogos no ano rendem 1,43 ponto e nenhum jogo, 0,95. Minuto no profissional vale o mesmo que minuto na base: não há ganho por nível do adversário.
+
+**Falta:** clubes da IA emprestarem e pedirem emprestado, empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Treino e condição
 
@@ -55,4 +96,4 @@ São regras do jogo, inspiradas na proteção de menores, sem conferência com u
 
 ## O que falta para a etapa 36
 
-Ambiente e motivação com efeito no mundo, telas integradas e muitas gerações medidas com o motor real.
+Motivação com efeito no mundo, instalações, telas integradas e muitas gerações medidas com o motor real.

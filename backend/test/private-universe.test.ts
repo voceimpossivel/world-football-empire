@@ -11,6 +11,8 @@ const BODIES: Record<string, unknown> = {
   putLineup: { version: 0, starters: Array.from({ length: 11 }, (_, i) => String(i + 1)), bench: [] }, putTraining: { weekStart: '2027-01-11', focus: 'balanced', intensity: 50 },
   appointIdol: { post: 'ambassador', idolId: '1', wageCentsMonth: '100000' }, renewContract: { contractId: '1', seasons: 1, wageCentsMonth: '100000' }, releasePlayer: { contractId: '1', severanceCents: '1' }, movePlayer: { fromTeamId: '1', toTeamId: '2' },
   signFreeAgent: { playerId: '1', seasons: 1, wageCentsMonth: '100000' }, inviteMember: { userId: '1', handle: 'coach0', role: 'coach' },
+  lendPlayer: { contractId: '1', hostClubId: '1', subsidyCents: '0' }, recallPlayer: { loanId: '1' },
+  putAcademyInvestment: { level: 3, costCentsMonth: '1' }, holdTryout: { focus: 'any', costCents: '1' },
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' },
 };
 const QUERY: Record<string, string> = { searchPeople: '?handle=coach', getFreeAgents: '?position=ST', getTransferTargets: '?position=ST' };

@@ -27,7 +27,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 | Folha | contrato por contrato, proporcional aos dias |
 | Dispensa | metade dos salários que faltam no contrato; lesionado recebe tudo; nunca menos de um mês. Sai do caixa na hora |
 | Estádio | por lugar, mais caro com a reputação; clube que encolheu fecha setores |
-| Funcionamento e base | 11,5% e 6% da receita de referência |
+| Funcionamento e base | 11,5% e 6% da receita de referência; a base vai de metade ao triplo conforme o investimento escolhido (ver YOUTH_ACADEMY) |
 | Juros | 8% ao ano; atraso custa 16%; dívida em acordo, 5% |
 
 - O mês fecha uma vez por universo (`finance.closing`). Sem caixa, o clube toma empréstimo até dever 60% da receita anual; depois disso a conta atrasa e o período fica em `finance.distress`.
@@ -51,7 +51,7 @@ Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de jane
 - **Salário recusado não encerra a conversa da IA:** se o atleta pede até 30% mais e a folha aguenta, o clube paga. O histórico guarda o oferecido e o combinado. A pessoa vê quanto o atleta queria e decide.
 - Menores: ver YOUTH_ACADEMY.
 - **Quem está em aperto vende mais fácil:** clube da IA em acordo ou com atraso pede 35% menos, e os outros procuram mais quem está em acordo.
-- **Fora desta versão:** empréstimo de atleta, cláusulas, agentes, parcelas e comissões.
+- **Fora desta versão:** empréstimo de atleta por clubes da IA (o de pessoas está em YOUTH_ACADEMY), cláusulas, agentes, parcelas e comissões.
 - Universo criado antes da migração 0017 não tem janelas e portanto não tem mercado, até alguém chamar `openWindows` para ele. Não há comando para isso.
 
 ## Contratos decididos pela pessoa
@@ -244,6 +244,26 @@ Médias de quatro sementes, 24 clubes e 15 viradas, contando da oitava em diante
 | 38 ou mais | 0,5% | 2,0% | 3,2% a 3,8% |
 
 O nível médio não mudou (62,7). Ainda há menos atletas de 36 ou mais do que na vida real. A coluna "Antes" usa três sementes.
+
+### 50 e 100 temporadas
+**100 viradas de gerações**, quatro sementes, 24 clubes, sem partidas nem mercado (`bench/generations-lab.ts <semente> 100`): o nível médio dos
+profissionais sobe de 60 para 63 nos primeiros 20 anos e fica entre 62,6 e 63,7 até o ano 100. A distância entre clubes (desvio) cai de 6,5 para 4,6 no mesmo começo e
+depois não cai mais. O melhor atleta fica entre 78 e 89. Não há inflação de atributos nem falta de renovação.
+
+**50 temporadas de dinheiro e mercado**, três sementes, 24 clubes, placar do motor de mentira (`bench/market-lab.ts --seasons 50 --json`), médias do período:
+
+| Período | Receita | Caixa, sobre a receita | Folha, sobre a receita | Clubes no vermelho | Transferências por ano | Quarto mais forte e mais modesto |
+|---|---|---|---|---|---|---|
+| 2027 | 1.353 mi | 31% | 74% | 1,7 | 8 | 66,6 e 51,2 |
+| 2028 a 2036 | 1.311 mi | 42% | 69% | 1,9 | 11 | 66,4 e 55,4 |
+| 2037 a 2046 | 1.282 mi | 56% | 74% | 0,4 | 13 | 66,0 e 57,5 |
+| 2047 a 2056 | 1.316 mi | 60% | 76% | 0,7 | 13 | 66,8 e 58,0 |
+| 2057 a 2066 | 1.282 mi | 64% | 75% | 0,8 | 11 | 67,0 e 57,6 |
+| 2067 a 2076 | 1.267 mi | 71% | 75% | 0,7 | 13 | 66,4 e 57,5 |
+
+A receita não infla e não há quebra em série: 11 alarmes de insolvência em 150 anos somados, quase todos nos primeiros dez. **Em aberto:** o caixa parado ainda cresce
+devagar, de 31% para 71% da receita; os clubes modestos se aproximam dos fortes; e há poucas compras, cerca de uma a cada dois anos por clube. Com o motor de mentira,
+isto não diz nada sobre títulos.
 
 ## Séries A a D no primeiro ano
 

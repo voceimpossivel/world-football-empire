@@ -249,6 +249,6 @@ test('estimativas: por clube, repetíveis, mais estreitas com o tempo e sem depe
 test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|GrowthTraits|drawTraits|maturation|longevity|Athlete\b(?<!NewAthlete)/;
-  for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'leaveSquads', 'loadsOn', 'movePlayer', 'openClock', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'recordMinutes', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'updateEstimates']);
+  for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
+  assert.deepEqual(Object.keys(academy).sort(), ['INVESTMENT', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recordMinutes', 'recordTryout', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates']);
 });

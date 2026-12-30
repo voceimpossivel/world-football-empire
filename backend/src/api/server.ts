@@ -15,6 +15,8 @@ import * as management from '../app/management.ts';
 import * as transfers from '../app/transfers.ts';
 import * as contracts from '../app/contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
+import * as academy from '../app/academy.ts';
+import * as loans from '../app/loans.ts';
 import * as posts from '../app/posts.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
@@ -62,7 +64,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'claimClub', 'releaseClub']);
+const HEAVY = new Set<keyof Routes>(['proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'claimClub', 'releaseClub', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -154,6 +156,15 @@ export function createApi(deps: Deps): Server {
     getClubPosts: ({ auth, params }) => posts.clubPosts(db, auth.userId, params.clubId),
     appointIdol: ({ auth, params, body }) => posts.appointIdol(db, auth.userId, params.clubId, body),
     endPost: ({ auth, params }) => posts.endPost(db, auth.userId, params.clubId, params.termId),
+    getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
+    putAcademyInvestment: ({ auth, params, body }) => academy.setAcademyInvestment(db, auth.userId, params.clubId, body),
+    getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
+    holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
+    signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
+    getClubLoans: ({ auth, params }) => loans.clubLoans(db, auth.userId, params.clubId),
+    getLoanOptions: ({ auth, params }) => loans.loanOptions(db, auth.userId, params.clubId, params.playerId),
+    lendPlayer: ({ auth, params, body }) => loans.lend(db, auth.userId, params.clubId, params.playerId, body),
+    recallPlayer: ({ auth, params, body }) => loans.recall(db, auth.userId, params.clubId, params.playerId, body),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
     getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,
