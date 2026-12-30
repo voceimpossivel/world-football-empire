@@ -5,7 +5,7 @@ import { openCupSeason, windowOf } from '../src/app/world/divisions.ts';
 import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { resultsOf } from '../src/app/universe/real-europe.ts';
-import { editionHeads, recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
+import { editionHeads, recordResult, stagedProgress, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
 import { Rng } from '../src/app/universe/rng.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
@@ -13,7 +13,7 @@ import { freshDb } from './support.ts';
 const LOWER = regulations.AUTUMN_SINGLE.flatMap((x) => (x.second ? [{ code: x.code, first: x.first, second: x.second, playoffs: x.playoffs ?? [] }] : [])), DAY = 86_400_000;
 const size = (r: regulations.Published): number => Object.values(r.pools).reduce((a, b) => a + b, 0);
 /** Quantos sobem direto e quantos lugares se decidem em mata-mata entre as duas divisões. */
-const PLACES: Readonly<Record<string, readonly [number, number]>> = { BEL: [2, 0], TUR: [3, 0], SCO: [1, 1], AUT: [1, 0], SUI: [1, 1], POL: [3, 0], JPN: [3, 0], SRB: [2, 0], UKR: [2, 2], ROU: [2, 2], RUS: [2, 2], BUL: [1, 2] };
+const PLACES: Readonly<Record<string, readonly [number, number]>> = { BEL: [2, 0], TUR: [3, 0], SCO: [1, 1], AUT: [1, 0], SUI: [1, 1], POL: [3, 0], JPN: [3, 0], SRB: [2, 0], UKR: [2, 2], ROU: [2, 2], RUS: [2, 2], BUL: [1, 2], TUN: [3, 0] };
 
 test('segundas divisões que atravessam o ano: placares reais só de clubes da divisão, sem jogo a mais', () => {
   assert.deepEqual(LOWER.map((x) => x.code).sort(), Object.keys(PLACES).sort());
@@ -44,9 +44,31 @@ test('datas dessas divisões: três dias entre jogos, e o mata-mata depois da fa
   }
 });
 
-/** Quantas edições os doze países abrem por temporada: duas divisões, mata-matas entre elas e copa. */
+test('Tunísia: os dois grupos reais, cada um com a tabela dele, e o fim das duas no mesmo dia', async (t) => {
+  const db = await freshDb(t);
+  await foundUniverse(db, 'real', 7, { name: 'Grupos', leagues: ['TUN'] });
+  const { rows: [e] } = await db.query<{ id: string }>(`SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = 'Ligue 2 da Tunísia'`);
+  const p = await inTx(db, (tx) => stagedProgress(tx, e!.id)), groups = p.stages[0]!.groups, games = resultsOf('TUN').competitions[1]!.results;
+  assert.deepEqual(groups.map((g) => g.length), [14, 14]);
+  const { rows } = await db.query<{ id: string; name: string }>(`SELECT t.id, c.name FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1)`, [groups.flat().map((r) => r.teamId)]);
+  const listed = new Map(entrants('TUN', 'Ligue Professionnelle 2', 2027).map((c) => [c.name, c.id])), of = new Map(rows.map((r) => [r.id, listed.get(r.name)!]));
+  // Ninguém enfrentou clube do outro grupo, e pontos e jogos são os dos placares reais.
+  for (const g of groups) {
+    const own = new Set(g.map((r) => of.get(r.teamId)!));
+    assert.ok(own.size === 14 && games.every(([h, a]) => own.has(h) === own.has(a)));
+    for (const r of g) {
+      const id = of.get(r.teamId)!, mine = games.filter(([h, a]) => h === id || a === id);
+      assert.deepEqual([r.played, r.points], [mine.length, mine.reduce((n, [h, , x, y]) => n + (x === y ? 1 : (h === id) === (x > y) ? 3 : 0), 0)], id);
+    }
+  }
+  // 26 rodadas menos 13; um jogo adiado de um dos grupos pede uma rodada a mais.
+  const last = p.games.filter((g) => g.round === 14).length;
+  assert.deepEqual([p.stages[0]!.rounds, p.games.length, last], [14, 2 * 14 * 13 - games.length, 14]);
+});
+
+/** Quantas edições os treze países abrem por temporada: duas divisões, mata-matas entre elas e copa. */
 const editionsOf = LOWER.reduce((n, l) => n + 2 + l.playoffs.length + regulations.EUROPE_CUPS.filter((c) => c.code === l.code).length, 0);
-test('doze países: do meio da temporada real ao fim, quem sobe, quem cai e os mata-matas, por três temporadas', async (t) => {
+test('treze países: do meio da temporada real ao fim, quem sobe, quem cai e os mata-matas, por três temporadas', async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Segundas', leagues: LOWER.map((l) => l.code) });
   const entries = async (code: string, season: string) => (await db.query<{ tier: number; team: string; pool: string }>(
     `SELECT c.tier, n.team_id team, n.pool FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id
