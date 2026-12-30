@@ -391,6 +391,8 @@ export const ptBR = {
   'pitch.camera.near': 'Perto da bola',
   'pitch.camera.tactical': 'Tática',
   'pitch.camera.goal': 'Atrás do gol',
+  'pitch.camera.air': 'Estádio visto do alto',
+  'pitch.capacity': 'Capacidade: {n}.',
   'pitch.light': 'Luz',
   'pitch.light.auto': 'Pela hora do jogo',
   'pitch.light.day': 'Dia',
