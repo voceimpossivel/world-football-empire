@@ -70,7 +70,7 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
   await page.getByRole('button', { name: `Chamar de volta: ${name}` }).click();
   await dialog.getByRole('button', { name: 'Chamar de volta' }).click();
   await toast(page).getByText(`${name} volta amanhã.`).waitFor();
-  await visible(page.locator('.prospect'), `${name} volta amanhã.`);
+  await page.locator('.prospect').getByText(`${name} volta amanhã.`).first().waitFor();
   assert.equal(await page.getByRole('button', { name: /^Chamar de volta/ }).count(), 0, 'já chamado');
   assert.equal(await s.one('SELECT recalled_on::text v FROM transfers.loan WHERE player_id = $1', [id]), '2027-07-02');
 
