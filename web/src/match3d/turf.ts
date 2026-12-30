@@ -90,7 +90,14 @@ function turfMaterial(pitch: Pitch, roof: Opening, lawn: Lawn, [leaf, patch, pho
       float worn = 0.85 * exp(-dot((q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6), (q - vec2(${L} - 2.2, 0.0)) / vec2(2.6, 3.6)))
         + 0.55 * exp(-dot((q - vec2(${L} - 11.0, 0.0)) / vec2(1.1, 1.1), (q - vec2(${L} - 11.0, 0.0)) / vec2(1.1, 1.1))) + 0.35 * exp(-dot(f / 3.0, f / 3.0)) + 0.35 * exp(-pow((abs(f.y) - ${W} - 0.9) / 0.5, 2.0)) * step(f.x * f.y, 0.0);
       worn = smoothstep(0.35, 0.95, worn * (0.45 + 0.95 * fine + 0.35 * leaf.g));
-      g = mix(g, vec3(0.150, 0.118, 0.058) * (0.7 + 0.6 * leaf.r), worn * 0.62);
+      g = mix(g, vec3(0.150, 0.118, 0.058) * (0.7 + 0.6 * leaf.r), worn * 0.74);
+      // Relevo: manchas de um palmo a dois metros com um lado claro e outro escuro, como grama irregular ao sol.
+      float hill = texture2D(uPatch, f * 0.11).r - texture2D(uPatch, f * 0.11 + vec2(0.007, 0.01)).r;
+      g *= 1.0 + clamp(hill * 3.2, -0.17, 0.17) * inside;
+      // Falhas na grama só onde mais se joga: duas amostras de tamanhos diferentes, uma girada, para não repetir como carimbo.
+      float busy = smoothstep(${L} - 30.0, ${L} - 6.0, q.x) * (1.0 - smoothstep(14.0, 24.0, abs(q.y))) + exp(-dot(f / 11.0, f / 11.0));
+      float scuff = smoothstep(0.60, 0.82, texture2D(uPatch, mat2(0.8, 0.6, -0.6, 0.8) * f * 0.29).r) * smoothstep(0.46, 0.70, texture2D(uPatch, f * 0.057 + 0.2).r) * min(1.0, busy) * inside;
+      g = mix(g, vec3(0.105, 0.098, 0.040) * (0.7 + 0.6 * leaf.g), scuff * 0.38);
       // Cal, medida pela distância até cada linha.
       vec2 spot = q2 - vec2(${L} - ${f(SPOT)}, 0.0); float white = 0.0;
       white = max(lined(q2.x - ${L} + 0.06) * step(q2.y, ${W}), lined(q2.y - ${W} + 0.06) * step(q2.x, ${L}));

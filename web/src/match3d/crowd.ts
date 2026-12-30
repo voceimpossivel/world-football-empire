@@ -71,7 +71,9 @@ export class Crowd {
     const roll = dice(97), g = this.#geometry;
     if (!bench) for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
     const at = new Float32Array(seats.length * 4), who = new Float32Array(seats.length * 2);
-    seats.forEach((p, i) => { at.set([p.x, p.y, p.z, 0.92 + roll() * 0.14], i * 4); who.set([p.away ? away[bench ? i % away.length : Math.floor(roll() * away.length)]! : home[bench ? i % home.length : Math.floor(roll() * home.length)]!, roll()], i * 2); });
+    // Ninguém senta no mesmo ponto da cadeira nem tem a mesma altura: sem isso a torcida vira uma grade. Banco e gente de fora ficam no lugar.
+    const loose = (v: number, k: number, free: boolean) => (free ? v + (roll() - 0.5) * k : v);
+    seats.forEach((p, i) => { const free = !bench && p.y >= 0; at.set([loose(p.x, 0.24, free), free ? p.y + roll() * 0.09 : p.y, loose(p.z, 0.24, free), 0.86 + roll() * 0.25], i * 4); who.set([p.away ? away[bench ? i % away.length : Math.floor(roll() * away.length)]! : home[bench ? i % home.length : Math.floor(roll() * home.length)]!, roll()], i * 2); });
     g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('who', new InstancedBufferAttribute(who, 2));
     g.instanceCount = seats.length;

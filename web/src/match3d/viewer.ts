@@ -607,7 +607,7 @@ export class Viewer {
     switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
       case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = 36 - 10 * tall;
         // Celular deitado: tela pequena, câmera um pouco mais perto. Só com a bola rolando e longe da lateral de baixo, para não cortar quem cobra.
-        if (this.#levels === POCKET && this.#now.phase === PHASE.play) wide -= 6 * (1 - tall) * Math.max(0, 1 - Math.max(0, b.y) / (W * 0.6));
+        if (this.#levels === POCKET && this.#now.phase === PHASE.play) wide -= 9 * (1 - tall) * Math.max(0, 1 - Math.max(0, b.y) / (W * 0.6));
         break;
       case 'near': {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
