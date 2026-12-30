@@ -6,9 +6,9 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 
 | Dado | Quantos | Fonte |
 |---|---|---|
-| Estádios | 365 | Wikidata e Wikipédia; `source` guarda o endereço. 54 estão sem fonte própria: valem os dados do catálogo de clubes |
-| Clubes com casa | 379 | 115 donos, 107 administram estádio de outro dono, 157 jogam de aluguel |
-| Dono conhecido | 278 | 155 públicos, 116 de clube, 7 particulares. Os outros 87 aparecem como "não confirmado" |
+| Estádios | 368 | Wikidata e Wikipédia; `source` guarda o endereço. 57 estão sem fonte própria: valem os dados do catálogo de clubes |
+| Clubes com casa | 388 | 115 donos, 110 administram estádio de outro dono, 163 jogam de aluguel |
+| Dono conhecido | 278 | 155 públicos, 116 de clube, 7 particulares. Os outros 90 aparecem como "não confirmado" |
 | Formato (`plan`) | 48 | texto da Wikipédia: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
 | População da cidade | 336 | Wikidata; serve para estimar quantos shows a cidade recebe |
 
@@ -32,9 +32,9 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 
 ## Limites conhecidos
 
-- 317 estádios sem formato. O desenho dos outros é simplificado, e em 40 deles o contorno não foi confirmado.
+- 320 estádios sem formato. O desenho dos outros é simplificado, e em 40 deles o contorno não foi confirmado.
 - Os contratos entre clubes e donos mudam; os daqui são os da data em `readOn`.
-- Capacidade: vale a do catálogo de clubes, salvo erro evidente. Pode diferir do laudo do ano.
-- Sem casa, porque nenhuma fonte lida diz o estádio: 14 clubes, entre eles Santa Cruz-AC, Porto-BA, Coruripe, Murici, Dourados, 9 de Octubre e Universidad San Martín.
+- Capacidade: vale a do catálogo de clubes; quando ela e o artigo do estádio divergem, vale o artigo. Pode diferir do laudo do ano.
+- Sem casa, porque nenhuma fonte lida diz o estádio: 5 clubes: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC e Urumajó.
 - Nos estádios sem dono confirmado, a relação do clube com a casa é suposição.
 - Ainda não há desgaste do gramado, obras nem notícia de show.

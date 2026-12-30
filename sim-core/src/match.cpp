@@ -76,7 +76,9 @@ constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equip
 // O elenco vale o que vale contra quem está do outro lado: só parte da distância até o nível de uma primeira divisão chega ao campo.
 // Sem isto a Série A com elencos reais saía com 4,8 gols por jogo; bench/league-lab.ts mede.
 constexpr double kTop = 0.70, kGap = 0.55;        // nível de uma primeira divisão e quanto da diferença conta
-constexpr double kField = 0.57, kKeeper = 0.80;   // o que esse nível vale em campo e no gol
+constexpr double kField = 0.57, kKeeper = 0.83;   // o que esse nível vale em campo e no gol
+// Finalizar e defender o gol são ofício de um só: a diferença conta mais que a dos outros atributos.
+constexpr double kSpecial = 0.15, kStriker = 0.76;
 constexpr double kPace = 8.3, kBurst = 4.3, kFast = 0.5;  // velocidade e aceleração médias, e quanto da diferença conta
 constexpr double kMorale = 0.04;   // moral máxima, sobre a cabeça
 constexpr double kCrowd = 0.015;   // casa cheia: ajuda o mandante e pesa no visitante
@@ -167,9 +169,9 @@ void Match::updateLive() {
       p.strength = shift(b.strength, 0);
       p.passing = shift(b.passing, hand);
       p.dribbling = shift(b.dribbling, hand);
-      p.finishing = shift(b.finishing, hand);
+      p.finishing = shift(b.finishing, hand + kSpecial * (b.finishing - kStriker));
       p.tackling = shift(b.tackling, hand);
-      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField) : b.goalkeeping;
+      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField + kSpecial * (b.goalkeeping - kTop)) : b.goalkeeping;
       p.positioning = shift(b.positioning, day_[t][i] + head - ease);
       p.composure = shift(b.composure, day_[t][i] + 1.6 * head);
       p.stamina = shift(b.stamina, head);

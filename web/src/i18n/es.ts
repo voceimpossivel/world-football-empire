@@ -394,6 +394,7 @@ export const es: Messages = {
   'pitch.sound': 'Activar el sonido',
   'pitch.mute': 'Quitar el sonido',
   'pitch.slow': 'cámara lenta',
+  'pitch.more': 'Más opciones',
   'pitch.full': 'Pantalla completa',
   'pitch.exitFull': 'Salir de pantalla completa',
   'pitch.again': 'Repetir el último gol',

@@ -132,3 +132,18 @@ export async function audit(page: Page, where: string): Promise<string[]> {
   if (broken.length) found.push(`palavras partidas na tabela: ${[...new Set(broken)].slice(0, 5).join(', ')}`);
   return found.map((f) => `${where}: ${f}`);
 }
+
+/** Anota no relatório do teste onde a página parou de responder. Só mede: não espera nem perdoa nada. */
+export async function pulse(t: TestContext, page: Page): Promise<void> {
+  page.on('console', (m) => { if (m.type() === 'debug' && m.text().startsWith('pulso')) t.diagnostic(m.text()); });
+  await page.evaluate(() => {
+    const g = document.createElement('canvas').getContext('webgl2'), i = g?.getExtension('WEBGL_debug_renderer_info');
+    console.debug(`pulso: ${navigator.hardwareConcurrency} núcleos, ${navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0]}, ${g && i ? g.getParameter(i.UNMASKED_RENDERER_WEBGL) : 'sem WebGL'}`);
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+    let frame = performance.now(), task = frame;
+    const seconds = (ms: number) => (ms / 1000).toFixed(1);
+    const beat = (at: number) => { const now = performance.now(); if (now - frame > 1200) console.debug(`pulso: ${seconds(now - frame)} s sem quadro, até ${seconds(now)} s`); frame = now; requestAnimationFrame(beat); void at; };
+    requestAnimationFrame(beat);
+    setInterval(() => { const now = performance.now(); if (now - task > 1200) console.debug(`pulso: ${seconds(now - task)} s com a página ocupada, até ${seconds(now)} s`); task = now; }, 100);
+  });
+}
