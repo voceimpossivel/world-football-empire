@@ -1,0 +1,31 @@
+/**
+ * O que o mundo real pode ter além do padrão. Cada liga a mais custa tempo em todo dia com jogo, por isso quem cria o mundo escolhe.
+ * País inteiro: a liga dele só existe se for escolhida. Segunda divisão e copa: o país já tem a primeira no padrão.
+ */
+const WHOLE = 'RUS BUL SVK SVN ISR CYP CHN IRL KAZ FIN ISL EST LVA GEO BLR FRO CAN IRN IND THA IDN'.split(' ');
+const SECOND = 'BEL TUR SCO AUT SUI POL JPN SRB UKR ROU'.split(' ');
+const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU'.split(' ');
+export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS])].sort();
+
+/** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
+export type ExtraLeagues = 'all' | readonly string[];
+
+/** Lê a escolha escrita na linha de comando: "padrao", "todas" ou siglas separadas por vírgula. */
+export function parseLeagues(text: string): ExtraLeagues {
+  if (text === 'todas') return 'all';
+  if (text === 'padrao') return [];
+  const codes = [...new Set(text.toUpperCase().split(',').map((c) => c.trim()).filter(Boolean))], unknown = codes.filter((c) => !EXTRA_LEAGUES.includes(c));
+  if (!codes.length || unknown.length) throw new Error(`ligas a mais${unknown.length ? ` desconhecidas: ${unknown.join(', ')}` : ''}. Use padrao, todas ou siglas de: ${EXTRA_LEAGUES.join(', ')}`);
+  return codes;
+}
+
+interface League { code: string; second?: unknown; cups?: readonly unknown[] }
+/** Tira o que não foi escolhido: o país inteiro, a segunda divisão ou as copas. */
+export function chosen<T extends League>(leagues: readonly T[], extra: ExtraLeagues): T[] {
+  const wants = (code: string): boolean => extra === 'all' || extra.includes(code);
+  return leagues.filter((n) => wants(n.code) || !WHOLE.includes(n.code)).map((n) => {
+    if (wants(n.code)) return n;
+    const { second, cups, ...rest } = n;
+    return { ...rest, ...(second && !SECOND.includes(n.code) ? { second } : {}), ...(cups ? { cups: CUPS.includes(n.code) ? [] : cups } : {}) } as unknown as T;
+  });
+}

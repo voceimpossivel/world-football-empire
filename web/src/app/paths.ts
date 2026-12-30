@@ -10,6 +10,8 @@ export type Page = { page: 'home' } | { page: 'universes' } | { page: 'champions
 
 export const href = {
   home: () => '/', universes: () => '/universes', championships: () => '/championships', nations: () => '/nations', nation: (teamId: string) => `/nation/${teamId}`, account: () => '/account', preferences: () => '/preferences',
+  /** A página do clube ou, numa seleção, a dela. */
+  side: (x: { teamId: string; clubId: string | null }): string => (x.clubId === null ? `/nation/${x.teamId}` : `/club/${x.clubId}`),
   club: (id: string, section: Section = 'overview') => (section === 'overview' ? `/club/${id}` : `/club/${id}/${section}`),
   team: (clubId: string, section: TeamSection, teamId: string) => `/club/${clubId}/${section}/${teamId}`,
   player: (id: string) => `/player/${id}`, edition: (id: string, view: EditionView = 'table') => (view === 'table' ? `/edition/${id}` : `/edition/${id}/${view}`), match: (id: string) => `/match/${id}`,

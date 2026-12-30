@@ -76,14 +76,15 @@ Match::Reach Match::reachBall(int t, int i) const {
   const double extra = field_[t][i].offside ? 0.6 : 0.0;
   // Quem acabou de tocar precisa de um instante para tocar de novo.
   const double ready = static_cast<double>(field_[t][i].busyUntil - tick_) * kDt;
+  const Pace pace = paceOf(t, i);
   for (const Future& f : future_) {
     if (f.t < ready) continue;
     if (f.pos.z > (i == 0 ? 2.4 : kReach)) continue;
-    const double need = timeTo(t, i, f.pos) + extra;
+    const double need = timeTo(pace, f.pos) + extra;
     if (need <= f.t || &f == &future_.back()) return {std::max(need, f.t), f.pos, f.vel};
   }
   out.point = future_.back().pos;
-  out.time = 5.0 + timeTo(t, i, out.point);
+  out.time = 5.0 + timeTo(pace, out.point);
   return out;
 }
 
@@ -469,7 +470,8 @@ void Match::movePlayers() {
       const double dist = lengthXY(d);
       const double top = topSpeed(t, i) * r.effort;
       // Freia a tempo de chegar ao alvo na velocidade pedida: v^2 = u^2 + 2 a d.
-      double want = std::min(top, std::sqrt(r.arrive * r.arrive + 2.0 * p.accel * dist));
+      const double room = r.arrive * r.arrive + 2.0 * p.accel * dist;
+      double want = room > top * top * 1.0001 ? top : std::min(top, std::sqrt(room));  // com espaço de sobra, dispensa a raiz
       if (tick_ < r.downUntil) want = 0;
       const Vec3 dv = (dist > 1e-6 ? d * (want / dist) : Vec3{}) - r.vel;
       const double mag = lengthXY(dv);

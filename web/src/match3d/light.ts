@@ -55,6 +55,17 @@ export function softwareOnly(): boolean {
 export function plainSky(): HemisphereLight { return new HemisphereLight('#dfe6ee', '#66763f', 2.4); }
 
 /** Tudo que muda entre dia e noite, fora os materiais. */
+/** A revelação da imagem, uma só com ou sem o acabamento de câmera: o celular, que não o tem, via a cena mais escura e fechada.
+ *  Contraste dos meios-tons para cima e cor menos viva nas sombras, como na transmissão; pele escura contra a luz não vira silhueta. */
+const RAW = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+export const REVEAL = /* glsl */ `vec3 CustomToneMapping( vec3 color ) {
+  vec3 t = AgXToneMapping(color); float l = dot(t, vec3(0.2126, 0.7152, 0.0722));
+  t = max(mix(vec3(l), t, 0.72 + 0.5 * smoothstep(0.0, 0.16, l)), 0.0);
+  return mix(t * 1.1, pow(t, vec3(1.3)) * 1.22, smoothstep(0.0, 0.3, l));
+}`;
+/** Troca a curva livre do three.js pela nossa, antes de montar qualquer material. */
+export function reveal(): void { ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace(RAW, REVEAL); }
+
 export const MOODS = {
   day: { from: SUN, colour: '#fff4e4', power: 5.1, fog: '#bcc8d2', around: 1.3, plain: 2.4, exposure: 1.08, sky: { top: '#7f9dbd', low: '#ffffff', glow: 1 } },
   night: { from: LAMP, colour: '#eef4ff', power: 4.9, fog: '#0b1019', around: 0.62, plain: 1.3, exposure: 1.12, sky: { top: '#04070f', low: '#1a2436', glow: 0 } },
@@ -83,9 +94,10 @@ export function sky(photo: Texture, mood: Mood = 'day'): Mesh<SphereGeometry, Sh
   }));
 }
 
-/** O que cerca o campo, visto pelos reflexos: céu aberto em cima, arquibancada escura em volta, grama embaixo. */
+/** O que cerca o campo, visto pelos reflexos: céu aberto em cima, arquibancada escura em volta, grama embaixo.
+ *  A grama ao sol devolve bastante claridade: sem ela, rosto contra a luz virava silhueta. */
 export function surroundings(r: WebGLRenderer, photo: Texture, mood: Mood = 'day'): Texture {
-  const dark = mood === 'night', s = new Scene(), dome = sky(photo, mood), gen = new PMREMGenerator(r), wall = new MeshBasicMaterial({ color: dark ? '#15171c' : '#6e6b66', side: BackSide }), floor = new MeshBasicMaterial({ color: dark ? '#33451f' : '#4d6330' });
+  const dark = mood === 'night', s = new Scene(), dome = sky(photo, mood), gen = new PMREMGenerator(r), wall = new MeshBasicMaterial({ color: dark ? '#1c1f25' : '#7d7973', side: BackSide }), floor = new MeshBasicMaterial({ color: new Color(dark ? '#33451f' : '#4d6330').multiplyScalar(dark ? 1.4 : 1.8) });
   const stand = new Mesh(new BoxGeometry(170, 34, 130), [wall, wall, new MeshBasicMaterial({ visible: false }), floor, wall, wall]), grass = new Mesh(new PlaneGeometry(170, 130), floor);
   stand.position.y = 14; grass.rotation.x = -Math.PI / 2; grass.position.y = -2;
   s.add(dome, stand, grass);

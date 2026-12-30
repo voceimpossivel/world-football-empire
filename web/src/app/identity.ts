@@ -9,7 +9,7 @@ export const SHAPES = ['shield', 'round', 'pointed', 'square', 'swiss'] as const
 export interface Identity { main: string; second: string; /** Cor das letras sobre `main`. */ ink: string; pattern: (typeof PATTERNS)[number]; shape: (typeof SHAPES)[number]; initials: string }
 
 /** Qualquer clube que a API devolve serve. */
-export interface ClubLook { name: string; colours?: { main: string; second: string } | undefined }
+export interface ClubLook { /** Nulo: é uma seleção. */ clubId?: string | null; shortName?: string; name: string; colours?: { main: string; second: string } | undefined }
 
 /** Só arquivos que o Wikimedia Commons lista em domínio público. Continuam sendo marca registrada de cada clube: a fonte e o aviso ficam em Preferências. */
 export const CRESTS: readonly { club: string; file: string; source: string }[] = crests;

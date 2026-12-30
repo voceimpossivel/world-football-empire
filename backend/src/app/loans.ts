@@ -11,10 +11,10 @@ import { currentWindow, loansOf, recallLoan, type Loan } from '../modules/transf
 import { act, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
-import { arrange, backOn, daysBetween, judge, LOAN } from './world/lending.ts';
+import { arrange, backOn, daysBetween, judge, LOAN, placeIn, type HostView } from './world/lending.ts';
 import { candidates } from './world/lineup.ts';
 import { marketClubs, marketPlayers } from './world/market.ts';
-import { limit, type MarketPlayer } from './world/market-rules.ts';
+import { limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, SQUAD } from './world/season-plan.ts';
 
 /**
@@ -43,18 +43,22 @@ export const loanOptions = (db: Db, userId: string, clubId: string, playerId: st
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('contracts.view')) throw new AppError('forbidden');
   const day = c.currentDay, tomorrow = shift(day, 1), back = backOn(day), clubs = await marketClubs(tx, c.universeId, false);
-  const club = clubs.get(clubId)!, local = [...clubs.values()].filter((h) => h.id === clubId || (h.country === club.country && h.control === 'ai' && h.teams.has('men_first')));
-  const all = await marketPlayers(tx, c.universeId, day, null, local.map((h) => h.id)), p = all.find((x) => x.id === playerId && x.clubId === clubId);
+  const club = clubs.get(clubId)!, squad = await marketPlayers(tx, c.universeId, day, null, clubId), p = squad.find((x) => x.id === playerId);
   if (!p) throw new AppError('player_not_found');
-  const squads = new Map([...clubs.keys()].map((id) => [id, [] as MarketPlayer[]]));
-  for (const x of all) squads.get(x.clubId)!.push(x);
-  const no = day.endsWith('-12-31') ? new AppError('window_closed', ['season_turn']) : await blockers({ tx, universeId: c.universeId, day, tomorrow, club, squad: squads.get(clubId)! }, p, back);
-  const near = no ? [] : local.filter((h) => h.control === 'ai'), home = club.teams.get(p.category)!;
-  const fit = await candidates(tx, no ? [] : [home, ...near.map((h) => h.teams.get('men_first')!)], day), me = fit.get(home)?.find((x) => x.playerId === playerId);
-  const hosts = !me ? [] : near.flatMap((host) => {
-    const v = judge(daysBetween(tomorrow, back), club, p, me, host, squads.get(host.id)!, fit.get(host.teams.get('men_first')!)!);
-    return typeof v === 'string' ? [] : [{ host, v }];
-  }).sort((a, b) => Number(b.v.role === 'starter') - Number(a.v.role === 'starter') || b.host.reputation - a.host.reputation || compareText(a.host.name, b.host.name)).slice(0, LOAN.shown);
+  const no = day.endsWith('-12-31') ? new AppError('window_closed', ['season_turn']) : await blockers({ tx, universeId: c.universeId, day, tomorrow, club, squad }, p, back);
+  const near = no ? [] : [...clubs.values()].filter((h) => h.id !== clubId && h.country === club.country && h.control === 'ai' && h.teams.has('men_first')).sort((a, b) => b.reputation - a.reputation || compareText(a.name, b.name));
+  const home = club.teams.get(p.category)!, first = (h: MarketClub): string => h.teams.get('men_first')!, fit = await candidates(tx, no ? [] : [home, ...near.map(first)], day), me = fit.get(home)?.find((x) => x.playerId === playerId);
+  const places = !me ? [] : near.map((host) => ({ host, role: placeIn(p, me, fit.get(first(host))!) })).filter((x) => x.role);
+  // Só os elencos dos clubes que podem entrar na tela são lidos, dos que o fariam titular para os outros e do maior para o menor.
+  const order = [...places.filter((x) => x.role === 'starter'), ...places.filter((x) => x.role !== 'starter')], hosts: { host: MarketClub; v: HostView }[] = [];
+  for (let at = 0; me && at < order.length && hosts.length < LOAN.shown; at += LOAN.shown) {
+    const some = order.slice(at, at + LOAN.shown).map((x) => x.host), squads = new Map(some.map((h) => [h.id, [] as MarketPlayer[]]));
+    for (const x of await marketPlayers(tx, c.universeId, day, null, some.map((h) => h.id))) squads.get(x.clubId)!.push(x);
+    for (const host of some) {
+      const v = judge(daysBetween(tomorrow, back), club, p, me, host, squads.get(host.id)!, fit.get(first(host))!);
+      if (typeof v !== 'string' && hosts.length < LOAN.shown) hosts.push({ host, v });
+    }
+  }
   const named = await labels(tx, hosts.map((h) => h.host.id));
   return {
     currentDay: day, canManage: can.includes('contracts.manage'), startsOn: tomorrow, endsOn: shift(back, -1), wageCentsMonth: String(p.wage), blocked: no && { code: no.code, fields: no.fields ?? [] },

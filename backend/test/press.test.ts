@@ -221,6 +221,10 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     assert.equal(mine['locale'], 'en');
     assert.deepEqual(mine['news'].map((n: any) => n.id), news.filter((n) => n.club === club || n.other === club).map((n) => n.id).reverse());
     assert.match(mine['news'].find((n: any) => n.code === 'big_win').headline, / thrash /);
+    // Ausência aparece na página do clube do atleta, e não na do adversário do dia.
+    const gone = of('absence')[0]!, ids = async (c: string | null) => { const out: string[] = []; for (let cursor = ''; ;) { const r = (await get(`/v1/clubs/${c}/news?limit=100${cursor && `&cursor=${cursor}`}`)).body; out.push(...r['news'].filter((n: { code: string; otherClubId: string | null }) => n.code === 'absence').map((n: { clubId: string; playerId: string }) => `${n.clubId}/${n.playerId}`)); if (!r['nextCursor']) return out; cursor = r['nextCursor']; } };
+    assert.ok((await ids(gone.club)).includes(`${gone.club}/${gone.player}`));
+    assert.ok((await ids(gone.other)).every((x) => x.startsWith(`${gone.other}/`)));
     const main = (await get(`/v1/universes/${u}/news?minImportance=3&limit=100`)).body['news'];
     assert.deepEqual(main.map((n: any) => n.id), news.filter((n) => n.importance === 3).map((n) => n.id).reverse());
     assert.ok(main.length > 0);
