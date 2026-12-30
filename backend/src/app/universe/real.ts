@@ -379,7 +379,8 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const all = entrants(n.code, n.list ?? n.league.name, n.listSeason ?? SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
     if (all.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${all.length} clubes`);
     const lower = n.second ? entrants(n.code, n.second.list, SEASON).filter(isListed) : [];
-    if (lower.length !== (n.second?.league.pools['clubes'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${lower.length} clubes`);
+    const pools = n.second?.league.pools ?? {};
+    if (lower.length !== Object.values(pools).reduce((a, b) => a + b, 0) || lower.filter((c) => c.reserve).length !== (pools['reservas'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${lower.length} clubes`);
     return { ...n, index: country(n.code), top: all, clubs: [...all, ...lower], lower, outside: new Set<string>() };
   });
   // As de outros continentes que atravessam o ano, já em andamento.
@@ -474,7 +475,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
           underway: { played: (r?.results ?? []).map(([h, a, x, y]) => [ids.get(h)!, ids.get(a)!, x, y]), deductions: (r?.deductions ?? []).map(([c, points]) => [ids.get(c)!, points]) } };
       })),
       ...world.flatMap((n): LeaguePlan[] => [{ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.top.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league },
-        ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: n.lower.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.second.league }] : [])])],
+        ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: [false, true].flatMap((b) => n.lower.filter((c) => (c.reserve === true) === b).map((c) => ids.get(c.id)!).sort(byStrength)), regulation: n.second.league }] : [])])],
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
       ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } }))),

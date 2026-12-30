@@ -9,7 +9,9 @@ export type Alert = 'risk' | 'sad' | 'bench' | 'contract' | 'settling';
 
 /** Folga, em parte dos minutos, antes de dizer que ele joga menos do que esperava. */
 const SLACK = .2;
-export const benched = (p: Man): boolean => p.role.expectedShare !== null && p.role.playedShare !== null && p.role.expectedShare - p.role.playedShare > SLACK;
+/** Antes disso é cedo para reclamar: o servidor também só mexe na moral a partir daí. */
+const GAMES = 5;
+export const benched = (p: Man): boolean => p.role.games >= GAMES && p.role.expectedShare !== null && p.role.playedShare !== null && p.role.expectedShare - p.role.playedShare > SLACK;
 export const risky = (p: Man): boolean => p.risk?.level === 'high' || p.risk?.level === 'very_high';
 
 /** O que pede atenção num atleta, do mais ao menos urgente. */

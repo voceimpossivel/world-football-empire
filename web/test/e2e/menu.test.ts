@@ -39,11 +39,16 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   assert.equal(await phone.evaluate(() => document.activeElement?.textContent), 'Menu');
   assert.equal(await phone.locator('#side-body').isVisible(), false);
   looks.push(...await audit(phone, 'início no celular'));
-  // Elenco no celular: moral e atributos à vista, sem rolar para o lado, e a ordem se escolhe numa lista.
+  // Elenco no celular: moral à vista, atributos a um toque, sem rolar para o lado, e a ordem se escolhe numa lista.
   await phone.goto(`${s.origin}/club/${club}/squad`);
   const card = phone.locator('.squad tbody tr').first();
   await card.waitFor();
-  assert.equal(await card.locator('.heat').count(), 11);
+  assert.equal(await card.locator('.heat:visible').count(), 0);
+  assert.ok((await card.boundingBox())!.height <= 130, 'ficha fechada é baixa');
+  const more = card.getByRole('button', { name: /^Atributos de / });
+  await more.focus(); await phone.keyboard.press('Enter');
+  assert.equal(await more.getAttribute('aria-expanded'), 'true');
+  assert.equal(await card.locator('.heat:visible').count(), 11);
   const side = await phone.locator('.squad tbody td:visible').evaluateAll((all) => Math.max(...all.map((x) => x.getBoundingClientRect().right)));
   assert.ok(side <= 390, `ficha passa da tela: ${side}`);
   // No celular os filtros começam recolhidos, e o botão diz o que está valendo.
@@ -55,6 +60,17 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   const ages = (await phone.locator('.squad tbody td[data-label="Idade"]').allTextContents()).map(Number);
   assert.deepEqual(ages, [...ages].sort((x, y) => y - x));
   looks.push(...await audit(phone, 'elenco no celular'));
+  await phone.getByLabel('Ordenar por').selectOption('pace');
+  assert.equal(await phone.locator('.squad tbody tr[data-open="false"]').first().locator('.heat:visible').count(), 1, 'o atributo da ordem aparece');
+  // Escalação no celular: o campo aparece já na primeira tela, e depois de uma troca o botão de salvar acompanha a rolagem.
+  await phone.goto(`${s.origin}/club/${club}/lineup`);
+  await phone.locator('.field-map .slot').first().waitFor();
+  assert.ok((await phone.locator('.field-map').boundingBox())!.y < 844 / 2 + 60, 'o campo começa na primeira tela');
+  await phone.getByLabel('Formação', { exact: true }).selectOption('4-3-3');
+  await phone.evaluate(() => scrollTo(0, 0));
+  const save = (await phone.getByRole('button', { name: 'Salvar escalação' }).boundingBox())!, bar = (await phone.locator('.tabbar').boundingBox())!;
+  assert.ok(save.y > 0 && save.y + save.height <= bar.y, `salvar à vista, acima dos atalhos: ${save.y} e ${bar.y}`);
+  looks.push(...await audit(phone, 'escalação no celular'));
   assert.deepEqual(looks, []);
   assert.deepEqual([s.problems, s.logged], [[], []]);
 });

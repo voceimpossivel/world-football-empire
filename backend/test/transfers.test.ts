@@ -364,8 +364,8 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
   }
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
   // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
-  // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce.
-  assert.equal(sum.digest('hex'), '8b6913686ee1265ea33977d3ef1cc1e8');
+  // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce. E com o teto por atleta em 0,4 da folha do ano: com 0,8, volta a dar 8b6913686ee1265ea33977d3ef1cc1e8.
+  assert.equal(sum.digest('hex'), 'e19419e948550b628626a022d29b58fa');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
@@ -427,6 +427,7 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   const big = { ...base, club: club('buyer'), money: { cash: 6 * money.payroll, loans: 10 * money.payroll, payables: 0, payroll: money.payroll, suggested: money.payroll } };
   assert.ok(purse(big) > money.payroll && purse({ ...big, squad: [...squad, man('novo', 'Clube', { moved: true })] }) < .5 * purse(big));
   assert.equal(purse({ ...big, money: { ...money, cash: 1e15 } }), MARKET.dearest * (12 * money.suggested));
+  assert.ok(purse({ ...big, money: { ...money, cash: 1e15 } }) < 6 * money.suggested, 'nem com caixa sem fim um atleta custa meio ano de folha');
   // Entre dois do mesmo nível, interessa mais quem ainda poderá ser vendido.
   const wants = (seasonAge: number) => appraiser({ ...base, club: club('traditional') })(man('igual', 'Rival', { level: 66, age: seasonAge, seasonAge }), rival)!;
   assert.ok(wants(26).score > wants(31).score);

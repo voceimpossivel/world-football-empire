@@ -75,6 +75,9 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   const [search, setSearch] = useState('');
   const [position, setPosition] = useState('');
   const [sort, setSort] = useState<{ by: string; down: boolean }>({ by: 'position', down: false });
+  // Só no celular: lá os onze atributos ficam recolhidos, e cada atleta abre os seus.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; });
   return (
     <Loaded query={squad}>{({ players }) => {
       if (!players.length) return <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty>;
@@ -98,13 +101,14 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
               {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
             </tr></thead>
             <tbody role="rowgroup">{list.map((p) => (
-              <tr key={p.id} role="row">
+              <tr key={p.id} role="row" data-open={open.has(p.id)}>
                 <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
                 <td role="cell" className="day at"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td role="cell" className="num" data-label={t('squad.age')}>{p.age}</td>
                 <td role="cell" className="num fresh" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Fresh value={p.condition} /></>}</td>
-                <td role="cell" data-label={t('squad.morale')}>{p.morale === null ? '–' : <Morale value={p.morale} />}</td>
-                {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
+                <td role="cell" data-label={t('squad.morale')}>{p.morale === null ? '–' : <Morale value={p.morale} />}
+                  {view === 'attributes' && <button type="button" className="more-row" aria-expanded={open.has(p.id)} aria-label={t('squad.attributesOf', { name: p.name })} onClick={() => toggle(p.id)} />}</td>
+                {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-sorted={sort.by === a || undefined} data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td role="cell" className="day" data-label={t('squad.contractEnds')}>{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
                   <td role="cell" className="num" data-label={t('squad.wage')}>{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
                   <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}</td></>}
