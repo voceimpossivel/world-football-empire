@@ -40,11 +40,30 @@ const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
 const CUPS: Readonly<Record<string, Record<string, string[]>>> = {
   'FA Cup': { fase3: ['2027-01-10'], fase4: ['2027-02-13'], fase5: ['2027-03-06'], quartas: ['2027-04-03'], semifinal: ['2027-04-24'], final: ['2027-05-22'] },
   'EFL Cup': { fase2: ['2026-08-26'], fase3: ['2026-09-16'], oitavas: ['2026-10-28'], quartas: ['2026-12-16'], semifinal: ['2027-01-13', '2027-02-03'], final: ['2027-03-21'] },
-  'Copa del Rey': { preliminar: ['2026-10-28'], fase32: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-01-20'], semifinal: ['2027-02-10', '2027-03-03'], final: ['2027-04-24'] },
+  'Copa del Rey': { preliminar: ['2026-10-28'], fase32: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-02-10', '2027-03-03'], final: ['2027-04-24'] },
   'Coppa Italia': { fase1: ['2026-08-16'], fase2: ['2026-10-28'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-03-03', '2027-04-21'], final: ['2027-05-19'] },
   'DFB-Pokal': { preliminar: ['2026-08-19'], fase32: ['2026-10-28'], oitavas: ['2026-12-02'], quartas: ['2027-02-03'], semifinal: ['2027-04-21'], final: ['2027-05-29'] },
-  'Taça de Portugal': { preliminar: ['2026-10-14'], fase32: ['2026-11-25'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-05-22'], final: ['2027-05-30'] },
+  'Taça de Portugal': { preliminar: ['2026-10-18'], fase32: ['2026-11-21'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-05-22'], final: ['2027-05-30'] },
   'KNVB Beker': { preliminar: ['2026-10-28'], fase32: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-03-03'], final: ['2027-04-18'] },
+};
+
+/**
+ * Torneios da Uefa em 2026–27, com as datas anunciadas (fontes em uefa.ts). A Uefa espalha cada rodada por dois ou três dias; o jogo usa um: quarta-feira na
+ * Liga dos Campeões, quinta nas outras duas.
+ */
+const UEFA: Readonly<Record<string, Record<string, string[]>>> = {
+  'Liga dos Campeões da UEFA': {
+    liga: ['2026-09-09', '2026-10-14', '2026-10-21', '2026-11-04', '2026-11-25', '2026-12-09', '2027-01-20', '2027-01-27'],
+    repescagem: ['2027-02-17', '2027-02-24'], oitavas: ['2027-03-10', '2027-03-17'], quartas: ['2027-04-07', '2027-04-14'], semifinal: ['2027-04-28', '2027-05-05'], final: ['2027-06-05'],
+  },
+  'Liga Europa da UEFA': {
+    liga: ['2026-09-17', '2026-10-15', '2026-10-22', '2026-11-05', '2026-11-26', '2026-12-10', '2027-01-21', '2027-01-28'],
+    repescagem: ['2027-02-18', '2027-02-25'], oitavas: ['2027-03-11', '2027-03-18'], quartas: ['2027-04-08', '2027-04-15'], semifinal: ['2027-04-29', '2027-05-06'], final: ['2027-05-26'],
+  },
+  'Liga Conferência da UEFA': {
+    liga: ['2026-10-15', '2026-10-22', '2026-11-05', '2026-11-26', '2026-12-10', '2026-12-17'],
+    repescagem: ['2027-02-18', '2027-02-25'], oitavas: ['2027-03-11', '2027-03-18'], quartas: ['2027-04-08', '2027-04-15'], semifinal: ['2027-04-29', '2027-05-06'], final: ['2027-06-02'],
+  },
 };
 
 /** n dos dias dados, espalhados por igual, sempre com o último. */
@@ -65,7 +84,8 @@ function rounds(n: number, s: Season, from: string): string[] {
 
 /** Datas da temporada 2026–27 de uma liga ou de um mata-mata de acesso. remaining: rodadas que faltam, se ela já estava em andamento quando o mundo nasceu. */
 export function europeanDates(name: string, clubs: number, remaining?: number): Record<string, string[]> | null {
-  const s = LEAGUES[name];
+  const s = LEAGUES[name], uefa = UEFA[name];
+  if (uefa) return remaining === undefined ? uefa : { ...uefa, liga: uefa['liga']!.slice(uefa['liga']!.length - remaining) };
   if (!s) return CUPS[name] ?? PLAYOFFS[name] ?? null;
   return { liga: remaining === undefined ? rounds(2 * (clubs - 1), s, s.from) : rounds(remaining, s, s.resume ?? FOUNDED), ...s.knockout };
 }

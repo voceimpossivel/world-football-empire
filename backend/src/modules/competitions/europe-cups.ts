@@ -51,7 +51,7 @@ export const EUROPE_CUPS: readonly EuropeanCup[] = [
     conduct(3, 12, 'oitavas', 'semifinal'),
     { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
     { pools: entry(43), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
-    { now: ['as oitavas foram em 5 a 7 de janeiro, antes de o mundo começar: aqui são uma semana depois, e as quartas também'], both: [HOST] }),
+    { now: ['as oitavas foram em 5 a 7 de janeiro, antes de o mundo começar: aqui são uma semana depois'], both: [HOST] }),
   cup('ITA', 'Coppa Italia', ['https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/coppa-italia-2026-27-date-tabellone-calendario-finale', 'https://sport.sky.it/calcio/coppa-italia/calendario-risultati'],
     conduct(2, 12, 'oitavas', 'semifinal'),
     // A ordem dos caminhos põe cada confronto das quartas no lugar: melhor contra pior, com o mandante na metade de cima, e a chave das semifinais.
