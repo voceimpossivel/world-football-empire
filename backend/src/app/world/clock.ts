@@ -7,7 +7,7 @@ import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMat
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
-import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
+import { investmentAt, investmentsOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
@@ -17,7 +17,9 @@ import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { turnSeason } from './season.ts';
-import { moraleOn } from './morale.ts';
+import { assistantEnvironment, crewDay } from './crew.ts';
+import { moraleOn, motivation } from './morale.ts';
+import { settlingOn } from './settling.ts';
 import { unregisteredIn } from './registration.ts';
 import { candidates, limitForeigners, pickLineup, toEngine } from './lineup.ts';
 import { reinforce } from './shortage.ts';
@@ -82,9 +84,9 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     const { hurt, ...games } = await closeMatches(tx, u, stuck);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
-    const { absent } = await processInjuries(tx, u, hurt);
-    await processDay(tx, u.id, u.day, absent);
-    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: await youthEnvironment(tx, u) });
+    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care);
+    await processDay(tx, u.id, u.day, absent, crew.recoveryByTeam);
+    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);
@@ -103,12 +105,12 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 /** Quem joga em casa tem a casa cheia a favor. O público real do jogo só é contado depois dele e não chega ao motor. */
 const HOME_CROWD = 1;
 
-/** Equipes de base de quem teve um coordenador durante a semana inteira. As outras ficam no neutro. */
+/** Equipes de base de quem investe fora do usual ou teve um coordenador durante a semana inteira. As outras ficam no neutro. */
 async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, number>> {
-  const clubs = [...await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day)];
+  const led = await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day), invested = await investmentsOn(tx, u.id, shift(u.day, -6)), clubs = [...new Set([...led, ...invested.keys()])];
   if (!clubs.length) return new Map();
-  const { rows } = await tx.query<{ id: string }>('SELECT t.id FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
-  return new Map(rows.map((r) => [r.id, POST_EFFECT.youth_coordinator]));
+  const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
+  return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth]));
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
@@ -123,7 +125,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
-  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day);
+  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
   const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys()])]));
@@ -140,7 +142,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const xi = coached ? coached.xi : pickLineup(squad, conduct.bench, mine);
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
-    return { lineup: xi.map((c) => toEngine(c, morale(team, c.playerId))), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
+    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.progress)), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
   };
   const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];
   for (const f of rows) {

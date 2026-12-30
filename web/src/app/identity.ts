@@ -34,7 +34,7 @@ function hash(text: string): number {
 
 const SMALL = new Set(['de', 'da', 'do', 'das', 'dos', 'del', 'la', 'el', 'e', 'y', 'of', 'the']);
 export function initialsOf(name: string): string {
-  const words = name.split(/\s+/).filter((w) => w && !SMALL.has(w.toLowerCase()));
+  const words = name.replace(/\s*\(.*?\)/g, '').split(/\s+/).filter((w) => w && !SMALL.has(w.toLowerCase()));
   return (words.length > 1 ? words.slice(0, 3).map((w) => [...w][0]) : [...(words[0] ?? '')].slice(0, 2)).join('').toUpperCase();
 }
 

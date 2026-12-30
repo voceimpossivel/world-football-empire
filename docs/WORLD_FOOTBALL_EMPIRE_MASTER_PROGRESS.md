@@ -62,19 +62,19 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 27 Entrosamento | nada | tudo |
 | 28 a 30 Servidor, comandos, sincronização | servidor autoritativo, ordens simultâneas, retomada e replay; jogo do calendário ao vivo | rede real, cliente 3D e pessoas |
 | 31 Gestão profissional | escalação, ordens, treino, contratos e elenco por papel; prévia da virada | uso por pessoas |
-| 32 Estrutura de base | sub-20 e sub-17 com ligas, promoção, nova geração, proteção de menores; a pessoa move e renova | categorias mais novas, reservas e captação |
+| 32 Estrutura de base | sub-20 e sub-17 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
 | 33 Partidas juvenis | jogadas no mesmo motor, com limite de idade | regras próprias por categoria |
 | 34 Jogos assistíveis da base | replay sem 3D | base ao vivo e em 3D |
 | 35 Treinamento 3D | plano semanal com efeito, sem 3D | sessões e exercícios |
-| 36 Desenvolvimento | evolução semanal, perfil oculto, treino, condição, estimativas por clube | efeito de treinadores, estrutura e motivação; anos com o motor real |
+| 36 Desenvolvimento | evolução semanal, perfil oculto, treino, condição, estimativas por clube | efeito de treinadores, instalações e motivação; anos com o motor real |
 | 37 Scouting | visão aproximada de atletas alheios | olheiros, regiões e relatórios |
 | 38 Medicina | lesões por carga, previsão, reincidência, falta de atletas | departamento médico, prevenção e tratamento; taxas com base em estudo |
 | 39 Finanças | razão, receitas, despesas, fechamento mensal, extrato e acordo de dívida, que corrigiu o atraso sem fim | orçamento, planejamento e impostos; medir com o motor real |
 | 40 Infraestrutura e comercial | bilheteria, patrocínio e manutenção por regra | obras, departamentos e contratos comerciais |
 | 41 IA dos clubes | escalação, renovações, promoções e mercado por perfil; folha que acompanha porte e dívidas | treino, estrutura e planos de longo prazo; efeito medido por anos com o motor real |
 | 42 IA de treinadores e dirigentes | um treinador por clube, com estilo, que escolhe formação, instruções e trocas antes de cada jogo e guarda os motivos | reação ao placar, demissão, mercado de treinadores, peso da reputação e dirigentes |
-| 43 Mercado global | compra e venda definitivas, janelas, contrapropostas, sigilo, faixa de preço, teto de folha, livres | empréstimo, cláusulas, agentes e parcelas |
-| 44 Agentes e empréstimos | nada | tudo, com cláusulas e parcelas |
+| 43 Mercado global | compra e venda definitivas, janelas, contrapropostas, sigilo, faixa de preço, teto de folha, livres | empréstimo entre clubes da IA, cláusulas, agentes e parcelas |
+| 44 Agentes e empréstimos | empréstimo de atleta de uma pessoa a clube da IA do país, com volta antecipada | agentes, cláusulas, parcelas, opção de compra e empréstimos da IA |
 | 45 Economia | receitas, salários e juros com regras e laboratório | inflação e cenário que muda; longo prazo com o motor real |
 | 46 Multiplayer competitivo | partida oficial ao vivo entre clubes de pessoas, no servidor | ligas e copas de pessoas, rankings, pareamento; rede real |
 | 47 Clubes cooperativos | cinco papéis, convite com aceite, transferência do clube, auditoria | tarefas e avisos entre administradores; teste com pessoas |
@@ -146,6 +146,9 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Árbitro e bandeirinhas que erram, e VAR para gol, pênalti e vermelho, com a linha do impedimento na súmula
 - [ ] VAR ligado pelo regulamento de cada competição (o motor já o aceita) e exibido na interface
 - [x] Moral de cada atleta calculada pelo mundo
+- [x] Dia a dia do elenco no servidor: treino individual, risco de lesão, papel, conversas, capitão e adaptação de quem sobe
+- [x] Comissão técnica contratada, com custo e efeito
+- [ ] Telas do dia a dia do elenco e da comissão; mentor para garotos; entrosamento
 - [ ] Saída de bola que renda contra o jogo direto (60% contra 22%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
 - [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
@@ -178,6 +181,10 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: comissão técnica no servidor (migração 0091).
+- 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
+- 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
+- 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
 - 30/12/2026: motor 0.7.0 (regras 5): goleiro e finalizador pesam mais, menos pênaltis, gols contra na medida e estilos dos treinadores equilibrados.
 - 29/12/2026: início e visão geral viraram painel do clube (posição, forma, condição, desfalques, caixa, tabela e notícias); jogos, competições, treino e contratos em cartões; times da partida no gramado, por setor; barra de atalhos no celular.
 - 29/12/2026: visual novo da interface, a pedido do dono do projeto: campo com camisas na escalação, fichas no mercado, escudos e cores genéricos por clube, placar com escudos, tema noturno como padrão.
@@ -190,6 +197,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: mata-mata empatado é decidido na própria partida, com prorrogação onde o regulamento manda; acabou o jogo de desempate nas copas.
 - 29/12/2026: Série A nas 38 datas publicadas pela CBF; jogo da liga ou da primeira fase do estadual é remarcado quando cai junto de copa ou torneio continental.
 - 30/12/2026: sete copas nacionais da Europa (duas da Inglaterra, e Espanha, Itália, Alemanha, Portugal e Holanda) no mundo real, a partir dos confrontos já sorteados em 2026/27, com 26 clubes a mais (691); reabrem todo ano com as ligas. Falta a da França.
+- 30/12/2026: primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia no mundo real, com 110 clubes a mais (860), a partir dos placares reais de 2026/27; ligas de três e quatro turnos, grupos que continuam a tabela e disputa de vaga europeia (migração 0055). Sem queda, porque a segunda divisão desses países ainda não é jogada.
 - 30/12/2026: Liga dos Campeões, Liga Europa e Liga Conferência em andamento no mundo real, com 324 placares conferidos, tabela única de 36 clubes sorteada por potes, repescagem e chave da Uefa, e 59 clubes de 32 países sem liga no jogo (750 clubes). Reabrem todo ano com vagas vindas das ligas e copas. Os clubes desses 32 países repetem a cada ano.
 - 30/12/2026: as duas primeiras divisões de sete países da Europa no mundo real, com 272 clubes a mais (665), a partir dos placares reais de 2026/27; a temporada vira em junho, com acesso, queda e mata-mata entre divisões (migração 0054).
 - 29/12/2026: mais sete estaduais de 2027 no mundo real (PA, MA, MS, RN, PB, ES e AL), com 37 clubes a mais.
@@ -200,6 +208,11 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: Séries A, B, C e D do Brasil no mundo real, com 174 clubes, calendário de 2027 e acesso e queda (migração 0051).
 - 29/12/2026: atletas reais em 17 clubes da Série C e 8 da D, 361 com prova de maioridade (`real-lower-2027.json`).
 - 29/12/2026: elencos de 2027 do Caxias e do Floresta, pelos anúncios dos clubes, e reforços do Guarani; 376 atletas reais em 26 clubes das Séries C e D.
+- 29/12/2026: atletas de 2027 do Maranhão, Altos, América de Natal, Manaus e Ferroviário, pelos anúncios dos clubes, e do Marcílio Dias, pelo elenco no site; 466 atletas reais em 32 clubes das Séries C e D.
+- 30/12/2026: elencos de 2027 lidos na imprensa regional para mais 14 clubes, e Botafogo-PB e Itabaiana refeitos; 587 atletas reais em 46 clubes das Séries C e D.
+- 30/12/2026: elencos de 2027 de FC Cascavel, Novo Hamburgo, Porto Vitória, Atlético-PI e Piauí, e dois reforços do Altos; 631 atletas reais em 51 clubes das Séries C e D.
+- 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 811 atletas reais em 61 clubes das Séries C e D.
+- 30/12/2026: elencos de 2027 de Goiatuba, Agro, Tombense, Humaitá, Brasiliense e Santa Catarina, o do Anápolis completo e 67 datas de nascimento; 866 atletas reais em 67 clubes, com os 24 da Série C entre eles.
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.
