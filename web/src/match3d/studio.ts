@@ -4,13 +4,17 @@ import { shirtName, type ClubLook } from '../app/identity.ts';
 import { kitsFor } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
 import { lookFor, portraitOf } from './look.ts';
-import { load, type Model } from './model.ts';
+import { image, load, type Model } from './model.ts';
 import { Motion } from './motion.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 
 export interface Sitter { id: string; name: string; club: ClubLook; keeper: boolean; heightCm?: number }
 /** `back`: as costas da camisa, com o nome. `body`: o atleta, do joelho para cima. */
 type Framing = 'back' | 'body';
+
+/** O céu ilumina o atleta também no retrato. */
+interface Posed extends Model { heaven: Texture }
+const posed = async (): Promise<Posed> => { const [model, heaven] = await Promise.all([load(), image('sky')]); return { ...model, heaven }; };
 
 class Studio {
   readonly renderer: WebGLRenderer;
@@ -23,7 +27,7 @@ class Studio {
   readonly #neck: [number, number][];
   #sheet: Texture | null = null;
   #tall = 1.8;
-  constructor(canvas: HTMLCanvasElement, model: Model) {
+  constructor(canvas: HTMLCanvasElement, { heaven, ...model }: Posed) {
     this.#model = model; this.#neck = model.asset.bones.flatMap((b, i): [number, number][] => (b.name === 'neck' ? [[i, -0.16]] : b.name === 'head' ? [[i, -0.2]] : []));
     const r = this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
     r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.setClearColor(0, 0);
@@ -34,7 +38,7 @@ class Studio {
     this.#figure = this.#squad.create(); this.#motion = new Motion(model.asset);
     const lamp = (colour: string, power: number, at: [number, number, number]) => { const l = new DirectionalLight(colour, power); l.position.set(...at); this.#scene.add(l); };
     lamp('#fff1dc', 2.6, [-2.4, 2.6, 3.2]); lamp('#bcd4ff', 3.4, [2.6, 2.2, -2.8]); lamp('#ffffff', 1.6, [-2.8, 2.4, -2.4]); lamp('#ffffff', 0.7, [1.4, 1, 4]);
-    this.#scene.environment = surroundings(r, 'night'); this.#scene.environmentIntensity = 0.95;
+    this.#scene.environment = surroundings(r, heaven, 'night'); this.#scene.environmentIntensity = 0.95;
     this.#scene.add(this.#squad.root);
   }
   /** Diz se o rosto veio de foto com licença livre. Se não veio, é inventado, e a página diz isso. */
@@ -68,7 +72,7 @@ class Studio {
 
 /** Atleta que gira com o dedo ou o mouse. Desenha só quando algo muda, ou respirando se `alive`. */
 export async function stand(canvas: HTMLCanvasElement, p: Sitter, alive: boolean, wanted: () => boolean): Promise<{ known: boolean; /** Gira e devolve o ângulo, de -180 a 180 graus. */ turn: (by: number) => number; dispose: () => void } | null> {
-  const model = await load();
+  const model = await posed();
   if (!wanted()) return null;
   const s = new Studio(canvas, model), known = s.sit(p);
   let turn = 0.32, last = 0, request = 0, /** Sem placa de vídeo o desenho não aparece no tempo medido aqui, mas prende a página: fica parado desde o começo. */ weak = softwareOnly();
@@ -96,7 +100,7 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
   const next = line.then(async () => {
     if (done.has(key)) return done.get(key)!;
     if (tired || !wanted()) return null;
-    const model = await load(), first = !studio;
+    const model = await posed(), first = !studio;
     clearTimeout(rest);
     studio ??= new Studio(document.createElement('canvas'), model);
     const from = performance.now();

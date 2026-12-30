@@ -32,6 +32,7 @@ export class Reel {
   readonly #have = new Set<number>();
   readonly #wait: number;
   #busy = false;
+  #last: readonly [number, number | null] = [0, null];
   #pause = 0;
   #failed = 0;
   onError: (e: unknown) => void = () => {};
@@ -43,18 +44,19 @@ export class Reel {
   }
   /** Chamado a toda hora por quem assiste. next: para onde vai pular depois, se já se sabe. */
   need(tick: number, next: number | null = null): void {
+    this.#last = [tick, next];
     if (this.#busy || Date.now() < this.#pause) return;
     const last = this.total - 1, soon = Array.from({ length: AHEAD }, (_, i) => Math.min(last, tick + (i + 1) * WINDOW));
     const n = this.#missing([tick, ...(next === null ? soon : [Math.min(soon[0]!, next), next, Math.min(last, next + WINDOW)])]);
     if (n === null) return;
-    this.#busy = true;
+    this.#busy = true; let got = false;
     void this.#ask(n * WINDOW, Math.min(this.total, (n + 1) * WINDOW)).then((r) => {
-      this.track.add(bytesOf(r.frames), r.count); this.#have.add(n); this.#failed = 0;
+      this.track.add(bytesOf(r.frames), r.count); this.#have.add(n); this.#failed = 0; got = true;
     }).catch((e: unknown) => {
       // Vaga ocupada ou rede: espera e pede de novo. O resto não se resolve sozinho.
       const passing = e instanceof ApiError && ['replay_busy', 'rate_limited', 'offline', 'bad_response', 'internal'].includes(e.code);
       if (passing && this.#failed++ < 8) this.#pause = Date.now() + Math.max((e.retryAfter ?? 0) * 1000, this.#wait * Math.min(8, 2 ** (this.#failed - 1))); else this.onError(e);
-    }).finally(() => { this.#busy = false; });
+    }).finally(() => { this.#busy = false; /* Chegou: pede o seguinte já, sem esperar a cena avisar. */ if (got) this.need(...this.#last); });
   }
 }
 
@@ -69,6 +71,17 @@ export function callAt<E extends { tick: number; type: string; side: 'home' | 'a
   // Falta e cartão chegam juntos: vale o que pesa mais. Fora isso, vale o mais novo.
   const last = now.at(-1)?.tick ?? 0;
   return Object.keys(CALLS).map((type) => now.findLast((e) => e.type === type && last - e.tick < 2 * TICKS)).find((e) => e) ?? null;
+}
+
+/** Segundos que ficam na tela depois de cada lance e antes de a bola voltar a rolar. */
+const SETTLE = 4, READY = 3;
+/** Repetição sem espera: para onde pular quando a bola está parada e nada acontece. Nulo se ainda há o que ver. */
+export function skipTo(events: readonly { tick: number; type: string }[], tick: number, resumes: number | null): number | null {
+  if (resumes === null || events.some((e) => e.type === 'shootout_started' && e.tick <= tick)) return null;
+  // Do último lance até agora, e até o próximo: aviso, cartão e revisão não se cortam.
+  if (events.some((e) => e.tick <= tick && tick - e.tick < SETTLE * TICKS)) return null;
+  const next = events.reduce((n, e) => (e.tick > tick && e.tick < n ? e.tick : n), resumes), to = Math.min(resumes - READY * TICKS, next - TICKS);
+  return to - tick > 2 * TICKS ? to : null;
 }
 
 export interface Kicks { home: boolean[]; away: boolean[] }

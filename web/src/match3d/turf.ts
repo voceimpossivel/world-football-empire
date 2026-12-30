@@ -1,5 +1,5 @@
-/** Gramado e linhas: folhas, faixas de corte, manchas e desgaste. Tudo desenhado aqui, sem foto. */
-import { InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
+/** Gramado e linhas. A grama é a foto de um campo de verdade, vista de cima (turf.webp, quatro metros de lado); faixas de corte, desgaste e cal são contas. */
+import { InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture, type Texture } from 'three';
 import type { Layout } from './ground.ts';
 import { underRoof, type Opening } from './light.ts';
 import { canvasOf, dice, type Pitch } from './paint.ts';
@@ -36,28 +36,30 @@ function patches(): CanvasTexture {
 }
 
 type Lawn = Layout['lawn'];
+type Sheets = [CanvasTexture, CanvasTexture, Texture];
 /** Camadas da grama de pé, e altura dela em metros. */
 const LAYERS = 9, TALL = 0.034;
 /** Grama com volume para os planos de perto: fatias finas, uma sobre a outra, cada vez com menos folhas. Fica em volta de quem a câmera segue. */
 export function tufts(pitch: Pitch, roof: Opening, lawn: Lawn, ground: Mesh): InstancedMesh {
-  const size = 34, m = turfMaterial(pitch, roof, lawn, ground.userData['more'] as [CanvasTexture, CanvasTexture], true), mesh = new InstancedMesh(new PlaneGeometry(size, size, 1, 1), m, LAYERS), at = new Matrix4();
+  const size = 34, m = turfMaterial(pitch, roof, lawn, ground.userData['more'] as Sheets, true), mesh = new InstancedMesh(new PlaneGeometry(size, size, 1, 1), m, LAYERS), at = new Matrix4();
   for (let i = 0; i < LAYERS; i++) mesh.setMatrixAt(i, at.makeTranslation(0, 0, ((i + 1) / LAYERS) * TALL));
   mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false;
   return mesh;
 }
-export function grass(pitch: Pitch, roof: Opening, lawn: Lawn): Mesh {
-  const more = [blades(), patches()] as [CanvasTexture, CanvasTexture], mesh = new Mesh(new PlaneGeometry(2 * lawn.x, 2 * lawn.z), turfMaterial(pitch, roof, lawn, more, false));
+export function grass(pitch: Pitch, roof: Opening, lawn: Lawn, photo: Texture): Mesh {
+  photo.wrapS = photo.wrapT = RepeatWrapping; photo.anisotropy = 8;
+  const more: Sheets = [blades(), patches(), photo], mesh = new Mesh(new PlaneGeometry(2 * lawn.x, 2 * lawn.z), turfMaterial(pitch, roof, lawn, more, false));
   mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
   mesh.userData['more'] = more;
   return mesh;
 }
-function turfMaterial(pitch: Pitch, roof: Opening, lawn: Lawn, [leaf, patch]: [CanvasTexture, CanvasTexture], tall: boolean): MeshStandardMaterial {
+function turfMaterial(pitch: Pitch, roof: Opening, lawn: Lawn, [leaf, patch, photo]: Sheets, tall: boolean): MeshStandardMaterial {
   const f = (n: number) => n.toFixed(2), L = (pitch.length / 2).toFixed(2), W = (pitch.width / 2).toFixed(2);
   const m = new MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.75 });
   m.onBeforeCompile = (s) => {
-    s.uniforms['uLeaf'] = { value: leaf }; s.uniforms['uPatch'] = { value: patch };
+    s.uniforms['uLeaf'] = { value: leaf }; s.uniforms['uPatch'] = { value: patch }; s.uniforms['uPhoto'] = { value: photo };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vField; varying float vLayer; varying vec2 vMiddle;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvField = ${tall ? '(modelMatrix * vec4(position, 1.0)).xz * vec2(1.0, -1.0)' : 'position.xy'}; vLayer = ${tall ? `(float(gl_InstanceID) + 1.0) / ${LAYERS}.0` : '0.0'}; vMiddle = ${tall ? 'modelMatrix[3].xz * vec2(1.0, -1.0)' : 'vec2(0.0)'};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vField; varying float vLayer; uniform sampler2D uLeaf, uPatch; varying vec2 vMiddle;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vField; varying float vLayer; uniform sampler2D uLeaf, uPatch, uPhoto; varying vec2 vMiddle;
       // Quanto de uma linha de 12 cm cobre este ponto da imagem. De longe ela fica fraca, mas não some nem falha.
       float lined(float d) { float w = max(fwidth(d), 1e-4); return clamp((0.06 - abs(d)) / w + 0.5, 0.0, 1.0) * pow(min(1.0, 0.12 / w), 0.45); }`).replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       vec2 f = vField, q2 = abs(f), e = vec2(${L}, ${W}) - abs(f);
@@ -74,10 +76,14 @@ function turfMaterial(pitch: Pitch, roof: Opening, lawn: Lawn, [leaf, patch]: [C
       vec2 b = f / vec2(${(pitch.length / 20).toFixed(3)}, ${(pitch.width / 12).toFixed(3)}), w = fwidth(b) + 0.035;
       vec2 cut = smoothstep(0.5 - w, 0.5 + w, abs(fract(b * 0.5 + 0.25) - 0.5) * 2.0) * 2.0 - 1.0;
       float lie = (cut.x * (0.72 + 0.28 * abs(eye.y)) + cut.y * 0.2) * inside;
-      vec3 g = mix(vec3(0.017, 0.064, 0.009), vec3(0.034, 0.102, 0.014), clamp(0.5 + 0.40 * lie, 0.0, 1.0));
-      g = mix(g, g * vec3(1.22, 1.04, 0.85), smoothstep(0.45, 0.8, big) * 0.4 + (turned.g - 0.5) * 0.5);
-      g *= 0.52 + 0.46 * mid + 0.34 * fine + 0.20 * big;
-      g *= 0.38 + 1.25 * mix(turned.r, leaf.r, 0.7);
+      // Na foto, a folha deitada para longe é clara e azulada; a virada para cá, escura e viva.
+      vec3 g = mix(vec3(0.019, 0.078, 0.007), vec3(0.040, 0.128, 0.022), clamp(0.5 + 0.46 * lie, 0.0, 1.0));
+      // Dois recortes da mesma foto, trocados por manchas largas: a repetição de quatro metros não aparece.
+      vec3 one = texture2D(uPhoto, f * 0.25).rgb, two = texture2D(uPhoto, vec2(0.37, 0.61) - f * vec2(0.2183, 0.2371)).rgb;
+      vec3 real = mix(one, two, smoothstep(0.42, 0.58, mid)) * 2.5; real.b = mix(real.g, real.b, 0.35);
+      g *= mix(vec3(1.0), real, 1.25);
+      g = mix(g, g * vec3(1.18, 1.03, 0.85), smoothstep(0.5, 0.85, big) * 0.35);
+      g *= 0.74 + 0.30 * mid + 0.12 * fine + 0.12 * big;
       g = mix(g, g * vec3(0.93, 1.06, 0.82) * (${tall ? '0.18 + 1.15 * vLayer + 0.45 * blade.g' : '0.42 + 0.75 * blade.r'}), close * ${tall ? '1.0' : '0.75'});
       // Desgaste onde mais se pisa: diante dos gols, marcas de pênalti, meio e o caminho dos assistentes.
       vec2 q = vec2(abs(f.x), f.y);

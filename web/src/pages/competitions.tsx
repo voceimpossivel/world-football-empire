@@ -54,6 +54,33 @@ function Past({ clubId }: { clubId: string }) {
   );
 }
 
+const TEAMS = ['men_first', 'men_u20', 'men_u17', 'men_u15'];
+/** Um clube disputa liga e copa em cada categoria: cada equipe tem o seu bloco, o principal primeiro. */
+function byTeam(all: readonly Entry[]): [string, Entry[]][] {
+  const at = (k: string) => (TEAMS.includes(k) ? TEAMS.indexOf(k) : TEAMS.length);
+  return [...new Set(all.map((c) => c.category))].sort((a, b) => at(a) - at(b) || a.localeCompare(b)).map((k) => [k, all.filter((c) => c.category === k)]);
+}
+
+/** under: as fichas ficam sob o título da equipe, que já diz a categoria. */
+function Entries({ list, under }: { list: readonly Entry[]; under: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const Title = under ? 'h3' : 'h2';
+  return (
+    <ul className="comps">{list.map((c) => (
+      <li key={`${c.teamId}-${c.edition.id}`} data-state={c.edition.state}>
+        <span className="comp-mark" aria-hidden="true">{c.league?.position ?? <Icon name="competitions" />}</span>
+        <div>
+          <Title><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link></Title>
+          <p className="hint">{!under && `${i18n.code('category', c.category)}, `}{seasonName(c.edition)}</p>
+        </div>
+        <p className="comp-now"><strong><Campaign c={c} /></strong><span className="hint">{t(`competitions.state.${c.edition.state}`)}{c.league && c.league.played > 0 && `. ${t('dash.points', { points: c.league.points, played: c.league.played })}`}</span></p>
+        {c.champion && <p className="comp-champion"><span className="hint">{t('competitions.champion')}</span> <Link to={href.club(c.champion.clubId)}><ClubName club={c.champion} /></Link></p>}
+      </li>
+    ))}</ul>
+  );
+}
+
 export function CompetitionsSection({ clubId }: { clubId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -64,17 +91,12 @@ export function CompetitionsSection({ clubId }: { clubId: string }) {
     <>
       {seasons.length > 1 && <div className="filters"><Select label={t('history.season')} value={season || seasons[0]!} options={seasons.map((s) => [s, s] as const)} onChange={(s) => setSeason(s === seasons[0] ? '' : s)} /></div>}
       <Loaded query={query}>{({ competitions }) => (!competitions.length ? <Empty title={t('competitions.empty')}><p>{t('competitions.emptyHint')}</p></Empty> : (
-        <ul className="comps">{competitions.map((c) => (
-          <li key={`${c.teamId}-${c.edition.id}`} data-state={c.edition.state}>
-            <span className="comp-mark" aria-hidden="true">{c.league?.position ?? <Icon name="competitions" />}</span>
-            <div>
-              <h2><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link></h2>
-              <p className="hint">{i18n.code('category', c.category)}, {seasonName(c.edition)}</p>
-            </div>
-            <p className="comp-now"><strong><Campaign c={c} /></strong><span className="hint">{t(`competitions.state.${c.edition.state}`)}{c.league && c.league.played > 0 && `. ${t('dash.points', { points: c.league.points, played: c.league.played })}`}</span></p>
-            {c.champion && <p className="comp-champion"><span className="hint">{t('competitions.champion')}</span> <Link to={href.club(c.champion.clubId)}><ClubName club={c.champion} /></Link></p>}
-          </li>
-        ))}</ul>
+        byTeam(competitions).map(([category, own], _, teams) => (
+          <section key={category} className="comps-team">
+            {teams.length > 1 && <h2>{i18n.code('category', category)}</h2>}
+            <Entries list={own} under={teams.length > 1} />
+          </section>
+        ))
       ))}</Loaded>
       <Past clubId={clubId} />
     </>
