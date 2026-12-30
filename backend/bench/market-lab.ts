@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { connect, migrate } from '../src/platform/db.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
-import { marketPlayers } from '../src/app/world/market.ts';
+import { freePlayers, marketPlayers } from '../src/app/world/market.ts';
 import { report } from '../src/app/balance.ts';
 import { PROFILES, smallUniverse } from '../src/app/universe/generate.ts';
 
@@ -25,14 +25,20 @@ try {
   await migrate(db);
   const { universeId: u } = await foundUniverse(db, config, v.seed);
   if (v.off) await db.query('DELETE FROM transfers.season_window WHERE universe_id = $1', [u]);
-  const strength: { year: number; top: number; low: number }[] = [];
+  const strength: { year: number; top: number; low: number; idle: number; signed: number }[] = [];
   for (let day = config.startDay; day <= `${first + seasons - 1}-12-31`;) {
     if (day.endsWith('-12-30')) {
       // Nível médio do profissional no quarto mais rico e no quarto mais modesto, pela reputação.
       const clubs = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, name', [u])).rows.map((r) => r.id), q = Math.ceil(clubs.length / 4);
       const all = (await (async () => { const tx = await db.connect(); try { return await marketPlayers(tx, u, day, null); } finally { tx.release(); } })()).filter((p) => p.category === 'men_first');
       const mean = (ids: string[]) => { const l = all.filter((p) => ids.includes(p.clubId)); return l.reduce((n, p) => n + p.level, 0) / l.length; };
-      strength.push({ year: Number(day.slice(0, 4)), top: mean(clubs.slice(0, q)), low: mean(clubs.slice(-q)) });
+      const tx = await db.connect(), avg = all.reduce((n, p) => n + p.level, 0) / all.length;
+      try {
+        // Livres acima da média dos profissionais que passaram o ano parados, e quantos os clubes contrataram nas janelas.
+        const idle = (await freePlayers(tx, u, day, {})).filter((p) => p.level > avg && !p.released).length;
+        const signed = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM contracts.offer WHERE universe_id = $1 AND kind = 'free_agent' AND outcome = 'accepted' AND made_on >= date_trunc('year', $2::date)`, [u, day])).rows[0]!.n;
+        strength.push({ year: Number(day.slice(0, 4)), top: mean(clubs.slice(0, q)), low: mean(clubs.slice(-q)), idle, signed });
+      } finally { tx.release(); }
     }
     day = (await advanceDay(db, u, { parallel: 2 })).day;
   }

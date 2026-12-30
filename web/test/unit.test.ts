@@ -5,8 +5,8 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, reshape, spotsOf, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
-import { FORMATION_SLOTS as SERVER_SLOTS } from '../../backend/src/app/world/lineup.ts';
+import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, spotsOf, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
 import { parsePrefs } from '../src/app/prefs.ts';
@@ -149,6 +149,11 @@ test('escalação: trocar, completar e localizar problemas', () => {
   assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
   assert.equal(fillByPosition(full, [{ id: '15', position: 'CB', secondaryPositions: ['RB'], condition: 1 }]).starters[1], '15', 'quem também joga ali serve, se não houver um da posição');
   assert.deepEqual(FORMATION_SLOTS, SERVER_SLOTS, 'as mesmas vagas do servidor');
+  // O melhor entra mesmo um pouco mais cansado, e a conta é a do servidor.
+  const skills = (v: number) => ({ pace: v, acceleration: v + 1, stamina: v + 2, strength: v + 3, passing: v + 4, dribbling: v + 5, finishing: v + 6, tackling: v + 7, positioning: v + 8, goalkeeping: v + 9, composure: v + 10 });
+  const star = { ...p('20', 'GK', .85), attributes: skills(75) }, boy = { ...p('21', 'GK', 1), attributes: skills(40) };
+  assert.equal(fillByPosition({ ...d, starters: Array<null>(11).fill(null) }, [boy, star]).starters[0], '20');
+  for (const slot of new Set(Object.values(FORMATION_SLOTS).flat())) assert.ok(Math.abs(rated(star, slot) - rating({ playerId: '20', position: slot, secondary: [], condition: .85, skills: star.attributes } as never, slot)) < 1e-9, slot);
   // Cada um na sua posição, também depois de mudar a formação e de voltar.
   const team = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'].map((position, i) => ({ id: `t${i}`, position, secondaryPositions: i === 10 ? ['CM'] : [] }));
   const flat: Draft = { ...d, starters: team.map((x) => x.id), orders: { ...d.orders, formation: null } };

@@ -37,7 +37,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 
 ## Mercado
 
-Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de janeiro e 1 a 31 de julho. Regras em `src/app/world/market.ts` e `market-rules.ts`.
+Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de janeiro e 1 a 31 de julho. No mundo real, os clubes do Brasil seguem as datas da CBF para 2027, de 4 de janeiro a 2 de março e de 19 de julho a 10 de setembro, repetidas todo ano. Vale a janela do país de quem compra: um clube pode vender ao exterior com a sua fechada. As janelas dos vizinhos não foram achadas e ficam com as do jogo. As janelas extras da CBF, só para transferência nacional, ainda não existem. Regras em `src/app/world/market.ts` e `market-rules.ts`.
 
 - Proposta, contraproposta, aceite ou recusa, com 7 dias para responder. O dinheiro muda no dia do acordo; contrato e elenco, no dia seguinte.
 - No fechamento, o jogo confere de novo caixa, tamanho mínimo e máximo dos elencos, goleiros e se o comprador não tem contas atrasadas nem acordo de dívida. Um atleta muda de clube no máximo uma vez por janela.
@@ -46,6 +46,9 @@ Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de jane
 - **Teto de folha para pessoas:** 85% da receita de um ano típico, ou mais se as contas sustentam; em acordo, só o que elas sustentam. Acima disso, `payroll_limit`. Vale para compra, renovação e contratação de livre.
 - **Sigilo:** o comprador vê faixa de nível, não o valor real; o vendedor não vê o salário nem o prazo oferecidos ao atleta.
 - A IA só compra para o profissional, atletas de 18 anos ou mais, e decide conforme o perfil do clube.
+- **Dívida em dia não impede a IA de comprar:** ela separa 30% do que deve e gasta parte do que sobra. Conta atrasada ou acordo ainda impedem.
+- **Na folha, o reforço pesa pela diferença** para o salário de quem ele substitui, que sai por venda ou no fim do contrato.
+- **Salário recusado não encerra a conversa da IA:** se o atleta pede até 30% mais e a folha aguenta, o clube paga. O histórico guarda o oferecido e o combinado. A pessoa vê quanto o atleta queria e decide.
 - Menores: ver YOUTH_ACADEMY.
 - **Quem está em aperto vende mais fácil:** clube da IA em acordo ou com atraso pede 35% menos, e os outros procuram mais quem está em acordo.
 - **Fora desta versão:** empréstimo de atleta, cláusulas, agentes, parcelas e comissões.
@@ -147,6 +150,80 @@ Medido em `d923bde`, com as mesmas sementes e o mesmo motor. Dados em `docs/load
 - **Efeito ruim: o mercado encolheu para menos da metade.** Com a folha perto do limite, sobra menos espaço para contratar. É o próximo ajuste.
 - **Os títulos quase não se espalharam:** em A, B e C, com divisões de 4 clubes, o maior campeão segue com 12 a 24 dos 25. Em D, com 8 clubes, caiu de 18 para 10, com 5 campeões. É um mundo só: não prova que o dinheiro era a causa.
 
+### Títulos com o motor 0.6.0
+
+O domínio de um clube vinha do motor: a diferença de qualidade entre os times pesava demais. O motor 0.6.0 (PR 42) corrigiu. Mundos de teste em `docs/load/temporadas-motor-0.6.0.json`; antes é a tabela de cima, com o motor 0.4.0 e a mesma correção do caixa.
+
+| Títulos por clube, em ordem | Temporadas | Antes | Depois |
+|---|---|---|---|
+| A, primeiro país (4 clubes na divisão) | 25 | 14, 7, 4 | 12, 6, 2, 2, 2, 1 |
+| A, segundo país (4 clubes na divisão) | 25 | 17, 8 | 7, 4, 4, 4, 4, 2 |
+| D (8 clubes na divisão) | 13 | 5, 4, 2, 1, 1 | 5, 4, 2, 2 |
+
+- Em A os campeões dobram ou triplicam. Em D quase nada muda, e uma terceira semente com 8 clubes deu 6 campeões em 10 anos: divisões e amostras pequenas variam muito.
+- Referência: de 2003 a 2026 o Brasileirão teve 9 campeões, e o maior deles venceu 5 vezes.
+
+**Clubes reais do Brasil, temporada 2027, uma semente:**
+
+| Série A | Motor de regras 3 | Motor 0.6.0 | Brasileirão de 2025 |
+|---|---|---|---|
+| Pontos do campeão e do último | 102 e 12 | 71 e 31 | 79 e 17 |
+| Desvio padrão dos pontos | 23,1 | 12,1 | 14,3 |
+| Gols por partida | 5,05 | 2,58 | sem fonte lida |
+| Empates | 11% | 26% | sem fonte lida |
+
+Nas Séries B, C e D saíram 2,15, 1,93 e 2,02 gols por partida. Em 2028, no mesmo mundo, a Série A teve 2,29 gols por partida, 26% de empates, Palmeiras campeão de novo com 75 pontos e o último com 30; a B teve 2,31 gols, a C 1,97 e a D 2,02. Dois títulos do mesmo clube em dois anos não dizem como ficam os títulos no longo prazo.
+
+### Ajuste do mercado
+
+As três regras acima (dívida em dia, diferença na folha e salário melhorado), em 10 temporadas de 24 clubes com o motor falso dos testes, três sementes:
+
+| Em 10 anos, antes → depois | 1 | 2 | 3 | Soma |
+|---|---|---|---|---|
+| Transferências pagas | 129 → 126 | 104 → 159 | 102 → 109 | 335 → 394 |
+| Recusas do atleta por salário | 51 → 33 | 42 → 20 | 38 → 20 | 131 → 73 |
+| Caixa no 10º ano, em % da receita | 40 → 45 | 41 → 44 | 37 → 44 | |
+
+O ganho é pequeno (18%) e varia muito entre as sementes; não desfaz a queda da correção do caixa. As compras somam de 1% a 7% da receita dos clubes. Na Série A real de 2025, a venda de atletas foi 26% da receita, mas boa parte vai para o exterior, e aqui ainda faltam os clubes ricos de fora.
+
+### O atleta sem contrato também escolhe
+
+Achado do teste geral: na virada do ano, titulares sem contrato saíam de clubes grandes para clubes minúsculos, por uma fração do salário. Eram os clubes que escolhiam, um por vez, e ninguém recusava. Agora, em `planSeason` (`CHOICE`):
+
+- os atletas livres escolhem primeiro, do melhor ao pior, e cada um vai para o maior clube que ele melhora e que tem vaga e folha;
+- ele recusa clube cujo nível fica mais de 4 pontos abaixo do seu, a não ser que seja do porte do clube que deixou, e salário menor que 20% do anterior;
+- quem está acima da média do mundo e sobrou baixa a exigência uma vez: até 8 pontos, 30% do salário usual e até duas vagas além do elenco pretendido;
+- depois de uma temporada inteira parado, aceita qualquer clube e salário;
+- para completar o elenco mínimo, o clube procura antes quem aceita ir; só sem mais ninguém fica com quem não queria;
+- quem ainda está acima da média do mundo e ficou sem clube quase sempre espera uma proposta (10% param, eram 35%).
+
+Medido com a mesma fotografia do mundo real em 31/12/2027 (criada sem jogar o ano), três sementes da virada, profissionais que trocaram de clube sem taxa:
+
+| Antes → depois | 1 | 2 | 3 |
+|---|---|---|---|
+| Trocaram de clube | 313 → 436 | 312 → 432 | 323 → 431 |
+| Nível mais de 10 pontos acima do clube novo | 30 → 0 | 35 → 0 | 27 → 0 |
+| De reputação 60 ou mais para menos de 45 | 33 → 21 | 28 → 19 | 30 → 19 |
+| Queda de 20 pontos ou mais de reputação | 114 → 100 | 102 → 107 | 102 → 103 |
+| Nível 60 ou mais, menos de 33 anos, sem clube em janeiro | 6 → 0 | 13 → 0 | 12 → 0 |
+| Os mesmos, sem clube ou que pararam | 14 → 3 | 23 → 3 | 18 → 2 |
+
+Quem ainda desce muito é reserva: o nível dele já era o do clube menor. A quantidade de quedas de 20 pontos não mudou. Em 20 viradas de cinco universos pequenos, a diferença de nível entre clubes ficou igual (desvio médio de 5,16 antes e depois). Uma versão com queda de até 8 pontos e três vagas extras já na primeira rodada baixava para 4,74 e foi descartada. Outra, sem a segunda rodada e sem olhar o clube anterior, deixava craques acima de 70 sem time em um mundo já jogado; o teste geral achou isso.
+
+### Clubes da IA contratam livres durante o ano
+
+Antes só uma pessoa contratava quem estava sem clube; para a IA, o livre de janeiro ficava parado até a virada seguinte. Agora, nos dias de janela em que o clube procura alguém (`marketDay`), ele olha primeiro os livres acima da média dos profissionais (`pickFree`): mesma régua de interesse das compras, sem taxa, com a folha como limite e a mesma resposta do atleta que uma pessoa recebe. Clube em acordo de dívida ou com conta em atraso não contrata, e quem chega livre não troca de clube outra vez na mesma janela.
+
+5 temporadas de 24 clubes com o motor falso dos testes (`bench/market-lab.ts`), três sementes:
+
+| Em 5 anos, antes → depois | 11 | 12 | 13 | Soma |
+|---|---|---|---|---|
+| Livres acima da média que passaram o ano parados | 7 → 3 | 24 → 11 | 24 → 8 | 55 → 22 |
+| Livres contratados nas janelas | 0 → 15 | 0 → 11 | 0 → 25 | 0 → 51 |
+| Transferências pagas | 54 → 45 | 43 → 42 | 42 → 39 | 139 → 126 |
+
+As compras pagas caem um pouco, porque parte das vagas passa a ser de livres. Com todos os livres, e não só os acima da média, elas caíam para 33. O nível do quarto mais rico e do mais modesto dos clubes não muda.
+
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 
 ## Séries A a D no primeiro ano
@@ -164,3 +241,5 @@ Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos tes
 Sem os estaduais, 11 dos 14 clubes sem divisão terminavam o ano em aperto. Com eles são 17 de 38: a proporção cai, mas eles ainda passam de abril a dezembro pagando folha e estrutura quase sem jogos. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.
 
 Com os nove vizinhos no mundo, o mesmo teste (semente 7, motor de teste, até 31/12/2027) terminou com 8 dos 158 clubes deles em aperto, e com 16 de 38 entre os brasileiros sem divisão. Os prêmios da Libertadores e da Sul-Americana seguem a regra das copas: uma verba pelo tamanho dos inscritos, dividida por fase. Os valores reais não foram usados.
+
+Com os dezessete estaduais (393 clubes, mesmo teste e semente), 30 dos 75 clubes brasileiros sem divisão terminaram 2027 em aperto, contra 6 dos 96 da Série D. A proporção continua perto de 40%: mais estaduais dão jogos até março, mas não mudam o resto do ano.

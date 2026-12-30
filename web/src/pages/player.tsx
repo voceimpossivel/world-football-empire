@@ -28,6 +28,22 @@ function Evolution({ history, today, position }: { history: History; today: stri
   );
 }
 
+const RINGS = [25, 50, 75, 100], CENTRE = 170, REACH = 118;
+/** Goleiro só entra na teia de goleiro: nos outros, o eixo quase zerado deformaria o desenho. */
+function Web({ values, keeper }: { values: Record<Attribute, number>; keeper: boolean }) {
+  const { i18n: { t } } = useUi();
+  const axes = ATTRIBUTES.filter((a) => keeper || a !== 'goalkeeping');
+  const at = (i: number, r: number): [number, number] => { const a = (i / axes.length) * 2 * Math.PI - Math.PI / 2; return [CENTRE + Math.cos(a) * r, CENTRE + Math.sin(a) * r]; };
+  const path = (r: (i: number) => number) => axes.map((_, i) => at(i, r(i)).map((n) => n.toFixed(1)).join(' ')).join(' ');
+  return (
+    <svg className="web" viewBox="0 0 340 340" aria-hidden="true">
+      {[...RINGS].reverse().map((v) => <polygon key={v} className="ring" points={path(() => (v / 100) * REACH)} />)}
+      <polygon className="shape" points={path((i) => (values[axes[i]!] / 100) * REACH)} />
+      {axes.map((a, i) => { const [x, y] = at(i, (values[a] / 100) * REACH), [lx, ly] = at(i, REACH + 26); return <g key={a}><circle className="dot" cx={x} cy={y} r="3.5" /><text x={lx} y={ly - 2} textAnchor="middle">{t(`attribute.short.${a}`)}</text><text className="value" x={lx} y={ly + 13} textAnchor="middle">{values[a]}</text></g>; })}
+    </svg>
+  );
+}
+
 export function PlayerPage({ playerId }: { playerId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -66,6 +82,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           )}
           </div>
           <Panel title={t('player.attributes')} aside={now && <p className="hint">{t('player.measured', { day: i18n.day(now.effectiveOn) })}</p>}>
+            {now && <Web values={now} keeper={p.position === 'GK'} />}
             {!now ? <p>{t(p.attributeHistory ? 'player.noAttributes' : 'player.hiddenAttributes')}</p> : (
               <TableWrap><table>
                 <thead><tr><th scope="col">{t('player.attribute')}</th><th scope="col">{t('player.now')}</th>{grew && <th scope="col" className="num">{t('player.since', { day: i18n.day(grew.effectiveOn) })}</th>}</tr></thead>

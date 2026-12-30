@@ -49,10 +49,14 @@ test('no mundo: quem jogou a copa por um clube não a joga por outro, e quem che
   assert.ok(rows.some((r) => r.format === 'cup'));
   for (const [k, c] of clubs) assert.ok(c.size <= (k.startsWith('cup') ? 1 : 2), `${k} por ${c.size} clubes`);
 
-  // O trocado jogou a liga pelo clube novo, e a copa só pelo antigo. A de outro país não o barra.
+  // O trocado foi relacionado na liga pelo clube novo, e jogou a copa só pelo antigo. A de outro país não o barra.
   const his = rows.filter((r) => r.player === swap.player);
-  assert.ok(his.some((r) => r.format === 'league' && r.club === swap.club), 'jogou a liga pelo clube novo');
-  assert.ok(his.some((r) => r.format === 'cup') && his.every((r) => r.format !== 'cup' || r.club !== swap.club));
+  // Vale a súmula: quem é relacionado estava inscrito, mesmo que não saia do banco.
+  const named = (await db.query<{ format: string }>(
+    `SELECT DISTINCT k.format FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition k ON k.id = e.competition_id
+     JOIN clubs.team t ON t.id = CASE l.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END WHERE l.player_id = $1 AND t.club_id = $2`, [swap.player, swap.club])).rows.map((r) => r.format);
+  assert.deepEqual(named, ['league'], 'relacionado na liga pelo clube novo, e nunca na copa');
+  assert.ok(his.some((r) => r.format === 'cup'));
   const own = his.find((r) => r.format === 'cup')!.edition, other = (await db.query<{ e: string }>(`SELECT e.id e FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'cup' AND e.id <> $1 LIMIT 1`, [own])).rows[0]!.e;
   const why = async (editionId: string) => (await unregisteredIn(db, [{ teamId: swap.to, editionId }], day)).get(swap.to)!.get(swap.player);
   assert.deepEqual([await why(own), await why(other)], ['clubs', undefined]);
