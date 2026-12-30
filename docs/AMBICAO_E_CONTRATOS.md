@@ -59,6 +59,18 @@ Seis temporadas em dois mundos pequenos (16 clubes, sementes 1 e 2, placares do 
 
 As vendas pagas caem pela metade, mas o total de trocas não: em 2028 nenhum atleta recusou proposta nesses mundos, e os clubes fizeram menos ofertas (de 27 para 10). A leitura é que eles já se reforçam de graça na virada. São mundos pequenos, com poucos destinos para um craque; falta repetir várias temporadas no mundo inteiro.
 
+## Três anos no mundo inteiro
+
+Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027 a 2029, sem partidas e sem copas continentais depois de 2027, uma execução.
+
+| Transferências pagas | 2027 | 2028 | 2029 |
+|---|---|---|---|
+| Antes desta mudança | 1.455 | 517 | 704 |
+| Com ela | 1.459 | 495 | 677 |
+| Com ela e os clubes da IA renovando cedo e oferecendo à venda | 1.555 | 477 | 604 |
+
+A queda do segundo ano já existia. Em 2027 os clubes gastam mais do que recebem (receita de 647 e despesa de 725, em centenas de milhões) e queimam o caixa inicial: a mediana vai de 2,7 milhões no fim de 2027 para 1,7 no de 2028, e os clubes em aperto passam de 48 para 176. A reação dos clubes da IA não foi adotada: depois do primeiro ano vendeu menos e deixou mais clubes em aperto.
+
 ## O que ainda falta
 
 - Clube da IA não passa pelo vestiário: os atletas dele saem só pela ambição.
