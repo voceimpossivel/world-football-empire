@@ -96,9 +96,9 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
           {invites && invites.length > 0 && (
             <>
               <h3>{t('members.pending')}</h3>
-              <TableWrap><table>
-                <thead><tr><th scope="col">{t('club.member')}</th><th scope="col">{t('members.role')}</th><th scope="col">{t('members.invitedBy')}</th><th scope="col">{t('members.expires')}</th><th scope="col">{t('members.action')}</th></tr></thead>
-                <tbody>{invites.map((x) => <tr key={x.id}><th scope="row">{x.handle}</th><td>{i18n.code('role', x.role)}</td><td>{x.invitedBy ?? '–'}</td><td>{i18n.dateTime(x.expiresAt)}</td><td>{grantable.includes(x.role) ? <Button kind="quiet" busy={busy} aria-label={t('members.cancelOne', { who: x.handle })} onClick={() => void cancel(x.id)}>{t('members.cancel')}</Button> : '–'}</td></tr>)}</tbody>
+              <TableWrap><table className="stacked" role="table">
+                <thead role="rowgroup"><tr role="row"><th scope="col">{t('club.member')}</th><th scope="col">{t('members.role')}</th><th scope="col">{t('members.invitedBy')}</th><th scope="col">{t('members.expires')}</th><th scope="col">{t('members.action')}</th></tr></thead>
+                <tbody role="rowgroup">{invites.map((x) => <tr key={x.id} role="row"><th scope="row" role="rowheader">{x.handle}</th><td role="cell" data-label={t('members.role')}>{i18n.code('role', x.role)}</td><td role="cell" data-label={t('members.invitedBy')}>{x.invitedBy ?? '–'}</td><td role="cell" data-label={t('members.expires')}>{i18n.dateTime(x.expiresAt)}</td><td role="cell" className="acts">{grantable.includes(x.role) ? <Button kind="quiet" busy={busy} aria-label={t('members.cancelOne', { who: x.handle })} onClick={() => void cancel(x.id)}>{t('members.cancel')}</Button> : '–'}</td></tr>)}</tbody>
               </table></TableWrap>
             </>
           )}

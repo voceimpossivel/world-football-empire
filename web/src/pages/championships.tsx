@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
@@ -58,25 +58,31 @@ function World({ universeId, home }: { universeId: string; home: string | null }
   );
 }
 
-export function ChampionshipsPage() {
+/** Escolhe o universo: o do clube da pessoa abre primeiro. */
+export function InUniverse({ children }: { children: (universeId: string, clubId: string | undefined) => ReactNode }) {
   const { i18n: { t } } = useUi();
   const list = useQuery('getUniverses', {}, WORLD_REFRESH);
   const { clubs } = useMe();
   const [picked, pick] = useState<string | null>(null);
   return (
+    <Loaded query={list}>{({ universes }) => {
+      const universe = universes.find((u) => u.id === picked) ?? universes.find((u) => u.id === clubs[0]?.universeId) ?? universes[0];
+      if (!universe) return <Empty title={t('universes.empty')}><p>{t('universes.emptyHint')}</p></Empty>;
+      return (
+        <>
+          {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, u.name] as const)} onChange={pick} /></div>}
+          <Fragment key={universe.id}>{children(universe.id, clubs.find((c) => c.universeId === universe.id)?.id)}</Fragment>
+        </>
+      );
+    }}</Loaded>
+  );
+}
+export function ChampionshipsPage() {
+  const { i18n: { t } } = useUi();
+  return (
     <>
       <PageTitle scene sub={<p className="lede">{t('champs.intro')}</p>}>{t('champs.title')}</PageTitle>
-      <Loaded query={list}>{({ universes }) => {
-        const universe = universes.find((u) => u.id === picked) ?? universes.find((u) => u.id === clubs[0]?.universeId) ?? universes[0];
-        if (!universe) return <Empty title={t('universes.empty')}><p>{t('universes.emptyHint')}</p></Empty>;
-        const mine = clubs.find((c) => c.universeId === universe.id);
-        return (
-          <>
-            {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, u.name] as const)} onChange={pick} /></div>}
-            {mine ? <HomeOf key={universe.id} clubId={mine.id} universeId={universe.id} /> : <World key={universe.id} universeId={universe.id} home={null} />}
-          </>
-        );
-      }}</Loaded>
+      <InUniverse>{(universeId, clubId) => (clubId ? <HomeOf clubId={clubId} universeId={universeId} /> : <World universeId={universeId} home={null} />)}</InUniverse>
     </>
   );
 }

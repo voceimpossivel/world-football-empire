@@ -14,7 +14,7 @@
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 354 testes: 353 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
 | Interface, unidade | 58 de 58 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 45 de 45 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 46 de 46 testes |
 
 ### Motor de mentira
 

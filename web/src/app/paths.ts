@@ -4,12 +4,12 @@ export type Section = (typeof SECTIONS)[number];
 export type TeamSection = 'squad' | 'lineup' | 'training';
 /** O que a página de um campeonato mostra. */
 export type EditionView = 'table' | 'games' | 'leaders';
-export type Page = { page: 'home' } | { page: 'universes' } | { page: 'championships' } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' } | { page: 'operations' } | { page: 'operationsAudit' } | { page: 'operationsMatch'; matchId: string }
+export type Page = { page: 'home' } | { page: 'universes' } | { page: 'championships' } | { page: 'nations' } | { page: 'nation'; teamId: string } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' } | { page: 'operations' } | { page: 'operationsAudit' } | { page: 'operationsMatch'; matchId: string }
   | { page: 'club'; clubId: string; section: Section; teamId: string | null }
   | { page: 'player'; playerId: string } | { page: 'edition'; editionId: string; view: EditionView } | { page: 'match'; matchId: string };
 
 export const href = {
-  home: () => '/', universes: () => '/universes', championships: () => '/championships', account: () => '/account', preferences: () => '/preferences',
+  home: () => '/', universes: () => '/universes', championships: () => '/championships', nations: () => '/nations', nation: (teamId: string) => `/nation/${teamId}`, account: () => '/account', preferences: () => '/preferences',
   club: (id: string, section: Section = 'overview') => (section === 'overview' ? `/club/${id}` : `/club/${id}/${section}`),
   team: (clubId: string, section: TeamSection, teamId: string) => `/club/${clubId}/${section}/${teamId}`,
   player: (id: string) => `/player/${id}`, edition: (id: string, view: EditionView = 'table') => (view === 'table' ? `/edition/${id}` : `/edition/${id}/${view}`), match: (id: string) => `/match/${id}`,
@@ -18,6 +18,7 @@ export const href = {
 
 const ID = '([1-9]\\d{0,17})';
 const CLUB = new RegExp(`^/club/${ID}(?:/(fixtures|competitions|transfers|contracts|finance|news|history)|/(squad|lineup|training)(?:/${ID})?)?$`);
+const NATION = new RegExp(`^/nation/${ID}$`);
 const THING = new RegExp(`^/(player|edition|match)/${ID}$`), EDITION = new RegExp(`^/edition/${ID}/(games|leaders)$`);
 const OPERATIONS_MATCH = new RegExp(`^/operations/match/${ID}$`);
 
@@ -26,6 +27,9 @@ export function matchPath(path: string): Page {
   if (p === '/') return { page: 'home' };
   if (p === '/universes') return { page: 'universes' };
   if (p === '/championships') return { page: 'championships' };
+  if (p === '/nations') return { page: 'nations' };
+  const nation = NATION.exec(p);
+  if (nation) return { page: 'nation', teamId: nation[1]! };
   if (p === '/account') return { page: 'account' };
   if (p === '/preferences') return { page: 'preferences' };
   if (p === '/operations') return { page: 'operations' };

@@ -133,8 +133,8 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
               {page && !stray && (!team ? <Empty title={t('club.noTeams')}><p>{t('club.noTeamsHint')}</p></Empty> : (
                 <>
                   <TeamTabs club={club} section={page} teamId={team} />
-                  {section === 'squad' && <SquadSection key={team} teamId={team} />}
-                  {section === 'lineup' && <LineupSection key={team} teamId={team} deadline={club.pace?.lineups ?? null} />}
+                  {section === 'squad' && <SquadSection key={team} clubId={clubId} teamId={team} />}
+                  {section === 'lineup' && <LineupSection key={team} clubId={clubId} teamId={team} deadline={club.pace?.lineups ?? null} />}
                   {section === 'training' && <TrainingSection key={team} teamId={team} />}
                 </>
               ))}
