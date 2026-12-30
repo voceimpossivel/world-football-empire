@@ -145,7 +145,7 @@ function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { call
       {saved.canEdit && (
         <div className="save-bar">
           {!conflict && <Failure error={error} />}
-          {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })}</p>}
+          {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })} {missing < slots.length && t('lineup.missingAt', { list: slots.flatMap((s, i) => (draft.starters[i] ? [] : [slotLabel(s, i)])).join(', ') })}</p>}
           <div className="actions">
             <Button kind="primary" busy={busy} disabled={!dirty || missing > 0 || conflict} aria-describedby={missing ? 'lineup-missing' : undefined} onClick={() => void save()}>{t('lineup.save')}</Button>
             {dirty && <Button busy={busy} onClick={() => reset(saved)}>{t('lineup.discard')}</Button>}

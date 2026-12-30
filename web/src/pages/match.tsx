@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
+import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, useQuery } from '../app/data.ts';
 import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
@@ -146,6 +147,8 @@ export function MatchPage({ matchId }: { matchId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const query = useQuery('getMatch', { params: { matchId } }, WORLD_REFRESH), now = useNow(1000);
+  // O servidor só entrega a súmula a quem trabalha em um dos dois clubes.
+  if (!query.data && query.error instanceof ApiError && query.error.code === 'forbidden') return <><PageTitle>{t('match.title')}</PageTitle><Empty title={t('match.notYours')}><p>{t('match.notYoursHint')}</p></Empty></>;
   return (
     <Loaded query={query}>{(m) => (
       <>

@@ -32,15 +32,15 @@ function Transactions({ list }: { list: Finance['transactions'] }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
-    <TableWrap><table>
-      <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('finance.description')}</th><th scope="col" className="num">{t('finance.cashEffect')}</th></tr></thead>
-      <tbody>{list.map((x) => {
+    <TableWrap><table className="stacked moves" role="table">
+      <thead role="rowgroup"><tr role="row"><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('finance.description')}</th><th scope="col" className="num">{t('finance.cashEffect')}</th></tr></thead>
+      <tbody role="rowgroup">{list.map((x) => {
         const cash = sum(x.entries.filter((e) => e.account === 'cash').map((e) => e.cents));
         return (
-          <tr key={x.id}>
-            <td className="day">{i18n.day(x.worldDay)}</td>
-            <th scope="row"><details><summary>{i18n.locale === 'pt-BR' ? x.description : i18n.code('transaction', x.code)}</summary>{i18n.locale !== 'pt-BR' && <p className="hint" lang="pt-BR">{x.description}</p>}<ul className="entries">{x.entries.map((e, i) => <li key={i}><span>{i18n.code('account.code', e.account)}</span><span className="num">{t(e.cents.startsWith('-') ? 'finance.credit' : 'finance.debit', { value: i18n.money(e.cents.replace('-', '')) })}</span></li>)}</ul></details></th>
-            <td className="num">{cash === '0' ? '–' : `${cash.startsWith('-') ? '' : '+'}${i18n.money(cash)}`}</td>
+          <tr key={x.id} role="row">
+            <td className="day" role="cell">{i18n.day(x.worldDay)}</td>
+            <th scope="row" role="rowheader"><details><summary>{i18n.locale === 'pt-BR' ? x.description : i18n.code('transaction', x.code)}</summary>{i18n.locale !== 'pt-BR' && <p className="hint" lang="pt-BR">{x.description}</p>}<ul className="entries">{x.entries.map((e, i) => <li key={i}><span>{i18n.code('account.code', e.account)}</span><span className="num">{t(e.cents.startsWith('-') ? 'finance.credit' : 'finance.debit', { value: i18n.money(e.cents.replace('-', '')) })}</span></li>)}</ul></details></th>
+            <td className="num" role="cell">{cash === '0' ? '–' : `${cash.startsWith('-') ? '' : '+'}${i18n.money(cash)}`}</td>
           </tr>
         );
       })}</tbody>
