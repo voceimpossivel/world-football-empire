@@ -75,7 +75,7 @@ diffuseColor.rgb = mix(uHair, uTips, smoothstep(0.3, 0.9, vStrip.y) * step(0.0, 
       // A camada já vem penteada: a mecha segue para onde ela deita.
       const up = smooth(0.55, 0.9, out[1]!), brow = smooth(0.35, 0.8, out[2]!), fringe = cut.fringe ?? 0, lift = (cut.lift ?? 0) * brow, sweep = (cut.sweep ?? 0) * up;
       way[0] = sweep * (p[0]! > -0.032 ? 1.2 : -0.8) + (roll() - 0.5) * 0.9; way[1] = -(1 - up) * 1.0 - (brow > 0.4 && roll() < (curly ? 0.35 : 0.12) ? 0.9 : 0); way[2] = up * (fringe ? (p[2]! > 0.0 ? 1 : -1) : -1) * (1 - sweep * 0.6) + (roll() - 0.5) * 0.3;
-      if (fringe && brow > 0.3) { way[1] = -0.9; way[2] = 0.5; } if (lift > 0.2) { way[0]! *= 0.5; way[1]! += 0.6 * lift; way[2]! -= 0.8 * lift; }
+      if (fringe && brow > 0.3) { way[1] = -0.9; way[2] = 0.5; } if (lift > 0.2) { way[0]! *= 0.35; way[1]! += 0.25 * lift; way[2]! -= 1.3 * lift; }
       const length = Math.min(curly ? 0.03 : 0.05, Math.max(0.012, high * (curly ? 2.1 : 2.6))) * (0.75 + 0.55 * roll()), wide = (curly ? 0.0036 : 0.0062) * (few ? 1.35 : 1) * (0.7 + 0.6 * roll()), turn = (roll() < 0.5 ? -1 : 1) * (6 + 4 * roll()), start = roll() * 6.28, mark = roll(), rise = high * (0.9 + (curly ? 0.5 : lift > 0.2 ? 0.3 : 0.7) * roll() ** 2), wave = curly * (0.0042 + 0.0034 * roll());
       const now = [p[0]!, p[1]!, p[2]!];
       for (let s = 0; s <= STEPS; s++) {
@@ -84,7 +84,7 @@ diffuseColor.rgb = mix(uHair, uTips, smoothstep(0.3, 0.9, vStrip.y) * step(0.0, 
         const flat = way.map((x, k) => x - d * out[k]!); w = Math.hypot(...flat) || 1; for (let k = 0; k < 3; k++) flat[k]! /= w;
         side[0] = flat[1]! * out[2]! - flat[2]! * out[1]!; side[1] = flat[2]! * out[0]! - flat[0]! * out[2]!; side[2] = flat[0]! * out[1]! - flat[1]! * out[0]!;
         // Nasce em pé, dobra e deita; a ponta do liso volta para perto da camada.
-        const above = rise * (lift > 0.2 ? Math.sin(t * 1.5) * (1 + lift * 0.1) : Math.sin(Math.min(1, t * 1.7) * 1.57) * (1 - (curly ? 0.18 : 0.05) * t * t)), a = start + turn * t, sx = Math.cos(a) * wave * smooth(0, 0.4, t), sy = Math.sin(a) * wave * smooth(0, 0.4, t), thin = wide * (1 - 0.85 * t * t);
+        const above = rise * (lift > 0.2 ? Math.sin(Math.min(1, t * 1.5) * 1.57) * (0.92 - 0.42 * t * t) : Math.sin(Math.min(1, t * 1.7) * 1.57) * (1 - (curly ? 0.18 : 0.05) * t * t)), a = start + turn * t, sx = Math.cos(a) * wave * smooth(0, 0.4, t), sy = Math.sin(a) * wave * smooth(0, 0.4, t), thin = wide * (1 - 0.85 * t * t);
         for (let e = 0; e < 2; e++) {
           const i = (c * SIDE + s * 2 + e), h = (e - 0.5) * 2 * thin;
           for (let k = 0; k < 3; k++) { pos[i * 3 + k] = now[k]! + out[k]! * (above + sy) + side[k]! * (h * (1 - 0.6 * curly * Math.abs(Math.sin(a))) + sx) + out[k]! * h * 0.6 * curly * Math.sin(a); nor[i * 3 + k] = out[k]! + side[k]! * (e - 0.5) * 0.9 + flat[k]! * 0.25 * (t - 0.3); dir[i * 3 + k] = flat[k]! + out[k]! * (0.6 - t) * 0.8; }
