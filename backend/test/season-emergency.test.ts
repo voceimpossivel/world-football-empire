@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, POSITIONS, PROFILES, smallUniverse, type Category } from '../src/app/universe/generate.ts';
+import { CATEGORIES, POSITIONS, PROFILES, smallUniverse, squadPositions, type Category } from '../src/app/universe/generate.ts';
 import { MAX_AGE, planSeason, rngOf, SQUAD, type Athlete, type Club, type SeasonPlan, type World } from '../src/app/world/season-plan.ts';
 import { freshDb } from './support.ts';
 import { liveYear, world } from './season-support.ts';
@@ -46,6 +46,26 @@ test('a virada sempre deixa toda equipe em condição de jogar, por mais que fal
   assert.ok(rescued > 50, `${rescued} mundos precisaram criar gente fora do sub-17`);
   const again = (): string => JSON.stringify(planSeason(starved(3)).newborns.map((n) => [n.draft, n.deal, n.growthSeed]));
   assert.equal(again(), again());
+});
+
+test('salário novo compensa os contratos em vigor: a folha chega à pretendida sem esperar anos', () => {
+  const usual = 1e7;
+  /** Metade do elenco segue com contrato, a kept vezes o usual; a outra metade renova. Devolve o salário médio das renovações e a folha final, em relação ao usual. */
+  const renew = (kept: number, control: 'human' | 'ai'): [number, number] => {
+    const club: Club = { id: '1', name: 'Clube', control, reputation: 50, profile: 'developer', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 24 * usual, men_u20: 0, men_u17: 0 } };
+    const athletes = squadPositions(24, 'men_first').map((position, i): Athlete => ({
+      id: String(i), key: `a${i}`, age: 25, position, country: '0', confederation: '1', level: 60, drop: 0, potential: null, club, category: 'men_first', until: i % 2 ? '2030-01-01' : null, wage: usual * kept, idle: false,
+    }));
+    const { outcomes } = planSeason({ seed: '1', nextYear: 2028, clubs: [club], athletes, names: new Map([['0', NAMES]]), usedNames: new Set() });
+    const deals = outcomes.flatMap((o) => (o.club && o.deal ? [o.deal.wage] : [])), all = outcomes.filter((o) => o.club).reduce((n, o) => n + (o.deal?.wage ?? o.athlete.wage), 0);
+    return [deals.reduce((a, b) => a + b, 0) / deals.length / usual, all / (24 * usual)];
+  };
+  const near = (v: number, w: number): void => assert.ok(Math.abs(v - w) < .06, `${v} longe de ${w}`);
+  const [up, total] = renew(.8, 'ai');
+  near(up, 1.2); near(total, 1);
+  near(renew(1.2, 'ai')[0], .8);
+  near(renew(.2, 'ai')[0], 1.35); // o limite
+  near(renew(.8, 'human')[0], 1); // por uma pessoa, o de sempre
 });
 
 test('no banco: sem goleiro no sub-20 nem no sub-17, a virada cria um na base em vez de parar', async (t) => {
