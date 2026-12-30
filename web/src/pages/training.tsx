@@ -6,7 +6,8 @@ import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { useClubLook } from '../ui/club.tsx';
-import { Bar, Button, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
+import { Fresh } from '../ui/fresh.tsx';
+import { Button, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
 type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
@@ -53,7 +54,7 @@ export function TrainingSection({ teamId }: { teamId: string }) {
         <Panel title={t('training.condition')}>
           <p className="hint">{t('training.conditionHint')}</p>
           <ul className="fit">{[...d.players].sort((a, b) => (a.condition ?? 2) - (b.condition ?? 2) || a.name.localeCompare(b.name, i18n.locale)).map((p) => (
-            <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={club} keeper={false} /><span><Link to={href.player(p.playerId)}>{p.name}</Link>{p.condition !== null && <Bar value={p.condition * 100} />}</span>{p.condition === null ? <span className="hint">{t('training.noCondition')}</span> : <strong>{i18n.percent(p.condition)}</strong>}</li>
+            <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={club} keeper={false} /><span><Link to={href.player(p.playerId)}>{p.name}</Link>{p.condition !== null && <Fresh value={p.condition} />}</span>{p.condition === null ? <span className="hint">{t('training.noCondition')}</span> : <strong>{i18n.percent(p.condition)}</strong>}</li>
           ))}</ul>
         </Panel>
       </div>

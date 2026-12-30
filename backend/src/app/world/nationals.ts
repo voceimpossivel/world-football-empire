@@ -35,6 +35,14 @@ export function windowCalledOn(day: string): { from: string; games: string[] } |
   return null;
 }
 
+/** A próxima data FIFA depois da convocação que já saiu: o dia da lista e o primeiro e o último dia. */
+export function nextWindow(day: string, calledFrom: string | null): { calledOn: string; from: string; to: string } {
+  for (let at = time(day); ; at += DAY) {
+    const w = windowCalledOn(iso(at));
+    if (w && w.from !== calledFrom) return { calledOn: iso(at), from: w.from, to: w.games.at(-1)! };
+  }
+}
+
 /** Os 26, do melhor ao pior em cada setor. Faltando gente num setor, completa com os melhores que sobraram. Nulo sem três goleiros ou sem 26. */
 export function callUp(pool: readonly Candidate[]): Candidate[] | null {
   const best = [...pool].sort((a, b) => level(b) - level(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1)), size = SQUAD.reduce((n, [, x]) => n + x, 0);

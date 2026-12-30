@@ -5,7 +5,7 @@ import { Shirt } from './club.tsx';
 
 export interface Athlete { id: string; name: string; club: ClubLook; keeper: boolean; heightCm?: number }
 /** O modelo pesa alguns megabytes: quem pediu economia de dados fica com o desenho. */
-const frugal = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+export const frugal = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
 /** Camisa do atleta em 3D, de costas e sem corpo: cor de pele e cabelo inventados não aparecem em lista de gente real. O desenho simples fica no lugar até ela ficar pronta, ou de vez se o 3D estiver desligado. */
 export function Jersey({ id, name, club, keeper, large = false }: Athlete & { large?: boolean }) {

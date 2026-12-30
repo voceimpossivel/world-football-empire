@@ -7,11 +7,12 @@ import stories from './real-history.json' with { type: 'json' };
 import {
   academyBonus, CATEGORIES, clubLevel, DEBT, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
+  LUCK,
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
 import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
-import { EUROPE, resultsOf, SINGLE, UEFA } from './real-europe.ts';
+import { EUROPE, resultsOf, SINGLE, UEFA, type cupsOf } from './real-europe.ts';
 import { GUESTS, NATION_ONLY } from './real-guests.ts';
 import { QUALITY, factsOf, merit, shaped } from './real-quality.ts';
 import { strengthOf } from './real-strength.ts';
@@ -81,19 +82,31 @@ export const BRAZILIAN: NamePool = {
 };
 
 const SECTOR: Record<string, readonly Position[]> = {
+  /** Lateral ou ponta, sem o lado. */ FB: ['RB', 'LB'], W: ['RW', 'LW'],
   DF: ['RB', 'CB', 'CB', 'LB'], MF: ['DM', 'CM', 'AM'], FW: ['RW', 'LW', 'ST'], '?': ['GK', 'RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST'],
 };
-/** Dá a cada atleta de setor conhecido a posição em que o elenco está mais desfalcado. Não sorteia: vale para qualquer semente. */
+/** Altura de quem não tem a dele no arquivo. */
+const USUAL_HEIGHT = 181;
+/** No setor, a posição que costuma ficar com os mais altos. */
+const TALL: Record<string, Position> = { DF: 'CB', FW: 'ST' };
+/**
+ * Dá a cada atleta de setor conhecido a posição em que o elenco está mais desfalcado; entre os do mesmo setor, os mais altos ficam na zaga e no centro
+ * do ataque. É estimativa, e não sorteia: vale para qualquer semente.
+ */
 export function placeSquad(players: readonly RealPlayer[]): Position[] {
   const have = new Map<Position, number>(), add = (p: Position) => { have.set(p, (have.get(p) ?? 0) + 1); return p; };
   for (const p of players) if (!SECTOR[p.pos]) add(p.pos as Position);
-  const out = new Map<RealPlayer, Position>();
-  // Quem só pode jogar num setor escolhe antes de quem pode jogar em qualquer um.
-  for (const p of [...players.filter((x) => x.pos !== '?'), ...players.filter((x) => x.pos === '?')]) {
-    const sector = SECTOR[p.pos];
-    if (!sector) { out.set(p, p.pos as Position); continue; }
+  const out = new Map<RealPlayer, Position>(players.filter((p) => !SECTOR[p.pos]).map((p) => [p, p.pos as Position]));
+  // Quem só pode jogar numa posição do campo escolhe antes de quem pode jogar em mais.
+  for (const code of ['FB', 'W', 'DF', 'MF', 'FW', '?']) {
+    const group = players.filter((p) => p.pos === code), sector = SECTOR[code]!, tall = TALL[code];
     const load = (x: Position): number => (have.get(x) ?? 0) / sector.filter((s) => s === x).length;
-    out.set(p, add([...new Set(sector)].reduce((a, b) => (load(b) < load(a) ? b : a))));
+    const spots = group.map(() => add([...new Set(sector)].reduce((a, b) => (load(b) < load(a) ? b : a))));
+    if (tall) {
+      const high = new Set([...group].sort((a, b) => (b.height ?? USUAL_HEIGHT) - (a.height ?? USUAL_HEIGHT) || group.indexOf(a) - group.indexOf(b)).slice(0, spots.filter((x) => x === tall).length));
+      const rest = spots.filter((x) => x !== tall);
+      for (const p of group) out.set(p, high.has(p) ? tall : rest.shift()!);
+    } else group.forEach((p, i) => out.set(p, spots[i]!));
   }
   return players.map((p) => out.get(p)!);
 }
@@ -108,19 +121,21 @@ const INVENTED = { spread: 3.2, known: { noise: .7, wear: 1 } };
 const NAMED_AGE = 19;
 function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }, /** Se sabe quem mais jogou por ele em 2026. */ covered = false): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
-  const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99): number => {
+  const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99, /** Teto do sorteio, em desvios. */ cap = 0): number => {
     const depth = seen.get(p) ?? 0;
     seen.set(p, depth + 1);
-    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * noise;
+    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : p === 'GK' ? (depth === 1 ? -4 : -7) : depth === 1 ? -1 : -3) + (cap ? Math.min(cap, Math.max(-cap, r.gauss())) : r.gauss()) * noise;
   };
   // O mérito separa os atletas do elenco sem mudar a média dele, que vem da força do clube: por isso desconta a média dos colegas.
   const facts = players.map(factsOf);
   // Onde se sabe quem mais jogou em 2026, quem não tem mérito nenhum entra como reserva; o goleiro reserva, mais ainda.
   const unproven = (i: number): number => (!covered || facts[i]?.regular || merit(facts[i], positions[i]!) >= 1 || players[i]!.star ? 0 : positions[i] === 'GK' ? 6 : 3);
   const worth = players.map((p, i) => merit(facts[i], positions[i]!) * MERIT + (p.star ?? 0) - unproven(i));
+  // Entre goleiros sem ficha, o mais novo não passa na frente do experiente.
+  const green = (i: number): number => { const year = players[i]!.birth ? Number(players[i]!.birth!.slice(0, 4)) : players[i]!.yearGuess; return positions[i] === 'GK' && year ? Math.max(0, 24 - (SEASON - year)) : 0; };
   const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
   const shift = mean(players.map((p) => (p.star ?? 0) * 5)) - mean(worth);
-  const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || a.i - b.i).map(({ p, i }) => {
+  const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || green(a.i) - green(b.i) || a.i - b.i).map(({ p, i }) => {
     const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
     // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram; nada se é goleiro titular).
     const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
@@ -139,7 +154,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   return [...real, ...missing.map((position) => {
     // Quem só completa um elenco quase inteiro é jovem e mais fraco; quando falta meio elenco, é gente como a dos outros.
     const age = size ? r.weighted(FIRST_AGES) : r.int(18, 23);
-    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age, INVENTED.spread) - (size ? 0 : 2), academy: 0, known: INVENTED.known }, SEASON, fill?.pool ?? BRAZILIAN, used);
+    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age, INVENTED.spread, undefined, LUCK) - (size ? 0 : 2), academy: 0, known: INVENTED.known }, SEASON, fill?.pool ?? BRAZILIAN, used);
   })];
 }
 
@@ -309,22 +324,23 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     if (low.length !== Object.values(pools).reduce((a, b) => a + b, 0) || low.filter((c) => c.reserve).length !== (pools['reservas'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${low.length} clubes`);
     return { top, low, clubs: [...top, ...low], lows: new Set(low.map((c) => c.id)) };
   };
-  const single = singles.map((n) => {
-    // Com os de divisões mais baixas que ainda estavam na copa do país.
+  // Com os de divisões mais baixas que ainda estavam na copa do país.
+  const withCup = (n: regulations.EuropeanLeague & { cups: ReturnType<typeof cupsOf> }) => {
     const a = autumn(n), has = new Set(a.clubs.map((c) => c.id)), lower = [...new Set(n.cups.flatMap((c) => Object.values(c.pools).flat()))].filter((id) => !has.has(id)).map(clubById).filter(isListed);
-    return { ...n, ...GUESTS[n.code]!, index: country(n.code), ...a, clubs: [...a.clubs, ...lower], outside: new Set(lower.map((c) => c.id)) };
-  });
+    return { ...a, clubs: [...a.clubs, ...lower], outside: new Set(lower.map((c) => c.id)) };
+  };
+  const single = singles.map((n) => ({ ...n, ...GUESTS[n.code]!, index: country(n.code), ...withCup(n) }));
   // Ligas de ano civil de outros continentes, da Noruega e da Suécia.
   const world = calendar.map((n) => {
     const all = entrants(n.code, n.list ?? n.league.name, n.listSeason ?? SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
     if (all.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${all.length} clubes`);
     const lower = n.second ? entrants(n.code, n.second.list, SEASON).filter(isListed) : [];
     if (lower.length !== (n.second?.league.pools['clubes'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${lower.length} clubes`);
-    return { ...n, index: country(n.code), top: all, clubs: [...all, ...lower], lower };
+    return { ...n, index: country(n.code), top: all, clubs: [...all, ...lower], lower, outside: new Set<string>() };
   });
   // As de outros continentes que atravessam o ano, já em andamento.
   const far = farther.map((n) => {
-    const a = autumn(n);
+    const a = withCup(n);
     return { ...n, index: country(n.code), ...a, lower: a.low };
   }), abroadToo = [...world, ...far];
   // Quem está nos torneios da Uefa e vem de um país cuja liga o jogo ainda não disputa.
@@ -370,9 +386,9 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const pools = [n.names, ...n.foreign.map(namesOf)].map((pool, i) => ({ pool, confederation: countries[from[i]!]!.confederation }));
     const second = new Set(n.lower.map((c) => c.id));
     for (const c of n.clubs) {
-      const low = second.has(c.id);
+      const tier = n.outside.has(c.id) ? 3 : second.has(c.id) ? 2 : 1;
       ids.set(c.id, clubs.length);
-      enlist(c, { country: n.index, tier: low ? 2 : 1, wealth: n.wealth * (low ? .75 : 1), origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
+      enlist(c, { country: n.index, tier, wealth: n.wealth * [1, .75, .5][tier - 1]!, origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
     }
   }
   const byStrength = (a: number, b: number): number => clubs[b]!.reputation - clubs[a]!.reputation || a - b;
@@ -408,7 +424,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
       ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } }))),
       // Na ordem do arquivo: ela diz quem enfrenta quem.
-      ...[...europe, ...single].flatMap((n) => n.cups.map(({ regulation, pools }) => ({ country: n.index, name: regulation.name, regulation, pools: Object.fromEntries(Object.entries(pools).map(([k, l]) => [k, l.map((id) => ids.get(id)!)])) })))],
+      ...[...europe, ...single, ...far].flatMap((n) => n.cups.map(({ regulation, pools }) => ({ country: n.index, name: regulation.name, regulation, pools: Object.fromEntries(Object.entries(pools).map(([k, l]) => [k, l.map((id) => ids.get(id)!)])) })))],
     // Janelas da CBF para 2027, que o jogo repete todo ano: https://abcdoabc.com.br/janela-de-transferencias-de-2027-saiba-as-data/
     windows: [{ country: home, code: 'preseason', opens: '01-04', closes: '03-02' }, { country: home, code: 'midseason', opens: '07-19', closes: '09-10' },
       // Europa: inverno até 1º de fevereiro e verão até 1º de setembro, os prazos mais comuns; cada país varia alguns dias.
