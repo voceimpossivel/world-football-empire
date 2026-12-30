@@ -243,7 +243,11 @@ export const ClubStadium = z.strictObject({
     others: z.array(z.strictObject({ clubId: id, name: z.string(), tenure: z.enum(TENURES) })),
   }).nullable(),
   shows: z.array(z.strictObject(showDates)),
+  /** Obra em andamento: qualquer um vê. closedSeats: lugares fechados até a entrega. */
+  work: z.strictObject({ seats: z.int(), closedSeats: z.int(), startedOn: day, readyOn: day }).nullable(),
   inside: z.strictObject({
+    // Obras que o clube pode fazer hoje. yearCents: quanto um ano comum rende a mais, já com a manutenção nova; é estimativa, e negativo quando a torcida não enche os lugares novos.
+    works: z.array(z.strictObject({ seats: z.int(), closedSeats: z.int(), readyOn: day, costCents: cents, yearCents: cents, affordable: z.boolean() })),
     nightsPerYear: z.int(), year: z.strictObject({ showsCents: cents, rentalCents: cents, rentCents: cents }),
     offers: z.array(z.strictObject({ ...showDates, feeCents: cents, answerBy: day, /** Jogos em casa que teriam de ir para outro estádio. */ games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string() })) })),
     // busy: estádios de options tomados por show naquele dia.
@@ -254,6 +258,9 @@ export const ClubStadium = z.strictObject({
 });
 export const ShowAnswer = z.strictObject({ accept: z.boolean() });
 export const ShowAnswered = z.strictObject({ answer: z.enum(['accepted', 'declined']), replayed: z.boolean() });
+/** costCents: o preço que a pessoa viu; se mudou, ela decide de novo. */
+export const NewWork = z.strictObject({ seats: z.int().positive(), costCents: cents });
+export const WorkStarted = z.strictObject({ seats: z.int(), readyOn: day, costCents: cents, replayed: z.boolean() });
 /** stadiumId nulo volta para a casa. */
 export const VenueChoice = z.strictObject({ stadiumId: id.nullable() });
 export const VenueChosen = z.strictObject({ fixtureId: id, chosen: z.strictObject({ ...ground, distance: z.enum(['city', 'region', 'country']) }).nullable() });
@@ -426,6 +433,8 @@ export const Player = z.strictObject({
       leagues: z.array(z.strictObject({ league: z.string(), season: z.string(), goals: count, penalties: count })), assists: count.nullable(), cleanSheets: count.nullable(),
     }).nullable(),
     honours: z.array(z.strictObject({ name: z.string(), years: z.array(z.int()) })),
+    // Pelo menos estes: só anos em que ele estava no clube ou na seleção sem dúvida.
+    titles: z.array(z.strictObject({ name: z.string(), team: z.string(), years: z.array(z.int()) })),
   }).nullable(),
   // Nulo: o atleta não é de um clube em que você vê o elenco. Do mais novo ao mais antigo, até 200.
   attributeHistory: z.array(attributes).nullable(),
@@ -759,6 +768,7 @@ export const routes = {
   getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getClubStadium: route('GET', '/v1/clubs/{clubId}/stadium', 200, ClubParams, null, ClubStadium),
   answerShow: route('POST', '/v1/clubs/{clubId}/shows/{showId}/answer', 200, z.strictObject({ clubId: id, showId: id }), ShowAnswer, ShowAnswered),
+  startWork: route('POST', '/v1/clubs/{clubId}/stadium/works', 200, ClubParams, NewWork, WorkStarted),
   chooseVenue: route('PUT', '/v1/clubs/{clubId}/fixtures/{fixtureId}/venue', 200, z.strictObject({ clubId: id, fixtureId: id }), VenueChoice, VenueChosen),
   getAcademy: route('GET', '/v1/clubs/{clubId}/academy', 200, ClubParams, null, Academy),
   putAcademyInvestment: route('PUT', '/v1/clubs/{clubId}/academy/investment', 200, ClubParams, NewInvestment, InvestmentResult),
