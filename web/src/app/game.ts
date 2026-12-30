@@ -26,15 +26,15 @@ export const FORMATION_SLOTS: Record<Formation, readonly string[]> = {
   '3-5-2': ['GK', 'RB', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
 };
 export const slotsOf = (f: Formation | null): readonly string[] => FORMATION_SLOTS[f ?? '4-4-2'];
-/** Onde cada vaga fica no campo deitado (x, y) e no campo em pé do celular (across, up), em frações da área livre. */
-export interface Spot { x: number; y: number; across: number; up: number }
-/** No campo em pé não cabem as distâncias reais: cada linha da formação divide a largura por igual, na mesma ordem de um lado ao outro. */
+/** Onde cada vaga fica no campo visto de trás do gol: `across` da esquerda para a direita, `up` do nosso gol para o ataque, em frações da área livre. */
+export interface Spot { across: number; up: number }
+/** Os cartões não cabem nas distâncias reais: cada linha da formação divide a largura por igual, na mesma ordem de um lado ao outro. */
 export function spotsOf(f: Formation | null): Spot[] {
   const name = f ?? '4-4-2', at = FORMATIONS[name], lines = [1, ...name.split('-').map(Number)], spots: Spot[] = [];
   const back = at.map(([x, y], i) => ({ x, y, i })).sort((a, b) => a.x - b.x);
   lines.forEach((size, line) => {
     const row = back.splice(0, size), mean = row.reduce((n, p) => n + p.x, 0) / size;
-    for (const { x, y, i } of row) spots[i] = { x, y, across: 1 - (row.filter((p) => p.y < y).length + .5) / size, up: line / (lines.length - 1) + (x - mean) * .8 };
+    for (const { x, y, i } of row) spots[i] = { across: 1 - (row.filter((p) => p.y < y).length + .5) / size, up: line / (lines.length - 1) + (x - mean) * .8 };
   });
   return spots;
 }
@@ -173,11 +173,20 @@ export function rated(p: Rated, slot: string): number {
   const a = p.attributes, skill = a ? Object.entries(WEIGHTS[slot] ?? {}).reduce((n, [k, w]) => n + a[k as keyof typeof a] * w, 0) / 10 : 1;
   return skill * (.5 + .5 * (p.condition ?? 0));
 }
-/** Completa as vagas vazias com o melhor de cada posição hoje. Ninguém é improvisado: sem atleta da posição, a vaga fica vazia. */
+// Um reserva para cada setor, na ordem em que fazem falta; depois, o melhor que sobrar na própria posição.
+const BENCH_LINES = ['GK', 'CB', 'CM', 'ST', 'RW', 'LB', 'CM'];
+/** Completa titulares e reservas com o melhor de cada posição hoje. Nenhum titular é improvisado: sem atleta da posição, a vaga fica vazia. */
 export function fillByPosition(d: Draft, squad: Rated[]): Draft {
   const used = new Set([...d.starters, ...d.bench]);
   const free = squad.filter((p) => !used.has(p.id) && !p.injury);
-  return { ...d, starters: seat(d.starters, slotsOf(d.orders.formation), free, rated) };
+  const starters = seat(d.starters, slotsOf(d.orders.formation), free, rated), bench = seat(d.bench, BENCH_LINES.slice(0, d.bench.length), free, rated);
+  free.sort((a, b) => Number(a.position === 'GK') - Number(b.position === 'GK') || rated(b, b.position) - rated(a, a.position));
+  return { ...d, starters, bench: bench.map((id) => id ?? free.shift()?.id ?? null) };
+}
+/** Põe o time que a comissão sugere, que vem nas vagas do 4-4-2, na formação do rascunho. As ordens da pessoa ficam. */
+export function suggest(d: Draft, s: { starters: readonly { playerId: string }[]; bench: readonly { playerId: string }[] }, squad: readonly Fits[]): Draft {
+  const flat: Draft = { ...d, starters: s.starters.map((p) => p.playerId), bench: d.bench.map((_, i) => s.bench[i]?.playerId ?? null), orders: { ...d.orders, formation: null } };
+  return d.orders.formation ? reshape(flat, squad, d.orders.formation) : flat;
 }
 /** Muda a formação com os mesmos onze: cada um vai para uma vaga da sua posição, e quem não tem vaga fica com as que sobrarem. */
 export function reshape(d: Draft, squad: readonly Fits[], formation: Formation | null): Draft {
@@ -220,6 +229,13 @@ export function niceTicks(min: number, max: number, least = 0): number[] {
 export const ENDING_DAYS = 180;
 /** Quem não tem contrato, ou tem um que acaba no prazo. */
 export const endingContracts = (players: readonly SquadPlayer[], today: string): SquadPlayer[] => players.filter((p) => !p.contract || p.contract.endsOn <= addDays(today, ENDING_DAYS));
+/** Os três de linha que mais rendem na própria posição, sem contar o cansaço, entre os que não estão lesionados. */
+export const strongest = (players: readonly SquadPlayer[]): SquadPlayer[] => {
+  const level = (p: SquadPlayer) => rated({ ...p, condition: 1 }, p.position);
+  return players.filter((p) => p.attributes && !p.injury && p.position !== 'GK').sort((a, b) => level(b) - level(a)).slice(0, 3);
+};
+/** A temporada como o torcedor escreve: a que atravessa o ano leva os dois, "2026/27". */
+export const seasonName = (e: { season: string; seasonStartsYear: number }): string => (Number(e.season) === e.seasonStartsYear + 1 ? `${e.seasonStartsYear}/${e.season.slice(-2)}` : e.season);
 export function meanCondition(players: readonly Pick<SquadPlayer, 'condition'>[]): number | null {
   const known = players.flatMap((p) => (p.condition === null ? [] : [p.condition]));
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;

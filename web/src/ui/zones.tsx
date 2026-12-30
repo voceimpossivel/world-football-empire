@@ -4,8 +4,9 @@ import { useUi } from '../app/context.tsx';
 export type Zone = NonNullable<Routes['getStandings']['response']['zones']>[number];
 /** A cor de cada destino, do que mais vale ao que menos vale: na colocação com vários destinos, pinta o primeiro. */
 const TONES: readonly (readonly [string, (z: Zone) => boolean])[] = [
-  ['title', (z) => z.leads === 'champion'], ['cup', (z) => z.key === 'libertadores_grupos'], ['early', (z) => z.key === 'libertadores_previa'],
-  ['up', (z) => z.key === 'promoted'], ['next', (z) => z.leads === 'stage'], ['second', (z) => z.key === 'sudamericana'], ['down', (z) => z.key === 'relegated'],
+  ['title', (z) => z.leads === 'champion'], ['cup', (z) => z.key === 'libertadores_grupos' || z.key === 'champions_league'], ['early', (z) => z.key === 'libertadores_previa' || z.key === 'champions_league_previa'],
+  ['up', (z) => z.key === 'promoted'], ['next', (z) => z.leads === 'stage' || z.key === 'acesso_playoff'], ['second', (z) => z.key === 'sudamericana' || z.key === 'europa_league'],
+  ['third', (z) => z.key === 'conference_league'], ['risk', (z) => z.key === 'permanencia'], ['down', (z) => z.key === 'relegated'],
 ];
 const rank = (z: Zone) => TONES.findIndex(([, is]) => is(z));
 
