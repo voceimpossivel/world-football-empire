@@ -1833,7 +1833,7 @@ export const ptBR = {
   'room.worked': 'A conversa resolveu.',
   'room.failed': 'A conversa não resolveu, e o clima ainda pesa.',
   'room.fined': '{player} foi multado em {value}.',
-  'room.mediate': 'Conversar com eles',
+  'room.mediate': 'Conversar',
   'room.mediateText': 'Pode resolver ou não. Um bom capitão que ficou de fora da briga ajuda. Depois disso, não dá mais para multar.',
   'room.mediateCoach': 'Pode resolver ou não. Um bom capitão ajuda. Depois disso, não dá mais para multar.',
   'room.mediated': 'Conversa feita. Veja o resultado no vestiário.',

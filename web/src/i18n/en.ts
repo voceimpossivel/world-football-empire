@@ -1834,7 +1834,7 @@ export const en: Messages = {
   'room.worked': 'The talk settled it.',
   'room.failed': 'The talk did not settle it, and the mood is still tense.',
   'room.fined': '{player} was fined {value}.',
-  'room.mediate': 'Talk to them',
+  'room.mediate': 'Talk it over',
   'room.mediateText': 'It may or may not work. A good captain who stayed out of the row helps. After this, a fine is no longer possible.',
   'room.mediateCoach': 'It may or may not work. A good captain helps. After this, a fine is no longer possible.',
   'room.mediated': 'Talk done. See the result in the dressing room.',

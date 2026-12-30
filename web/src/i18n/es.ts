@@ -1834,7 +1834,7 @@ export const es: Messages = {
   'room.worked': 'La charla lo resolvió.',
   'room.failed': 'La charla no lo resolvió y el ambiente sigue tenso.',
   'room.fined': '{player} recibió una multa de {value}.',
-  'room.mediate': 'Hablar con ellos',
+  'room.mediate': 'Hablar',
   'room.mediateText': 'Puede resolverse o no. Un buen capitán que quedó fuera de la pelea ayuda. Después ya no se puede multar.',
   'room.mediateCoach': 'Puede resolverse o no. Un buen capitán ayuda. Después ya no se puede multar.',
   'room.mediated': 'Charla hecha. Mira el resultado en el vestuario.',

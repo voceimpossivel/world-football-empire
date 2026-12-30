@@ -35,9 +35,9 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
 
   await page.setViewportSize({ width: 360, height: 780 });
   looks.push(...await audit(page, 'vestiário 360'));
-  await page.getByRole('button', { name: `Conversar com eles: ${men[3].name}` }).click();
+  await page.getByRole('button', { name: `Conversar: ${men[3].name}` }).click();
   looks.push(...await audit(page, 'conversar 360'));
-  await dialog.getByRole('button', { name: 'Conversar com eles' }).click();
+  await dialog.getByRole('button', { name: 'Conversar', exact: true }).click();
   await visible(page, /A conversa (resolveu|não resolveu)/);
   if (process.env['WFE_SHOTS']) await page.locator('.panel', { has: page.getByRole('heading', { name: 'Vestiário' }) }).screenshot({ path: `${process.env['WFE_SHOTS']}/vestiario-celular.png` });
   assert.deepEqual(looks, []);
