@@ -4,6 +4,7 @@ export type Locale = (typeof LOCALES)[number];
 const result = { club: 'text', other: 'text', goalsFor: 'number', goalsAgainst: 'number' } as const;
 const run = { ...result, count: 'number' } as const;
 const move = { club: 'text', fromCompetition: 'text', toCompetition: 'text', season: 'text' } as const;
+const moved = { club: 'text', other: 'text', stadium: 'text', competition: 'text' } as const;
 const scorer = { player: 'text', club: 'text', competition: 'text', season: 'text', goals: 'number' } as const;
 /** O que cada modelo recebe: nomes como eram no dia (text) e números. Nada de ids, de datas de nascimento nem de dinheiro. */
 export const PARAMS = {
@@ -19,6 +20,8 @@ export const PARAMS = {
   absence: { player: 'text', club: 'text', count: 'number' },
   youth_debut: { player: 'text', club: 'text', other: 'text', age: 'number' },
   retirement: { player: 'text', club: 'text', age: 'number', count: 'number' },
+  stadium_show: { club: 'text', stadium: 'text', count: 'number' },
+  moved_by_show: moved, moved_match: moved,
 } as const satisfies Record<string, Record<string, 'text' | 'number'>>;
 export type Code = keyof typeof PARAMS;
 export type Params<C extends Code = Code> = { -readonly [K in keyof (typeof PARAMS)[C]]: (typeof PARAMS)[C][K] extends 'number' ? number : string };
@@ -46,6 +49,9 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
     absence: { headline: '{club}: {player} está fora dos relacionados há {count} jogos', body: 'Titular nos {count} jogos oficiais anteriores, {player} não aparece entre os relacionados nos últimos {count}.' },
     youth_debut: { headline: '{club}: {player} estreia aos {age} anos', body: 'Contra {other}, {player} fez seu primeiro jogo oficial em uma equipe principal, aos {age} anos.' },
     retirement: { headline: '{player} encerra a carreira aos {age} anos', body: 'Último clube: {club}. Jogos oficiais por equipes principais registrados neste universo: {count}.' },
+    stadium_show: { headline: '{stadium} recebe show', body: 'Casa de {club} fica com a produção do evento nestes dias. Noites de show: {count}.' },
+    moved_by_show: { headline: '{club} joga em {stadium} por causa de show', body: '{competition}: com a própria casa ocupada por um show, {club} recebeu {other} em outro estádio, {stadium}.' },
+    moved_match: { headline: '{club} leva jogo para {stadium}', body: '{competition}: {club} trocou a própria casa por {stadium} para receber {other}.' },
   },
   en: {
     title_league: { headline: '{club} are champions', body: '{competition}, {season} season: {club} finish in first place with {points} points.' },
@@ -64,6 +70,9 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
     absence: { headline: '{player} missing from {club} squad for {count} matches', body: 'A starter in the previous {count} official matches, {player} has not been in the {club} matchday squad for the last {count}.' },
     youth_debut: { headline: 'At {age}, {player} debuts for {club}', body: 'Against {other}, {player} played a first official match for a senior team, at the age of {age}.' },
     retirement: { headline: '{player} retires at {age}', body: 'Last club: {club}. Official senior matches recorded in this universe: {count}.' },
+    stadium_show: { headline: 'Concert at {stadium}', body: 'The home of {club} is in the hands of the event crew. Show nights: {count}.' },
+    moved_by_show: { headline: 'Concert sends {club} to {stadium}', body: '{competition}: with a concert at their own ground, {club} hosted {other} at another stadium, {stadium}.' },
+    moved_match: { headline: '{club} move match to {stadium}', body: '{competition}: {club} swapped their own ground for {stadium} to host {other}.' },
   },
   es: {
     title_league: { headline: '{club} es campeón', body: '{competition}, temporada {season}: {club} termina en primer lugar, con {points} puntos.' },
@@ -82,6 +91,9 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
     absence: { headline: '{player} lleva {count} partidos fuera de la convocatoria de {club}', body: 'Titular en los {count} partidos oficiales anteriores, {player} no figura en la convocatoria de {club} en los últimos {count}.' },
     youth_debut: { headline: 'Con {age} años, {player} debuta en {club}', body: 'Contra {other}, {player} jugó su primer partido oficial en un primer equipo, con {age} años.' },
     retirement: { headline: '{player} se retira a los {age} años', body: 'Último club: {club}. Partidos oficiales con primeros equipos registrados en este universo: {count}.' },
+    stadium_show: { headline: 'Concierto en {stadium}', body: 'La casa de {club} queda en manos de la producción del evento. Noches de concierto: {count}.' },
+    moved_by_show: { headline: '{club} juega en {stadium} por un concierto', body: '{competition}: con su propia casa ocupada por un concierto, {club} recibió a {other} en otro estadio, {stadium}.' },
+    moved_match: { headline: '{club} lleva su partido a {stadium}', body: '{competition}: {club} cambió su propia casa por {stadium} para recibir a {other}.' },
   },
 };
 
