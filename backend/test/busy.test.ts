@@ -18,7 +18,8 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const busy = (e: unknown) => e instanceof AppError && e.code === 'rate_limited' && (e as { retryAfter?: number }).retryAfter === 1;
 
 test('fila das operações pesadas: por processo, por pessoa, e quem espera demais desiste', async () => {
-  const gate = new Gate({ slots: 3, perKey: 2, queue: 5, waitMs: 60 });
+  // Prazo folgado onde se conta quem passa: uma pausa da máquina não pode virar desistência. O curto fica só para a desistência.
+  let gate = new Gate({ slots: 3, perKey: 2, queue: 5, waitMs: 10_000 });
   let now = 0, top = 0; const mine = new Map<string, number>();
   const job = (key: string, ms: number) => gate.run(key, async () => {
     const n = (mine.get(key) ?? 0) + 1; mine.set(key, n); assert.ok(n <= 2, 'por pessoa'); top = Math.max(top, ++now);
@@ -30,6 +31,7 @@ test('fila das operações pesadas: por processo, por pessoa, e quem espera dema
   assert.equal(await other, 'b');
   assert.deepEqual([done.filter((r) => r.status === 'fulfilled').length, top], [6, 3]);
   for (const r of done) if (r.status === 'rejected') assert.ok(busy(r.reason));
+  gate = new Gate({ slots: 3, perKey: 2, queue: 5, waitMs: 60 });
   const slow = [job('a', 150), job('a', 150)];
   await assert.rejects(job('a', 1), busy, 'esperou demais');
   await Promise.all(slow);
