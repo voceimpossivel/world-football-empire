@@ -51,7 +51,7 @@ Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de jane
 - **Salário recusado não encerra a conversa da IA:** se o atleta pede até 30% mais e a folha aguenta, o clube paga. O histórico guarda o oferecido e o combinado. A pessoa vê quanto o atleta queria e decide.
 - Menores: ver YOUTH_ACADEMY.
 - **Quem está em aperto vende mais fácil:** clube da IA em acordo ou com atraso pede 35% menos, e os outros procuram mais quem está em acordo.
-- **Fora desta versão:** empréstimo de atleta, cláusulas, agentes, parcelas e comissões.
+- **Fora desta versão:** empréstimo de atleta por clubes da IA (o de pessoas está em YOUTH_ACADEMY), cláusulas, agentes, parcelas e comissões.
 - Universo criado antes da migração 0017 não tem janelas e portanto não tem mercado, até alguém chamar `openWindows` para ele. Não há comando para isso.
 
 ## Contratos decididos pela pessoa
@@ -266,3 +266,5 @@ Com os dezessete estaduais (393 clubes, mesmo teste e semente), 30 dos 75 clubes
 Com as 14 ligas da Europa (665 clubes, semente 7, motor de teste, até 20/01/2028), 21 dos 272 clubes europeus terminaram em aperto, quatro deles entre os 18 da primeira divisão de Portugal. Todas as ligas acabaram na data, e as 14 temporadas seguintes abriram em junho. É um ano e uma semente: não diz nada sobre o longo prazo.
 
 Com as sete copas nacionais (691 clubes, mesma semente, até o fim de 2027), 22 dos 298 clubes europeus terminaram em aperto, sete deles entre os 26 sem liga no jogo; na primeira divisão de Portugal, nenhum. Todas as copas acabaram na data, as da temporada seguinte abriram com as ligas, e nenhum clube jogou com menos de três dias de descanso. Na Copa do Brasil, as fases 3 e 4 seguem saindo de quatro a dezessete dias depois da data-base, porque dividem fevereiro com os estaduais.
+
+Com os três torneios da Uefa (750 clubes, mesma semente e motor, até o fim de 2027), 28 dos 59 clubes que só jogam a Uefa terminaram em aperto: sem liga, eles recebem de agosto a maio e pagam o ano inteiro. Todos os torneios acabaram, e nenhum clube jogou com menos de três dias de descanso. Os campeões saem de placares sorteados e não dizem nada sobre a força de ninguém.

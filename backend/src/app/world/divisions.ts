@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { createRegulation, createStagedEdition, regulations, type Opening } from '../../modules/competitions/contract.ts';
+import { createRegulation, createStagedEdition, datesOf, stageSizes, regulations, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts';
 import { CONMEBOL_DATES } from './continental-dates.ts';
 import { europeanDates } from './europe-dates.ts';
@@ -76,7 +76,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
 
 /** As mesmas semanas em outro ano, no mesmo dia da semana. remaining: rodadas que faltam de um campeonato já em andamento. */
 export function windowOf(reg: Published, season: string, remaining?: number): Window {
-  const clubs = Object.values(reg.pools).reduce((a, b) => a + b, 0), europe = europeanDates(reg.name, clubs, remaining), dates = DATES[reg.name] ?? (europe && (() => europe));
+  const first = reg.stages[0]!, europe = europeanDates(reg.name, first.kind === 'groups' ? datesOf(first, stageSizes(reg).get(first.key)!) : 0, remaining), dates = DATES[reg.name] ?? (europe && (() => europe));
   if (!dates) throw new Error(`${reg.name}: sem calendário`);
   const shift = Math.round((time(`${season}-01-01`) - time('2027-01-01')) / (7 * DAY)) * 7 * DAY;
   const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).filter(([k]) => reg.stages.some((s) => s.key === k)).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();

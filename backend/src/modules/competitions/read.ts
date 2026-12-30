@@ -3,10 +3,10 @@ import { entries } from './edition.ts';
 import { standings } from './service.ts';
 import type { Standing } from './standings.ts';
 import type { Zone } from './tournament.ts';
-import { EUROPE, EUROPE_CUPS, UEFA } from './regulations.ts';
+import { EUROPE, EUROPE_CUPS, EUROPE_SINGLE, UEFA } from './regulations.ts';
 
 /** Regulamentos de temporadas que atravessam o ano: a de 2027 começou em 2026. */
-const AUTUMN = [...EUROPE.flatMap((e) => [e.first, e.second, ...(e.playoff ? [e.playoff.regulation] : [])]), ...EUROPE_CUPS.map((c) => c.now), ...UEFA].map((r) => r.name);
+const AUTUMN = [...EUROPE.flatMap((e) => [e.first, e.second, ...(e.playoff ? [e.playoff.regulation] : [])]), ...EUROPE_SINGLE.map((e) => e.first), ...EUROPE_CUPS.map((c) => c.now), ...UEFA].map((r) => r.name);
 const startsYear = (names: string): string => `e.season::int - (SELECT count(*)::int FROM competitions.regulation r WHERE r.id = e.regulation_id AND r.name = ANY(${names}))`;
 
 export interface EditionHead {
@@ -37,6 +37,22 @@ export async function currentEntries(db: Db | Tx, clubId: string, season: string
 export async function seasonsOf(db: Db | Tx, clubId: string): Promise<string[]> {
   return (await db.query<{ s: string }>(
     `SELECT DISTINCT e.season s FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id WHERE t.club_id = $1 ORDER BY 1 DESC`, [clubId])).rows.map((r) => r.s);
+}
+
+export interface WorldCompetition {
+  id: string; name: string; country: { id: string; code: string; name: string } | null; region: string | null; category: string; tier: number | null; format: 'league' | 'cup' | 'staged'; decider: boolean;
+  /** Em andamento; sem nenhuma, a próxima; sem próxima, a última. */
+  editionId: string; lastChampionTeamId: string | null; lastSeason: string | null;
+}
+/** Campeonatos do universo com alguma edição: primeiro os continentais, depois país a país, com as divisões antes das copas. */
+export async function competitionsOf(db: Db | Tx, universeId: string): Promise<WorldCompetition[]> {
+  return (await db.query<WorldCompetition>(
+    `SELECT c.id, c.name, CASE WHEN k.id IS NOT NULL THEN json_build_object('id', k.id::text, 'code', k.code, 'name', k.name) END country, c.region, c.category, c.tier, c.format, c.decider,
+       now.id "editionId", past.team "lastChampionTeamId", past.season "lastSeason"
+     FROM competitions.competition c LEFT JOIN world.country k ON k.id = c.country_id
+     JOIN LATERAL (SELECT e.id FROM competitions.edition e WHERE e.competition_id = c.id ORDER BY array_position(ARRAY['running','scheduled','finished'], e.state), CASE WHEN e.state = 'scheduled' THEN e.id END, e.id DESC LIMIT 1) now ON true
+     LEFT JOIN LATERAL (SELECT e.champion_team_id team, e.season FROM competitions.edition e WHERE e.competition_id = c.id AND e.state = 'finished' AND NOT c.decider ORDER BY e.id DESC LIMIT 1) past ON true
+     WHERE c.universe_id = $1 ORDER BY k.name NULLS FIRST, c.category <> 'men_first', c.category, c.tier NULLS LAST, c.id`, [universeId])).rows;
 }
 
 export interface PastEdition {
