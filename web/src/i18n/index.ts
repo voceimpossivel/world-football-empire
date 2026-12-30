@@ -37,7 +37,7 @@ export function createI18n(locale: Locale) {
   const hour = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
   const plain = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { style: 'percent' });
-  const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+  const compact = [1, 2, 3].map((digits) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: digits }));
   const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
@@ -58,7 +58,9 @@ export function createI18n(locale: Locale) {
     names: (all: readonly string[]) => list.format(all),
     number: (n: number) => plain.format(n),
     percent: (n: number) => percent.format(n),
-    compact: (n: number) => compact.format(n),
+    compact: (n: number) => compact[0]!.format(n),
+    /** Os números de um eixo, com as casas que bastam para não repetir nenhum. */
+    axis: (ticks: readonly number[]): string[] => { const all = compact.map((f) => ticks.map((n) => f.format(n))); return all.find((l) => new Set(l).size === new Set(ticks).size) ?? all.at(-1)!; },
     signed: (n: number) => signed.format(n),
     dateTime: (iso: string | number) => dateTime.format(new Date(iso)),
     date: (iso: string | number) => date.format(new Date(iso)),
