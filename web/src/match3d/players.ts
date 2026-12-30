@@ -73,7 +73,7 @@ if (part == 6 || part == 4) {
   // Rosto: a textura traz a pele clara à esquerda e a escura à direita; a cor é a do jogador.
   vec3 f = texture2D(uFields, vAtlas).rgb, d = mix(texture2D(uFace, vAtlas * vec2(0.5, 1.0)).rgb, texture2D(uFace, vAtlas * vec2(0.5, 1.0) + vec2(0.5, 0.0)).rgb, uDark) * 2.0;
   float thread = strands(vRest), much = hairiness(vRest, f.r), beard = (f.g - 0.5) / 20.0 + 0.0045 * step(0.0005, uBeard.y) * smoothstep(0.05, 0.08, vRest.z);
-  float chin = (1.0 - smoothstep(0.55, 1.12, length(vec2(vRest.x / (0.024 - 0.20 * max(0.0, vRest.y - 1.588)), (vRest.y - 1.586) / 0.026)) + 0.35 * (noise(vRest * 420.0) - 0.5))) * smoothstep(0.1, 0.12, vRest.z), lip = smoothstep(1.617, 1.622, vRest.y) * (1.0 - smoothstep(0.03, 0.036, abs(vRest.x))) * smoothstep(0.08, 0.10, vRest.z);
+  float chin = (1.0 - smoothstep(0.55, 1.12, length(vec2(vRest.x / (0.024 - 0.20 * max(0.0, vRest.y - 1.588)), (vRest.y - 1.586) / 0.026)) + 0.35 * (noise(vRest * 420.0) - 0.5))) * smoothstep(0.1, 0.12, vRest.z), lip = smoothstep(1.617, 1.622, vRest.y) * (1.0 - smoothstep(1.648, 1.656, vRest.y)) * (1.0 - smoothstep(0.03, 0.036, abs(vRest.x))) * smoothstep(0.08, 0.10, vRest.z);
   float rough_ = smoothstep(-0.003, mix(0.016, 0.026, step(0.0005, uBeard.y)), beard + (uBeard.y > 0.0005 ? 0.004 * (noise(vRest * 320.0) - 0.3) : 0.0)) * mix(uBeard.x * mix(1.0, chin, uBeard.z), uBeard.w, lip);
   if (part == 4) {
     bool jaw = vRegion > 4.2;
@@ -95,7 +95,7 @@ if (part == 6 || part == 4) {
     float thin = 0.18 + 0.85 * front - noise(vec3(q.x * 3400.0, q.y * 420.0, q.z * 420.0)); if (thin < -0.12) discard;
     float need = mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.1, 0.95, there)) * (jaw ? 1.35 : 1.05);
     // Cabelo raspado à máquina: o couro cabeludo aparece entre os fios, mais em uns pontos que em outros.
-    if (!jaw) need += (1.0 - smoothstep(0.004, 0.010, uLong)) * (0.10 + 0.30 * noise(vRest * 75.0 + uSeed * 9.0)) * smoothstep(0.0, 0.5, vLayer + 0.2);
+    if (!jaw) need += (1.0 - smoothstep(0.004, 0.010, uLong)) * (0.10 + 0.30 * noise(vRest * 75.0 + uSeed * 9.0)) * smoothstep(0.0, 0.5, vLayer + 0.2) + step(uLong, 0.002) * 0.45;
     // A beirada do fio some aos poucos dentro do ponto da tela, em vez de serrilhar.
     float sharp = clamp(fwidth(vRest.x) * 900.0 + fwidth(vRest.y) * 300.0, 0.05, 0.18); veil = clamp((wild - need) / sharp + 0.95, 0.0, 1.0) * clamp(thin / 0.12 + 0.8, 0.0, 1.0);
     if (veil < 0.08 || (jaw && uBeard.y < 0.0005)) discard;
@@ -173,14 +173,15 @@ if (part == 6 || part == 4) {
     float hood = exp(-pow(length(vec2((ax - 0.030) / 0.015, (vRest.y - 1.6935) / 0.0036)), 2.0)) * smoothstep(0.1, 0.12, vRest.z); tone *= 1.0 - hood * 0.30 * uLid.z;
     // Raiz do cabelo e da barba pintada na pele: fios soltos na borda, em vez de uma linha.
     float strand = noise(vec3(vRest.x * 1300.0, vRest.y * 260.0, vRest.z * 420.0)), root = mix(noise(vRest * 1700.0), noise(vec3(vRest.x * 1500.0, vRest.y * 380.0, vRest.z * 900.0)), step(0.9, uBeard.x) * step(uBeard.y, 0.0005) * 0.75), dots = mix(0.72 + 0.56 * root, 0.9 + 0.2 * root, step(0.9, uBeard.x) * step(uBeard.y, 0.0005));
-    float line_ = (f.r - 0.5) / 8.0 - recess(vRest), loose = smoothstep(-0.006, 0.002, line_) * mix(smoothstep(0.35, 0.8, strand), 1.0, smoothstep(-0.002, 0.004, line_)) * uCut.z * mix(1.0, fadeAt(vRest.y), uCut.y) * 0.85;
+    float line_ = (f.r - 0.5) / 8.0 - recess(vRest), loose = smoothstep(-0.006, 0.002, line_) * mix(smoothstep(0.35, 0.8, strand), 1.0, smoothstep(-0.002, 0.004, line_)) * uCut.z * mix(1.0, fadeAt(vRest.y), uCut.y) * mix(0.85, 0.40, step(uLong, 0.002));
     // Raiz: a pele escurece em degradê até a cor do cabelo, antes da linha. Sem isso a testa clara aparece em dentes entre os fios.
     // Do lado raspado a borda da têmpora é um degradê largo, e a pele aparece entre os fios.
     float side_ = uCut.y * smoothstep(0.050, 0.066, ax) * (1.0 - smoothstep(1.745, 1.775, vRest.y));
-    tone = mix(tone, uHair * 0.7, mix(mix(0.66 + 0.16 * strand, 0.88, smoothstep(0.004, 0.010, uLong)), 0.62 + 0.20 * strand, side_) * smoothstep(-0.0065, mix(0.0035, 0.020, side_), line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y));
+    tone = mix(tone, uHair * 0.7, mix(mix(0.66 + 0.16 * strand, 0.88, smoothstep(0.004, 0.010, uLong)), 0.62 + 0.20 * strand, side_) * smoothstep(-0.0065, mix(0.0035, 0.020, side_), line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y) * mix(1.0, 0.55, step(uLong, 0.002)));
     tone *= mix(1.0, mix(0.5, 0.78, side_), smoothstep(-0.011, mix(0.001, 0.018, side_), line_) * mix(0.75, 1.0, smoothstep(0.003, 0.011, uLong)) * step(0.0005, uLong) * uCut.z);
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
-    float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
+    // Cabeça raspada: só a sombra da raiz sobre a pele.
+    float sides = max(much * mix(1.0, 0.45, step(uLong, 0.002)), smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
     float burn = exp(-pow((vRest.z - 0.040 - (1.70 - vRest.y) * 0.05) / 0.0125, 2.0)) * smoothstep(0.055, 0.066, ax) * smoothstep(1.638, 1.675, vRest.y) * (1.0 - smoothstep(1.715, 1.735, vRest.y)) * uCut.z;
     sides = max(sides, burn * mix(0.85, 0.5, uCut.y) * (0.45 + 0.75 * strand));
     float shadow_ = smoothstep(-0.004, 0.012, beard) * (uBeard.x > 0.0 || uBeard.w > 0.0 ? 0.0 : 0.16);
@@ -286,8 +287,8 @@ const FLESH = /* glsl */ `
 if (part == 5) reflectedLight.directSpecular += vec3(1.0, 0.98, 0.94) * glint * 0.9;
 #endif
 // Entre os fios o claro do céu se perde: sem isto o cabelo preto fica cinza na partida.
-// Tecido e olho devolvem só um pouco do verde do gramado: a camisa branca ficava verde na sombra.
-if (part == 1 || part == 2 || part == 5 || (part == 0 && vRest.y <= uSock)) {
+// Tecido, cabelo e olho devolvem só um pouco do verde do gramado: a camisa branca e o cabelo loiro ficavam verdes na sombra.
+if (part == 1 || part == 2 || part == 4 || part == 5 || (part == 0 && vRest.y <= uSock)) {
   float soft_ = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, soft_ * diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)), 0.001), 0.75);
 }
 if (part == 5) reflectedLight.indirectSpecular = vec3(dot(reflectedLight.indirectSpecular, vec3(0.30, 0.59, 0.11))) * 0.55;
