@@ -1,13 +1,17 @@
 {
   "country": "AUT",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392993748",
-    "https://en.wikipedia.org/w/index.php?oldid=1391703062"
+    "https://en.wikipedia.org/w/index.php?oldid=1391703062",
+    "https://www.svhorn.at/profis/tabelle",
+    "https://www.kicker.de/regionalliga-west-4/teams"
   ],
   "competitions": [
     {"competition": "Bundesliga", "season": 2027, "tier": 1, "entries": {"clubes": ["aut-red-bull-salzburg", "aut-sturm-graz", "aut-lask", "aut-sk-rapid", "aut-austria-wien", "aut-grazer-ak", "aut-wsg-tirol", "aut-rheindorf-altach", "aut-sv-ried", "aut-wolfsberger-ac", "aut-austria-lustenau", "aut-tsv-hartberg"]}},
-    {"competition": "2. Liga", "season": 2027, "tier": 2, "entries": {"clubes": ["aut-fc-wacker-innsbruck", "aut-admira-wacker", "aut-ksv-1919", "aut-schwarz-weiss-bregenz", "aut-skn-st-polten", "aut-fc-blau-weiss-linz", "aut-first-vienna-fc-1894", "aut-sk-rapid-ii", "aut-austria-wien-ii", "aut-fac-wien", "aut-fc-hogo-hertha-wels", "aut-fc-liefering", "aut-sturm-graz-ii", "aut-ask-voitsberg", "aut-sku-ertl-glas-amstetten", "aut-sv-austria-salzburg"]}}
+    {"competition": "2. Liga", "season": 2027, "tier": 2, "entries": {"clubes": ["aut-fc-wacker-innsbruck", "aut-admira-wacker", "aut-ksv-1919", "aut-schwarz-weiss-bregenz", "aut-skn-st-polten", "aut-fc-blau-weiss-linz", "aut-first-vienna-fc-1894", "aut-sk-rapid-ii", "aut-austria-wien-ii", "aut-fac-wien", "aut-fc-hogo-hertha-wels", "aut-fc-liefering", "aut-sturm-graz-ii", "aut-ask-voitsberg", "aut-sku-ertl-glas-amstetten", "aut-sv-austria-salzburg"]}},
+    {"competition": "Regionalliga Ost", "season": 2027, "tier": 3, "entries": {"clubes": ["aut-marchfeld-donauauen", "aut-oberwart", "aut-krems", "aut-traiskirchen", "aut-wiener-sport-club", "aut-parndorf", "aut-wiener-viktoria", "aut-donaufeld", "aut-scheiblingkirchen-warth", "aut-gloggnitz", "aut-mattersburger-sv-2020", "aut-sv-donau", "aut-leobendorf", "aut-favoritner-ac", "aut-sv-horn", "aut-wienerberg"]}},
+    {"competition": "Regionalliga West", "season": 2027, "tier": 3, "entries": {"clubes": ["aut-hohenems", "aut-imst", "aut-schwaz", "aut-kitzbuhel", "aut-dornbirn", "aut-fugen", "aut-rothis", "aut-wsg-tirol-ii", "aut-st-johann", "aut-kufstein", "aut-reichenau", "aut-lauterach", "aut-rheindorf-altach-ii", "aut-lochau", "aut-fc-lustenau", "aut-wolfurt"]}}
   ],
   "clubs": [
     {"id": "aut-red-bull-salzburg", "name": "Red Bull Salzburg", "short": "RED", "region": "5", "city": "Wals-Siezenheim", "founded": 1933, "stadium": "Red Bull Arena", "capacity": 30188, "colours": ["#FFFFFF", "#D0021B"], "tier": 1, "ranking": null, "reputation": 69, "wikidata": "Q994811"},
@@ -37,6 +41,38 @@
     {"id": "aut-sturm-graz-ii", "name": "Sturm Graz II", "short": "SGI", "region": null, "city": "Graz", "founded": null, "stadium": "Merkur Arena", "capacity": 16364, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": null, "reserve": true},
     {"id": "aut-ask-voitsberg", "name": "ASK Voitsberg", "short": "ASK", "region": "6", "city": "Voitsberg", "founded": 1921, "stadium": "Münzer Bioindustrie Sportpark", "capacity": 2500, "colours": null, "tier": 2, "ranking": null, "reputation": 38, "wikidata": "Q297832"},
     {"id": "aut-sku-ertl-glas-amstetten", "name": "SKU Ertl Glas Amstetten", "short": "SKU", "region": "3", "city": "Amstetten", "founded": 1997, "stadium": "Ertl Glas Stadion", "capacity": 2000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 38, "wikidata": "Q2206406"},
-    {"id": "aut-sv-austria-salzburg", "name": "SV Austria Salzburg", "short": "SAS", "region": "5", "city": "Salzburg", "founded": 2005, "stadium": "Max Aicher Stadion", "capacity": 1566, "colours": ["#762E97", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 37, "wikidata": "Q22866"}
+    {"id": "aut-sv-austria-salzburg", "name": "SV Austria Salzburg", "short": "SAS", "region": "5", "city": "Salzburg", "founded": 2005, "stadium": "Max Aicher Stadion", "capacity": 1566, "colours": ["#762E97", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 37, "wikidata": "Q22866"},
+    {"id": "aut-marchfeld-donauauen", "name": "Marchfeld Donauauen", "short": "MAR", "region": null, "city": "Mannsdorf an der Donau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q26110582"},
+    {"id": "aut-oberwart", "name": "Oberwart", "short": "OBE", "region": null, "city": "Oberwart", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q2208584"},
+    {"id": "aut-krems", "name": "Krems", "short": "KRE", "region": null, "city": "Krems", "founded": 1919, "stadium": "Sepp-Doll-Stadion", "capacity": 10000, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q690272"},
+    {"id": "aut-traiskirchen", "name": "Traiskirchen", "short": "TRA", "region": null, "city": "Traiskirchen", "founded": 2008, "stadium": "Datenpol Arena", "capacity": 12000, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q27870240"},
+    {"id": "aut-wiener-sport-club", "name": "Wiener Sport-Club", "short": "WSC", "region": "9", "city": "Vienna", "founded": 1883, "stadium": "Wiener Sport-Club Platz", "capacity": 8700, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q266962"},
+    {"id": "aut-parndorf", "name": "Parndorf", "short": "PAR", "region": null, "city": "Parndorf", "founded": 1919, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q673651"},
+    {"id": "aut-wiener-viktoria", "name": "Wiener Viktoria", "short": "WIE", "region": "9", "city": "Vienna", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-donaufeld", "name": "Donaufeld", "short": "DON", "region": "9", "city": "Vienna", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-scheiblingkirchen-warth", "name": "Scheiblingkirchen-Warth", "short": "SCH", "region": null, "city": "Warth", "founded": 1950, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q80914040"},
+    {"id": "aut-gloggnitz", "name": "Gloggnitz", "short": "GLO", "region": null, "city": "Gloggnitz", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-mattersburger-sv-2020", "name": "Mattersburger SV 2020", "short": "MAT", "region": null, "city": "Mattersburg", "founded": 2020, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q139731841"},
+    {"id": "aut-sv-donau", "name": "SV Donau", "short": "SVD", "region": "9", "city": "Vienna", "founded": 1910, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1423811"},
+    {"id": "aut-leobendorf", "name": "Leobendorf", "short": "LEO", "region": null, "city": "Leobendorf", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q29033019"},
+    {"id": "aut-favoritner-ac", "name": "Favoritner AC", "short": "FAV", "region": "9", "city": "Vienna", "founded": 1910, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q450449"},
+    {"id": "aut-sv-horn", "name": "SV Horn", "short": "SVH", "region": null, "city": "Horn", "founded": 1922, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q689889"},
+    {"id": "aut-wienerberg", "name": "Wienerberg", "short": "WIN", "region": "9", "city": "Vienna", "founded": 1921, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q873407"},
+    {"id": "aut-hohenems", "name": "Hohenems", "short": "HOH", "region": null, "city": "Hohenems", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q2521451"},
+    {"id": "aut-imst", "name": "Imst", "short": "IMS", "region": null, "city": "Imst", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-schwaz", "name": "Schwaz", "short": "SCW", "region": null, "city": "Schwaz", "founded": 1921, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q2205552"},
+    {"id": "aut-kitzbuhel", "name": "Kitzbühel", "short": "KIT", "region": null, "city": "Kitzbühel", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-dornbirn", "name": "Dornbirn", "short": "DOR", "region": null, "city": "Dornbirn", "founded": 1913, "stadium": "Stadion Birkenwiese", "capacity": 12000, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q668698"},
+    {"id": "aut-fugen", "name": "Fügen", "short": "FUG", "region": null, "city": "Fügen", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-rothis", "name": "Röthis", "short": "ROT", "region": null, "city": "Röthis", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-wsg-tirol-ii", "name": "WSG Tirol II", "short": "WTI", "region": "7", "city": "Innsbruck", "founded": null, "stadium": null, "capacity": null, "colours": ["#00924F", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": null, "reserve": true},
+    {"id": "aut-st-johann", "name": "St. Johann", "short": "STJ", "region": null, "city": "St. Johann in Tirol", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-kufstein", "name": "Kufstein", "short": "KUF", "region": null, "city": "Kufstein", "founded": 1987, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q453016"},
+    {"id": "aut-reichenau", "name": "Reichenau", "short": "REI", "region": "7", "city": "Innsbruck", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q2208229"},
+    {"id": "aut-lauterach", "name": "Lauterach", "short": "LAU", "region": null, "city": "Lauterach", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-rheindorf-altach-ii", "name": "Rheindorf Altach II", "short": "RAI", "region": "8", "city": "Altach", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFFF00", "#000000"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": null, "reserve": true},
+    {"id": "aut-lochau", "name": "Lochau", "short": "LOC", "region": null, "city": "Lochau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "aut-fc-lustenau", "name": "FC Lustenau", "short": "FLU", "region": "8", "city": "Lustenau", "founded": 1907, "stadium": "Reichshofstadion", "capacity": 8800, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q692186"},
+    {"id": "aut-wolfurt", "name": "Wolfurt", "short": "WOF", "region": null, "city": "Wolfurt", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1387880"}
   ]
 }

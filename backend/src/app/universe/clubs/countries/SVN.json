@@ -1,13 +1,16 @@
 {
   "country": "SVN",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393508126",
-    "https://en.wikipedia.org/w/index.php?oldid=1391308483"
+    "https://en.wikipedia.org/w/index.php?oldid=1391308483",
+    "https://slff.eu/table?t=snl3-zahod",
+    "https://top-nogomet.si/lestvice/3-snl-vzhod/"
   ],
   "competitions": [
     {"competition": "PrvaLiga", "season": 2027, "tier": 1, "entries": {"clubes": ["svn-celje", "svn-bravo", "svn-olimpija-ljubljana", "svn-maribor", "svn-mura", "svn-koper", "svn-radomlje", "svn-nafta-1903", "svn-aluminij", "svn-brinje-grosuplje"]}},
-    {"competition": "Segunda Liga", "season": 2026, "tier": 2, "entries": {"clubes": ["svn-nafta-1903", "svn-brinje-grosuplje", "svn-dravinja", "svn-jesenice", "svn-slovan", "svn-gorica", "svn-rudar-velenje", "svn-triglav-kranj", "svn-beltinci", "svn-bilje", "svn-bistrica", "svn-ilirija-1911", "svn-jadran-dekani", "svn-krka", "svn-krsko-posavje", "svn-tabor-sezana"]}}
+    {"competition": "Segunda Liga", "season": 2026, "tier": 2, "entries": {"clubes": ["svn-nafta-1903", "svn-brinje-grosuplje", "svn-dravinja", "svn-jesenice", "svn-slovan", "svn-gorica", "svn-rudar-velenje", "svn-triglav-kranj", "svn-beltinci", "svn-bilje", "svn-bistrica", "svn-ilirija-1911", "svn-jadran-dekani", "svn-krka", "svn-krsko-posavje", "svn-tabor-sezana"]}},
+    {"competition": "3. SNL", "season": 2027, "tier": 3, "entries": {"oeste": ["svn-izola", "svn-dob", "svn-idrija", "svn-litija", "svn-tolmin", "svn-sencur", "svn-skofja-loka", "svn-rudar-trbovlje", "svn-adria", "svn-ib-1975", "svn-ziri", "svn-vipava", "svn-lesce", "svn-svoboda"], "leste": ["svn-odranci", "svn-ormoz", "svn-podvinci", "svn-fuzinar", "svn-videm", "svn-smartno-1928", "svn-race", "svn-carda", "svn-korotan", "svn-hajdina", "svn-dobrovce", "svn-sampion", "svn-ljutomer", "svn-limbus-pekre"]}}
   ],
   "clubs": [
     {"id": "svn-celje", "name": "Celje", "short": "CEL", "region": "011", "city": "Celje", "founded": 1919, "stadium": "Stadion Z'dežele", "capacity": 13059, "colours": ["#000055", "#0080FF"], "tier": 1, "ranking": null, "reputation": 59, "wikidata": "Q31533"},
@@ -33,6 +36,34 @@
     {"id": "svn-jadran-dekani", "name": "Jadran Dekani", "short": "JAD", "region": "050", "city": "Dekani", "founded": 1938, "stadium": "Dekani Sports Park", "capacity": 400, "colours": ["#0047AB", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q33169"},
     {"id": "svn-krka", "name": "Krka", "short": "KRK", "region": "085", "city": "Novo Mesto", "founded": 1922, "stadium": "Portoval", "capacity": 760, "colours": ["#009687", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q6954532"},
     {"id": "svn-krsko-posavje", "name": "Krško Posavje", "short": "KRS", "region": "054", "city": "Krško", "founded": 1922, "stadium": "Matija Gubec Stadium", "capacity": 1470, "colours": ["#62CB55", "#074E3E"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q9171502"},
-    {"id": "svn-tabor-sezana", "name": "Tabor Sežana", "short": "TAB", "region": "111", "city": "Sežana", "founded": 1923, "stadium": "Rajko Štolfa Stadium", "capacity": 1310, "colours": ["#D0021B", "#111111"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q6592551"}
+    {"id": "svn-tabor-sezana", "name": "Tabor Sežana", "short": "TAB", "region": "111", "city": "Sežana", "founded": 1923, "stadium": "Rajko Štolfa Stadium", "capacity": 1310, "colours": ["#D0021B", "#111111"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q6592551"},
+    {"id": "svn-izola", "name": "Izola", "short": "IZO", "region": null, "city": "Izola", "founded": 1996, "stadium": "Mestni stadion Izola", "capacity": 6729, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q6716912"},
+    {"id": "svn-dob", "name": "Dob", "short": "DOB", "region": null, "city": "Dob", "founded": 1961, "stadium": "Športni park Dob", "capacity": 400, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q6954500"},
+    {"id": "svn-idrija", "name": "Idrija", "short": "IDR", "region": null, "city": "Idrija", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-litija", "name": "Litija", "short": "LIT", "region": null, "city": "Litija", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-tolmin", "name": "Tolmin", "short": "TOL", "region": null, "city": "Tolmin", "founded": 1921, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q9170821"},
+    {"id": "svn-sencur", "name": "Šenčur", "short": "SEN", "region": null, "city": "Šenčur", "founded": 1951, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q6954621"},
+    {"id": "svn-skofja-loka", "name": "Škofja Loka", "short": "SKO", "region": null, "city": "Škofja Loka", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-rudar-trbovlje", "name": "Rudar Trbovlje", "short": "RUT", "region": null, "city": "Trbovlje", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-adria", "name": "Adria", "short": "ADR", "region": null, "city": "Miren", "founded": 1957, "stadium": "Športni park pr' štanti", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q16250474"},
+    {"id": "svn-ib-1975", "name": "IB 1975", "short": "IBX", "region": "061", "city": "Ljubljana", "founded": 1975, "stadium": "Stadion ŽAK", "capacity": 3986, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q845146"},
+    {"id": "svn-ziri", "name": "Žiri", "short": "ZIR", "region": null, "city": "Žiri", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-vipava", "name": "Vipava", "short": "VIP", "region": null, "city": "Vipava", "founded": 1996, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q19935565"},
+    {"id": "svn-lesce", "name": "Lesce", "short": "LES", "region": null, "city": "Lesce", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-svoboda", "name": "Svoboda", "short": "SVO", "region": "061", "city": "Ljubljana", "founded": 1952, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q1878936"},
+    {"id": "svn-odranci", "name": "Odranci", "short": "ODR", "region": null, "city": "Odranci", "founded": 1973, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q9199559"},
+    {"id": "svn-ormoz", "name": "Ormož", "short": "ORM", "region": null, "city": "Ormož", "founded": 1995, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q49640912"},
+    {"id": "svn-podvinci", "name": "Podvinci", "short": "POD", "region": null, "city": "Podvinci", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-fuzinar", "name": "Fužinar", "short": "FUZ", "region": null, "city": "Ravne na Koroškem", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q50286162"},
+    {"id": "svn-videm", "name": "Videm", "short": "VID", "region": null, "city": "Videm", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-smartno-1928", "name": "Šmartno 1928", "short": "SMA", "region": null, "city": "Šmartno ob Paki", "founded": 1928, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q3737044"},
+    {"id": "svn-race", "name": "Rače", "short": "RAC", "region": null, "city": "Rače", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-carda", "name": "Čarda", "short": "CAR", "region": null, "city": "Martjanci", "founded": 1972, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q9199109"},
+    {"id": "svn-korotan", "name": "Korotan", "short": "KOR", "region": null, "city": "Prevalje", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-hajdina", "name": "Hajdina", "short": "HAJ", "region": null, "city": "Hajdina", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-dobrovce", "name": "Dobrovce", "short": "DOR", "region": null, "city": "Dobrovce", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-sampion", "name": "Šampion", "short": "SAM", "region": "011", "city": "Celje", "founded": 1999, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q6954619"},
+    {"id": "svn-ljutomer", "name": "Ljutomer", "short": "LJU", "region": null, "city": "Ljutomer", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "svn-limbus-pekre", "name": "Limbuš-Pekre", "short": "LIM", "region": "070", "city": "Maribor", "founded": 1973, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q16843469"}
   ]
 }
