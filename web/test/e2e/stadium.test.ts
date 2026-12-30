@@ -99,6 +99,22 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   const works = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Stadium works' }) }), seats = Number(await s.one('SELECT stadium_capacity::text v FROM clubs.club WHERE id = $1', [inter]));
   await works.getByRole('button', { name: /^Start the works: 500 more seats/ }).waitFor();
   if (SHOTS) await coach.screenshot({ path: `${SHOTS}/obra.png`, fullPage: true });
+  // Preço do ingresso e setores: a pessoa escolhe, vê o efeito e salva.
+  const tickets = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Ticket prices' }) });
+  await tickets.getByRole('combobox', { name: 'League' }).selectOption('150');
+  await tickets.getByRole('button', { name: 'Save prices' }).click();
+  await visible(coach, 'Prices saved.');
+  assert.equal(await s.one(`SELECT percent::text v FROM infrastructure.ticket_price WHERE club_id = $1 AND kind = 'league'`, [inter]), '150');
+  const plan = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Change the sections' }) });
+  await plan.getByRole('combobox', { name: /^Premium/ }).selectOption('12');
+  await plan.getByRole('button', { name: 'See cost and effect' }).click();
+  await plan.getByText(/The ground will hold/).waitFor();
+  looks.push(...await audit(coach, 'setores e ingressos'));
+  if (SHOTS) await coach.screenshot({ path: `${SHOTS}/setores.png`, fullPage: true });
+  await coach.setViewportSize({ width: 390, height: 844 });
+  if (SHOTS) await coach.screenshot({ path: `${SHOTS}/setores-celular.png`, fullPage: true });
+  looks.push(...await audit(coach, 'setores no celular'));
+  await coach.setViewportSize({ width: 1280, height: 800 });
   await works.getByRole('button', { name: /^Start the works: 500 more seats/ }).click();
   await visible(coach, 'the works cannot be cancelled');
   looks.push(...await audit(coach, 'obra'));
