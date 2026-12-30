@@ -1,5 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
-import { CREW_EFFECT, crewLevels, JOBS, takenNames, type Job, type Level } from '../../modules/staff/contract.ts';
+import { CREW_EFFECT, crewLevels, JOBS, recoveryPoints, takenNames, type Job, type Level } from '../../modules/staff/contract.ts';
 import { Rng } from '../universe/rng.ts';
 
 /** O que a comissão de cada clube muda no fechamento do dia. */
@@ -7,7 +7,7 @@ export async function crewDay(tx: Tx, universeId: string, day: string) {
   const fitness = await crewLevels(tx, universeId, 'fitness_coach', day, day), physio = await crewLevels(tx, universeId, 'physio', day, day);
   const teams = fitness.size ? (await tx.query<{ id: string; club: string }>('SELECT id, club_id club FROM clubs.team WHERE club_id = ANY($1)', [[...fitness.keys()]])).rows : [];
   return {
-    recoveryByTeam: new Map(teams.map((t) => [t.id, CREW_EFFECT.fitness_coach(fitness.get(t.club)!)])),
+    recoveryByTeam: new Map(teams.map((t) => [t.id, recoveryPoints(fitness.get(t.club)!, day)])),
     /** Quem trata cada um é o clube em que ele está hoje. */
     care: async (playerIds: readonly string[]): Promise<Map<string, number>> => {
       if (!physio.size || !playerIds.length) return new Map();

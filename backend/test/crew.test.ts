@@ -6,6 +6,7 @@ import { clubCrew, endMember, hireMember } from '../src/app/crew.ts';
 import { crewWage } from '../src/app/world/economy.ts';
 import { Crew } from '../src/api/v1.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
+import { CREW_EFFECT, recoveryPoints } from '../src/modules/staff/contract.ts';
 import { diagnose, pastFactor } from '../src/modules/medical/risk.ts';
 import { seedOf } from '../src/platform/seed.ts';
 import { inTx } from '../src/platform/db.ts';
@@ -33,6 +34,10 @@ test('fisioterapeuta encurta o tempo fora e a recaída, e o salário sobe com o 
   const [none, best] = [out(0), out(.2)], sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
   assert.ok(best.every((d, i) => d <= none[i]! && d >= 1) && sum(best) / sum(none) > .77 && sum(best) / sum(none) < .83);
   assert.ok(pastFactor(past, .2) < pastFactor(past) && pastFactor(past, .2) > 1);
+  for (const l of [1, 2, 3, 4, 5] as const) for (const k of JOBS) {
+    if (l > 1) assert.notEqual(CREW_EFFECT[k](l), CREW_EFFECT[k]((l - 1) as 1), `${k}: o nível ${l} rende mais que o anterior`);
+    assert.equal((recoveryPoints(l, '2027-01-10') + recoveryPoints(l, '2027-01-11')) / 2, CREW_EFFECT.fitness_coach(l));
+  }
   const c = (reputation: number) => ({ reputation, profile: 'buyer' as const, capacity: 20_000, tier: 1, market: 1 });
   for (const r of [20, 60, 90]) for (const l of [1, 2, 3, 4]) assert.ok(crewWage(l + 1, c(r)) > crewWage(l, c(r)));
   assert.ok(crewWage(3, c(90)) > crewWage(3, c(30)));

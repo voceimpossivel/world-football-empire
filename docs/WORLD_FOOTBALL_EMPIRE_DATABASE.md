@@ -27,7 +27,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | matches | live, checkpoint, live_event (provisórias); rollback, command_void, control_change, failure | continuidade da partida ao vivo |
 | matches | kickoff | hora, velocidade e prazo da partida ao vivo do calendário; imutável |
 | matches | replay_cache, replay_keyframe (descartáveis) | navegação no replay |
-| matches | match, lineup, command, match_event, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
+| matches | match, lineup, command, match_event, player_stats, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
 | matches | preferred_lineup, preferred_player | escalação que a pessoa deixou pronta, com versão |
 | academy | squad_member, potential_estimate, training_plan, training_session | potencial é faixa com confiança; plano semanal de cada equipe |
 | academy | investment, tryout, tryout_candidate | investimento só muda no futuro, em meses inteiros, e viaja na exportação do universo; candidato de peneira assina uma vez, e seus atributos são ocultos |
@@ -68,12 +68,13 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0001 a 0005 | base: modelo, contas, determinismo, integridade, continuidade da partida |
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
-| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), divisão nacional em fases (0051), estaduais (0052), torneios em fases (0048; a 0047 é dos clubes reais); janela de transferência por país (0053); campeonato que entra no mundo já em andamento e mata-mata que só decide vaga (0054); três e quatro turnos na mesma fase (0055) |
+| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), divisão nacional em fases (0051), estaduais (0052), torneios em fases (0048; a 0047 é dos clubes reais); janela de transferência por país (0053); campeonato que entra no mundo já em andamento e mata-mata que só decide vaga (0054); três e quatro turnos na mesma fase (0055); seleções (0056): `clubs.team` passa a ser de um clube ou de um país, nunca dos dois, e `academy.call_up` guarda cada convocação, sem duas ao mesmo tempo para o mesmo atleta e só do próprio país; nomes das repescagens da Europa em mundos salvos (0057) |
 | 0070 | o que pesa na partida: moral e fôlego na escalação, torcida e VAR na partida |
 | 0071 | mata-mata: prorrogação, pênaltis e gols da ida; placar dos 90 minutos e da disputa |
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |
 | 0090 | dia a dia do elenco: plano individual de treino, papel combinado, capitão e conversas (0092 a 0099 reservadas à gestão do elenco) |
 | 0091 | comissão técnica contratada por mês |
+| 0092 | o que cada atleta fez em cada partida, com nota; refaz pela súmula o que já foi jogado |
 | 0120 | investimento na base viaja na importação do universo; roda depois da 0100, que cria a tabela |
 
 Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
