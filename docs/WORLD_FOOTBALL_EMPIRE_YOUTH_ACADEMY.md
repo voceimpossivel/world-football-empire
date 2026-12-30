@@ -1,6 +1,6 @@
 # Categorias de base
 
-**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada, ligas de base, investimento com efeito, peneiras e conselho da comissão sobre cada jovem. **Não existe:** empréstimo, rede de observadores, treinadores e instalações físicas com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
+**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada, ligas de base, investimento com efeito, peneiras, conselho da comissão sobre cada jovem e empréstimo para ganhar rodagem. **Não existe:** rede de observadores, treinadores e instalações físicas com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
 
 ## Evolução
 
@@ -38,7 +38,21 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 ## Conselho da comissão
 
-`GET /v1/clubs/{clubId}/academy` traz, para cada jovem, nível, evolução em 90 dias, estimativa, minutos no ano, prazos e um conselho com motivos: promover, subir ao sub-20, renovar, dispensar, dar minutos ou manter. É opinião, em `adviseOn`: usa só o que o clube vê e erra junto com a estimativa dele.
+`GET /v1/clubs/{clubId}/academy` traz, para cada jovem, nível, evolução em 90 dias, estimativa, minutos no ano, prazos e um conselho com motivos: promover, subir ao sub-20, renovar, dispensar, emprestar, dar minutos ou manter. É opinião, em `adviseOn`: usa só o que o clube vê e erra junto com a estimativa dele.
+
+## Empréstimo
+
+O clube de uma pessoa empresta um atleta de 16 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
+
+- **Quem aceita:** o clube só o recebe se ele entra no melhor time (titular) ou no segundo (rodízio), pela mesma conta que escala os clubes da IA. Goleiro, só como titular.
+- **Dinheiro:** quem recebe paga o que costuma pagar por aquele nível. O resto do salário até o fim do acordo o dono paga no dia, de uma vez.
+- **Volta antecipada:** depois de 30 dias, com a janela aberta. O que foi pago adiantado não volta.
+- **Não sai:** lesionado, quem deixaria a equipe abaixo do mínimo, com a janela fechada ou a menos de 60 dias do fim do ano. Emprestado não é vendido, renovado nem dispensado.
+- No banco são três contratos seguidos (dono, quem recebeu, dono) e o acordo em `transfers.loan`.
+
+Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco garotos do sub-20 em cada um de dois mundos: emprestados jogaram 828 e 504 minutos, contra 468 e 432 dos mesmos garotos em casa, e evoluíram 0,62 e 0,72 ponto contra 0,52 e 0,70. O ganho é pequeno porque a temporada ali tem uns dez jogos. Só no modelo de evolução, aos 18 anos, 38 jogos no ano rendem 1,43 ponto e nenhum jogo, 0,95. Minuto no profissional vale o mesmo que minuto na base: não há ganho por nível do adversário.
+
+**Falta:** clubes da IA emprestarem e pedirem emprestado, empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Treino e condição
 

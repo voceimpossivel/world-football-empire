@@ -4,3 +4,4 @@ export {
 export {
   clubNegotiations, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, negotiation, openNegotiations, spokeFor, triedSince, type MoveRow, type OpenWindow,
 } from './read.ts';
+export { loansOf, recallLoan, recordLoan, type Loan, type LoanRole } from './loan.ts';
