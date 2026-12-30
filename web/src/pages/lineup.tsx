@@ -5,7 +5,7 @@ import { useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
-import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
+import { FORMATIONS, alsoPlays, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
 import { matchAlerts, type Man } from '../app/daily.ts';
 import { Alerts } from './daily.tsx';
 import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
@@ -28,7 +28,7 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
   const { i18n } = useUi();
   const { t } = i18n;
   const id = `slot-${label.replace(/\W+/g, '-')}`, club = useClubLook();
-  const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
+  const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : alsoPlays(p, slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);
   const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}${away.has(p.id) ? `, ${t('nations.out')}` : ''}`;

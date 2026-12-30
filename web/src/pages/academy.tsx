@@ -12,7 +12,7 @@ import { Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
 import { GroundPanel } from './ground.tsx';
 import { InvestmentPanel } from './investment.tsx';
-import { LoansPanel } from './loans.tsx';
+import { LoanRequests, LoansPanel } from './loans.tsx';
 import { MoveButton, targets } from './move.tsx';
 import { TryoutsPanel } from './tryouts.tsx';
 import '../ui/academy.css';
@@ -148,7 +148,7 @@ function useSquads(teams: Club['teams']) {
 const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
-  const squads = useSquads(club.teams), academy = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH), [shown, show] = useState(''), [tab, open] = useState<(typeof TABS)[number]>('players');
+  const squads = useSquads(club.teams), academy = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH), [shown, show] = useState(''), [tab, open] = useState<(typeof TABS)[number]>('players'), [lent, relend] = useState(0);
   const reload = async () => { await Promise.all([squads.reload(), academy.reload()]); };
   const query = { ...squads, data: squads.data && academy.data && { teams: squads.data, notes: academy.data }, error: squads.error ?? academy.error, reload };
   return (
@@ -161,7 +161,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
           <List key={shown} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />
           {mine?.permissions.includes('contracts.view') && <YearEnd clubId={club.id} />}
         </>}
-        {tab === 'loans' && <LoansPanel clubId={club.id} onChange={reload} />}
+        {tab === 'loans' && <><LoanRequests clubId={club.id} onChange={() => { relend((n) => n + 1); return reload(); }} /><LoansPanel key={lent} clubId={club.id} onChange={reload} /></>}
         {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
         {tab === 'investment' && <>
           {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} seesCash={mine?.permissions.includes('finance.view') ?? false} reload={academy.reload} />}

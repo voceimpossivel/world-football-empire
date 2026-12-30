@@ -1,6 +1,6 @@
 {
   "country": "LBN",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392943554",
     "https://en.wikipedia.org/w/index.php?oldid=1391310509"
@@ -10,17 +10,17 @@
     {"competition": "Second Division", "season": 2026, "tier": 2, "entries": {"clubes": ["lbn-akhaa-ahli-aley", "lbn-tripoli", "lbn-salam-zgharta", "lbn-rissala-toura", "lbn-ahli-nabatieh", "lbn-hilal-nasr", "lbn-ittihad-haret-al-naameh", "lbn-chabab-ghazieh", "lbn-irshad-chehim", "lbn-shabab-baalbek", "lbn-bfa-sporting", "lbn-okhwa-kharayeb"]}}
   ],
   "clubs": [
-    {"id": "lbn-tripoli", "name": "Tripoli", "short": "TRI", "region": "AS", "city": "Tripoli", "founded": 2001, "stadium": "Tripoli Municipal Stadium", "capacity": 22000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q1784300"},
+    {"id": "lbn-tripoli", "name": "Tripoli", "short": "TRI", "region": "AS", "city": "Tripoli", "founded": 2001, "stadium": "Tripoli Municipal Stadium", "capacity": 22000, "colours": ["#1450A0", "#FFD100"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q1784300"},
     {"id": "lbn-jwaya", "name": "Jwaya", "short": "JWA", "region": "JA", "city": "Jwaya", "founded": 1963, "stadium": "Mohamad Said Saad Stadium", "capacity": 6500, "colours": ["#00008B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q135511323"},
     {"id": "lbn-tadamon-sour", "name": "Tadamon Sour", "short": "TAD", "region": "JA", "city": "Tyre", "founded": 1946, "stadium": "Sour Municipal Stadium", "capacity": 6500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q1470436"},
     {"id": "lbn-ansar", "name": "Ansar", "short": "ANS", "region": "BA", "city": "Beirut", "founded": 1951, "stadium": "Al Ansar Stadium", "capacity": null, "colours": ["#008100", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q169327"},
     {"id": "lbn-mabarra", "name": "Mabarra", "short": "MAB", "region": "BA", "city": "Beirut", "founded": 1987, "stadium": "Mabarra Field", "capacity": null, "colours": ["#1E5FD4", "#000000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q264548"},
-    {"id": "lbn-nejmeh", "name": "Nejmeh", "short": "NEJ", "region": "BA", "city": "Beirut", "founded": 1945, "stadium": "Rafic Hariri Stadium", "capacity": 5000, "colours": ["#FF0013", "#000000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q812738"},
+    {"id": "lbn-nejmeh", "name": "Nejmeh", "short": "NEJ", "region": "BA", "city": "Beirut", "founded": 1945, "stadium": "Rafic Hariri Stadium", "capacity": 5000, "colours": ["#FF0013", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q812738"},
     {"id": "lbn-sagesse", "name": "Sagesse", "short": "SAG", "region": "BA", "city": "Beirut", "founded": 1943, "stadium": "Fouad Chehab Stadium", "capacity": 5000, "colours": ["#FFFFFF", "#008000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q5133276"},
     {"id": "lbn-shabab-sahel", "name": "Shabab Sahel", "short": "SHA", "region": "BA", "city": "Beirut", "founded": 1966, "stadium": "Shabab Al Sahel Stadium", "capacity": null, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q7459993"},
     {"id": "lbn-akhaa-ahli-aley", "name": "Akhaa Ahli Aley", "short": "AAA", "region": "JL", "city": "Aley", "founded": 1962, "stadium": "Amin Abdelnour Stadium", "capacity": 3500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q4702169"},
     {"id": "lbn-safa", "name": "Safa", "short": "SAF", "region": "BA", "city": "Beirut", "founded": 1939, "stadium": "Safa Stadium", "capacity": 4000, "colours": ["#FFF000", "#0000FF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1318240"},
-    {"id": "lbn-ahed", "name": "Ahed", "short": "AHE", "region": "BA", "city": "Beirut", "founded": 1964, "stadium": "Al Ahed Stadium", "capacity": 2000, "colours": ["#FDF200", "#000000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q812779"},
+    {"id": "lbn-ahed", "name": "Ahed", "short": "AHE", "region": "BA", "city": "Beirut", "founded": 1964, "stadium": "Al Ahed Stadium", "capacity": 2000, "colours": ["#1450A0", "#FDF200"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q812779"},
     {"id": "lbn-riyadi-abbasiyah", "name": "Riyadi Abbasiyah", "short": "RIY", "region": "JA", "city": "Abbassiyeh", "founded": 1989, "stadium": "Abbas Kazem Nasser Stadium", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q133802751"},
     {"id": "lbn-salam-zgharta", "name": "Salam Zgharta", "short": "SAL", "region": null, "city": null, "founded": 1933, "stadium": "Zgharta Sports Complex", "capacity": 5500, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q7403527"},
     {"id": "lbn-rissala-toura", "name": "Rissala Toura", "short": "RIS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 25, "wikidata": null},

@@ -1,6 +1,6 @@
 {
   "country": "IRN",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393870109",
     "https://en.wikipedia.org/w/index.php?oldid=1391310539"
@@ -10,7 +10,7 @@
     {"competition": "Azadegan League", "season": 2027, "tier": 2, "entries": {"clubes": ["irn-mes-kerman", "irn-kara-gostar", "irn-pars-jonoubi", "irn-shahin", "irn-fard", "irn-mes-rafsanjan", "irn-palayesh-naft", "irn-ario", "irn-be-sat", "irn-havadar", "irn-naft-gachsaran", "irn-naft-m-i-s", "irn-saipa", "irn-qeshm-island", "irn-niroye-zamini", "irn-foolad-b"]}}
   ],
   "clubs": [
-    {"id": "irn-esteghlal", "name": "Esteghlal", "short": "EST", "region": "23", "city": "Tehran", "founded": 1945, "stadium": "Azadi", "capacity": 78116, "colours": ["#0000FF", "#093491"], "tier": 1, "ranking": null, "reputation": 56, "wikidata": "Q455971"},
+    {"id": "irn-esteghlal", "name": "Esteghlal", "short": "EST", "region": "23", "city": "Tehran", "founded": 1945, "stadium": "Azadi", "capacity": 78116, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 56, "wikidata": "Q455971"},
     {"id": "irn-persepolis", "name": "Persepolis", "short": "PER", "region": "23", "city": "Tehran", "founded": 1963, "stadium": "Azadi", "capacity": 78116, "colours": ["#E50000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 56, "wikidata": "Q242260"},
     {"id": "irn-sepahan", "name": "Sepahan", "short": "SEP", "region": "10", "city": "Isfahan", "founded": 1953, "stadium": "Naghsh-e-Jahan", "capacity": 75000, "colours": ["#F9F32D", "#000000"], "tier": 1, "ranking": null, "reputation": 56, "wikidata": "Q31660"},
     {"id": "irn-tractor", "name": "Tractor", "short": "TRA", "region": "03", "city": "Tabriz", "founded": 1970, "stadium": "Yadegar-e Emam", "capacity": 66833, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 56, "wikidata": "Q32358"},

@@ -221,7 +221,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
 
     const club = of('big_win')[0]!.club, mine = (await get(`/v1/clubs/${club}/news?locale=en&limit=100`)).body;
     assert.equal(mine['locale'], 'en');
-    assert.deepEqual(mine['news'].map((n: any) => n.id), news.filter((n) => n.club === club || n.other === club).map((n) => n.id).reverse());
+    assert.deepEqual(mine['news'].map((n: any) => n.id), news.filter((n) => n.club === club || (n.other === club && n.code !== 'absence')).map((n) => n.id).reverse());
     assert.match(mine['news'].find((n: any) => n.code === 'big_win').headline, / thrash /);
     // Ausência aparece na página do clube do atleta, e não na do adversário do dia.
     const gone = of('absence')[0]!, ids = async (c: string | null) => { const out: string[] = []; for (let cursor = ''; ;) { const r = (await get(`/v1/clubs/${c}/news?limit=100${cursor && `&cursor=${cursor}`}`)).body; out.push(...r['news'].filter((n: { code: string; otherClubId: string | null }) => n.code === 'absence').map((n: { clubId: string; playerId: string }) => `${n.clubId}/${n.playerId}`)); if (!r['nextCursor']) return out; cursor = r['nextCursor']; } };

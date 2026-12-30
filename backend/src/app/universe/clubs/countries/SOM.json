@@ -1,6 +1,6 @@
 {
   "country": "SOM",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=241481350"
   ],
@@ -18,7 +18,7 @@
     {"id": "som-gantaalaha-fc", "name": "Gantaalaha FC", "short": "GAN", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
     {"id": "som-jubba-fc", "name": "Jubba FC", "short": "JUB", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
     {"id": "som-raadsan-sc", "name": "Raadsan SC", "short": "RAA", "region": "BN", "city": "Mogadixo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
-    {"id": "som-elman-fc", "name": "Elman FC", "short": "ELM", "region": "BN", "city": "Mogadixo", "founded": 1996, "stadium": "Mogadiscio Stadium", "capacity": 3500, "colours": ["#FAF446", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q1916245"},
+    {"id": "som-elman-fc", "name": "Elman FC", "short": "ELM", "region": "BN", "city": "Mogadixo", "founded": 1996, "stadium": "Mogadiscio Stadium", "capacity": 3500, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q1916245"},
     {"id": "som-mogadiscio-city-club", "name": "Mogadiscio City Club", "short": "MCC", "region": "BN", "city": "Mogadixo", "founded": 1963, "stadium": "Mogadiscio Stadium", "capacity": 3500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q2554812"}
   ]
 }
