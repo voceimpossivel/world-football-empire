@@ -48,6 +48,21 @@ test('participantes existem, não se repetem na mesma edição e batem com a div
   }
 });
 
+test('erros já vistos no catálogo não voltam: liga no lugar de clube, estádio "vários", clube em duas divisões', () => {
+  for (const { country, clubs, competitions } of CATALOGS) {
+    for (const c of clubs) assert.ok(!/\d{4}[–-]\d\d|\bLeague \d$/.test(c.name), `${c.name}: nome de campeonato`);
+    for (const c of clubs.filter(isListed)) assert.ok(!/^(various|vários|unknown)$/i.test(c.stadium ?? ''), `${c.name}: ${c.stadium}`);
+    if (country === 'NZL' || country === 'MDA') continue; // regulamento: o clube passa de uma divisão à outra dentro da mesma temporada
+    const at = new Map<string, number>();
+    for (const c of competitions) if (c.tier !== undefined && c.tier !== null)
+      for (const id of Object.values(c.entries).flat()) {
+        const key = `${id} ${c.season}`;
+        assert.equal(at.get(key) ?? c.tier, c.tier, `${key}: em duas divisões, talvez o time B`);
+        at.set(key, c.tier);
+      }
+  }
+});
+
 test('Brasil de 2027: tamanhos das quatro divisões, da Copa do Brasil e da Supercopa', () => {
   const size = (competition: string, pool?: string): number => entrants('BRA', competition, 2027, pool).length;
   assert.deepEqual(['Série A', 'Série B', 'Série C', 'Série D'].map((c) => size(c)), [20, 20, 24, 96]);
@@ -92,11 +107,13 @@ test('estaduais do Brasil: clubes do próprio estado e uma lista por divisão', 
   assert.deepEqual([size('Campeonato Paulista'), size('Campeonato Carioca'), size('Campeonato Mineiro, Módulo I'), size('Campeonato Gaúcho, Série A')], [16, 12, 12, 12]);
   assert.deepEqual([size('Campeonato Pernambucano'), size('Campeonato Pernambucano, fase principal'), size('Campeonato Cearense')], [31, 10, 10]);
   assert.deepEqual([size('Campeonato Paulista, Série A3', 2026), size('Campeonato Paulista, Série A4', 2026), size('Campeonato Potiguar'), size('Campeonato Brasiliense', 2026)], [16, 16, 8, 10]);
+  assert.deepEqual([size('Campeonato Goiano, Divisão de Acesso', 2026), size('Campeonato Sergipano, Série A2', 2026), size('Campeonato Gaúcho, Série B', 2026)], [10, 12, 10]);
 });
 
 test('cobertura do mundo: países, ligas grandes e fases de liga da UEFA', () => {
   assert.ok(CATALOGS.length >= 203);
   const size = (country: string, name: string): number => entrants(country, name, 2027).length;
   assert.deepEqual([size('ENG', 'Premier League'), size('ESP', 'La Liga'), size('ITA', 'Serie A'), size('GER', 'Bundesliga'), size('FRA', 'Ligue 1'), size('POR', 'Primeira Liga')], [20, 20, 20, 18, 18, 18]);
+  assert.deepEqual([size('HON', 'Liga de Ascenso'), size('SYR', 'First Division')], [33, 37]);
   for (const name of ['Liga dos Campeões da UEFA', 'Liga Europa da UEFA', 'Liga Conferência da UEFA']) assert.equal(entrants('UEFA', name, 2027, 'fase_liga').length, 36, name);
 });

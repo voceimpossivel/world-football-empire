@@ -8,14 +8,14 @@ export type Formation = (typeof FORMATIONS)[number];
 interface Orders { line: number; width: number; intensity: number }
 /** De onde cada estilo parte. 50 é o neutro do motor. */
 const BASE: Record<Style, Orders> = {
-  balanced: { line: 50, width: 50, intensity: 50 },
-  possession: { line: 50, width: 60, intensity: 50 },
+  balanced: { line: 48, width: 53, intensity: 48 },
+  possession: { line: 52, width: 55, intensity: 52 },
   pressing: { line: 62, width: 50, intensity: 64 },
-  counter: { line: 42, width: 46, intensity: 56 },
-  wide: { line: 50, width: 66, intensity: 52 },
+  counter: { line: 44, width: 49, intensity: 57 },
+  wide: { line: 50, width: 59, intensity: 51 },
 };
 /**
- * A formação preferida em jogo parelho, como favorito e como azarão. No motor atual (regras 4) o 4-4-2 rende um pouco
+ * A formação preferida em jogo parelho, como favorito e como azarão. No motor das regras 4 o 4-4-2 rende um pouco
  * mais que as outras duas; por isso cada estilo o prefere em ao menos uma situação, e o contra-ataque, o que mais rende, não o usa em jogo parelho.
  * Medido por bench/coach-lab.ts; refazer quando as regras do motor mudarem.
  */
