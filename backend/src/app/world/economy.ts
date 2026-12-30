@@ -119,7 +119,7 @@ export const fanBase = (reputation: number): number => 2500 + reputation * reput
 /** Até quantas vezes esse tanto o clube abre em dia de jogo. */
 export const SEATS_NEEDED = 1.3;
 /** Lugares que o clube mantém abertos: quem encolheu, ou joga num estádio grande demais para ele, fecha setores. Não paga manutenção deles nem vende ingresso neles. */
-const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, Math.round(SEATS_NEEDED * fanBase(c.reputation)));
+export const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, Math.round(SEATS_NEEDED * fanBase(c.reputation)));
 
 export interface Gate {
   home: ClubEconomy; awayReputation: number;
