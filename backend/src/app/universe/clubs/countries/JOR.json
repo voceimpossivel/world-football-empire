@@ -1,6 +1,6 @@
 {
   "country": "JOR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393499752",
     "https://en.wikipedia.org/w/index.php?oldid=1391309896"
@@ -11,7 +11,7 @@
   ],
   "clubs": [
     {"id": "jor-al-arabi", "name": "Al-Arabi", "short": "ALA", "region": "IR", "city": "Irbid", "founded": 1945, "stadium": "Al-Hassan Stadium", "capacity": 12301, "colours": ["#E32219", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q4702214"},
-    {"id": "jor-al-baqa-a", "name": "Al-Baqa'a", "short": "ABA", "region": "AM", "city": "Amman", "founded": 1968, "stadium": "Amman International Stadium", "capacity": 17619, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q287510"},
+    {"id": "jor-al-baqa-a", "name": "Al-Baqa'a", "short": "ABA", "region": "AM", "city": "Amman", "founded": 1968, "stadium": "Amman International Stadium", "capacity": 17619, "colours": ["#FFFFFF", "#D0021B"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q287510"},
     {"id": "jor-al-faisaly", "name": "Al-Faisaly", "short": "ALF", "region": "AM", "city": "Amman", "founded": 1932, "stadium": "Amman International Stadium", "capacity": 17619, "colours": ["#FFFFFF", "#0099FF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q285702"},
     {"id": "jor-al-jazeera", "name": "Al-Jazeera", "short": "ALJ", "region": "AM", "city": "Amman", "founded": 1947, "stadium": "Amman International Stadium", "capacity": 17619, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q4702627"},
     {"id": "jor-al-hussein", "name": "Al-Hussein", "short": "ALH", "region": "IR", "city": "Irbid", "founded": 1964, "stadium": "Al-Hassan Stadium", "capacity": 12301, "colours": ["#000000", "#FFDD00"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2829355"},
@@ -22,9 +22,9 @@
     {"id": "jor-al-salt", "name": "Al-Salt", "short": "ALS", "region": "BA", "city": "Salt", "founded": 1965, "stadium": "Al-Salt Stadium", "capacity": 1000, "colours": ["#1E5FD4", "#000000"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q56064018"},
     {"id": "jor-al-ahli", "name": "Al-Ahli", "short": "AAH", "region": null, "city": "Amman", "founded": 1944, "stadium": "Amman International Stadium", "capacity": 17619, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q2829200"},
     {"id": "jor-al-hashemiya", "name": "Al-Hashemiya", "short": "AHA", "region": null, "city": null, "founded": 1979, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q130417232"},
-    {"id": "jor-al-sareeh", "name": "Al-Sareeh", "short": "ASA", "region": null, "city": "Irbid", "founded": 1973, "stadium": "Al-Hassan Stadium", "capacity": 12301, "colours": ["#0099CC", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q4703189"},
+    {"id": "jor-al-sareeh", "name": "Al-Sareeh", "short": "ASA", "region": null, "city": "Irbid", "founded": 1973, "stadium": "Al-Hassan Stadium", "capacity": 12301, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q4703189"},
     {"id": "jor-al-sarhan", "name": "Al-Sarhan", "short": "ALN", "region": null, "city": null, "founded": 1977, "stadium": "Al-Mafraq Stadium", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q130395277"},
-    {"id": "jor-al-yarmouk", "name": "Al-Yarmouk", "short": "ALY", "region": null, "city": "Amman", "founded": 1967, "stadium": "King Abdullah II Stadium", "capacity": 13265, "colours": ["#6600BB", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q4703354"},
+    {"id": "jor-al-yarmouk", "name": "Al-Yarmouk", "short": "ALY", "region": null, "city": "Amman", "founded": 1967, "stadium": "King Abdullah II Stadium", "capacity": 13265, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q4703354"},
     {"id": "jor-amman-fc", "name": "Amman FC", "short": "AMM", "region": null, "city": null, "founded": 2008, "stadium": "King Abdullah II Stadium", "capacity": 13265, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q130342431"},
     {"id": "jor-hay-al-amir-hassan", "name": "Hay Al-Amir Hassan", "short": "HAY", "region": null, "city": null, "founded": 1980, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q136211173"},
     {"id": "jor-ittihad-al-ramtha", "name": "Ittihad Al-Ramtha", "short": "IAR", "region": null, "city": null, "founded": 1990, "stadium": null, "capacity": null, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q18352534"},

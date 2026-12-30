@@ -1,6 +1,6 @@
 {
   "country": "GAB",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242616437",
     "https://www.rsssf.org/tablesg/gab2026.html"
@@ -13,7 +13,7 @@
     {"id": "gab-fc-105-libreville", "name": "FC 105 Libreville", "short": "FCL", "region": "1", "city": "Libreville", "founded": 1975, "stadium": "Stade Omar-Bongo", "capacity": 40000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2229763"},
     {"id": "gab-as-mangasport", "name": "AS Mangasport", "short": "ASM", "region": "2", "city": "Moanda", "founded": 1962, "stadium": "Stade Henri-Sylvoz", "capacity": 9500, "colours": ["#00FF00", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2406451"},
     {"id": "gab-ass-mandji", "name": "ASS Mandji", "short": "ASS", "region": "8", "city": "Porto Gentil", "founded": 1962, "stadium": "Stade Pierre Claver Divounguy", "capacity": 7000, "colours": ["#1450A0", "#FFD100"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q777612"},
-    {"id": "gab-cercle-mberi-sportif", "name": "Cercle Mbéri Sportif", "short": "CMS", "region": "1", "city": "Libreville", "founded": 1996, "stadium": "Stade Augustin-Monédan de Sibang", "capacity": 7000, "colours": ["#81C0FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16837339"},
+    {"id": "gab-cercle-mberi-sportif", "name": "Cercle Mbéri Sportif", "short": "CMS", "region": "1", "city": "Libreville", "founded": 1996, "stadium": "Stade Augustin-Monédan de Sibang", "capacity": 7000, "colours": ["#FFD100", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16837339"},
     {"id": "gab-cf-mounana", "name": "CF Mounana", "short": "CFM", "region": "2", "city": "Libreville", "founded": 2006, "stadium": "Stade Augustin Monédan de Sibang", "capacity": 7000, "colours": ["#008000", "#000000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2931394"},
     {"id": "gab-missile-fc", "name": "Missile FC", "short": "MIS", "region": "1", "city": "Libreville", "founded": 2003, "stadium": "Stade Monédang de Sibang", "capacity": 7000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q659906"},
     {"id": "gab-us-bitam", "name": "US Bitam", "short": "USB", "region": "9", "city": "Bitam", "founded": 1947, "stadium": "Stade Gaston Peyrille", "capacity": 7000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q1597395"},

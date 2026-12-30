@@ -1,6 +1,6 @@
 {
   "country": "SRB",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393143329",
     "https://en.wikipedia.org/w/index.php?oldid=1392770467"
@@ -17,13 +17,13 @@
     {"id": "srb-novi-pazar", "name": "Novi Pazar", "short": "NOV", "region": "18", "city": "Novi Pazar", "founded": 1928, "stadium": "Novi Pazar City Stadium", "capacity": 10000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q995069"},
     {"id": "srb-vojvodina", "name": "Vojvodina", "short": "VOJ", "region": "VO", "city": "Novi Sad", "founded": 1914, "stadium": "Karađorđe Stadium", "capacity": 14458, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q207501"},
     {"id": "srb-imt", "name": "IMT", "short": "IMT", "region": "00", "city": "Belgrade", "founded": 1953, "stadium": "Lagator Stadium", "capacity": 8030, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q31181880"},
-    {"id": "srb-macva", "name": "Mačva", "short": "MAC", "region": "08", "city": "Šabac", "founded": 1919, "stadium": "FK Mačva Stadium", "capacity": 5500, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 50, "wikidata": "Q2614598"},
-    {"id": "srb-mladost", "name": "Mladost", "short": "MLA", "region": "17", "city": "Lučani", "founded": 1952, "stadium": "SRC Mr Radoš Milovanović", "capacity": 6000, "colours": ["#0000CD", "#191970"], "tier": 1, "ranking": null, "reputation": 50, "wikidata": "Q1945740"},
+    {"id": "srb-macva", "name": "Mačva", "short": "MAC", "region": "08", "city": "Šabac", "founded": 1919, "stadium": "FK Mačva Stadium", "capacity": 5500, "colours": ["#D0021B", "#111111"], "tier": 1, "ranking": null, "reputation": 50, "wikidata": "Q2614598"},
+    {"id": "srb-mladost", "name": "Mladost", "short": "MLA", "region": "17", "city": "Lučani", "founded": 1952, "stadium": "SRC Mr Radoš Milovanović", "capacity": 6000, "colours": ["#FFFFFF", "#0000CD"], "tier": 1, "ranking": null, "reputation": 50, "wikidata": "Q1945740"},
     {"id": "srb-cukaricki", "name": "Čukarički", "short": "CUK", "region": "00", "city": "Belgrade", "founded": 1926, "stadium": "Čukarički Stadium", "capacity": 4070, "colours": ["#111111", "#FFD100"], "tier": 1, "ranking": null, "reputation": 49, "wikidata": "Q213161"},
     {"id": "srb-ofk-beograd", "name": "OFK Beograd", "short": "OFK", "region": "00", "city": "Belgrade", "founded": 1911, "stadium": "SC FSS", "capacity": 3000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 49, "wikidata": "Q209619"},
     {"id": "srb-radnik", "name": "Radnik", "short": "RAI", "region": "24", "city": "Surdulica", "founded": 1926, "stadium": "Surdulica City Stadium", "capacity": 3312, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 49, "wikidata": "Q5426356"},
     {"id": "srb-zeleznicar", "name": "Železničar", "short": "ZEL", "region": "VO", "city": "Pančevo", "founded": 1947, "stadium": "SC Mladost Stadium", "capacity": 2967, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 49, "wikidata": "Q12760457"},
-    {"id": "srb-zemun", "name": "Zemun", "short": "ZEM", "region": "00", "city": "Belgrade", "founded": 1946, "stadium": "Stadium Dragan Džajić", "capacity": 4000, "colours": ["#0000AA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 49, "wikidata": "Q1323373"},
+    {"id": "srb-zemun", "name": "Zemun", "short": "ZEM", "region": "00", "city": "Belgrade", "founded": 1946, "stadium": "Stadium Dragan Džajić", "capacity": 4000, "colours": ["#0000AA", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 49, "wikidata": "Q1323373"},
     {"id": "srb-smederevo-1924", "name": "Smederevo 1924", "short": "SME", "region": "10", "city": "Smederevo", "founded": 1924, "stadium": "Smederevo Stadium", "capacity": 17200, "colours": ["#191970", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 36, "wikidata": "Q421940"},
     {"id": "srb-napredak", "name": "Napredak", "short": "NAP", "region": "19", "city": "Kruševac", "founded": 1946, "stadium": "Mladost Stadium", "capacity": 10331, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q843210"},
     {"id": "srb-proleter-023", "name": "Proleter 023", "short": "PRO", "region": "VO", "city": "Zrenjanin", "founded": 1921, "stadium": "Karađorđe's Park Stadium", "capacity": 13500, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q140302346"},

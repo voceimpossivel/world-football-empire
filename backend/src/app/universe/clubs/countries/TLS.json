@@ -1,6 +1,6 @@
 {
   "country": "TLS",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=238996737",
     "https://www.rsssf.org/tableso/oosttim2026.html"
@@ -21,7 +21,7 @@
     {"id": "tls-santa-cruz-fc", "name": "Santa Cruz FC", "short": "SCF", "region": null, "city": "Dili", "founded": null, "stadium": "National Stadium", "capacity": 13000, "colours": ["#FF6600", "#000000"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q25444018"},
     {"id": "tls-sl-benfica", "name": "SL Benfica", "short": "SLB", "region": "AL", "city": "Alieu", "founded": null, "stadium": "Stade national du Timor oriental", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q7390753"},
     {"id": "tls-ad-santo-antonio-fc", "name": "AD Santo António FC", "short": "ASA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "tls-fc-fitun-estudante-lorosa-e", "name": "FC Fitun Estudante Lorosa'e", "short": "FFE", "region": null, "city": "Timor-Leste", "founded": 2001, "stadium": null, "capacity": null, "colours": ["#F5F5F5", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q56293426"},
+    {"id": "tls-fc-fitun-estudante-lorosa-e", "name": "FC Fitun Estudante Lorosa'e", "short": "FFE", "region": null, "city": "Timor-Leste", "founded": 2001, "stadium": null, "capacity": null, "colours": ["#F5F5F5", "#111111"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q56293426"},
     {"id": "tls-fc-nagardjo", "name": "FC Nagardjo", "short": "FCN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "tls-as-ponta-leste", "name": "AS Ponta Leste", "short": "APL", "region": null, "city": "Timor-Leste", "founded": 1991, "stadium": "National Stadium", "capacity": 13000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q25429085"},
     {"id": "tls-fc-vila-atauro", "name": "FC Vila Ataúro", "short": "FVA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},

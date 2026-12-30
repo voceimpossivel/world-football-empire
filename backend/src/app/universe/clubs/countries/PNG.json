@@ -1,6 +1,6 @@
 {
   "country": "PNG",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://www.rsssf.org/tablesp/png2026.html"
   ],
@@ -10,8 +10,8 @@
   "clubs": [
     {"id": "png-gulf-komara-fc", "name": "Gulf Komara FC", "short": "GKF", "region": null, "city": "Kerema", "founded": 2018, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q65117329"},
     {"id": "png-png-hekari-fc", "name": "PNG Hekari FC", "short": "PNG", "region": null, "city": "Port Moresby", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
-    {"id": "png-lae-city-fc", "name": "Lae City FC", "short": "LAE", "region": null, "city": "Lae", "founded": 2014, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": ["#74ACDF", "#1E2952"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q22299018"},
-    {"id": "png-port-moresby-strikers", "name": "Port Moresby Strikers", "short": "PMS", "region": null, "city": "Port Moresby", "founded": 2017, "stadium": null, "capacity": null, "colours": ["#89CFF0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q65120486"},
+    {"id": "png-lae-city-fc", "name": "Lae City FC", "short": "LAE", "region": null, "city": "Lae", "founded": 2014, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": ["#FFD100", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q22299018"},
+    {"id": "png-port-moresby-strikers", "name": "Port Moresby Strikers", "short": "PMS", "region": null, "city": "Port Moresby", "founded": 2017, "stadium": null, "capacity": null, "colours": ["#F47A1F", "#111111"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q65120486"},
     {"id": "png-agmark-fc-morobe-wawens", "name": "Agmark FC Morobe Wawens", "short": "AFM", "region": null, "city": "Lae", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "png-admiralty-island-fc", "name": "Admiralty Island FC", "short": "AIF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "png-kula-fc", "name": "Kula FC", "short": "KUL", "region": null, "city": "Milne Bay", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
