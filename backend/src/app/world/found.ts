@@ -15,9 +15,9 @@ import { measureMarkets } from './finance.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
 /** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. */
-function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway']>, seed: bigint): Opening {
+function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway']>, seed: bigint, legs = 2): Opening {
   const at = new Map(clubs.map((c, i) => [c, i + 1])), played = u.played.map(([h, a, x, y]) => [at.get(h)!, at.get(a)!, x, y] as const);
-  return { played, deductions: u.deductions.map(([c, points]) => [at.get(c)!, points] as const), rounds: played.length ? remainingRounds(clubs.length, played, seed) : singleTurn(clubs.length, seed) };
+  return { played, deductions: u.deductions.map(([c, points]) => [at.get(c)!, points] as const), rounds: played.length ? remainingRounds(clubs.length, played, seed, legs) : singleTurn(clubs.length, seed) };
 }
 
 /** Ligas de fevereiro a novembro: sobra folga para as férias e para a virada da temporada. */
@@ -41,7 +41,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
         const e = (await tx.query<{ rule: string }>('SELECT rule_set_id rule FROM competitions.edition WHERE id = $1', [l.editionId])).rows[0]!;
         const code = plan.countries[u.countryIds.indexOf(l.countryId)]!.code, drawSeed = BigInt(seedOf(plan.seed, 'draw', plan.season, code, l.category, l.tier)), { underway, clubs } = plan.leagues[i]!;
         const main = regulation.pools['clubes']!, pools = { clubes: l.teamIds.slice(0, main), ...(main < l.teamIds.length ? { reservas: l.teamIds.slice(main) } : {}) };
-        await openStagedSeason(tx, { competitionId: l.competitionId, season: plan.season, ruleSetId: e.rule, regulation, pools, drawSeed, ...(underway ? { opening: openingOf(clubs, underway, drawSeed) } : {}) });
+        await openStagedSeason(tx, { competitionId: l.competitionId, season: plan.season, ruleSetId: e.rule, regulation, pools, drawSeed, ...(underway ? { opening: openingOf(clubs, underway, drawSeed, (regulation.stages[0] as { legs: number }).legs) } : {}) });
         continue;
       }
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));
