@@ -8,8 +8,9 @@ import { runConsumers } from '../src/app/consumers.ts';
 import { createRegulation, createStagedEdition, cupRounds, doubleRoundRobin, type Regulation } from '../src/modules/competitions/contract.ts';
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
 import { placeRounds, toDay } from '../src/modules/calendar/dates.ts';
-import { editionStandings } from '../src/app/reads.ts';
-import { Standings } from '../src/api/v1.ts';
+import { claimClub } from '../src/app/claims.ts';
+import { editionStandings, fixtures } from '../src/app/reads.ts';
+import { Fixtures, Standings } from '../src/api/v1.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { publish } from '../src/platform/events.ts';
 import { freshDb } from './support.ts';
@@ -125,6 +126,16 @@ test('mata-mata jogado pelo relógio: a volta soma a ida, o empate vai à disput
   }
   assert.ok(rows.some((r) => r.own[0] !== null), 'a semente do teste precisa de uma disputa');
   assert.equal(await count(db, `SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'staged' WHERE e.state = 'finished'`), 2);
+  // A disputa aparece na chave e na agenda do clube, separada do placar.
+  const { edition, club, own } = (await db.query<{ edition: string; club: string; own: number[] }>(
+    `SELECT f.edition_id edition, t.club_id club, ARRAY[m.home_penalties, m.away_penalties]::int[] own FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN clubs.team t ON t.id = f.home_team_id
+     WHERE m.home_penalties IS NOT NULL AND f.stage IN ('quartas', 'semifinal', 'final') ORDER BY f.id LIMIT 1`)).rows[0]!;
+  const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('dona') RETURNING id`)).rows[0]!.id;
+  await claimClub(db, user, club);
+  const games = Standings.parse(await editionStandings(db, user, edition)).bracket!.flatMap((x) => x.games.flatMap((g) => g.match ?? []));
+  assert.equal(games.filter((g) => g.penalties).length, await count(db, 'SELECT 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE f.edition_id = $1 AND m.home_penalties IS NOT NULL', [edition]));
+  assert.ok(games.some((g) => g.penalties?.home === own[0] && g.penalties?.away === own[1]));
+  assert.ok(Fixtures.parse(await fixtures(db, user, club, { limit: 50 })).fixtures.some((f) => f.match?.penalties && f.match.score?.home !== undefined));
 });
 
 test('prêmio de copa: as fases somam a fração inteira, e cada uma vale o dobro da anterior', () => {
