@@ -1910,6 +1910,7 @@ export const en: Messages = {
   'room.mediateCoach': 'It may or may not work. A good captain helps. After this, a fine is no longer possible.',
   'room.mediated': 'Talk done. See the result in the dressing room.',
   'room.fine': 'Fine',
+  'room.fineWho': 'Who gets the fine',
   'room.fineOne': 'Fine {player}',
   'room.fineText': '{value} comes out of {player}’s wage. The other one calms down, but {player} gets more upset.',
   'room.fineCoach': '{value} comes out of the wage of {player}, who gets more upset.',

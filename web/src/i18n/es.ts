@@ -1910,6 +1910,7 @@ export const es: Messages = {
   'room.mediateCoach': 'Puede resolverse o no. Un buen capitán ayuda. Después ya no se puede multar.',
   'room.mediated': 'Charla hecha. Mira el resultado en el vestuario.',
   'room.fine': 'Multar',
+  'room.fineWho': 'Quién recibe la multa',
   'room.fineOne': 'Multar a {player}',
   'room.fineText': '{value} salen del salario de {player}. El otro se calma, pero {player} queda más molesto.',
   'room.fineCoach': '{value} salen del salario de {player}, que queda más molesto.',

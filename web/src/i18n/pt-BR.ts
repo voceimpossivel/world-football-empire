@@ -1909,6 +1909,7 @@ export const ptBR = {
   'room.mediateCoach': 'Pode resolver ou não. Um bom capitão ajuda. Depois disso, não dá mais para multar.',
   'room.mediated': 'Conversa feita. Veja o resultado no vestiário.',
   'room.fine': 'Multar',
+  'room.fineWho': 'Quem leva a multa',
   'room.fineOne': 'Multar {player}',
   'room.fineText': '{value} saem do salário de {player}. O outro se acalma, mas {player} fica mais chateado.',
   'room.fineCoach': '{value} saem do salário de {player}, que fica mais chateado.',

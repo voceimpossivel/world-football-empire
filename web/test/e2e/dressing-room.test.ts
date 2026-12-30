@@ -28,13 +28,17 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
   await page.getByRole('button', { name: `Afastar ${men[0].name}` }).click();
   await dialog.getByRole('button', { name: 'Afastar', exact: true }).click();
   await visible(page, 'Afastado. Pode voltar a jogar em 24 de fev. de 2027.');
-  await page.getByRole('button', { name: `Multar ${men[2].name}` }).click();
+  await page.getByRole('button', { name: `Multar: ${men[1].name} e ${men[2].name}` }).click();
+  await dialog.getByLabel('Quem leva a multa').selectOption({ label: men[2].name });
+  await visible(page, `Multar ${men[2].name}`);
   await dialog.getByRole('button', { name: 'Multar', exact: true }).click();
   await toast(page).getByText(`${men[2].name} foi multado.`).waitFor();
   assert.equal(await s.one('SELECT blamed_id::text v FROM squad.quarrel_ruling WHERE kind = $1', ['fine']), men[2].id);
 
-  await page.setViewportSize({ width: 360, height: 780 });
-  looks.push(...await audit(page, 'vestiário 360'));
+  for (const width of [390, 320, 360]) { await page.setViewportSize({ width, height: 780 }); looks.push(...await audit(page, `vestiário ${width}`)); }
+  await page.getByRole('button', { name: `Conversar: ${men[1].name}`, exact: true }).click();
+  await dialog.getByRole('heading', { name: 'Conversar' }).waitFor();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: `Conversar: ${men[3].name}` }).click();
   looks.push(...await audit(page, 'conversar 360'));
   await dialog.getByRole('button', { name: 'Conversar', exact: true }).click();
