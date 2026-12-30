@@ -1,14 +1,16 @@
 {
   "country": "BEN",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568097",
     "https://matinlibre.com/2026/10/06/j1-celtiis-ligue-2-saison-2026-2027-requins-fc-impitoyable-dadje-dans-de-beaux-draps-tableau-complet-des-resultats-et-du-classement/",
-    "https://www.benin-sports.com/football-celtiis-ligue-2-2026-2027-les-domiciles-des-18-clubs-engages-devoiles/"
+    "https://www.benin-sports.com/football-celtiis-ligue-2-2026-2027-les-domiciles-des-18-clubs-engages-devoiles/",
+    "https://www.rsssf.org/tablesb/benin2026.html"
   ],
   "competitions": [
     {"competition": "Ligue 1", "season": 2027, "tier": 1, "entries": {"clubes": ["ben-as-dragons-fc", "ben-aspa-cotonou", "ben-buffles-du-borgou-fc", "ben-as-cotonou", "ben-as-vallee-omnisports", "ben-ayema-fc", "ben-bani-ganse-fc", "ben-damissa-fc", "ben-djeffa-fc", "ben-dynamo-fc", "ben-espoir-fc", "ben-hodio-fc", "ben-loto-popo-fc", "ben-pantheres-fc", "ben-sbmp-sports", "ben-us-cavaliers", "ben-us-seme-krake", "ben-coton-fc"]}},
-    {"competition": "Ligue 2", "season": 2027, "tier": 2, "entries": {"clubes": ["ben-takunnin-fc", "ben-sitatunga-fc", "ben-as-etalons-fc", "ben-boa-fc", "ben-as-elites", "ben-real-sport-fc", "ben-as-police", "ben-js-pobe", "ben-ja-ketou", "ben-energie-fc", "ben-adjidja-fc", "ben-avrankou-omnisports", "ben-aziza-fc", "ben-beke-fc", "ben-requins-fc", "ben-as-okuta", "ben-abeilles-fc", "ben-dadje-fc"]}}
+    {"competition": "Ligue 2", "season": 2027, "tier": 2, "entries": {"clubes": ["ben-takunnin-fc", "ben-sitatunga-fc", "ben-as-etalons-fc", "ben-boa-fc", "ben-as-elites", "ben-real-sport-fc", "ben-as-police", "ben-js-pobe", "ben-ja-ketou", "ben-energie-fc", "ben-adjidja-fc", "ben-avrankou-omnisports", "ben-aziza-fc", "ben-beke-fc", "ben-requins-fc", "ben-as-okuta", "ben-abeilles-fc", "ben-dadje-fc"]}},
+    {"competition": "Ligue Amateur", "season": 2026, "tier": 3, "entries": {"clubes": ["ben-as-etalons-fc", "ben-cefes", "ben-ja-misserete", "ben-js-ouidah", "ben-tambours-fc", "ben-abi-sport", "ben-jeunesse-sportive-de-la-vallee", "ben-as-leopards", "ben-ainonvi-fc", "ben-ewedje-fc"]}}
   ],
   "clubs": [
     {"id": "ben-as-dragons-fc", "name": "AS Dragons FC", "short": "ADF", "region": "OU", "city": "Abomey", "founded": 1972, "stadium": "Stade Charles-de-Gaulle", "capacity": 15000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q2742382"},
@@ -46,6 +48,15 @@
     {"id": "ben-requins-fc", "name": "Requins FC", "short": "REQ", "region": null, "city": "Ouidah", "founded": 1977, "stadium": "René Pleven d'Akpakpa", "capacity": 10000, "colours": ["#FFFFFF", "#D0021B"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q3143175"},
     {"id": "ben-as-okuta", "name": "AS Okuta", "short": "ASO", "region": null, "city": "Savalou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "ben-abeilles-fc", "name": "Abeilles FC", "short": "ABE", "region": null, "city": "Djougou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "ben-dadje-fc", "name": "Dadjè FC", "short": "DAD", "region": null, "city": "Aplahoué", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null}
+    {"id": "ben-dadje-fc", "name": "Dadjè FC", "short": "DAD", "region": null, "city": "Aplahoué", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ben-cefes", "name": "CeFes", "short": "CEF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-ja-misserete", "name": "JA Missérété", "short": "JAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-js-ouidah", "name": "JS Ouidah", "short": "JSO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-tambours-fc", "name": "Tambours FC", "short": "TAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-abi-sport", "name": "Abi Sport", "short": "ABI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-jeunesse-sportive-de-la-vallee", "name": "Jeunesse Sportive de la Vallée", "short": "JSD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-as-leopards", "name": "AS Leopards", "short": "ASL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-ainonvi-fc", "name": "Aïnonvi FC", "short": "AIN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ben-ewedje-fc", "name": "Ewédjè FC", "short": "EWE", "region": null, "city": "Sakété", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null}
   ]
 }

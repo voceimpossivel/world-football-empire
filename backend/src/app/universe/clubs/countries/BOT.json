@@ -1,11 +1,13 @@
 {
   "country": "BOT",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391307865"
+    "https://en.wikipedia.org/w/index.php?oldid=1391307865",
+    "https://www.rsssf.org/tablesb/bots2026.html"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["bot-police-xi", "bot-tafic", "bot-extension-gunners", "bot-mochudi-centre-chiefs", "bot-township-rollers", "bot-bdf-xi", "bot-black-lions", "bot-calendar-star", "bot-gaborone-united", "bot-morupule-wanderers", "bot-nico-united", "bot-orapa-united", "bot-santa-green", "bot-sua-flamingoes", "bot-jwaneng-galaxy", "bot-matebele-fc"]}}
+    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["bot-police-xi", "bot-tafic", "bot-extension-gunners", "bot-mochudi-centre-chiefs", "bot-township-rollers", "bot-bdf-xi", "bot-black-lions", "bot-calendar-star", "bot-gaborone-united", "bot-morupule-wanderers", "bot-nico-united", "bot-orapa-united", "bot-santa-green", "bot-sua-flamingoes", "bot-jwaneng-galaxy", "bot-matebele-fc"]}},
+    {"competition": "First Division", "season": 2026, "tier": 2, "entries": {"Norte": ["bot-tonota-fc", "bot-enesia-fc", "bot-ndundu-young-fighters", "bot-tsabotlhe-fc", "bot-sankoyo-bush-bucks", "bot-mr-highlanders", "bot-jj-united", "bot-eleven-angels", "bot-ferry-wonderers-sc", "bot-mbalakalungu-sc", "bot-motlakase-power-dynamos", "bot-tshikinyega-tigers-fc"], "Sul": ["bot-prisons-xi", "bot-dinare-fc", "bot-security-systems-xi", "bot-jwaneng-young-stars", "bot-thamaga-shooting-stars", "bot-holy-ghost-fc", "bot-union-flamengo-santos", "bot-taung-young-strikers-fc", "bot-tlokweng-united", "bot-notwane", "bot-majweng-sc", "bot-tsetseng-united"]}}
   ],
   "clubs": [
     {"id": "bot-police-xi", "name": "Police XI", "short": "POL", "region": "SE", "city": "Gaborone", "founded": 1977, "stadium": "Botswana National Stadium", "capacity": 25000, "colours": ["#FF0022", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q1944080"},
@@ -23,6 +25,30 @@
     {"id": "bot-santa-green", "name": "Santa Green", "short": "SAN", "region": "CE", "city": "Mahalapye", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "bot-sua-flamingoes", "name": "Sua Flamingoes", "short": "SUA", "region": "CE", "city": "Sowa", "founded": 1991, "stadium": "Sowa Town Council Stadium", "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q117791542"},
     {"id": "bot-jwaneng-galaxy", "name": "Jwaneng Galaxy", "short": "JWA", "region": "SO", "city": "Jwaneng", "founded": 2014, "stadium": "Galaxy Stadium", "capacity": 2000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q24648854"},
-    {"id": "bot-matebele-fc", "name": "Matebele FC", "short": "MAT", "region": "KL", "city": "Matebeleng", "founded": 2021, "stadium": "The Nest", "capacity": 500, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q124820044"}
+    {"id": "bot-matebele-fc", "name": "Matebele FC", "short": "MAT", "region": "KL", "city": "Matebeleng", "founded": 2021, "stadium": "The Nest", "capacity": 500, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q124820044"},
+    {"id": "bot-tonota-fc", "name": "Tonota FC", "short": "TON", "region": null, "city": "Tonota", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-enesia-fc", "name": "Enesia FC", "short": "ENE", "region": "NE", "city": "Francistown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-ndundu-young-fighters", "name": "Ndundu Young Fighters", "short": "NYF", "region": null, "city": "Shakawe", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-tsabotlhe-fc", "name": "Tsabotlhe FC", "short": "TSA", "region": null, "city": "Serowe", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-sankoyo-bush-bucks", "name": "Sankoyo Bush Bucks", "short": "SBB", "region": null, "city": "Maun", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-mr-highlanders", "name": "MR Highlanders", "short": "MRH", "region": "CE", "city": "Mahalapye", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-jj-united", "name": "JJ United", "short": "JJU", "region": null, "city": "Sefhare", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-eleven-angels", "name": "Eleven Angels", "short": "ELE", "region": "NE", "city": "Francistown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-ferry-wonderers-sc", "name": "Ferry Wonderers SC", "short": "FWS", "region": null, "city": "Kasame", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-mbalakalungu-sc", "name": "Mbalakalungu SC", "short": "MBA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-motlakase-power-dynamos", "name": "Motlakase Power Dynamos", "short": "MPD", "region": "CE", "city": "Palapye", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-tshikinyega-tigers-fc", "name": "Tshikinyega Tigers FC", "short": "TTF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-prisons-xi", "name": "Prisons XI", "short": "PRI", "region": "SE", "city": "Gaborone", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-dinare-fc", "name": "Dinare FC", "short": "DIN", "region": null, "city": "Ramotswa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-security-systems-xi", "name": "Security Systems XI", "short": "SSX", "region": null, "city": "Otse", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-jwaneng-young-stars", "name": "Jwaneng Young Stars", "short": "JYS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-thamaga-shooting-stars", "name": "Thamaga Shooting Stars", "short": "TSS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-holy-ghost-fc", "name": "Holy Ghost FC", "short": "HGF", "region": "SE", "city": "Gaborone", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-union-flamengo-santos", "name": "Union Flamengo Santos", "short": "UFS", "region": null, "city": "Gabane", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-taung-young-strikers-fc", "name": "Taung Young Strikers FC", "short": "TYS", "region": "SE", "city": "Gaborone", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-tlokweng-united", "name": "Tlokweng United", "short": "TLO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-notwane", "name": "Notwane", "short": "NOT", "region": "SE", "city": "Gaborone", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-majweng-sc", "name": "Majweng SC", "short": "MAJ", "region": null, "city": "Molepolole", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bot-tsetseng-united", "name": "Tsetseng United", "short": "TSE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null}
   ]
 }
