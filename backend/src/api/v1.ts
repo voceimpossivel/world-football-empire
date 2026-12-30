@@ -597,6 +597,15 @@ export const Investigation = z.strictObject({
   rollbacks: z.array(z.strictObject({ fromTick: tick, toTick: tick, reason: text, note: text, actorUserId: id, at: when })),
   control: z.array(z.strictObject({ side, tick, control: text, at: when })),
 });
+/** Mundo pedido por um operador. clubs é o que a escolha soma sozinha; juntas podem somar menos, porque há clube em mais de uma. */
+export const RequestedWorld = z.strictObject({
+  name: text, leagues: z.array(text), dayMinutes: z.int().nullable(), status: z.enum(['creating', 'created', 'failed']), requestedAt: when, universeId: id.nullable(), error: text.nullable(),
+});
+export const WorldRequests = z.strictObject({
+  defaultClubs: n, options: z.array(z.strictObject({ code: text, clubs: n, adds: z.array(z.enum(['league', 'second', 'cup', 'continental'])) })), latest: RequestedWorld.nullable(),
+});
+/** dayMinutes: minutos reais de cada dia do mundo; nulo, ele nasce parado. */
+export const NewWorld = z.strictObject({ name: z.string().trim().min(3).max(40), leagues: z.array(z.string().max(10)).max(100), dayMinutes: z.int().min(30).max(1440).nullable() });
 export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, actorUserId: id.nullable(), action: text, target: text, detail: z.record(z.string(), z.unknown()), at: when })) });
 
 const share = z.number().min(0).max(1), mood = z.number().min(-1).max(1);
@@ -804,6 +813,9 @@ export const routes = {
   getReplayFrames: route('GET', '/v1/matches/{matchId}/replay/{fromTick}/{toTick}', 200, z.strictObject({ matchId: id, fromTick: tickText, toTick: tickText }), null, ReplayFrames),
   getOperations: route('GET', '/v1/operations', 200, none, null, Operations),
   getOperationsMatch: route('GET', '/v1/operations/matches/{matchId}', 200, MatchParams, null, Investigation),
+  getWorldRequests: route('GET', '/v1/operations/worlds', 200, none, null, WorldRequests),
+  /** 202: o pedido foi gravado. O mundo aparece quando latest.status vira created. */
+  requestWorld: route('POST', '/v1/operations/worlds', 202, none, NewWorld, RequestedWorld),
   getOperationsAudit: route('GET', '/v1/operations/audit', 200, none, null, AuditLog),
   /** Página seguinte: ações anteriores a esta. */
   getOperationsAuditBefore: route('GET', '/v1/operations/audit/before/{auditId}', 200, z.strictObject({ auditId: id }), null, AuditLog),

@@ -84,6 +84,8 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Primeira Liga da Ucrânia': { from: '2026-07-31', to: '2027-05-29', resume: '2027-03-12', pause: ['2026-12-01', '2027-03-11'] },
   'Liga II da Romênia': { from: '2026-08-01', to: '2027-03-13', resume: '2027-02-20', pause: ['2026-12-07', '2027-02-19'], knockout: { titulo: ['2027-03-20', '2027-04-03', '2027-04-10', '2027-04-17', '2027-04-21', '2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15', '2027-05-22'],
     permanencia: ['2027-04-03', '2027-04-10', '2027-04-17', '2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15'] } },
+  'Primeira Liga da Rússia': { from: '2026-07-11', to: '2027-05-29', resume: '2027-03-06', pause: ['2026-12-07', '2027-03-05'] },
+  'Segunda Liga da Bulgária': { from: '2026-07-24', to: '2027-05-29', resume: '2027-02-20', pause: ['2026-12-14', '2027-02-19'] },
   'Eerste Divisie': { from: '2026-08-07', to: '2027-05-14', winter: true, knockout: { playoff1: ['2027-05-18', '2027-05-22'] } },
 };
 const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
@@ -94,6 +96,11 @@ const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
   'Repescagem da Premier Liga da Ucrânia B': { final: ['2027-06-08', '2027-06-12'] },
   'Repescagem da Liga I da Romênia A': { final: ['2027-05-29', '2027-06-05'] },
   'Repescagem da Liga I da Romênia B': { final: ['2027-05-29', '2027-06-05'] },
+  // As datas russas são as anunciadas.
+  'Repescagem da Premier Liga da Rússia A': { final: ['2027-06-02', '2027-06-05'] },
+  'Repescagem da Premier Liga da Rússia B': { final: ['2027-06-02', '2027-06-05'] },
+  'Repescagem da Primeira Liga da Bulgária A': { final: ['2027-06-02', '2027-06-06'] },
+  'Repescagem da Primeira Liga da Bulgária B': { final: ['2027-06-02', '2027-06-06'] },
   'Repescagem da Bundesliga': { final: ['2027-05-27', '2027-06-01'] },
   'Repescagem da Ligue 1': { final: ['2027-06-03', '2027-06-06'] },
   'Repescagem da Primeira Liga': { final: ['2027-05-29', '2027-06-06'] },
