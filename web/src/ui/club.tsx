@@ -51,7 +51,7 @@ function Back({ kind }: { kind: Identity['pattern'] }) {
     case 'stripes': return <path d="M14 0h4.5v64H14zM22.5 0H27v64h-4.5zM31 0h4.5v64H31zM39.5 0H44v64h-4.5zM48 0h4.5v64H48z" />;
     case 'hoops': return <path d="M0 8.5h64v5.5H0zM0 20h64v5.5H0zM0 31.5h64V37H0zM0 43h64v5.5H0zM0 54.5h64V60H0z" />;
     case 'halves': return <path d="M33.5 0H64v64H33.5z" />;
-    case 'sash': return <path d="M12 6h7l33 41v13h-3L12 15z" />;
+    case 'sash': return <path d="M12 7.5 52 52.5V60L12 15z" />;
     case 'band': return <path d="M17 25h33v11H17z" />;
     case 'cross': return <path d="M30.5 0h6v64h-6zM17 20h33v6H17z" />;
     case 'chevron': return <path d="M17 14 33.5 29 50 14v9L33.5 38 17 23z" />;
@@ -67,7 +67,7 @@ export function Shirt({ club, keeper }: { club: ClubLook; keeper?: boolean }) {
       <clipPath id={id}><path d={CUT} /></clipPath>
       <g clipPath={`url(#${id})`}>
         <path fill={shirt} d="M0 0h64v64H0z" />
-        {drawn && <><g fill={trim}><Back kind={pattern} /></g><path fill={shirt} d="M23 12.5h21V42H23z" /></>}
+        {drawn && <><g fill={trim}><Back kind={pattern} /></g>{pattern !== 'sash' && pattern !== 'halves' && <path fill={shirt} d="M23 12.5h21V42H23z" />}</>}
         <path fill={trim} d="M8 27.5 19 28.5V32H8zM59 27.5 48 28.5V32h11zM25 2h17v1.5C37 5.5 30 5.5 25 3.5z" />
         <path className="shirt-fold" d="M19 28C22 40 19 50 18.5 61H15C17 50 20 38 19 28zM48 28C45 40 48 50 48.5 61H52C50 50 47 38 48 28zM17.8 30.5 19 18 20 28zM49.2 30.5 48 18 47 28z" />
       </g>
