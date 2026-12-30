@@ -1,5 +1,5 @@
 import type { Routes } from '../api/v1.gen.ts';
-import { LADDER, YOUTH, ahead, chance, gains, nextStep, overall, room, type Notes } from '../app/academy.ts';
+import { LADDER, YOUTH, ahead, chance, gains, known, nextStep, overall, room, type Notes } from '../app/academy.ts';
 import { useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, niceTicks } from '../app/game.ts';
@@ -67,7 +67,7 @@ function NextStep({ notes, desk }: { notes: Notes; desk: Desk }) {
       <h3>{t('path.next', { team: name })}</h3>
       <dl className="counts">
         <div><dt>{t('path.levels', { team: name })}</dt><dd>{Math.round(notes.level)} / {Math.round(team.level)}</dd></div>
-        <div><dt>{t('academy.minutes')}</dt><dd>{i18n.number(notes.season.minutes)}</dd></div>
+        <div><dt>{t('path.year')}</dt><dd>{t('path.played', { n: notes.season.matches, minutes: i18n.number(notes.season.minutes) })}</dd></div>
       </dl>
       <p>{short > 0 ? t('path.short', { n: short, team: name }) : t('path.enough', { team: name })}{notes.lastDayInCategory && ` ${t('path.until', { team: i18n.code('academy.step', notes.category), day: i18n.day(notes.lastDayInCategory) })}`}</p>
       <Counsel notes={notes} />
@@ -106,7 +106,7 @@ function Sheet({ p }: { p: Player }) {
     <Panel title={t('development.title')}>
       <Path p={p} desk={desk} />
       <Reach level={overall(now, keeper)} range={estimate ?? null} />
-      {estimate ? <p className="hint">{t('development.estimate', { day: i18n.day(estimate.estimatedOn), confidence: i18n.percent(estimate.confidence) })}</p> : <p className="hint">{t('development.noEstimate')}</p>}
+      {estimate ? <p className="hint">{t('development.estimate', { day: i18n.day(estimate.estimatedOn) })} {t(`known.${known(estimate.confidence)}`)}</p> : <p className="hint">{t('development.noEstimate')}</p>}
       {estimate && <Horizon level={overall(now, keeper)} range={estimate} desk={desk} />}
       {notes && desk && YOUTH.includes(p.team!.category) && <NextStep notes={notes} desk={desk} />}
       {grew.length === 0 ? <p>{t('development.firstMeasure', { day: i18n.day(first.effectiveOn) })}</p> : (

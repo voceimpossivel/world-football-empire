@@ -549,7 +549,7 @@ export const ptBR = {
   'player.estimatedOn': 'Avaliado em',
   'player.range': 'Faixa',
   'player.between': '{low} a {high}',
-  'player.confidence': 'Confiança',
+  'player.confidence': 'O quanto o conhece',
   'error.replay_busy': 'Muitas repetições sendo preparadas agora. Tente de novo em instantes.',
   'error.replay_unavailable': 'A repetição desta partida não está disponível.',
   'error.club_not_found': 'Clube não encontrado.',
@@ -1519,7 +1519,7 @@ export const ptBR = {
   'development.title': 'Desenvolvimento',
   'development.level': 'Nível',
   'development.range': 'Aonde a comissão acha que ele chega',
-  'development.estimate': 'Faixa estimada pela comissão em {day}, com {confidence} de confiança. Pode errar.',
+  'development.estimate': 'Faixa estimada pela comissão em {day}.',
   'development.noEstimate': 'A comissão estima o potencial de quem tem até 23 anos no fim de cada mês. Ele ainda não foi avaliado.',
   'development.firstMeasure': 'A primeira medição foi em {day}. A curva aparece quando os atributos mudarem.',
   'development.since': 'Desde {day}, nível {by}',
@@ -1824,6 +1824,14 @@ export const ptBR = {
   'chance.below': 'Mesmo assim, ficaria abaixo do principal de hoje.',
   'path.until': 'Pela idade, pode ficar no {team} até {day}.',
   'chance.already': 'Já tem o nível do principal de hoje.',
+  'path.year': 'Neste ano',
+  'path.played': 'Jogos: {n}, {minutes} min',
+  'known.little': 'A comissão ainda o conhece pouco: pode errar.',
+  'known.some': 'A comissão já o conhece razoavelmente, mas pode errar.',
+  'known.well': 'A comissão o conhece bem.',
+  'known.short.little': 'Pouco',
+  'known.short.some': 'Razoável',
+  'known.short.well': 'Bem',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

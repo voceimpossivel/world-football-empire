@@ -44,6 +44,7 @@
 .path li[data-past] { border-color: var(--pitch); } .path li[aria-current] { border-color: var(--flag-a); color: var(--ink); font-weight: 760; }
 :root[data-contrast='high'] .path li[aria-current] { border-top-width: .75rem; }
 .path li > * { display: block; } .path strong { font-weight: inherit; } .path span { font-size: .8125rem; font-weight: 500; color: var(--soft); }
+.next-step .counts { grid-template-columns: 1fr; }
 .next-step, .horizon { display: grid; gap: .5rem; } .horizon { padding-left: .875rem; border-left: .375rem solid var(--pitch); } .horizon[data-room='little'] { border-color: var(--line); } .horizon h3 { font-size: 1.25rem; }
 .curve svg rect { fill: color-mix(in oklab, var(--pitch) 22%, transparent); }
 :root[data-contrast='high'] .curve svg rect { fill: none; stroke: var(--ink); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }

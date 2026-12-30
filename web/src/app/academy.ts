@@ -57,3 +57,6 @@ export function room(range: { low: number; high: number }, now: number): Room {
 }
 /** A faixa dele perto do nível típico do profissional de hoje. */
 export const chance = (may: { low: number; high: number }, first: number): 'above' | 'around' | 'below' => (may.low >= first ? 'above' : may.high < first ? 'below' : 'around');
+
+/** A segurança que a comissão declara, em palavras: a porcentagem não é chance de acerto. */
+export const known = (confidence: number): 'little' | 'some' | 'well' => (confidence < .45 ? 'little' : confidence < .65 ? 'some' : 'well');

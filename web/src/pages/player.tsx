@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
+import { known } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, type Attribute } from '../app/game.ts';
@@ -91,7 +92,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
               <p className="hint">{t('player.potentialHint')}</p>
               <TableWrap><table>
                 <thead><tr><th scope="col">{t('player.estimatedOn')}</th><th scope="col">{t('player.range')}</th><th scope="col" className="num">{t('player.confidence')}</th></tr></thead>
-                <tbody>{p.potentialEstimates.map((e) => <tr key={`${e.clubId}-${e.estimatedOn}`}><th scope="row">{i18n.day(e.estimatedOn)}</th><td className="with-bar"><span className="num">{t('player.between', { low: e.low, high: e.high })}</span><Bar value={e.high} low={e.low} /></td><td className="num">{i18n.percent(e.confidence)}</td></tr>)}</tbody>
+                <tbody>{p.potentialEstimates.map((e) => <tr key={`${e.clubId}-${e.estimatedOn}`}><th scope="row">{i18n.day(e.estimatedOn)}</th><td className="with-bar"><span className="num">{t('player.between', { low: e.low, high: e.high })}</span><Bar value={e.high} low={e.low} /></td><td className="num">{t(`known.short.${known(e.confidence)}`)}</td></tr>)}</tbody>
               </table></TableWrap>
             </Panel>
           )}
