@@ -6,7 +6,7 @@ export {
   createGrowthProfiles, openClock, setTrainingPlan, leaveSquads, lendPlayer, movePlayer, recordMinutes, loadsOn, processDay, processWeek, updateEstimates, conditionsOf,
   type NewAthlete, type TrainingPlan, type PlayedMinutes, type DayLoad, type WeekModifiers, type WeekResult,
 } from './service.ts';
-export { GROUND, groundGrowth, groundOf, orderPitch, pitchesOn, usualPitches, type Ground } from './ground.ts';
+export { GROUND, groundGrowth, groundOf, orderPitch, pitchesOn, usualPitches, worksOn, type Ground } from './ground.ts';
 export { rating, roomLeft, type Focus, type Room } from './growth.ts';
 export { seenPotential } from './estimate.ts';
 export {
