@@ -12,7 +12,8 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   await visible(page, 'conversas nesta semana');
   assert.equal(await page.locator('.man').count(), 12);
   await page.getByRole('button', { name: 'Mostrar mais' }).click();
-  assert.equal(await page.locator('.man').count(), 22);
+  // Os clubes do computador emprestam entre si antes de o clube ter dono: a conta sai do banco.
+  assert.equal(String(await page.locator('.man').count()), await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_first' AND m.period @> '2027-02-04'::date`, [club]));
   const looks = await audit(page, 'dia a dia 390');
 
   // Quem está lesionado não tem papel a combinar.

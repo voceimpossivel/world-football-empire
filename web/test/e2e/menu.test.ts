@@ -46,6 +46,11 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   assert.equal(await card.locator('.heat').count(), 11);
   const side = await phone.locator('.squad tbody td:visible').evaluateAll((all) => Math.max(...all.map((x) => x.getBoundingClientRect().right)));
   assert.ok(side <= 390, `ficha passa da tela: ${side}`);
+  // No celular os filtros começam recolhidos, e o botão diz o que está valendo.
+  const filters = phone.getByRole('button', { name: /^Filtros/ });
+  assert.equal(await filters.getAttribute('aria-expanded'), 'false');
+  assert.match(await filters.innerText(), /Atributos/);
+  await filters.click();
   await phone.getByLabel('Ordenar por').selectOption('age');
   const ages = (await phone.locator('.squad tbody td[data-label="Idade"]').allTextContents()).map(Number);
   assert.deepEqual(ages, [...ages].sort((x, y) => y - x));
