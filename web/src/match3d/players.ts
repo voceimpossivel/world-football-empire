@@ -151,6 +151,11 @@ if (part == 6 || part == 4) {
     tone *= 1.0 - 0.60 * exp(-pow((vRest.y - 1.6142 - 0.0006 * cos(vRest.x * 130.0)) / 0.0007, 2.0)) * (1.0 - smoothstep(0.022, 0.028, ax)) * smoothstep(0.13, 0.14, vRest.z);
     float within = (1.0 - smoothstep(-0.0012, 0.0002, vRest.z - 0.1580 + 17.0 * vRest.x * vRest.x)) * smoothstep(1.6115, 1.6126, vRest.y) * (1.0 - smoothstep(1.6162, 1.6172, vRest.y)) * smoothstep(0.13, 0.14, vRest.z) * (1.0 - smoothstep(0.024, 0.027, ax));
     tone *= 1.0 - 0.75 * within;
+    // Rosto de atleta tem pouca gordura: sombra abaixo do osso da bochecha, na têmpora e na quina do maxilar, e osso mais claro.
+    float hollow = exp(-pow(length(vec2((ax - 0.047) * 0.80 + (vRest.y - 1.640) * 0.60, 0.0)) / 0.0125, 2.0) - pow(((vRest.y - 1.640) * 0.80 - (ax - 0.047) * 0.60) / 0.024, 2.0)) * smoothstep(0.03, 0.07, vRest.z);
+    float bone = exp(-pow((ax - 0.050) / 0.015, 2.0) - pow((vRest.y - 1.6665 - (ax - 0.050) * 0.35) / 0.0065, 2.0)) * smoothstep(0.05, 0.08, vRest.z);
+    float corner = smoothstep(1.617, 1.596, vRest.y - max(0.0, ax - 0.03) * 0.55) * smoothstep(0.012, 0.034, ax) * smoothstep(0.02, 0.05, vRest.z), temple = exp(-pow((ax - 0.066) / 0.012, 2.0) - pow((vRest.y - 1.712) / 0.016, 2.0));
+    tone *= mix(vec3(1.0), vec3(0.66, 0.60, 0.58), clamp(hollow * 0.62 + corner * 0.60 + temple * 0.32, 0.0, 0.9)) * (1.0 + 0.10 * bone);
     tone = mix(tone, throat(vRest), neck);
     // Cílios: escuros e cerrados em cima, ralos embaixo.
     float lid = smoothstep(0.1, 0.12, vRest.z) * (1.0 - smoothstep(0.55, 0.95, clip_)), above = smoothstep(1.6865, 1.6885, vRest.y);

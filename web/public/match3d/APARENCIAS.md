@@ -238,3 +238,40 @@ O porte também vale para atletas fora desta lista, quando a Wikidata traz o pes
 | Vitória | Ignacio Laquintana | [2024](<https://commons.wikimedia.org/wiki/File:Botafogo-SP_0x1_Santos_-_19-09-2024_01_-_Laquintana.jpg>) | Raul Ramos | [Public domain]() |
 | Vitória | Lucas Silva | [2024](<https://commons.wikimedia.org/wiki/File:240824_FC_%EC%84%9C%EC%9A%B8_vs_%EA%B0%95%EC%9B%90_(Lucas_Silva).jpg>) | Explicit | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Vitória | Walace | [2016](<https://commons.wikimedia.org/wiki/File:Walace_Souza_Silva_-_Rio_2016.jpg>) | Fernando Frazão/Agência Brasil | [CC BY 3.0 br](https://creativecommons.org/licenses/by/3.0/br/deed.en) |
+| Botafogo | Danilo Santos | [2026](<https://commons.wikimedia.org/wiki/File:Danilo_Santos_Brazil_V_Morocco_13_June_2026-140_(cropped).jpg>) | Bryan Berlin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Santos | Everton Cebolinha | [2019](<https://commons.wikimedia.org/wiki/File:EvertonCopaAmerica2019-2.jpg>) | Palácio do Planalto from Brasilia, Brasil | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| CRB | Raí Lopes | [2024](<https://commons.wikimedia.org/wiki/File:Rai_Lopes.png>) | Rovdik | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| Paysandu | Matheus Nogueira | [2019](<https://commons.wikimedia.org/wiki/File:Matheus_Nogueira.jpg>) | Ad1996jv | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Paysandu | Rafael Santos | [2013](<https://commons.wikimedia.org/wiki/File:Rafael_Santos_2013.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Avaí | Gabriel Simples | [2025](<https://commons.wikimedia.org/wiki/File:Gabriel_Simples_03-04-2025.png>) | BrazilianDude70 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| Avaí | Felipe Vizeu | [2017](<https://commons.wikimedia.org/wiki/File:Felipe_Vizeu_2017.jpg>) | Agencia de Noticias ANDES | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Avaí | Hyan | [2024](<https://commons.wikimedia.org/wiki/File:Hyan_Santos_12-07-2024.png>) | BrazilianDude70 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| Ponte Preta | Élvis | [2022](<https://commons.wikimedia.org/wiki/File:Elvis_-_S%C3%89RIE_A_-_CORINTHIANS_1_X_0_GOI%C3%81S_-_IMG_3136_(cropped).jpg>) | SOCCER DIGITAL | [Public domain]() |
+| Ponte Preta | Kevyson | [2023](<https://commons.wikimedia.org/wiki/File:Kevyson_2023.png>) | BrazilianDude70 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| Londrina | Wallace | [2012](<https://commons.wikimedia.org/wiki/File:Wallacereis_(cropped).jpg>) | Tomofumi Kitano | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Londrina | Pablo Dyego | [2013](<https://commons.wikimedia.org/wiki/File:Pablo_Dyego_da_Silva_Rosa.jpg>) | Anders Henrikson | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Amazonas | Renan | [2018](<https://commons.wikimedia.org/wiki/File:Renan_2018.jpg>) | Dfotev | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Volta Redonda | Fabrício | [2014](<https://commons.wikimedia.org/wiki/File:Fabr%C3%ADcio_com_o_Fluminense_em_09_julho_2014_Jogo_treino_nas_Laranjeiras_(cropped).jpg>) | Fotos Flu | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Brusque | Ariel Palácio | [2023](<https://commons.wikimedia.org/wiki/File:Ariel_Pal%C3%A1cio_2023.png>) | Record TV Goiás | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Brusque | Alisson Cassiano | [2025](<https://commons.wikimedia.org/wiki/File:Palmeiras_3x1_Botafogo-SP_-_Alisson_Cassiano.jpg>) | Raul Ramos | [Public domain]() |
+| Guarani | Ericson | [2023](<https://commons.wikimedia.org/wiki/File:Ericson_da_Silva_2023.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Guarani | Maurício Antônio | [2026](<https://commons.wikimedia.org/wiki/File:Guarani_0x2_Botafogo-SP_-_Campeonato_Paulista_-_07-02-2026_11_-_Mauricio_Antonio.jpg>) | Raul Ramos | [Public domain]() |
+| Guarani | Thiaguinho | [2022](<https://commons.wikimedia.org/wiki/File:Thiaguinho_Conti_2022.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Guarani | Vinicius Balieiro | [2019](<https://commons.wikimedia.org/wiki/File:Vinicius_Balieiro_-_Campeonato_Paulista_Sub20-_S%C3%A3o_Caetano_2_x_1_Santos_FC_-_48105549001_(cropped).jpg>) | SOCCER DIGITAL | [Public domain]() |
+| Botafogo-PB | Gilberto | [2020](<https://commons.wikimedia.org/wiki/File:Gilberto_Oliveira.jpg>) | Copa do Nordeste | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Botafogo-PB | Dudu Hatamoto | [2022](<https://commons.wikimedia.org/wiki/File:Dudu_Hatamoto.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| ABC | Edson | [2022](<https://commons.wikimedia.org/wiki/File:Edson_Felipe_2022.png>) | Record TV Goiás | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| ABC | Camacho | [2022](<https://commons.wikimedia.org/wiki/File:Camacho-Santos-jul-2022.jpg>) | SOCCER DIGITAL | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| ABC | Wallyson | [2025](<https://commons.wikimedia.org/wiki/File:Wallyson-ABC.jpg>) | Loidez | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| Barra-SC | Matheus Barbosa | [2024](<https://commons.wikimedia.org/wiki/File:Matheus_Barbosa_2024.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Confiança | Madison | [2025](<https://commons.wikimedia.org/wiki/File:Madison_2025.png>) | TV ABC | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Portuguesa | Gustavo Henrique | [2022](<https://commons.wikimedia.org/wiki/File:Gustavo_Henrique_2022.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Portuguesa | Cesinha | [2022](<https://commons.wikimedia.org/wiki/File:S%C3%A9rie_D_2022-_S%C3%A3o_Bernardo_FC_1_x_0_Cianorte_-_52073701433_(Cesinha).jpg>) | SOCCER DIGITAL | [Public domain]() |
+| Portuguesa | Guilherme Portuga | [2022](<https://commons.wikimedia.org/wiki/File:S%C3%A9rie_D_2022-_S%C3%A3o_Bernardo_FC_1_x_0_Cianorte_-_52073701433_-_Guilherme_Portuga.jpg>) | SOCCER DIGITAL | [Public domain]() |
+| São José-SP | Wesley Rodrigues | [2024](<https://commons.wikimedia.org/wiki/File:Wesley_dos_Santos_Rodrigues_2024.png>) | TV ABC | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| São José-SP | Guilherme Martineli | [2021](<https://commons.wikimedia.org/wiki/File:Guilherme_Martineli_2021.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| São José-SP | João Lucas | [2017](<https://commons.wikimedia.org/wiki/File:Jo%C3%A3o_Lucas_goleiro_2017.png>) | TV Botafogo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| São José-SP | Patrick Allan | [2025](<https://commons.wikimedia.org/wiki/File:Retr%C3%B4_1X0_N%C3%A1utico_-_Campeonato_Pernambucano_BetNacional_2025_-_Patrick_Allan.jpg>) | imprensafpfpe | [Public domain]() |
+| São José-SP | Jonas Toró | [2022](<https://commons.wikimedia.org/wiki/File:Jonas_Tor%C3%B3_-_S%C3%A9rie_A_-_S%C3%83O_PAULO_0_X_0_JUVENTUDE_-_52176269020.jpg>) | SOCCER DIGITAL | [Public domain]() |
+| Capivariano | Leonan | [2019](<https://commons.wikimedia.org/wiki/File:Paulista_Sub-20-_S%C3%A3o_Caetano_4_x_0_Desportivo_Brasil_-_Leonan.jpg>) | SOCCER DIGITAL | [Public domain]() |
+| Capivariano | Felipe Azevedo | [2024](<https://commons.wikimedia.org/wiki/File:Botafogo-SP_1x1_Am%C3%A9rica-MG_01_-_Felipe_Azevedo.jpg>) | Raul Ramos | [Public domain]() |
