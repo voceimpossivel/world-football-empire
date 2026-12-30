@@ -73,6 +73,17 @@ Pedido da pessoa (30/12/2026): obras com custo e tempo parado e mais receita dep
 - **Preço**: de 50% a 200% do de costume, por tipo de jogo (estadual, liga, copa, continental, decisivo). A procura cai menos em jogo de mais atração. O clube da IA cobra o de costume.
 - **Pesquisa**: num clube inglês, cerca de 6% dos lugares (hospitalidade) dão perto de 40% da renda do dia (Bournemouth); o Athletico estima ter gasto R$ 4 milhões no sintético e economizar cerca de R$ 2,4 milhões por ano; instalação estimada de R$ 4 a 12 milhões, em cerca de dois meses. Não achamos estudo confiável de lesão em campo alagado no futebol: o estudo achado (futebol australiano) diz que chão apenas macio machuca menos o joelho.
 
+**Medição (30/12/2026), com e sem as regras novas.** `bench/seasons.ts --real`, duas temporadas, sementes 1 e 2, motor falso (só o dinheiro vale).
+
+| Clubes no vermelho | 1º ano sem | 1º ano com | 2º ano sem | 2º ano com |
+| --- | --- | --- | --- | --- |
+| semente 1 | 16 | 11 | 44 | 32 |
+| semente 2 | 14 | 15 | 45 | 39 |
+
+A receita total do mundo ficou de 0,2% a 0,4% menor com as regras novas, e a despesa não mudou de forma relevante. O clube da IA não faz as obras novas nem muda preço, então a medição cobre o público (chuva, campeonato, fase), não o retorno das obras.
+
+Futebol com chuva, motor real, turno e returno da Série A duas vezes (760 jogos, `bench/league-lab.ts --rounds=2 --surface=wet_grass`): 2,50 gols na grama seca e 2,62 na molhada; amarelos 3,63 e 4,28 por jogo. Chove em cerca de 3 jogos em 10, então o efeito na temporada é pequeno.
+
 ## Registro desta frente
 
 O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.
