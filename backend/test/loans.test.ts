@@ -231,7 +231,9 @@ test('a pessoa pega emprestado: só o que sobra num clube que não é menor, at�
   const page = async () => (await x.call('GET', `/v1/clubs/${mine}/loan-market`, { token })).body, first = await page();
   t.diagnostic(`${first['athletes'].length} oferecidos`);
   assert.ok(first['blocked'] === null && first['athletes'].length >= 2);
-  for (const a of first['athletes']) assert.ok(a.player.age >= LOAN.youngest && a.role === 'starter' && a.owner.id !== mine && a.level.low < a.level.high);
+  for (const a of first['athletes']) assert.ok(a.player.age >= LOAN.youngest && a.role === 'starter' && a.owner.id !== mine && a.level.low < a.level.high && a.year.matches >= 0);
+  const sums = first['athletes'].map((y: { level: { low: number; high: number } }) => y.level.low + y.level.high);
+  assert.deepEqual(sums, [...sums].sort((m, n) => n - m));
   const [a] = first['athletes'], path = `/v1/clubs/${mine}/players/${a.player.id}/borrow`, body = { ownerClubId: a.owner.id, theyPayCents: a.theyPayCents }, stranger = await x.login('outra');
   assert.equal((await x.call('POST', path, { token: stranger, body })).status, 403);
   assert.equal((await x.call('GET', `/v1/clubs/${mine}/loan-market`, { token: stranger })).status, 403);

@@ -13,7 +13,7 @@ import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
 import { arrange, backOn, daysBetween, judge, LENDING, LOAN, offeredTo, placeIn, type HostView } from './world/lending.ts';
 import { candidates } from './world/lineup.ts';
-import { marketClubs, marketPlayers } from './world/market.ts';
+import { marketClubs, marketPlayers, profilesOf } from './world/market.ts';
 import { limit, observe, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, SQUAD } from './world/season-plan.ts';
 
@@ -99,7 +99,7 @@ async function closed(tx: Tx, universeId: string, day: string, club: MarketClub,
   if (guests >= LENDING.into) return new AppError('loan_refused', ['guests_limit', `maximum:${LENDING.into}`]);
   return (await marketPlayers(tx, universeId, day, null, club.id)).filter((x) => x.category === 'men_first').length + guests >= SQUAD.men_first.max ? new AppError('squad_limit', ['to.maximum']) : null;
 }
-/** Atletas que outros clubes emprestariam hoje a este. O nível é o que os observadores do clube enxergam, como no mercado. */
+/** Atletas que outros clubes emprestariam hoje a este, até 40, dos melhores aos piores pelo que os observadores do clube enxergam: a ordem não pode contar o nível verdadeiro. */
 export const loanMarket = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
   const c = (await clubHeads(tx, [clubId]))[0];
   if (!c) throw new AppError('club_not_found');
@@ -109,11 +109,13 @@ export const loanMarket = (db: Db, userId: string, clubId: string) => snapshot(d
   const clubs = await marketClubs(tx, c.universeId, false), me = clubs.get(clubId)!, no = await closed(tx, c.universeId, day, me, back);
   const seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
   const levels = (p: MarketPlayer) => { const { low, high } = observe(seed, me, p, Number(day.slice(0, 4))); return { low, high }; };
-  const found = no ? [] : await offeredTo(tx, { id: c.universeId, day }, me, clubs), named = await labels(tx, [...new Set(found.map((x) => x.owner.id))]);
+  const found = (no ? [] : await offeredTo(tx, { id: c.universeId, day }, me, clubs)).map((x) => ({ ...x, level: levels(x.player) }))
+    .sort((a, b) => b.level.low + b.level.high - a.level.low - a.level.high || compareText(a.player.key, b.player.key)).slice(0, 40);
+  const profiles = await profilesOf(tx, found.map((x) => x.player.id), day), named = await labels(tx, [...new Set(found.map((x) => x.owner.id))]);
   return {
     currentDay: day, canManage: can.includes('contracts.manage'), startsOn: shift(day, 1), endsOn: shift(back, -1), blocked: no && { code: no.code, fields: no.fields ?? [] },
-    athletes: found.map(({ owner, player: p, view: v }) => ({
-      player: { id: p.id, name: p.name, position: p.position, age: p.age }, owner: named.get(owner.id)!, reputation: owner.reputation, level: levels(p), role: v.role,
+    athletes: found.map(({ owner, player: p, view: v, level }) => ({
+      player: { id: p.id, name: p.name, position: p.position, age: p.age }, owner: named.get(owner.id)!, reputation: owner.reputation, level, role: v.role, ...profiles.get(p.id)!,
       wageCentsMonth: String(p.wage), wePayCentsMonth: String(v.hostPaysCentsMonth), theyPayCents: String(v.subsidyCents),
     })),
   };

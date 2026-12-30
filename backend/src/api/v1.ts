@@ -699,11 +699,12 @@ export const LoanOptions = z.strictObject({
   clubs: z.array(z.strictObject({ club: namedClub, reputation: z.int(), role: loanRole, hostPaysCentsMonth: cents, subsidyCents: cents })),
 });
 export const NewLoan = z.strictObject({ contractId: id, hostClubId: id, subsidyCents: cents });
-/** Quem os clubes da IA emprestariam hoje a este clube. wePayCentsMonth: o que o salário custa a quem recebe, já com a parte do dono, theyPayCents, paga de uma vez no dia. */
+/** Quem os clubes da IA emprestariam hoje a este clube. Do caixa de quem recebe sai wageCentsMonth por mês, e é ele que entra na folha; theyPayCents entra de uma vez no dia do acordo. wePayCentsMonth: quanto o salário custa por mês, descontada essa parte. */
 export const LoanMarket = z.strictObject({
   currentDay: day, canManage: z.boolean(), startsOn: day, endsOn: day, blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(),
   athletes: z.array(z.strictObject({
-    player: person, owner: namedClub, reputation: z.int(), level: z.strictObject({ low: z.number(), high: z.number() }), role: loanRole, wageCentsMonth: cents, wePayCentsMonth: cents, theyPayCents: cents,
+    player: person, owner: namedClub, reputation: z.int(), level: z.strictObject({ low: z.number(), high: z.number() }), role: loanRole, ...profile,
+    wageCentsMonth: cents, wePayCentsMonth: cents, theyPayCents: cents,
   })),
 });
 export const Borrow = z.strictObject({ ownerClubId: id, theyPayCents: cents });
