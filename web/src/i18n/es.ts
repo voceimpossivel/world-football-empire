@@ -1085,6 +1085,7 @@ export const es: Messages = {
   'error.idol_not_found': 'Este ídolo no es de tu club.',
   'error.post_not_found': 'Este cargo ya no existe.',
   'error.post_taken': 'El cargo está ocupado. Termina el actual primero.',
+  'error.candidate_gone': "Esta persona ya no está disponible. Mira los candidatos de este mes.",
   'error.idol_unavailable': 'Este ídolo no puede asumir el cargo ahora.',
   'error.tryout_not_found': 'Esta prueba o este candidato no existe.',
   'error.tryout_limit': 'El club hizo una prueba hace poco.',

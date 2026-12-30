@@ -12,7 +12,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 860 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol e 467 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia, no formato de cada uma, 26 clubes de divisões mais baixas e 27 de outros 22 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 1.995 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e quase toda a base são gerados pela semente; o sub-20 de cinco clubes tem 103 atletas reais, todos com 18 anos ou mais. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 860 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol e 467 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia, no formato de cada uma, 26 clubes de divisões mais baixas e 27 de outros 22 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 2.065 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e quase toda a base são gerados pela semente; o sub-20 de cinco clubes tem 103 atletas reais, todos com 18 anos ou mais. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada vai aos pênaltis na própria partida. O jogo extra com mando invertido, e o sorteio se empatar de novo, só valem se a partida não jogou a disputa.
@@ -99,7 +99,8 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 - **Teto.** Papel, conversas e braçadeira, juntos, mexem no máximo 0,25 na moral, de -1 a 1. Conversar não substitui jogar bem.
 - **Consequências.** A moral vai a campo, muda a evolução da semana em até 10% e pesa no salário pedido na renovação.
 - **Adaptação.** Quem sobe da base com até 21 anos passa e se posiciona pior no começo, até 6%. O efeito some em 180 dias ou 1.350 minutos.
-- **Clubes de IA** não conversam nem combinam papéis; o capitão é o atleta mais indicado.
+- **Comissão técnica** (`GET /v1/clubs/{clubId}/crew`). Quem gere cargos contrata, por mês, um preparador físico (1 a 3 pontos a mais de recuperação por noite, em todas as equipes), um fisioterapeuta (4% a 20% menos tempo fora e menos recaída) e um auxiliar (evolução do profissional 1% a 5% melhor). São pessoas inventadas, de nível 1 a 5, com três candidatos por função a cada mês; clube de mais nome atrai gente melhor.
+- **Clubes de IA** não contratam comissão, não conversam nem combinam papéis; o capitão é o atleta mais indicado.
 
 **Medido** com o motor real, só com clubes de IA (`backend/bench/squad-lab.ts`): três mundos, as mesmas sementes, a segunda temporada, 597 jogos adultos.
 
