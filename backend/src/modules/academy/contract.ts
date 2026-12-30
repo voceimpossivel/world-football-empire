@@ -7,6 +7,7 @@ export {
   type NewAthlete, type TrainingPlan, type PlayedMinutes, type DayLoad, type WeekModifiers, type WeekResult,
 } from './service.ts';
 export { rating, type Focus } from './growth.ts';
+export { seenPotential } from './estimate.ts';
 export {
   INVESTMENT, USUAL_LEVEL, investmentAt, investmentOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, tryoutsOf, recordTryout, markSigned, tryoutNames,
   type Tryout, type TryoutDraft, type TryoutFocus, type Candidate as TryoutCandidate,

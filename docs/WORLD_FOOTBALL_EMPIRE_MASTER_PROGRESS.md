@@ -48,7 +48,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 04 Persistência | eventos com efeito único, cópia e restauração conferidas, queda do banco e do servidor, retomada da partida ao vivo, universo vivido exportado e importado | cópia automática e recuperação para um instante, no ambiente publicado |
 | 05 Universo geográfico | gerador por semente: confederações, países, ligas e divisões; acesso e descenso; copa nacional | torneios entre países; federações como instituição |
 | 06 Clubes | identidade, reputação que muda com os resultados, perfil, estádio, três equipes, finanças, cargos e histórico | departamentos, estrutura do clube e outras categorias |
-| 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
+| 07 Jogadores | 13.776 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
 | 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com regulamentos reais: Brasil, dezessete estaduais, nove ligas da Conmebol, 14 da Europa, Libertadores e Sul-Americana; prazo de inscrição; suspensão por cartões em todas as competições | listas de inscritos; seleções; os demais campeonatos; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
@@ -62,7 +62,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 27 Entrosamento | nada | tudo |
 | 28 a 30 Servidor, comandos, sincronização | servidor autoritativo, ordens simultâneas, retomada e replay; jogo do calendário ao vivo | rede real, cliente 3D e pessoas |
 | 31 Gestão profissional | escalação, ordens, treino, contratos e elenco por papel; prévia da virada | uso por pessoas |
-| 32 Estrutura de base | sub-20 e sub-17 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
+| 32 Estrutura de base | sub-20, sub-17 e sub-15 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias abaixo do sub-15, reservas e telas |
 | 33 Partidas juvenis | jogadas no mesmo motor, com limite de idade | regras próprias por categoria |
 | 34 Jogos assistíveis da base | replay sem 3D | base ao vivo e em 3D |
 | 35 Treinamento 3D | plano semanal com efeito, sem 3D | sessões e exercícios |
@@ -120,10 +120,10 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Partida em 3D: corpo, rosto, cabelo e barba próprios de cada jogador, com a altura do cadastro. 3 atletas aproximados de foto com licença livre (`web/public/match3d/APARENCIAS.md`); os demais têm rosto inventado. Falta medir em aparelho real
 - [ ] Estádio de cada clube na partida em 3D: `ground.ts` ergue o estádio por medidas (contorno, anéis, cobertura, pista, capacidade e lotação); faltam os dados reais e a ligação com a partida, então hoje todos usam o estádio comum
 - [x] Segunda reforma da imagem da partida (pedido de 29/12/2026: "estão péssimos nada realistas"): acabamento de câmera de TV (`lens.ts`), corrida do autor do gol com os companheiros (`revel.ts`), postura natural, grama com volume de perto, torcida sentada e variada. Aparelho fraco perde acabamento e sombra, não nitidez. No celular, opções pouco usadas ficam atrás de um botão. Conferida só a olho e sem placa de vídeo; falta medir em aparelho real
-- [x] Partida em 3D com material fotografado (céu, grama, concreto, asfalto, árvores, prédios) e cidade em volta do estádio (`town.ts`), abertura em etapas e menos desenho no celular. Na câmera de TV, 199 mil triângulos por quadro no lugar de 808 mil. Falta medir em aparelho real
-- [x] Fluidez da partida assistida (pedido de 29/12/2026: "está tudo travado no jogo assistido, deve ser fluido"): repetição sem a espera da bola parada, qualidade escolhida pelos trancos, arquivos e gravação baixados junto com o código. Ao vivo, com a bola parada, a tela revê o último lance em câmera lenta
 - [x] Som da partida em 3D, gerado no aparelho e ligado por botão, e telões com o placar no estádio
 - [x] Árbitro e assistentes na partida em 3D, com cartão e bandeira nos lances do motor; reservas no banco e técnico na área, todos figuras genéricas. A posição da arbitragem é só imagem: o motor não a simula
+- [x] Partida em 3D com material fotografado (céu, grama, concreto, asfalto, árvores, prédios) e cidade em volta do estádio (`town.ts`), abertura em etapas e menos desenho no celular. Na câmera de TV, 199 mil triângulos por quadro no lugar de 808 mil. Falta medir em aparelho real
+- [x] Fluidez da partida assistida (pedido de 29/12/2026: "está tudo travado no jogo assistido, deve ser fluido"): repetição sem a espera da bola parada, qualidade escolhida pelos trancos, arquivos e gravação baixados junto com o código. Ao vivo, com a bola parada, a tela revê o último lance em câmera lenta
 - [x] Movimentos da partida em 3D: dono da bola pelo último toque, pé que vai até a bola e pé de apoio preso ao gramado (`touch.ts`, `motion.ts`), peito e coxa, arremesso com as mãos, finta, carrinho e quedas quando o motor informa quem está no chão, goleiro atento que se abaixa e recolhe a bola, barreira que protege o corpo e salta com a cobrança, jeito próprio de correr e cansaço no corpo (`web/test/match3d.test.ts`). O cansaço é só aparência, calculado da corrida desenhada. Falta a revisão da pessoa e a medida em aparelho real
 - [x] Revisão do VAR, com o lance repetido, e linha de impedimento no campo em 3D; aparecem quando o motor novo (PR 9) entrar
 - [x] Aviso de partida em qualquer tela, no título da aba e, a pedido, pelo navegador
@@ -184,6 +184,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
 - 30/12/2026: estádios reais (617), com dono, formato de 113 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.

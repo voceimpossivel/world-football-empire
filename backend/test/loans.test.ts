@@ -26,7 +26,7 @@ async function setup(t: TestContext) {
   assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
   await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: '2027-01-10', description: 'aporte', idempotencyKey: 'aporte', entries: [{ account: 'cash', cents: 50_000_000_000n }, { account: 'equity', cents: -50_000_000_000n }] }));
   // O melhor garoto do sub-20 que algum clube receberia.
-  const deals = (await clubContracts(db, me, mine)).contracts.filter((c) => c.category === 'men_u20' && c.player.age >= 17 && !c.injured);
+  const deals = (await clubContracts(db, me, mine)).contracts.filter((c) => c.category === 'men_u20' && c.player.age >= 18 && !c.injured);
   const offers = [];
   for (const deal of deals) { const o = await loanOptions(db, me, mine, deal.player.id); if (o.clubs.length) offers.push({ deal, o }); }
   assert.ok(offers.length > 3, 'há quem receba garotos da base');
@@ -77,6 +77,10 @@ test('empréstimo: sai amanhã, joga lá, ninguém o negocia, e volta antes da v
   const l = (await x.call('GET', `/v1/clubs/${mine}/loans`, { token })).body['loans'][0];
   assert.deepEqual([l.state, l.player.id, l.host.id], ['running', id, host.club.id]);
   assert.ok(l.minutes > 0, 'jogou pelo clube que o recebeu');
+  // O dono segue vendo o atleta por dentro; quem não é de nenhum dos dois, não.
+  const page = (await x.call('GET', `/v1/players/${id}`, { token })).body, outside = (await x.call('GET', `/v1/players/${id}`, { token: stranger })).body;
+  assert.deepEqual([page['club'].id, page['attributeHistory'].length > 1, outside['attributeHistory']], [host.club.id, true, null]);
+  assert.deepEqual(l.host, page['club']);
   await runTo(db, u, '2028-01-03');
   const after = await spells(db, id), now = after[1].at(-1)!;
   assert.ok(after[0].some((c) => c.c === mine && c.a === '2027-12-31'), 'o contrato com o dono recomeçou');

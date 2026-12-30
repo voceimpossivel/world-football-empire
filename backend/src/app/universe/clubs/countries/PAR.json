@@ -3,11 +3,13 @@
   "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393744166",
-    "https://en.wikipedia.org/w/index.php?oldid=1391309120"
+    "https://en.wikipedia.org/w/index.php?oldid=1391309120",
+    "https://es.wikipedia.org/wiki/Divisi%C3%B3n_Intermedia_2027"
   ],
   "competitions": [
     {"competition": "Copa de Primera", "season": 2027, "tier": 1, "entries": {"clubes": ["par-olimpia", "par-libertad", "par-cerro-porteno", "par-sportivo-ameliano", "par-guarani", "par-sportivo-trinidense", "par-2-de-mayo", "par-general-caballero-jlm", "par-sportivo-luqueno", "par-deportivo-santani", "par-nacional", "par-recoleta"]}},
-    {"competition": "División Intermedia", "season": 2026, "tier": 2, "entries": {"clubes": ["par-general-caballero-jlm", "par-deportivo-santani", "par-encarnacion", "par-deportivo-capiata", "par-guairena", "par-paraguari", "par-sol-de-america", "par-sportivo-carapegua", "par-tembetary", "par-12-de-junio", "par-benjamin-aceval", "par-fernando-de-la-mora", "par-3-de-noviembre", "par-independiente-cg", "par-resistencia", "par-tacuary"]}}
+    {"competition": "División Intermedia", "season": 2027, "tier": 2, "entries": {"clubes": ["par-san-lorenzo", "par-12-de-octubre", "par-deportivo-capiata", "par-sol-de-america", "par-tembetary", "par-rubio-nu", "par-resistencia", "par-independiente-cg", "par-atlantida", "par-12-de-junio", "par-benjamin-aceval", "par-quinceno", "par-guairena", "par-sportivo-carapegua", "par-paraguari", "par-encarnacion"]}},
+    {"competition": "División Intermedia", "season": 2026, "entries": {"clubes": ["par-general-caballero-jlm", "par-deportivo-santani", "par-encarnacion", "par-deportivo-capiata", "par-guairena", "par-paraguari", "par-sol-de-america", "par-sportivo-carapegua", "par-tembetary", "par-12-de-junio", "par-benjamin-aceval", "par-fernando-de-la-mora", "par-3-de-noviembre", "par-independiente-cg", "par-resistencia", "par-tacuary"]}}
   ],
   "clubs": [
     {"id": "par-olimpia", "name": "Olimpia", "short": "OLI", "region": "ASU", "city": "Asunción", "founded": 1902, "stadium": "Estadio Osvaldo Domínguez Dibb", "capacity": 32000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": 14, "reputation": 64, "wikidata": "Q604589"},
@@ -31,10 +33,15 @@
     {"id": "par-tembetary", "name": "Tembetary", "short": "TEM", "region": "11", "city": "Villa Elisa", "founded": 1912, "stadium": "Luis Alfonso Giagni", "capacity": 11000, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q5136147"},
     {"id": "par-12-de-junio", "name": "12 de Junio", "short": "DEJ", "region": "15", "city": "Villa Hayes", "founded": 1936, "stadium": "Facundo de León Fossati", "capacity": 5000, "colours": ["#000080", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q125267725"},
     {"id": "par-benjamin-aceval", "name": "Benjamín Aceval", "short": "BEN", "region": "15", "city": "Villa Hayes", "founded": 1918, "stadium": "Isidro Roussillón", "capacity": 5000, "colours": ["#FF0000", "#0033CC"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q5774228"},
-    {"id": "par-fernando-de-la-mora", "name": "Fernando de la Mora", "short": "FDL", "region": "ASU", "city": "Asunción", "founded": 1925, "stadium": "Emiliano Ghezzi", "capacity": 6000, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q598837"},
-    {"id": "par-3-de-noviembre", "name": "3 de Noviembre", "short": "DEN", "region": "ASU", "city": "Asunción", "founded": 1959, "stadium": "Rubén Ramírez", "capacity": 3500, "colours": ["#FFFFFF", "#0000CD"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q18681638"},
+    {"id": "par-fernando-de-la-mora", "name": "Fernando de la Mora", "short": "FDL", "region": "ASU", "city": "Asunción", "founded": 1925, "stadium": "Emiliano Ghezzi", "capacity": 6000, "colours": ["#FFFFFF", "#FF0000"], "tier": null, "ranking": null, "reputation": 32, "wikidata": "Q598837"},
+    {"id": "par-3-de-noviembre", "name": "3 de Noviembre", "short": "DEN", "region": "ASU", "city": "Asunción", "founded": 1959, "stadium": "Rubén Ramírez", "capacity": 3500, "colours": ["#FFFFFF", "#0000CD"], "tier": null, "ranking": null, "reputation": 31, "wikidata": "Q18681638"},
     {"id": "par-independiente-cg", "name": "Independiente (CG)", "short": "IND", "region": "ASU", "city": "Asunción", "founded": 1925, "stadium": "Ricardo Gregor", "capacity": 4000, "colours": ["#FFFFFF", "#0000FF"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q602815"},
     {"id": "par-resistencia", "name": "Resistencia", "short": "RES", "region": "ASU", "city": "Asunción", "founded": 1917, "stadium": "Tomás Beggan Correa", "capacity": 3500, "colours": ["#77BBFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q7315634"},
-    {"id": "par-tacuary", "name": "Tacuary", "short": "TAC", "region": "ASU", "city": "Asunción", "founded": 1923, "stadium": "Toribio Vargas", "capacity": 3000, "colours": ["#111111", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q603081"}
+    {"id": "par-tacuary", "name": "Tacuary", "short": "TAC", "region": "ASU", "city": "Asunción", "founded": 1923, "stadium": "Toribio Vargas", "capacity": 3000, "colours": ["#111111", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 31, "wikidata": "Q603081"},
+    {"id": "par-san-lorenzo", "name": "San Lorenzo", "short": "SAN", "region": null, "city": "San Lorenzo", "founded": 1930, "stadium": "Ciudad Universitaria", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 44, "wikidata": "Q2980003"},
+    {"id": "par-12-de-octubre", "name": "12 de Octubre", "short": "DEO", "region": null, "city": "Itauguá", "founded": 1914, "stadium": "Juan Canuto Pettengill", "capacity": 10000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q1900225"},
+    {"id": "par-rubio-nu", "name": "Rubio Ñu", "short": "RUB", "region": null, "city": "Asunción", "founded": 1913, "stadium": "La Arboleda", "capacity": 4500, "colours": null, "tier": 2, "ranking": null, "reputation": 44, "wikidata": "Q603085"},
+    {"id": "par-atlantida", "name": "Atlántida", "short": "ATL", "region": null, "city": "Nueva Asunción", "founded": 1906, "stadium": "Estadio Óscar Hugo Sosa", "capacity": 7000, "colours": ["#000080", "#000000"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q757404"},
+    {"id": "par-quinceno", "name": "Quinceno", "short": "QUI", "region": null, "city": "Itapé", "founded": 1923, "stadium": "15 de Mayo de Itapé", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q137926965"}
   ]
 }
