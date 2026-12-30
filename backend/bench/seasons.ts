@@ -1,6 +1,7 @@
 /**
  * Temporadas de verdade: relógio do mundo, mercado e motor de futebol real, do primeiro dia em diante.
  * Mede o equilíbrio de cada ano. Um processo por universo, cada um com o próprio PostgreSQL.
+ * --real usa o mundo de clubes verdadeiros, que é o que o jogo cria por padrão.
  * Uso: WFE_MATCH_RUNNER=... node bench/seasons.ts --seed=1 --seasons=25 --out=arquivo.json
  *      --countries=1 --clubs=10 troca o tamanho das divisões (o padrão é o universo de teste, com 4 clubes em cada).
  */
@@ -22,7 +23,6 @@ const config: UniverseConfig = {
   squads: process.argv.includes('--full-squads') ? defaultUniverse.squads : smallUniverse.squads,
   clubsPerDivision: Number(opt('clubs', String(smallUniverse.clubsPerDivision))),
 };
-const first = Number(config.startDay.slice(0, 4));
 
 const cleanups: (() => unknown)[] = [];
 const server = await cluster({ after: (f: () => unknown) => { cleanups.unshift(f); } } as unknown as TestContext);
@@ -31,7 +31,8 @@ await migrate(db);
 // Só acelera a gravação deste banco descartável; não muda nenhum resultado.
 await db.query('ALTER SYSTEM SET synchronous_commit = off');
 await db.query('SELECT pg_reload_conf()');
-const u = (await foundUniverse(db, config, seed)).universeId;
+const u = (await foundUniverse(db, process.argv.includes('--real') ? 'real' : config, seed)).universeId;
+const first = Number((await db.query<{ y: string }>('SELECT left(current_day::text, 4) y FROM world.universe WHERE id = $1', [u])).rows[0]!.y);
 
 const clock: { year: number; seconds: number }[] = [];
 const prime: Record<string, number>[] = [];
@@ -51,7 +52,7 @@ async function save(last: number): Promise<void> {
       FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= make_date($2, 12, 31) ORDER BY effective_on DESC LIMIT 1) h
     WHERE p.universe_id = $1 AND $2 - extract(year FROM p.birth_date) BETWEEN 23 AND 30 AND (p.retired_on IS NULL OR p.retired_on > make_date($2, 12, 31))`, [u, last])).rows[0] });
   const size = (await db.query<{ n: string }>('SELECT pg_database_size(current_database()) n')).rows[0]!.n;
-  writeFileSync(out, JSON.stringify({ seed, config, error, clock, prime, goals, champions, report: await report(db, u, first, last), databaseMb: Math.round(Number(size) / 2 ** 20) }, null, 1));
+  writeFileSync(out, JSON.stringify({ seed, config: process.argv.includes('--real') ? 'real' : config, error, clock, prime, goals, champions, report: await report(db, u, first, last), databaseMb: Math.round(Number(size) / 2 ** 20) }, null, 1));
 }
 
 try {

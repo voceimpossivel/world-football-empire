@@ -3,11 +3,11 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, usePages, useQuery } from '../app/data.ts';
 import type { ClubLook } from '../app/identity.ts';
-import { addDays, monthStart, upcoming } from '../app/game.ts';
+import { addDays, formOf, monthStart, upcoming } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { ClubName, Crest } from '../ui/club.tsx';
-import { Button, Empty, Loaded, More, Select, TableWrap } from '../ui/kit.tsx';
+import { Crest } from '../ui/club.tsx';
+import { Button, Empty, Loaded, More, Select } from '../ui/kit.tsx';
 
 export type Fixture = Routes['getClubFixtures']['response']['fixtures'][number];
 
@@ -23,23 +23,22 @@ export function Score({ match }: { match: Fixture['match'] }) {
   return <Link to={href.match(match.id)} className="score">{at ? t('match.at', { at: i18n.at(at, now) }) : match.status !== 'completed' ? t(`match.status.${match.status}`) : match.score ? `${match.score.home}–${match.score.away}` : t('match.noScore')}</Link>;
 }
 
-/** O placar é sempre mandante primeiro; isto diz o que ele significou para a equipe desta lista. */
-const outcome = (s: { home: number; away: number }, venue: 'home' | 'away') => (s.home === s.away ? 'draw' : (s.home > s.away) === (venue === 'home') ? 'win' : 'loss');
-
-export function FixtureTable({ fixtures }: { fixtures: Fixture[] }) {
+/** O placar é sempre mandante primeiro; a etiqueta diz o que ele significou para a equipe desta lista. */
+export function FixtureList({ fixtures }: { fixtures: Fixture[] }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
-    <TableWrap><table>
-      <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col">{t('fixtures.opponent')}</th><th scope="col">{t('fixtures.score')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('fixtures.competition')}</th></tr></thead>
-      <tbody>{fixtures.map((f) => (
-        <tr key={f.id}>
-          <td className="day">{i18n.weekday(f.day)}</td>
-          <th scope="row"><Link to={href.club(f.opponent.clubId)}><ClubName club={f.opponent} /></Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></th>
-          <td className="day"><Score match={f.match} />{f.match?.score && <> <span className="outcome" data-is={outcome(f.match.score, f.venue)}>{t(`fixtures.${outcome(f.match.score, f.venue)}`)}</span></>}</td><td>{i18n.code('category', f.category)}</td><td>{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.format === 'cup' && <span className="hint"> {t('competitions.round', { n: f.competition.round })}{f.competition.replay && `, ${t('fixtures.replay')}`}</span>}</td>
-        </tr>
-      ))}</tbody>
-    </table></TableWrap>
+    <ul className="games">{fixtures.map((f) => { const is = formOf(f), [week, day, month] = i18n.dayParts(f.day); return (
+      <li key={f.id} data-is={is ?? undefined}>
+        <time dateTime={f.day}><span>{week}</span> <strong>{day}</strong> <span>{month}</span></time>
+        <Crest club={f.opponent} size="m" />
+        <div className="game-who">
+          <p><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></p>
+          <p className="hint">{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.stage && f.competition.stage !== 'liga' ? `, ${i18n.code('stage', f.competition.stage)}` : f.competition?.format === 'cup' && `, ${t('competitions.round', { n: f.competition.round })}`}{f.competition?.replay && `, ${t('fixtures.replay')}`}<br />{i18n.code('category', f.category)}</p>
+        </div>
+        <p className="game-score"><Score match={f.match} />{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</p>
+      </li>
+    ); })}</ul>
   );
 }
 
@@ -85,7 +84,7 @@ export function FixturesSection({ clubId, today, teams }: { clubId: string; toda
         {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
         <Select label={t('club.team')} value={team} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.id, i18n.code('category', x.category)] as const)]} onChange={setTeam} />
       </div>
-      <Loaded query={list.first}>{() => (shown.length ? <FixtureTable fixtures={shown} /> : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
+      <Loaded query={list.first}>{() => (shown.length ? <FixtureList fixtures={shown} /> : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
       <More list={list} />
     </>
   );

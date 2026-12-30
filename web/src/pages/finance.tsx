@@ -46,6 +46,22 @@ function Transactions({ list }: { list: Finance['transactions'] }) {
   );
 }
 
+/** Os números que decidem tudo: o que há em caixa, o que se deve, e quanto da folha possível já está tomada. */
+function Summary({ cash, accounts, health: h }: { cash: Account | undefined; accounts: Account[]; health: Finance['health'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const total = (kind: 'revenue' | 'expense' | 'liability') => BigInt(sum(accounts.filter((a) => a.kind === kind).map((a) => natural(kind, a.balanceCents))));
+  const result = total('revenue') - total('expense'), limit = BigInt(h.sustainableWagesCentsMonth), used = limit > 0n ? Number(BigInt(h.wagesCentsMonth) * 1000n / limit) / 1000 : null;
+  return (
+    <dl className="pulse sums">
+      {cash && <div className="figure"><dt>{t('finance.cash')}</dt><dd><strong>{i18n.money(cash.balanceCents)}</strong></dd><dd className="hint" data-is={h.status}>{t(`dash.health.${h.status}`)}</dd></div>}
+      <div><dt>{t('finance.result')}</dt><dd>{result > 0n && '+'}{i18n.money(String(result))}</dd><dd className="hint">{t('finance.resultHint')}</dd></div>
+      <div><dt>{t('finance.kind.liability')}</dt><dd>{i18n.money(String(total('liability')))}</dd><dd className="hint">{t('finance.debtHint')}</dd></div>
+      {used !== null && <div data-over={used > 1 || undefined}><dt>{t('finance.payroll')}</dt><dd>{i18n.percent(used)}<Bar value={Math.min(100, used * 100)} /></dd><dd className="hint">{t('finance.payrollHint')}</dd></div>}
+    </dl>
+  );
+}
+
 export function FinanceSection({ clubId, today }: { clubId: string; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -56,7 +72,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
       const history = cash ? cashHistory(cash.balanceCents, list.pages.flatMap((p) => p.transactions)) : [];
       return (
         <div className="stack">
-          {cash && <p className="figure"><span>{t('finance.cash')}</span><strong>{i18n.money(cash.balanceCents)}</strong></p>}
+          <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
           <HealthPanel health={health} />
           {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} tick={i18n.compact} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
