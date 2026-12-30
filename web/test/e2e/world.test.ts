@@ -150,14 +150,23 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   const saved = async () => (await s.db.query<{ version: number; formation: number | null; line: number | null; players: string[] }>(`SELECT version, formation, line, (SELECT array_agg(player_id::text ORDER BY slot) FROM matches.preferred_player p WHERE p.team_id = l.team_id) players FROM matches.preferred_lineup l WHERE team_id = $1`, [teamId])).rows[0];
   const a = await s.signedIn('coach0');
   await a.goto(`${s.origin}/club/${clubId}/lineup`);
+  // Sem nada salvo, o campo já abre com o time da comissão, que vale salvar sem mexer em nada.
+  await visible(a, /Este é o time que a comissão poria em campo hoje/);
+  const save = a.getByRole('button', { name: 'Salvar escalação' }), staff = await a.locator('.field-map select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
+  assert.equal(new Set(staff.filter(Boolean)).size, 11);
+  assert.ok(await save.isEnabled());
+  assert.equal(await a.getByRole('button', { name: 'Descartar mudanças' }).count(), 0);
+  assert.equal(await saved(), undefined, 'mostrar não salva');
+  await a.getByRole('button', { name: 'Limpar o campo' }).click();
   await visible(a, /Nenhuma escalação salva/);
-  const save = a.getByRole('button', { name: 'Salvar escalação' });
   await visible(a, 'Vagas de titular sem atleta: 11.');
   assert.ok(await save.isDisabled());
   // Com o time pela metade, a tela diz quais vagas faltam.
   await a.locator('.field-map select').last().selectOption({ index: 1 });
   await visible(a, /Vagas de titular sem atleta: 10\. Falta escolher: /);
   await a.getByRole('button', { name: 'Descartar mudanças' }).click();
+  assert.deepEqual(await a.locator('.field-map select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value)), staff);
+  await a.getByRole('button', { name: 'Limpar o campo' }).click();
   await a.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   // Vagas que a posição não cobre são escolha da pessoa.
   for (const select of await a.locator('.field-map select').all()) if (!(await select.inputValue())) {
@@ -219,7 +228,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   await visible(b, /não mudar a escalação/);
   assert.equal(await b.getByRole('button', { name: 'Salvar escalação' }).count(), 0);
   await b.getByRole('link', { name: 'Sub-20 masculino' }).click();
-  await b.getByRole('button', { name: 'Preencher titulares e reservas' }).waitFor();
+  await b.getByRole('button', { name: 'Limpar o campo' }).waitFor();
   assert.deepEqual(s.problems, []);
   assert.deepEqual(s.logged, []);
 });
