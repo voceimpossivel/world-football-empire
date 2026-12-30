@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { ApiError } from '../src/api/client.ts';
 import { Actions } from '../src/match3d/actions.ts';
 import { readFaces, readPlayer } from '../src/match3d/asset.ts';
@@ -141,7 +142,7 @@ test('banco: oito pessoas de cada time atrás da linha lateral, e quem senta dob
   const seats = benchSeats({ length: 105, width: 68 });
   assert.deepEqual([seats.filter((s) => !s.away).length, seats.filter((s) => s.away).length], [8, 8]);
   assert.ok(seats.every((s) => s.z < -35 && (s.x > 0) === s.away));
-  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer), m = new Motion(a);
+  const a = readPlayer(file('player.bin')), m = new Motion(a);
   m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: 0, by: -1, keeper: false, action: { kind: 'sit', at: 0 }, aim: null });
   const x = (n: string) => m.quat[a.bones.findIndex((k) => k.name === n) * 4]!;
   for (const s of ['L', 'R']) { assert.ok(x(`thigh${s}`) < -0.6); assert.ok(x(`shin${s}`) > 0.6); }
@@ -243,15 +244,14 @@ test('estádio: a torcida fica fora do gramado, sob a mesma cobertura que faz a 
 });
 
 test('arquivo do jogador: completo, com todos os movimentos e pesos que somam um', () => {
-  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url));
-  const p = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const p = readPlayer(file('player.bin'));
   for (const name of ['walk', 'jog', 'run', 'sprint', 'back', 'left', 'right', 'idle', 'ready', 'kickR', 'kickL', 'jump', 'catch', 'reach', 'getup', 'wings']) assert.ok(JSON.stringify(p.clips).includes(`"${name}"`), name);
   for (let i = 0; i < p.weight.length; i += 4) assert.equal(p.weight[i]! + p.weight[i + 1]! + p.weight[i + 2]! + p.weight[i + 3]!, 255);
   assert.ok(p.index.every((i) => i < p.position.length / 3));
   assert.ok(p.bone.every((i) => i < p.bones.length));
 });
 
-const file = (name: string): ArrayBuffer => { const b = readFileSync(new URL(`../public/match3d/${name}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+const file = (name: string): ArrayBuffer => { const raw = readFileSync(new URL(`../public/match3d/${name}`, import.meta.url)), b = raw[0] === 0x1f ? gunzipSync(raw) : raw; return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 test('corpo: proporção de atleta adulto, conferida em números', () => {
   const p = readPlayer(file('player.bin')), at = (n: string) => p.bones.find((b) => b.name === n)!.at, far = (a: string, b: string) => Math.hypot(...[0, 1, 2].map((k) => at(a)[k]! - at(b)[k]!));
   const near = (what: string, got: number, want: number, give: number) => assert.ok(Math.abs(got - want) <= give, `${what}: ${got.toFixed(3)} m, o certo é ${want} ± ${give}`);

@@ -21,7 +21,9 @@ points = lambda name: np.array([l.split()[1:4] for l in open(ICT / f'{name}.obj'
 plain = points('generic_neutral_mesh'); face_ = lambda name: points(name) - plain; I = np.stack([face_(f'identity{i:03d}') for i in range(100)])
 f = [[int(c.split('/')[0]) - 1 for c in l.split()[1:]] for l in open(ICT / 'generic_neutral_mesh.obj') if l.startswith('f ')]; f = np.array([q + [-1] * (4 - len(q)) for q in f])
 tris = lambda f: np.vstack([f[:, [0, 1, 2]], f[f[:, 3] >= 0][:, [0, 2, 3]]])
-raw = open(OUT / 'player.bin', 'rb').read(); size = int(np.frombuffer(raw, '<u4', 1)[0]); info = json.loads(raw[4:4 + size])
+import gzip
+open_ = lambda p: (lambda b: gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b)(open(p, 'rb').read())
+raw = open_(OUT / 'player.bin'); size = int(np.frombuffer(raw, '<u4', 1)[0]); info = json.loads(raw[4:4 + size])
 array = lambda k, t: np.frombuffer(raw, t, info['arrays'][k][1], 4 + size + info['arrays'][k][0])
 low, high = map(np.array, info['box']); P = (low + array('position', '<u2').reshape(-1, 3) / 65535 * (high - low)).astype(float); reg = np.round(array('region', 'u1') / 40).astype(int)
 F = array('index', '<u2').astype(int).reshape(-1, 3)[info['parts']['face'][0] // 3:sum(info['parts']['face']) // 3]; F = F[reg[F[:, 0]] == 6]
@@ -82,17 +84,18 @@ for name,m in sets:
     D_.append(spread(dv,{sg:m[sc[sg]].mean(0) if name.startswith('id') else 0*m[0] for sg in(1,-1)}))
 D_=np.array(D_);tot=(I**2).sum((1,2));print('variância nos',NM,'primeiros',tot[:NM].sum()/tot.sum());print('pontos que andam',(np.abs(D_).max((0,2))>4e-5).sum())
 KEEP=['muscle','weight','shoulders','vshape','belly','thighs','calves','arms','neckWide','neckDeep','earSize','earWing']
-b=open(OUT/'faces.bin','rb').read();n=int(np.frombuffer(b,'<u4',1)[0]);h=json.loads(b[4:4+n]);s=4+n
+b=open_(OUT/'faces.bin');n=int(np.frombuffer(b,'<u4',1)[0]);h=json.loads(b[4:4+n]);s=4+n
 assert 'at' in next(iter(h['measures'].values())),'rode build-player-3d.py antes: faces.bin já tem a cabeça'
 blob=b'';head={}
 def put(a):
     global blob
     blob+=b'\0'*(-len(blob)%4);o=len(blob);blob+=a.tobytes();return o
 for k in KEEP:
-    m=h['measures'][k];c=(m['n']+1)//2*4;pt=np.frombuffer(b,'<u2',m['n'],s+m['at']);st=np.frombuffer(b,'i1',m['n']*3,s+m['at']+c);head[k]=dict(most=m['most'],n=m['n'],points=put(pt),steps=put(st))
+    m=h['measures'][k];c=(m['n']+1)//2*4;pt=np.frombuffer(b,'<u2',m['n'],s+m['at']);st=np.frombuffer(b,'i1',m['n']*3,s+m['at']+c);head[k]=dict(most=m['most'],n=m['n'],points=put(pt),steps=put(st.reshape(-1,3).T))
 D,names=D_,[a for a,_ in sets];pts=np.flatnonzero((np.abs(D).max((0,2))>4e-5)|(np.abs(base).max(1)>4e-5)).astype('<u2');at=put(pts);most=float(np.abs(base).max())
-head['scan']=dict(most=most,n=len(pts),points=at,steps=put(np.round(base[pts]/most*32767).astype('<i2')),fine=True)
+head['scan']=dict(most=most,n=len(pts),points=at,steps=put((np.round(base[pts]/4e-5)*4e-5/most*32767).round().astype('<i2').T),fine=True)
+GRID=4e-5  # degrau de 0,04 mm: não se vê, e o arquivo cai quase pela metade
 for d,k in zip(D,names):
-    most=float(np.abs(d).max());head[str(k)]=dict(most=round(most,6),n=len(pts),points=at,steps=put(np.round(d[pts]/most*127).astype('i1')))
+    most=max(float(np.abs(d).max()),127*GRID);head[str(k)]=dict(most=round(most,6),n=len(pts),points=at,steps=put(np.round(d[pts]/most*127).astype('i1').T))
 j=json.dumps(dict(measures=head),separators=(',',':')).encode();j+=b' '*(-(4+len(j))%4);out=np.array([len(j)],'<u4').tobytes()+j+blob
-open(OUT/'faces.bin','wb').write(out);import gzip;print(len(out),'gz',len(gzip.compress(out)),len(pts),'base mm',np.abs(base).max()*1e3,[round(float(np.abs(d).max())*1e3,1) for d in D][:12],[(str(k),round(float(np.abs(d).max())*1e3,1)) for k,d in zip(names[40:],D[40:])])
+small=gzip.compress(out,9,mtime=0);open(OUT/'faces.bin','wb').write(small);print(len(out),'gz',len(small),len(pts),'base mm',np.abs(base).max()*1e3,[round(float(np.abs(d).max())*1e3,1) for d in D][:12],[(str(k),round(float(np.abs(d).max())*1e3,1)) for k,d in zip(names[40:],D[40:])])

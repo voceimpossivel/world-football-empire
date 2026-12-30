@@ -12,7 +12,7 @@ Origem e licença, também em web/public/match3d/CREDITS.md:
 - movimentos: captura de movimento da Carnegie Mellon University (mocap.cs.cmu.edu), livre para copiar, mudar e
   redistribuir, na versão ajustada a um esqueleto pelo dm_control (storage.googleapis.com/dm_control).
 """
-import json, os, sys
+import gzip, json, os, sys
 import numpy as np
 from pathlib import Path
 from PIL import Image
@@ -565,7 +565,7 @@ if MOVES:
     shot('getup', '077_16', 60, 330, fps=15)
     shot('wings', '132_01', 120, 220, fps=10, loop=True)
 else:
-    old = (OUT / 'player.bin').read_bytes(); n_ = int(np.frombuffer(old, '<u4', 1)[0]); was = json.loads(old[4:4 + n_]); CLIPS = was['clips']
+    old = (lambda b: gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b)((OUT / 'player.bin').read_bytes()); n_ = int(np.frombuffer(old, '<u4', 1)[0]); was = json.loads(old[4:4 + n_]); CLIPS = was['clips']
     kept = {k: np.frombuffer(old, '<i2', was['arrays'][k][1], 4 + n_ + was['arrays'][k][0]) for k in ('quat', 'hips')}
     assert [b['name'] for b in was['bones']] == NAME; OLD = np.array([b['at'] for b in was['bones']])
     if np.abs(OLD - HEAD).max() > 1e-4:
@@ -619,7 +619,7 @@ for k, a in arrays.items(): where[k] = [len(blob), a.size]; blob += a.tobytes();
 head = json.dumps(dict(vertices=total, box=[low_.round(6).tolist(), high.round(6).tolist()], parts=parts, tufts=TUFTS, arrays=where, clips=CLIPS,
     bones=[dict(name=n_, parent=PARENT[i], at=HEAD[i].round(5).tolist()) for i, n_ in enumerate(NAME)], sock=round(SOCK, 4), hem=round(HEM, 4)), separators=(',', ':')).encode()
 head += b' ' * (-len(head) % 4)
-(OUT / 'player.bin').write_bytes(np.uint32(len(head)).tobytes() + head + blob)
+(OUT / 'player.bin').write_bytes(gzip.compress(np.uint32(len(head)).tobytes() + head + blob, 9, mtime=0))
 print(total, 'vértices', len(index), 'triângulos', (OUT / 'player.bin').stat().st_size, 'bytes', (OUT / 'player.webp').stat().st_size, 'bytes de textura')
 
 # ----- faces.bin: mesmo formato; para cada medida, os pontos que andam e quanto, em 1/127 do maior passo -----
