@@ -3,10 +3,10 @@ import { entries } from './edition.ts';
 import { standings } from './service.ts';
 import type { Standing } from './standings.ts';
 import type { Zone } from './tournament.ts';
-import { EUROPE, EUROPE_CUPS, EUROPE_SINGLE, UEFA } from './regulations.ts';
+import { EUROPE, EUROPE_CUPS, AUTUMN_SINGLE, UEFA } from './regulations.ts';
 
 /** Regulamentos de temporadas que atravessam o ano: a de 2027 começou em 2026. */
-const AUTUMN = [...EUROPE.flatMap((e) => [e.first, e.second, ...(e.playoff ? [e.playoff.regulation] : [])]), ...EUROPE_SINGLE.map((e) => e.first), ...EUROPE_CUPS.map((c) => c.now), ...UEFA].map((r) => r.name);
+const AUTUMN = [...EUROPE.flatMap((e) => [e.first, e.second, ...(e.playoff ? [e.playoff.regulation] : [])]), ...AUTUMN_SINGLE.map((e) => e.first), ...EUROPE_CUPS.map((c) => c.now), ...UEFA].map((r) => r.name);
 const startsYear = (names: string): string => `e.season::int - (SELECT count(*)::int FROM competitions.regulation r WHERE r.id = e.regulation_id AND r.name = ANY(${names}))`;
 
 export interface EditionHead {

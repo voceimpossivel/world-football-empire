@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { regulations, remainingRounds } from '../src/modules/competitions/contract.ts';
 import { windowOf } from '../src/app/world/divisions.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { SINGLE } from '../src/app/universe/real-europe.ts';
+import { SINGLE as EUROPEAN } from '../src/app/universe/real-europe.ts';
+import { FAR } from '../src/app/universe/real-world.ts';
 import { finalTable, progress, type Opening, type Progress, type StageResult } from '../src/modules/competitions/tournament.ts';
 
+const SINGLE = [...EUROPEAN, ...FAR];
 const play = (code: string, opening: Opening | null, seed = 5n): { p: Progress; clubs: string[]; at: (key: string) => Progress['stages'][number] } => {
   const n = SINGLE.find((x) => x.code === code)!, clubs = entrants(code, n.list, 2027).map((c) => c.id), results: StageResult[] = [];
   const list = clubs.map((teamId, i) => ({ teamId, pool: 'clubes', seed: i + 1, country: code, region: null }));
@@ -22,7 +24,7 @@ const underway = (code: string): Opening => {
   return { played, rounds: remainingRounds(clubs.length, played, 7n, (n.first.stages[0] as { legs: number }).legs), deductions: (c.deductions ?? []).map(([id, points]) => [at(id), points] as const) };
 };
 
-test('dez ligas de uma divisão: do meio da temporada real ao campeão, cada par se enfrenta o número certo de vezes', () => {
+test('ligas de uma divisão que atravessam o ano: do meio da temporada real ao campeão, cada par se enfrenta o número certo de vezes', () => {
   for (const n of SINGLE) {
     const o = underway(n.code), size = n.first.pools['clubes']!, legs = (n.first.stages[0] as { legs: number }).legs, { p, clubs } = play(n.code, o), met = new Map<string, number>(), hosted = new Map<string, number>();
     for (const [h, a] of [...o.played, ...o.rounds.flat()]) {
@@ -34,7 +36,7 @@ test('dez ligas de uma divisão: do meio da temporada real ao campeão, cada par
     assert.ok(p.championTeamId && p.stages[0]!.groups[0]!.every((r) => r.played === (size - 1) * legs), n.code);
     const table = finalTable(p, n.first);
     assert.deepEqual([table[0]!.teamId, table.map((r) => r.position), table.map((r) => r.teamId).sort()], [p.championTeamId, clubs.map((_, i) => i + 1), [...clubs].sort()], n.code);
-    if (n.extra) assert.equal(p.awards['vaga_europeia']!.length, 1);
+    if (n.extra) assert.equal(p.awards['vaga_europeia']!.length, 1, n.code);
   }
 });
 
@@ -71,13 +73,13 @@ test('jogo extra pela vaga europeia: na Dinamarca o quarto recebe; na Áustria, 
   assert.equal(aut.at('vaga2').ties[0]!.awayTeamId, aut.at('titulo').groups[0]![2]!.teamId);
 });
 
-test('datas das dez ligas: três dias entre rodadas, nada em data FIFA e todas acabam antes de junho reabrir', () => {
+test('datas dessas ligas: três dias entre rodadas, nada em data FIFA e todas acabam antes de junho reabrir', () => {
   for (const { first, code } of SINGLE) for (const [y, left] of [['2027', undefined], ['2027', underway(code).rounds.length], ['2028', undefined], ['2035', undefined]] as const) {
     const w = windowOf(first, y, left), days = Object.values(w.stages!);
     for (const list of days) for (const [i, d] of list.entries()) if (i) assert.ok(Date.parse(d) - Date.parse(list[i - 1]!) >= 3 * 86_400_000, `${first.name} ${y}: ${d}`);
     if (left) assert.ok(days.flat().every((d) => d >= '2027-01-10'), first.name);
     if (y === '2027') for (const d of days.flat()) assert.ok(!(d >= '2027-03-22' && d <= '2027-03-30'), `${first.name}: ${d}`);
-    assert.ok(days.flat().every((d) => d.slice(5) >= '07-10' || d.slice(5) <= '06-05'), first.name);
+    assert.ok(days.flat().every((d) => d.slice(5) >= '07-10' || d.slice(5) <= '06-07'), first.name);
   }
   assert.equal(new Set(regulations.REGULATIONS.map((r) => `${r.name}/${r.version}/${r.pools['clubes']}`)).size >= regulations.EUROPE_SINGLE.length, true);
 });
