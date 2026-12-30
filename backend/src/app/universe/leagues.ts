@@ -7,7 +7,7 @@ const SECOND = 'BEL TUR SCO AUT SUI POL JPN SRB UKR ROU'.split(' ');
 const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU SRB KSA EGY ALG'.split(' ');
 /** A Copa dos Campeões da Concacaf, com os clubes de países sem liga no jogo que a disputam. */
 export const CONCACAF = 'CONCACAF';
-/** A Liga dos Campeões da AFC, a da Ásia, também com quem só joga por ela. */
+/** As duas Ligas dos Campeões da AFC, as da Ásia, também com quem só joga por ela. */
 export const AFC = 'AFC';
 /** A Liga dos Campeões e a Copa da Confederação da CAF, as da África, idem. */
 export const CAF = 'CAF';

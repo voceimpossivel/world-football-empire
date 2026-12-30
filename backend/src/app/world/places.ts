@@ -30,3 +30,7 @@ export async function nextEntrants(tx: Tx, n: { universeId: string; name: string
     `SELECT t.id::text, k.code country FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id WHERE t.id = ANY($1) ORDER BY c.reputation DESC, k.code, c.name`, [[...chosen.keys()]]);
   return rows.map((r) => ({ ...r, pool: chosen.get(r.id)! }));
 }
+/** Quem está inscrito nessa temporada de um torneio continental de clubes. Vazio: ela não abriu. */
+export const enteredIn = async (tx: Tx, n: { universeId: string; name: string; season: string }): Promise<string[]> => (await tx.query<{ t: string }>(
+  `SELECT x.team_id::text t FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+   WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = $2 AND e.season = $3`, [n.universeId, n.name, n.season])).rows.map((r) => r.t);

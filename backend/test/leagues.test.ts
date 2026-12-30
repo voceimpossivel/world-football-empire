@@ -13,7 +13,7 @@ test('a escolha de ligas na linha de comando: padrão, todas ou siglas, e erro q
 });
 
 test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum clube do padrão sai', () => {
-  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 1901, 103]);
+  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 1919, 103]);
   const more = new Set(namesOf(all));
   assert.deepEqual(namesOf(base).filter((n) => !more.has(n)), []);
   assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x)));
@@ -39,13 +39,13 @@ test('a copa da Concacaf traz só os clubes que faltam, sem liga nova, e com o C
   }
 });
 
-test('o torneio da Ásia traz só os clubes que faltam, e com o Irã escolhido não repete os iranianos', () => {
+test('os dois torneios da Ásia trazem só os clubes que faltam, e com o Irã escolhido não repete os iranianos', () => {
   const codes = (p: typeof base): string[] => p.clubs.map((c) => p.countries[c.country]!.code);
   assert.equal(base.afc, undefined);
-  for (const [leagues, more] of [[['AFC'], 12], [['AFC', 'IRN'], 28], [['AFC', 'CONCACAF'], 24]] as const) {
-    const p = realUniverse(7, leagues), teams = [...p.afc!.oeste, ...p.afc!.leste];
-    assert.deepEqual([p.clubs.length - base.clubs.length, new Set(teams).size], [more, 32], leagues.join());
-    assert.deepEqual(['IRQ', 'MAS', 'UZB', 'VIE'].map((c) => codes(p).filter((x) => x === c).length), [1, 1, 2, 1]);
+  for (const [leagues, more] of [[['AFC'], 35], [['AFC', 'IRN'], 50], [['AFC', 'CONCACAF'], 47]] as const) {
+    const p = realUniverse(7, leagues), teams = [p.afc!.elite, p.afc!.dois].flatMap((x) => [...x.oeste, ...x.leste]);
+    assert.deepEqual([p.clubs.length - base.clubs.length, new Set(teams).size], [more, 64], leagues.join());
+    assert.deepEqual(['IRQ', 'MAS', 'UZB', 'VIE'].map((c) => codes(p).filter((x) => x === c).length), [2, 2, 3, 2]);
     const names = p.clubs.map((c, i) => `${codes(p)[i]} ${c.name}`);
     assert.equal(new Set(names).size, names.length);
   }

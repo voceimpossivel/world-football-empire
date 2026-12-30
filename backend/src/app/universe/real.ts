@@ -200,6 +200,9 @@ const LATIN = ['ARG', 'COL', 'BRA', 'MEX'], VISITORS: Record<string, { wealth: n
   CMR: { wealth: .15, foreign: ['NGA', 'BEN', 'GAB'] }, SDN: { wealth: .3, foreign: ['COD', 'NGA', 'MLI'] }, GUI: { wealth: .2, foreign: ['SEN', 'MLI', 'CIV'] },
   CAN: { wealth: .6, foreign: LATIN }, CRC: { wealth: .5, foreign: LATIN }, HON: { wealth: .4, foreign: LATIN }, JAM: { wealth: .3, foreign: LATIN }, HAI: { wealth: .2, foreign: LATIN },
   IRN: { wealth: .5, foreign: ['BRA', 'POR', 'CRO'] }, UZB: { wealth: .4, foreign: ['SRB', 'UKR', 'BRA'] }, IRQ: { wealth: .4, foreign: ['BRA', 'TUN', 'MAR'] }, THA: { wealth: .35, foreign: ['BRA', 'JPN', 'KOR'] },
+  KUW: { wealth: .4, foreign: ['BRA', 'TUN', 'MAR'] }, BHR: { wealth: .35, foreign: ['BRA', 'NGA', 'TUN'] }, OMA: { wealth: .3, foreign: ['BRA', 'GHA', 'CIV'] }, JOR: { wealth: .3, foreign: ['SEN', 'TUN', 'NGA'] },
+  TKM: { wealth: .2, foreign: ['UZB'] }, IND: { wealth: .4, foreign: ['ESP', 'BRA', 'AUS'] }, IDN: { wealth: .4, foreign: LATIN }, SGP: { wealth: .4, foreign: ['JPN', 'BRA', 'AUS'] },
+  HKG: { wealth: .3, foreign: ['BRA', 'ESP', 'JPN'] }, CAM: { wealth: .25, foreign: ['BRA', 'JPN', 'COL'] },
   CHN: { wealth: .7, foreign: ['BRA', 'POR', 'ARG'] }, MAS: { wealth: .5, foreign: ['ESP', 'BRA', 'ARG'] }, VIE: { wealth: .35, foreign: ['BRA', 'FRA', 'AUS'] },
 };
 /** Parte da receita usual que sobra a quem não tem liga: o patrocínio, a mesma fração de RULES.sponsorship em world/economy.ts. */
@@ -356,9 +359,10 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   });
   // Copa dos Campeões da Concacaf: quem vem de país sem liga no mundo entra só por ela.
   const champions = wants(leagues, CONCACAF) ? { fase1: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'fase1'), oitavas: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'oitavas') } : null;
-  const asia = wants(leagues, AFC) ? { oeste: entrants('AFC', regulations.AFC_2027.name, SEASON, 'oeste'), leste: entrants('AFC', regulations.AFC_2027.name, SEASON, 'leste') } : null;
+  const regions = (name: string) => ({ oeste: entrants('AFC', name, SEASON, 'oeste'), leste: entrants('AFC', name, SEASON, 'leste') });
+  const asia = wants(leagues, AFC) ? { elite: regions(regulations.AFC_2027.name), dois: regions(regulations.AFC_TWO.name) } : null;
   const africa = wants(leagues, CAF) ? { campeoes: entrants('CAF', regulations.CAF_2027.name, SEASON, 'grupos'), confederacao: entrants('CAF', regulations.CAF_CUP.name, SEASON, 'grupos') } : null;
-  const travellers = [...champions?.fase1 ?? [], ...champions?.oitavas ?? [], ...asia?.oeste ?? [], ...asia?.leste ?? [], ...africa?.campeoes ?? [], ...africa?.confederacao ?? []].filter(isListed), codeOf = (c: ListedClub): string => c.id.slice(0, 3).toUpperCase();
+  const travellers = [...champions?.fase1 ?? [], ...champions?.oitavas ?? [], ...(asia ? [asia.elite, asia.dois].flatMap((x) => [...x.oeste, ...x.leste]) : []), ...africa?.campeoes ?? [], ...africa?.confederacao ?? []].filter(isListed), codeOf = (c: ListedClub): string => c.id.slice(0, 3).toUpperCase();
   const visitors = [...new Set(travellers.map(codeOf))].filter((code) => ![...world, ...far].some((n) => n.code === code)).sort().map((code) => ({
     code, index: country(code), ...VISITORS[code]!, names: nationNames(code)!, lower: [] as ListedClub[], outside: new Set<string>(), clubs: travellers.filter((c) => codeOf(c) === code),
   }));
@@ -367,6 +371,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   const uefa = UEFA.map((t) => ({ ...t, clubs: entrants('UEFA', t.competition, SEASON, 'fase_liga') }));
   const guests = Object.entries(GUESTS).filter(([code]) => countries.some((c) => c.code === code) && ![...single, ...world].some((n) => n.code === code)).map(([code, g]) => ({ ...g, code, index: country(code), lows: new Set<string>(), outside: new Set<string>(), clubs: uefa.flatMap((t) => t.clubs).filter(isListed).filter((c) => c.id.startsWith(`${code.toLowerCase()}-`)) }));
   const names = new Map<string, number>(), ids = new Map<string, number>();
+  const idsOf = (x: { oeste: readonly { id: string }[]; leste: readonly { id: string }[] }) => ({ oeste: x.oeste.map((c) => ids.get(c.id)!), leste: x.leste.map((c) => ids.get(c.id)!) });
   for (const { name } of [...clubs, ...abroad.flatMap((n) => [...n.entrants, ...n.lower]), ...europe.flatMap((n) => [...n.divisions.flatMap((d) => d.entrants), ...n.lower]), ...[...single, ...guests, ...abroadToo].flatMap((g) => g.clubs)]) names.set(plain(name), (names.get(plain(name)) ?? 0) + 1);
   for (const n of abroad) {
     if (n.entrants.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${n.entrants.length} clubes`);
@@ -454,7 +459,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     continental, recopa, names: BRAZILIAN,
     ...(champions ? { concacaf: { fase1: champions.fase1.map((c) => ids.get(c.id)!), oitavas: champions.oitavas.map((c) => ids.get(c.id)!) } } : {}),
     ...(africa ? { caf: { campeoes: africa.campeoes.map((c) => ids.get(c.id)!), confederacao: africa.confederacao.map((c) => ids.get(c.id)!) } } : {}),
-    ...(asia ? { afc: { oeste: asia.oeste.map((c) => ids.get(c.id)!), leste: asia.leste.map((c) => ids.get(c.id)!) } } : {}),
+    ...(asia ? { afc: { elite: idsOf(asia.elite), dois: idsOf(asia.dois) } } : {}),
     uefa: uefa.map((t) => {
       const at = new Map(t.clubs.map((c, i) => [c.id, i + 1]));
       return { regulation: t.regulation, clubs: t.clubs.map((c) => ids.get(c.id)!), opening: { played: t.results.map(([h, a, x, y]) => [at.get(h)!, at.get(a)!, x, y] as const), rounds: t.fixtures.map((r) => r.map(([h, a]) => [at.get(h)!, at.get(a)!] as const)) } };

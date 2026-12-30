@@ -68,9 +68,9 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       await openConcacaf(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: { fase1: teams(fase1), oitavas: teams(oitavas) } });
     }
     if (plan.afc) {
-      const { oeste, leste } = plan.afc, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[...oeste, ...leste].map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
-      const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!);
-      await openAfc(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: { oeste: teams(oeste), leste: teams(leste) } });
+      const { elite, dois } = plan.afc, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[elite, dois].flatMap((x) => [...x.oeste, ...x.leste]).map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
+      const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!), sides = (x: typeof elite) => ({ oeste: teams(x.oeste), leste: teams(x.leste) });
+      await openAfc(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, elite: sides(elite), dois: sides(dois) });
     }
     if (plan.caf) {
       const { campeoes, confederacao } = plan.caf, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[...campeoes, ...confederacao].map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));

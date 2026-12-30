@@ -2,10 +2,10 @@ import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { markUnderway, regulations } from '../../modules/competitions/contract.ts';
 import { openCupSeason } from './divisions.ts';
-import { nextEntrants } from './places.ts';
+import { enteredIn, nextEntrants } from './places.ts';
 import { rngOf } from './season-plan.ts';
 
-const { AFC_2027, AFC_CHAMPIONS } = regulations;
+const { AFC_2027, AFC_CHAMPIONS, AFC_TWO, AFC_TWO_2027 } = regulations;
 interface Season { universeId: string; season: string; seed: string }
 interface Pools { oeste: readonly string[]; leste: readonly string[] }
 
@@ -13,9 +13,9 @@ const open = async (tx: Tx, s: Season & { pools: Pools; regulation: regulations.
   universeId: s.universeId, countryId: null, name: s.regulation.name, season: s.season, regulation: s.regulation, pools: { ...s.pools },
   drawSeed: BigInt(seedOf(s.seed, 'competitions', `AFC:${s.regulation.name}:${s.season}`)),
 });
-/** A de 2026–27, com seis rodadas já jogadas. Os clubes na ordem da tabela de cada região. */
-export async function openAfc(tx: Tx, s: Season & { pools: Pools }): Promise<void> {
-  await markUnderway(tx, (await open(tx, { ...s, regulation: AFC_2027 })).editionId);
+/** As duas de 2026–27: a principal com seis rodadas já jogadas, e a segunda com os grupos encerrados. Os clubes na ordem da tabela de cada região, ou de cada grupo. */
+export async function openAfc(tx: Tx, s: Season & { elite: Pools; dois: Pools }): Promise<void> {
+  for (const [pools, regulation] of [[s.elite, AFC_2027], [s.dois, AFC_TWO_2027]] as const) await markUnderway(tx, (await open(tx, { ...s, pools, regulation })).editionId);
 }
 
 /**
@@ -40,10 +40,21 @@ export function drawAfc(teams: readonly { id: string; country: string }[], shuff
 }
 const permutations = (n: number): number[][] => (n === 0 ? [[]] : permutations(n - 1).flatMap((p) => Array.from({ length: n }, (_, i) => [...p.slice(0, i), n - 1, ...p.slice(i)])));
 
-/** A temporada seguinte, num mundo que já tem o torneio. autumn: países cuja temporada vai de agosto a maio. Repetir não cria nada. */
+/**
+ * As duas da temporada seguinte, num mundo que já as tem. A segunda espera a principal e fica com os seguintes de cada país.
+ * autumn: países cuja temporada vai de agosto a maio. Repetir não cria nada.
+ */
 export async function openNextAfc(tx: Tx, n: Season & { nextSeason: string; autumn: ReadonlySet<string> }): Promise<number> {
-  const teams = await nextEntrants(tx, { ...n, name: AFC_CHAMPIONS.name });
-  if (!teams) return 0;
-  const rng = rngOf(n.seed, 'afc', n.nextSeason), draw = (pool: string): string[] => drawAfc(teams.filter((t) => t.pool === pool), (x) => rng.shuffle(x));
-  return Number((await open(tx, { universeId: n.universeId, season: n.nextSeason, seed: n.seed, regulation: AFC_CHAMPIONS, pools: { oeste: draw('oeste'), leste: draw('leste') } })).created);
+  let made = 0;
+  const next = async (regulation: regulations.Published, taken: readonly string[], order: (teams: { id: string; country: string }[]) => string[]): Promise<void> => {
+    const teams = await nextEntrants(tx, { ...n, name: regulation.name, taken });
+    if (!teams) return;
+    const side = (pool: string): string[] => order(teams.filter((t) => t.pool === pool));
+    if ((await open(tx, { universeId: n.universeId, season: n.nextSeason, seed: n.seed, regulation, pools: { oeste: side('oeste'), leste: side('leste') } })).created) made++;
+  };
+  const rng = rngOf(n.seed, 'afc', n.nextSeason);
+  await next(AFC_CHAMPIONS, [], (l) => drawAfc(l, (x) => rng.shuffle(x)));
+  const taken = await enteredIn(tx, { universeId: n.universeId, name: AFC_CHAMPIONS.name, season: n.nextSeason });
+  if (taken.length) await next(AFC_TWO, taken, (l) => l.map((t) => t.id));
+  return made;
 }

@@ -53,6 +53,10 @@ const LEAGUES: Readonly<Record<string, () => Record<string, string[]>>> = {
     clausura: sundays('06-27', '09-19'), clausura_quartas: y('10-10', '10-17'), clausura_semifinal: y('10-24', '10-31'), clausura_final: y('11-07', '11-18'), final: y('11-28', '12-05'),
   }),
 };
+const AFC_TWO_KNOCKOUT = {
+  oitavas_oeste: y('02-10', '02-17'), oitavas_leste: y('02-11', '02-18'), quartas_oeste: y('03-03', '03-17'), quartas_leste: y('03-11', '03-18'),
+  semifinal_oeste: y('04-06', '04-13'), semifinal_leste: y('04-07', '04-14'), final: y('05-15'),
+};
 const CAF_KNOCKOUT = { quartas: y('02-27', '03-06'), semifinal: y('04-10', '04-17'), final: y('05-15', '05-22') };
 const CAF_CUP_KNOCKOUT = { quartas: y('02-28', '03-07'), semifinal: y('04-11', '04-18'), final: y('05-09', '05-16') };
 const AFC_KNOCKOUT = { oitavas_oeste: y('03-09', '03-16'), oitavas_leste: y('03-10', '03-17'), quartas: y('04-24'), semifinal: y('04-28'), final: y('05-01') };
@@ -68,6 +72,11 @@ export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string
   'Copa dos Campeões da Concacaf': () => ({ fase1: y('02-17', '02-24'), oitavas: y('03-10', '03-17'), quartas: y('04-07', '04-14'), semifinal: y('04-28', '05-05'), final: y('06-05') }),
   // Fim da temporada 2026–27: na vida real cada rodada ocupa dois dias, as oitavas vão de 1 a 17 de março e as finais de 23 de abril a 1º de maio.
   'Liga dos Campeões da AFC 2027': () => ({ oeste: y('02-09', '02-15'), leste: y('02-10', '02-16'), ...AFC_KNOCKOUT }),
+  // Os grupos acabaram em dezembro. Na vida real cada fase do mata-mata ocupa dois dias em cada região.
+  'Segunda Liga dos Campeões da AFC 2027': () => ({ oeste: [], leste: [], ...AFC_TWO_KNOCKOUT }),
+  'Segunda Liga dos Campeões da AFC': () => ({
+    oeste: ['09-16', '10-14', '10-28', '11-04', '11-25', '12-09'].map((d) => `2026-${d}`), leste: ['09-17', '10-15', '10-29', '11-05', '11-26', '12-03'].map((d) => `2026-${d}`), ...AFC_TWO_KNOCKOUT,
+  }),
   // As semanas da de 2026: a FIFA ainda não marcou a de 2027.
   'Copa Intercontinental da FIFA': () => ({ pacifico_previa: y('08-25'), pacifico: y('09-18'), derbi: y('12-08'), challenger: y('12-11'), final: y('12-15') }),
   // Cada rodada ocupa três dias na vida real; a quarta, de 8 a 10 de janeiro, fica no dia em que o mundo abre. A final está anunciada entre 9 e 31 de maio.

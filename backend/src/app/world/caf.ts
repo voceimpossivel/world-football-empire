@@ -2,7 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { markUnderway, regulations } from '../../modules/competitions/contract.ts';
 import { openCupSeason } from './divisions.ts';
-import { nextEntrants } from './places.ts';
+import { enteredIn, nextEntrants } from './places.ts';
 
 const { CAF_2027, CAF_CHAMPIONS, CAF_CUP, CAF_CUP_2027 } = regulations;
 interface Season { universeId: string; season: string; seed: string }
@@ -25,9 +25,7 @@ export async function openNextCaf(tx: Tx, n: Season & { nextSeason: string; autu
     if (teams && (await open(tx, { universeId: n.universeId, season: n.nextSeason, seed: n.seed, regulation, clubs: teams.map((t) => t.id) })).created) made++;
   };
   await next(CAF_CHAMPIONS, []);
-  const taken = (await tx.query<{ t: string }>(
-    `SELECT x.team_id::text t FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
-     WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = $2 AND e.season = $3`, [n.universeId, CAF_CHAMPIONS.name, n.nextSeason])).rows.map((r) => r.t);
+  const taken = await enteredIn(tx, { universeId: n.universeId, name: CAF_CHAMPIONS.name, season: n.nextSeason });
   if (taken.length) await next(CAF_CUP, taken);
   return made;
 }

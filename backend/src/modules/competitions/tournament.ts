@@ -47,7 +47,7 @@ export interface GroupStage {
   like?: string;
   /** A tabela publicada: os jogos de cada rodada, mandante e visitante, pelo número da equipe na ordem de inscrição, a partir de 1. Com mais de um grupo, eles são blocos seguidos dessa ordem. */
   fixtures?: readonly (readonly (readonly [number, number])[])[];
-  /** Com `fixtures`: o que já foi jogado antes de o mundo começar, com a mesma numeração: mandante, visitante e os gols de cada um. Conta na tabela. */
+  /** Com `fixtures`, que fica vazia se a fase já acabou: o que já foi jogado antes de o mundo começar, com a mesma numeração: mandante, visitante e os gols de cada um. Conta na tabela. */
   played?: readonly (readonly [number, number, number, number])[];
   /** Corre ao lado da fase seguinte, que não espera por esta. Só espera quem sai dela. */
   beside?: true;
@@ -287,7 +287,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     if (s.kind === 'knockout' && s.once && n !== 2) fail(`${s.key} não decide só duas vagas`);
     if (s.kind === 'groups' && s.meet && (s.legs !== 1 || (s.near && s.meet !== 'outside') || !tableOf(s, n))) fail(`não há tabela para ${s.key}`);
     if (s.kind === 'groups' && s.carry && (!s.carry.stages.length || s.meet || s.carry.stages.some((k) => reg.stages.find((x) => x.key === k)?.kind !== 'groups' || !size.has(k)))) fail(`${s.key} não pode trazer pontos`);
-    if (s.kind === 'groups' && s.fixtures && (s.meet || s.like || s.rounds || s.near || !s.fixtures.length
+    if (s.kind === 'groups' && s.fixtures && (s.meet || s.like || s.rounds || s.near || (!s.fixtures.length && !s.played?.length)
       || s.fixtures.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2 || r.flat().some((t) => !Number.isInteger(t) || t < 1 || t > n) || r.some(([h, a]) => blockOf(h, n / s.groups) !== blockOf(a, n / s.groups))))) fail(`tabela inválida em ${s.key}`);
     if (s.kind === 'groups' && s.played && (!s.fixtures || new Set([...s.played.map(([h, a]) => `${h}/${a}`), ...s.fixtures.flat().map(([h, a]) => `${h}/${a}`)]).size !== s.played.length + s.fixtures.flat().length
       || s.played.some(([h, a, x, y]) => h === a || blockOf(h, n / s.groups) !== blockOf(a, n / s.groups) || [h, a].some((t) => !Number.isInteger(t) || t < 1 || t > n) || [x, y].some((g) => !Number.isInteger(g) || g < 0)))) fail(`placares inválidos em ${s.key}`);
