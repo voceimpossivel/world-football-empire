@@ -109,7 +109,7 @@ async function rich(t: TestContext, db: Db) {
   await advanceDay(db, u, { checkpoint: async (p) => { if (p === 'created') await db.query(`UPDATE matches.match SET status = 'void'`); } });
 
   await inTx(db, async (tx) => {
-    const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!), p = m.squads.get(clubIds[2]!)!.find((x) => x.category === 'men_first' && x.position === 'CM' && !x.moved && x.age > 20)!;
+    const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!), p = m.squads.get(clubIds[2]!)!.filter((x) => x.category === 'men_first' && x.position !== 'GK' && !x.moved && x.age > 20).sort((a, b) => a.level - b.level)[0]!; // O mais fraco: o craque não desceria.
     const n = await propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: clubIds[3]!, windowCode: m.windowOf(clubIds[3]!).code, openedOn: c.day, expiresOn: c.day, toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01' });
     assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
   });
