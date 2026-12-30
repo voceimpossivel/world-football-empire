@@ -126,7 +126,9 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.rule_set r ON r.id = e.rule_set_id
      LEFT JOIN competitions.regulation g ON g.id = e.regulation_id LEFT JOIN competitions.competition k ON k.id = e.competition_id
      LEFT JOIN competitions.result o ON f.attempt = 2 AND (o.edition_id, o.round, o.slot, o.attempt) = (f.edition_id, f.round, f.slot, 1)
-     WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
+     WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id)
+     ORDER BY ht.category COLLATE "C", key, f.id -- não por id: a fase seguinte de duas copas é marcada na ordem em que os jogos acabam, e quem escala primeiro fica com o atleta que serve às duas equipes
+     `, [u.id, u.day]);
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
