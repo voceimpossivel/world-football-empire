@@ -1,13 +1,15 @@
 {
   "country": "MDA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391309519",
-    "https://en.wikipedia.org/w/index.php?oldid=1393454141"
+    "https://en.wikipedia.org/w/index.php?oldid=1393454141",
+    "https://www.rsssf.org/tablesm/mold2026.html"
   ],
   "competitions": [
     {"competition": "Super Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["mda-sheriff-tiraspol", "mda-zimbru-chisinau", "mda-balti", "mda-dacia-buiucani", "mda-real-sireti", "mda-milsami-orhei", "mda-politehnica-utm", "mda-petrocub-hincesti"]}},
-    {"competition": "Liga 1", "season": 2027, "tier": 2, "entries": {"clubes": ["mda-balti", "mda-real-sireti", "mda-oguz", "mda-univer", "mda-falesti", "mda-fcm-ungheni", "mda-iskra", "mda-national", "mda-spartanii-sportul", "mda-stauceni", "mda-victoria", "mda-vulturii-cutezatori", "mda-zimbru-2"]}}
+    {"competition": "Liga 1", "season": 2027, "tier": 2, "entries": {"clubes": ["mda-balti", "mda-real-sireti", "mda-oguz", "mda-univer", "mda-falesti", "mda-fcm-ungheni", "mda-iskra", "mda-national", "mda-spartanii-sportul", "mda-stauceni", "mda-victoria", "mda-vulturii-cutezatori", "mda-zimbru-2"]}},
+    {"competition": "Liga 2", "season": 2026, "tier": 3, "entries": {"Norte": ["mda-vulturii-cutezatori", "mda-efa-visoca", "mda-speranta-drochia", "mda-steaua-nordului", "mda-fc-tarigrad", "mda-cf-edinet", "mda-locomotiva-ocnita", "mda-atletico-balti", "mda-olimpia-balti", "mda-granicerul"], "Sul": ["mda-national", "mda-real-succes", "mda-atletic-straseni", "mda-fc-congaz", "mda-fc-chisinau", "mda-constructorul-leova", "mda-cmf-cahul", "mda-maiac-chirsova", "mda-fcm-ungheni-2", "mda-socol-copceac"]}}
   ],
   "clubs": [
     {"id": "mda-sheriff-tiraspol", "name": "Sheriff Tiraspol", "short": "SHE", "region": null, "city": "Tiraspol", "founded": 1997, "stadium": "Sheriff Arena", "capacity": 12746, "colours": ["#FFEF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q210768"},
@@ -28,6 +30,24 @@
     {"id": "mda-stauceni", "name": "Stăuceni", "short": "STA", "region": "CU", "city": "Stăuceni", "founded": 2020, "stadium": "Olimp Stadium", "capacity": 750, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q125843692"},
     {"id": "mda-victoria", "name": "Victoria", "short": "VIC", "region": "IA", "city": "Ialoveni", "founded": 1995, "stadium": "Ialoveni Stadium", "capacity": 500, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q7926577"},
     {"id": "mda-vulturii-cutezatori", "name": "Vulturii Cutezători", "short": "VUL", "region": "SI", "city": "Sîngerei", "founded": 2022, "stadium": "Sîngerei Stadium", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q127923053"},
-    {"id": "mda-zimbru-2", "name": "Zimbru-2", "short": "ZIB", "region": "CU", "city": "Chișinău", "founded": null, "stadium": "CPTF Stadium", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true}
+    {"id": "mda-zimbru-2", "name": "Zimbru-2", "short": "ZIB", "region": "CU", "city": "Chișinău", "founded": null, "stadium": "CPTF Stadium", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "mda-efa-visoca", "name": "EFA Visoca", "short": "EFA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-speranta-drochia", "name": "Speranța Drochia", "short": "SPE", "region": null, "city": "Drochia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-steaua-nordului", "name": "Steaua Nordului", "short": "STE", "region": null, "city": "Izvoare", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-fc-tarigrad", "name": "FC Țarigrad", "short": "FCT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-cf-edinet", "name": "CF Edineț", "short": "CFE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-locomotiva-ocnita", "name": "Locomotiva Ocnița", "short": "LOC", "region": null, "city": "Ocnița", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-atletico-balti", "name": "Atletico Bălți", "short": "ATL", "region": "BA", "city": "Bălți", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-olimpia-balti", "name": "Olimpia Bălți", "short": "OLI", "region": "BA", "city": "Bălți", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-granicerul", "name": "Grănicerul", "short": "GRA", "region": null, "city": "Glodeni", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-real-succes", "name": "Real Succes", "short": "RES", "region": "CU", "city": "Chișinău", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-atletic-straseni", "name": "Atletic Strășeni", "short": "ATS", "region": null, "city": "Strășeni", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-fc-congaz", "name": "FC Congaz", "short": "FCC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-fc-chisinau", "name": "FC Chișinău", "short": "FCH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-constructorul-leova", "name": "Constructorul Leova", "short": "CON", "region": null, "city": "Leova", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-cmf-cahul", "name": "CMF Cahul", "short": "CMF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-maiac-chirsova", "name": "Maiac Chirsova", "short": "MAI", "region": null, "city": "Chirsova", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-fcm-ungheni-2", "name": "FCM Ungheni 2", "short": "FCU", "region": "UN", "city": "Ungheni", "founded": null, "stadium": null, "capacity": null, "colours": ["#000000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "mda-socol-copceac", "name": "Socol Copceac", "short": "SOC", "region": null, "city": "Copceac", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null}
   ]
 }

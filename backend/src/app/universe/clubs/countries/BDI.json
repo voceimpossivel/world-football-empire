@@ -1,11 +1,13 @@
 {
   "country": "BDI",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568119"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568119",
+    "https://www.rsssf.org/tablesb/buru2026.html"
   ],
   "competitions": [
-    {"competition": "Primus League", "season": 2027, "tier": 1, "entries": {"clubes": ["bdi-panthere-noir-fc", "bdi-rukinzo-fc", "bdi-vital-o-fc", "bdi-inter-star-fc", "bdi-kayanza-united-fc", "bdi-olympic-star-muyinga", "bdi-young-star-fc", "bdi-bumamuru-fc", "bdi-flambeau-du-centre", "bdi-musongati-fc", "bdi-aigle-noir-fcm", "bdi-le-messager-fcn", "bdi-muzinga-fc", "bdi-never-give-up-academy", "bdi-ngozi-city-fc", "bdi-royal-vision-2026"]}}
+    {"competition": "Primus League", "season": 2027, "tier": 1, "entries": {"clubes": ["bdi-panthere-noir-fc", "bdi-rukinzo-fc", "bdi-vital-o-fc", "bdi-inter-star-fc", "bdi-kayanza-united-fc", "bdi-olympic-star-muyinga", "bdi-young-star-fc", "bdi-bumamuru-fc", "bdi-flambeau-du-centre", "bdi-musongati-fc", "bdi-aigle-noir-fcm", "bdi-le-messager-fcn", "bdi-muzinga-fc", "bdi-never-give-up-academy", "bdi-ngozi-city-fc", "bdi-royal-vision-2026"]}},
+    {"competition": "Ligue B", "season": 2026, "tier": 2, "entries": {"clubes": ["bdi-deira-academy-fc", "bdi-never-give-up-academy", "bdi-kizuka-mandarine", "bdi-ubumwe-academy-fc", "bdi-magara-young-boys", "bdi-les-guepiers-du-lac", "bdi-les-jeunes-athletiques", "bdi-ckfa-football-academy"]}}
   ],
   "clubs": [
     {"id": "bdi-panthere-noir-fc", "name": "Panthère Noir FC", "short": "PNF", "region": null, "city": "Makamba", "founded": null, "stadium": "Stade Nkurunziza", "capacity": 23000, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
@@ -23,6 +25,13 @@
     {"id": "bdi-muzinga-fc", "name": "Muzinga FC", "short": "MUZ", "region": "BM", "city": "Bujumbura", "founded": 1985, "stadium": "Intwari Stadium", "capacity": 22000, "colours": ["#5B0CB3", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2643538"},
     {"id": "bdi-never-give-up-academy", "name": "Never Give Up Academy", "short": "NGU", "region": null, "city": "Makamba", "founded": null, "stadium": "Stade Nkurunziza", "capacity": 23000, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": null},
     {"id": "bdi-ngozi-city-fc", "name": "Ngozi City FC", "short": "NCF", "region": null, "city": "Ngozi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": null},
-    {"id": "bdi-royal-vision-2026", "name": "Royal Vision 2026", "short": "ROY", "region": "GI", "city": "Muramvya", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": null}
+    {"id": "bdi-royal-vision-2026", "name": "Royal Vision 2026", "short": "ROY", "region": "GI", "city": "Muramvya", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": null},
+    {"id": "bdi-deira-academy-fc", "name": "Deira Academy FC", "short": "DAF", "region": "BM", "city": "Bujumbura", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bdi-kizuka-mandarine", "name": "Kizuka Mandarine", "short": "KIZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bdi-ubumwe-academy-fc", "name": "Ubumwe Academy FC", "short": "UAF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bdi-magara-young-boys", "name": "Magara Young Boys", "short": "MYB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bdi-les-guepiers-du-lac", "name": "Les Guépiers du Lac", "short": "LES", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bdi-les-jeunes-athletiques", "name": "Les Jeunes Athlétiques", "short": "LJA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bdi-ckfa-football-academy", "name": "CKFA Football Academy", "short": "CFA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null}
   ]
 }
