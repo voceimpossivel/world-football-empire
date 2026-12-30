@@ -8,6 +8,9 @@ import { closeMonth } from '../src/app/world/finance.ts';
 import { regulations } from '../src/modules/competitions/contract.ts';
 import { progress, type Entrant, type Progress, type Regulation, type StageResult } from '../src/modules/competitions/tournament.ts';
 import { inTx } from '../src/platform/db.ts';
+import { EditionLeaders, EditionRound, Standings, UniverseCompetitions } from '../src/api/v1.ts';
+import { editionLeaders, editionRound, universeCompetitions } from '../src/app/championships.ts';
+import { editionStandings } from '../src/app/reads.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
@@ -96,6 +99,15 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
   assert.equal(made!.nations, 54);
   assert.equal(made!.real, 0);
   assert.ok(made!.n >= 54 * 36);
+  // Na API, seleção é equipe sem clube, com o nome do país.
+  const me = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('torcida') RETURNING id`)).rows[0]!.id, { competitions } = UniverseCompetitions.parse(await universeCompetitions(db, me, u));
+  for (const name of [EURO_QUALIFIERS.name, NATIONS_LEAGUE.name]) {
+    const { id } = competitions.find((x) => x.name === name)!.edition, view = Standings.parse(await editionStandings(db, me, id)), day = EditionRound.parse(await editionRound(db, me, id));
+    EditionLeaders.parse(await editionLeaders(db, me, id));
+    assert.ok(day.fixtures.length && day.fixtures.every((f) => f.home.clubId === null && EURO_RANKING.includes(f.home.name)));
+    assert.equal(view.edition.championTeamId === null, name === EURO_QUALIFIERS.name);
+    if (name === EURO_QUALIFIERS.name) assert.ok(view.stages!.every((x) => x.groups.flat().every((r) => r.team.clubId === null)) && view.stages!.length === 14);
+  }
   // O mês fecha com torneio de seleções em andamento: nenhum clube recebe prêmio por ele.
   await inTx(db, (tx) => closeMonth(tx, u, '2027-11-30'));
 });

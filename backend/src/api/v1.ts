@@ -305,7 +305,8 @@ const count = z.int().min(0);
 const table = { position: z.int().positive().nullable(), played: count, points: count };
 /** Sem season, a temporada mais recente de cada equipe. */
 export const ClubCompetitionsQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
-const teamLabel = z.strictObject({ teamId: id, clubId: id, name: z.string(), shortName: z.string(), colours });
+/** clubId nulo: é uma seleção, e o nome é o do país. */
+const teamLabel = z.strictObject({ teamId: id, clubId: id.nullable(), name: z.string(), shortName: z.string(), colours });
 export const ClubCompetitions = z.strictObject({
   /** As que têm o que mostrar, da mais nova à mais antiga. */
   seasons: z.array(z.string()),
