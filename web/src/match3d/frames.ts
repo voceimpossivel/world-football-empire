@@ -42,6 +42,9 @@ const cm = (v: DataView, at: number): number => v.getInt16(at, true) / 100;
 /** Mais que isto entre dois quadros vizinhos não é corrida: é reposição ou intervalo, e não se interpola. */
 const JUMP = 2, BALL_JUMP = 4, GAP = 10;
 
+/** Peso do próprio instante e dos vizinhos a 1, 2 e 3 quadros de cada lado, ao suavizar a corrida. */
+const SOFT = [4, 3, 2, 1];
+
 /** Trechos da partida em ordem de tempo, sem repetir. */
 export class Track {
   #frames: DataView[] = [];
@@ -138,6 +141,11 @@ export class Track {
     }
     return out;
   }
+  /** Do quadro `i` ao seguinte, a pessoa em `at` é a mesma e andou, sem buraco nem reposição. */
+  #smooth(i: number, at: number): boolean {
+    const a = this.#frames[i], b = this.#frames[i + 1];
+    return !!a && !!b && this.#ticks[i + 1]! - this.#ticks[i]! === 2 && a.getUint8(at) === b.getUint8(at) && Math.hypot(cm(a, at + 1) - cm(b, at + 1), cm(a, at + 3) - cm(b, at + 3)) <= JUMP;
+  }
   #active(f: DataView): number { return f.byteLength >= BASE + 7 ? f.getUint8(BASE + 4) | (f.getUint8(BASE + 5) << 8) | (f.getUint8(BASE + 6) << 16) : ~0; }
 
   /** Escreve em `out` a situação em `tick`, que pode cair entre dois quadros. false: não há nada para mostrar. */
@@ -161,6 +169,18 @@ export class Track {
       body.roster = a.getUint8(at);
       const far = Math.hypot(cm(a, at + 1) - cm(b, at + 1), cm(a, at + 3) - cm(b, at + 3)) > JUMP;
       body.x = mix(at + 1, far); body.y = mix(at + 3, far); body.vx = mix(at + 5, far); body.vy = mix(at + 7, far);
+      if (far || !near) continue;
+      // Entre dois quadros a reta tem quina: a média com os vizinhos, sempre aos pares para não atrasar nem adiantar, vira curva.
+      let sum = SOFT[0]!, x = body.x * sum, y = body.y * sum, vx = body.vx * sum, vy = body.vy * sum;
+      for (let r = 1; r < SOFT.length; r++) {
+        if (!this.#smooth(i - r, at) || !this.#smooth(j + r - 1, at)) break;
+        const w = SOFT[r]!; sum += 2 * w;
+        for (const e of [-r, r]) {
+          const c = this.#frames[i + e]!, d = this.#frames[j + e]!, m = (o: number): number => w * (cm(c, o) + (cm(d, o) - cm(c, o)) * k);
+          x += m(at + 1); y += m(at + 3); vx += m(at + 5); vy += m(at + 7);
+        }
+      }
+      body.x = x / sum; body.y = y / sum; body.vx = vx / sum; body.vy = vy / sum;
     }
     return true;
   }
