@@ -14,7 +14,23 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   // De fora: a casa e quem mais joga lá, sem dinheiro nem propostas.
   await page.goto(url);
   await visible(page, 'Também jogam aqui');
+  // Sem o 3D fica o desenho visto de cima.
   assert.equal(await page.getByRole('img', { name: 'Maracanã visto de cima' }).count(), 1);
+  await page.evaluate(() => localStorage.setItem('wfe.prefs', '{"pitch":true,"motion":true}'));
+  await page.reload();
+  // O estádio em 3D gira pelo teclado, muda para a noite e diz de onde veio o formato.
+  const arena = page.getByRole('slider', { name: /^Maracanã em 3D/ }), at = async () => Number(await arena.getAttribute('aria-valuenow')), night = page.getByRole('button', { name: 'Ver à noite' });
+  await night.waitFor({ timeout: 40_000 });
+  await visible(page, /Montado a partir de descrições escritas e fotos\. O entorno é inventado/);
+  const before = await at(), day = await arena.screenshot();
+  await arena.press('ArrowRight');
+  assert.notEqual(await at(), before);
+  await night.click();
+  assert.equal(await night.getAttribute('aria-pressed'), 'true');
+  assert.ok(!day.equals(await arena.screenshot()));
+  await shot('maracana-noite', false);
+  looks.push(...await audit(page, 'em 3D'));
+  if (!SHOTS) await page.evaluate(() => localStorage.setItem('wfe.prefs', '{"pitch":false}'));
   assert.equal(await page.getByRole('heading', { name: 'Propostas de show' }).count(), 0);
   looks.push(...await audit(page, 'de fora'));
 
