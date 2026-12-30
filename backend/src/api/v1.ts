@@ -148,7 +148,7 @@ export const ClubPosts = z.strictObject({
 export const NewPost = z.strictObject({ post: z.enum(POSTS), idolId: id, wageCentsMonth: cents });
 export const PostResult = z.strictObject({ term, replayed: z.boolean() });
 const crewTerm = z.strictObject({ id, job: z.enum(JOBS), name: z.string(), level: z.int().min(1).max(5), startsOn: day, endsOn: day.nullable(), wageCentsMonth: cents });
-/** effect: fitness_coach, pontos a mais de recuperação por noite; physio, fração a menos do tempo fora; assistant_coach, multiplicador da evolução do profissional. Os candidatos mudam no dia 1. */
+/** effect: fitness_coach, pontos a mais de recuperação por noite, em média; physio, fração a menos do tempo fora; assistant_coach, multiplicador da evolução do profissional. Os candidatos mudam no dia 1. */
 export const Crew = z.strictObject({
   canManage: z.boolean(),
   jobs: z.array(z.strictObject({
@@ -358,6 +358,24 @@ export const Standings = z.strictObject({
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });
+/** Nulo: não foi medido (partida antiga); zero só quando foi. measured: jogos medidos, para tirar médias. rating: de 0 a 10, média ponderada pelos minutos. cleanSheets: pelo menos 60 minutos sem a equipe sofrer gol. */
+const totals = {
+  matches: count, starts: count, minutes: count, goals: count, ownGoals: count, assists: count, yellows: count, reds: count, measured: count,
+  shots: count.nullable(), shotsOnTarget: count.nullable(), passes: count.nullable(), passesCompleted: count.nullable(), tackles: count.nullable(), tacklesWon: count.nullable(), interceptions: count.nullable(),
+  fouls: count.nullable(), saves: count.nullable(), conceded: count.nullable(), cleanSheets: count.nullable(), distanceM: count.nullable(), rating: z.number().min(0).max(10).nullable(),
+};
+const playedIn = z.strictObject({ id, name: z.string(), season: z.string() }).nullable();
+/** Público para quem enxerga o universo. seasons: anos do calendário, do mais novo ao mais antigo. competition nula: amistoso. matches: as dez últimas em que entrou; rating nulo com menos de 10 minutos. */
+export const PlayerStats = z.strictObject({
+  playerId: id, currentDay: day,
+  seasons: z.array(z.strictObject({ year: z.int(), total: z.strictObject(totals), lines: z.array(z.strictObject({ team: teamLabel, category: z.string(), competition: playedIn, ...totals })) })),
+  matches: z.array(z.strictObject({
+    matchId: id, day, team: teamLabel, opponent: teamLabel, home: z.boolean(), competition: playedIn, score: z.strictObject({ own: count, opponent: count }).nullable(),
+    starter: z.boolean(), minutes: count, goals: count, ownGoals: count, assists: count, yellow: z.boolean(), red: z.boolean(), rating: z.number().min(0).max(10).nullable(),
+  })),
+});
+/** O elenco de hoje, com o que cada um fez por esta equipe no ano, amistosos incluídos. Quem não jogou vem zerado. */
+export const TeamStats = z.strictObject({ teamId: id, currentDay: day, year: z.int(), players: z.array(z.strictObject({ playerId: id, name: z.string(), position: z.string(), ...totals })) });
 export const Player = z.strictObject({
   id, universeId: id, currentDay: day, name: z.string(), position: z.string(), secondaryPositions: z.array(z.string()), birthDate: day, age: z.int(),
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
@@ -680,6 +698,8 @@ export const routes = {
   getFreeAgents: route('GET', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, null, FreeAgents, true, FreeAgentsQuery),
   signFreeAgent: route('POST', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, NewSigning, OfferResult),
   getStandings: route('GET', '/v1/editions/{editionId}/standings', 200, z.strictObject({ editionId: id }), null, Standings),
+  getPlayerStats: route('GET', '/v1/players/{playerId}/stats', 200, z.strictObject({ playerId: id }), null, PlayerStats),
+  getTeamStats: route('GET', '/v1/teams/{teamId}/stats', 200, TeamParams, null, TeamStats),
   getPlayer: route('GET', '/v1/players/{playerId}', 200, z.strictObject({ playerId: id }), null, Player),
   claimClub: route('POST', '/v1/clubs/{clubId}/claim', 200, ClubParams, null, Claim),
   releaseClub: route('DELETE', '/v1/clubs/{clubId}/claim', 204, ClubParams, null, null),
