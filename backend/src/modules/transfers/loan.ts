@@ -1,0 +1,31 @@
+import type { Db, Tx } from '../../platform/db.ts';
+import { publish } from '../../platform/events.ts';
+
+/** Empréstimos: o acordo entre os dois clubes. Contratos e elencos mudam em outros módulos, na mesma transação. */
+export type LoanRole = 'starter' | 'rotation';
+export interface Loan {
+  id: string; universeId: string; playerId: string; ownerClubId: string; hostClubId: string; ownerCategory: string; hostCategory: string; role: LoanRole;
+  agreedOn: string; startsOn: string; /** Fim, exclusivo, já contando a volta antecipada. */ until: string; recalled: boolean; wageCentsMonth: string; subsidyCents: string;
+}
+const LOAN = `id, universe_id "universeId", player_id "playerId", owner_club_id "ownerClubId", host_club_id "hostClubId", owner_category "ownerCategory", host_category "hostCategory", role,
+  agreed_on::text "agreedOn", starts_on::text "startsOn", coalesce(recalled_on, ends_on)::text "until", recalled_on IS NOT NULL recalled, wage_cents_month::text "wageCentsMonth", subsidy_cents::text "subsidyCents"`;
+
+/** Empréstimos do dono que ainda valiam em `since` ou depois, do mais novo ao mais antigo. */
+export async function loansOf(db: Db | Tx, ownerClubId: string, since: string): Promise<Loan[]> {
+  return (await db.query<Loan>(`SELECT ${LOAN} FROM transfers.loan WHERE owner_club_id = $1 AND coalesce(recalled_on, ends_on) > $2::date ORDER BY starts_on DESC, id DESC`, [ownerClubId, since])).rows;
+}
+
+export type NewLoan = Omit<Loan, 'id' | 'until' | 'recalled'> & { endsOn: string; paidTransactionId: string | null; receivedTransactionId: string | null };
+export async function recordLoan(tx: Tx, l: NewLoan): Promise<string> {
+  const id = (await tx.query<{ id: string }>(
+    `INSERT INTO transfers.loan (universe_id, player_id, owner_club_id, host_club_id, owner_category, host_category, role, agreed_on, starts_on, ends_on, wage_cents_month, subsidy_cents, paid_transaction_id, received_transaction_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+    [l.universeId, l.playerId, l.ownerClubId, l.hostClubId, l.ownerCategory, l.hostCategory, l.role, l.agreedOn, l.startsOn, l.endsOn, l.wageCentsMonth, l.subsidyCents, l.paidTransactionId, l.receivedTransactionId])).rows[0]!.id;
+  await publish(tx, { type: 'transfers.player_loaned', version: 1, source: 'transfers', universeId: l.universeId, dedupeKey: `player-loaned:${id}`, data: { loanId: id, playerId: l.playerId, ownerClubId: l.ownerClubId, hostClubId: l.hostClubId, startsOn: l.startsOn, endsOn: l.endsOn } });
+  return id;
+}
+
+export async function recallLoan(tx: Tx, l: Loan, on: string): Promise<void> {
+  await tx.query('UPDATE transfers.loan SET recalled_on = $2 WHERE id = $1', [l.id, on]);
+  await publish(tx, { type: 'transfers.loan_recalled', version: 1, source: 'transfers', universeId: l.universeId, dedupeKey: `loan-recalled:${l.id}`, data: { loanId: l.id, playerId: l.playerId, ownerClubId: l.ownerClubId, hostClubId: l.hostClubId, on } });
+}

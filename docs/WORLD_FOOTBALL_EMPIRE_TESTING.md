@@ -6,15 +6,15 @@
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.915 de 3.915 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.926 de 3.926 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência; em ARM os sanitizers jogam só as partidas de referência curtas e os lances montados (`--brief`), porque o conjunto inteiro passa de 13 minutos |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 354 testes: 353 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
-| Interface, unidade | 47 de 47 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 40 de 40 testes |
+| Backend com PostgreSQL 16 | 381 testes: 380 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Interface, unidade | 55 de 55 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 43 de 43 testes |
 
 ### Motor de mentira
 
@@ -58,6 +58,8 @@
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
 - **Cartões e suspensões:** meia temporada com cartões de sobra, conferida jogo a jogo por uma conta feita só com a súmula; série de amarelos que zera na fase do regulamento, dois amarelos que viram vermelho, terceiro amarelo com vermelho no mesmo jogo, e o banco que recusa escalar suspenso. Os cartões do teste vêm do motor de mentira.
 - **Moral, vídeo e campo neutro** (`test/morale.test.ts`): a conta da moral sozinha; cinco meses de mundo com a moral congelada em toda escalação, sem inflar; árbitro de vídeo e campo neutro fase a fase em cada regulamento.
+- **Comissão técnica** (`test/crew.test.ts`): contratação e saída, candidatos estáveis no mês, e dois mundos iguais, um com comissão.
+- **Dia a dia do elenco** (`test/squad-life.test.ts`): as regras puras de papel, conversa, carga, risco e adaptação; permissões, prazos e limite semanal sob concorrência; a soma das partes igual à moral; a conta do banco igual à do modelo; exportação e importação. `bench/squad-lab.ts` mede condição, rodízio, lesões e moral com o motor real.
 - **Inscrição** (`test/registration.test.ts`): meio ano de mundo com um atleta trocado de clube entre clubes da mesma copa; ele joga a liga pelo clube novo e não joga a copa. O prazo é conferido na véspera e no dia.
 - **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação; acordo aberto, rompido, refeito sem desconto e quitado; cinquenta anos de reputação sem inflar nem achatar.
 - **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, transferência pela metade recusada pelo banco, e duas pessoas combinadas que não conseguem passar dinheiro nem atletas.

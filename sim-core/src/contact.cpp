@@ -6,6 +6,12 @@
 #include "wfe/match.hpp"
 
 namespace wfe {
+
+constexpr double kFoot = 0.50;  // m do centro do corpo ao pé que domina
+constexpr double kStretch = 0.85;  // m que o rival alcança com a perna
+constexpr double kLoose = 0.25;  // m: quanto mais perto da bola que o dono ele precisa estar
+constexpr double kBody = 0.36;  // m: a bola passa ao lado, não por dentro
+
 namespace {
 
 // Bate a bola na trave ou no travessão se o trecho percorrido passou por eles.
@@ -61,6 +67,28 @@ bool Match::ballControlled() const {
   return r.active && ball_.pos.z < 0.8 && lengthXY(ball_.pos - r.pos) < 1.6 && lengthXY(ball_.vel - r.vel) < 4.5;
 }
 
+// Um rival já alcança a bola? Então não há tempo de esperar por ela.
+bool Match::rivalNear(int rival, Vec3 at) const {
+  for (int i = 0; i < kOnPitch; ++i)
+    if (field_[rival][i].active && lengthXY(field_[rival][i].pos - at) < 1.0) return true;
+  return false;
+}
+
+// O caminho da bola em relação a quem a toca não passa por dentro do corpo: sai pelo lado em que ela já está.
+Vec3 Match::around(const Runner& r, Vec3 vel) const {
+  const Vec3 at = flat(ball_.pos - r.pos), v = flat(vel - r.vel);
+  const double pace = lengthXY(v);
+  if (pace < 0.3 || dotXY(at, v) >= 0) return vel;
+  const Vec3 u = v * (1.0 / pace), side{-u.y, u.x, 0};
+  const double off = dotXY(at, side), gap = lengthXY(at);
+  if (std::fabs(off) >= kBody || gap < 1e-6) return vel;
+  // Tangente ao corpo: quanto mais perto, mais de lado.
+  const double sine = std::min(1.0, kBody / std::max(gap, kBody)), cosine = std::sqrt(1.0 - sine * sine);
+  const Vec3 in = at * (-1.0 / gap), out{-in.y, in.x, 0};
+  const Vec3 w = in * cosine + out * (dotXY(at, side) * dotXY(out, side) >= 0 ? sine : -sine);
+  return {r.vel.x + w.x * pace, r.vel.y + w.y * pace, vel.z};
+}
+
 void Match::resolveContacts(Vec3 from) {
   const bool controlled = ballControlled();
   const Vec3 seg = flat(ball_.pos - from);
@@ -86,15 +114,22 @@ void Match::resolveContacts(Vec3 from) {
       if (free) {
         if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !(play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot))
           reach = z < p.height * 1.35 + 0.15 ? 0.56 + 0.90 * p.goalkeeping : 0;  // braços
-        else if (z < 0.6) reach = t == play_.lastTeam ? 0.95 : 0.50;  // o companheiro espera a bola; o rival estica a perna
+        else if (z < 0.9 && play_.shotTeam == 1 - t) reach = 1.1;
+        else if (z < 0.6) reach = t == play_.lastTeam ? 0.95 : kStretch;  // o companheiro espera a bola; o rival estica a perna
         else if (z < 1.3) reach = 0.6;
         else if (z < p.height + 0.25 + 0.35 * p.strength) reach = 0.55;           // cabeça, com salto
         // Bola rápida dá menos tempo de esticar a perna; quem lê o jogo se antecipa.
         if (i != 0) reach /= 1.0 + std::max(0.0, pace - 7.0) * 0.015 * (1.35 - p.positioning);
-        // Bola dominada pelo rival só sai no desarme.
-        if (controlled && t != play_.lastTeam) reach = 0;
+        // Bola dominada pelo rival só sai no desarme, a não ser que ele a tenha adiantado demais e este chegue antes.
+        if (controlled && t != play_.lastTeam && d > lengthXY(field_[play_.lastTeam][play_.lastPlayer].pos - ball_.pos) - kLoose) reach = 0;
         // Bola rápida que já se afasta não é alcançada por trás.
         if (pace > 3.0 && s <= 0 && dotXY(rel, ball_.vel - r.vel) <= 0) reach = 0;
+      }
+      // Ninguém toca com a ponta do pé esticado uma bola que vem até ele: espera ela chegar ao pé.
+      if (d < reach && d > kFoot && z < 0.9 && s >= 1 && (t == play_.lastTeam || pace < 6.0)) {
+        const Vec3 v = flat(ball_.vel - r.vel), u = unitXY(v, {});
+        const double along = dotXY(rel, u) - lengthXY(seg), aside = std::fabs(rel.x * u.y - rel.y * u.x);
+        if (along > 0.03 && aside < d - 0.05 && !rivalNear(1 - t, ball_.pos)) reach = 0;
       }
       if (d < reach) {
         if (d < best) best = d, who = {t, i}, body = false;
@@ -206,8 +241,9 @@ void Match::control(int t, int i, double difficulty) {
     const double l = lengthXY(d);
     if (o.active && l < 4 && l > 1e-6) away = away + d * ((4 - l) / (4 * l));
   }
-  const Vec3 step = r.vel * 0.7 + away * 1.6;
+  const Vec3 step = keepIn(ball_.pos, r.vel * 0.7 + away * 1.6);
   ball_.vel = {step.x + rng_.gauss() * error, step.y + rng_.gauss() * error, 0};
+  ball_.vel = around(r, ball_.vel);
   if (ball_.pos.z > kBallRadius + 0.05) ball_.vel.z = std::min(0.0, ball_.vel.z) * 0.2;
   ball_.spin = {};
   r.busyUntil = tick_ + 12;

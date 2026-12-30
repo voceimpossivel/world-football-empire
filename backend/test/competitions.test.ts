@@ -8,6 +8,7 @@ import { completeMatch } from '../src/modules/matches/contract.ts';
 import { bracket, closeEdition, createEdition, createTableRule, standings, type Tiebreaker } from '../src/modules/competitions/contract.ts';
 import { scheduleEdition, startNextSeason } from '../src/modules/calendar/contract.ts';
 import { freshDb, walkTo } from './support.ts';
+import { RULES } from './rules.ts';
 
 const id = async (db: Db, sql: string, args: unknown[] = []): Promise<string> => (await db.query<{ id: string }>(sql, args)).rows[0]!.id;
 const bad = (field: string) => (e: { code?: string; fields?: string[] }) => e.code === 'invalid_request' && e.fields!.includes(field);
@@ -148,7 +149,7 @@ test('liga: só partida com placar conta, evento repetido não muda nada, encerr
   assert.deepEqual((await events(db, 'competitions.title_won')).map((d) => d['teamId']), [final[0]!.teamId]);
 
   // Reentrega de tudo e novo pedido de encerramento: nenhuma linha muda.
-  const print = async () => { const f = await inTx(db, fingerprint); delete f['platform.event_consumption']; return f; };
+  const print = async () => { const f = await inTx(db, fingerprint); delete f['platform.event_consumption']; delete f['platform.event_cursor']; return f; };
   const before = await print();
   await db.query('DELETE FROM platform.event_consumption');
   assert.equal(await runConsumers(db), 22);
@@ -255,7 +256,7 @@ test('temporada completa de duas divisões e copa, com placares do motor de test
     assert.ok(day >= (await db.query('SELECT current_day::text d FROM world.universe')).rows[0].d, 'jogo marcado no passado');
     await walkTo(db, w.universe, day);
     const m = await db.query<{ id: string }>(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
-      SELECT id, 5, id * 7919, 60, 5, 105, 68, 'dry_grass' FROM calendar.fixture WHERE world_day = $1 RETURNING id`, [day]);
+      SELECT id, ${RULES}, id * 7919, 60, 5, 105, 68, 'dry_grass' FROM calendar.fixture WHERE world_day = $1 RETURNING id`, [day]);
     await Promise.all(m.rows.map((r) => completeMatch(db, r.id)));
     played += m.rows.length;
     await runConsumers(db);
