@@ -1,15 +1,17 @@
 {
   "country": "RUS",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393689875",
     "https://en.wikipedia.org/w/index.php?oldid=1391309933",
-    "https://en.wikipedia.org/w/index.php?oldid=1391309756"
+    "https://en.wikipedia.org/w/index.php?oldid=1391309756",
+    "https://en.wikipedia.org/wiki/FC_Volna_Nizhny_Novgorod_Oblast"
   ],
   "competitions": [
     {"competition": "Premier Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["rus-zenit", "rus-baltika", "rus-krasnodar", "rus-krylia-sovetov", "rus-rostov", "rus-rubin", "rus-spartak", "rus-akhmat", "rus-cska", "rus-dynamo-moscow", "rus-lokomotiv", "rus-rodina", "rus-fakel", "rus-orenburg", "rus-dynamo-makhachkala", "rus-akron"]}},
     {"competition": "Primeira Liga", "season": 2027, "tier": 2, "entries": {"clubes": ["rus-nizhny-novgorod", "rus-rotor-volgograd", "rus-sochi", "rus-ural-yekaterinburg", "rus-shinnik-yaroslavl", "rus-arsenal-tula", "rus-chelyabinsk", "rus-leningradets-leningrad-oblast", "rus-ska-khabarovsk", "rus-torpedo-moscow", "rus-ufa", "rus-volga-ulyanovsk", "rus-yenisey-krasnoyarsk", "rus-tekstilshchik-ivanovo", "rus-kamaz-naberezhnye-chelny", "rus-veles-moscow", "rus-neftekhimik-nizhnekamsk", "rus-spartak-kostroma"]}},
-    {"competition": "Segunda Liga, Divisão A", "season": 2027, "tier": 3, "entries": {"clubes": ["rus-amkar-perm", "rus-dynamo-stavropol", "rus-sokol-saratov", "rus-volgar-astrakhan", "rus-alania-vladikavkaz", "rus-dynamo-bryansk", "rus-dynamo-vladivostok", "rus-mashuk-kmv-pyatigorsk", "rus-sibir-novosibirsk", "rus-tyumen", "rus-irtysh-omsk", "rus-torpedo-miass", "rus-dynamo-kirov", "rus-kaluga", "rus-dynamo-2-moscow", "rus-rodina-2-moscow", "rus-zenit-2-saint-petersburg"]}}
+    {"competition": "Segunda Liga, Divisão A", "season": 2027, "tier": 3, "entries": {"clubes": ["rus-amkar-perm", "rus-dynamo-stavropol", "rus-sokol-saratov", "rus-volgar-astrakhan", "rus-alania-vladikavkaz", "rus-dynamo-bryansk", "rus-dynamo-vladivostok", "rus-mashuk-kmv-pyatigorsk", "rus-sibir-novosibirsk", "rus-tyumen", "rus-irtysh-omsk", "rus-torpedo-miass", "rus-dynamo-kirov", "rus-kaluga", "rus-dynamo-2-moscow", "rus-rodina-2-moscow", "rus-zenit-2-saint-petersburg"]}},
+    {"competition": "Copa da Rússia", "season": 2027, "entries": {"clubes": ["rus-orenburg", "rus-rostov", "rus-krylia-sovetov", "rus-krasnodar", "rus-cska", "rus-spartak", "rus-dynamo-moscow", "rus-zenit", "rus-ska-khabarovsk", "rus-akron", "rus-nizhny-novgorod", "rus-fakel", "rus-volga-ulyanovsk", "rus-rubin", "rus-volna", "rus-baltika"]}}
   ],
   "clubs": [
     {"id": "rus-zenit", "name": "Zenit", "short": "ZEN", "region": "SPE", "city": "Saint Petersburg", "founded": 1925, "stadium": "Krestovsky Stadium", "capacity": 67800, "colours": ["#5DADEC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 64, "wikidata": "Q29108"},
@@ -62,6 +64,7 @@
     {"id": "rus-kaluga", "name": "Kaluga", "short": "KAL", "region": "KLU", "city": "Kaluga", "founded": 2009, "stadium": "Annenki Arena", "capacity": 3643, "colours": ["#005AFF", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 30, "wikidata": "Q4210385"},
     {"id": "rus-dynamo-2-moscow", "name": "Dynamo-2 Moscow", "short": "DMO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 27, "wikidata": null, "reserve": true},
     {"id": "rus-rodina-2-moscow", "name": "Rodina-2 Moscow", "short": "ROM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 27, "wikidata": null, "reserve": true},
-    {"id": "rus-zenit-2-saint-petersburg", "name": "Zenit-2 Saint Petersburg", "short": "ZSP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 27, "wikidata": null, "reserve": true}
+    {"id": "rus-zenit-2-saint-petersburg", "name": "Zenit-2 Saint Petersburg", "short": "ZSP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 27, "wikidata": null, "reserve": true},
+    {"id": "rus-volna", "name": "Volna Nizhny Novgorod Oblast", "short": "VNN", "region": null, "city": "Zavolzhye", "founded": 2016, "stadium": "Zavolzhsky Stadium", "capacity": 1500, "colours": null, "tier": 4, "ranking": null, "reputation": 24, "wikidata": null}
   ]
 }
