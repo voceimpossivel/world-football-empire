@@ -32,6 +32,7 @@ export class Reel {
   readonly #have = new Set<number>();
   readonly #wait: number;
   #busy = false;
+  #last: readonly [number, number | null] = [0, null];
   #pause = 0;
   #failed = 0;
   onError: (e: unknown) => void = () => {};
@@ -43,18 +44,19 @@ export class Reel {
   }
   /** Chamado a toda hora por quem assiste. next: para onde vai pular depois, se já se sabe. */
   need(tick: number, next: number | null = null): void {
+    this.#last = [tick, next];
     if (this.#busy || Date.now() < this.#pause) return;
     const last = this.total - 1, soon = Array.from({ length: AHEAD }, (_, i) => Math.min(last, tick + (i + 1) * WINDOW));
     const n = this.#missing([tick, ...(next === null ? soon : [Math.min(soon[0]!, next), next, Math.min(last, next + WINDOW)])]);
     if (n === null) return;
-    this.#busy = true;
+    this.#busy = true; let got = false;
     void this.#ask(n * WINDOW, Math.min(this.total, (n + 1) * WINDOW)).then((r) => {
-      this.track.add(bytesOf(r.frames), r.count); this.#have.add(n); this.#failed = 0;
+      this.track.add(bytesOf(r.frames), r.count); this.#have.add(n); this.#failed = 0; got = true;
     }).catch((e: unknown) => {
       // Vaga ocupada ou rede: espera e pede de novo. O resto não se resolve sozinho.
       const passing = e instanceof ApiError && ['replay_busy', 'rate_limited', 'offline', 'bad_response', 'internal'].includes(e.code);
       if (passing && this.#failed++ < 8) this.#pause = Date.now() + Math.max((e.retryAfter ?? 0) * 1000, this.#wait * Math.min(8, 2 ** (this.#failed - 1))); else this.onError(e);
-    }).finally(() => { this.#busy = false; });
+    }).finally(() => { this.#busy = false; /* Chegou: pede o seguinte já, sem esperar a cena avisar. */ if (got) this.need(...this.#last); });
   }
 }
 

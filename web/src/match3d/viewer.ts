@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
@@ -19,6 +19,7 @@ import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
 import { town, walkers } from './town.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
+import { bytes, picture } from './files.ts';
 import type { Pitch } from './paint.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
 import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
@@ -45,7 +46,7 @@ interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: P
 /** O que fica em volta do estádio: chega depois, com a partida já na tela. */
 interface Around { trees: Texture; tar: Texture; windows: Texture; cars: ArrayBuffer | null }
 let assets: Promise<Model> | null = null, around: Promise<Around> | null = null;
-const bytes = async (name: string): Promise<ArrayBuffer> => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string): Promise<Texture> => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
+const image = async (name: string): Promise<Texture> => { const t = new Texture(await picture(name)); t.needsUpdate = true; return t; };
 function loadAround(): Promise<Around> {
   around ??= Promise.all([image('trees'), image('asphalt'), image('walls'), bytes('cars.bin').catch(() => null)]).then(([trees, tar, windows, cars]) => ({ trees, tar, windows, cars })).catch((e: unknown) => { around = null; throw e; });
   return around;

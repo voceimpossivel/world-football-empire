@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
+import type { Query } from '../app/data.ts';
 import { clockAt, clocksOf, clockText, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
@@ -113,8 +113,7 @@ export function LiveView({ match, live, feed }: { match: Match; live: Live; feed
   } />;
 }
 
-export function ReplayView({ match }: { match: Match }) {
-  const query = useQuery('getReplay', { params: { matchId: match.id } });
+export function ReplayView({ match, query }: { match: Match; query: Query<Replay> }) {
   return <Loaded query={query}>{(replay) => <Replayed match={match} replay={replay} />}</Loaded>;
 }
 

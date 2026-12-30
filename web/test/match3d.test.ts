@@ -230,8 +230,8 @@ test('repetição: um pedido por vez, o que falta primeiro, e insiste só no que
   const rest = () => new Promise((ok) => setTimeout(ok, 5));
   reel.need(1600); reel.need(1600);
   assert.deepEqual(asked, [1500, 3000]);
-  await rest(); reel.need(1600); await rest();
-  assert.deepEqual(asked.slice(2), [3000, 4000], 'adianta o trecho seguinte');
+  await rest();
+  assert.deepEqual(asked.slice(2), [3000, 4000], 'adianta o trecho seguinte assim que o primeiro chega');
   reel.need(1600); await rest();
   assert.equal(asked.length, 4, 'tudo que falta está depois do fim');
   answer = 'replay_busy'; reel.need(0); await rest(); reel.need(0); await rest();
