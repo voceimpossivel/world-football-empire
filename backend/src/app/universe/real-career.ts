@@ -6,7 +6,7 @@ import won from './real-titles.json' with { type: 'json' };
 type ClubRow = [string, string | null, 0 | 1, number | null, number | null, number | null, number | null, 1?];
 /** País, categoria (A, B, olympic, U23, U20...), de, até, jogos, gols. */
 type NationRow = [string, string, number | null, number | null, number | null, number | null];
-export const CAREERS = data as unknown as { readOn: string; players: { name: string; birth: string; item: string; clubs: ClubRow[]; national: NationRow[] }[] };
+export const CAREERS = data as unknown as { readOn: string; players: { name: string; birth: string; item: string; clubs: ClubRow[]; national: NationRow[]; /** Artigo da Wikipédia em inglês de onde vieram os clubes; sem ele, vieram da Wikidata. */ article?: string }[] };
 
 /**
  * Campeões de cada competição (Wikipédia) e quem estava no clube ou na seleção naquele ano. Só o que não deixa dúvida:
@@ -19,7 +19,7 @@ export const TITLES = won as unknown as {
 
 export interface Career {
   /** Dia da leitura: a fonte costuma estar atrasada, então os números são o mínimo sabido até ali. */ readOn: string;
-  /** Ficha na Wikidata (CC0), para o crédito; nulo quando só a temporada e os prêmios são conhecidos. */ source: string | null;
+  /** Artigo da Wikipédia (CC BY-SA) ou ficha na Wikidata (CC0), para o crédito; nulo quando só a temporada e os prêmios são conhecidos. */ source: string | null;
   clubs: { name: string; country: string | null; loan: boolean; from: number | null; to: number | null; matches: number | null; goals: number | null; /** Está no catálogo de clubes com este nome e país: pode ser procurado no mundo. */ listed: boolean }[];
   national: { country: string; level: string; from: number | null; to: number | null; matches: number | null; goals: number | null }[];
   lastSeason: { leagues: { league: string; season: string; goals: number; penalties: number }[]; assists: number | null; cleanSheets: number | null } | null;
@@ -45,7 +45,7 @@ export function careerOf(name: string, birth: string): Career | null {
   const season = f && (f.season || f.assists !== undefined || f.cleanSheets !== undefined), honours = (f?.awards ?? []).map((a) => honour(a.what));
   if (!c && !season && !honours.length && !titles.length) return null;
   return {
-    readOn: CAREERS.readOn, source: c ? `https://www.wikidata.org/wiki/${c.item}` : null,
+    readOn: CAREERS.readOn, source: !c ? null : c.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(c.article.replaceAll(' ', '_'))}` : `https://www.wikidata.org/wiki/${c.item}`,
     clubs: (c?.clubs ?? []).map(([club, country, loan, from, to, matches, goals, listed]) => ({ name: club, country, loan: loan === 1, from, to, matches, goals, listed: listed === 1 })),
     national: (c?.national ?? []).map(([country, level, from, to, matches, goals]) => ({ country, level, from, to, matches, goals })),
     lastSeason: season ? {
