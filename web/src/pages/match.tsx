@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, SLOTS, countEvents, parseDetail, redReason, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
+import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
@@ -105,6 +105,15 @@ function Scheduled({ match, at, now }: { match: Match; at: string; now: number }
   return <><Result match={match} score={null} /><p className="starts">{t('match.starts', { at: i18n.at(at, now), left: i18n.left(at, now) })}</p></>;
 }
 
+/** Jogada de uma vez, sem transmissão: relê até sair o resultado. */
+function Playing({ match, reload }: { match: Match; reload: () => void }) {
+  const { i18n: { t } } = useUi();
+  const again = useRef(reload);
+  again.current = reload;
+  useEffect(() => { const timer = setInterval(() => again.current(), 5000); return () => clearInterval(timer); }, []);
+  return <><Result match={match} score={null} /><p className="starts">{t('match.playingHint')}</p></>;
+}
+
 /** Tudo aqui vem da transmissão do servidor, a mesma partida que será oficializada. */
 function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const { i18n } = useUi();
@@ -140,8 +149,8 @@ export function MatchPage({ matchId }: { matchId: string }) {
   return (
     <Loaded query={query}>{(m) => (
       <>
-        <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {upcoming(m, now) ? t('match.scheduled') : t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
-        {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
+        <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {upcoming(m, now) ? t('match.scheduled') : instant(m) ? t('match.playing') : t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
+        {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : instant(m) ? <Playing match={m} reload={() => void query.reload()} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
           <>
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
