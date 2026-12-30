@@ -340,15 +340,22 @@ Três coisas não pareciam futebol, e cada uma tinha causa no código:
 - **Craque que desce.** Atleta no auge aceitava clube 30 pontos de reputação menor. `drop()` limita a descida de quem se destacaria no comprador; veterano desce mais.
 - **Rico que não compra.** Os clubes do topo ficavam sem verba e não tentavam nada. `purse()` dá uma verba por ano para o primeiro reforço.
 
-`bench/window-lab.ts` mede as duas janelas do primeiro ano sem jogar as partidas. Semente 7, antes e depois:
+`bench/window-lab.ts` mede as duas janelas do primeiro ano sem jogar as partidas. Antes é o código do PR 151; depois, com as regras novas:
 
-| Duas janelas, sem partidas | Antes | Depois |
-|---|---|---|
-| Transferências | 506 | cerca de 1.500 |
-| Total pago | 1,2 bilhão | cerca de 5,5 bilhões |
-| Compras dos 40 maiores clubes | 7 | cerca de 30 |
+| Duas janelas, sem partidas | Semente 1, antes | Depois | Semente 7, antes | Depois |
+|---|---|---|---|---|
+| Transferências | 472 | 1.456 | 506 | 1.450 |
+| Total pago, em milhões | 1.106 | 5.096 | 1.201 | 5.261 |
+| Compras dos 40 maiores clubes | 10 | 33 | 7 | 32 |
+| Vendas para clube 15 ou mais pontos de reputação abaixo | 18% | 4% | 16% | 5% |
+| Atletas que saem assim de clube de reputação 85 ou mais | 10 | 2 | 9 | 3 |
+| Preço mediano em janeiro, em salários mensais | 12,7 | 38,3 | 12,7 | 39,8 |
+| Clubes em aperto no fim | 47 | 15 | 49 | 18 |
 
-Ainda irreal: a maior compra foi de um clube médio inglês (60 milhões), e não de um dos grandes. Serve para comparar, não para prever um ano jogado.
+O preço de veteranos também caiu (`CURVE`): John Stones, com 33 anos, custava 43 milhões na primeira versão destas regras e agora sai por 11 a 13.
+
+Ainda irreal: as maiores compras são de clubes médios (Sampdoria para Blackburn, 60 milhões), Mario Hermoso, com 32 anos, custa 26 a 27, e o mesmo atleta
+às vezes troca de clube nas duas janelas. Serve para comparar, não para prever um ano jogado.
 
 ### O corte antes do atraso
 

@@ -359,7 +359,7 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
   // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
   // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce.
-  assert.equal(sum.digest('hex'), '46910c9a315902e8d138e1b1fe562214');
+  assert.equal(sum.digest('hex'), '8b6913686ee1265ea33977d3ef1cc1e8');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
@@ -416,6 +416,7 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   // O preço cresce mais depressa que o salário: perto da média custa o de sempre, e um craque custa vários anos do que ganha.
   const years = (level: number) => value(1, level, 25, 'ST') / (12 * wageWeight(level, 25));
   assert.ok(years(85) > 4 * years(60) && years(50) < .5 * years(60), `${years(50)} ${years(60)} ${years(85)}`);
+  assert.ok(value(1, 82, 33, 'ST') < .2 * value(1, 82, 26, 'ST'), 'veterano craque custa pouco');
   // Orçamento do ano: caixa preso a dívida e folha ainda paga uma contratação por janela; a segunda, só com o que sobra. Ninguém gasta quase um ano de folha num atleta.
   const big = { ...base, club: club('buyer'), money: { cash: 6 * money.payroll, loans: 10 * money.payroll, payables: 0, payroll: money.payroll, suggested: money.payroll } };
   assert.ok(purse(big) > money.payroll && purse({ ...big, squad: [...squad, man('novo', 'Clube', { moved: true })] }) < .5 * purse(big));

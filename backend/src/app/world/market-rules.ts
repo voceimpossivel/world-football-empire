@@ -105,7 +105,7 @@ export function worth(profile: Profile, level: number, age: number, position: Po
 }
 
 /** Anos de folha que valem um atleta, pela idade. */
-const CURVE: readonly (readonly [number, number])[] = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, .8], [33, .35], [35, .15], [39, .05]];
+const CURVE: readonly (readonly [number, number])[] = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, .7], [33, .18], [35, .08], [39, .03]];
 function horizon(age: number): number {
   if (age <= CURVE[0]![0]) return CURVE[0]![1];
   for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1]!, [b, y] = CURVE[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
