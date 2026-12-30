@@ -1,5 +1,5 @@
 // Regras de estádio: shows, aluguel e público fora de casa. Funções puras; só contas exatas em qualquer máquina (raiz quadrada é uma delas).
-import { attendance, type Gate } from './economy.ts';
+import { attendance, fanBase, SEATS_NEEDED, stadiumUpkeep, ticketPrice, type ClubEconomy, type Gate } from './economy.ts';
 import type { ShowKind } from '../../modules/infrastructure/contract.ts';
 
 /** Tudo que se calibra está aqui. São estimativas do jogo; o valor dos shows foi conferido com notícias (docs/ESTADIOS_REAIS.md). */
@@ -24,10 +24,18 @@ export const STADIUM = {
   smallHome: .3, bigVisitor: 72, demandChance: .2, demandGain: 1.3,
   /** Parte das noites que vira receita: algumas propostas são recusadas por causa de jogo. */
   acceptedNights: .85,
+  /** Obra: custo por lugar novo, em reais, antes do tamanho do mercado. Escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o Liverpool previa para o Anfield. */
+  seatCost: 10_000,
+  /** Lugares de uma obra: o mínimo, a maior parte da casa e o teto do estádio. */
+  minWork: 500, maxWork: .5, maxCapacity: 120_000,
+  /** Dias de obra: um tanto fixo e mais um dia a cada tantos lugares. */
+  workDays: 150, seatsPerDay: 50,
+  /** Lugares fechados durante a obra, sobre os novos, e o máximo da casa. */
+  closedPerSeat: .5, maxClosed: .15,
+  /** Clube da IA: chance por mês de pensar em obra, parte da casa que amplia, anos em que o gasto precisa voltar e parte da receita anual que fica em caixa. */
+  workChance: 1 / 12, aiWork: .25, payback: 18, workReserve: .3,
 } as const;
 
-/** Lugares que o tamanho do clube pede, a mesma conta com que o gerador dá estádio a quem não tem. */
-export const fanBase = (reputation: number): number => 2500 + reputation * reputation * 7.5;
 
 /** Noites de show por ano na cidade inteira. */
 export function cityNights(people: number | null): number {
@@ -60,4 +68,27 @@ export const distance = (from: Omit<Place, 'capacity' | 'cityPeople'>, to: Omit<
 export function attendanceAway(g: Gate, venueCapacity: number, d: Distance): number {
   const fans = Math.max(g.home.capacity ?? 0, fanBase(g.home.reputation));
   return Math.min(venueCapacity, Math.floor(attendance({ ...g, home: { ...g.home, capacity: Math.round(fans) } }) * STADIUM.follow[d]));
+}
+
+export interface WorkPlan { seats: number; closedSeats: number; days: number; /** Em centavos. */ costCents: bigint }
+/** O que custa e quanto demora ter mais lugares. */
+export const workPlan = (capacity: number, seats: number, market: number): WorkPlan => ({
+  seats, closedSeats: Math.floor(Math.min(seats * STADIUM.closedPerSeat, capacity * STADIUM.maxClosed)), days: STADIUM.workDays + Math.ceil(seats / STADIUM.seatsPerDay),
+  costCents: BigInt(Math.max(1, Math.round(seats * STADIUM.seatCost * market / 1000))) * 100_000n,
+});
+/** Maior obra que o estádio aceita, em centenas de lugares; 0 quando nem a menor cabe. */
+export const biggestWork = (capacity: number): number => {
+  const most = Math.floor(Math.min(Math.max(capacity * STADIUM.maxWork, STADIUM.minWork), STADIUM.maxCapacity - capacity) / 100) * 100;
+  return most >= STADIUM.minWork ? most : 0;
+};
+/** Quanto a obra rende por ano em reais: bilheteria de jogos comuns em casa, menos a manutenção. */
+export function workReturn(c: ClubEconomy, seats: number, homeGames: number): number {
+  const year = (x: ClubEconomy): number => attendance({ home: x, awayReputation: x.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 }) * ticketPrice(x) * homeGames - stadiumUpkeep(x);
+  return year({ ...c, capacity: (c.capacity ?? 0) + seats }) - year(c);
+}
+/** Obra que a direção da IA quer, em centenas de lugares: até onde a torcida enche, um quarto da casa por vez. 0: nenhuma compensa. */
+export function wantedWork(c: ClubEconomy, homeGames: number): number {
+  const room = Math.floor(Math.min(SEATS_NEEDED * fanBase(c.reputation) - (c.capacity ?? 0), Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0)) / 100) * 100;
+  if (room < STADIUM.minWork) return 0;
+  return Number(workPlan(c.capacity!, room, c.market).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
 }

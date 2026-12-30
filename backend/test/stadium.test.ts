@@ -4,14 +4,14 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
-import { answerShowOffer, chooseVenue, clubStadium } from '../src/app/stadium.ts';
+import { answerShowOffer, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
-import { type ClubEconomy } from '../src/app/world/economy.ts';
+import { attendance, fanBase, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { attendanceAway, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM } from '../src/app/world/stadium-rules.ts';
+import { attendanceAway, biggestWork, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { recordNews } from '../src/modules/press/contract.ts';
-import { balanceDrift } from '../src/modules/finance/contract.ts';
+import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { start } from './api-support.ts';
@@ -159,4 +159,48 @@ test('mundo real: casas do cadastro, Maracanã dividido, shows só onde há cida
   assert.equal((await db.query(`SELECT 1 FROM infrastructure.venue v JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND v.reason <> 'home' GROUP BY v.stadium_id, f.world_day HAVING count(*) > 1`, [u])).rowCount, 0);
   const shows = (await db.query<{ people: number | null; capacity: number; club: string | null; answer: string }>('SELECT s.city_people people, s.capacity, x.club_id club, x.answer FROM infrastructure.show x JOIN infrastructure.stadium s ON s.id = x.stadium_id WHERE x.universe_id = $1', [u])).rows;
   assert.ok(shows.length > 10 && shows.every((s) => s.people && s.capacity >= STADIUM.minCapacity && s.answer), String(shows.length));
+});
+
+test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a torcida enche', () => {
+  const club = (reputation: number, capacity: number): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1 });
+  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 5_000_000_000n });
+  assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
+  assert.deepEqual([biggestWork(600), biggestWork(20_000), biggestWork(119_800)], [500, 10_000, 0]);
+  assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0 && workReturn(club(30, 40_000), 5000, 22) === 0);
+  assert.ok(wantedWork(club(90, 30_000), 22) === 7500, 'um quarto da casa por vez');
+  assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
+  // Time pequeno em estádio enorme não vende mais ingresso do que o tamanho dele pede.
+  const crowd = (c: ClubEconomy) => attendance({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
+  assert.ok(crowd(club(30, 80_000)) < fanBase(30) && crowd(club(30, 80_000)) === crowd(club(30, 40_000)));
+});
+
+test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe a casa maior', async (t) => {
+  const x = await setup(t), { db, u, me, mine, token } = x, cash = async () => BigInt((await db.query(`SELECT coalesce(sum(e.amount_cents), 0)::text c FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE a.club_id = $1 AND a.code = 'cash'`, [mine])).rows[0].c);
+  const seats = async () => (await db.query<{ s: number; c: number }>('SELECT s.capacity s, c.stadium_capacity c FROM infrastructure.home h JOIN infrastructure.stadium s ON s.id = h.stadium_id JOIN clubs.club c ON c.id = h.club_id WHERE c.id = $1', [mine])).rows[0]!;
+  const view = await clubStadium(db, me, mine), before = await seats(), pick = view.inside!.works[0]!;
+  assert.ok(view.work === null && pick.seats === STADIUM.minWork && before.s === before.c);
+  // Dinheiro de sobra, para a obra caber.
+  await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: view.currentDay, description: 'aporte', idempotencyKey: 'aporte', entries: [{ account: 'cash', cents: BigInt(pick.costCents) }, { account: 'equity', cents: -BigInt(pick.costCents) }] }));
+  const had = await cash(), order = { seats: pick.seats, costCents: pick.costCents }, path = `/v1/clubs/${mine}/stadium/works`;
+  const stranger = (await x.call('GET', '/v1/me', { token: await x.login('outra') })).body['id'] as string;
+  await assert.rejects(orderWork(db, stranger, mine, order), code('forbidden'));
+  await assert.rejects(orderWork(db, me, mine, { ...order, costCents: '1' }), code('version_conflict', `cost:${pick.costCents}`));
+  await assert.rejects(orderWork(db, me, mine, { ...order, seats: 550 }), code('invalid_request', 'seats'));
+  await assert.rejects(orderWork(db, me, mine, { ...order, seats: 200_000 }), code('work_unavailable', 'too_big'));
+  const r = await x.call('POST', path, { token, body: order });
+  assert.deepEqual([r.status, r.body['replayed'], r.body['readyOn']], [200, false, pick.readyOn], JSON.stringify(r.body));
+  assert.equal((await orderWork(db, me, mine, order)).replayed, true);
+  await assert.rejects(orderWork(db, me, mine, { ...order, seats: 600 }), code('work_unavailable', 'under_way'));
+  assert.equal(had - await cash(), BigInt(pick.costCents), 'cobrada uma vez só');
+  const during = await seats(), now = await clubStadium(db, me, mine);
+  assert.deepEqual([during.s, during.c], [before.s - pick.closedSeats, before.s - pick.closedSeats]);
+  assert.deepEqual([now.work!.readyOn, now.inside!.works], [pick.readyOn, []]);
+  for (const sql of ['DELETE FROM infrastructure.work', 'UPDATE infrastructure.work SET seats = 9000', 'TRUNCATE infrastructure.work']) await assert.rejects(db.query(sql));
+
+  await runTo(db, u, pick.readyOn);
+  assert.equal((await seats()).s, during.s, 'a entrega é no fim do dia');
+  await runTo(db, u, new Date(Date.parse(pick.readyOn) + 86_400_000).toISOString().slice(0, 10));
+  assert.deepEqual(await seats(), { s: before.s + pick.seats, c: before.s + pick.seats });
+  assert.equal((await clubStadium(db, me, mine)).work, null);
+  assert.deepEqual(await balanceDrift(db), []);
 });

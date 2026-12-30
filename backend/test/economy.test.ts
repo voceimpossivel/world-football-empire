@@ -229,7 +229,8 @@ test('regras puras: público, cotas e fechamento respeitam os limites', () => {
   const gate = (over = {}) => attendance({ home: club(), awayReputation: 50, homeForm: .5, awayForm: .5, friendly: false, luck: .5, ...over });
   assert.ok(gate({ homeForm: .9 }) > gate() && gate() > gate({ homeForm: .1 }) && gate({ awayReputation: 90 }) > gate() && gate({ luck: .99 }) > gate({ luck: 0 }));
   assert.equal(attendance({ home: club({ reputation: 100 }), awayReputation: 100, homeForm: 1, awayForm: 1, friendly: false, luck: .999 }), 20_000);
-  assert.ok(attendance({ home: club({ reputation: 1 }), awayReputation: 1, homeForm: 0, awayForm: 0, friendly: false, luck: 0 }) >= 1000);
+  // Clube minúsculo em estádio de 20 mil abre só o que o tamanho dele pede.
+  assert.ok(attendance({ home: club({ reputation: 1 }), awayReputation: 1, homeForm: 0, awayForm: 0, friendly: false, luck: 0 }) >= 150);
   for (const n of [2, 14, 20]) for (const share of [tvShare, prize]) {
     const league = { clubs: n, pot: 1e9 }, list = Array.from({ length: n }, (_, i) => share(league, i + 1));
     assert.ok(Math.abs(list.reduce((a, b) => a + b) - (share === tvShare ? 3e8 : 4e7)) < 1, 'reparte o bolo inteiro');
