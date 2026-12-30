@@ -245,7 +245,7 @@ export const Training = z.strictObject({
 });
 export const NewTraining = z.strictObject({ weekStart: day, focus, intensity: pct });
 const edition = z.strictObject({
-  id, season: z.string(), state: z.enum(['scheduled', 'running', 'finished']), championTeamId: id.nullable(),
+  id, season: z.string(), /** O ano em que ela começa: 2026 na temporada "2027" da Europa, que vai de agosto a maio. */ seasonStartsYear: z.int(), state: z.enum(['scheduled', 'running', 'finished']), championTeamId: id.nullable(),
   competition: z.strictObject({ id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), category: z.string(), tier: z.int().nullable() }),
 });
 const count = z.int().min(0);
@@ -267,7 +267,7 @@ export const ClubCompetitions = z.strictObject({
 export const ClubHistory = z.strictObject({
   totals: z.strictObject({ titles: count, youthTitles: count, promotions: count, relegations: count }),
   seasons: z.array(z.strictObject({
-    season: z.string(),
+    season: z.string(), seasonStartsYear: z.int(),
     competitions: z.array(z.strictObject({
       editionId: id, category: z.string(), competitionId: id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), tier: z.int().nullable(), champion: z.boolean(), teams: count,
       position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(), lastRound: z.int().positive().nullable(),

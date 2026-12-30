@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { recordResult, regulations, remainingRounds, singleTurn, type GameResult } from '../src/modules/competitions/contract.ts';
+import { editionHeads, recordResult, regulations, remainingRounds, singleTurn, type GameResult } from '../src/modules/competitions/contract.ts';
 import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
 import { windowOf } from '../src/app/world/divisions.ts';
 import { progress, type StageResult } from '../src/modules/competitions/tournament.ts';
@@ -73,6 +73,8 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   const real = resultsOf('ENG').competitions.find((c) => c.competition === 'EFL Championship')!, table = (await editionStandings(db, u.universeId, await edition('EFL Championship'))).stages![0]!.groups[0]!;
   const points = (id: string): number => real.results.reduce((n, [h, a, x, y]) => n + (h === id ? (x > y ? 3 : x === y ? 1 : 0) : a === id ? (y > x ? 3 : x === y ? 1 : 0) : 0), 0) - (real.deductions?.find(([c]) => c === id)?.[1] ?? 0);
   assert.ok(table.every((r) => r.played === 24));
+  const starts = async (name: string): Promise<number> => (await editionHeads(db, [await edition(name)]))[0]!.seasonStartsYear;
+  assert.deepEqual([await starts('EFL Championship'), await starts('FA Cup'), await starts('Série A do Brasil')], [2026, 2026, 2027]);
   assert.deepEqual(new Map(table.map((r) => [r.team.name, r.points])), new Map([...table].map((r) => [r.team.name, points(entrants('ENG', 'EFL Championship', 2027).find((c) => c.name === r.team.name)!.id)])));
 
   // Os confrontos reais das copas, com o mandante certo, nas primeiras datas. O jogo de ida da semifinal inglesa é na casa do Everton.
