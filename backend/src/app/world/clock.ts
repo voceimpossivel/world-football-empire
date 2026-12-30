@@ -20,6 +20,8 @@ import { marketDay } from './market.ts';
 import { preContractDay } from './pre-contracts.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
+import { aiWorks } from './works.ts';
+import { finishWorks } from '../../modules/infrastructure/contract.ts';
 import { turnSeason } from './season.ts';
 import { assistantEnvironment, crewDay } from './crew.ts';
 import { moraleOn, motivation } from './morale.ts';
@@ -103,7 +105,8 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await openEuropeanSeasons(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
     await showRevenue(tx, u.id, u.day);
-    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); }
+    await finishWorks(tx, u.id, u.day);
+    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); await aiWorks(tx, u, u.day); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     await preContractDay(tx, u); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
     await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado

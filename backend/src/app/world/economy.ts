@@ -118,6 +118,13 @@ const PRICE: Record<Profile, number> = { developer: .95, buyer: 1.05, seller: .9
 export const ticketPrice = (c: ClubEconomy, friendly = false): number =>
   Math.max(5, Math.round((8 + c.reputation * .55) * (c.tier === 1 ? 1 : .8) * c.market * PRICE[c.profile] * (friendly ? .5 : 1)));
 
+/** Lugares que o tamanho do clube pede, a mesma conta com que o gerador dá estádio a quem não tem. */
+export const fanBase = (reputation: number): number => 2500 + reputation * reputation * 7.5;
+/** Até quantas vezes esse tanto o clube mantém aberto, e até onde uma obra pode levar a casa. */
+export const SEATS_NEEDED = 1.3;
+/** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
+const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, SEATS_NEEDED * fanBase(c.reputation));
+
 export interface Gate {
   home: ClubEconomy; awayReputation: number;
   /** Aproveitamento do mandante e do visitante, de 0 a 1; nulo sem jogos na temporada. */
@@ -181,8 +188,6 @@ export function unseenLeague(c: ClubEconomy): { tv: number; tickets: number } {
 }
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
-/** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
-const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, 1.3 * (2500 + c.reputation * c.reputation * 7.5));
 export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
