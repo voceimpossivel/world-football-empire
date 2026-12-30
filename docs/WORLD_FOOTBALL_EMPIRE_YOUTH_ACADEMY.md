@@ -89,7 +89,9 @@ Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco g
 
 Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais com e sem a regra: os mesmos 85 atletas jogaram em média 1.366, 1.353 e 1.379 minutos emprestados, contra 1.409, 1.266 e 1.404 sem a regra, e evoluíram 0,68, 0,56 e 0,66 ponto contra 0,67, 0,53 e 0,64. O ganho é muito pequeno: em casa já jogavam no sub-20, e o que muda é jogar entre profissionais. No mundo de clubes verdadeiros, as duas primeiras quartas-feiras de janela fizeram 125 e 45 empréstimos, em 2,6 s e 2,2 s; nenhum foi para clube de reputação maior e 5 eram goleiros. Antes dessas duas travas eram 258 empréstimos, 31 para clube maior e 101 goleiros.
 
-**Falta:** clube da IA pedir atleta de uma pessoa, empréstimo entre pessoas, ao exterior e com opção de compra.
+**Pedido a uma pessoa:** na mesma quarta-feira e pelas mesmas regras, um clube da IA pede um atleta ao clube de uma pessoa (`transfers.loan_request`). No máximo um pedido novo por semana e dois à espera; ela responde até a terça seguinte, e ninguém pede o mesmo atleta de novo por 28 dias. Os pedidos vêm em `getClubLoans`, com a conta do dia: aceitar é `lendPlayer`, recusar é `declineLoan`. O pedido some da lista se já não dá para aceitar (atleta lesionado, vendido ou emprestado, janela fechada, clube sem lugar para ele).
+
+**Falta:** aviso do pedido nas notícias, empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base
 

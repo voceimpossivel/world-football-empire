@@ -182,6 +182,7 @@ export function createApi(deps: Deps): Server {
     getClubLoans: ({ auth, params }) => loans.clubLoans(db, auth.userId, params.clubId),
     getLoanOptions: ({ auth, params }) => loans.loanOptions(db, auth.userId, params.clubId, params.playerId),
     lendPlayer: ({ auth, params, body }) => loans.lend(db, auth.userId, params.clubId, params.playerId, body),
+    declineLoan: ({ auth, params, body }) => loans.decline(db, auth.userId, params.clubId, params.playerId, body),
     recallPlayer: ({ auth, params, body }) => loans.recall(db, auth.userId, params.clubId, params.playerId, body),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
