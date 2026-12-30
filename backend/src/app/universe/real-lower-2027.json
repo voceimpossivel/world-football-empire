@@ -1087,6 +1087,13 @@
       {"name": "Barba", "pos": "MF", "birth": "1999-01-29", "wikidata": "Q131583770"},
       {"name": "Anderson Rissi", "pos": "MF", "yearGuess": 2004},
       {"name": "Gabriel Passos", "pos": "AM", "yearGuess": 2006}
+    ]},
+    {"id": "bra-juazeirense", "squadAsOf": "2026-11-23", "source": "https://sdjuazeirense.com.br/noticias/", "players": [
+      {"name": "Jean Gaúcho", "pos": "RB", "yearGuess": 2000, "height": 184},
+      {"name": "Ronan", "pos": "AM", "yearGuess": 1995},
+      {"name": "Marcelo Toscano", "pos": "FW", "birth": "1985-05-12", "wikidata": "Q6756642"},
+      {"name": "Lucas Silva", "pos": "FW", "yearGuess": 1994},
+      {"name": "Ian Augusto", "pos": "FW", "seenPro": "2024-06-16"}
     ]}
   ]
 }
