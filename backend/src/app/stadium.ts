@@ -41,7 +41,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
     currentDay: c.currentDay, canManage: may.includes('stadium.manage'),
     home: {
       // A sigla do estado diz algo no Brasil; nos outros países o cadastro traz códigos que ninguém usa.
-      ...brief(stadium), region: /^(?!bra-)[a-z]{3}-/.test(stadium.key) ? null : stadium.region, openedYear: stadium.openedYear, plan: stadium.plan, surface: stadium.surface, sectors: seatsBySector(stadium.capacity, stadium.sectors ?? USUAL_SECTORS), sectorsKnown: stadium.sectors !== null, services: stadium.services, drainage: stadium.drainage, floodPercent: Math.round(floodRisk(stadium.drainage) * 1000) / 10, source: stadium.source,
+      ...brief(stadium), region: /^(?!bra-)[a-z]{3}-/.test(stadium.key) ? null : stadium.region, openedYear: stadium.openedYear, plan: stadium.plan, surface: stadium.surface, sectors: seatsBySector(stadium.capacity, stadium.sectors ?? USUAL_SECTORS), sectorsKnown: stadium.sectors !== null, services: stadium.services, drainage: stadium.drainage, floodPercent: Math.round(floodRisk(stadium.drainage, stadium.country, stadium.region) * 1000) / 10, source: stadium.source,
       owner: stadium.ownerKind ? { kind: stadium.ownerKind, name: stadium.ownerName! } : null, tenure: home.tenure, rentPercent: Math.round(ground.rent * 100),
       others: [...g.homes.values()].filter((h) => h.stadiumId === stadium.id && h.clubId !== clubId).map((h) => ({ clubId: h.clubId, name: h.club, tenure: h.tenure })),
     },
@@ -70,7 +70,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
       evolve: {
         sectors: mine, services: show(moreServices(stadium.capacity, stadium.services, me.market)), drainage: show(betterDrainage(stadium.capacity, stadium.drainage, me.market)),
         pitch: show(newPitch(stadium.capacity, stadium.surface === 'grass' ? 'synthetic' : 'grass', me.market)),
-        drainageFloodPercent: stadium.drainage < STADIUM.drainageLevels ? Math.round(floodRisk(stadium.drainage + 1) * 1000) / 10 : null,
+        drainageFloodPercent: stadium.drainage < STADIUM.drainageLevels ? Math.round(floodRisk(stadium.drainage + 1, stadium.country, stadium.region) * 1000) / 10 : null,
       },
       nightsPerYear: Math.round(ground.nights), year: { showsCents: String(-(sums.get('events') ?? 0n)), rentalCents: String(-(sums.get('stadium_rental') ?? 0n)), rentCents: String(sums.get('rent') ?? 0n) },
       offers: here.filter((s) => s.answer === null && s.clubId === clubId && s.answerBy >= c.currentDay).map((s) => ({ ...offer(s), feeCents: s.feeCents, answerBy: s.answerBy, games: games.filter((x) => takes(s, x.day)).map((x) => ({ fixtureId: x.fixtureId, day: x.day, opponent: x.opponent })) })),

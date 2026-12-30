@@ -8,7 +8,7 @@ import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, orderWor
 import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
-import { floodRisk, weatherOf } from '../src/app/world/weather.ts';
+import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
 import { appealOf, decisive, DEMAND, attendance, gateMoney, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
@@ -299,6 +299,10 @@ test('chuva: igual na cidade inteira, a mesma para a mesma semente, e a drenagem
   const [poor, good, best] = [count(1), count(2), count(3)];
   for (const [i, c] of [poor, good, best].entries()) assert.ok(Math.abs(c!.flooded - floodRisk(i + 1)) < .005 && Math.abs(c!.rainy - .3) < .015, JSON.stringify(c));
   assert.ok(poor!.flooded > good!.flooded && good!.flooded > best!.flooded);
+  // Cada lugar tem a sua estação de chuva, e no ano a média fica perto de um.
+  assert.ok(wetness('BRA', 'SP', '2027-01-15') > 1 && wetness('BRA', 'SP', '2027-07-15') < 1 && wetness('BRA', 'PE', '2027-05-15') > 1 && wetness('BRA', 'RS', '2027-01-15') === 1);
+  assert.ok(wetness('ESP', null, '2027-07-15') < wetness('ENG', null, '2027-07-15'));
+  for (const [c, r] of [['BRA', 'SP'], ['BRA', 'PE'], ['ESP', null], ['ENG', null]] as const) assert.ok(Math.abs(floodRisk(1, c, r) / floodRisk(1) - 1) < .15);
   const at = (key: string) => weatherOf('7', '2027-03-01', { key, city: 'Rio', region: 'RJ', drainage: 3 }).rain;
   assert.equal(at('a'), at('b'));
 });
