@@ -1661,7 +1661,7 @@ export const es: Messages = {
   'menu.label': 'Menú del club',
   'menu.choose': 'Elige tu club',
   'menu.noneFree': 'Ningún club libre en este país.',
-  'menu.strongest': 'Los clubes más fuertes que nadie dirige todavía. Toca uno para conocerlo y asumirlo.',
+  'menu.strongest': "Clubes sin dirección, del más fuerte al más débil. Toca uno para conocerlo y asumirlo.",
   'menu.open': 'Abierto',
   'menu.closed': 'Cerrado',
   'menu.opensOn': 'Abre el {day}',

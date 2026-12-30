@@ -75,22 +75,33 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   assert.deepEqual([s.problems, s.logged], [[], []]);
 });
 
-test('primeiro acesso: os clubes sem comando à mostra, do mais forte ao mais fraco, em qualquer país', async (t) => {
+test('primeiro acesso: os clubes sem comando à mostra, por divisão, do mais forte ao mais fraco, em qualquer país', async (t) => {
   const s = await world(t, '2027-01-10', 'real');
   s.login.users.set('nova@teste.local', { sub: 'nova', password: 'senha-de-teste' });
   const page = await s.signedIn('nova');
   await visible(page, 'Você ainda não comanda nenhum clube');
-  const wall = async (code: string) => {
-    const { rows } = await s.db.query<{ id: string; name: string; reputation: number }>(`SELECT c.id, c.name, c.reputation FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.control = 'ai' AND k.code = $1 ORDER BY c.id LIMIT 100`, [code]);
+  // Os clubes livres de uma divisão do país, do mais forte ao mais fraco.
+  const wall = async (code: string, tier: number) => {
+    const { rows } = await s.db.query<{ id: string; reputation: number }>(
+      `SELECT c.id, c.reputation FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.control = 'ai' AND k.code = $1 AND $2 = (
+         SELECT x.tier FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition x ON x.id = e.competition_id
+         WHERE t.club_id = c.id AND t.category = 'men_first' AND x.tier IS NOT NULL ORDER BY e.id DESC LIMIT 1)`, [code, tier]);
+    assert.ok(rows.length > 0, `${code} ${tier}`);
     const of = new Map(rows.map((r) => [`/club/${r.id}`, r.reputation]));
     await page.locator(`.wall a[href="/club/${rows.toSorted((a, b) => b.reputation - a.reputation)[0]!.id}"]`).waitFor();
     const shown = await page.locator('.wall a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-    assert.deepEqual(shown.map((h) => of.get(h)), rows.map((r) => r.reputation).sort((a, b) => b - a).slice(0, 12), code);
+    assert.deepEqual(shown.map((h) => of.get(h)), rows.map((r) => r.reputation).sort((a, b) => b - a), `${code} ${tier}`);
   };
+  const division = (name: string) => page.getByRole('group', { name: 'Divisão' }).getByRole('button', { name, exact: true });
   // Em português a lista abre no Brasil; os outros países ficam a um toque.
-  await wall('BRA');
+  await wall('BRA', 1);
+  assert.equal(await division('Série A').getAttribute('aria-pressed'), 'true');
+  for (const [tier, name] of [[2, 'Série B'], [3, 'Série C'], [4, 'Série D']] as const) { await division(name).click(); await wall('BRA', tier); }
   await page.getByLabel('País').selectOption(await s.one(`SELECT id v FROM world.country WHERE code = 'ENG'`, []));
-  await wall('ENG');
+  // Trocar de país com a Série D marcada: quem não tem a quarta divisão volta à primeira.
+  await page.locator('.wall a').first().waitFor();
+  await division('Premier League').click();
+  await wall('ENG', 1);
   const name = (await page.locator('.wall strong').first().textContent())!;
   await page.locator('.wall a').first().click();
   await page.getByRole('heading', { level: 1, name }).waitFor();

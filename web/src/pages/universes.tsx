@@ -5,6 +5,7 @@ import { usePages, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName } from '../ui/club.tsx';
+import { DivisionPicker, HOME, useDivisions } from '../ui/divisions.tsx';
 import { Bar, Empty, Loaded, More, PageTitle, Select, TableWrap } from '../ui/kit.tsx';
 import { WorldClock } from './pace.tsx';
 
@@ -12,14 +13,27 @@ type Universe = Routes['getUniverses']['response']['universes'][number];
 
 function Clubs({ universe }: { universe: Universe }) {
   const { i18n } = useUi();
-  const { t } = i18n;
+  const { t, locale } = i18n;
   // Com um país só, a coluna e o filtro não dizem nada.
   const many = universe.countries.length > 1;
-  const [country, setCountry] = useState('');
-  const list = usePages('getUniverseClubs', { params: { universeId: universe.id }, query: country ? { country, limit: '50' } : { limit: '50' } });
+  const [country, setCountry] = useState(universe.countries.find((c) => c.code === HOME[locale])?.id ?? (many ? '' : universe.countries[0]?.id ?? ''));
+  // Divisão é de um país: olhando todos juntos, não há o que separar.
+  const divisions = useDivisions(universe.id, universe.countries.find((c) => c.id === country));
   return (
     <>
       {many && <div className="filters"><Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...universe.countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} /></div>}
+      <DivisionPicker divisions={divisions} all />
+      {divisions.tier !== undefined && <ClubTable key={`${country}-${divisions.tier}`} universe={universe} country={country} tier={divisions.tier} />}
+    </>
+  );
+}
+
+function ClubTable({ universe, country, tier }: { universe: Universe; country: string; tier: number | null }) {
+  const { i18n: { t } } = useUi();
+  const many = universe.countries.length > 1;
+  const list = usePages('getUniverseClubs', { params: { universeId: universe.id }, query: { limit: '50', ...(country && { country }), ...(tier !== null && { tier: String(tier) }) } });
+  return (
+    <>
       <Loaded query={list.first}>{() => (
         <TableWrap><table className="stacked slim atlas" role="table">
           <thead role="rowgroup"><tr role="row"><th scope="col">{t('club.club')}</th>{many && !country && <th scope="col">{t('universes.country')}</th>}<th scope="col">{t('universes.division')}</th><th scope="col" className="num">{t('universes.reputation')}</th></tr></thead>

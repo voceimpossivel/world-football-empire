@@ -6,6 +6,7 @@ import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
+import { DivisionPicker, HOME, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
 import { EndingContracts, Headlines, LoanAsks, MiniTable, useCompetitions } from './dashboard.tsx';
@@ -111,7 +112,8 @@ function StarsOf({ club, teamId }: { club: MyClub; teamId: string }) {
   return <ul className="stars" aria-label={t('menu.stars')}>{[second, first, third].map((p) => <li key={p.id}><Link to={href.player(p.id)}><Jersey id={p.id} name={p.name} club={club} keeper={false} large /><span>{p.name}</span></Link></li>)}</ul>;
 }
 
-const WALL = 12, /** País que abre a lista, pela língua da tela. */ HOME = { 'pt-BR': 'BRA', en: 'ENG', es: 'ESP' };
+/** Cabem todos os clubes de uma divisão: a Série D tem 96. Sem divisões, ficam à mostra os mais fortes. */
+const WALL = 100, TOP = 12;
 /** Primeiro acesso: os clubes à mostra, em vez de um aviso de tela vazia. */
 function Wall() {
   // O mundo com mais países é o do jogo; os demais costumam ser de teste.
@@ -123,15 +125,24 @@ function Free({ universeId, countries }: { universeId: string; countries: readon
   const { i18n: { t, locale } } = useUi();
   // O servidor entrega os clubes por país, em páginas: sem escolher um, só o primeiro apareceria.
   const [country, setCountry] = useState((countries.find((c) => c.code === HOME[locale]) ?? countries[0])?.id ?? '');
-  const free = useQuery('getUniverseClubs', { params: { universeId }, query: { limit: '100', ...(country && { country }) } }).data?.clubs.filter((c) => c.control === 'ai').sort((a, b) => b.reputation - a.reputation).slice(0, WALL);
-  if (countries.length < 2 && !free?.length) return null;
+  const divisions = useDivisions(universeId, countries.find((c) => c.id === country)), { tier } = divisions;
   return (
     <section className="stack" aria-label={t('menu.choose')}>
       <div><h2>{t('menu.choose')}</h2><p className="lede">{t('menu.strongest')}</p></div>
       {countries.length > 1 && <div className="filters"><Select label={t('universes.country')} value={country} options={countries.map((c) => [c.id, c.name] as const)} onChange={setCountry} /></div>}
+      <DivisionPicker divisions={divisions} />
+      {tier !== undefined && <FreeClubs key={`${country}-${tier}`} universeId={universeId} country={country} tier={tier} />}
+    </section>
+  );
+}
+function FreeClubs({ universeId, country, tier }: { universeId: string; country: string; tier: number | null }) {
+  const { i18n: { t } } = useUi();
+  const free = useQuery('getUniverseClubs', { params: { universeId }, query: { limit: String(WALL), ...(country && { country }), ...(tier !== null && { tier: String(tier) }) } }).data?.clubs.filter((c) => c.control === 'ai').sort((a, b) => b.reputation - a.reputation).slice(0, tier === null ? TOP : WALL);
+  return (
+    <>
       {free?.length === 0 && <p className="hint">{t('menu.noneFree')}</p>}
       <ul className="wall">{(free ?? []).map((c) => <li key={c.id} style={colours(c)}><Link to={href.club(c.id)}><Crest club={c} size="xl" /><strong>{c.name}</strong><span>{c.division?.name ?? c.country.name}</span></Link></li>)}</ul>
-    </section>
+    </>
   );
 }
 

@@ -1661,7 +1661,7 @@ export const en: Messages = {
   'menu.label': 'Club menu',
   'menu.choose': 'Choose your club',
   'menu.noneFree': 'No club without a manager in this country.',
-  'menu.strongest': 'The strongest clubs nobody runs yet. Tap one to look around and take over.',
+  'menu.strongest': "Clubs without a manager, strongest first. Tap one to see it and take charge.",
   'menu.open': 'Open',
   'menu.closed': 'Closed',
   'menu.opensOn': 'Opens {day}',
