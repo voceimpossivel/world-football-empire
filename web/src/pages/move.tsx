@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useUi } from '../app/context.tsx';
-import { useAction } from '../app/data.ts';
+import { useAction, useQuery } from '../app/data.ts';
 import { LADDER, nextStep } from '../app/academy.ts';
 import type { MyClub } from '../app/me.tsx';
 import { Button, Confirm, Select } from '../ui/kit.tsx';
@@ -20,6 +20,7 @@ export function MoveDialog({ clubId, who, to: options, onDone, onClose }: { club
   const { t } = i18n;
   const [to, setTo] = useState((options.find((x) => x.category === nextStep(who.category)) ?? options[0]!).id);
   const { busy, error, run } = useAction();
+  const team = useQuery('getAcademy', { params: { clubId } }).data?.teams.find((x) => x.teamId === to), full = team !== undefined && team.size >= team.maximum;
   const confirm = async () => {
     let lineup = false;
     if (!(await run(async (call) => { lineup = (await call('movePlayer', { params: { clubId, playerId: who.id }, body: { fromTeamId: who.teamId, toTeamId: to } })).inSavedLineup; await onDone(); }))) return;
@@ -27,18 +28,20 @@ export function MoveDialog({ clubId, who, to: options, onDone, onClose }: { club
     onClose();
   };
   return (
-    <Confirm title={t('contracts.moveTitle', { player: who.name })} action={t('academy.moveTo', { team: i18n.code('academy.step', options.find((x) => x.id === to)!.category) })} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
+    <Confirm title={t('contracts.moveTitle', { player: who.name })} action={t('academy.moveTo', { team: i18n.code('academy.step', options.find((x) => x.id === to)!.category) })} off={full} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
       <p>{t('contracts.moveText')}</p>
       {options.length > 1 && <Select label={t('transfers.team')} value={to} options={options.map((x) => [x.id, i18n.code('category', x.category)] as const)} onChange={setTo} />}
+      {team && <p className={full ? 'hint out' : 'hint'}>{t(full ? 'move.full' : 'move.room', { team: i18n.code('academy.step', team.category), n: team.size, of: team.maximum })}</p>}
     </Confirm>
   );
 }
 
 /** Botão que leva ao degrau seguinte, ou a outra equipe quando não há seguinte. Sem permissão, não aparece. */
-export function MoveButton({ clubId, who, to, onDone, primary }: { clubId: string; who: Mover; to: readonly TeamRef[]; onDone: () => Promise<unknown>; primary?: boolean }) {
+export function MoveButton({ clubId, who, to, onDone, full }: { clubId: string; who: Mover; to: readonly TeamRef[]; onDone: () => Promise<unknown>; /** O degrau seguinte está cheio: o motivo entra no lugar do botão. */ full?: boolean }) {
   const { i18n } = useUi();
   const [open, set] = useState(false), up = to.find((x) => x.category === nextStep(who.category));
   if (!to.length) return null;
+  if (up && full) return <p className="hint out">{i18n.t('move.fullShort', { team: i18n.code('academy.step', up.category) })}</p>;
   const text = up ? i18n.t('academy.promote', { team: i18n.code('academy.step', up.category) }) : i18n.t('contracts.move');
-  return <><Button kind={primary ? 'primary' : 'plain'} aria-label={`${text}: ${who.name}`} onClick={() => set(true)}>{text}</Button>{open && <MoveDialog clubId={clubId} who={who} to={to} onDone={onDone} onClose={() => set(false)} />}</>;
+  return <><Button aria-label={`${text}: ${who.name}`} onClick={() => set(true)}>{text}</Button>{open && <MoveDialog clubId={clubId} who={who} to={to} onDone={onDone} onClose={() => set(false)} />}</>;
 }

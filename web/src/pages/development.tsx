@@ -40,15 +40,20 @@ function Curve({ level, estimates, today }: { level: readonly At[]; estimates: P
   );
 }
 
-/** Onde ele está no caminho até o profissional. */
+/** O caminho até o profissional: o que ele já jogou em cada degrau, neste clube, e onde está. */
 function Path({ p, desk }: { p: Player; desk: Desk | undefined }) {
   const { i18n } = useUi();
-  const category = p.team!.category;
+  const { t } = i18n, category = p.team!.category;
+  const stats = useQuery('getPlayerStats', { params: { playerId: p.id } }).data;
+  const lines = stats?.seasons.flatMap((s) => s.lines).filter((l) => l.team.clubId === p.club!.id), games = (c: string) => (lines ?? []).filter((l) => l.category === c).reduce((n, l) => n + l.matches, 0);
   // Enquanto a leitura não chega, só os degraus que todo clube tem.
   const steps = LADDER.filter((c) => c === category || (desk ? desk.teams.some((x) => x.category === c) : c !== 'men_u15')), at = steps.indexOf(category as (typeof LADDER)[number]);
   if (at < 0) return null;
   return (
-    <ol className="path">{steps.map((c, i) => <li key={c} data-past={i < at || undefined} aria-current={i === at ? 'step' : undefined}><strong>{i18n.code('academy.step', c)}</strong></li>)}</ol>
+    <ol className="path">{steps.map((c, i) => {
+      const n = games(c);
+      return <li key={c} data-past={i < at || undefined} aria-current={i === at ? 'step' : undefined}><strong>{i18n.code('academy.step', c)}</strong>{lines && (n > 0 || i === at) && <span>{t('path.games', { n })}</span>}</li>;
+    })}</ol>
   );
 }
 
