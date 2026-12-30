@@ -75,13 +75,13 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
   const row = (m: Members['members'][number], grantable: string[]) => {
     const status = presence.data?.members.find((p) => p.userId === m.userId)?.status, self = m.userId === profile.id;
     return (
-      <tr key={m.userId}>
-        <th scope="row">{m.handle}{self && <span className="hint"> ({t('club.you')})</span>}</th>
-        <td><ul className="roles">{m.roles.map(({ role }) => {
+      <tr key={m.userId} role="row">
+        <th scope="row" role="rowheader">{m.handle}{self && <span className="hint"> ({t('club.you')})</span>}</th>
+        <td role="cell" data-label={t('members.role')}><ul className="roles">{m.roles.map(({ role }) => {
           const name = i18n.code('role', role);
           return <li key={role}>{name}{role !== 'owner' && (self || grantable.includes(role)) && <Button kind="quiet" aria-label={t(self ? 'members.leaveOne' : 'members.removeOne', { role: name, who: m.handle })} onClick={() => setRemoving({ userId: m.userId, handle: m.handle, role })}>{t(self ? 'members.leave' : 'members.remove')}</Button>}</li>;
         })}</ul></td>
-        <td>{status ? <span className={`presence ${status}`}><i aria-hidden="true" />{t(`presence.${status}`)}</span> : '–'}</td>
+        <td role="cell" data-label={t('club.status')}>{status ? <span className={`presence ${status}`}><i aria-hidden="true" />{t(`presence.${status}`)}</span> : '–'}</td>
       </tr>
     );
   };
@@ -89,9 +89,9 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
     <Panel title={t('club.staff')}>
       <Loaded query={query}>{({ members, grantable, invites }) => (
         <>
-          <TableWrap><table>
-            <thead><tr><th scope="col">{t('club.member')}</th><th scope="col">{t('members.role')}</th><th scope="col">{t('club.status')}</th></tr></thead>
-            <tbody>{members.map((m) => row(m, grantable))}</tbody>
+          <TableWrap><table className="stacked" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col">{t('club.member')}</th><th scope="col">{t('members.role')}</th><th scope="col">{t('club.status')}</th></tr></thead>
+            <tbody role="rowgroup">{members.map((m) => row(m, grantable))}</tbody>
           </table></TableWrap>
           {invites && invites.length > 0 && (
             <>

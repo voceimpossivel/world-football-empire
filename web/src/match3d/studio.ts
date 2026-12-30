@@ -37,7 +37,7 @@ class Studio {
     this.#scene.environment = surroundings(r, 'night'); this.#scene.environmentIntensity = 0.95;
     this.#scene.add(this.#squad.root);
   }
-  /** Diz se o rosto veio de foto com licença livre. Se não veio, é inventado, e o atleta começa de costas. */
+  /** Diz se o rosto veio de foto com licença livre. Se não veio, é inventado, e a página diz isso. */
   sit(p: Sitter, garment = false): boolean {
     const kits = kitsFor(p.club, { name: '' }), sheet = nameSheet([{ name: shirtName(p.name), number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
@@ -71,7 +71,7 @@ export async function stand(canvas: HTMLCanvasElement, p: Sitter, alive: boolean
   const model = await load();
   if (!wanted()) return null;
   const s = new Studio(canvas, model), known = s.sit(p);
-  let turn = known ? 0.32 : Math.PI - 0.3, last = 0, request = 0, /** Sem placa de vídeo o desenho não aparece no tempo medido aqui, mas prende a página: fica parado desde o começo. */ weak = softwareOnly();
+  let turn = 0.32, last = 0, request = 0, /** Sem placa de vídeo o desenho não aparece no tempo medido aqui, mas prende a página: fica parado desde o começo. */ weak = softwareOnly();
   const draw = (dt: number) => { const { clientWidth: w, clientHeight: h } = canvas; if (w && h) s.draw('body', w, h, Math.min(devicePixelRatio, 2), turn, dt); };
   const frame = (at: number) => {
     request = requestAnimationFrame(frame);

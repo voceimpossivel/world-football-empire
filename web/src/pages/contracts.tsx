@@ -70,15 +70,15 @@ function Preview({ clubId }: { clubId: string }) {
             {short.length > 0 && <Notice kind="info"><p>{t('preview.missing', { teams: short.map((x) => `${i18n.code('category', x.category)}: ${x.missing}`).join('; ') })}</p></Notice>}
             <div className="filters"><Select label={t('preview.show')} value={shown} options={[['leaving', t('preview.leaving')], ['all', t('preview.all')]] as const} onChange={show} /></div>
             {!players.length ? <p role="status">{t('preview.none')}</p> : (
-              <TableWrap><table>
-                <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('preview.outcome')}</th><th scope="col">{t('preview.reason')}</th><th scope="col">{t('preview.contract')}</th></tr></thead>
-                <tbody>{players.map((p) => (
-                  <tr key={p.player.id}>
-                    <th scope="row"><Link to={href.player(p.player.id)}>{p.player.name}</Link> <span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}</span></th>
-                    <td>{i18n.code('category', p.category)}</td>
-                    <td>{i18n.code('preview.outcome', p.outcome)}{p.toCategory && p.toCategory !== p.category && ` (${i18n.code('category', p.toCategory)})`}{p.mayRetire && <span className="hint"> {t('preview.mayRetire')}</span>}</td>
-                    <td>{i18n.code('preview.reason', p.reason)}</td>
-                    <td>{p.contract ? `${t('transfers.contractUntil', { day: i18n.day(p.contract.endsOn) })}, ${i18n.money(p.contract.wageCentsMonth)}` : '–'}</td>
+              <TableWrap><table className="stacked" role="table">
+                <thead role="rowgroup"><tr role="row"><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('preview.outcome')}</th><th scope="col">{t('preview.reason')}</th><th scope="col">{t('preview.contract')}</th></tr></thead>
+                <tbody role="rowgroup">{players.map((p) => (
+                  <tr key={p.player.id} role="row">
+                    <th scope="row" role="rowheader"><Link to={href.player(p.player.id)}>{p.player.name}</Link> <span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}</span></th>
+                    <td role="cell" data-label={t('club.team')}>{i18n.code('category', p.category)}</td>
+                    <td role="cell" data-label={t('preview.outcome')}>{i18n.code('preview.outcome', p.outcome)}{p.toCategory && p.toCategory !== p.category && ` (${i18n.code('category', p.toCategory)})`}{p.mayRetire && <span className="hint"> {t('preview.mayRetire')}</span>}</td>
+                    <td role="cell" data-label={t('preview.reason')}>{i18n.code('preview.reason', p.reason)}</td>
+                    <td role="cell" data-label={t('preview.contract')}>{p.contract ? `${t('transfers.contractUntil', { day: i18n.day(p.contract.endsOn) })}, ${i18n.money(p.contract.wageCentsMonth)}` : '–'}</td>
                   </tr>
                 ))}</tbody>
               </table></TableWrap>

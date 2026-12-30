@@ -289,7 +289,7 @@ export const ptBR = {
   'lineup.group.secondary': 'Também jogam aqui',
   'lineup.group.others': 'Improvisados',
   'lineup.fill': 'Preencher titulares e reservas',
-  'lineup.fillHint': 'Escolhe o melhor de cada posição hoje, por atributos e descanso.',
+  'lineup.fillHint': 'Escolhe o melhor de cada posição hoje, por atributos e descanso. Onde falta alguém da posição, entra quem joga mais perto dela.',
   'lineup.bench': 'Reservas',
   'lineup.reserve': 'Reserva {n}',
   'lineup.orders': 'Ordens iniciais',

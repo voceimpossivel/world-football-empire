@@ -290,7 +290,7 @@ export const es: Messages = {
   'lineup.group.secondary': 'También juegan aquí',
   'lineup.group.others': 'Fuera de posición',
   'lineup.fill': 'Completar titulares y suplentes',
-  'lineup.fillHint': 'Elige al mejor de cada posición hoy, por atributos y descanso.',
+  'lineup.fillHint': 'Elige al mejor de cada posición hoy, por atributos y descanso. Si falta alguien de la posición, entra quien juega más cerca.',
   'lineup.bench': 'Suplentes',
   'lineup.reserve': 'Suplente {n}',
   'lineup.orders': 'Órdenes iniciales',

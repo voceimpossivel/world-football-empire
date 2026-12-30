@@ -290,7 +290,7 @@ export const en: Messages = {
   'lineup.group.secondary': 'Also play here',
   'lineup.group.others': 'Out of position',
   'lineup.fill': 'Fill starters and substitutes',
-  'lineup.fillHint': 'Picks today\'s best in each position, by attributes and rest.',
+  'lineup.fillHint': 'Picks today\'s best in each position, by attributes and rest. Where nobody plays there, the closest player steps in.',
   'lineup.bench': 'Substitutes',
   'lineup.reserve': 'Substitute {n}',
   'lineup.orders': 'Opening orders',

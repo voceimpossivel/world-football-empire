@@ -175,11 +175,23 @@ export function rated(p: Rated, slot: string): number {
 }
 // Um reserva para cada setor, na ordem em que fazem falta; depois, o melhor que sobrar na própria posição.
 const BENCH_LINES = ['GK', 'CB', 'CM', 'ST', 'RW', 'LB', 'CM'];
-/** Completa titulares e reservas com o melhor de cada posição hoje. Nenhum titular é improvisado: sem atleta da posição, a vaga fica vazia. */
+// A linha de cada posição e quanto rende quem joga a essa distância dela, como na conta da comissão (LINE e familiarity em lineup.ts).
+const LINE: Record<string, number> = { GK: 0, RB: 1, CB: 1, LB: 1, DM: 2, CM: 2, AM: 2, RW: 2, LW: 2, ST: 3 }, NEAR = [.88, .75, .65, .6];
+/** Vagas sem ninguém da posição ficam com quem rende mais ali, de preferência da mesma linha. No gol ninguém improvisa, nem o goleiro na linha. */
+function improvise(starters: readonly (string | null)[], slots: readonly string[], free: Rated[]): (string | null)[] {
+  const out = [...starters], worth = (p: Rated, slot: string) => rated(p, slot) * NEAR[Math.abs(LINE[p.position]! - LINE[slot]!)]!;
+  for (;;) {
+    let best = -1, at = -1, who = -1;
+    for (const [i, slot] of slots.entries()) if (!out[i] && slot !== 'GK') for (const [k, p] of free.entries()) if (p.position !== 'GK' && worth(p, slot) > best) { best = worth(p, slot); at = i; who = k; }
+    if (at < 0) return out;
+    out[at] = free.splice(who, 1)[0]!.id;
+  }
+}
+/** Completa titulares e reservas com o melhor de cada posição hoje; onde falta atleta da posição, entra quem joga mais perto dela. */
 export function fillByPosition(d: Draft, squad: Rated[]): Draft {
   const used = new Set([...d.starters, ...d.bench]);
   const free = squad.filter((p) => !used.has(p.id) && !p.injury);
-  const starters = seat(d.starters, slotsOf(d.orders.formation), free, rated), bench = seat(d.bench, BENCH_LINES.slice(0, d.bench.length), free, rated);
+  const slots = slotsOf(d.orders.formation), starters = improvise(seat(d.starters, slots, free, rated), slots, free), bench = seat(d.bench, BENCH_LINES.slice(0, d.bench.length), free, rated);
   free.sort((a, b) => Number(a.position === 'GK') - Number(b.position === 'GK') || rated(b, b.position) - rated(a, a.position));
   return { ...d, starters, bench: bench.map((id) => id ?? free.shift()?.id ?? null) };
 }
