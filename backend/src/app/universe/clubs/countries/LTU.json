@@ -1,6 +1,6 @@
 {
   "country": "LTU",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391308686",
     "https://en.wikipedia.org/w/index.php?oldid=1393758591",
@@ -51,7 +51,7 @@
     {"id": "ltu-ukmerge", "name": "Ukmergė", "short": "UKM", "region": null, "city": "Ukmergė", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q12654287"},
     {"id": "ltu-banga-b", "name": "Banga B", "short": "BAB", "region": "21", "city": "Gargždai", "founded": null, "stadium": null, "capacity": null, "colours": ["#FF4200", "#1450A0"], "tier": 3, "ranking": null, "reputation": 22, "wikidata": null, "reserve": true},
     {"id": "ltu-silute", "name": "Šilutė", "short": "SIL", "region": null, "city": "Šilutė", "founded": 1964, "stadium": "Šilutė Stadium", "capacity": null, "colours": ["#0A7A36", "#111111"], "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q1389147"},
-    {"id": "ltu-utenis", "name": "Utenis", "short": "UTE", "region": null, "city": "Utena", "founded": 1933, "stadium": null, "capacity": null, "colours": ["#1450A0", "#FFD100"], "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q12654422"},
+    {"id": "ltu-utenis", "name": "Utenis", "short": "UTE", "region": null, "city": "Utena", "founded": 1933, "stadium": "Utenis stadium", "capacity": 3008, "colours": ["#1450A0", "#FFD100"], "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q12654422"},
     {"id": "ltu-viltis", "name": "Viltis", "short": "VIT", "region": "57", "city": "Vilnius", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q16450827"},
     {"id": "ltu-dfk-dainava-b", "name": "DFK Dainava B", "short": "DDB", "region": null, "city": "Alytus", "founded": null, "stadium": null, "capacity": null, "colours": ["#FF0000", "#000044"], "tier": 3, "ranking": null, "reputation": 22, "wikidata": null, "reserve": true},
     {"id": "ltu-ataka", "name": "Ataka", "short": "ATA", "region": "57", "city": "Vilnius", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 18, "wikidata": null},

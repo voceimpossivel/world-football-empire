@@ -1,6 +1,6 @@
 {
   "country": "HON",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392646121",
     "https://es.wikipedia.org/w/index.php?oldid=176840141"
@@ -40,7 +40,7 @@
     {"id": "hon-pumas-f-c", "name": "Pumas F. C.", "short": "PFC", "region": null, "city": "Las Vegas", "founded": null, "stadium": "Municipal de Las Vegas", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "hon-palestino", "name": "Palestino", "short": "PAL", "region": null, "city": "Choloma", "founded": 1970, "stadium": "Rubén Deras", "capacity": 9000, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q7127441"},
     {"id": "hon-c-d-parrillas-one", "name": "C. D. Parrillas One", "short": "CDR", "region": null, "city": "La Lima", "founded": 1993, "stadium": "Luis Girón", "capacity": 7500, "colours": ["#FFFF00", "#12AA38"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q7139794"},
-    {"id": "hon-cruz-azul-opoa", "name": "Cruz Azul Opoa", "short": "CAO", "region": null, "city": "San Juan de Opoa", "founded": null, "stadium": "Copán Galel", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "hon-cruz-azul-opoa", "name": "Cruz Azul Opoa", "short": "CAO", "region": null, "city": "San Juan de Opoa", "founded": 1994, "stadium": "Copán Galel", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q139624915"},
     {"id": "hon-espartano-f-c", "name": "Espartano F.C.", "short": "EFC", "region": null, "city": "San José de Colinas", "founded": null, "stadium": "Municipal", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "hon-c-d-cuervos", "name": "C. D. Cuervos", "short": "CDU", "region": null, "city": "San Luis", "founded": null, "stadium": "Fausto Rodríguez", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "hon-juventud-yorena", "name": "Juventud Yoreña", "short": "JUV", "region": null, "city": "Yoro", "founded": null, "stadium": "Olímpico Yoreño", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 31, "wikidata": null},

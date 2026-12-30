@@ -1,6 +1,6 @@
 {
   "country": "EGY",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393178870",
     "https://en.wikipedia.org/w/index.php?oldid=1369791957",
@@ -49,18 +49,18 @@
     {"id": "egy-tanta", "name": "Tanta", "short": "TAN", "region": null, "city": "Tanta", "founded": 1928, "stadium": "Tanta Club Stadium", "capacity": 9000, "colours": ["#FFE046", "#083EED"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q7683788"},
     {"id": "egy-telephonat-beni-suef", "name": "WE", "short": "TBS", "region": null, "city": "Cairo", "founded": 2006, "stadium": "Al Salam Stadium", "capacity": 30000, "colours": ["#AF0000", "#808080"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q3042183"},
     {"id": "egy-ismaily", "name": "Ismaily", "short": "ISM", "region": null, "city": "Ismailia", "founded": 1924, "stadium": "Ismailia Stadium", "capacity": 23525, "colours": ["#FFD100", "#1450A0"], "tier": 2, "ranking": null, "reputation": 49, "wikidata": "Q1329368"},
-    {"id": "egy-pharco", "name": "Pharco", "short": "PHA", "region": null, "city": "Alexandria", "founded": 2010, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 49, "wikidata": "Q30116017"},
+    {"id": "egy-pharco", "name": "Pharco", "short": "PHA", "region": null, "city": "Alexandria", "founded": 2010, "stadium": "Borg Al Arab", "capacity": 86000, "colours": ["#FF6600", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 49, "wikidata": "Q30116017"},
     {"id": "egy-kahrabaa-ismailia", "name": "Kahrabaa Ismailia", "short": "KAH", "region": null, "city": "Ismailia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 49, "wikidata": "Q15302807"},
     {"id": "egy-masar", "name": "Masar", "short": "MAS", "region": null, "city": "Cairo", "founded": 2019, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q139576249"},
     {"id": "egy-maleyat-kafr-el-zayat", "name": "Maleyat Kafr El Zayat", "short": "MKE", "region": null, "city": "Kafr El Zayat", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q6743163"},
-    {"id": "egy-el-mansoura", "name": "El Mansoura", "short": "ELM", "region": null, "city": "Mansoura", "founded": null, "stadium": null, "capacity": null, "colours": ["#F47A1F", "#111111"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q1751138"},
-    {"id": "egy-tersana", "name": "Tersana", "short": "TER", "region": null, "city": "Giza", "founded": 1921, "stadium": null, "capacity": null, "colours": ["#1450A0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q3049474"},
+    {"id": "egy-el-mansoura", "name": "El Mansoura", "short": "ELM", "region": null, "city": "Mansoura", "founded": 1932, "stadium": "Stade d'Al Mansourah", "capacity": 20000, "colours": ["#F47A1F", "#111111"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q1751138"},
+    {"id": "egy-tersana", "name": "Tersana", "short": "TER", "region": null, "city": "Giza", "founded": 1921, "stadium": "Mit-Okba", "capacity": 15000, "colours": ["#1450A0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q3049474"},
     {"id": "egy-el-entag-el-harby", "name": "El Entag El Harby", "short": "EEE", "region": null, "city": "Cairo", "founded": 2004, "stadium": "Al Salam Stadium", "capacity": 30000, "colours": ["#FFD100", "#111111"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q2610181"},
     {"id": "egy-dayrout", "name": "Dayrout", "short": "DAY", "region": null, "city": "Dayrout", "founded": 1972, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q25455151"},
     {"id": "egy-baladiyat-el-mahalla", "name": "Baladiyat El Mahalla", "short": "BEM", "region": null, "city": "El Mahalla El Kubra", "founded": 1931, "stadium": "Ghazl El Mahalla Stadium", "capacity": 20000, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q2880438"},
-    {"id": "egy-el-dakhleya", "name": "El Dakhleya", "short": "ELD", "region": null, "city": "Cairo", "founded": 2005, "stadium": null, "capacity": null, "colours": ["#D0021B", "#111111"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q4261895"},
+    {"id": "egy-el-dakhleya", "name": "El Dakhleya", "short": "ELD", "region": null, "city": "Cairo", "founded": 2005, "stadium": "Stade de l'Académie de Police", "capacity": 12000, "colours": ["#D0021B", "#111111"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q4261895"},
     {"id": "egy-mega-sport", "name": "Mega Sport", "short": "MEG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 45, "wikidata": null},
     {"id": "egy-team-fc", "name": "Team FC", "short": "TEA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 45, "wikidata": null},
-    {"id": "egy-al-nasr", "name": "Al Nasr", "short": "ALN", "region": null, "city": "Cairo", "founded": 1958, "stadium": null, "capacity": null, "colours": ["#D0021B", "#1450A0"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q4704532"}
+    {"id": "egy-al-nasr", "name": "Al Nasr", "short": "ALN", "region": null, "city": "Cairo", "founded": 1958, "stadium": "Stade d'Al Nasr", "capacity": null, "colours": ["#D0021B", "#1450A0"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q4704532"}
   ]
 }

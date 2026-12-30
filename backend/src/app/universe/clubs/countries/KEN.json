@@ -1,6 +1,6 @@
 {
   "country": "KEN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392480283",
     "https://footballkenya.org/national-super-league",
@@ -99,10 +99,10 @@
     {"id": "ken-webuye-sportiff-fc", "name": "Webuye Sportiff FC", "short": "WSF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "ken-hillside-fc", "name": "Hillside FC", "short": "HIL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "ken-chebalywa-fc", "name": "Chebalywa FC", "short": "CHE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "ken-zoo-kericho", "name": "Zoo Kericho", "short": "ZOO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ken-zoo-kericho", "name": "Zoo Kericho", "short": "ZOO", "region": null, "city": "Kericho", "founded": 2009, "stadium": "Green Stadium", "capacity": 3000, "colours": ["#008000", "#000000"], "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q17110945"},
     {"id": "ken-gutcha-youth-fc", "name": "Gutcha Youth FC", "short": "GYF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "ken-mmust-sc", "name": "Mmust SC", "short": "MMU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "ken-muhoroni-youth", "name": "Muhoroni Youth", "short": "MUH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "ken-muhoroni-youth", "name": "Muhoroni Youth", "short": "MUH", "region": null, "city": null, "founded": 2003, "stadium": "Nyayo National Stadium", "capacity": 30000, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q16845345"},
     {"id": "ken-napetet-titans", "name": "Napetet Titans", "short": "NAP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "ken-vihiga-sportiff-fc", "name": "Vihiga Sportiff FC", "short": "VSF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "ken-green-snipers", "name": "Green Snipers", "short": "GRS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},

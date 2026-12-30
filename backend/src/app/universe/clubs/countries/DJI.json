@@ -1,6 +1,6 @@
 {
   "country": "DJI",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568172"
   ],
@@ -17,6 +17,6 @@
     {"id": "dji-garde-cotes-fc", "name": "Garde-Cotes FC", "short": "GCF", "region": "DJ", "city": "Djibouti", "founded": null, "stadium": "Stade El Hadj-Hassan-Gouled-Aptidon", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "dji-gb-garde-republicaine", "name": "GB Garde Républicaine", "short": "GGR", "region": "DJ", "city": "Djibouti", "founded": null, "stadium": "Stade El Hadj-Hassan-Gouled-Aptidon", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "dji-sdc-group", "name": "SDC Group", "short": "SDC", "region": "DJ", "city": "Djibouti", "founded": null, "stadium": "Stade El Hadj-Hassan-Gouled-Aptidon", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "dji-as-tadjourah", "name": "AS Tadjourah", "short": "AST", "region": "TA", "city": "Tadjourah", "founded": null, "stadium": "Centre technique national", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null}
+    {"id": "dji-as-tadjourah", "name": "AS Tadjourah", "short": "AST", "region": "TA", "city": "Tadjourah", "founded": null, "stadium": "Centre technique national", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q16836292"}
   ]
 }

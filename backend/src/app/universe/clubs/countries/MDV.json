@@ -1,6 +1,6 @@
 {
   "country": "MDV",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393572458",
     "https://www.rsssf.org/tablesm/maled2026.html"
@@ -22,9 +22,9 @@
     {"id": "mdv-victory-sports-club", "name": "Victory Sports Club", "short": "VSC", "region": "26", "city": "Galolhu", "founded": 1971, "stadium": "National Football Stadium", "capacity": 4000, "colours": ["#FFD100", "#FF0000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q2304817"},
     {"id": "mdv-dhidhdhoo-sports", "name": "Dhidhdhoo Sports", "short": "DHI", "region": "07", "city": "HA. Dhidhdhoo", "founded": 2025, "stadium": "Dhidhdhoo Football Stadium", "capacity": 1000, "colours": ["#4B1E8F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q141758644"},
     {"id": "mdv-gadhdhoo-recreation-club", "name": "Gadhdhoo Recreation Club", "short": "GRC", "region": "28", "city": "GDh. Gadhdhoo", "founded": 2025, "stadium": "Gadhdhoo Football Stadium", "capacity": 1000, "colours": ["#E4002B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q143233295"},
-    {"id": "mdv-club-green-streets", "name": "Club Green Streets", "short": "CGS", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "mdv-club-valencia", "name": "Club Valencia", "short": "CLV", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "mdv-united-victory", "name": "United Victory", "short": "UNI", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "mdv-club-green-streets", "name": "Club Green Streets", "short": "CGS", "region": null, "city": "Malé", "founded": 2010, "stadium": "Rasmee Dhandu Stadium", "capacity": null, "colours": ["#9D9A9A", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q27964001"},
+    {"id": "mdv-club-valencia", "name": "Club Valencia", "short": "CLV", "region": null, "city": "Malé", "founded": 1979, "stadium": "Galolu", "capacity": 12000, "colours": ["#FFFF00", "#0000FF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q928518"},
+    {"id": "mdv-united-victory", "name": "United Victory", "short": "UNI", "region": null, "city": "Malé", "founded": 1973, "stadium": null, "capacity": null, "colours": ["#BF0040", "#000000"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q24883680"},
     {"id": "mdv-hanimaadhoo", "name": "Hanimaadhoo", "short": "HAN", "region": null, "city": "HDh. Hanimaadhoo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-kulhudhuffushi", "name": "Kulhudhuffushi", "short": "KUL", "region": null, "city": "HDh. Kulhudhuffushi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-manadhoo", "name": "Manadhoo", "short": "MAN", "region": null, "city": "N. Manadhoo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
@@ -32,7 +32,7 @@
     {"id": "mdv-huraa-community-club", "name": "Huraa Community Club", "short": "HCC", "region": null, "city": "K. Huraa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-mahibadhoo", "name": "Mahibadhoo", "short": "MAH", "region": null, "city": "ADh. Mahibadhoo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-himmafushi", "name": "Himmafushi", "short": "HIM", "region": null, "city": "K. Himmafushi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "mdv-thoddoo", "name": "Thoddoo", "short": "THO", "region": null, "city": "AA. Thoddoo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "mdv-thoddoo", "name": "Thoddoo", "short": "THO", "region": null, "city": "AA. Thoddoo", "founded": null, "stadium": "Rasmee Dhandu Stadium", "capacity": 11000, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q16852177"},
     {"id": "mdv-meedhoo", "name": "Meedhoo", "short": "MEE", "region": null, "city": "Dh. Meedhoo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-mulah", "name": "Mulah", "short": "MUL", "region": null, "city": "M. Mulah", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-keyodhoo", "name": "Keyodhoo", "short": "KEY", "region": null, "city": "V. Keyodhoo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
@@ -52,7 +52,7 @@
     {"id": "mdv-lorenzo-sc", "name": "Lorenzo SC", "short": "LOR", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-united-henveirians", "name": "United Henveirians", "short": "UNH", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-tent-sc", "name": "Tent SC", "short": "TEN", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "mdv-mahibadhoo-sc", "name": "Mahibadhoo SC", "short": "MAS", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "mdv-mahibadhoo-sc", "name": "Mahibadhoo SC", "short": "MAS", "region": null, "city": "Malé", "founded": null, "stadium": "Pelé Stadium", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q97185348"},
     {"id": "mdv-bg-sports", "name": "BG Sports", "short": "BGS", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-club-teenage", "name": "Club Teenage", "short": "CLT", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "mdv-atolls-fc", "name": "Atolls FC", "short": "ATO", "region": null, "city": "Malé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null},

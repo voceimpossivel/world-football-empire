@@ -1,6 +1,6 @@
 {
   "country": "SDN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242616402"
   ],
@@ -15,7 +15,7 @@
     {"id": "sdn-al-ahly-wad-madani", "name": "Al Ahly Wad Madani", "short": "AAW", "region": "GZ", "city": "Wad Madani", "founded": 1928, "stadium": "Stade Algazira", "capacity": 15000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q2118582"},
     {"id": "sdn-al-ahli-club", "name": "Al Ahli Club", "short": "AAC", "region": null, "city": "Merowe", "founded": null, "stadium": "Merowe Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},
     {"id": "sdn-al-amal-atbara", "name": "Al Amal Atbara", "short": "AAA", "region": "NR", "city": "Atbara", "founded": 1946, "stadium": "Atbara Stadium", "capacity": 13000, "colours": ["#FFFF00", "#1450A0"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2840931"},
-    {"id": "sdn-al-fallah-club", "name": "Al-Fallah Club", "short": "AFC", "region": "NR", "city": "Atbara", "founded": null, "stadium": "Atbara Stadium", "capacity": 13000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},
+    {"id": "sdn-al-fallah-club", "name": "Al-Fallah Club", "short": "AFC", "region": "NR", "city": "Atbara", "founded": 1948, "stadium": "Atbara Stadium", "capacity": 13000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q97043892"},
     {"id": "sdn-al-hilal-esc", "name": "Al Hilal ESC", "short": "AHE", "region": "DN", "city": "Al-Fashir", "founded": 1948, "stadium": "Al-Fasher Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16826672"},
     {"id": "sdn-al-mirghani-esc", "name": "Al Mirghani ESC", "short": "AME", "region": "KA", "city": "Kassala", "founded": null, "stadium": "Stade Al-Merghani Kassala", "capacity": 11000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q4704456"},
     {"id": "sdn-al-merrikh-port-sudan", "name": "Al-Merrikh Port Sudan", "short": "AMP", "region": "RS", "city": "Porto Sudão", "founded": null, "stadium": "Port-Soudan Stadium", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": null},

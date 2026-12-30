@@ -1,6 +1,6 @@
 {
   "country": "GER",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392697788",
     "https://en.wikipedia.org/w/index.php?oldid=1393595825",
@@ -198,7 +198,7 @@
     {"id": "ger-viktoria-aschaffenburg", "name": "Viktoria Aschaffenburg", "short": "VIA", "region": null, "city": "Aschaffenburg", "founded": 1901, "stadium": "Stadion am Schönbusch", "capacity": 8000, "colours": ["#0000FF", "#FFFFFF"], "tier": 5, "ranking": null, "reputation": 31, "wikidata": "Q692571"},
     {"id": "ger-fc-eintracht-bamberg", "name": "FC Eintracht Bamberg", "short": "FEB", "region": null, "city": "Bamberg", "founded": 2010, "stadium": "Fuchs-Park-Stadion", "capacity": 5200, "colours": ["#8B008B", "#FFFFFF"], "tier": 5, "ranking": null, "reputation": 31, "wikidata": "Q693926"},
     {"id": "ger-asv-cham", "name": "ASV Cham", "short": "ASV", "region": null, "city": "Cham", "founded": 1863, "stadium": "Stadion an der Further Straße", "capacity": 3000, "colours": ["#FF0000", "#FFFFFF"], "tier": 5, "ranking": null, "reputation": 31, "wikidata": "Q298111"},
-    {"id": "ger-djk-don-bosco-bamberg", "name": "DJK Don Bosco Bamberg", "short": "DDB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "ger-djk-don-bosco-bamberg", "name": "DJK Don Bosco Bamberg", "short": "DDB", "region": null, "city": null, "founded": 1950, "stadium": "Rudi-Ziegler-Sportanlage", "capacity": 3000, "colours": ["#FFE566", "#00CC00"], "tier": 5, "ranking": null, "reputation": 31, "wikidata": "Q1153961"},
     {"id": "ger-fortuna-regensburg", "name": "Fortuna Regensburg", "short": "FRE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "ger-tsv-grossbardorf", "name": "TSV Großbardorf", "short": "TGR", "region": null, "city": null, "founded": 1923, "stadium": "Westphalen-Stadion", "capacity": 3500, "colours": ["#006400", "#FFFFFF"], "tier": 5, "ranking": null, "reputation": 31, "wikidata": "Q138352"},
     {"id": "ger-djk-gebenbach", "name": "DJK Gebenbach", "short": "DJG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 31, "wikidata": null},

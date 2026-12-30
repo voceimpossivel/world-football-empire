@@ -1,6 +1,6 @@
 {
   "country": "GRE",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393112162",
     "https://en.wikipedia.org/w/index.php?oldid=1393651399",
@@ -150,7 +150,7 @@
     {"id": "gre-episkopi", "name": "Episkopi", "short": "EPI", "region": null, "city": "Episkopi", "founded": 1962, "stadium": "Theodoros Vardinogiannis Ground", "capacity": null, "colours": ["#000055", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 37, "wikidata": "Q1611303"},
     {"id": "gre-ergotelis", "name": "Ergotelis", "short": "ERG", "region": null, "city": "Heraklion", "founded": 1929, "stadium": "Gazi Municipal Ground", "capacity": 700, "colours": ["#FFD100", "#111111"], "tier": 3, "ranking": null, "reputation": 37, "wikidata": "Q657156"},
     {"id": "gre-a-e-neapoli", "name": "A.E. Neapoli", "short": "AEN", "region": null, "city": "Neapoli", "founded": 1968, "stadium": "Periklis Melidoniotis Municipal Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 37, "wikidata": "Q60776291"},
-    {"id": "gre-hersonissos", "name": "Hersonissos", "short": "HER", "region": null, "city": "Hersonissos", "founded": null, "stadium": "Chersonisos Municipal Ground", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 37, "wikidata": null},
+    {"id": "gre-hersonissos", "name": "Hersonissos", "short": "HER", "region": null, "city": "Hersonissos", "founded": 1979, "stadium": "Chersonisos Municipal Ground", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 37, "wikidata": "Q3564512"},
     {"id": "gre-panakrotiriakos", "name": "Panakrotiriakos", "short": "PNK", "region": null, "city": "Akrotiri", "founded": 1991, "stadium": "Mournies Municipal Ground", "capacity": null, "colours": ["#FF0000", "#000000"], "tier": 3, "ranking": null, "reputation": 37, "wikidata": "Q89884763"},
     {"id": "gre-platanias", "name": "Platanias", "short": "PLA", "region": null, "city": "Platanias", "founded": 1931, "stadium": "Perivolia Municipal Stadium", "capacity": 4527, "colours": ["#F50000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 37, "wikidata": "Q24474"},
     {"id": "gre-rethymniakos", "name": "Rethymniakos", "short": "RET", "region": null, "city": "Rethymno", "founded": 1961, "stadium": "Sochora Municipal Ground", "capacity": null, "colours": ["#FFFFFF", "#0000FF"], "tier": 3, "ranking": null, "reputation": 37, "wikidata": "Q99771401"},
