@@ -17,6 +17,7 @@ import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
+import { walkers } from './town.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import type { Pitch } from './paint.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
@@ -35,15 +36,15 @@ const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de l
 /** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
 
-interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; heaven: Texture; trees: Texture; portraits: Portraits }
+interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; heaven: Texture; trees: Texture; field: Texture; cement: Texture; tar: Texture; cars: ArrayBuffer | null; portraits: Portraits }
 let assets: Promise<Model> | null = null;
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
 function load(): Promise<Model> {
   const bytes = async (name: string) => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string) => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'), image('sky'), image('trees'),
+  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'), image('sky'), image('trees'), image('turf'), image('concrete'), image('asphalt'), bytes('cars.bin').catch(() => null),
     // Sem este arquivo a partida acontece igual, com rostos inventados.
     bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
-    .then(([body, faces, atlas, cloth, face, fields, lines, heaven, trees, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, heaven, trees, portraits })).catch((e: unknown) => { assets = null; throw e; });
+    .then(([body, faces, atlas, cloth, face, fields, lines, heaven, trees, field, cement, tar, cars, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, heaven, trees, field, cement, tar, cars, portraits })).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
 
@@ -159,7 +160,7 @@ export class Viewer {
     for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
     parts.forEach((o, i) => { o.visible = shown[i]!; });
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, trees, portraits }: Model) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, trees, field, cement, tar, cars, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -168,16 +169,18 @@ export class Viewer {
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
-    const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, turf = grass(o.pitch, roof, land.lawn); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
+    const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, lawn = field.clone(), turf = (lawn.colorSpace = SRGBColorSpace, lawn.needsUpdate = true, grass(o.pitch, roof, land.lawn, lawn)); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
     this.#contacts = contacts(PLAYERS + 5 + MOST);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#photo = heaven.clone(); this.#photo.generateMipmaps = false; this.#photo.minFilter = LinearFilter; this.#photo.needsUpdate = true; this.#sky = sky(this.#photo); this.#streaks = streaks(PLAYERS + 5 + MOST);
     const wood = trees.clone(); wood.colorSpace = SRGBColorSpace; wood.minFilter = LinearMipmapLinearFilter; wood.anisotropy = 4; wood.needsUpdate = true;
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, wood); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    const rough = cement.clone(); rough.anisotropy = 4; rough.needsUpdate = true;
+    const road = tar.clone(); road.anisotropy = 8; road.needsUpdate = true;
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, wood, rough, road, weak ? null : cars); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(land, o.full), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
@@ -229,6 +232,8 @@ export class Viewer {
     if (lens && Lens.fits(this.#renderer)) { this.#lens ??= new Lens(); this.#lens.size(this.#renderer.domElement.width, this.#renderer.domElement.height); } else { this.#lens?.dispose(); this.#lens = null; }
     this.#tone();
     this.#sun.castShadow = shadow; this.#crowd.share = crowd;
+    // Carros prontos só onde sobra força; nos outros aparelhos, os simples.
+    const fine = this.#scene.getObjectByName('cars-fine'), easy = this.#scene.getObjectByName('cars-plain'); if (fine) fine.visible = lens; if (easy) easy.visible = !fine || !lens;
     this.#view.aspect = w / h;
   }
   /** A curva do filme muda com o caminho até a tela, para a luz ficar parecida nos dois. */

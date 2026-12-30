@@ -36,6 +36,8 @@ export function underRoof<M extends Material>(m: M, o: Opening, outdoors = false
      .replace('void main() {', 'void main() {\n  float sky = openSky(vGround);');
     // O único sol da cena é a luz direcional 0.
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS());
+    // Lá fora o chão é cinza: o verde do campo não chega às paredes.
+    if (outdoors) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#if defined(USE_ENVMAP) && defined(STANDARD) && defined(RE_IndirectDiffuse)\n irradiance = mix(vec3(dot(irradiance, vec3(0.3, 0.55, 0.15))), irradiance, 0.12); radiance = mix(vec3(dot(radiance, vec3(0.3, 0.55, 0.15))), radiance, 0.4);\n#endif`);
   };
   m.customProgramCacheKey = () => `${key}|roof${outdoors ? '|out' : ''}`;
   return m;
@@ -54,7 +56,7 @@ export function plainSky(): HemisphereLight { return new HemisphereLight('#dfe6e
 
 /** Tudo que muda entre dia e noite, fora os materiais. */
 export const MOODS = {
-  day: { from: SUN, colour: '#ffeed2', power: 4.7, fog: '#bcc8d2', around: 1.3, plain: 2.4, exposure: 1.08, sky: { top: '#7f9dbd', low: '#ffffff', glow: 1 } },
+  day: { from: SUN, colour: '#fff4e4', power: 5.1, fog: '#bcc8d2', around: 1.3, plain: 2.4, exposure: 1.08, sky: { top: '#7f9dbd', low: '#ffffff', glow: 1 } },
   night: { from: LAMP, colour: '#eef4ff', power: 4.9, fog: '#0b1019', around: 0.62, plain: 1.3, exposure: 1.12, sky: { top: '#04070f', low: '#1a2436', glow: 0 } },
 } as const;
 export type Mood = keyof typeof MOODS;

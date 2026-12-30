@@ -7,7 +7,10 @@ import { dice, type Pitch } from './paint.ts';
 export type Cover = 'none' | 'partial' | 'full';
 export interface Stand { tiers: number; roof: Cover }
 /** O que se sabe do estádio. Nulo é desconhecido. `main` fica do lado dos bancos; `left` e `right`, atrás dos gols, vistos de quem está em `opposite`, onde fica a câmera. */
-export interface Plan { outline: 'oval' | 'rounded' | 'straight' | null; track: boolean | null; stands: Record<'main' | 'opposite' | 'left' | 'right', Stand> | null; corners: 'closed' | 'open' | null; seats: string[] | null; sideGap: number | null; endGap: number | null }
+type Side = 'main' | 'opposite' | 'left' | 'right';
+/** Um lado como a fonte o descreve: o que ela não diz fica nulo. */
+export interface StandFacts { tiers: number | null; roof: Cover | null }
+export interface Plan { outline: 'oval' | 'rounded' | 'straight' | null; track: boolean | null; stands: Partial<Record<Side, StandFacts | null>> | null; corners: 'closed' | 'open' | null; seats?: string[] | null; sideGap?: number | null; endGap?: number | null }
 export interface Venue { name: string; capacity: number | null; plan: Plan | null }
 
 /** Contorno de cantos redondos em volta do campo: para cada distância andada no anel de dentro, o ponto afastado `d` para fora. */
@@ -63,14 +66,16 @@ export class Bowl {
 export interface Tier { d: number; h: number; rows: number; deep: number; rise: number }
 /** Um trecho do contorno: quantos anéis tem, onde acaba, até que altura vai e onde começa a cobertura. */
 export interface Part { tiers: number; end: number; top: number; roof: { d: number; y: number } | null }
-export interface Layout { /** Até onde vai a grama: meias medidas e raio dos cantos. */ lawn: { x: number; z: number; r: number }; bowl: Bowl; tiers: Tier[]; parts: Part[]; opening: Opening; track: boolean; seats: string[] | null; /** Lugares do desenho. */ places: number; /** Onde fica a câmera de transmissão. */ desk: { y: number; z: number } }
+export interface Layout { /** Até onde vai a grama: meias medidas e raio dos cantos. */ lawn: { x: number; z: number; r: number }; bowl: Bowl; tiers: Tier[]; parts: Part[]; opening: Opening; track: boolean; seats: string[] | null; /** Lugares do desenho. */ places: number; /** Revestimento de fora: 0 andares de concreto abertos, 1 chapas de metal em pé, 2 vidro escuro com faixas claras. É sorteado pelo nome: as fichas não dizem como é a fachada. */ style: number; /** Onde fica a câmera de transmissão. */ desk: { y: number; z: number } }
 
 export const AISLE = 13, GAP = 1.3;
-const RISE = [0.41, 0.6, 0.68, 0.72], SHARE = [[1], [0.465, 0.535], [0.4, 0.2, 0.4], [0.34, 0.2, 0.2, 0.26]], SPACE = 0.56;
+const RISE = [0.34, 0.5, 0.58, 0.62], SHARE = [[1], [0.465, 0.535], [0.4, 0.2, 0.4], [0.34, 0.2, 0.2, 0.26]], SPACE = 0.56;
 const USUAL: Plan = { outline: 'rounded', track: false, stands: null, corners: 'closed', seats: null, sideGap: null, endGap: null };
 /** Sem ficha, o tamanho decide: arquibancada só de um lado no campo pequeno, anel fechado e coberto no grande. */
-const guess = (capacity: number): NonNullable<Plan['stands']> => {
+const guess = (capacity: number, track: boolean): Record<Side, Stand> => {
   const all = (tiers: number, roof: Cover): Stand => ({ tiers, roof });
+  // Com pista de atletismo, o comum é um anel só, com cobertura na tribuna principal.
+  if (track && capacity < 60000) return { main: all(1, 'partial'), opposite: all(1, 'none'), left: all(1, 'none'), right: all(1, 'none') };
   if (capacity < 3000) return { main: all(1, 'partial'), opposite: all(1, 'none'), left: all(0, 'none'), right: all(0, 'none') };
   if (capacity < 12000) return { main: all(1, 'full'), opposite: all(1, 'none'), left: all(1, 'none'), right: all(1, 'none') };
   if (capacity < 28000) return { main: all(2, 'full'), opposite: all(1, 'none'), left: all(1, 'none'), right: all(1, 'none') };
@@ -86,10 +91,12 @@ const ring = (n: number, rows: number): Tier[] => {
 };
 
 export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] = { value: 0 }): Layout {
-  const plan = venue?.plan ?? USUAL, capacity = Math.max(300, venue?.capacity ?? 41000), stands = plan.stands ?? guess(capacity), track = plan.track === true;
+  const plan = venue?.plan ?? USUAL, capacity = Math.max(300, venue?.capacity ?? 41000), track = plan.track === true, usual = guess(capacity, track);
+  // Quando a fonte descreve o lado e não fala em cobertura, o mais provável é não haver.
+  const stand = (s: Side): Stand => { const [known, base] = [plan.stands?.[s], usual[s]]; return { tiers: known?.tiers ?? base.tiers, roof: known?.roof ?? (known ? (s === 'main' ? 'partial' : 'none') : base.roof) }; };
   const outline = plan.outline ?? (track ? 'oval' : 'rounded'), L = p.length / 2 + (plan.endGap ?? (track ? 27 : 9)), W = p.width / 2 + (plan.sideGap ?? (track ? 19 : 8));
   const bowl = new Bowl(L, W, outline === 'oval' ? W * 0.94 : outline === 'straight' ? 2 : 12), shut = (plan.corners ?? (outline === 'straight' ? 'open' : 'closed')) === 'closed';
-  const line = [stands.opposite, stands.left, stands.main, stands.right].map((s) => ({ tiers: Math.max(0, Math.min(4, Math.round(s.tiers))), roof: s.roof })), most = Math.max(1, ...line.map((s) => s.tiers));
+  const line = (['opposite', 'left', 'main', 'right'] as const).map(stand).map((s) => ({ tiers: Math.max(0, Math.min(4, Math.round(s.tiers))), roof: s.roof })), most = Math.max(1, ...line.map((s) => s.tiers));
   // Canto fechado acompanha o vizinho mais baixo; a cobertura só dá a volta quando os dois lados a têm.
   const round = Array.from({ length: 8 }, (_, i): Stand => {
     if (i % 2) return line[(i - 1) / 2]!;
@@ -111,7 +118,7 @@ export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] 
   // A cabine fica no alto da arquibancada da câmera, sem ninguém na frente.
   const z = p.width / 2 + 38, d = z - W, near = tiers.slice(0, parts[1]!.tiers).reduce((h, t) => (d >= t.d ? t.h + Math.min(t.rows, (d - t.d) / t.deep) * t.rise : h), 0);
   const edge = track ? 10.6 : 0.4, lawn = { x: L - edge, z: W - edge, r: Math.max(1, bowl.r - edge) };
-  return { lawn, bowl, tiers, parts, opening, track, seats: plan.seats?.length ? plan.seats : null, places: Math.round(places(tiers)), desk: { y: Math.max(24, near + 2.1), z } };
+  return { lawn, bowl, tiers, parts, opening, track, seats: plan.seats?.length ? plan.seats : null, places: Math.round(places(tiers)), style: capacity < 22000 ? 0 : [...(venue?.name ?? '')].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 997, 0) % 3, desk: { y: Math.max(24, near + 2.1), z } };
 }
 
 /** Mais gente que isso não muda a imagem, só pesa. */

@@ -66,8 +66,9 @@ export class Crowd {
     this.mesh = new Mesh(g, new ShaderMaterial({
       uniforms: this.#u, alphaToCoverage: true,
       vertexShader: /* glsl */ `
-attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone;
+attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut;
 void main() {
+  vOut = step(seat.y, -0.01);
   float away = step(23.5, who.x), glad = step(who.y * 0.9 + 0.05, away > 0.5 ? joy.y : joy.x), beat = time * (5.0 + who.y * 3.0) + who.y * 40.0;
   vec2 cell = vec2(mod(who.x, ${COLS}.0), floor(who.x / ${COLS}.0) + glad * 2.0);
   vAt = (cell + vec2(fract(who.y * 7.0) > 0.5 ? 0.5 - position.x : position.x + 0.5, position.y)) / vec2(${COLS}.0, 4.0); vTall = position.y;
@@ -80,14 +81,14 @@ void main() {
   vec4 v = viewMatrix * vec4(p, 1.0); vDepth = -v.z; gl_Position = projectionMatrix * v;
 }`,
       fragmentShader: /* glsl */ `
-uniform sampler2D map; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone;
+uniform sampler2D map; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut;
 ${sunGlsl(roof)}
 void main() {
   vec4 c = texture2D(map, vAt);
   // De longe a miniatura da imagem fica transparente demais: devolve o corpo.
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
   vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.74);
-  k *= mix(vec3(0.34, 0.355, 0.385), vec3(1.5, 1.38, 1.2), openSky(vGround) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
+  k *= mix(vec3(0.34, 0.355, 0.385), vec3(1.5, 1.38, 1.2), mix(openSky(vGround), 1.0 - uNight, vOut) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
   k *= mix(vec3(1.0), vec3(0.40, 0.44, 0.54), uNight);
   gl_FragColor = vec4(mix(k, mix(vec3(0.55, 0.62, 0.70), vec3(0.02, 0.03, 0.05), uNight), smoothstep(90.0, 420.0, vDepth) * 0.5), a);
   #include <tonemapping_fragment>

@@ -386,6 +386,19 @@ test('entorno do estádio: nada invade o campo nem a arquibancada, e o contorno 
   assert.deepEqual(ring.at(-1)![1], ring[0]![0]);
   for (const [a, b] of ring) { assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6); assert.ok(Math.abs(off(a[0], a[1]) - 20) < 0.01, `${off(a[0], a[1])}`); }
   let some = 0;
-  town(land, new Texture()).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const away = off(p.x, p.z); assert.ok(away > 1, `${p.x} ${p.z}`); } });
+  town(land, new Texture(), new Texture(), new Texture()).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const away = off(p.x, p.z); assert.ok(away > 1, `${p.x} ${p.z}`); } });
   assert.ok(some > 500);
+});
+
+test('a ficha de um estádio real pode vir pela metade: o que falta sai do tamanho', () => {
+  const pitch = { length: 105, width: 68 }, open = { outline: null, track: null, corners: null, stands: null };
+  // Só o número de anéis de três lados é conhecido, como na página da Bombonera.
+  const three = layoutOf(pitch, { name: 'a', capacity: 54000, plan: { ...open, outline: 'rounded', track: false, stands: { main: { tiers: null, roof: null }, opposite: { tiers: 3, roof: null }, left: { tiers: 3, roof: null }, right: { tiers: 3, roof: null } } } });
+  assert.deepEqual([1, 3, 5, 7].map((i) => three.parts[i]!.tiers), [3, 3, 2, 3]);
+  // Só um lado com cobertura conhecida; zero anel é lado sem arquibancada, não lado desconhecido.
+  const one = layoutOf(pitch, { name: 'b', capacity: 12000, plan: { ...open, corners: 'open', stands: { main: { tiers: null, roof: 'none' }, left: { tiers: 0, roof: 'none' }, right: null } } });
+  assert.equal(one.parts[5]!.roof, null); assert.equal(one.parts[3]!.tiers, 0); assert.ok(one.parts[7]!.tiers > 0 && one.parts[1]!.tiers > 0);
+  // Pista sem mais nada: um anel, coberto só na tribuna principal.
+  const run = layoutOf(pitch, { name: 'c', capacity: 42000, plan: { ...open, track: true } });
+  assert.ok(run.track); assert.ok(run.parts.every((q) => q.tiers <= 1)); assert.ok(run.parts[5]!.roof && !run.parts[1]!.roof); assert.ok(run.places > 36000, `${run.places}`);
 });

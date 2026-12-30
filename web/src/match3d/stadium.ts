@@ -72,11 +72,13 @@ function screens(o: Layout, colours: readonly string[], clubs: readonly [string,
   return g;
 }
 
-export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout, trees: Texture): Group {
+export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout, trees: Texture, photo: Texture, road: Texture, cars: ArrayBuffer | null = null): Group {
   const g = new Group(), { bowl, tiers, parts, opening: roof } = o;
   const solid = (color: string, more: object = {}) => underRoof(new MeshStandardMaterial({ color, roughness: 0.9, side: DoubleSide, ...more }), roof);
   const put = (profile: [number, number][], m: Material, only?: (part: number) => boolean, shade = false) => { const x = new Mesh(bowl.sweep(profile, only), m); x.receiveShadow = shade; g.add(x); };
-  const concrete = solid('#8d9097'), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
+  road.wrapS = road.wrapT = RepeatWrapping; photo.wrapS = photo.wrapT = RepeatWrapping; photo.repeat.set(1 / 4.8, 1 / 4.8);
+  // A foto do concreto tem cinza médio 0,5: a cor do material compensa.
+  const concrete = solid('#c3c7cf', { map: photo }), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
   // Degraus: piso de concreto e, no espelho, os assentos na cor do mandante, com escadas a cada treze metros.
   const step = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, side: DoubleSide }), seat = new Color(o.seats?.[0] ?? '#000000'); if (!o.seats) seat.set(apart(colours[0]!, '#ffffff') < 90 ? colours[2] ?? '#2a3a5c' : colours[0]!).multiplyScalar(0.55);
   step.onBeforeCompile = (s) => {
@@ -100,7 +102,7 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#3b424c'));
   // Entre um anel e o de cima: parede do corredor e parapeito.
   tiers.slice(1).forEach((t, i) => { const [d, h] = after(tiers[i]!), has = (k: number) => parts[k]!.tiers > i + 1; put([[d, h], [d, h + 1.85]], dark, has); put([[d, h + 0.95], [t.d - 1.2, h + 0.95], [t.d - 1.2, h + 3.95], [t.d - 1.05, h + 3.95], [t.d, t.h]], concrete, has); });
-  const shell = facade(o);
+  const shell = facade(o, photo);
   // Fundo da arquibancada: sobe até a cobertura, ou só um parapeito, e desce por fora até o chão.
   parts.forEach((q, k) => { if (q.tiers) { const wall = q.roof ? q.roof.y + 3 : q.top + 1.3, only = (i: number) => i === k; put([[q.end, q.top], [q.end, wall]], dark, only); put([[q.end + 0.4, wall], [q.end + 0.4, 0]], shell, only); put([[q.end, wall], [q.end + 0.4, wall]], concrete, only); } });
   // Onde um setor acaba e o vizinho é mais baixo, a lateral aparece: fecha com concreto.
@@ -156,7 +158,7 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
     const run = bowl.sweep([[-10.6, -0.03], [-0.8, -0.03]]), uv = run.getAttribute('uv') as BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / 9.8);
     const lane = new Mesh(run, underRoof(new MeshStandardMaterial({ map: lanes, roughness: 0.95, side: DoubleSide }), roof)); lane.receiveShadow = true; g.add(lane);
   }
-  g.add(town(o, trees));
+  g.add(town(o, trees, photo, road, cars));
   // Painéis em volta do campo.
   const place = (length: number, x: number, z: number, turn: number) => {
     const t = board.clone(); t.repeat.set(length / 30, 1); t.needsUpdate = true;
