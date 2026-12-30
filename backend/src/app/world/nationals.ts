@@ -36,9 +36,8 @@ export function windowCalledOn(day: string): { from: string; games: string[] } |
 }
 
 /** Torneio de seleções fora das datas FIFA: a apresentação e a final. Quem o disputa fica com a seleção até cair. */
-export interface NationalCup { name: string; from: string; to: string }
-const START = '2027-06-16';
-export const NATIONAL_CUPS: readonly NationalCup[] = [regulations.AFRICA_CUP, regulations.GOLD_CUP].map((c) => ({ name: c.name, from: START, to: Object.values(regulations.NATION_DATES[c.name]!).flat().sort().at(-1)! }));
+export interface NationalCup { name: string; from: string; to: string; /** As fases de grupos: até a última acabar, ninguém sabe ao certo quem segue. */ groups: string[] }
+export const NATIONAL_CUPS: readonly NationalCup[] = ([[regulations.AFRICA_CUP, '2027-06-16'], [regulations.GOLD_CUP, '2027-06-16'], [regulations.ASIA_CUP, '2027-12-17']] as const).map(([c, from]) => ({ name: c.name, from, groups: c.stages.filter((s) => s.kind === 'groups').map((s) => s.key), to: Object.values(regulations.NATION_DATES[c.name]!).flat().sort().at(-1)! }));
 
 /** A próxima data FIFA depois da convocação que já saiu: o dia da lista e o primeiro e o último dia. */
 export function nextWindow(day: string, calledFrom: string | null, cups: readonly NationalCup[] = []): { calledOn: string; from: string; to: string } {
@@ -86,12 +85,14 @@ export async function nationalDay(tx: Tx, u: UniverseClock): Promise<number> {
   return games;
 }
 
-/** Quem caiu, ou já jogou tudo, volta ao clube: no torneio, a convocação acaba no dia seguinte ao último jogo da seleção. */
+/** Quem caiu, ou já jogou tudo, volta ao clube: no torneio, a convocação acaba no dia seguinte ao último jogo da seleção, ou ao da fase de grupos. */
 async function sendHome(tx: Tx, u: UniverseClock): Promise<void> {
   const cup = NATIONAL_CUPS.filter((c) => c.from < u.day && c.to >= u.day);
   if (!cup.length) return;
   await tx.query(`UPDATE academy.call_up c SET period = daterange(lower(c.period), $2::date) WHERE c.universe_id = $1 AND c.period @> $2::date AND lower(c.period) = ANY($3::date[]) AND lower(c.period) < $2::date
-    AND NOT EXISTS (SELECT 1 FROM calendar.fixture f WHERE c.team_id IN (f.home_team_id, f.away_team_id) AND f.world_day >= $2::date AND f.world_day < upper(c.period))`, [u.id, u.day, [...new Set(cup.map((c) => c.from))]]);
+    AND NOT EXISTS (SELECT 1 FROM calendar.fixture f WHERE c.team_id IN (f.home_team_id, f.away_team_id) AND f.world_day >= $2::date AND f.world_day < upper(c.period))
+    AND NOT EXISTS (SELECT 1 FROM competitions.entry n JOIN calendar.fixture f ON f.edition_id = n.edition_id JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition k ON k.id = e.competition_id
+      WHERE n.team_id = c.team_id AND k.name = ANY($4) AND f.world_day >= $2::date AND f.world_day < upper(c.period) AND f.stage = ANY($5))`, [u.id, u.day, [...new Set(cup.map((c) => c.from))], cup.map((c) => c.name), [...new Set(cup.flatMap((c) => c.groups))]]);
 }
 
 /** cup: só as seleções deste torneio, sem amistosos. Nulo: todas, na data FIFA. */
@@ -145,8 +146,8 @@ async function call(tx: Tx, u: UniverseClock, w: { from: string; games: string[]
 const levelOf = (code: string): number => {
   const i = regulations.EURO_RANKING.indexOf(code);
   if (i >= 0) return 66 - Math.max(0, i - 19) * 19 / 34;
-  // Na África e na Concacaf, de 66 na mais forte a 48 na mais fraca.
-  for (const all of [regulations.AFRICA_RANKING, regulations.CONCACAF_RANKING]) if (all.includes(code)) return 66 - all.indexOf(code) * 18 / (all.length - 1);
+  // Nos outros continentes, de 66 na mais forte a 48 na mais fraca.
+  for (const all of [regulations.AFRICA_RANKING, regulations.CONCACAF_RANKING, regulations.ASIA_RANKING]) if (all.includes(code)) return 66 - all.indexOf(code) * 18 / (all.length - 1);
   return 55;
 };
 /** País com poucos atletas no jogo e jogo oficial marcado: inventa quem falta, para a seleção existir. Joga num clube que não está no jogo: fora do mercado e da virada de quem ficou sem clube. */

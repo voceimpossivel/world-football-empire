@@ -12,6 +12,7 @@ import { MLS_FULL, MLS_REGIONS, MLS_SPRINT, WORLD_CALENDAR } from './world.ts';
 export { MLS_FULL, MLS_REGIONS, MLS_SPRINT, AUTUMN_SINGLE, EUROPE, EUROPE_CUPS, EUROPE_SINGLE, WORLD_AUTUMN, SOUTH_AMERICA, STATES, UEFA, WORLD_CALENDAR };
 export { AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING } from './nations-africa.ts';
 export { CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS } from './nations-concacaf.ts';
+export { ASIA_CUP, ASIA_GROUPS, ASIA_RANKING } from './nations-asia.ts';
 export { EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, LATE_ENTRIES, NATION_DATES, NATIONS, NATIONS_LEAGUE, QUARTERS } from './nations.ts';
 export type { EuropeanCup } from './europe-cups.ts';
 export type { EuropeanCountry, PlayOff } from './europe.ts';

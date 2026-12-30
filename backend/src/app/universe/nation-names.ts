@@ -61,12 +61,29 @@ const DUTCH_CARIBBEAN = pool(`Jason Kevin Ruben Marlon Michael Jonathan Randy Ra
  * Nomes comuns, só para atletas inventados de seleções com poucos atletas no jogo. São famílias e prenomes frequentes de cada região, sem ligação com nenhuma pessoa;
  * países vizinhos dividem a mesma lista, o que simplifica a vida real.
  */
+const LEVANT = pool(`Ahmad Mohammad Omar Khaled Yousef Mahmoud Ali Hassan Hussein Ibrahim Amjad Rami Bilal Tariq Samer Anas Yazan Laith Moayad Oday`,
+  `Al-Khatib Al-Masri Haddad Khalil Hamdan Saleh Darwish Qasem Shaheen Mansour Awad Najjar Zaidan Barakat Issa Al-Ahmad Al-Omari Suleiman Odeh Hijazi`);
+const GULF = pool(`Abdullah Mohammed Ahmed Ali Salem Khalid Fahad Nasser Saud Hamad Yousef Jassim Rashid Faisal Bader Sultan Majid Hussain Talal Waleed`,
+  `Al-Harthi Al-Rashidi Al-Balushi Al-Enezi Al-Ajmi Al-Mutairi Al-Shammari Al-Kindi Al-Hinai Al-Dosari Al-Khaldi Al-Saadi Al-Farsi Al-Habsi Al-Azmi Al-Zaabi Al-Maamari Al-Ansari`);
+const YEMENI = pool(`Abdulrahman Mohammed Ahmed Ali Omar Nasser Hamza Salem Emad Abdullah Ramzi Osama Haitham Waleed Anwar Mansour`, `Al-Sanaani Al-Hakimi Al-Maqtari Al-Yafei Al-Adani Al-Qadasi Al-Hamdani Al-Wesabi Al-Kaf Bin-Shamlan Al-Amri Al-Zubairi Al-Raimi Al-Awlaki`);
+const IRAQI = pool(`Ali Hussein Ahmed Mustafa Hassan Karrar Sajjad Abbas Mohammed Amjad Haidar Saad Zaid Mahdi Yasser Alaa`, `Al-Jubouri Al-Dulaimi Al-Saadi Al-Zubaidi Kadhim Jabbar Hashim Al-Tamimi Al-Obaidi Al-Maliki Salman Al-Bayati Khudair Al-Janabi Abdulzahra Al-Rubaie`);
+const IRANIAN = pool(`Ali Mohammad Reza Hossein Mehdi Amir Hamed Saeed Milad Omid Farhad Behnam Arash Kaveh Navid Siavash Majid Shahin`, `Ahmadi Karimi Hosseini Rezaei Moradi Jafari Rahimi Sadeghi Kazemi Ebrahimi Akbari Norouzi Heidari Bagheri Ghasemi Yousefi Shirazi Tabrizi`);
+const UZBEK = pool(`Jasur Sardor Otabek Bobur Sherzod Farrukh Ulugbek Dilshod Aziz Jamshid Rustam Sanjar Timur Bekzod Doniyor Shohruh`, `Karimov Rakhimov Yusupov Ismoilov Tursunov Nazarov Umarov Saidov Mirzaev Khasanov Kadirov Abdullaev Sobirov Juraev Normatov Ergashev`);
+const TAJIK = pool(`Rustam Farrukh Daler Bakhtiyor Manuchehr Shervoni Parviz Komron Alisher Sorbon Zafar Ehson Nuriddin Akhtam Jahongir`, `Rahmonov Sharipov Nazarov Saidov Karimov Safarov Davlatov Boboev Kholov Rajabov Hakimov Mirzoev Yusufov Gulov Odinaev`);
+const KYRGYZ = pool(`Azamat Bakyt Nurlan Ulan Almaz Ermek Kairat Tilek Mirlan Aibek Erlan Daniyar Maksat Adilet Bekzhan`, `Asanov Mamatov Toktogulov Abdykadyrov Kasymov Osmonov Sydykov Beishenov Isakov Turdubaev Jumabaev Kadyrov Bakirov Satybaldiev Omurbekov`);
+const CHINESE = pool(`Wei Jun Hao Lei Tao Peng Bo Yang Chao Ming Qiang Kai Long Jie Bin Xiang Yu Zhen`, `Wang Li Zhang Liu Chen Yang Huang Zhao Zhou Xu Sun Ma Zhu Hu Guo Lin He Gao Luo Song`);
+const NORTH_KOREAN = pool(`Chol-Min Song-Il Kwang-Ho Myong-Jin Jin-Hyok Yong-Chol Il-Nam Kum-Song Tae-Hyon Hyon-U Nam-Chol Chung-Il Un-Chol Se-Ung`, `Kim Ri Pak Choe Jong Kang Jo Yun Jang Rim Han O So Sin Kwon Hwang An Ryu`);
+const VIETNAMESE = pool(`Văn-Hùng Đức-Anh Minh-Tuấn Quốc-Bảo Văn-Nam Thanh-Tùng Hữu-Phước Ngọc-Sơn Tuấn-Kiệt Xuân-Trường Hoàng-Long Đình-Khôi Văn-Dũng Trung-Hiếu Công-Thành`, `Nguyễn Trần Lê Phạm Hoàng Huỳnh Phan Vũ Võ Đặng Bùi Đỗ Hồ Ngô Dương Lý`);
+const THAI = pool(`Somchai Anan Kittisak Nattapong Wichai Prasert Chatchai Thanawat Surachai Pongsakorn Kritsada Worawut Apichat Thitipong Sarawut Narong`, `Saetang Srisuk Boonmee Chaiyasit Thongdee Rattanakorn Wongsakul Suwannarat Phromma Kaewmanee Jantarat Intarat Panyasuk Charoensuk Ruangrit Khamsing`);
+const INDONESIAN = pool(`Agus Budi Dedi Eko Fajar Hendra Irfan Joko Rizky Rudi Slamet Taufik Wahyu Yusuf Andi Bayu Dimas Ilham`, `Santoso Wijaya Saputra Hidayat Pratama Kurniawan Setiawan Nugroho Susanto Gunawan Siregar Nasution Simanjuntak Lubis Wibowo Hakim Ramadhan Maulana`);
+const SINGAPOREAN = pool(`Daniel Jason Marcus Wei-Ming Jun-Jie Farhan Hafiz Irwan Faris Zulkifli Ryan Adam Kumar Ravi Nicholas Shahril`, `Tan Lim Lee Ng Ong Goh Chua Koh Rahman Ismail Osman Hassan Teo Yeo Rajan Salleh Ahmad Sim`);
 export const NATION_NAMES: Readonly<Record<string, NamePool>> = {
   SEN: SENEGALESE, GAM: SENEGALESE, MLI: SAHEL, GUI: SAHEL, MTN: both(SENEGALESE, SAHEL), BFA: BURKINABE, CIV: IVORIAN, BEN: GULF_OF_GUINEA, TOG: GULF_OF_GUINEA, GHA: GHANAIAN, NGA: NIGERIAN, NIG: NIGERIEN,
   CMR: CAMEROONIAN, CTA: both(CAMEROONIAN, CONGOLESE), CGO: CONGOLESE, COD: CONGOLESE, GAB: GABONESE, EQG: GUINEAN_SPANISH, TAN: SWAHILI, KEN: KENYAN, UGA: UGANDAN, RWA: GREAT_LAKES, BDI: GREAT_LAKES,
   ETH: ETHIOPIAN, ERI: ETHIOPIAN, SOM: SOMALI, SDN: SUDANESE, SSD: SOUTH_SUDANESE, LBY: LIBYAN, ZAM: SOUTHERN, ZIM: SOUTHERN, MWI: SOUTHERN, BOT: TSWANA, LES: TSWANA, NAM: NAMIBIAN,
   ANG: ANGOLAN, MOZ: LUSO_AFRICAN, CPV: LUSO_AFRICAN, GNB: LUSO_AFRICAN, COM: COMORIAN, MAD: MALAGASY, LBR: LIBERIAN, SLE: LIBERIAN,
   PAN: SPANISH, CRC: SPANISH, HON: SPANISH, GUA: SPANISH, SLV: SPANISH, NCA: SPANISH, DOM: SPANISH, CUB: SPANISH, PUR: SPANISH, CAN: both(ENGLISH, FRENCH), JAM: JAMAICAN, TRI: EAST_CARIBBEAN, GUY: EAST_CARIBBEAN, LCA: EAST_CARIBBEAN, VIN: EAST_CARIBBEAN,
+  JOR: LEVANT, SYR: LEVANT, PLE: LEVANT, OMA: GULF, KUW: GULF, BHR: GULF, YEM: YEMENI, IRQ: IRAQI, IRN: IRANIAN, UZB: UZBEK, TJK: TAJIK, KGZ: KYRGYZ, CHN: CHINESE, PRK: NORTH_KOREAN, VIE: VIETNAMESE, THA: THAI, IDN: INDONESIAN, SGP: SINGAPOREAN,
   HAI: HAITIAN, GUF: local(FRENCH, HAITIAN), CUW: DUTCH_CARIBBEAN, ARU: DUTCH_CARIBBEAN, SUR: local(DUTCH, DUTCH_CARIBBEAN),
 };
 /** Países de fora da Europa que só têm seleção no jogo. */
@@ -75,4 +92,6 @@ export const FAR_NATIONS: Readonly<Record<string, { name: string; confederation:
     .map(([code, name]) => [code, { name, confederation: 'África' }]),
   ...Object.entries({ HON: 'Honduras', GUA: 'Guatemala', TRI: 'Trinidad e Tobago', SLV: 'El Salvador', GUF: 'Guiana Francesa', NCA: 'Nicarágua', PUR: 'Porto Rico', ARU: 'Aruba', CUB: 'Cuba', GUY: 'Guiana', VIN: 'São Vicente e Granadinas', LCA: 'Santa Lúcia' })
     .map(([code, name]) => [code, { name, confederation: 'América do Norte e Central' }]),
+  ...Object.entries({ OMA: 'Omã', SYR: 'Síria', BHR: 'Bahrein', THA: 'Tailândia', CHN: 'China', PLE: 'Palestina', VIE: 'Vietnã', TJK: 'Tajiquistão', KGZ: 'Quirguistão', PRK: 'Coreia do Norte', KUW: 'Kuwait', SGP: 'Singapura', YEM: 'Iêmen' })
+    .map(([code, name]) => [code, { name, confederation: 'Ásia' }]),
 ]);

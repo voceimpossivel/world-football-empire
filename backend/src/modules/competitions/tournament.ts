@@ -59,9 +59,15 @@ export interface KnockoutStage {
   /**
    * open: sorteio livre. seeded: a metade de melhor campanha contra a outra, por sorteio. ranked: melhor contra pior, segundo contra penúltimo. fixed: o mesmo, na ordem da chave: com `bracket` nas fases seguintes, os dois melhores só se encontram na final.
    * duos: na ordem de chegada, os dois primeiros contra os dois últimos, os dois seguintes contra os dois anteriores, e assim por diante, com sorteio dentro de cada par.
+   * published: a chave publicada do torneio, em `slots`.
    * bracket: vencedores vizinhos da fase anterior. national: só entre clubes do mesmo país. inside: dentro do grupo de origem, melhor contra pior.
    */
-  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside';
+  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside' | 'published';
+  /**
+   * Com `published`: cada confronto pela colocação e pela letra do grupo, na ordem de `from` ('1A', '2C'). '3' é um dos melhores terceiros: a letra dele
+   * sai de `thirds`, que diz, para cada conjunto de grupos com terceiro classificado, de que grupo vem o adversário de cada '3', na ordem dos confrontos.
+   */
+  slots?: { pairs: readonly (readonly [string, string])[]; thirds?: Readonly<Record<string, string>> };
   avoid?: 'country' | 'region' | 'group';
   /** Empate no último jogo leva à prorrogação antes dos pênaltis. */
   extraTime?: true;
@@ -69,7 +75,7 @@ export interface KnockoutStage {
   apart?: string;
   /** Decisão de duas vagas que o mesmo clube pode ganhar: se ganha as duas, passa sem jogar. */
   once?: true;
-  /** Mando do jogo único, ou do jogo de volta. draw: sorteado. first: de quem vem antes na ordem de `from`. pool: de quem entrou por este caminho; entre os outros, sorteado. */
+  /** Mando do jogo único, ou do jogo de volta. draw: sorteado. first: de quem vem antes na ordem de `from`, ou no confronto publicado. pool: de quem entrou por este caminho; entre os outros, sorteado. */
   host: 'merit' | 'draw' | 'first' | { pool: string };
   /** Campo neutro: o mando só decide quem aparece primeiro. */
   neutral?: true;
@@ -233,6 +239,24 @@ export function zonesOf(reg: Regulation): { stages: Record<string, Zone[]>; annu
 }
 
 /** Quantos participantes cada fase recebe. Lança se o regulamento não fecha: é erro de quem o escreveu. */
+/** Todo lugar uma vez só, e a tabela dos terceiros com uma letra diferente para cada um, sempre de um grupo classificado. */
+function checkSlots(slots: NonNullable<KnockoutStage['slots']>, teams: number, fail: () => never): void {
+  const all = slots.pairs.flat(), fixed = all.filter((x) => x !== '3'), open = all.length - fixed.length, thirds = Object.entries(slots.thirds ?? {});
+  if (all.length !== teams || new Set(fixed).size !== fixed.length || fixed.some((x) => !/^[1-9][A-Z]$/.test(x)) || (open > 0) !== thirds.length > 0) fail();
+  for (const [groups, order] of thirds) if (groups.length !== open || [...groups].sort().join('') !== groups || [...order].sort().join('') !== groups || new Set(groups).size !== open) fail();
+}
+/** A chave publicada. As letras são os grupos na ordem em que aparecem em `from`. */
+function published(stage: KnockoutStage, teams: readonly string[], state: ReadonlyMap<string, StageState>, name: string): [string, string][] {
+  const keys = [...new Set(stage.from.flatMap((s) => ('stages' in s ? s.stages : 'stage' in s ? [s.stage] : [])))], tables = keys.flatMap((k) => state.get(k)!.groups), place = new Map<string, string>();
+  for (const [g, table] of tables.entries()) for (const [i, r] of table.entries()) if (teams.includes(r.teamId)) place.set(`${i + 1}${String.fromCharCode(65 + g)}`, r.teamId);
+  const taken = new Set(stage.slots!.pairs.flat()), left = [...place.keys()].filter((p) => !taken.has(p)).map((p) => p[1]!).sort().join(''), order = left ? stage.slots!.thirds?.[left] : '';
+  let n = 0;
+  return stage.slots!.pairs.map((pair) => pair.map((p) => {
+    const team = place.get(p === '3' ? `3${order?.[n++]}` : p);
+    if (!team) throw new RangeError(`${name}: ninguém em ${p} de ${stage.key}, com terceiros de ${left}`);
+    return team;
+  }) as [string, string]);
+}
 export function stageSizes(reg: Regulation): Map<string, number> {
   const size = new Map<string, number>(), fail = (why: string): never => { throw new RangeError(`${reg.name}: ${why}`); };
   const count = (x: Source): number => sourceSize(reg, size, x);
@@ -252,6 +276,8 @@ export function stageSizes(reg: Regulation): Map<string, number> {
       if (base?.kind !== 'groups' || !(base === s || size.get(base.key) === n) || base.groups !== s.groups || base.meet || base.like || s.meet || a < 1 || b < a || b > roundRobin(n / s.groups) * s.legs) fail(`rodadas inválidas em ${s.key}`);
     }
     if (s.kind === 'knockout' && s.pairing === 'duos' && n !== 2 && n % 4) fail(`${n} equipes não formam pares em ${s.key}`);
+    if (s.kind === 'knockout' && (s.pairing === 'published') !== (s.slots !== undefined)) fail(`chave inválida em ${s.key}`);
+    if (s.kind === 'knockout' && s.slots) checkSlots(s.slots, n, () => fail(`chave inválida em ${s.key}`));
     if (s.kind === 'knockout' && s.once && n !== 2) fail(`${s.key} não decide só duas vagas`);
     if (s.kind === 'groups' && s.meet && (s.legs !== 1 || (s.near && s.meet !== 'outside') || !tableOf(s, n))) fail(`não há tabela para ${s.key}`);
     if (s.kind === 'groups' && s.carry && (!s.carry.stages.length || s.meet || s.carry.stages.some((k) => reg.stages.find((x) => x.key === k)?.kind !== 'groups' || !size.has(k)))) fail(`${s.key} não pode trazer pontos`);
@@ -525,6 +551,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
       const half = ranked.length / 2, drawn = shuffle(ranked, hash64(seed, LABEL.pairs));
       const pairs: [string, string][] = stage.pairing === 'fixed' ? bracket(half).map((i) => [ranked[i]!, ranked[ranked.length - 1 - i]!])
         : stage.pairing === 'ranked' ? ranked.slice(0, half).map((t, i) => [t, ranked[ranked.length - 1 - i]!])
+        : stage.pairing === 'published' ? published(stage, teams, state, reg.name)
         : stage.pairing === 'inside' ? inside(teams, state.get((stage.from[0] as { stage: string }).stage)!)
         : stage.pairing === 'bracket' ? Array.from({ length: half }, (_, i) => [teams[2 * i]!, teams[2 * i + 1]!])
         : stage.pairing === 'duos' ? duos(teams, (i) => (hash64(seed, LABEL.pairs, i) & 1n) === 1n)
@@ -534,7 +561,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
       for (const [i, [a, b]] of pairs.entries()) {
         // last recebe o jogo decisivo: o único, ou o de volta.
         const own = typeof stage.host === 'object' ? stage.host.pool : null, isOwn = (t: string): boolean => own !== null && who.get(t)!.pool === own;
-        const flip = stage.host === 'merit' ? better(b, a) < 0 : stage.host === 'first' ? teams.indexOf(b) < teams.indexOf(a) : isOwn(a) !== isOwn(b) ? isOwn(b) : (hash64(seed, LABEL.host, i) & 1n) === 1n, [last, first] = flip ? [b, a] : [a, b];
+        const flip = stage.host === 'merit' ? better(b, a) < 0 : stage.host === 'first' ? stage.pairing !== 'published' && teams.indexOf(b) < teams.indexOf(a) : isOwn(a) !== isOwn(b) ? isOwn(b) : (hash64(seed, LABEL.host, i) & 1n) === 1n, [last, first] = flip ? [b, a] : [a, b];
         const [home, away] = stage.legs === 1 ? [last, first] : [first, last], slot = i + 1;
         const legs: StageGame[] = [{ stage: stage.key, round, slot, leg: 1, homeTeamId: home, awayTeamId: away }];
         if (stage.legs === 2) legs.push({ stage: stage.key, round, slot, leg: 2, homeTeamId: away, awayTeamId: home });

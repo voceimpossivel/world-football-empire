@@ -1,5 +1,6 @@
 import { AFRICA_CUP, AFRICA_DATES, AFRICA_QUALIFIERS } from './nations-africa.ts';
 import { CONCACAF_DATES, CONCACAF_FINALS, GOLD_CUP, GOLD_PRELIMS } from './nations-concacaf.ts';
+import { ASIA_CUP, ASIA_DATES } from './nations-asia.ts';
 import type { GroupStage, KnockoutStage, Source } from './tournament.ts';
 import type { Published } from './regulations.ts';
 
@@ -91,8 +92,8 @@ export const NATION_DATES: Readonly<Record<string, Readonly<Record<string, reado
     const days = g.days.split(' ').map((d) => `2027-${d}`);
     return splits(g) ? [[g.key + MARCH, days.slice(0, EARLY)], [g.key, days.slice(EARLY)]] : [[g.key, days]];
   })),
-  ...AFRICA_DATES, ...CONCACAF_DATES,
+  ...AFRICA_DATES, ...CONCACAF_DATES, ...ASIA_DATES,
 };
 /** As 54 seleções das eliminatórias, da mais forte à mais fraca: a ordem dos potes do sorteio de dezembro de 2026. */
 export const EURO_RANKING = 'ENG POR FRA GER ESP BEL NED NOR GRE ITA DEN CRO WAL SRB TUR CZE SUI SWE AUT NIR SVN BIH HUN IRL UKR SCO KVX POL ISR ROU GEO MKD MNE ALB ISL SVK EST BLR FRO CYP FIN MDA ARM BUL KAZ LUX LVA SMR MLT AZE LTU AND GIB LIE'.split(' ');
-export const NATIONS: readonly Published[] = [NATIONS_LEAGUE, EURO_QUALIFIERS, AFRICA_QUALIFIERS, AFRICA_CUP, CONCACAF_FINALS, GOLD_PRELIMS, GOLD_CUP];
+export const NATIONS: readonly Published[] = [NATIONS_LEAGUE, EURO_QUALIFIERS, AFRICA_QUALIFIERS, AFRICA_CUP, CONCACAF_FINALS, GOLD_PRELIMS, GOLD_CUP, ASIA_CUP];
