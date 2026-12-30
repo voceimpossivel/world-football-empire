@@ -147,7 +147,7 @@ export const ClubPosts = z.strictObject({
 export const NewPost = z.strictObject({ post: z.enum(POSTS), idolId: id, wageCentsMonth: cents });
 export const PostResult = z.strictObject({ term, replayed: z.boolean() });
 const crewTerm = z.strictObject({ id, job: z.enum(JOBS), name: z.string(), level: z.int().min(1).max(5), startsOn: day, endsOn: day.nullable(), wageCentsMonth: cents });
-/** effect: fitness_coach, pontos a mais de recuperação por noite; physio, fração a menos do tempo fora; assistant_coach, multiplicador da evolução do profissional. Os candidatos mudam no dia 1. */
+/** effect: fitness_coach, pontos a mais de recuperação por noite, em média; physio, fração a menos do tempo fora; assistant_coach, multiplicador da evolução do profissional. Os candidatos mudam no dia 1. */
 export const Crew = z.strictObject({
   canManage: z.boolean(),
   jobs: z.array(z.strictObject({
