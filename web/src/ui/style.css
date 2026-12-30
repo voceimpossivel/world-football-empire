@@ -684,7 +684,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 @container page (max-width: 66rem) { .stars .jersey { width: 7.5rem; height: 7.5rem; } .stars li:nth-child(2) .jersey { width: 10rem; height: 10rem; } .stars li + li { margin-left: -1rem; } .stars a { font-size: .875rem; } }
 @container page (max-width: 52rem) { .stars { display: none; } }
 /* Celular: os escudos frente a frente, e a data inteira em uma linha embaixo. */
-@container page (max-width: 44rem) {
+@container page (min-width: 20.01rem) and (max-width: 44rem) {
   .next-up:has(.middle) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .5rem; padding-block: 1.125rem; }
   .next-up .middle { display: contents; } .next-up .middle > * { order: 4; grid-column: 1 / -1; justify-self: center; text-align: center; }
   .next-up .middle > h2 { order: 0; } .next-up .middle > .versus { order: 2; grid-column: auto; align-self: center; } .next-up > p:first-child { order: 1; } .next-up > p:last-child { order: 3; }
