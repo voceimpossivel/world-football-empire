@@ -11,7 +11,7 @@ import {
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
 import { financialHealth } from './finance.ts';
 import {
-  answerOffer, answerPlayer, appraiser, compareInterest, feeRange, firstOffer, limit, lookingToday, MARKET, unfit, wageRate, wantedSize,
+  answerOffer, answerPlayer, appraiser, compareInterest, feeRange, firstOffer, limit, lookingToday, MARKET, unfit, wageRate, wageRoom, wantedSize,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit,
 } from './market-rules.ts';
 import { compareText, levelOf, seedOf } from './season-plan.ts';
@@ -162,7 +162,13 @@ export async function settle(tx: Tx, m: Market, n: Negotiation): Promise<Negotia
   if (blocked) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES[blocked] });
   const p = m.players.get(n.playerId)!, seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
   const answer = answerPlayer(m.seed, m.year, p, seller, m.squads.get(seller.id)!, buyer, Number(n.wageCentsMonth));
-  if (!answer.ok) return advance(tx, n, m.day, { kind: 'reject', side: 'player', reason: answer.reason, wageCentsMonth: BigInt(answer.minimum) });
+  let wage = n.wageCentsMonth;
+  if (!answer.ok && answer.reason === 'wage' && buyer.control === 'ai' && answer.minimum <= MARKET.wageStretch * Number(wage)) {
+    // O clube da IA melhora o salário na mesma conversa, se a folha dele aguenta; já uma pessoa vê quanto o atleta queria e decide.
+    await study(tx, m, [buyer.id]);
+    if (answer.minimum <= wageRoom(buyerOf(m, buyer.id), p.position)) wage = BigInt(answer.minimum);
+  }
+  if (!answer.ok && wage === n.wageCentsMonth) return advance(tx, n, m.day, { kind: 'reject', side: 'player', reason: answer.reason, wageCentsMonth: BigInt(answer.minimum) });
 
   await openAccounts(tx, [seller.id, buyer.id]);
   await lockAccounts(tx, [seller.id, buyer.id]);
@@ -173,16 +179,16 @@ export async function settle(tx: Tx, m: Market, n: Negotiation): Promise<Negotia
     { clubId: buyer.id, worldDay: m.day, description: `Compra de ${p.name} do ${seller.name}`, idempotencyKey, entries: [{ account: 'player_purchases', cents: fee }, { account: 'cash', cents: -fee }] },
   ]);
   if (sale!.replayed || purchase!.replayed) throw new Error(`transfer ${idempotencyKey} was already paid`);
-  const old = await replaceContract(tx, { universeId: m.universeId, playerId: p.id, from: seller.id, to: buyer.id, on: m.tomorrow, until: n.contractUntil, wageCentsMonth: String(n.wageCentsMonth) });
+  const old = await replaceContract(tx, { universeId: m.universeId, playerId: p.id, from: seller.id, to: buyer.id, on: m.tomorrow, until: n.contractUntil, wageCentsMonth: String(wage) });
   if (!old) throw new Error(`player ${p.id} has no contract to replace`);
   await movePlayer(tx, { universeId: m.universeId, playerId: p.id, teamId: buyer.teams.get(n.toCategory as Category)!, on: m.tomorrow });
-  const done = await advance(tx, n, m.day, { kind: 'accept', side: 'player' });
+  const done = await advance(tx, n, m.day, { kind: 'accept', side: 'player', wageCentsMonth: wage });
   await recordTransfer(tx, done, m.day, { fromCategory: p.category, ...old, saleTransactionId: sale!.id, purchaseTransactionId: purchase!.id });
 
   m.squads.set(seller.id, m.squads.get(seller.id)!.filter((x) => x !== p));
   m.squads.get(buyer.id)!.push(p);
-  for (const [id, sign, wage] of [[seller.id, 1, -p.wage], [buyer.id, -1, Number(n.wageCentsMonth)]] as const) { const x = m.money.get(id); if (x) { x.cash += sign * Number(fee); x.payroll += wage; } }
-  Object.assign(p, { clubId: buyer.id, category: n.toCategory, wage: Number(n.wageCentsMonth), until: n.contractUntil, potential: null, moved: true });
+  for (const [id, sign, change] of [[seller.id, 1, -p.wage], [buyer.id, -1, Number(wage)]] as const) { const x = m.money.get(id); if (x) { x.cash += sign * Number(fee); x.payroll += change; } }
+  Object.assign(p, { clubId: buyer.id, category: n.toCategory, wage: Number(wage), until: n.contractUntil, potential: null, moved: true });
   return done;
 }
 
