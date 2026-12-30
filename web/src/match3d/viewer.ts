@@ -12,7 +12,7 @@ import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
 import { Lens } from './lens.ts';
 import { leaversAt, MOST } from './leavers.ts';
-import { Motion } from './motion.ts';
+import { breathe, mannerOf, Motion, type Manner } from './motion.ts';
 import { lookFor, lookOf, NO_PORTRAITS, type Portraits } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { recapOf, reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
@@ -322,6 +322,7 @@ export class Viewer {
     this.night = false;
     this.#fit();
   }
+  #mannerFor(i: number, roster: number): Manner { const p = this.#sides[i < 11 ? 0 : 1].lineup.find((x) => x.rosterIndex === roster); return mannerOf(p?.playerId ?? `${i}`, p?.heightCm); }
   /** Dia ou noite. Pode mudar com a partida na tela. */
   set night(yes: boolean) {
     const mood = this.#mood = yes ? 'night' : 'day', m = MOODS[mood], s = this.#scene, u = this.#sky.material.uniforms;
@@ -337,6 +338,12 @@ export class Viewer {
   seek(tick: number): void { this.#show.clear(); this.#still = null; this.clock.tick = tick; this.#jump(); }
   get #hold() { return this.#show.hold; }
   /** Próximo quadro sem transição: câmera corta e ninguém desliza até o lugar. */
+  /** Depois de um salto, o fôlego de cada um sai do que ele correu nos 60 segundos anteriores: a mesma cena mostra sempre o mesmo cansaço. */
+  #winded = false;
+  #wind(tick: number): void {
+    this.#winded = true; for (const m of this.#men) m.motion.spent = 0;
+    for (let t = Math.max(this.track.first, tick - 60 * TICKS); t < tick; t += TICKS / 2) { if (!this.track.sample(t, this.#after)) continue; this.#men.forEach((m, i) => { const p = this.#after.players[i]!; if (p.on) m.motion.spent = breathe(m.motion.spent, Math.hypot(p.vx, p.vy), 0.5); }); }
+  }
   #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); for (const m of this.#men) m.lean.reset(); this.#officials.reset(); }
 
   #fit(): void {
@@ -402,6 +409,7 @@ export class Viewer {
     if (!this.#seen || reach === null || !this.track.sample(this.#screen(tick), this.#now)) return;
     const seen = this.#now.tick, step = seen - this.#shown;
     this.#shown = seen;
+    if (step < 0 || step > 4 * TICKS || !this.#winded) this.#wind(seen);
     if (this.#sound) {
       const joy = (!this.#hold || this.#hold.again === null) && this.#merry(seen) !== null;
       this.#sound.step(this.live || this.playing, tension(this.#now, this.#pitch.length / 2), joy, this.#still ? [] : cuesBetween(this.#list, this.track.strikes, seen - step, seen, (this.#now.ball.x - this.#look.x) / 30));
@@ -452,7 +460,7 @@ export class Viewer {
     const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
       const man = this.#men[i]!, r = this.#revel?.get(i), on = this.live || this.playing;
-      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); man.lean.reset(); this.#dress(man.figure, i, p.roster); }
+      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); man.lean.reset(); this.#dress(man.figure, i, p.roster); man.motion.manner = this.#mannerFor(i, p.roster); }
       man.figure.root.visible = p.on;
       if (!p.on) return;
       const lean = man.lean;
@@ -473,7 +481,7 @@ export class Viewer {
       const g = gone[i]; l.figure.root.visible = !!g;
       if (!g) return;
       const who = `${g.slot}|${g.roster}`;
-      if (l.who !== who) { l.who = who; l.motion.reset(); this.#dress(l.figure, g.slot, g.roster); }
+      if (l.who !== who) { l.who = who; l.motion.reset(); this.#dress(l.figure, g.slot, g.roster); l.motion.manner = this.#mannerFor(g.slot, g.roster); }
       // De costas para a bola, a caminho da lateral.
       l.motion.step({ dt, game, vx: still ? 0 : g.vx, vy: still ? 0 : g.vy, bx: 0, by: Math.sign(g.y || 1) * 9, keeper: false, action: g.action, aim: null, limp: g.limp });
       l.figure.pose(l.motion, g.x, g.y);

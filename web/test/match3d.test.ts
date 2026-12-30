@@ -10,7 +10,7 @@ import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
-import { Motion } from '../src/match3d/motion.ts';
+import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
 import { holder, Lean, reaches } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
 import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
@@ -569,4 +569,16 @@ test('finta: o corpo ameaça para um lado, sai para o outro e volta ao normal', 
   // Inclinação negativa é para a esquerda.
   assert.ok(lean(1, -0.16) > 0.12, 'antes do toque, para o lado contrário'); assert.ok(lean(1, 0.14) < -0.1, 'depois, para o lado do corte');
   assert.ok(Math.abs(lean(1, -0.16) + lean(-1, -0.16)) < 0.02, 'os dois lados iguais'); assert.ok(Math.abs(lean(1, 0.6)) < 0.03);
+});
+
+test('jeito próprio: o mesmo jogador corre igual em toda partida, e dois jogadores correm diferente', () => {
+  const ids = Array.from({ length: 200 }, (_, i) => `jogador-${i}`), all = ids.map((id) => mannerOf(id));
+  assert.deepEqual(all, ids.map((id) => mannerOf(id)));
+  for (const key of ['own', 'wide', 'elbow', 'trunk', 'twist', 'bounce'] as const) { const v = all.map((m) => m[key]).sort((a, b) => a - b); assert.ok(v[150]! - v[50]! > 0.15, `${key}: ${v[50]} a ${v[150]}`); assert.ok(v[0]! >= -1 && v[199]! <= 1); }
+  assert.ok(mannerOf('x', 168).quick > mannerOf('x', 195).quick, 'baixo dá passadas mais rápidas');
+});
+test('fôlego: pique cansa, andar recupera, e nunca sai de 0 a 1', () => {
+  let f = 0; for (let i = 0; i < 6; i++) f = breathe(f, 7.5, 1); assert.ok(f > 0.5, `${f}`);
+  const tired = f; for (let i = 0; i < 20; i++) f = breathe(f, 1, 1); assert.ok(f < tired && f > 0, `${f}`);
+  for (let i = 0; i < 500; i++) f = breathe(f, 0, 1); assert.equal(f, 0); for (let i = 0; i < 500; i++) f = breathe(f, 9, 1); assert.equal(f, 1);
 });
