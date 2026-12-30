@@ -1,30 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATTRIBUTES, type Attribute, type AttributeValues } from '../src/modules/players/contract.ts';
-import { advanceWeek, constant, drawTraits, POINT, rating, type Athlete, type GrowthTraits, type Week } from '../src/modules/academy/growth.ts';
+import { advanceWeek, constant, drawCeiling, drawTraits, POINT, rating, roomLeft, type Athlete, type GrowthTraits, type Week } from '../src/modules/academy/growth.ts';
 import { estimatePotential } from '../src/modules/academy/estimate.ts';
 import { normal } from '../src/modules/academy/random.ts';
 
 /** Nível geral que esta suíte chama de profissional. É uma régua do teste, não uma regra do jogo. */
 const PRO = 60;
 const BASE: Omit<Week, 'ageDays' | 'week'> = { focus: 'balanced', intensity: 60, minutes: 60, environment: 1, motivation: 1 };
-const GOLDEN = [48, 48, 47, 47, 64, 63, 65, 62, 58, 15, 58];
+const GOLDEN = [50, 50, 49, 49, 65, 64, 66, 63, 60, 15, 59];
 const mean = (a: number[]): number => a.reduce((s, x) => s + x, 0) / a.length;
 const share = (a: boolean[]): number => a.filter(Boolean).length / a.length;
 
 /** Carreira a partir dos 12 anos. years[i] são os atributos aos 12 + i anos. */
 function career(seed: number, untilAge: number, week: Partial<Week> = {}, goalkeeper = false, traits: GrowthTraits = drawTraits(seed)) {
-  const a: Athlete = { ...traits, seed, goalkeeper };
   let v = constant(0), carry = constant(0);
   for (const [i, n] of ATTRIBUTES.entries())
     v[n] = Math.round(24 + 3 * normal(seed, 90, 0, 0) + 2.5 * normal(seed, 91, i, 0) + (i < 4 ? (1.5 * traits.maturationDays) / 365 : 0));
   if (!goalkeeper) v.goalkeeping = 8;
+  const a: Athlete = { ...traits, seed, goalkeeper, ceiling: drawCeiling({ ...traits, seed, goalkeeper }, rating(v, goalkeeper), 12 * 365 + 90) };
   const years: AttributeValues[] = [];
   for (let w = 0; w <= (untilAge - 12) * 52; w++) {
     if (w % 52 === 0) years.push(v);
     ({ values: v, carry } = advanceWeek(a, { ...BASE, ageDays: 12 * 365 + 90 + w * 7, week: 2900 + w, ...week }, v, carry));
   }
-  return { seed, years, level: years.map((y) => rating(y, goalkeeper)) };
+  return { seed, ceiling: a.ceiling, years, level: years.map((y) => rating(y, goalkeeper)) };
 }
 const cohort = (n: number, ...args: [number, Partial<Week>?, boolean?]) => Array.from({ length: n }, (_, i) => career(1000 + i, ...args));
 /** Posição de cada um no grupo: 0 é o melhor. */
@@ -79,13 +79,13 @@ test('mesma entrada, mesma saída, sem alterar a entrada', () => {
   assert.deepEqual(career(7, 30), career(7, 30));
   assert.notDeepEqual(career(7, 30).level, career(8, 30).level);
   const v = Object.freeze(constant(50)), c = Object.freeze(constant(0));
-  advanceWeek({ ...drawTraits(1), seed: 1, goalkeeper: false }, { ...BASE, ageDays: 6000, week: 1 }, v, c);
+  advanceWeek({ ...drawTraits(1), seed: 1, goalkeeper: false, ceiling: 70 }, { ...BASE, ageDays: 6000, week: 1 }, v, c);
   // Valor fixo: se mudar sem mudança intencional do modelo, universos existentes deixam de ser reproduzíveis.
   assert.deepEqual(Object.values(career(42, 23).years[11]!), GOLDEN);
 });
 
 test('progresso fracionário se conserva: inteiro mais resto é a soma exata das semanas', () => {
-  const a: Athlete = { ...drawTraits(5), seed: 5, goalkeeper: false };
+  const a: Athlete = { ...drawTraits(5), seed: 5, goalkeeper: false, ceiling: 90 };
   let v = constant(50), carry = constant(0), changes = 0;
   for (let w = 0; w < 400; w++) {
     const o = advanceWeek(a, { ...BASE, ageDays: 5500 + 7 * w, week: w }, v, carry);
@@ -108,7 +108,7 @@ test('limites: ninguém passa de 100 nem cai abaixo de 1, nem nos extremos', () 
   for (const [start, age, w] of [[99, 5500, { intensity: 100, minutes: 180, environment: 1.5, motivation: 1.5 }], [2, 16000, { intensity: 0, minutes: 0, environment: 0.5, motivation: 0.5 }]] as const) {
     let v = constant(start), carry = constant(0);
     for (let k = 0; k < 1500; k++) {
-      ({ values: v, carry } = advanceWeek({ ...extreme, seed: 3, goalkeeper: false }, { focus: 'balanced', ...w, ageDays: age, week: k }, v, carry));
+      ({ values: v, carry } = advanceWeek({ ...extreme, seed: 3, goalkeeper: false, ceiling: 100 }, { focus: 'balanced', ...w, ageDays: age, week: k }, v, carry));
       for (const n of ATTRIBUTES) { const exact = v[n] + carry[n] / POINT; assert.ok(exact >= 1 && exact <= 100, `${n} ${exact}`); }
     }
   }
@@ -139,4 +139,47 @@ test('estimativa: estreita com observação, erra às vezes e não recebe nada o
   assert.ok(first.every((e, i) => later[i]!.width < e.width && later[i]!.confidence > e.confidence));
   assert.ok(hits.every((h) => h > 0.6 && h < 0.97));
   assert.ok(first.some((e, i) => later[i]!.low + later[i]!.high !== e.low + e.high), 'observar também desloca a faixa');
+});
+
+test('teto: nem o melhor cuidado passa do limite de cada um, e o que muda é quanto falta para ele', (t) => {
+  const best = cohort(400, 33, { intensity: 100, minutes: 180, environment: 1.5, motivation: 1.5 }), usual = cohort(400, 33);
+  const missing = (c: typeof best) => c.map((x) => x.ceiling - Math.max(...x.level));
+  t.diagnostic(`falta para o teto no auge: ${mean(missing(best)).toFixed(1)} com tudo no máximo, ${mean(missing(usual)).toFixed(1)} na vida comum; teto médio ${mean(best.map((x) => x.ceiling)).toFixed(1)}, maior ${Math.max(...best.map((x) => x.ceiling)).toFixed(1)}`);
+  // O sorteio semanal ainda balança o inteiro de cada atributo em volta do teto.
+  assert.ok(missing(best).every((m) => m > -1.5));
+  assert.ok(mean(missing(usual)) > mean(missing(best)) + 3);
+  assert.deepEqual(best.map((x) => x.ceiling), usual.map((x) => x.ceiling));
+  const leaps = best.flatMap((x) => x.level.slice(1).map((v, i) => v - x.level[i]!));
+  assert.ok(Math.max(...leaps) < 14, `salto de ${Math.max(...leaps)} em um ano`);
+});
+
+test('teto: nunca abaixo do nível de hoje, e com a idade sobra cada vez menos', () => {
+  const at = (level: number, age: number) => Array.from({ length: 300 }, (_, i) => drawCeiling({ ...drawTraits(i), seed: i, goalkeeper: false }, level, age * 365.25));
+  for (const [level, age] of [[40, 14], [70, 18], [88, 24], [97, 20], [80, 34]] as const) assert.ok(at(level, age).every((c) => c >= level && c <= 100));
+  const left = [14, 17, 20, 24, 29, 34].map((age) => mean(at(50, age)) - 50);
+  assert.ok(left.every((x, i) => i === 0 || x < left[i - 1]!), left.join(' '));
+  assert.ok(left.at(-1)! < 1);
+});
+
+test('adulto que só treina aprende menos do que o garoto que só treina', () => {
+  const lost = (from: number) => { const a = cohort(200, from + 3), b = cohort(200, from + 3, { minutes: 0 }); const gain = (c: typeof a) => mean(c.map((x) => x.level[from + 3 - 12]! - x.level[from - 12]!)); return gain(b) / gain(a); };
+  assert.ok(lost(20) < lost(13) - 0.05, `${lost(20)} ${lost(13)}`);
+});
+
+test('o quanto falta para o teto só sai como faixa vaga, e o observador erra', () => {
+  const near = Array.from({ length: 300 }, (_, i) => roomLeft(60, 64, i));
+  assert.equal(new Set(near).size > 1, true);
+  assert.deepEqual([roomLeft(50, 80, 1), roomLeft(80, 70, 1)], ['wide', 'little']);
+});
+
+test('o auge do nível geral fica perto dos 26: até lá o ano comum ainda ensina, dos 29 em diante já tira', (t) => {
+  const gain = (age: number) => mean(Array.from({ length: 600 }, (_, i) => {
+    const me = { ...drawTraits(i), seed: i, goalkeeper: false }, start = 54 + (i % 17), a: Athlete = { ...me, ceiling: drawCeiling(me, start, age * 365.25) };
+    let v = constant(start), carry = constant(0);
+    for (let w = 0; w < 52; w++) ({ values: v, carry } = advanceWeek(a, { ...BASE, intensity: 50, minutes: 32, ageDays: age * 365.25 + 7 * w, week: 3000 + w }, v, carry));
+    return rating(v, false) + rating(carry, false) / POINT - start;
+  }));
+  const by = [20, 23, 26, 29, 32].map(gain);
+  t.diagnostic(`ganho no ano aos 20, 23, 26, 29 e 32: ${by.map((x) => x.toFixed(2)).join(', ')}`);
+  assert.ok(by.every((x, i) => i === 0 || x < by[i - 1]!) && by[2]! > 0.1 && by[3]! < 0);
 });
