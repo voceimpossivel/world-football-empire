@@ -16,11 +16,12 @@ export interface Moment {
   /** Nulo em motor antigo, que não manda placar no quadro. */
   score: [number, number] | null;
   phase: number; restart: number;
+  /** Quem o motor diz que tem a bola, -1 se ninguém. Nulo em motor antigo, que não diz. */ owner: number | null;
   /** Onze do mandante, onze do visitante. */
   players: Body[];
 }
 export const emptyMoment = (): Moment => ({
-  tick: 0, ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }, score: null, phase: 0, restart: 0,
+  tick: 0, ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }, score: null, phase: 0, restart: 0, owner: null,
   players: Array.from({ length: PLAYERS }, () => ({ on: true, roster: 0, x: 0, y: 0, vx: 0, vy: 0 })),
 });
 
@@ -120,7 +121,9 @@ export class Track {
       if (this.#ticks[i]! - this.#ticks[i - 1]! > GAP) continue;
       const vx = cm(b, 10), vy = cm(b, 12), vz = cm(b, 14), power = Math.hypot(vx, vy, vz), flat = Math.hypot(vx - cm(a, 10), vy - cm(a, 12)), change = Math.hypot(flat, vz - cm(a, 14));
       const hit = power >= HIT.after && change >= HIT.change;
-      if (!hit && flat < FEEL.change) continue;
+      // Do motor de regras 6 em diante o quadro diz quem tocou por último e quando; antes, só dá para ver a bola mudar de rumo.
+      const told = b.byteLength >= BASE + 10 && a.byteLength >= BASE + 10 && b.getUint8(BASE + 8) < PLAYERS, news = told && (a.getUint8(BASE + 8) !== b.getUint8(BASE + 8) || a.getUint8(BASE + 9) !== b.getUint8(BASE + 9));
+      if (told ? !news : !hit && flat < FEEL.change) continue;
       const x = (cm(a, 4) + cm(b, 4)) / 2, y = (cm(a, 6) + cm(b, 6)) / 2, z = Math.max(0, cm(a, 8)), active = this.#active(a);
       if (Math.hypot(cm(a, 4) - cm(b, 4), cm(a, 6) - cm(b, 6)) > BALL_JUMP) continue;
       // Quem tocou estava junto da bola. Se ela segue no passo de quem já a conduzia, o toque é dele, mesmo com um rival mais perto.
@@ -128,6 +131,7 @@ export class Track {
       const gap = (p: number) => { const o = 16 + p * 9; return (active >> p) & 1 ? Math.hypot((cm(a, o + 1) + cm(b, o + 1)) / 2 - x, (cm(a, o + 3) + cm(b, o + 3)) / 2 - y) : Infinity; };
       for (let p = 0; p < PLAYERS; p++) { const d = gap(p); if (d < best) { best = d; who = p; } }
       if (last && who >= 0 && who !== last.player && this.#ticks[i]! - last.tick < 2 * TICKS) { const o = 16 + last.player * 9; if (gap(last.player) < 1.3 && Math.hypot(vx - cm(b, o + 5), vy - cm(b, o + 7)) < 3) who = last.player; }
+      if (told) who = b.getUint8(BASE + 8);
       if (who < 0) continue;
       const o = 16 + who * 9, way = Math.hypot(vx, vy) || 1, full = b.byteLength >= BASE + 7, held = full && b.getUint8(BASE + 2) === PHASE.keeperHolds,
         // Arremesso lateral, e a reposição curta do goleiro, saem das mãos.
@@ -163,6 +167,7 @@ export class Track {
     out.score = full ? [a.getUint8(BASE), a.getUint8(BASE + 1)] : null;
     out.phase = full ? a.getUint8(BASE + 2) : 0;
     out.restart = full ? a.getUint8(BASE + 3) : 0;
+    out.owner = a.byteLength >= BASE + 10 ? (a.getUint8(BASE + 7) < PLAYERS ? a.getUint8(BASE + 7) : -1) : null;
     for (let p = 0; p < PLAYERS; p++) {
       const at = 16 + p * 9, body = out.players[p]!;
       body.on = ((active >> p) & 1) === 1;

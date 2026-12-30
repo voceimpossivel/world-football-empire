@@ -48,6 +48,7 @@ function shift(rx: number, ry: number, far = FAR): { x: number; y: number } {
 export function holder(track: Track, m: Moment): number {
   if (m.phase === PHASE.keeperHolds) return keeperNear(m);
   if (m.phase === PHASE.restart) return nearest(m, 1.4);
+  if (m.owner !== null) return m.owner >= 0 && m.players[m.owner]!.on ? m.owner : -1;
   const t = track.lastTouch(m.tick), p = t && m.players[t.player];
   if (!t || !p?.on || m.ball.z > 2.2) return -1;
   // Passe ou chute: deixa de ser dele assim que sai do pé.

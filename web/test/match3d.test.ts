@@ -9,7 +9,7 @@ import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
-import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
+import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
 import { holder, Lean, reaches } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
@@ -535,4 +535,17 @@ test('defesa: no instante em que a bola chega, as luvas estão nela', () => {
     const lean = Math.sin(m.roll), h = m.heading, left = lean * 0.85 + m.shift[0], gap = Math.min(...['handL', 'handR'].map((n) => { const [a, b, c] = m.joint(n), l = a * Math.cos(m.roll) - b * lean + left, up = a * lean + b * Math.cos(m.roll) + Math.abs(lean) * 0.16 + m.lift, f = c + m.shift[1]; return Math.hypot(px + l * Math.cos(h) + f * Math.sin(h) - ball.x, l * Math.sin(h) - f * Math.cos(h) - ball.y, up - z); }));
     assert.ok(gap < 0.25, `bola a ${z} m do chão: luva a ${gap.toFixed(2)} m`);
   }
+});
+
+test('quadro novo: quem tocou e quem é o dono vêm do motor, e não de quem está mais perto', () => {
+  const size = 16 + PLAYERS * 9 + 10, count = 6, bytes = new Uint8Array(size * count);
+  for (let i = 0; i < count; i++) {
+    const v = new DataView(bytes.buffer, i * size, size), end = size - 10; v.setUint32(0, i * 2, true); v.setInt16(10, 300 + (i > 2 ? 200 : 0), true);
+    // O 4 está colado na bola, mas quem tocou foi o 7.
+    for (let p = 0; p < PLAYERS; p++) { v.setUint8(16 + p * 9, p); v.setInt16(17 + p * 9, p === 4 ? 10 : p === 7 ? 80 : 3000, true); }
+    v.setUint8(end + 4, 255); v.setUint8(end + 5, 255); v.setUint8(end + 6, 255); v.setUint8(end + 7, i > 2 ? 7 : 255); v.setUint8(end + 8, i > 2 ? 7 : 255); v.setUint8(end + 9, i > 2 ? 5 : 0);
+  }
+  const track = new Track(), m = emptyMoment(); track.add(bytes, count);
+  assert.equal(track.sample(8, m), true); assert.equal(m.owner, 7); assert.equal(holder(track, m), 7);
+  track.sample(2, m); assert.equal(m.owner, -1); assert.equal(holder(track, m), -1);
 });

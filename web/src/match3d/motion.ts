@@ -343,7 +343,7 @@ export class Motion {
 
   #act(s: Step): void {
     const a = s.action;
-    this.roll = this.lift = 0; this.shift[0] = this.shift[1] = 0; if (a?.kind !== 'dive') this.#save = null;
+    this.roll = this.lift = 0; this.shift[0] = this.shift[1] = 0; if (a?.kind !== 'dive' && a?.kind !== 'catch') this.#save = null;
     if (!a) return;
     const c = this.#a.clips;
     switch (a.kind) {
@@ -369,7 +369,26 @@ export class Motion {
         for (const side of ['L', 'R'] as const) this.#arm(side, [0.85, -0.45, -0.1], [0.45, -0.35, 0.7], w * 0.85);
         return;
       }
-      case 'catch': { const clip = c['catch']!; this.#over('catch', (1.35 + a.at * 1.5) / clip.seconds, smooth(-0.5, -0.25, a.at) * (1 - smooth(0.4, 0.9, a.at))); return; }
+      case 'catch': {
+        if (a.ball && s.px !== undefined && s.py !== undefined) {
+          const h = this.heading, x = a.ball.x - s.px, y = a.ball.y - s.py, w = smooth(-0.45, -0.08, a.at) * (1 - smooth(0.25, 0.7, a.at));
+          if (a.at <= 0.03 || !this.#save) this.#save = [x * Math.cos(h) + y * Math.sin(h), a.ball.z, x * Math.sin(h) - y * Math.cos(h)];
+          const [l, z, f] = this.#save, low = clamp((1.05 - z) / 0.95, 0, 1);
+          // Bola baixa: joelhos e tronco dobram; as luvas vão juntas até a altura dela.
+          const feet = this.ankles();
+          for (const n of ['hips', 'waist', 'spine', 'chest']) this.#set(n, [0, 0, 0, 1], w);
+          this.hips[1]! -= 0.17 * low * w; this.hips[2]! -= 0.12 * low * w;
+          for (const n of ['hips', 'waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.32 * low * w);
+          // Pés embaixo do corpo, um pouco separados: sem isso ele parecia sentado no ar.
+          for (const n of ['L', 'R'] as const) this.#leg(n, [(n === 'L' ? 1 : -1) * 0.13, feet[n][1], this.hips[2]! + 0.12 * low + (n === 'L' ? 0.05 : -0.05)], w, undefined, [0, 0, 1]);
+          const { ats: was, turns } = this.#stand(), chest = turns[this.#at('chest')]!, up = z - was[this.#at('armL')]![1], reach = 0.5, ahead = Math.sqrt(Math.max(0.05, reach * reach - Math.min(reach * reach, up * up))), [, dy, dz] = rotate([-chest[0], -chest[1], -chest[2], chest[3]], [0, clamp(up, -reach, reach), ahead]) as V3;
+          for (const n of ['L', 'R'] as const) this.#arm(n, [0.1, dy / reach - 0.25, dz / reach], [-0.42, dy / reach + 0.25, dz / reach], w);
+          const { ats } = this.#stand(), glove = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3;
+          this.shift[0] = clamp(l - glove[0], -0.9, 0.9) * w; this.shift[1] = clamp(f - glove[2] - 0.1, -1.3, 1.3) * w;
+          if (z > 1.7) this.lift = clamp(z - glove[1], 0, 0.5) * w;
+          return;
+        }
+        const clip = c['catch']!; this.#over('catch', (1.35 + a.at * 1.5) / clip.seconds, smooth(-0.5, -0.25, a.at) * (1 - smooth(0.4, 0.9, a.at))); return; }
       case 'dive': {
         // Impulso agachado, voo esticado, queda de lado e volta em pé pelo joelho.
         const w = smooth(-0.4, 0, a.at) * (1 - smooth(1.05, 1.75, a.at)), up = clamp((a.at + 0.3) / 0.75, 0, 1);

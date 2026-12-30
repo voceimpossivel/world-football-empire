@@ -159,6 +159,7 @@ export class Viewer {
   readonly #palms = new Vector3();
   #carrier = -1;
   #held = 0;
+  readonly #caught = new Vector3();
   #seen = true;
   #level = 1;
   #levels: readonly { ratio: number; shadow: boolean; crowd: number; lens: boolean }[] = LEVELS;
@@ -502,9 +503,11 @@ export class Viewer {
     const from = this.#ball.position.clone();
     // Do chão para as mãos, e das mãos para o jogo, a bola faz o caminho em vez de saltar.
     const ground = new Vector3(b.x, Math.max(0, b.z - BALL) + BALL * SEEN, -b.y), held = inHands && hold >= 0;
+    // Agarrada, ela parte de onde foi vista por último: o motor já a põe no centro do goleiro, e ela atravessava o corpo.
+    if (held && this.#grip === 0) this.#caught.copy(from);
     this.#grip = Math.min(1, Math.max(0, this.#grip + (held ? dt * 6 : -dt * 9)));
-    if (held) { this.#men[hold]!.figure.hands(this.#palms); if (this.#palms.distanceTo(ground) > 4) this.#grip = 1; } else if (this.#palms.distanceTo(ground) > 4) this.#grip = 0;
-    this.#ball.position.lerpVectors(ground, this.#palms, this.#grip);
+    if (held) { this.#men[hold]!.figure.hands(this.#palms); if (this.#palms.distanceTo(this.#grip === 0 ? from : ground) > 4) this.#grip = 1; } else if (this.#palms.distanceTo(ground) > 4) this.#grip = 0;
+    this.#ball.position.lerpVectors(held ? this.#caught : ground, this.#palms, this.#grip);
     this.#net();
     const moved = this.#ball.position.clone().sub(from), far = moved.length();
     if (far > 1e-4 && far < 5) this.#ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(moved.z, 0, -moved.x).normalize(), Math.min(1.2, far / BALL)));

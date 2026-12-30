@@ -46,7 +46,12 @@ export class Actions {
           this.#track.sample(Math.max(this.#track.first, e.tick - TICKS / 2), this.#before);
           const was = this.#before.players[i]!, away = this.#now.ball.y - was.y;
           if (Math.abs(away) > 0.9 && Math.abs(this.#now.ball.x - was.x) < 6) { const [tick, ball] = this.#meets(i, e.tick + 1); cue('dive', i, Math.sign(away * -Math.sign(was.x || 1)), tick, ball); }
-          else cue('catch', i);
+          else {
+            let [tick, ball] = this.#meets(i, e.tick + 1);
+            // Bola que ele agarra sem mudar de rumo: vale onde ela estava no quadro da defesa.
+            if (ball.miss) { this.#track.sample(e.tick - 2, this.#now); const b = this.#now.ball, p = this.#now.players[i]!; tick = e.tick - 2; ball = { x: b.x, y: b.y, z: b.z, miss: Math.hypot(b.x - p.x, b.y - p.y) > 2.2 }; }
+            cue('catch', i, 0, ball.miss ? e.tick : tick, ball.miss ? undefined : ball);
+          }
         }
       }
       return false;
@@ -103,7 +108,7 @@ export class Actions {
       const at = since(c.tick);
       if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;
       if (c.kind === 'fall') { if (at >= 0) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
-      else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high, ...(c.kind === 'dive' && c.ball && { ball: c.ball }) } as Action, aim: null };
+      else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high, ...(c.ball && { ball: c.ball }) } as Action, aim: null };
     }
     return this.#limping(m, out);
   }
