@@ -25,6 +25,10 @@ export async function pitchesOn(tx: Tx, universeId: string, day: string): Promis
   const { rows } = await tx.query<{ id: string; pitches: number }>(`SELECT g.club_id id, ${PITCHES} pitches FROM academy.training_ground g WHERE g.universe_id = $1 ORDER BY g.club_id`, [universeId, day]);
   return new Map(rows.map((r) => [r.id, r.pitches]));
 }
+/** Clubes com um campo em obra. */
+export async function worksOn(tx: Tx, universeId: string, day: string): Promise<Set<string>> {
+  return new Set((await tx.query<{ id: string }>('SELECT w.club_id id FROM academy.pitch_work w JOIN academy.training_ground g USING (club_id) WHERE g.universe_id = $1 AND w.ready_on > $2::date', [universeId, day])).rows.map((r) => r.id));
+}
 export async function orderPitch(tx: Tx, p: { clubId: string; orderedOn: string; readyOn: string; costCents: string }): Promise<void> {
   await tx.query('INSERT INTO academy.pitch_work (club_id, ordered_on, ready_on, cost_cents) VALUES ($1,$2,$3,$4)', [p.clubId, p.orderedOn, p.readyOn, p.costCents]);
 }

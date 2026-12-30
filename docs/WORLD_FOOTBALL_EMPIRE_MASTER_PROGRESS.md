@@ -230,6 +230,9 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 811 atletas reais em 61 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 de Goiatuba, Agro, Tombense, Humaitá, Brasiliense e Santa Catarina, o do Anápolis completo e 67 datas de nascimento; 866 atletas reais em 67 clubes, com os 24 da Série C entre eles.
 - 30/12/2026: elenco do Joinville retirado, porque era o de 2019; 839 atletas reais em 66 clubes das Séries C e D.
+- 30/12/2026: elencos de Joinville (2026), Crac, Pouso Alegre, Tuna Luso, Cametá, Capital e Sobradinho; 886 atletas reais em 73 clubes das Séries C e D.
+- 30/12/2026: elenco da URT e 23 datas de nascimento; 891 atletas reais em 74 clubes das Séries C e D.
+- 30/12/2026: elencos gaúchos de 2027 (São José-RS novo, Ypiranga trocado, reforços de cinco clubes) e a Juazeirense, mais seis atletas que saíram das Séries A e B; 947 atletas reais em 76 clubes das Séries C e D.
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.
