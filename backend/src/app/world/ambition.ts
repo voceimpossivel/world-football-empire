@@ -1,0 +1,75 @@
+import { Rng } from '../universe/rng.ts';
+import type { Position } from '../universe/generate.ts';
+
+/**
+ * O que o atleta quer da carreira. Puro e só com + - * /, como as outras regras do mercado; os sorteios saem do nome e do nascimento dele.
+ * Os números são suposições nossas, calibradas nos elencos do primeiro dia do mundo real (bench/window-lab.ts), e não medidas de um estudo.
+ */
+export const AMBITION = {
+  /** Reputação do clube em que um atleta de cada nível é o terceiro melhor do elenco, medida no mundo real: o tamanho de clube que ele merece. */
+  merit: [[51, 20], [59, 50], [64, 60], [71.5, 75], [75, 80], [78, 85], [82, 90], [87, 95]],
+  /** Fora destas idades ele aceita jogar em qualquer lugar: o garoto quer jogar, e o veterano pensa no salário. Goleiros duram três anos a mais. */
+  youngest: 18, prime: 31,
+  /** Pontos de reputação abaixo do que merece a partir dos quais não vai a um clube por salário nenhum, e a folga de quem volta ao próprio país. */
+  reach: 12, homecoming: 10,
+  /** Trocar por um clube quase do mesmo tamanho não é descer. */
+  step: 4,
+  /** Quanto o próprio clube pode ficar abaixo do que ele merece antes de ele se negar a renovar: do mais ambicioso ao mais paciente. */
+  patience: [4, 16], moods: 8,
+  /** Moral a partir da qual os menos pacientes não querem mais ficar. */
+  unhappy: -.45,
+  /** Até quanto antes do limite ele já se mostra em dúvida. */
+  doubt: 4,
+} as const;
+
+const inPrime = (age: number, position: Position): boolean => age >= AMBITION.youngest && age <= AMBITION.prime + (position === 'GK' ? 3 : 0);
+export function merit(level: number): number {
+  const c = AMBITION.merit;
+  if (level <= c[0]![0]) return c[0]![1];
+  for (let i = 1; i < c.length; i++) { const [a, x] = c[i - 1]!, [b, y] = c[i]!; if (level <= b) return x + (y - x) * (level - a) / (b - a); }
+  return c.at(-1)![1];
+}
+/** De 0, o mais ambicioso, a 1, o mais apegado ao clube. Muda de um ano para o outro, como a cabeça de qualquer um. */
+export const patience = (seed: string, year: number, key: string): number => new Rng(`${seed}/patience/${year}/${key}`).unit();
+
+interface Person { key: string; level: number; seasonAge: number; position: Position }
+interface Place { reputation: number; country: string }
+/** O craque no auge não desce para um clube bem menor do que merece, por salário nenhum. */
+export function snubs(p: Person & { country: string }, from: Place, to: Place): boolean {
+  if (!inPrime(p.seasonAge, p.position) || from.reputation - to.reputation <= AMBITION.step) return false;
+  return merit(p.level) - to.reputation > AMBITION.reach + (p.country === to.country && from.country !== to.country ? AMBITION.homecoming : 0);
+}
+
+export type Stance = { will: 'stays' | 'hesitant' | 'refuses'; reason: 'ambition' | 'unhappy' | null };
+/** O que ele responde hoje a uma renovação, antes de falar em salário. morale vai de -1 a 1. */
+export function stance(seed: string, year: number, p: Person, club: Pick<Place, 'reputation'>, morale = 0): Stance {
+  if (p.seasonAge < AMBITION.youngest) return { will: 'stays', reason: null };
+  const calm = patience(seed, year, p.key), [least, most] = AMBITION.patience;
+  if (morale <= AMBITION.unhappy) return { will: calm < .6 ? 'refuses' : 'hesitant', reason: 'unhappy' };
+  if (!inPrime(p.seasonAge, p.position)) return { will: 'stays', reason: null };
+  const left = least + (most - least) * calm + AMBITION.moods * morale - (merit(p.level) - club.reputation);
+  return left < 0 ? { will: 'refuses', reason: 'ambition' } : left < AMBITION.doubt ? { will: 'hesitant', reason: 'ambition' } : { will: 'stays', reason: null };
+}
+
+/** Pré-contrato: quem está nos últimos seis meses de contrato pode assinar com outro clube, sem taxa, para começar quando o atual acabar. */
+export const PRE_CONTRACT = {
+  /** Todo contrato acaba na virada: os seis meses começam em julho. Depois de closes ninguém procura mais. */
+  opens: '07-01', closes: '12-10',
+  /** Dias que ele leva para decidir, no mínimo; a resposta sai na segunda-feira seguinte. É o tempo que o clube atual tem para renovar. */
+  thinks: 14,
+  /** Idade que completa no ano: mais novo que isso, na virada ainda seria da base. */
+  youngest: 20,
+  /** Clubes da IA: chance por semana, sobre o ímpeto de cada perfil, e o máximo por ano de quem chega e de quem sai. */
+  weekly: .5, arrivals: 2, departures: 3,
+  /** Ganho de nível que justifica trocar quem já está no elenco. */
+  gain: 4,
+  /** O que segura o atleta onde está, em pontos de reputação; e quanto pesam o salário, o banco, a moral e o temperamento. */
+  roots: 7, wage: 12, bench: 6, morale: 8, temper: 6,
+  /** Proposta que o atrai mais do que isto: nem senta para renovar. */
+  tempting: 6,
+} as const;
+/** Quanto uma proposta de fora o puxa: positivo, ele vai. down: o tamanho da descida aos olhos dele. calm: null para quem não o conhece por dentro. */
+export function pull(p: { wage: number }, down: number, wage: number, spare: boolean, calm: number | null, morale = 0): number {
+  const more = Math.min(1, Math.max(-.5, wage / Math.max(1, p.wage) - 1)), c = PRE_CONTRACT;
+  return c.wage * more - down - c.roots + (spare ? c.bench : 0) - c.morale * morale - (calm === null ? 0 : c.temper * (2 * calm - 1));
+}

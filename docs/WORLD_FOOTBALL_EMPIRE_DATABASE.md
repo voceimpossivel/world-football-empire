@@ -73,6 +73,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0071 | mata-mata: prorrogação, pênaltis e gols da ida; placar dos 90 minutos e da disputa |
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |
 | 0090 a 0099 | gestão do elenco profissional; lista em [GESTAO_DO_ELENCO.md](GESTAO_DO_ELENCO.md) |
+| 0110 a 0119 | ambição do atleta, pré-contrato e insatisfação; regras em [AMBICAO_E_CONTRATOS.md](AMBICAO_E_CONTRATOS.md) |
 | 0120 | investimento na base viaja na importação do universo; roda depois da 0100, que cria a tabela |
 
 Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
