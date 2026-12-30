@@ -124,7 +124,8 @@ const toGames = (p: Progress, from: number): Game[] =>
 /** Sorteia o que já dá para sortear. Fases que esperam vaga de outro torneio ficam para depois. */
 export async function openStaged(tx: Tx, e: EditionRow): Promise<Draw> {
   const s = await load(tx, e), sizes = stageSizes(s.regulation);
-  await tx.query('UPDATE competitions.edition SET entrants = $2 WHERE id = $1', [e.id, Object.values(s.regulation.pools).reduce((a, b) => a + b, 0)]);
+  // Campeonato que entra com jogos já disputados está em andamento desde o primeiro dia.
+  await tx.query(`UPDATE competitions.edition SET entrants = $2, state = CASE WHEN $3 THEN 'running' ELSE state END WHERE id = $1`, [e.id, Object.values(s.regulation.pools).reduce((a, b) => a + b, 0), !!s.opening?.played.length]);
   const p = run(s);
   await saveTies(tx, e.id, p);
   return { format: 'staged', rounds: s.regulation.stages.reduce((t, x, i) => t + roundsOf(x, sizes.get(x.key)!, i ? null : s.opening), 0), games: toGames(p, 0) };
