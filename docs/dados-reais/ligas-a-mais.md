@@ -2,6 +2,8 @@
 
 Cada liga a mais custa tempo em todo dia com jogo, porque o motor joga todas as partidas. Por isso o mundo padrão fica como está, e quem cria o mundo escolhe o resto. A escolha é feita uma vez: um mundo pronto não ganha ligas depois.
 
+Na tela, a aba Criar mundo da operação mostra as mesmas escolhas, com quantos clubes cada uma soma. Por comando:
+
 - `create.ts --ligas padrao` (ou sem nada): 1.349 clubes e 72 ligas.
 - `create.ts --ligas todas`: 1.919 clubes, 103 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), as [duas Ligas dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
 - `create.ts --ligas JPN,BEL`: o padrão e o que houver a mais nesses países, pela sigla da FIFA.

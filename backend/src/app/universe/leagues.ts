@@ -13,6 +13,18 @@ export const AFC = 'AFC';
 export const CAF = 'CAF';
 export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS, CONCACAF, AFC, CAF])].sort();
 
+/** Clubes do mundo padrão e quantos cada escolha soma sozinha, conferidos em test/leagues.test.ts. Escolhas juntas podem repetir clube: a soma é um teto. */
+export const DEFAULT_CLUBS = 1349;
+const CLUBS = 'AFC:35 ALG:48 AUT:16 BEL:16 BLR:16 BUL:12 CAF:17 CAN:8 CHN:16 CONCACAF:12 CRO:3 CYP:12 CZE:0 DEN:0 EGY:0 EST:10 FIN:11 FRO:10 GEO:9 GRE:0 HUN:7 IDN:18 IND:13 IRL:10 IRN:18 ISL:12 ISR:19 JPN:20 KAZ:15 KSA:5 LVA:9 POL:21 ROU:22 RUS:20 SCO:20 SRB:16 SUI:11 SVK:13 SVN:13 THA:16 TUR:20 UKR:16';
+/** Países que só entram inteiros e trazem também a copa. */
+const WHOLE_WITH_CUP = 'RUS BUL SVK SVN ISR CYP'.split(' ');
+const TOURNAMENTS = [CONCACAF, AFC, CAF];
+export interface ExtraOption { code: string; clubs: number; adds: ('league' | 'second' | 'cup' | 'continental')[] }
+export const EXTRA_OPTIONS: readonly ExtraOption[] = CLUBS.split(' ').map((x) => {
+  const [code, n] = x.split(':') as [string, string];
+  return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(SECOND.includes(code) ? ['second' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP].includes(code) ? ['cup' as const] : [])] };
+});
+
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
 export type ExtraLeagues = 'all' | readonly string[];
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EXTRA_LEAGUES, parseLeagues } from '../src/app/universe/leagues.ts';
+import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, parseLeagues } from '../src/app/universe/leagues.ts';
 import { realUniverse } from '../src/app/universe/real.ts';
 
 const base = realUniverse(7), all = realUniverse(7, 'all');
@@ -21,9 +21,16 @@ test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum c
   assert.deepEqual(base.clubs.map((c) => `${base.countries[c.country]!.code} ${c.city} ${c.shortName}`).filter((c) => !has.has(c)), []);
 });
 
-test('cada sigla sozinha traz o país dela e mais nada', () => {
+test('cada sigla sozinha traz o país dela e mais nada, com os clubes anunciados a quem escolhe', () => {
   const known = new Set(namesOf(base));
-  for (const code of EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x))) assert.deepEqual([...new Set(namesOf(realUniverse(7, [code])).filter((n) => !known.has(n)).map((n) => n.slice(0, 3)))], [code]);
+  assert.deepEqual([DEFAULT_CLUBS, EXTRA_OPTIONS.map((o) => o.code)], [base.clubs.length, EXTRA_LEAGUES]);
+  assert.deepEqual(EXTRA_OPTIONS.filter((o) => !o.adds.length), []);
+  for (const code of EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x))) {
+    const p = realUniverse(7, [code]), more = namesOf(p).filter((n) => !known.has(n));
+    assert.deepEqual([...new Set(more.map((n) => n.slice(0, 3)))], [code]);
+    const o = EXTRA_OPTIONS.find((x) => x.code === code)!, leagues = more.filter((n) => !n.endsWith(' copa')).length;
+    assert.deepEqual([p.clubs.length - base.clubs.length, leagues > 0, more.length > leagues], [o.clubs, o.adds.includes('league') || o.adds.includes('second'), o.adds.includes('cup')], code);
+  }
 });
 
 test('a copa da Concacaf traz só os clubes que faltam, sem liga nova, e com o Canadá escolhido não repete os canadenses', () => {

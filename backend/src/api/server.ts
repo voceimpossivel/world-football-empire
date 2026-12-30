@@ -25,6 +25,7 @@ import * as posts from '../app/posts.ts';
 import * as stadium from '../app/stadium.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
+import { requestWorld, worldRequests } from '../app/universe/requests.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -235,6 +236,8 @@ export function createApi(deps: Deps): Server {
       server: { name: SERVER_NAME, uptimeSeconds: Math.floor(process.uptime()), memoryMb: Math.round(process.memoryUsage.rss() / 2 ** 20), liveMatches: deps.live.running.size, watchers: deps.live.watchers(), lagSeconds: deps.live.lagSeconds() },
     }),
     getOperationsMatch: async ({ auth, params }) => { const r = await investigate(db, auth.userId, params.matchId); return wire({ ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }); },
+    getWorldRequests: async ({ auth }) => { const r = await worldRequests(db, auth.userId); return wire({ ...r, options: [...r.options] }); },
+    requestWorld: async ({ auth, body }) => wire(await requestWorld(db, auth.userId, body)),
     getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
     getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
     getReplayFrames: ({ auth, params }) => replays.frames(params.matchId, auth.userId, Number(params.fromTick), Number(params.toTick)),

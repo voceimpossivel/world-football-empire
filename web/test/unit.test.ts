@@ -389,3 +389,11 @@ test('alcance da busca: parte do caixa e da folha, nunca mais do que a folha ain
   assert.deepEqual(capsOf({ ...m, wages: null }, 'sensible'), { fee: '46261290', wage: null });
   assert.equal(capsOf({ ...m, cash: null }, 'sensible'), null);
 });
+
+test('todo país do catálogo tem nome na tela, e não a sigla', async () => {
+  const { countryName } = await import('../src/app/country.ts');
+  const codes = readdirSync(new URL('../../backend/src/app/universe/clubs/countries', import.meta.url)).map((f) => f.replace('.json', ''));
+  assert.ok(codes.length > 200);
+  for (const locale of ['pt-BR', 'en', 'es']) assert.deepEqual(codes.filter((c) => countryName(c, locale) === c), [], locale);
+  assert.deepEqual(['BOL', 'RSA', 'TAN'].map((c) => countryName(c, 'pt-BR')), ['Bolívia', 'África do Sul', 'Tanzânia']);
+});
