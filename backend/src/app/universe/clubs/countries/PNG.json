@@ -1,6 +1,6 @@
 {
   "country": "PNG",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://www.rsssf.org/tablesp/png2026.html"
   ],
@@ -9,14 +9,14 @@
   ],
   "clubs": [
     {"id": "png-gulf-komara-fc", "name": "Gulf Komara FC", "short": "GKF", "region": null, "city": "Kerema", "founded": 2018, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q65117329"},
-    {"id": "png-png-hekari-fc", "name": "PNG Hekari FC", "short": "PNG", "region": null, "city": "Port Moresby", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "png-png-hekari-fc", "name": "PNG Hekari FC", "short": "PNG", "region": null, "city": "Port Moresby", "founded": 2003, "stadium": "PMRL Stadium", "capacity": 15000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q1151357"},
     {"id": "png-lae-city-fc", "name": "Lae City FC", "short": "LAE", "region": null, "city": "Lae", "founded": 2014, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": ["#FFD100", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q22299018"},
     {"id": "png-port-moresby-strikers", "name": "Port Moresby Strikers", "short": "PMS", "region": null, "city": "Port Moresby", "founded": 2017, "stadium": null, "capacity": null, "colours": ["#F47A1F", "#111111"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q65120486"},
     {"id": "png-agmark-fc-morobe-wawens", "name": "Agmark FC Morobe Wawens", "short": "AFM", "region": null, "city": "Lae", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "png-admiralty-island-fc", "name": "Admiralty Island FC", "short": "AIF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "png-kula-fc", "name": "Kula FC", "short": "KUL", "region": null, "city": "Milne Bay", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "png-madang-united-fc", "name": "Madang United FC", "short": "MUF", "region": null, "city": "Madang", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "png-lae-city-dwellers-fc", "name": "Lae City Dwellers FC", "short": "LCD", "region": null, "city": "Lae", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "png-madang-united-fc", "name": "Madang United FC", "short": "MUF", "region": null, "city": "Madang", "founded": 2007, "stadium": "Laiwaden Oval", "capacity": 1000, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q6726448"},
+    {"id": "png-lae-city-dwellers-fc", "name": "Lae City Dwellers FC", "short": "LCD", "region": null, "city": "Lae", "founded": 2021, "stadium": "Sir Ignatius Kilage Stadium", "capacity": 1500, "colours": ["#4D4DFF", "#000000"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q141302205"},
     {"id": "png-ncd-fc", "name": "NCD FC", "short": "NCD", "region": null, "city": "Port Moresby", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
     {"id": "png-finschhafen-bavarians-fc", "name": "Finschhafen Bavarians FC", "short": "FBF", "region": null, "city": "Finschhafen", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
     {"id": "png-wawa-fc", "name": "WaWa FC", "short": "WAW", "region": null, "city": "Wau Waria district", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null}

@@ -37,6 +37,10 @@
       "status": 404,
       "retry": false
     },
+    "world_invite_not_found": {
+      "status": 404,
+      "retry": false
+    },
     "universe_not_found": {
       "status": 404,
       "retry": false
@@ -102,6 +106,18 @@
       "retry": false
     },
     "world_being_created": {
+      "status": 409,
+      "retry": false
+    },
+    "world_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "world_full": {
+      "status": 409,
+      "retry": false
+    },
+    "not_your_pace": {
       "status": 409,
       "retry": false
     },

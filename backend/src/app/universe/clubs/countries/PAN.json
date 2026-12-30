@@ -1,6 +1,6 @@
 {
   "country": "PAN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://es.wikipedia.org/w/index.php?oldid=176949373",
     "https://es.wikipedia.org/w/index.php?oldid=176949503"
@@ -30,7 +30,7 @@
     {"id": "pan-atletico-nacional", "name": "Atlético Nacional", "short": "ATL", "region": null, "city": "Juan Díaz", "founded": 1995, "stadium": "Luis E. \"Cascarita\" Tapia", "capacity": 720, "colours": ["#192780", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q9078466"},
     {"id": "pan-bocas-fc", "name": "Bocas FC", "short": "BOC", "region": null, "city": "Changuinola", "founded": 2023, "stadium": "Edson Arantes do Nascimento", "capacity": 1200, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q119236207"},
     {"id": "pan-colon-c-3-fc", "name": "Colón C-3 FC", "short": "CCF", "region": null, "city": "Colón", "founded": 2010, "stadium": "Armando Dely Valdés", "capacity": 1200, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q5150422"},
-    {"id": "pan-panama-city-f-c", "name": "Panama City F. C.", "short": "PCF", "region": null, "city": "Ciudad de Panamá", "founded": null, "stadium": "Yappy Park", "capacity": 300, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "pan-panama-city-f-c", "name": "Panama City F. C.", "short": "PCF", "region": null, "city": "Ciudad de Panamá", "founded": 2015, "stadium": "Yappy Park", "capacity": 300, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q117479535"},
     {"id": "pan-potros-del-este-u-20", "name": "Potros del Este U-20", "short": "PDE", "region": null, "city": "Pacora", "founded": null, "stadium": "Maracaná", "capacity": 5500, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
     {"id": "pan-herrera-b", "name": "Herrera \"B\"", "short": "HER", "region": null, "city": "Chitré", "founded": null, "stadium": "Los Milagros", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
     {"id": "pan-independiente-u-20", "name": "Independiente U-20", "short": "IND", "region": null, "city": "La Chorrera", "founded": null, "stadium": "Agustín \"Muquita\" Sánchez", "capacity": 3000, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},

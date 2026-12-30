@@ -25,6 +25,7 @@ import * as posts from '../app/posts.ts';
 import * as stadium from '../app/stadium.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
+import * as worlds from '../app/worlds.ts';
 import { requestWorld, worldRequests } from '../app/universe/requests.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
@@ -65,12 +66,14 @@ export interface Deps {
 type Out<T> = T extends z.ZodType ? z.infer<T> : void;
 type Handlers = { [K in Exclude<keyof Routes, 'watchMatch'>]: (c: { params: z.infer<Routes[K]['params']>; query: z.infer<Routes[K]['query']>; body: Out<Routes[K]['body']>; auth: identity.Session }) => Promise<Out<Routes[K]['response']>> };
 
+type World = Out<Routes['updateWorld']['response']>;
+
 /** Datas do banco viram texto, como saem no JSON. */
 type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T extends object ? { [K in keyof T]: Wire<T[K]> } : T;
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -216,7 +219,7 @@ export function createApi(deps: Deps): Server {
     getMyInvites: ({ auth }) => clubRoles.myInvites(db, auth.userId),
     acceptInvite: ({ auth, params }) => clubRoles.acceptInvite(db, auth.userId, params.inviteId),
     declineInvite: ({ auth, params }) => clubRoles.declineInvite(db, auth.userId, params.inviteId),
-    getUniverses: () => reads.universes(db),
+    getUniverses: ({ auth }) => reads.universes(db, auth.userId),
     getNationalTeams: ({ auth, params }) => nationals.nationalTeams(db, auth.userId, params.universeId),
     getNationalTeam: ({ auth, params }) => nationals.nationalTeam(db, auth.userId, params.teamId),
     getClubCallUps: ({ auth, params }) => nationals.clubCallUps(db, auth.userId, params.clubId),
@@ -242,6 +245,17 @@ export function createApi(deps: Deps): Server {
     getOperationsMatch: async ({ auth, params }) => { const r = await investigate(db, auth.userId, params.matchId); return wire({ ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }); },
     getWorldRequests: async ({ auth }) => { const r = await worldRequests(db, auth.userId); return wire({ ...r, options: [...r.options] }); },
     requestWorld: async ({ auth, body }) => wire(await requestWorld(db, auth.userId, body)),
+    getMyWorlds: async ({ auth }) => wire(await worlds.myWorlds(db, auth.userId)) as Out<Routes['getMyWorlds']['response']>,
+    createWorld: async ({ auth, body: { mode, maxMembers, ...w } }) => { limit(peopleLimit, auth.userId); return wire(await requestWorld(db, auth.userId, { ...w, owned: { mode, maxMembers } })); },
+    updateWorld: async ({ auth, params, body }) => wire(await worlds.updateWorld(db, auth.userId, params.universeId, body)) as World,
+    closeWorld: ({ auth, params }) => worlds.closeWorld(db, auth.userId, params.universeId),
+    openWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.changeInvite(db, auth.userId, params.universeId, true)) as World; },
+    closeWorldInvite: async ({ auth, params }) => wire(await worlds.changeInvite(db, auth.userId, params.universeId, false)) as World,
+    putWorldReady: async ({ auth, params, body }) => wire(await worlds.ready(db, auth.userId, params.universeId, body.to)) as World,
+    removeWorldMember: ({ auth, params }) => worlds.removeMember(db, auth.userId, params.universeId, params.userId),
+    // Sem o limite, daria para procurar códigos por tentativa.
+    getWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return worlds.seeInvite(db, auth.userId, params.code); },
+    joinWorld: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.joinWorld(db, auth.userId, params.code)) as World; },
     getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
     getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
     getReplayFrames: ({ auth, params }) => replays.frames(params.matchId, auth.userId, Number(params.fromTick), Number(params.toTick)),

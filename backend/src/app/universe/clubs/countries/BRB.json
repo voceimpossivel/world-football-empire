@@ -1,6 +1,6 @@
 {
   "country": "BRB",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://www.rsssf.org/tablesb/barb2026.html"
   ],
@@ -10,13 +10,13 @@
   ],
   "clubs": [
     {"id": "brb-weymouth-wales", "name": "Weymouth Wales", "short": "WEY", "region": null, "city": null, "founded": 1960, "stadium": "Wildey Turf", "capacity": 2000, "colours": ["#FFFFFF", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q7990373"},
-    {"id": "brb-kickstart-rush", "name": "Kickstart Rush", "short": "KIC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "brb-kickstart-rush", "name": "Kickstart Rush", "short": "KIC", "region": null, "city": null, "founded": 1999, "stadium": "Wildey Turf", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q134883701"},
     {"id": "brb-brittons-hill", "name": "Brittons Hill", "short": "BRI", "region": null, "city": "Bridgetown", "founded": 1979, "stadium": "Barbados Valery Pasture", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q4971695"},
     {"id": "brb-ellerton", "name": "Ellerton", "short": "ELL", "region": null, "city": "Bridgetown", "founded": 1995, "stadium": "Barbados National Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q108501533"},
     {"id": "brb-paradise", "name": "Paradise", "short": "PAR", "region": null, "city": "Bridgetown", "founded": 1978, "stadium": "Wildey Turf", "capacity": 2000, "colours": ["#FFFF00", "#1450A0"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q7134360"},
     {"id": "brb-university-of-the-west-indies", "name": "University of the West Indies", "short": "UOT", "region": null, "city": "Bridgetown", "founded": 2007, "stadium": "Usain Bolt Sports Complex", "capacity": 950, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q24886631"},
     {"id": "brb-pride-of-gall-hill", "name": "Pride of Gall Hill", "short": "POG", "region": null, "city": "Bridgetown", "founded": 1945, "stadium": "Wildey Astro Turf", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q7242825"},
-    {"id": "brb-bagatelle", "name": "Bagatelle", "short": "BAG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "brb-bagatelle", "name": "Bagatelle", "short": "BAG", "region": null, "city": null, "founded": 1997, "stadium": "Wildey Turf", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q141488822"},
     {"id": "brb-st-andrew-lions", "name": "St. Andrew Lions", "short": "SAL", "region": null, "city": null, "founded": 2012, "stadium": "Wildey Turf", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q113624921"},
     {"id": "brb-wotton", "name": "Wotton", "short": "WOT", "region": null, "city": "Wotton", "founded": 1979, "stadium": "Wildey Turf", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q126685190"},
     {"id": "brb-parish-land", "name": "Parish Land", "short": "PAL", "region": null, "city": null, "founded": 1975, "stadium": "Parish Land Playing Field", "capacity": 250, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q141459590"},

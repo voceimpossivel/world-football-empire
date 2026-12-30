@@ -52,6 +52,8 @@ O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a
 - Nos estádios sem dono confirmado, a relação do clube com a casa é suposição.
 - Europa: nome e capacidade do catálogo de 30/12/2026, inclusive casas provisórias (Betis em La Cartuja, Rayo Vallecano em Butarque). Dono e administrador vêm da Wikipédia em inglês. Quando a página não cita o clube como administrador, ele entra como inquilino, o que pode subestimar concessões. Quatro estádios em cidades vizinhas usam a população da cidade principal (Lyon, Lille, Nancy, Brighton).
 - Ainda não há desgaste do gramado.
+- Piso sintético em 30 estádios: 17 da América do Sul e 12 da Europa pelo quadro do artigo da Wikipédia, e o Pacaembu pela imprensa, porque o artigo ainda diz grama natural. Gramado híbrido conta como grama. Ficaram de grama o Excelsior e o Jean-Bouin, que o artigo diz sintéticos mas a imprensa conta que trocaram por híbrido, e o do ADO Den Haag, sem confirmação. Dos artigos em inglês, 350 foram lidos; os outros ficam de grama até serem lidos.
+- Universo já criado fica com todos os campos de grama.
 
 ## Centros de treinamento
 
@@ -68,3 +70,4 @@ O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disput
 - 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
 - 30/12/2026: 830 estádios (eram 617), 862 clubes com casa, formato de 143 deles e 105 centros de treinamento.
 - 30/12/2026: primeira parte, com dono, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela (migração 0080).
+- 30/12/2026: piso do estádio em 30 campos sintéticos (migração 0083). Antes, toda partida era em grama seca; agora ela é jogada no piso do lugar onde acontece. Medido com o motor real, duas vezes o turno e returno da Série A em cada piso (760 jogos): 2,73 gols na grama e 2,51 no sintético, mandante 41% e 43%. Repetir com `bench/league-lab.ts --rounds=2 --surface=synthetic`.

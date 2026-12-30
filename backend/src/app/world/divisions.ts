@@ -162,7 +162,7 @@ export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: t
 const PLAYOFFS = [
   ...regulations.EUROPE.map((e) => ({ code: e.code, first: e.first.name, second: e.second.name, playoffs: e.playoff ? [e.playoff] : [] })),
   ...regulations.AUTUMN_SINGLE.map((e) => ({ code: e.code, first: e.first.name, second: e.second?.league.name, playoffs: e.playoffs ?? [] })),
-  ...regulations.WORLD_CALENDAR.map((e) => ({ code: e.code, first: e.league.name, second: e.second?.league.name, playoffs: e.playoff ? [e.playoff] : [] })),
+  ...regulations.WORLD_CALENDAR.map((e) => ({ code: e.code, first: e.league.name, second: e.second?.league.name, playoffs: e.playoffs ?? [] })),
 ];
 /** Os mata-matas entre a primeira e a segunda divisão, à espera de quem vai a eles. Chamar com as duas já abertas. Devolve quantos abriu. */
 export async function openDecider(tx: Tx, c: { universeId: string; countryId: string; code: string; seed: string }, season: string): Promise<number> {

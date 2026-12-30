@@ -12,6 +12,8 @@ export const ERRORS = {
   team_not_found: { status: 404, retry: false },
   player_not_found: { status: 404, retry: false },
   edition_not_found: { status: 404, retry: false },
+  /** Código errado, trocado ou vencido: a resposta não diz qual. */
+  world_invite_not_found: { status: 404, retry: false },
   universe_not_found: { status: 404, retry: false },
   match_not_found: { status: 404, retry: false },
   negotiation_not_found: { status: 404, retry: false },
@@ -32,6 +34,11 @@ export const ERRORS = {
   version_conflict: { status: 409, retry: false },
   /** Só um mundo é criado por vez na instalação. */
   world_being_created: { status: 409, retry: false },
+  /** Já há mundos demais. fields: person (os que ela criou), week (os que pediu nestes dias) ou server. */
+  world_limit: { status: 409, retry: false },
+  world_full: { status: 409, retry: false },
+  /** O mundo anda pela hora marcada, ou a pessoa não tem clube nele. */
+  not_your_pace: { status: 409, retry: false },
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
   already_has_club: { status: 409, retry: false },

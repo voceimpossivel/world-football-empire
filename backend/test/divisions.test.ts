@@ -56,7 +56,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual(near.map((x) => [x.code, x.state, x.n]), [...regulations.SOUTH_AMERICA, ...regulations.WORLD_CALENDAR].sort((a, b) => (a.code < b.code ? -1 : 1)).map((x) => [x.code, 'finished', x.league.pools['clubes']]));
   for (const x of near) {
     const next = { ...ask, countryId: x.id, code: x.code };
-    assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, next)), await inTx(db, (tx) => openNextCups(tx, next))], [{ MEX: 2, KOR: 3, NOR: 3, SWE: 3, ARG: 2, URU: 2, CHI: 2, COL: 2, ECU: 2, PER: 2, PAR: 2 }[x.code] ?? 1, x.code === 'BOL' || x.code === 'URU' ? 1 : 0], x.code);
+    assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, next)), await inTx(db, (tx) => openNextCups(tx, next))], [{ IRL: 3, FIN: 3, EST: 3, GEO: 4, ISL: 2, FRO: 2, MEX: 2, KOR: 3, NOR: 3, SWE: 3, ARG: 2, URU: 2, CHI: 2, COL: 2, ECU: 2, PER: 2, PAR: 2 }[x.code] ?? 1, x.code === 'BOL' || x.code === 'URU' ? 1 : 0], x.code);
   }
   // Libertadores e Sul-Americana: jogadas até o fim, com os caminhos de uma na outra, e reabertas com os classificados do ano.
   const cups = async (season: string) => (await db.query<{ name: string; state: string; pools: Record<string, number>; countries: Record<string, number>; feeds: number }>(

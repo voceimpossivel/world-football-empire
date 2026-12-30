@@ -1,1 +1,1 @@
-export { beat, clubPresence, forgetPresence } from './presence.ts';
+export { beat, clubPresence, forgetPresence, statusOf } from './presence.ts';

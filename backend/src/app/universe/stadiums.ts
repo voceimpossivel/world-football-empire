@@ -8,6 +8,7 @@ export interface RealStadium {
   /** Nulo: nenhuma fonte lida diz de quem é. */ owner: { kind: OwnerKind; name: string } | null;
   /** Habitantes da cidade. */ people: number | null;
   plan: Plan | null; source: string | null;
+  /** Só quando a fonte diz que o campo é todo sintético. Sem isto, grama. */ surface?: 'synthetic';
 }
 /** A casa de um clube, pelo id do catálogo. name: como o clube se chama lá. */
 export interface RealHome { club: string; name: string; country: string; stadium: string; tenure: Tenure }

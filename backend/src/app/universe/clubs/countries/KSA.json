@@ -1,6 +1,6 @@
 {
   "country": "KSA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393762050",
     "https://en.wikipedia.org/w/index.php?oldid=1391306694",
@@ -80,7 +80,7 @@
     {"id": "ksa-al-safa", "name": "Al-Safa", "short": "ASF", "region": "04", "city": "Safwa", "founded": 1947, "stadium": "Al-Safa Club Stadium", "capacity": 3500, "colours": null, "tier": 3, "ranking": null, "reputation": 28, "wikidata": "Q7272740"},
     {"id": "ksa-al-washm", "name": "Al-Washm", "short": "AWA", "region": "01", "city": "Shaqra", "founded": 1967, "stadium": "Al-Washm Club Stadium", "capacity": 3670, "colours": null, "tier": 3, "ranking": null, "reputation": 28, "wikidata": "Q12247539"},
     {"id": "ksa-al-entesar", "name": "Al-Entesar", "short": "AEN", "region": "02", "city": "Rabigh", "founded": 1978, "stadium": "Al-Entesar Club Stadium", "capacity": 2000, "colours": ["#0000FF", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 27, "wikidata": "Q60572305"},
-    {"id": "ksa-damac", "name": "Damac", "short": "DAM", "region": null, "city": "Khamis Mushait", "founded": null, "stadium": null, "capacity": null, "colours": ["#D0021B", "#FFD100"], "tier": 2, "ranking": null, "reputation": 58, "wikidata": "Q12247594"},
+    {"id": "ksa-damac", "name": "Damac", "short": "DAM", "region": null, "city": "Khamis Mushait", "founded": 1972, "stadium": null, "capacity": null, "colours": ["#D0021B", "#FFD100"], "tier": 2, "ranking": null, "reputation": 58, "wikidata": "Q12247594"},
     {"id": "ksa-al-okhdood", "name": "Al-Okhdood", "short": "AOK", "region": null, "city": "Najran", "founded": 1976, "stadium": "Prince Hathloul Stadium", "capacity": 12000, "colours": ["#6CB6E8", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 58, "wikidata": "Q12247430"},
     {"id": "ksa-al-najma", "name": "Al-Najma", "short": "ALM", "region": null, "city": "Unaizah", "founded": 1960, "stadium": "Al-Najma Club Stadium", "capacity": 3000, "colours": ["#0A7A36", "#111111"], "tier": 2, "ranking": null, "reputation": 58, "wikidata": "Q647556"}
   ]

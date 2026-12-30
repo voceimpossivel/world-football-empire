@@ -1,6 +1,6 @@
 {
   "country": "ARU",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://es.wikipedia.org/w/index.php?oldid=175612970",
     "https://www.rsssf.org/tablesa/aruba2026.html"
@@ -25,10 +25,10 @@
     {"id": "aru-atlantico-deportivo", "name": "Atlantico Deportivo", "short": "ATL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-caravel", "name": "Caravel", "short": "CAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-unistars", "name": "Unistars", "short": "UNI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "aru-cd-rooi-afo", "name": "CD Rooi Afo", "short": "CRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "aru-cd-rooi-afo", "name": "CD Rooi Afo", "short": "CRA", "region": null, "city": null, "founded": 1981, "stadium": "Centro Deportivo Rooi Afo Field", "capacity": 1100, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q136107204"},
     {"id": "aru-master-boys", "name": "Master Boys", "short": "MAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-jong-aruba", "name": "Jong Aruba", "short": "JON", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "aru-fc-san-nicolas", "name": "FC San Nicolas", "short": "FSN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "aru-fc-san-nicolas", "name": "FC San Nicolas", "short": "FSN", "region": null, "city": null, "founded": 2006, "stadium": "Joe Laveist Sport Park", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q136171809"},
     {"id": "aru-estudiantes", "name": "Estudiantes", "short": "ESU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-racing-club-savaneta", "name": "Racing Club Savaneta", "short": "RCS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-jtl-sportboys", "name": "JTL Sportboys", "short": "JTL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null}

@@ -1,6 +1,6 @@
 {
   "country": "BEL",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393582420",
     "https://en.wikipedia.org/w/index.php?oldid=1393622179",
@@ -119,7 +119,7 @@
     {"id": "bel-jette", "name": "Jette", "short": "JET", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "bel-la-calamine", "name": "La Calamine", "short": "LAC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "bel-manageoise", "name": "Manageoise", "short": "MAA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 31, "wikidata": null},
-    {"id": "bel-stade-mouscronnois", "name": "Stade Mouscronnois", "short": "STM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "bel-stade-mouscronnois", "name": "Stade Mouscronnois", "short": "STM", "region": null, "city": "Dottignies", "founded": 1922, "stadium": "Le Canonnier", "capacity": 10830, "colours": ["#D0021B", "#1450A0"], "tier": 4, "ranking": null, "reputation": 31, "wikidata": "Q3446044"},
     {"id": "bel-ostiches-ath", "name": "Ostiches-Ath", "short": "OST", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "bel-richelle-united", "name": "Richelle United", "short": "RIC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "bel-crossing-schaerbeek", "name": "Crossing Schaerbeek", "short": "CRO", "region": null, "city": null, "founded": 1945, "stadium": "Crossing Stadium", "capacity": null, "colours": ["#008000", "#FFFFFF"], "tier": 4, "ranking": null, "reputation": 31, "wikidata": "Q2874195"},
@@ -158,7 +158,7 @@
     {"id": "bel-schoonbeek-beverst", "name": "Schoonbeek-Beverst", "short": "SCH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 20, "wikidata": null},
     {"id": "bel-sint-lenaarts", "name": "Sint-Lenaarts", "short": "SIL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 20, "wikidata": null},
     {"id": "bel-turnhout", "name": "Turnhout", "short": "TUR", "region": null, "city": "Turnhout", "founded": 1912, "stadium": "Stadsparkstadion", "capacity": 3000, "colours": ["#0000FF", "#FFFFFF"], "tier": 5, "ranking": null, "reputation": 20, "wikidata": "Q1568867"},
-    {"id": "bel-wezel-sport", "name": "Wezel Sport", "short": "WEZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "bel-wezel-sport", "name": "Wezel Sport", "short": "WEZ", "region": null, "city": "Mol", "founded": 1921, "stadium": "G. Claesstadion", "capacity": 2000, "colours": ["#00008B", "#0000FF"], "tier": 5, "ranking": null, "reputation": 20, "wikidata": "Q2407686"},
     {"id": "bel-zepperen-brustem", "name": "Zepperen-Brustem", "short": "ZEP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 20, "wikidata": null},
     {"id": "bel-arquet", "name": "Arquet", "short": "ARQ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 20, "wikidata": "Q1809493"},
     {"id": "bel-biesme", "name": "Biesme", "short": "BIE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 5, "ranking": null, "reputation": 20, "wikidata": null},

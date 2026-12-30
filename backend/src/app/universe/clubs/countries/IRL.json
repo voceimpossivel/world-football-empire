@@ -3,10 +3,12 @@
   "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392570926",
-    "https://en.wikipedia.org/w/index.php?oldid=1391308398"
+    "https://en.wikipedia.org/w/index.php?oldid=1391308398",
+    "https://www.sportsjoe.ie/football/league-of-ireland-fixtures-2027-367449"
   ],
   "competitions": [
     {"competition": "Premier Division", "season": 2027, "tier": 1, "entries": {"clubes": ["irl-shamrock-rovers", "irl-cork-city", "irl-shelbourne", "irl-bohemians", "irl-derry-city", "irl-dundalk", "irl-galway-united", "irl-st-patrick-s-athletic", "irl-waterford", "irl-ucd"]}},
+    {"competition": "First Division", "season": 2027, "tier": 2, "entries": {"clubes": ["irl-drogheda-united", "irl-sligo-rovers", "irl-athlone-town", "irl-bray-wanderers", "irl-cobh-ramblers", "irl-finn-harps", "irl-kerry", "irl-longford-town", "irl-treaty-united", "irl-wexford"]}},
     {"competition": "First Division", "season": 2026, "tier": 2, "entries": {"clubes": ["irl-cork-city", "irl-ucd", "irl-athlone-town", "irl-finn-harps", "irl-longford-town", "irl-treaty-united", "irl-bray-wanderers", "irl-cobh-ramblers", "irl-wexford", "irl-kerry"]}}
   ],
   "clubs": [
@@ -21,6 +23,8 @@
     {"id": "irl-waterford", "name": "Waterford", "short": "WAT", "region": "M", "city": "Waterford", "founded": 1930, "stadium": "RSC", "capacity": 5160, "colours": ["#0044FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q394466"},
     {"id": "irl-ucd", "name": "UCD", "short": "UCD", "region": "L", "city": "Dublin", "founded": 1895, "stadium": "UCD Bowl", "capacity": 3000, "colours": ["#000060", "#81BEF7"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1341104"},
     {"id": "irl-athlone-town", "name": "Athlone Town", "short": "ATH", "region": "L", "city": "Athlone", "founded": 1887, "stadium": "Athlone Town Stadium", "capacity": 5000, "colours": ["#000000", "#0000FF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q755656"},
+    {"id": "irl-sligo-rovers", "name": "Sligo Rovers", "short": "SLI", "region": "C", "city": "Sligo", "founded": 1928, "stadium": "The Showgrounds", "capacity": 5500, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
+    {"id": "irl-drogheda-united", "name": "Drogheda United", "short": "DRO", "region": "L", "city": "Drogheda", "founded": 1919, "stadium": "Sullivan & Lambe Park", "capacity": 3500, "colours": ["#7B1E3B", "#6CB4E4"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "irl-finn-harps", "name": "Finn Harps", "short": "FIN", "region": "U", "city": "Ballybofey", "founded": 1954, "stadium": "Finn Park", "capacity": 6000, "colours": ["#0669C9", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q1352136"},
     {"id": "irl-longford-town", "name": "Longford Town", "short": "LON", "region": "L", "city": "Longford", "founded": 1924, "stadium": "Bishopsgate", "capacity": 5097, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q1478917"},
     {"id": "irl-treaty-united", "name": "Treaty United", "short": "TRE", "region": "M", "city": "Limerick", "founded": 2020, "stadium": "Markets Field", "capacity": 5000, "colours": ["#0000DD", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q105628356"},

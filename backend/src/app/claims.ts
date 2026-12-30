@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { lockUser } from '../modules/identity/contract.ts';
 import { clubControl, setControl } from '../modules/clubs/contract.ts';
-import { actingAs, cancelInvites, dropRoles, grantRole, lockClubRoles, ownedClubs, recordDeparture, removeUser, rolesInUniverse, seesUniverse, waitsUntil } from '../modules/permissions/contract.ts';
+import { actingAs, cancelInvites, dropMember, dropRoles, grantRole, isWorldMember, lockClubRoles, lockWorld, moveOn, ownedClubs, recordDeparture, removeUser, revokeRole, rolesInUniverse, seesUniverse, waitsUntil, worldsOf, type PrivateWorld } from '../modules/permissions/contract.ts';
 import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
 import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
@@ -13,7 +13,7 @@ import { lockDay } from '../modules/world/contract.ts';
 /** Primeiro dia do mês seguinte. */
 export const monthAfter = (day: string): string => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 1)).toISOString().slice(0, 10);
 
-/** Assume um clube da IA em universo oficial. Repetir devolve o mesmo resultado, sem nova auditoria. */
+/** Assume um clube da IA em universo oficial ou em mundo de pessoas de que se é membro. Repetir devolve o mesmo resultado, sem nova auditoria. */
 export function claimClub(db: Db, userId: string, clubId: string): Promise<{ clubId: string; replayed: boolean }> {
   return inTx(db, async (tx) => {
     // Sempre usuário e depois clube: dois pedidos cruzados não se travam.
@@ -23,14 +23,15 @@ export function claimClub(db: Db, userId: string, clubId: string): Promise<{ clu
     if (!c) throw new AppError('club_not_found');
     const roles = await rolesInUniverse(tx, userId, c.universeId);
     if (c.control === 'human' && roles.some((r) => r.clubId === clubId && r.role === 'owner')) return { clubId, replayed: true };
-    // Universo particular em que a pessoa não tem cargo não existe para ela.
-    if (c.universeKind !== 'official') throw new AppError(roles.length ? 'club_not_claimable' : 'club_not_found');
+    // Universo particular de que a pessoa não faz parte não existe para ela.
+    if (c.universeKind !== 'official' && !(await isWorldMember(tx, userId, c.universeId))) throw new AppError(roles.length ? 'club_not_claimable' : 'club_not_found');
     if (roles.length) throw new AppError('already_has_club');
     if (c.control !== 'ai') throw new AppError('club_taken');
     await mayJoin(tx, userId, clubId);
     await setControl(tx, clubId, 'human');
     await actingAs(tx, userId, 'claimed');
     await grantRole(tx, c.universeId, clubId, userId, 'owner');
+    await moveOn(tx, c.universeId); // quem acabou de chegar ainda não disse que está pronto
     await audit(tx, userId, 'clubs.claim', `club:${clubId}`, { universeId: c.universeId });
     return { clubId, replayed: false };
   });
@@ -58,6 +59,7 @@ async function release(tx: Tx, userId: string, clubId: string, reason: 'released
   if (base.level !== USUAL_LEVEL || base.next) await setInvestment(tx, { universeId, clubId, startsOn: monthAfter(day), level: USUAL_LEVEL }); // nem investimento que ninguém decidiu
   if (reason === 'released') await recordDeparture(tx, userId, universeId, clubId);
   await setControl(tx, clubId, 'ai');
+  await moveOn(tx, universeId);
   await audit(tx, userId, 'clubs.release', `club:${clubId}`, { universeId, reason, removed });
 }
 
@@ -71,11 +73,24 @@ export function releaseClub(db: Db, userId: string, clubId: string): Promise<voi
   });
 }
 
+/** Sai do mundo: o clube volta à IA, os cargos nos clubes dos outros acabam. A conta de quem sai já está travada, como em claimClub. */
+export async function quitWorld(tx: Tx, w: PrivateWorld, userId: string): Promise<{ closed: boolean; host: string | null }> {
+  for (const { clubId, role } of await rolesInUniverse(tx, userId, w.universeId)) {
+    await lockClubRoles(tx, clubId, 'change');
+    if (role === 'owner') await release(tx, userId, clubId, 'released');
+    else { await actingAs(tx, userId, 'left_world'); await revokeRole(tx, w.universeId, clubId, userId, role); }
+  }
+  // O mundo por último: quem fecha o dia ou assume clube nunca espera por esta linha com o universo travado.
+  const now = await lockWorld(tx, w.universeId);
+  return now ? dropMember(tx, now, userId) : { closed: true, host: null };
+}
+
 /** Conta apagada: os clubes dela voltam à IA, em vez de ficarem sem ninguém. */
 export async function retireUser(tx: Tx, userId: string): Promise<void> {
   for (const clubId of await ownedClubs(tx, userId)) {
     await lockClubRoles(tx, clubId, 'change');
     if ((await ownedClubs(tx, userId)).includes(clubId)) await release(tx, userId, clubId, 'account_deleted');
   }
+  for (const w of await worldsOf(tx, userId)) { const now = await lockWorld(tx, w.universeId); if (now) await dropMember(tx, now, userId); }
   await removeUser(tx, userId);
 }

@@ -1,0 +1,151 @@
+import { audit } from '../platform/audit.ts';
+import { inShortTx, inTx, type Db, type Tx } from '../platform/db.ts';
+import { AppError } from '../platform/errors.ts';
+import { clubHeads } from '../modules/clubs/contract.ts';
+import { handlesOf, lockUser } from '../modules/identity/contract.ts';
+import { statusOf } from '../modules/multiplayer/contract.ts';
+import {
+  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+} from '../modules/permissions/contract.ts';
+import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
+import { quitWorld } from './claims.ts';
+import { snapshot } from './reads.ts';
+import { EXTRA_OPTIONS, DEFAULT_CLUBS } from './universe/leagues.ts';
+import { ownRequest, paceFor, WORLD_LIMITS, worldLimit } from './universe/requests.ts';
+
+/** Sem jogo marcado, "até o próximo jogo" anda isto e para. */
+const AHEAD = 14;
+const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** O jogo de hoje da equipe principal, se ainda não acabou, e o dia do próximo depois de hoje. */
+async function matchDays(tx: Tx, clubId: string, today: string): Promise<{ matchToday: boolean; nextMatchOn: string | null }> {
+  const r = (await tx.query<{ now: boolean | null; next: string | null }>(
+    `SELECT bool_or(f.world_day = $2 AND coalesce(m.status, 'live') = 'live') now, min(f.world_day) FILTER (WHERE f.world_day > $2)::text next
+     FROM clubs.team t JOIN calendar.fixture f ON t.id IN (f.home_team_id, f.away_team_id) LEFT JOIN matches.match m ON m.fixture_id = f.id
+     WHERE t.club_id = $1 AND t.category = 'men_first' AND f.world_day >= $2`, [clubId, today])).rows[0]!;
+  return { matchToday: r.now ?? false, nextMatchOn: r.next };
+}
+
+async function view(tx: Tx, userId: string, w: PrivateWorld) {
+  const u = (await universesNamed(tx, [w.universeId]))[0]!, pace = (await paceOf(tx, [w.universeId])).get(w.universeId), members = await worldMembers(tx, w.universeId);
+  const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids);
+  const { rows } = await tx.query<{ user: string; club: string; owner: boolean }>(`SELECT user_id "user", club_id club, bool_or(role = 'owner') owner FROM permissions.club_role WHERE universe_id = $1 GROUP BY 1, 2`, [w.universeId]);
+  const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
+  return {
+    universeId: w.universeId, name: u.name, mode: w.mode, currentDay: u.currentDay, host: w.hostUserId === userId, maxMembers: w.maxMembers,
+    dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, goingTo: pace?.goingTo ?? null,
+    members: members.map((m) => {
+      const r = at.get(m.userId);
+      return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null };
+    }),
+    invite: w.hostUserId === userId && w.inviteOpen ? { code: w.inviteCode!, expiresAt: w.inviteExpiresAt! } : null,
+    ...(mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null }),
+  };
+}
+type WorldView = Awaited<ReturnType<typeof view>>;
+
+export const myWorlds = (db: Db, userId: string) => snapshot(db, async (tx) => {
+  const worlds: WorldView[] = [];
+  for (const w of await worldsOf(tx, userId)) worlds.push(await view(tx, userId, w));
+  return { worlds, latest: await ownRequest(tx, userId), limits: { person: WORLD_LIMITS.person, reached: await worldLimit(tx, userId) }, defaultClubs: DEFAULT_CLUBS, options: [...EXTRA_OPTIONS] };
+});
+
+/** O mundo de que a pessoa faz parte, travado. Para quem não é membro, ele não existe; membro que não é anfitrião só não pode. */
+async function open(tx: Tx, userId: string, universeId: string, as: 'host' | 'member'): Promise<PrivateWorld> {
+  const w = await lockWorld(tx, universeId);
+  if (!w || !(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
+  if (as === 'host' && w.hostUserId !== userId) throw new AppError('forbidden');
+  return w;
+}
+const again = async (tx: Tx, userId: string, universeId: string): Promise<WorldView> => view(tx, userId, (await privateWorld(tx, universeId))!);
+
+export function updateWorld(db: Db, userId: string, universeId: string, p: { dayMinutes?: number | null | undefined; maxMembers?: number | undefined; paused?: boolean | undefined }): Promise<WorldView> {
+  return inShortTx(db, async (tx) => {
+    if (!(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
+    await lockDay(tx, universeId); // o universo antes do mundo, como quem larga um clube
+    const w = await open(tx, userId, universeId, 'host');
+    if (p.maxMembers !== undefined) await setMaxMembers(tx, w, p.maxMembers);
+    if (p.dayMinutes !== undefined) { await setPace(tx, universeId, paceFor(p.dayMinutes)); await moveOn(tx, universeId); }
+    if (p.paused !== undefined) {
+      if ((await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
+      await pausePace(tx, universeId, p.paused);
+    }
+    await audit(tx, userId, 'worlds.update', `universe:${universeId}`, { ...p });
+    return again(tx, userId, universeId);
+  });
+}
+
+export function changeInvite(db: Db, userId: string, universeId: string, opened: boolean): Promise<WorldView> {
+  return inTx(db, async (tx) => {
+    const w = await open(tx, userId, universeId, 'host');
+    if (w.mode === 'solo') throw new AppError('forbidden');
+    await setInvite(tx, universeId, opened);
+    await audit(tx, userId, opened ? 'worlds.invite_opened' : 'worlds.invite_closed', `universe:${universeId}`); // sem o código: a auditoria é lida por operadores
+    return again(tx, userId, universeId);
+  });
+}
+
+/** Diz até onde a pessoa deixa o mundo andar. Ele anda quando todos os donos de clube disserem. */
+export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'match' | null): Promise<WorldView> {
+  return inTx(db, async (tx) => {
+    const w = await open(tx, userId, universeId, 'member'), mine = (await rolesInUniverse(tx, userId, universeId)).find((r) => r.role === 'owner');
+    if (!mine || !(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
+    const today = (await universesNamed(tx, [w.universeId]))[0]!.currentDay;
+    await setReady(tx, universeId, userId, to === null ? null : to === 'day' ? addDays(today, 1) : (await matchDays(tx, mine.clubId, today)).nextMatchOn ?? addDays(today, AHEAD));
+    await moveOn(tx, universeId);
+    return again(tx, userId, universeId);
+  });
+}
+
+/** Quem tem o código vê o bastante para decidir se entra. */
+export const seeInvite = (db: Db, userId: string, code: string) => snapshot(db, async (tx) => {
+  const w = await worldByCode(tx, code);
+  if (!w) throw new AppError('world_invite_not_found');
+  const v = await view(tx, userId, w);
+  return { universeId: v.universeId, name: v.name, host: v.members.find((m) => m.host)!.handle, members: v.members.length, maxMembers: v.maxMembers, currentDay: v.currentDay, dayMinutes: v.dayMinutes, joined: v.members.some((m) => m.you) };
+});
+
+export function joinWorld(db: Db, userId: string, code: string): Promise<WorldView> {
+  return inTx(db, async (tx) => {
+    await lockUser(tx, userId);
+    const found = await worldByCode(tx, code), w = found && await lockWorld(tx, found.universeId);
+    // O código pode ter sido trocado durante a espera.
+    if (!w || w.inviteCode !== found.inviteCode) throw new AppError('world_invite_not_found');
+    if (await enterWorld(tx, w, userId)) await audit(tx, userId, 'worlds.join', `universe:${w.universeId}`);
+    return view(tx, userId, w);
+  });
+}
+
+/** Sair, ou o anfitrião tirar alguém. Repetir não tem efeito. */
+export function removeMember(db: Db, userId: string, universeId: string, memberId: string): Promise<void> {
+  return inShortTx(db, async (tx) => {
+    const w = await privateWorld(tx, universeId);
+    if (!w || !(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
+    if (memberId !== userId && w.hostUserId !== userId) throw new AppError('forbidden');
+    await lockMember(tx, memberId);
+    if (!(await isWorldMember(tx, memberId, universeId))) return;
+    const r = await quitWorld(tx, w, memberId);
+    // O código que a pessoa conhece deixa de valer: senão, quem foi tirado voltava em seguida.
+    if (memberId !== userId && w.inviteCode) await setInvite(tx, universeId, true);
+    await audit(tx, userId, memberId === userId ? 'worlds.leave' : 'worlds.remove', `universe:${universeId}`, { member: memberId, ...r });
+  });
+}
+
+/** Fecha para todos: um a um, os membros saem e os clubes voltam à inteligência artificial. O anfitrião é o último, e com ele o mundo fecha. */
+export function closeWorld(db: Db, userId: string, universeId: string): Promise<void> {
+  return inShortTx(db, async (tx) => {
+    const w = await privateWorld(tx, universeId);
+    if (!w || !(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
+    if (w.hostUserId !== userId) throw new AppError('forbidden');
+    // Relê a cada volta: alguém pode ter entrado com o código enquanto os outros saíam.
+    for (let left; (left = await worldMembers(tx, universeId)).length;) {
+      const next = left.find((m) => m.userId !== userId) ?? left[0]!;
+      await lockMember(tx, next.userId);
+      await quitWorld(tx, w, next.userId);
+    }
+    await audit(tx, userId, 'worlds.close', `universe:${universeId}`);
+  });
+}
+
+/** Conta que acabou de ser apagada sai sozinha em instantes: quem pediu só precisa tentar de novo, e não é ele que está sem sessão. */
+const lockMember = (tx: Tx, memberId: string): Promise<void> => lockUser(tx, memberId).catch((e: unknown) => { throw e instanceof AppError ? new AppError('conflict') : e; });
