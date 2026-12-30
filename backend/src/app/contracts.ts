@@ -15,7 +15,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
 import { candidates } from './world/lineup.ts';
 import { moraleOn } from './world/morale.ts';
-import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, wageCeiling } from './world/market.ts';
+import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, profilesOf, wageCeiling } from './world/market.ts';
 import { answerDeal, DEALS, limit, MARKET, observe, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason } from './world/season-plan.ts';
 import { load } from './world/season.ts';
@@ -193,12 +193,12 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     const guide = Math.round(usualWage(squad, 'men_first', sum / 2, p.seasonAge) / 1e4) * 1e4;
     return guide > (f.maxWageCentsMonth ?? Infinity) ? [] : [{ p, low, high, sum, guide }];
   }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
-  const page = found.slice(0, f.limit), last = page.at(-1);
+  const page = found.slice(0, f.limit), last = page.at(-1), profiles = await profilesOf(tx, page.map((x) => x.p.id), day);
   return {
     currentDay: day, window: await currentWindow(tx, c.universeId, day, clubId), canSign: can.includes('contracts.manage') && !club.recovering,
     players: page.map(({ p, low, high, guide }) => ({
       id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
-      guideWageCentsMonth: String(guide),
+      guideWageCentsMonth: String(guide), ...profiles.get(p.id)!,
     })),
     nextCursor: found.length > page.length ? `${last!.sum}_${last!.p.id}` : null,
   };

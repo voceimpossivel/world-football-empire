@@ -1,6 +1,6 @@
 /** Quem tocou na bola e com o quê, visto nos quadros do servidor, e quanto o desenho se ajeita para o pé chegar nela. Só apresentação: a bola fica onde a simulação diz. */
 import { nearest } from './actions.ts';
-import { PHASE, TICKS, type Moment, type Touch, type Track } from './frames.ts';
+import { PHASE, RESTART, TICKS, type Moment, type Touch, type Track } from './frames.ts';
 
 const smooth = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -65,6 +65,19 @@ export function asides(track: Track, m: Moment, near: ReadonlyMap<number, Reach>
   return out;
 }
 
+/** Recuo do cobrador, em metros; a corrida cabe na folga da transmissão ao vivo, que mostra a cobrança meio segundo depois de recebida. */
+const BACK = 2, RUN = 0.55;
+/** Falta, escanteio, tiro de meta e pênalti: ajeita a bola, recua e corre para bater. O motor só diz que ele está junto dela e quando a bola sai; o recuo é desenho. */
+export function runup(track: Track, m: Moment): { player: number; x: number; y: number } | null {
+  if (m.phase !== PHASE.restart || m.restart === RESTART.kickOff || m.restart === RESTART.throwIn || m.owner === null || m.owner < 0 || !m.players[m.owner]!.on) return null;
+  const from = track.settled(m.tick), none = { player: m.owner, x: 0, y: 0 };
+  if (from === null) return none;
+  const end = track.resumes(m.tick), left = end === null ? Infinity : (end - m.tick) / TICKS, w = smooth(1.6, 3.8, (m.tick - from) / TICKS) * (1 - (1 - Math.min(1, Math.max(0, (left - 0.1) / (RUN - 0.1)))) ** 1.4), b = m.ball;
+  // Para onde ataca: longe do próprio goleiro. No escanteio ele vem de fora, do lado da lateral, sem passar pela bandeira.
+  const ahead = m.players[m.owner < 11 ? 0 : 11]!.x > 0 ? -1 : 1, a = m.restart === RESTART.corner ? Math.atan2(Math.sign(b.y) * 0.65, -Math.sign(b.x) * 0.75) : Math.atan2(b.y, b.x - ahead * 52.5) + 0.4;
+  return { player: m.owner, x: Math.cos(a) * BACK * w, y: Math.sin(a) * BACK * w };
+}
+
 /** Quem está com a bola: o último que tocou nela, enquanto ela segue com ele. Estar perto não basta. -1 se ela viaja sem dono. */
 export function holder(track: Track, m: Moment): number {
   if (m.phase === PHASE.keeperHolds) return keeperNear(m);
@@ -85,7 +98,7 @@ export class Lean {
   foot: Foot | null = null;
   #sx = 0; #sy = 0;
   reset(): void { this.x = this.y = this.vx = this.vy = this.#sx = this.#sy = 0; this.foot = null; }
-  step(m: Moment, i: number, r: Reach | undefined, game: number, aside?: { x: number; y: number }): void {
+  step(m: Moment, i: number, r: Reach | undefined, game: number, aside?: { x: number; y: number }, back?: { x: number; y: number }): void {
     const p = m.players[i]!, b = m.ball, rx = b.x - p.x - (r?.x ?? 0), ry = b.y - p.y - (r?.y ?? 0);
     let gx = 0, gy = 0;
     if (m.phase === PHASE.play && b.z < 1.2 && Math.hypot(rx, ry) < 1.2) {
@@ -99,9 +112,9 @@ export class Lean {
     if (aside) { gx += aside.x; gy += aside.y; }
     const k = game > 0 ? 1 - Math.exp(-game * 14) : 0;
     this.#sx += (gx - this.#sx) * k; this.#sy += (gy - this.#sy) * k;
-    const x = (r?.x ?? 0) + this.#sx, y = (r?.y ?? 0) + this.#sy;
-    if (game > 1e-4) { const f = 1 - Math.exp(-game * 12), most = (v: number) => Math.min(2.5, Math.max(-2.5, v)); this.vx += (most((x - this.x) / game) - this.vx) * f; this.vy += (most((y - this.y) / game) - this.vy) * f; }
+    const bx = back?.x ?? 0, by = back?.y ?? 0, x = (r?.x ?? 0) + this.#sx + bx, y = (r?.y ?? 0) + this.#sy + by, top = back ? 7 : 2.5;
+    if (game > 1e-4) { const f = 1 - Math.exp(-game * 12), most = (v: number) => Math.min(top, Math.max(-top, v)); this.vx += (most((x - this.x) / game) - this.vx) * f; this.vy += (most((y - this.y) / game) - this.vy) * f; }
     this.x = x; this.y = y;
-    this.foot = r?.foot ? { ...r.foot, x: r.foot.x - this.#sx, y: r.foot.y - this.#sy } : null;
+    this.foot = r?.foot ? { ...r.foot, x: r.foot.x - this.#sx - bx, y: r.foot.y - this.#sy - by } : null;
   }
 }
