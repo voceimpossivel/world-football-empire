@@ -60,7 +60,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
         morale: mood?.total ?? null, reasons: mood ? reasons(mood) : [], leadership: morale.leadership(team.id, p.id),
         mentor: mentors.has(p.id) ? { playerId: mentors.get(p.id)!.mentorId, name: names.get(mentors.get(p.id)!.mentorId)!, since: mentors.get(p.id)!.since } : null,
         mentorChangeOn: lastMentor.has(p.id) ? again(lastMentor.get(p.id)!.since, LIFE.mentor.days) : null, canHaveMentor: year - Number(p.birthDate.slice(0, 4)) <= LIFE.mentor.pupilAge, canBeMentor: !busy.has(p.id) && guides(p.age, morale.leadership(team.id, p.id)),
-        settling: settle ? { since: settle.since, percent: Math.round(100 * settle.progress) } : null,
+        settling: settle ? { since: settle.since, kind: settle.kind, percent: Math.round(100 * settle.progress) } : null,
         talk: {
           last: last ? { on: last.talkedOn, topic: last.topic, reaction: last.reaction, reason: last.reason } : null,
           nextOn: last && shift(last.talkedOn, LIFE.talkDays) > day ? shift(last.talkedOn, LIFE.talkDays) : null,
