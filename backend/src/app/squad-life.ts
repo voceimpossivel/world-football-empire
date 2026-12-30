@@ -7,7 +7,7 @@ import type { TeamHead } from '../modules/clubs/contract.ts';
 import { athletePlansOn, conditionsOf, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
 import { injuriesOn, outlooks } from '../modules/medical/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { answerTalk, captainsOf, LIFE, lockSquad, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, TOPICS, type SquadRole, type Topic } from '../modules/squad/contract.ts';
+import { answerTalk, captainsOf, chooseMentor, lastMentors, LIFE, lockSquad, mentorsOf, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, TOPICS, type SquadRole, type Topic } from '../modules/squad/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { editable, readable } from './management.ts';
 import { snapshot } from './reads.ts';
@@ -28,6 +28,8 @@ const AUTO: AthletePlan = { load: 'auto', focus: null };
 const reasons = (m: Mood) => (['team', 'captain', 'minutes', 'role', 'talks', 'armband'] as const)
   .map((code) => ({ code, effect: two(m[code]) })).filter((r) => r.effect !== 0).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
 
+const guides = (age: number, lead: number | null): boolean => age >= LIFE.mentor.age && lead !== null && lead >= LIFE.mentor.leadership;
+
 async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: boolean) {
   const day = team.currentDay, ids = await squadOn(tx, team.id, day), week = monday(day);
   const people = await playersOn(tx, ids, day), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, day), load = await recentLoad(tx, ids, day);
@@ -37,7 +39,9 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   const talks = await talksOf(tx, [team.id], day, 366), prefers = await favourites(tx, team, people);
   const promises = new Map((await promisesOf(tx, [team.id], day)).map((p) => [p.playerId, p])), thisWeek = talks.filter((t) => t.talkedOn >= week).length, named = (await captainsOf(tx, [team.id], day))[0];
   const again = (since: string, days: number): string | null => { const on = shift(since, days); return since === day || on <= day ? null : on; };
-  const captain = morale.captain(team.id);
+  const captain = morale.captain(team.id), mentors = new Map((await mentorsOf(tx, [team.id], day)).map((m) => [m.playerId, m])), busy = new Set([...mentors.values()].map((m) => m.mentorId));
+  const lastMentor = await lastMentors(tx, team.id, day);
+  const year = Number(day.slice(0, 4)), names = new Map(people.map((p) => [p.id, p.name]));
   return {
     teamId: team.id, clubId: team.clubId, category: team.category, currentDay: day, canLead, canTrain,
     talks: { left: Math.max(0, LIFE.talksPerWeek - thisWeek), renewOn: shift(week, 7) },
@@ -54,6 +58,8 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
           expectedShare: mood && two(mood.expected), playedShare: mood && mood.games > 0 ? two(mood.share) : null, games: mood?.games ?? 0,
         },
         morale: mood?.total ?? null, reasons: mood ? reasons(mood) : [], leadership: morale.leadership(team.id, p.id),
+        mentor: mentors.has(p.id) ? { playerId: mentors.get(p.id)!.mentorId, name: names.get(mentors.get(p.id)!.mentorId)!, since: mentors.get(p.id)!.since } : null,
+        mentorChangeOn: lastMentor.has(p.id) ? again(lastMentor.get(p.id)!.since, LIFE.mentor.days) : null, canHaveMentor: year - Number(p.birthDate.slice(0, 4)) <= LIFE.mentor.pupilAge, canBeMentor: !busy.has(p.id) && guides(p.age, morale.leadership(team.id, p.id)),
         settling: settle ? { since: settle.since, percent: Math.round(100 * settle.progress) } : null,
         talk: {
           last: last ? { on: last.talkedOn, topic: last.topic, reaction: last.reaction, reason: last.reason } : null,
@@ -116,6 +122,26 @@ export const putCaptain = (db: Db, userId: string, teamId: string, playerId: str
     if (stays && now.days > 0 && now.days < LIFE.captainDays) throw new AppError('too_soon', [`retry_on:${shift(now.namedOn, LIFE.captainDays)}`]);
     await nameCaptain(tx, { universeId: team.universeId, teamId, playerId, on: day });
     await audit(tx, userId, 'squad.captain', `player:${playerId}`, { teamId, before: now?.playerId ?? null });
+  }
+  return fresh(tx, userId, team);
+});
+
+/** mentorId nulo encerra, a qualquer hora. Trocar de mentor, só um mês depois. O escolhido precisa estar à disposição hoje, porque a liderança dele é medida agora. */
+export const putMentor = (db: Db, userId: string, teamId: string, playerId: string, mentorId: string | null) => act(db, userId, teamId, playerId, 'lineup.edit', async (tx, team) => {
+  const day = team.currentDay, all = await mentorsOf(tx, [teamId], day), now = all.find((m) => m.playerId === playerId);
+  if ((now?.mentorId ?? null) !== mentorId) {
+    if (mentorId !== null) {
+      const no = (field: string): never => { throw new AppError('invalid_request', [field]); }, others = all.filter((m) => m.playerId !== playerId);
+      const [pupil, mentor] = await Promise.all([playerId, mentorId].map(async (id) => (await playersOn(tx, [id], day))[0]));
+      if (Number(day.slice(0, 4)) - Number(pupil!.birthDate.slice(0, 4)) > LIFE.mentor.pupilAge) no('pupil');
+      if (!mentor || !guides(mentor.age, (await moraleOn(tx, await candidates(tx, [teamId], day), day)).leadership(teamId, mentorId))) no('mentor');
+      if (others.some((m) => m.mentorId === mentorId)) no('mentor_busy');
+      if (others.length >= LIFE.mentor.perTeam) no('team');
+      const last = (await lastMentors(tx, teamId, day)).get(playerId);
+      if (last && last.days > 0 && last.days < LIFE.mentor.days) throw new AppError('too_soon', [`retry_on:${shift(last.since, LIFE.mentor.days)}`]);
+    }
+    await chooseMentor(tx, { universeId: team.universeId, teamId, playerId, mentorId, on: day });
+    await audit(tx, userId, 'squad.mentor', `player:${playerId}`, { teamId, mentorId, before: now?.mentorId ?? null });
   }
   return fresh(tx, userId, team);
 });
