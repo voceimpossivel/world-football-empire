@@ -49,6 +49,12 @@ Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role
 
 **Operador do jogo:** papel separado dos cargos de clube, em `permissions.operator`. Vê o resumo, os alertas, a auditoria recente e a investigação de qualquer partida, com as ordens dos dois lados e quem mandou cada uma. Não muda nada: rollback e passos de universo continuam só por comando no servidor. Conceder ou retirar é por `node src/app/operator.ts grant <id ou apelido> "<motivo>"` na máquina do servidor, porque a API não sabe criar operadores. Conceder, retirar e consultar uma partida ou a auditoria deixam rastro. A lista de auditoria é paginada e omite as consultas a ela mesma, que continuam gravadas. No comando, só dígitos é sempre número de conta, nunca apelido. Quem tem cargo em um dos dois clubes não abre a investigação enquanto a partida está em andamento.
 
+## Mundos de pessoas
+- O código do convite só aparece para o anfitrião, não vai para a auditoria e tem cerca de 40 bits; tentativas passam pelo mesmo limite de pedidos da busca de pessoas.
+- Código vencido, trocado, de mundo fechado ou inventado dá a mesma resposta, `world_invite_not_found`.
+- O limite de pessoas é conferido no banco, com o mundo travado: numa corrida pela última vaga, uma pessoa entra.
+- Configurar, convidar, tirar e fechar são só do anfitrião; entrar, sair e mudar ficam na auditoria.
+
 ## Operação
 
 | Comando, em `backend/` | Para quê |

@@ -104,6 +104,18 @@ O mundo e a partida ao vivo se encontram: todo jogo do time principal de um club
 - Ritmo, prazo e horários aparecem em `GET /v1/universes` e `GET /v1/clubs/{clubId}`. Pausar o universo segura a abertura e o fechamento; partida já marcada vai até o fim.
 - **Não medido:** carga e tráfego acima de 1x, e uma partida do calendário entre pessoas reais.
 
+## Mundos de pessoas: solo ou com amigos
+Qualquer pessoa logada cria o próprio mundo em `/worlds` (`POST /v1/worlds`), pelo mesmo processo separado que cria os mundos do operador. O mundo é `kind = 'custom'` e tem uma linha em `permissions.private_world` (modo, anfitrião, limite de pessoas, convite) e uma por membro em `permissions.world_member`. Para quem não é membro nem tem cargo nele, toda rota responde como se o mundo não existisse.
+
+- **Solo:** um membro só; o banco recusa o segundo, também por convite de cargo no clube.
+- **Com amigos:** de 2 a 20 pessoas. O anfitrião cria um código de oito letras, um por vez, com sete dias de validade; o link é `/join/CÓDIGO`. Não há convite por e-mail. Quem abre o link sem estar logado volta ao convite depois de entrar.
+- **Ritmo à mão (o padrão):** não há relógio. Cada dono de clube diz até onde deixa o mundo andar (`PUT …/ready`: um dia, ou até o próximo jogo), e o mundo anda até a data mais próxima entre todas. Membro sem clube não segura ninguém. No dia de jogo ele para antes; mandado jogar, a partida ao vivo começa 20 segundos depois. Dia que já abriu sempre termina, mesmo que alguém desista.
+- **Ritmo com hora marcada:** de 30 a 1440 minutos por dia, como no mundo oficial, e o anfitrião pode pausar.
+- **Saída:** o clube volta à inteligência artificial. Se sai o anfitrião, assume o membro mais antigo; se sai o último, o mundo fecha. Tirar alguém troca o código. Fechar não apaga os dados do banco.
+- **Limites:** 2 mundos abertos por anfitrião, 5 pedidos em 7 dias e 10 mundos abertos por servidor (`WFE_MAX_WORLDS`). Os números são escolha nossa, não medida de capacidade.
+
+Limitação conhecida: um dono de clube ausente segura o mundo à mão até voltar, ser tirado pelo anfitrião ou o ritmo passar a ter hora marcada.
+
 ## Espectadores
 
 Vale a mesma permissão do replay: partida de competição é de qualquer pessoa com sessão; amistoso é só dos dois clubes. Aceite e recusa de ordem só chegam ao lado que mandou, e nem a contagem de lances revela que houve uma. Não há atraso proposital: o espectador vê o mesmo que os treinadores já veem.

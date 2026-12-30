@@ -1,6 +1,6 @@
 {
   "country": "MDA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391309519",
     "https://en.wikipedia.org/w/index.php?oldid=1393454141",
@@ -34,7 +34,7 @@
     {"id": "mda-efa-visoca", "name": "EFA Visoca", "short": "EFA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "mda-speranta-drochia", "name": "Speranța Drochia", "short": "SPE", "region": null, "city": "Drochia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "mda-steaua-nordului", "name": "Steaua Nordului", "short": "STE", "region": null, "city": "Izvoare", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "mda-fc-tarigrad", "name": "FC Țarigrad", "short": "FCT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mda-fc-tarigrad", "name": "FC Țarigrad", "short": "FCT", "region": null, "city": null, "founded": 2021, "stadium": "Țarigrad Stadionul Sătesc", "capacity": 100, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q142262007"},
     {"id": "mda-cf-edinet", "name": "CF Edineț", "short": "CFE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "mda-locomotiva-ocnita", "name": "Locomotiva Ocnița", "short": "LOC", "region": null, "city": "Ocnița", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "mda-atletico-balti", "name": "Atletico Bălți", "short": "ATL", "region": "BA", "city": "Bălți", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},

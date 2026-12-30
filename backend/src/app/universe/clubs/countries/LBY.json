@@ -1,6 +1,6 @@
 {
   "country": "LBY",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242673409"
   ],
@@ -21,7 +21,7 @@
     {"id": "lby-al-ta-awon-sc", "name": "Al Ta'awon SC", "short": "ATA", "region": "WA", "city": "Ajdabiyah", "founded": 1960, "stadium": "Stade des Martyrs de Benina", "capacity": 10550, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q4704862"},
     {"id": "lby-al-afriqi-derna-sc", "name": "Al Afriqi Derna SC", "short": "AAD", "region": "DR", "city": "Derna", "founded": null, "stadium": "Stade de Derna", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 42, "wikidata": null},
     {"id": "lby-al-olympic-zaouia", "name": "Al Olympic Zaouia", "short": "AOZ", "region": "ZA", "city": "Zawiyah", "founded": 1947, "stadium": "Stade d'Al Olympic", "capacity": 8000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q2829394"},
-    {"id": "lby-darnes-sc", "name": "Darnes SC", "short": "DAR", "region": "DR", "city": "Derna", "founded": null, "stadium": "Stade de Derna", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 42, "wikidata": null},
+    {"id": "lby-darnes-sc", "name": "Darnes SC", "short": "DAR", "region": "DR", "city": "Derna", "founded": 1958, "stadium": "Stade de Derna", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q5224135"},
     {"id": "lby-al-bashaer-club", "name": "Al Bashaer Club", "short": "ABC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
     {"id": "lby-al-butnan-fc", "name": "Al-Butnan FC", "short": "ABF", "region": "BU", "city": "Tobruk", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
     {"id": "lby-al-ittihad-misrata-sc", "name": "Al Ittihad Misrata SC", "short": "AIM", "region": "MI", "city": "Misratah", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},

@@ -796,3 +796,15 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0 1.5rem; margin: 0; }
 .counts > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .5rem 0; border-top: var(--border) solid var(--line); }
 .counts dt { color: var(--soft); font-size: .9375rem; } .counts dd { font-weight: 680; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* Mundos de pessoas */
+.door-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.door-card { display: grid; gap: .75rem; align-content: start; justify-items: start; padding: 1.25rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); }
+.door-card h2 { display: flex; align-items: center; gap: .5rem; } .door-card .field { width: 100%; }
+.world-members { display: grid; } .world-members li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: .25rem 1rem; align-items: center; min-height: 3rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.invite-code strong { display: inline-block; padding: .5rem 1rem; background: var(--raised); border: 2px dashed var(--control); border-radius: var(--radius); font-size: 1.75rem; font-weight: 820; letter-spacing: .08em; }
+.invite-link { overflow-wrap: anywhere; user-select: all; }
+.more > summary { cursor: pointer; font-weight: 640; padding: .5rem 0; } .more[open] > summary { margin-bottom: .75rem; }
+.world-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; margin-bottom: 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--cta-line); border-radius: var(--radius); }
+.world-bar.going { border-inline-start-color: var(--on); } .world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
+@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } }

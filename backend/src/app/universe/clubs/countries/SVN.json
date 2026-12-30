@@ -1,6 +1,6 @@
 {
   "country": "SVN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393508126",
     "https://en.wikipedia.org/w/index.php?oldid=1391308483",
@@ -53,7 +53,7 @@
     {"id": "svn-ziri", "name": "Žiri", "short": "ZIR", "region": null, "city": "Žiri", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "svn-vipava", "name": "Vipava", "short": "VIP", "region": null, "city": "Vipava", "founded": 1996, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q19935565"},
     {"id": "svn-lesce", "name": "Lesce", "short": "LES", "region": null, "city": "Lesce", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "svn-svoboda", "name": "Svoboda", "short": "SVO", "region": "061", "city": "Ljubljana", "founded": 1952, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q1878936"},
+    {"id": "svn-svoboda", "name": "Svoboda", "short": "SVO", "region": "061", "city": "Ljubljana", "founded": 1952, "stadium": "Svoboda Sports Park", "capacity": 800, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q1878936"},
     {"id": "svn-odranci", "name": "Odranci", "short": "ODR", "region": null, "city": "Odranci", "founded": 1973, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q9199559"},
     {"id": "svn-ormoz", "name": "Ormož", "short": "ORM", "region": null, "city": "Ormož", "founded": 1995, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q49640912"},
     {"id": "svn-podvinci", "name": "Podvinci", "short": "POD", "region": null, "city": "Podvinci", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},

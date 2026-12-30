@@ -1,6 +1,6 @@
 {
   "country": "COD",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391309126"
   ],
@@ -23,7 +23,7 @@
     {"id": "cod-celeste", "name": "Céleste", "short": "CEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
     {"id": "cod-dauphins-noirs", "name": "Dauphins Noirs", "short": "DAU", "region": null, "city": "Goma", "founded": 2002, "stadium": "Stade de l'Unite", "capacity": 15000, "colours": ["#FFD100", "#111111"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q17174323"},
     {"id": "cod-etancheite", "name": "Etancheite", "short": "ETA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
-    {"id": "cod-etoile-de-kivu", "name": "Etoile de Kivu", "short": "EDK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
+    {"id": "cod-etoile-de-kivu", "name": "Etoile de Kivu", "short": "EDK", "region": null, "city": "Bukavu", "founded": 2016, "stadium": "Stade de la Concorde", "capacity": 16000, "colours": ["#F47A1F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q111209072"},
     {"id": "cod-groupe-bazano", "name": "Groupe Bazano", "short": "GRO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
     {"id": "cod-malole", "name": "Malole", "short": "MAL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
     {"id": "cod-manika", "name": "Manika", "short": "MAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},

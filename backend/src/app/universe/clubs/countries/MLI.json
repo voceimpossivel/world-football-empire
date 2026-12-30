@@ -1,6 +1,6 @@
 {
   "country": "MLI",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242567867",
     "https://www.rsssf.org/tablesm/mali2026.html"
@@ -25,7 +25,7 @@
     {"id": "mli-usfas-bamako", "name": "USFAS Bamako", "short": "USF", "region": "BKO", "city": "Bamako", "founded": 1965, "stadium": "Stade municipal de l'USFAS", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q125376535"},
     {"id": "mli-as-onze-createurs", "name": "AS Onze Créateurs", "short": "AOC", "region": "BKO", "city": "Bamako", "founded": 1963, "stadium": "Stade Ouezzin Coulibaly", "capacity": 3086, "colours": ["#800080", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q9052547"},
     {"id": "mli-africa-foot", "name": "Africa Foot", "short": "AFR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
-    {"id": "mli-as-bamako", "name": "AS Bamako", "short": "ABA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "mli-as-bamako", "name": "AS Bamako", "short": "ABA", "region": null, "city": "Bamako", "founded": 1999, "stadium": "Stade Kalaban Coro", "capacity": 5000, "colours": ["#FFD100", "#0A7A36"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q2868089"},
     {"id": "mli-aem", "name": "AEM", "short": "AEM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "mli-amenagement-des-zones-industrielles-fc", "name": "Aménagement des Zones Industrielles FC", "short": "ADZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "mli-fc-gaoussou", "name": "FC Gaoussou", "short": "FCG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
@@ -78,7 +78,7 @@
     {"id": "mli-cf-tamba", "name": "CF Tamba", "short": "CFT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "mli-as-jsm", "name": "AS JSM", "short": "ASJ", "region": null, "city": "San", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "mli-fc-yangasso", "name": "FC Yangasso", "short": "FCY", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
-    {"id": "mli-stade-malien-de-sikasso", "name": "Stade Malien de Sikasso", "short": "SMD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
+    {"id": "mli-stade-malien-de-sikasso", "name": "Stade Malien de Sikasso", "short": "SMD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q7596136"},
     {"id": "mli-as-alencon", "name": "AS Alençon", "short": "AAL", "region": null, "city": "Koutiala", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "mli-academie-baro-diallo", "name": "Académie Baro Diallo", "short": "ABD", "region": null, "city": "Sikasso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "mli-as-douanes-de-mali", "name": "AS Douanes de Mali", "short": "ADD", "region": null, "city": "Sikasso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},

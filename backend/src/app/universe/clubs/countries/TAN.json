@@ -1,6 +1,6 @@
 {
   "country": "TAN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391307751",
     "https://en.wikipedia.org/w/index.php?oldid=1391307326",
@@ -50,7 +50,7 @@
     {"id": "tan-moro-kids", "name": "Moro Kids", "short": "MOR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "tan-dar-city-fc", "name": "Dar City FC", "short": "DAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "tan-magnet", "name": "Magnet", "short": "MAG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "tan-pan-african-fc", "name": "Pan African FC", "short": "PAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "tan-pan-african-fc", "name": "Pan African FC", "short": "PAN", "region": null, "city": "Dar es Salaam", "founded": 1975, "stadium": "National Stadium", "capacity": 65000, "colours": ["#0000FF", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 29, "wikidata": "Q2418127"},
     {"id": "tan-green-warriors-fc", "name": "Green Warriors FC", "short": "GWF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 29, "wikidata": null}
   ]
 }
