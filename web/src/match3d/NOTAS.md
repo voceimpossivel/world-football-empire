@@ -13,6 +13,7 @@ Registro próprio desta frente. Complementa `docs/WORLD_FOOTBALL_EMPIRE_MASTER_P
 - [x] Torcida: poses variadas (braços à frente, palmas, sentados) e quem ataca perto do gol levanta a própria torcida (`heatOf` em `crowd.ts`). Sem placa de vídeo ficam só as duas poses de antes.
 - [x] A partida acontece no estádio dela (`venue` de getMatch: formato, capacidade e público), também quando muda de lugar; câmera aérea `air` com nome e público.
 - [x] No carrinho, quem está de pé sai de cima de quem está no chão (`asides` em touch.ts): tempo de corpos atravessados de 6,3 s para 4,3 s em duas partidas das regras 7. O resto é posição do motor.
+- [x] Falta, escanteio, tiro de meta e pênalti: o cobrador ajeita a bola, recua 2 m e corre para bater (`runup` em touch.ts). A corrida dura 0,55 s porque, ao vivo, a tela só sabe da cobrança meio segundo antes. O recuo é desenho: o motor o mantém junto da bola
 
 ## Arquitetura
 

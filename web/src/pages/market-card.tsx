@@ -6,7 +6,17 @@ import { Jersey } from '../ui/athlete.tsx';
 import { Position } from '../ui/club.tsx';
 import { Bar } from '../ui/kit.tsx';
 
-interface OnMarket { id: string; name: string; age: number; position: string; country?: string | undefined; level: { low: number; high: number } }
+interface OnMarket { id: string; name: string; age: number; position: string; country?: string | undefined; level: { low: number; high: number };
+  /** O que o distingue de outro da mesma faixa. */
+  preferredFoot: 'left' | 'right' | 'both'; heightCm: number; secondaryPositions: string[]; year: { matches: number; goals: number; assists: number } }
+
+/** O ano dele por clubes, só com o que aconteceu neste mundo. Goleiro não é medido por gol. */
+function Year({ year: y, keeper }: { year: OnMarket['year']; keeper: boolean }) {
+  const { i18n: { t } } = useUi();
+  if (!y.matches) return <p className="hint">{t('transfers.noGames')}</p>;
+  const figures = [['matches', y.matches], ...(keeper ? [] : [['goals', y.goals], ['assists', y.assists]])] as ['matches' | 'goals' | 'assists', number][];
+  return <dl className="card-year" aria-label={t('transfers.thisYear')}>{figures.map(([k, n]) => <div key={k}><dt>{t(`stats.${k}`)}</dt><dd>{n}</dd></div>)}</dl>;
+}
 
 /** Ficha de um atleta à venda ou livre. O nível é sempre a faixa que os observadores enxergam, nunca um número exato. */
 export function MarketCard({ player: p, club, from, price, note, weight, action }: { player: OnMarket; club: ClubLook; from: ReactNode; price: readonly [string, string]; /** O que o atleta responderia, em uma frase. */ note?: { good: boolean; text: string } | undefined; /** Que parte do caixa ele leva. */ weight?: string | null | undefined; action: ReactNode }) {
@@ -15,7 +25,7 @@ export function MarketCard({ player: p, club, from, price, note, weight, action 
   return (
     <li className="card" data-line={lineOf(p.position)}>
       <div className="card-top"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><div className="card-level"><span className="hint">{t('transfers.level')}</span><strong>{t('player.between', { low: p.level.low, high: p.level.high })}</strong><Bar value={p.level.high} low={p.level.low} /></div></div>
-      <div className="card-who"><h3><Link to={href.player(p.id)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('transfers.years', { n: p.age })}{p.country && `, ${p.country}`}</p><p className="card-from">{from}</p>{note && <p className="card-note" data-good={note.good || undefined}>{note.text}</p>}</div>
+      <div className="card-who"><h3><Link to={href.player(p.id)}>{p.name}</Link></h3><p><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>} {t('transfers.years', { n: p.age })}{p.country && `, ${p.country}`}</p><p className="hint">{t(`transfers.foot.${p.preferredFoot}`)}, {t('player.cm', { n: p.heightCm })}</p><p className="card-from">{from}</p><Year year={p.year} keeper={p.position === 'GK'} />{note && <p className="card-note" data-good={note.good || undefined}>{note.text}</p>}</div>
       <div className="card-price"><span className="hint">{price[0]}</span><strong>{price[1]}</strong>{weight && <span className="hint">{t('transfers.ofCash', { share: weight })}</span>}</div>
       {action}
     </li>

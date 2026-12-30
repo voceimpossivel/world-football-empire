@@ -11,7 +11,7 @@ import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
 import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
-import { asides, holder, Lean, reaches } from '../src/match3d/touch.ts';
+import { asides, holder, Lean, reaches, runup } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
 import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
 import { town } from '../src/match3d/town.ts';
@@ -686,4 +686,19 @@ test('estádio oval com cobertura só nos lados: ela segue pela curva até o mei
   assert.deepEqual([0, 2, 4, 6].map((i) => { const b = oval[i]!.brim!; return b.b - b.a; }), [0.5, 0.5, 0.5, 0.5]);
   assert.deepEqual([1, 5].map((i) => oval[i]!.roof !== null), [true, true]); assert.equal(oval[3]!.roof, null);
   assert.ok(at('rounded').every((p) => !p.brim), 'canto fechado curto não muda');
+});
+
+test('bola parada: o cobrador recua, corre meio segundo antes da cobrança e chega na bola a tempo', () => {
+  const m = emptyMoment(); let end: number | null = null, from: number | null = 0;
+  const track = { settled: () => from, resumes: () => end } as unknown as Track, away = (tick: number) => { m.tick = tick; const r = runup(track, m)!; return Math.hypot(r.x, r.y); };
+  for (const p of m.players) p.on = true;
+  Object.assign(m, { phase: 1, restart: 5, owner: 9 }); Object.assign(m.ball, { x: 20, y: 5 }); m.players[0]!.x = -48;
+  assert.equal(away(20), 0, 'primeiro ajeita a bola'); assert.ok(away(400) > 1.9);
+  assert.ok(runup(track, m)!.x < 0, 'recua para longe do gol que ataca');
+  end = 1000; assert.ok(away(972) > 1.9); assert.ok(away(985) < away(975)); assert.equal(away(996), 0);
+  let last = away(960); for (let t = 961; t <= 1000; t++) { const d = away(t); assert.ok((last - d) * TICKS < 8, `corrida possível em ${t}`); last = d; }
+  // Escanteio: vem de fora do campo, sem passar pela bandeira.
+  Object.assign(m, { restart: 3 }); Object.assign(m.ball, { x: 52.2, y: 33.7 }); end = null; m.tick = 400; const c = runup(track, m)!; assert.ok(c.x < -1 && c.y > 1);
+  from = null; assert.equal(away(400), 0, 'ainda a caminho da bola');
+  m.restart = 1; assert.equal(runup(track, m), null, 'lateral é com as mãos'); m.phase = 0; assert.equal(runup(track, m), null);
 });

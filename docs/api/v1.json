@@ -3970,6 +3970,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -4124,6 +4136,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -4676,6 +4689,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -4830,6 +4855,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -5364,6 +5390,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -5518,6 +5556,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -6088,6 +6127,18 @@
                         }
                       ]
                     },
+                    "contractEnding": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "mentor": {
                       "anyOf": [
                         {
@@ -6242,6 +6293,7 @@
                     "reasons",
                     "leadership",
                     "settling",
+                    "contractEnding",
                     "mentor",
                     "mentorChangeOn",
                     "canHaveMentor",
@@ -6788,6 +6840,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -6942,6 +7006,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -7465,6 +7530,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -7619,6 +7696,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -13245,6 +13323,51 @@
                 "guideWageCentsMonth": {
                   "type": "string",
                   "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                "secondaryPositions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "preferredFoot": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "right",
+                    "both"
+                  ]
+                },
+                "heightCm": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "year": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "goals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "assists": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "matches",
+                    "goals",
+                    "assists"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -13254,7 +13377,11 @@
                 "position",
                 "countryId",
                 "level",
-                "guideWageCentsMonth"
+                "guideWageCentsMonth",
+                "secondaryPositions",
+                "preferredFoot",
+                "heightCm",
+                "year"
               ],
               "additionalProperties": false
             }
@@ -20165,6 +20292,51 @@
                 },
                 "fitsPayroll": {
                   "type": "boolean"
+                },
+                "secondaryPositions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "preferredFoot": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "right",
+                    "both"
+                  ]
+                },
+                "heightCm": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "year": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "goals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "assists": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "matches",
+                    "goals",
+                    "assists"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -20179,7 +20351,11 @@
                 "guideFeeCents",
                 "guideWageCentsMonth",
                 "interest",
-                "fitsPayroll"
+                "fitsPayroll",
+                "secondaryPositions",
+                "preferredFoot",
+                "heightCm",
+                "year"
               ],
               "additionalProperties": false
             }
