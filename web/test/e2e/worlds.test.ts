@@ -65,7 +65,7 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await page.getByRole('button', { name: 'Fechar mundo' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar mundo' }).click();
   await toast(page).getByText('Feito.').waitFor();
-  assert.equal(await page.getByRole('link', { name: `Abrir ${name}` }).count(), 0);
+  await page.getByRole('link', { name: `Abrir ${name}` }).waitFor({ state: 'detached' });
   assert.deepEqual([looks, s.problems, s.logged], [[], [], []]);
 });
 
