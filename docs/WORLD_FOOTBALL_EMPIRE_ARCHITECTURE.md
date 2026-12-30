@@ -168,7 +168,7 @@ Um dia tem três fases, em `src/app/world/clock.ts`:
 
 `src/app/world/press.ts` é o último gancho do fechamento: lê o que o dia gravou e escreve em `press.news`. A notícia nasce na transação do fato, então uma queda desfaz os dois.
 
-- **Só fatos gravados:** títulos, vices de copa, acesso e queda, artilharia, goleadas, séries, zebra de copa, transferências, estreias de jovens, ausências e aposentadorias. O banco confere o fato antes de aceitar.
+- **Só fatos gravados:** títulos, vices de copa, acesso e queda, artilharia, goleadas, séries, zebra de copa, transferências, empréstimos, estreias de jovens, ausências e aposentadorias. O banco confere o fato antes de aceitar.
 - **O texto não é guardado.** Ficam o modelo e os parâmetros; `src/modules/press/catalog.ts` monta a frase em português, inglês ou espanhol. Não há IA generativa.
 - **Medido no universo padrão:** 888 notícias por ano e 72 ms por dia de rodada.
 - Faltam entrevistas, rumores, torcida e efeito das notícias no jogo.
