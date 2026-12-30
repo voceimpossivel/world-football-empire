@@ -116,7 +116,7 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .acts .btn.quiet { min-height: 2rem; padding: .1875rem .625rem; border-color: var(--line); background: var(--raised); color: var(--ink); font-size: .9375rem; font-stretch: 85%; text-decoration: none; white-space: nowrap; }
 .acts .btn.quiet:hover { border-color: var(--ink); } .acts .actions.tight { gap: .375rem; } .deals th[scope='row'] .hint { display: block; } .deals .with-shirt { white-space: nowrap; } .deals td.num .hint { display: block; white-space: nowrap; }
 /* Com quatro ações por atleta, a tabela passava da largura do computador e a última saía cortada. */
-@media (max-width: 90rem) { .deals .acts .actions.tight { flex-wrap: wrap; min-width: 14rem; } }
+@media (max-width: 90rem) { .deals .acts .actions.tight { display: grid; grid-template-columns: repeat(2, auto); } .deals .acts .btn { padding-inline: .5rem; font-stretch: 82%; } .deals .with-shirt { white-space: normal; } .deals :is(th, td) { padding-inline: .5rem; } }
 /* Teia de atributos: o desenho do atleta de relance; os números estão na tabela ao lado. */
 .web { display: block; width: 100%; max-width: 24rem; margin: -.25rem auto 0; overflow: visible; }
 .web .ring { fill: none; stroke: var(--line); stroke-width: 1; } .web .ring:first-child { fill: var(--raised); }
@@ -623,7 +623,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .stacked tbody td:not(.num) { padding-left: 0; } .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
   .stacked td[data-label]::before { content: attr(data-label); display: block; color: var(--soft); font-size: .8125rem; }
   .sums .figure { grid-column: 1 / -1; } .sums > div:last-child { grid-column: 1 / -1; } .sums dd:not(.hint) { font-size: 1.25rem; } .sums .figure strong { font-size: 2rem; }
-  .stacked.deals tbody tr { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: .125rem 1.25rem; padding: .625rem 0; } .deals td { font-size: .9375rem; font-stretch: 85%; } .deals .with-shirt { white-space: normal; }
+  .stacked.deals tbody tr { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: .125rem 1.25rem; padding: .625rem 0; } .deals td { font-size: .9375rem; font-stretch: 85%; } .deals .with-shirt { white-space: normal; } .deals .acts .actions.tight { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
   .eleven { padding-inline: .125rem; gap: .75rem .125rem; } .eleven a { padding-inline: .25rem; font-size: .8125rem; font-stretch: 75%; }
   .stacked.moves tbody tr { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding: .625rem 0; } .stacked.moves tbody :is(.day, .num) { grid-row: 1; color: var(--soft); font-size: .9375rem; } .stacked.moves tbody .num { color: inherit; font-weight: 640; }
   .stacked.slim tbody tr { gap: .125rem 1rem; padding: .625rem 0; } .slim .bar { display: none; } .slim td { font-size: .9375rem; } .stacked.slim td[data-label]::before { content: attr(data-label) ': '; display: inline; }
