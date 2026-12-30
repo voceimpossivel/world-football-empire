@@ -97,6 +97,15 @@ export function EndingContracts({ club }: { club: DashClub }) {
   return <Notice kind="info"><p>{t('dash.ending', { club: club.name, day: day(d.turnsOn), names: names(more ? [...shown, t('dash.more', { n: more })] : shown) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p></Notice>;
 }
 
+/** Pedido de empréstimo tem prazo e ainda não vira notícia: sem este aviso, venceria sem ninguém ver. */
+export function LoanAsks({ club }: { club: DashClub }) {
+  const { i18n: { t, day, names } } = useUi();
+  const d = useQuery('getClubLoans', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  if (!d?.canManage || !d.requests.length) return null;
+  const by = d.requests.map((x) => x.answerUntil).sort()[0]!, players = [...new Set(d.requests.map((x) => x.player.name))], more = players.length - NAMED;
+  return <Notice kind="info"><p>{t('dash.asks', { club: club.name, names: names(more > 0 ? [...players.slice(0, NAMED), t('dash.more', { n: more })] : players), day: day(by) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.asksSee')}</Link></p></Notice>;
+}
+
 type Story = Routes['getClubNews']['response']['news'][number];
 /** Entre as notícias recentes, as de maior peso primeiro: título antes de atleta fora dos relacionados. Clube que ainda não virou notícia vê as do mundo. */
 export function Headlines({ club }: { club: DashClub }) {

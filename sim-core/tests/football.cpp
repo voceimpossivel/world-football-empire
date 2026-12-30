@@ -45,6 +45,21 @@ struct MatchTest {
   // Só a bola e os contatos, sem decisão de ninguém.
   void fly(int ticks) { for (int k = 0; k < ticks && m.play_.phase == Phase::Play; ++k) { m.moveBall(); ++m.tick_; } }
   void mark(int team, int passer) { m.markOffside(team, passer); }
+  // Quantos de 40 marcadores fazem falta em quem corre com a bola: o marcador fica a `gap` m dele, atrás se negativo.
+  static int holds(double x, double gap, bool cover, bool booked) {
+    int fouls = 0;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed) {
+      MatchTest a(seed);
+      a.put(0, 9, x, 0).vel = {6, 0, 0};
+      a.put(1, 3, x + gap, 0).yellows = booked;
+      a.put(1, 0, 52, 0);
+      if (cover) a.put(1, 4, 50, 8), a.put(1, 5, 50, -8);
+      a.ball({x + 0.6, 0, 0}, {6, 0, 0}, 0, 9);
+      a.m.tryTackles(1);
+      fouls += a.m.stats(1)[3].fouls;
+    }
+    return fouls;
+  }
   void foul(int t, int i, int victim, double severity) { m.foul(t, i, {1 - t, victim}, severity); }
   void touch(int t, int i) { m.touch(t, i, 0); }
   static Vec3 keepIn(const Match& m, Vec3 from, Vec3 vel) { return m.keepIn(from, vel); }
@@ -1044,6 +1059,16 @@ static void bodies() {
   other.target = {0, 0, 0};
   b.walk(150);
   CHECK(lengthXY(b.m.player(0, 5).pos - b.m.player(1, 6).pos) > 0.9);
+
+  // Quem ficou para trás segura o rival; de frente para ele, não. Na área, como último homem ou com amarelo, ele se contém.
+  const int free = MatchTest::holds(0, -1.2, true, false), alone = MatchTest::holds(25, -1.2, false, false);
+  if (std::getenv("WFE_SHOW")) std::printf("segura: livre %d, amarelado %d, área %d, último homem %d, longe %d, na frente %d\n", free, MatchTest::holds(0, -1.2, true, true), MatchTest::holds(42, -1.2, true, false), alone, MatchTest::holds(0, -1.8, true, false), MatchTest::holds(0, 2.5, true, false));
+  CHECK(free > 20);
+  CHECK(MatchTest::holds(0, -1.2, true, true) < free);
+  CHECK(alone < free);
+  CHECK(MatchTest::holds(42, -1.2, true, false) == 0);
+  CHECK(MatchTest::holds(0, -1.8, true, false) == 0);
+  CHECK(MatchTest::holds(0, 2.5, true, false) == 0);
 
   // De frente e perto, cinco na barreira; de longe, menos; quase na linha de fundo, dois.
   CHECK(MatchTest::wall(4, 20, 0) == 5);
