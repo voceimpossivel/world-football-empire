@@ -91,7 +91,7 @@ export function EditionGames({ editionId, format }: { editionId: string; format:
       if (round === null) return <Empty title={t('champs.noGames')}><p>{t('champs.noGamesHint')}</p></Empty>;
       const name = (r: Round) => {
         const same = rounds.filter((x) => x.stage === r.stage), n = same.indexOf(r) + 1;
-        const plain = t(format === 'cup' ? 'competitions.round' : 'champs.round', { n: (r.stage ? n : r.round) + (r === rounds[0] || r.stage === rounds[0]!.stage ? roundsBefore : 0) });
+        const plain = t(format === 'cup' ? 'competitions.round' : 'champs.round', { n: (r.stage ? n : r.round) + (!r.stage || r.stage === 'liga' ? roundsBefore : 0) });
         return !r.stage || same.length === rounds.length ? plain : same.length > 1 ? `${i18n.code('stage', r.stage)}, ${plain}` : i18n.code('stage', r.stage);
       };
       const at = rounds.findIndex((r) => r.round === round), days = [...new Set(fixtures.map((f) => f.day))].sort();
