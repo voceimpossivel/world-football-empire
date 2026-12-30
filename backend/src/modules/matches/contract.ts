@@ -11,3 +11,4 @@ export { getReplay, purgeReplays, ReplayPlayer, KEYFRAME_TICKS, MAX_WINDOW, type
 export { LiveMatches } from './supervisor.ts';
 export { endMessage, type Watcher } from './broadcast.ts';
 export { decide, POLICIES } from './policy.ts';
+export { lastMatchesOf, NO_GAMES, rate, RATING, seasonsOfPlayer, teamTotals, type Performance, type PlayedMatch, type SeasonLine, type Totals } from './stats.ts';
