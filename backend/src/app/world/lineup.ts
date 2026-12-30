@@ -137,11 +137,13 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
   return out;
 }
 
-/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. */
-export const toEngine = (c: Candidate, morale = 0) => ({
+/** Quanto um garoto recém-chegado ao profissional rende a menos em passe, colocação e calma no primeiro dia. */
+export const UNSETTLED = .06;
+/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. settled: adaptação de quem subiu da base, de 0 a 1. */
+export const toEngine = (c: Candidate, morale = 0, settled = 1) => ({
   playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100, condition: c.condition, morale,
   skills: {
-    strength: c.skills.strength / 100, passing: c.skills.passing / 100, dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
-    tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100, goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100, height: c.heightCm / 100,
+    strength: c.skills.strength / 100, passing: c.skills.passing / 100 * (1 - UNSETTLED * (1 - settled)), dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
+    tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100 * (1 - UNSETTLED * (1 - settled)), goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100 * (1 - UNSETTLED * (1 - settled)), height: c.heightCm / 100,
   },
 });

@@ -25,7 +25,7 @@ type Action = 'lineup.edit' | 'training.edit';
 const mayEdit = (can: string[], team: TeamHead, action: Action): boolean =>
   can.includes(action) || (team.maxAge !== null && can.includes(`${action}_youth`));
 
-async function readable(tx: Tx, userId: string, teamId: string, action: Action): Promise<{ team: TeamHead; canEdit: boolean }> {
+export async function readable(tx: Tx, userId: string, teamId: string, action: Action): Promise<{ team: TeamHead; canEdit: boolean }> {
   const team = await teamHead(tx, teamId);
   if (!team) throw new AppError('team_not_found');
   await mustSee(tx, userId, team.universeId, 'team_not_found');
@@ -33,7 +33,7 @@ async function readable(tx: Tx, userId: string, teamId: string, action: Action):
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   return { team, canEdit: mayEdit(can, team, action) };
 }
-async function editable(tx: Tx, userId: string, teamId: string, action: Action): Promise<TeamHead> {
+export async function editable(tx: Tx, userId: string, teamId: string, action: Action): Promise<TeamHead> {
   const team = await teamHead(tx, teamId);
   if (!team) throw new AppError('team_not_found');
   await mustSee(tx, userId, team.universeId, 'team_not_found');
