@@ -1,6 +1,6 @@
 {
   "country": "IND",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393827406",
     "https://en.wikipedia.org/w/index.php?oldid=1392892316",
@@ -12,9 +12,9 @@
     {"competition": "I-League 2", "season": 2027, "tier": 3, "entries": {"clubes": ["ind-myjgmsc", "ind-morning-star", "ind-sporting-goa", "ind-raengdai", "ind-sudeva-delhi", "ind-namdhari", "ind-united", "ind-banaras-baghpat", "ind-sporting-bengaluru"]}}
   ],
   "clubs": [
-    {"id": "ind-delhi", "name": "Delhi", "short": "DEL", "region": "DL", "city": "New Delhi", "founded": 2019, "stadium": "Jawaharlal Nehru Stadium", "capacity": 60254, "colours": ["#DB0000", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q66816187"},
+    {"id": "ind-delhi", "name": "Delhi", "short": "DEL", "region": "DL", "city": "New Delhi", "founded": 2019, "stadium": "Jawaharlal Nehru Stadium", "capacity": 60254, "colours": ["#F47A1F", "#111111"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q66816187"},
     {"id": "ind-east-bengal", "name": "East Bengal", "short": "EAS", "region": "WB", "city": "Kolkata", "founded": 1920, "stadium": "Vivekananda Yuba Bharati Krirangan", "capacity": 68000, "colours": ["#FC2B48", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q122981749"},
-    {"id": "ind-mohun-bagan", "name": "Mohun Bagan", "short": "MOH", "region": "WB", "city": "Kolkata", "founded": 1889, "stadium": "Vivekananda Yuba Bharati Krirangan", "capacity": 68000, "colours": ["#7A1024", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q60762002"},
+    {"id": "ind-mohun-bagan", "name": "Mohun Bagan", "short": "MOH", "region": "WB", "city": "Kolkata", "founded": 1889, "stadium": "Vivekananda Yuba Bharati Krirangan", "capacity": 68000, "colours": ["#0A7A36", "#6B4226"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q60762002"},
     {"id": "ind-punjab", "name": "Punjab", "short": "PUN", "region": "PB", "city": "Mohali", "founded": 2020, "stadium": "Jawaharlal Nehru Stadium", "capacity": 60254, "colours": ["#FF7F27", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q24185095"},
     {"id": "ind-chennaiyin", "name": "Chennaiyin", "short": "CHE", "region": "TN", "city": "Chennai", "founded": 2014, "stadium": "Marina Arena", "capacity": 40000, "colours": ["#1C4792", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q17594408"},
     {"id": "ind-kerala-blasters", "name": "Kerala Blasters", "short": "KER", "region": "KL", "city": "Kochi", "founded": 2014, "stadium": "Kaloor Stadium", "capacity": 40000, "colours": ["#F4E84E", "#1B2B5E"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q16842784"},
@@ -22,7 +22,7 @@
     {"id": "ind-churchill-brothers", "name": "Churchill Brothers", "short": "CHU", "region": "GA", "city": "Margao", "founded": 1988, "stadium": "Fatorda Stadium", "capacity": 19000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1089889"},
     {"id": "ind-goa", "name": "Goa", "short": "GOA", "region": "GA", "city": "Margao", "founded": 2014, "stadium": "Fatorda Stadium", "capacity": 19000, "colours": ["#F16623", "#0000C8"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q16839398"},
     {"id": "ind-northeast-united", "name": "NorthEast United", "short": "NOR", "region": "AS", "city": "Guwahati", "founded": 2014, "stadium": "Sarusajai Stadium", "capacity": 21600, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q16840338"},
-    {"id": "ind-odisha", "name": "Odisha", "short": "ODI", "region": "OD", "city": "Bhubaneswar", "founded": 2014, "stadium": "Kalinga Stadium", "capacity": 15000, "colours": ["#000000", "#A349A4"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q16838244"},
+    {"id": "ind-odisha", "name": "Odisha", "short": "ODI", "region": "OD", "city": "Bhubaneswar", "founded": 2014, "stadium": "Kalinga Stadium", "capacity": 15000, "colours": ["#FFFFFF", "#1450A0"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q16838244"},
     {"id": "ind-inter-kashi", "name": "Inter Kashi", "short": "INT", "region": "UP", "city": "Varanasi", "founded": 2023, "stadium": "Shree Shiv Chhatrapati Sports Complex", "capacity": 11900, "colours": ["#FA5628", "#000000"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q120664287"},
     {"id": "ind-mumbai-city", "name": "Mumbai City", "short": "MUM", "region": "MH", "city": "Mumbai", "founded": 2014, "stadium": "Mumbai Football Arena", "capacity": 7000, "colours": ["#6CACE4", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q16845355"},
     {"id": "ind-bengaluru-united", "name": "Bengaluru United", "short": "BEU", "region": "KA", "city": "Bengaluru", "founded": 2018, "stadium": "Bangalore Football Stadium", "capacity": 40000, "colours": ["#DC343B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q97574450"},
@@ -36,7 +36,7 @@
     {"id": "ind-rajasthan-united", "name": "Rajasthan United", "short": "RAJ", "region": "RJ", "city": "Jaipur", "founded": 2018, "stadium": "Vidyadhar Nagar Stadium", "capacity": 3000, "colours": ["#9C174C", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q107571098"},
     {"id": "ind-sreenidi-deccan", "name": "Sreenidi Deccan", "short": "SRE", "region": "TS", "city": "Hyderabad", "founded": 2015, "stadium": "Deccan Arena", "capacity": 1500, "colours": ["#FF5800", "#008000"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q104847960"},
     {"id": "ind-myjgmsc", "name": "MYJ–GMSC", "short": "MYJ", "region": null, "city": "Mumbai", "founded": 2008, "stadium": "Cooperage Ground", "capacity": 5000, "colours": ["#FFFFFF", "#C51E3A"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q125867183"},
-    {"id": "ind-morning-star", "name": "Morning Star", "short": "MOR", "region": null, "city": "Diphu", "founded": 2008, "stadium": "KASA Stadium", "capacity": 9000, "colours": ["#00008B", "#1E2952"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q130466676"},
+    {"id": "ind-morning-star", "name": "Morning Star", "short": "MOR", "region": null, "city": "Diphu", "founded": 2008, "stadium": "KASA Stadium", "capacity": 9000, "colours": ["#00008B", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q130466676"},
     {"id": "ind-sporting-goa", "name": "Sporting Goa", "short": "SPO", "region": null, "city": "Panaji", "founded": 1999, "stadium": "Bambolim Stadium", "capacity": 3000, "colours": ["#FF6100", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q1435496"},
     {"id": "ind-raengdai", "name": "Raengdai", "short": "RAE", "region": null, "city": "Noney", "founded": 2022, "stadium": "Khuman Lampak Stadium", "capacity": 35285, "colours": ["#FFFF00", "#000000"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q139961200"},
     {"id": "ind-sudeva-delhi", "name": "Sudeva Delhi", "short": "SUD", "region": null, "city": "New Delhi", "founded": 2014, "stadium": "Sudeva Residential Academy", "capacity": null, "colours": ["#FFFF00", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q28173994"},

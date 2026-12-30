@@ -1,6 +1,6 @@
 {
   "country": "PHI",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393267310"
   ],
@@ -8,8 +8,8 @@
     {"competition": "Philippines Football League", "season": 2027, "tier": 1, "entries": {"clubes": ["phi-manila-digger", "phi-kayailoilo", "phi-mendiola-1991", "phi-philippine-army", "phi-tuloy", "phi-aguilasumak", "phi-maharlika", "phi-stallion-laguna", "phi-azkals-development-club", "phi-dynamic-herb-cebu"]}}
   ],
   "clubs": [
-    {"id": "phi-manila-digger", "name": "Manila Digger", "short": "MAN", "region": "00", "city": "Taguig", "founded": 2018, "stadium": "Rizal Memorial Stadium", "capacity": 12873, "colours": ["#ED0A3F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q120498793"},
-    {"id": "phi-kayailoilo", "name": "Kaya–Iloilo", "short": "KAY", "region": "06", "city": "Iloilo City", "founded": 1996, "stadium": "Iloilo Sports Complex", "capacity": 7000, "colours": ["#FFFFFF", "#D6CE2F"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1277198"},
+    {"id": "phi-manila-digger", "name": "Manila Digger", "short": "MAN", "region": "00", "city": "Taguig", "founded": 2018, "stadium": "Rizal Memorial Stadium", "capacity": 12873, "colours": ["#FFD100", "#ED0A3F"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q120498793"},
+    {"id": "phi-kayailoilo", "name": "Kaya–Iloilo", "short": "KAY", "region": "06", "city": "Iloilo City", "founded": 1996, "stadium": "Iloilo Sports Complex", "capacity": 7000, "colours": ["#D6CE2F", "#111111"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1277198"},
     {"id": "phi-mendiola-1991", "name": "Mendiola 1991", "short": "MEN", "region": "00", "city": "Valenzuela", "founded": 1991, "stadium": "City of Imus Grandstand and Track Oval", "capacity": 4800, "colours": ["#000000", "#DB0000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q2949397"},
     {"id": "phi-philippine-army", "name": "Philippine Army", "short": "PHI", "region": "00", "city": "Taguig", "founded": 1960, "stadium": null, "capacity": null, "colours": ["#E30022", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q7184964"},
     {"id": "phi-tuloy", "name": "Tuloy", "short": "TUL", "region": "00", "city": "Muntinlupa", "founded": null, "stadium": null, "capacity": null, "colours": ["#545AA7", "#000000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q56282088"},

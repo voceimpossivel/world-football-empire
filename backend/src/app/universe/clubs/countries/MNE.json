@@ -1,6 +1,6 @@
 {
   "country": "MNE",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393785503",
     "https://en.wikipedia.org/w/index.php?oldid=1391307952"
@@ -14,10 +14,10 @@
     {"id": "mne-fk-sutjeska-niksic", "name": "FK Sutjeska Nikšić", "short": "FSN", "region": "CG", "city": "Nikšić", "founded": 1920, "stadium": "Stadion kraj Bistrice", "capacity": 5214, "colours": ["#0033FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q431139"},
     {"id": "mne-ofk-mladost-donja-gorica", "name": "OFK Mladost Donja Gorica", "short": "OFK", "region": "16", "city": "Podgorica", "founded": 2019, "stadium": "DG Arena", "capacity": 3791, "colours": ["#FF0000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q96397011"},
     {"id": "mne-fk-jezero", "name": "FK Jezero", "short": "FKJ", "region": "13", "city": "Plav", "founded": 1934, "stadium": "Stadion Pod Racinom", "capacity": 2500, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q685260"},
-    {"id": "mne-fk-mornar", "name": "FK Mornar", "short": "FKM", "region": "02", "city": "Bar", "founded": 1923, "stadium": "Stadion Topolica", "capacity": 2200, "colours": ["#3366CC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q521202"},
+    {"id": "mne-fk-mornar", "name": "FK Mornar", "short": "FKM", "region": "02", "city": "Bar", "founded": 1923, "stadium": "Stadion Topolica", "capacity": 2200, "colours": ["#5B2A86", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q521202"},
     {"id": "mne-fk-arsenal-tivat", "name": "FK Arsenal Tivat", "short": "FAT", "region": "19", "city": "Tivat", "founded": 1914, "stadium": "Stadion u Parku", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1354304"},
     {"id": "mne-fk-bokelj", "name": "FK Bokelj", "short": "FKB", "region": "10", "city": "Kotor", "founded": 1922, "stadium": "Stadion pod Vrmcem", "capacity": 425, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1388826"},
-    {"id": "mne-fk-decic", "name": "FK Dečić", "short": "FKD", "region": "24", "city": "Tuzi", "founded": 1926, "stadium": "Arena Besa", "capacity": 1080, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q920281"},
+    {"id": "mne-fk-decic", "name": "FK Dečić", "short": "FKD", "region": "24", "city": "Tuzi", "founded": 1926, "stadium": "Arena Besa", "capacity": 1080, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q920281"},
     {"id": "mne-fk-otrant-olympic", "name": "FK Otrant-Olympic", "short": "FOO", "region": "20", "city": "Ulcinj", "founded": 1921, "stadium": "Stadion Olimpik", "capacity": 1500, "colours": ["#094CA1", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q5426288"},
     {"id": "mne-ofk-petrovac", "name": "OFK Petrovac", "short": "OFP", "region": "05", "city": "Petrovac", "founded": 1969, "stadium": "Stadion Mitar Mićo Goliš", "capacity": 1630, "colours": ["#88CFFA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q537560"},
     {"id": "mne-berane", "name": "Berane", "short": "BER", "region": "03", "city": "Berane", "founded": 1920, "stadium": "Berane City Stadium", "capacity": 7466, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q963069"},
@@ -28,6 +28,6 @@
     {"id": "mne-kom", "name": "Kom", "short": "KOM", "region": "16", "city": "Podgorica", "founded": 1935, "stadium": "Stadion Zlatica", "capacity": 1200, "colours": ["#3366CC", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q597537"},
     {"id": "mne-lovcen", "name": "Lovćen", "short": "LOV", "region": "CG", "city": "Cetinje", "founded": 1913, "stadium": "Stadion Sveti Petar Cetinjski", "capacity": null, "colours": ["#DD0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q920332"},
     {"id": "mne-podgorica", "name": "Podgorica", "short": "POD", "region": "16", "city": "Podgorica", "founded": 1970, "stadium": "DG Arena", "capacity": 3791, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q20949669"},
-    {"id": "mne-rudar", "name": "Rudar", "short": "RUD", "region": "14", "city": "Pljevlja", "founded": 1920, "stadium": "Stadion pod Golubinjom", "capacity": null, "colours": ["#00008B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q850258"}
+    {"id": "mne-rudar", "name": "Rudar", "short": "RUD", "region": "14", "city": "Pljevlja", "founded": 1920, "stadium": "Stadion pod Golubinjom", "capacity": null, "colours": ["#111111", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q850258"}
   ]
 }

@@ -1,6 +1,6 @@
 {
   "country": "KOS",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393289362",
     "https://www.rsssf.org/tablesk/kosovo2026.html"
@@ -15,15 +15,15 @@
     {"id": "kos-vushtrria", "name": "Vushtrria", "short": "VUS", "region": "KM", "city": "Vushtrri", "founded": 1922, "stadium": "Ferki Aliu Stadium", "capacity": 6500, "colours": ["#0000AA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1718614"},
     {"id": "kos-ballkani", "name": "Ballkani", "short": "BAL", "region": "KM", "city": "Suharekë", "founded": 1947, "stadium": "Suva Reka City Stadium", "capacity": 1500, "colours": ["#FF7400", "#000000"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q1718604"},
     {"id": "kos-drita", "name": "Drita", "short": "DRI", "region": "KM", "city": "Gjilan", "founded": 1947, "stadium": "Gjilan Synthetic Grass Stadium", "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q1718607"},
-    {"id": "kos-dukagjini", "name": "Dukagjini", "short": "DUK", "region": "KM", "city": "Klinë", "founded": 1958, "stadium": "18 June Stadium", "capacity": null, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q26861262"},
-    {"id": "kos-feronikeli", "name": "Feronikeli", "short": "FER", "region": "KM", "city": "Drenas", "founded": 1974, "stadium": "Rexhep Rexhepi Stadium", "capacity": 6000, "colours": ["#00EA81", "#00BC77"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q1228264"},
+    {"id": "kos-dukagjini", "name": "Dukagjini", "short": "DUK", "region": "KM", "city": "Klinë", "founded": 1958, "stadium": "18 June Stadium", "capacity": null, "colours": ["#111111", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q26861262"},
+    {"id": "kos-feronikeli", "name": "Feronikeli", "short": "FER", "region": "KM", "city": "Drenas", "founded": 1974, "stadium": "Rexhep Rexhepi Stadium", "capacity": 6000, "colours": ["#00EA81", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q1228264"},
     {"id": "kos-gjilani", "name": "Gjilani", "short": "GJI", "region": "KM", "city": "Gjilan", "founded": 1945, "stadium": "Gjilan Synthetic Grass Stadium", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q569932"},
     {"id": "kos-drenica", "name": "Drenica", "short": "DRE", "region": "KM", "city": "Skenderaj", "founded": 1958, "stadium": "Bajram Aliu Stadium", "capacity": 4000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1666636"},
     {"id": "kos-llapi", "name": "Llapi", "short": "LLA", "region": "KM", "city": "Podujevë", "founded": 1932, "stadium": "Zahir Pajaziti Stadium", "capacity": 3312, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1718617"},
-    {"id": "kos-malisheva", "name": "Malisheva", "short": "MAL", "region": "KM", "city": "Malishevë", "founded": 2016, "stadium": "Liman Gegaj Stadium", "capacity": 1800, "colours": ["#0000FF", "#000088"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q85772919"},
+    {"id": "kos-malisheva", "name": "Malisheva", "short": "MAL", "region": "KM", "city": "Malishevë", "founded": 2016, "stadium": "Liman Gegaj Stadium", "capacity": 1800, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q85772919"},
     {"id": "kos-liria", "name": "Liria", "short": "LIR", "region": null, "city": "Prizren", "founded": 1930, "stadium": "Përparim Thaçi Stadium", "capacity": 8000, "colours": ["#111111", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q1475458"},
     {"id": "kos-dinamo", "name": "Dinamo", "short": "DIN", "region": null, "city": "Ferizaj", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
-    {"id": "kos-trepca-89", "name": "Trepça'89", "short": "TRE", "region": null, "city": "Mitrovicë", "founded": 1989, "stadium": "Riza Lushta Stadium", "capacity": 5000, "colours": ["#29473A", "#000000"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q1718620"},
+    {"id": "kos-trepca-89", "name": "Trepça'89", "short": "TRE", "region": null, "city": "Mitrovicë", "founded": 1989, "stadium": "Riza Lushta Stadium", "capacity": 5000, "colours": ["#29473A", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q1718620"},
     {"id": "kos-vellaznimi", "name": "Vëllaznimi", "short": "VEL", "region": null, "city": "Gjakovë", "founded": 1927, "stadium": "City Stadium", "capacity": 6000, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q845738"},
     {"id": "kos-ramiz-sadiku", "name": "Ramiz Sadiku", "short": "RAM", "region": null, "city": "Prishtinë", "founded": 1950, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q1447279"},
     {"id": "kos-suhareka", "name": "Suhareka", "short": "SUH", "region": null, "city": "Suharekë", "founded": 2023, "stadium": "Boka-Boka Stadium", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q120648246"},
