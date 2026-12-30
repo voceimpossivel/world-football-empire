@@ -4,4 +4,8 @@ export {
   createGrowthProfiles, openClock, setTrainingPlan, leaveSquads, movePlayer, recordMinutes, loadsOn, processDay, processWeek, updateEstimates, conditionsOf,
   type NewAthlete, type TrainingPlan, type PlayedMinutes, type DayLoad, type WeekModifiers, type WeekResult,
 } from './service.ts';
-export type { Focus } from './growth.ts';
+export { rating, type Focus } from './growth.ts';
+export {
+  INVESTMENT, USUAL_LEVEL, investmentAt, investmentOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, tryoutsOf, recordTryout, markSigned, tryoutNames,
+  type Tryout, type TryoutDraft, type TryoutFocus, type Candidate as TryoutCandidate,
+} from './program.ts';
