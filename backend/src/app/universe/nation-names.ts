@@ -1,0 +1,78 @@
+import type { NamePool } from './names.ts';
+import { DUTCH, ENGLISH, FRENCH } from './real-europe.ts';
+import { SPANISH } from './real-neighbours.ts';
+
+const w = (s: string): string[] => s.trim().split(/\s+/);
+const pool = (given: string, family: string): NamePool => ({ given: w(given), family: w(family) });
+const both = (...pools: NamePool[]): NamePool => ({ given: pools.flatMap((p) => p.given), family: pools.flatMap((p) => p.family) });
+/** Nomes de família de um lugar com prenomes de outra língua, como é comum onde o prenome é francês, inglês ou português. */
+const local = (given: NamePool, own: NamePool): NamePool => ({ given: [...given.given, ...own.given], family: own.family });
+
+const SAHEL = pool(`Mamadou Moussa Ibrahima Ousmane Abdoulaye Amadou Cheikh Modibo Boubacar Seydou Souleymane Adama Issa Oumar Lamine Bakary Drissa Youssouf Aliou Idrissa Salif Hamidou`,
+  `Traoré Diallo Coulibaly Keïta Diarra Sissoko Camara Touré Konaté Sangaré Doumbia Cissé Sylla Bah Barry Baldé Sow Kanté Dembélé Fofana Dabo Koné Maïga Sidibé`);
+const SENEGALESE = pool(`Mamadou Cheikh Ibrahima Ousmane Pape Moussa Abdou Modou Aliou Lamine Babacar Serigne Assane Malick Alioune Khadim Saliou Habib`,
+  `Ndiaye Diop Fall Diouf Sarr Faye Gueye Sow Ba Diallo Cissé Mbaye Seck Ndour Thiam Sy Kane Niang Sène Diagne Dieng Mendy Gomis Badji`);
+const BURKINABE = pool(`Issoufou Abdoul Adama Moussa Boureima Hamidou Souleymane Ibrahim Ousmane Salif Rasmané Idrissa Lassina Yacouba Seydou Cédric Hervé Stéphane`,
+  `Ouédraogo Sawadogo Kaboré Traoré Zongo Compaoré Ouattara Kiendrébéogo Nikiéma Kafando Ilboudo Sanou Zoungrana Koné Bancé Nacoulma Tiendrébéogo Yaméogo Dabiré`);
+const IVORIAN = pool(`Yao Kouassi Koffi Kouadio Serge Didier Franck Jean Seko Ibrahim Cheick Arsène Wilfried Christian Hervé Ismaël Emmanuel Constant`,
+  `Kouassi Kouamé Koffi Yao Konan Kouadio Kouakou Traoré Koné Touré Ouattara Coulibaly Bamba Gbagbo Zadi Gnagnon Diomandé Doumbia Boli Tiéné Dago Gohi`);
+const GULF_OF_GUINEA = pool(`Koffi Kossi Komlan Kodjo Yao Mensah Rodrigue Romaric Fabrice Sessi Olivier Marcel Mathieu Jacques Serge Cédric Ghislain Euloge`,
+  `Adjovi Hounkpatin Dossou Agossa Houngbédji Sossa Akpovi Mensah Lawson Amégan Agbéko Koffi Ayité Adébayor Dogbé Attiogbé Kponton Tchalla Bocco Adéoti Zinsou Gnonlonfoun`);
+const GHANAIAN = pool(`Kwame Kofi Kwasi Kwabena Yaw Kojo Kwaku Emmanuel Samuel Daniel Isaac Ebenezer Richmond Felix Prince Joseph Abdul Ibrahim Mohammed Benjamin`,
+  `Mensah Owusu Boateng Asante Appiah Osei Agyeman Addo Amoah Asamoah Antwi Ofori Badu Acheampong Annan Opoku Frimpong Sarpong Adjei Quaye Lamptey Tetteh Issahaku`);
+const NIGERIAN = pool(`Chukwuemeka Emeka Chinedu Ifeanyi Obinna Kelechi Uche Oluwaseun Tunde Segun Babatunde Ayodele Kayode Musa Ahmed Ibrahim Sani Samuel Victor Emmanuel Sunday Godwin`,
+  `Okafor Okonkwo Eze Nwosu Obi Chukwu Okeke Adeyemi Adebayo Ogunleye Oladipo Balogun Afolabi Akinola Musa Bello Abubakar Yusuf Lawal Etim Okoro Ibe Onuoha Igwe`);
+const NIGERIEN = pool(`Moussa Issoufou Abdoul Mahamadou Ibrahim Oumarou Amadou Souley Harouna Boubacar Seybou Moutari Ali Hassane Soumaïla Idrissa`, `Issoufou Mahamane Harouna Oumarou Garba Maman Abdou Boubacar Seyni Amadou Moussa Saley Hamidou Tahirou Adamou Hassane Idé Souley Alzouma Dan`);
+const CAMEROONIAN = pool(`Jean Pierre Paul Samuel Emmanuel Christian Patrick Serge Alain Georges Joseph Martin Vincent Stéphane Hervé Arnaud Landry Cédric Fabrice Rodrigue Yannick`,
+  `Mbarga Ngono Essomba Atangana Manga Mballa Nkoulou Nana Tchamba Fotso Kamga Kamdem Tchoupo Njoya Mbia Eto Abena Owona Ndongo Bikoro Ebogo Tabi Fouda Nguetsop`);
+const CONGOLESE = pool(`Jean Christian Joseph Pascal Emmanuel Dieumerci Bienvenu Prince Junior Patrick Joël Rodrigue Gédéon Exaucé Serge Alain Blaise Olivier Papy Jonathan`,
+  `Ilunga Kabongo Mukendi Tshibangu Kalala Kasongo Ngoma Mulumba Kanda Nsimba Massamba Loemba Samba Malonga Mabika Mpiana Tshimanga Kazadi Ngalula Banza Mwamba Lubamba Milandou Moukala`);
+const GABONESE = pool(`Jean Paul Martin Christian Thierry Olivier Franck Junior Serge Alain Hervé Michel Patrick Joseph Steeve Rodrigue Wilfried`, `Ndong Obame Nguema Mba Ondo Obiang Moussavou Koumba Nzamba Biyogho Essono Mintsa Allogho Mabika Mouyabi Nzoghe Bekale Mihindou Boussougou Ndoutoume`);
+const SWAHILI = pool(`Juma Hassan Salim Ramadhani Said Omary Hamisi Abdallah Bakari Mohamed Shaaban Joseph Emmanuel John Peter Daudi Jonas Issa Rashidi Athumani`,
+  `Mushi Massawe Kimaro Lyimo Mrema Mollel Mwakalinga Mwakasege Komba Ngonyani Haule Mapunda Shayo Swai Temu Urio Mtui Kessy Mbwana Mwinyi`);
+const KENYAN = pool(`Brian Kevin Dennis Victor Eric Collins Joseph Paul Peter Samuel James George Francis David Stephen Daniel Martin Geoffrey Vincent Anthony`,
+  `Otieno Ochieng Odhiambo Omondi Onyango Owino Kamau Mwangi Njoroge Kariuki Wanjala Wafula Barasa Kipchirchir Kiprop Cheruiyot Mutua Musyoka Okumu Juma Achieng Kiptoo`);
+const UGANDAN = pool(`Joseph Isaac Moses Ibrahim Ronald Derrick Hassan Godfrey Tony Robert Patrick Henry Andrew Simon Charles Richard Ivan Brian`,
+  `Okello Mugisha Kizito Ssemakula Kato Wasswa Lubega Mutebi Ssekandi Kayongo Mukasa Ochan Opio Okot Byaruhanga Tumusiime Kiggundu Nsubuga Kyambadde Waiswa Mawejje Onyango`);
+const GREAT_LAKES = pool(`Jean Claude Eric Olivier Emmanuel Patrick Bienvenue Fidèle Thierry Innocent Yannick Abdul Hakizimana Dieudonné Pascal Fabrice Christophe Saidi Gaël`,
+  `Niyonzima Habimana Nshimirimana Ndayishimiye Uwimana Hakizimana Mugisha Nkurunziza Bizimana Iradukunda Manishimwe Ndikumana Nduwimana Mugiraneza Tuyisenge Kagame Rutanga Sibomana Nizeyimana Byiringiro`);
+const ETHIOPIAN = pool(`Abebe Getaneh Dawit Yared Bereket Tesfaye Mulugeta Samuel Henok Biniam Natnael Yohannes Tekle Amanuel Robel Kidane Mikael Yonas Filmon Temesgen`,
+  `Bekele Kebede Tesfaye Haile Tadesse Girma Alemu Worku Desta Mekonnen Gebre Assefa Negash Tekle Berhane Habte Ghebre Weldu Tewolde Abraha Mengistu Solomon`);
+const SOMALI = pool(`Abdi Mohamed Ahmed Hassan Ali Omar Farah Yusuf Ibrahim Abdullahi Mahad Said Liban Mustafa Osman Ismail Khalid Nur`, `Hassan Ali Mohamud Abdi Farah Warsame Hussein Jama Osman Aden Isse Gedi Shire Dirie Nur Abdullahi Barre Elmi Guled Roble`);
+const SUDANESE = pool(`Mohamed Ahmed Abdelrahman Osman Mustafa Saif Muhannad Ramadan Bakri Amir Salah Nasr Yasir Walid Khalid Omer Faris Athar`, `Abdelrahman Osman Bashir Hassan Tahir Elamin Mahjoub Idris Khamis Abdalla Hamid Agab Elhadi Musa Adam Yousif Eltayeb Siddig Babiker Salih`);
+const SOUTH_SUDANESE = pool(`Peter James John Emmanuel Dominic Jackson Deng Majok Garang Manyang Tito Joseph Samuel David Simon Kon Wani`, `Deng Garang Machar Majok Lual Akol Chol Mabior Kuol Wani Lado Malual Ajak Atak Bol Dut Ring Maker Riek Tong`);
+const LIBYAN = pool(`Mohamed Ahmed Ali Omar Khaled Salem Mahmoud Ibrahim Youssef Mustafa Abdullah Hassan Tarek Nasser Walid Osama`, `Al-Mabrouk Al-Taher Al-Shaibani Al-Tarhouni Al-Masrati Al-Zawi Al-Badri Al-Maghrabi Al-Amari Al-Obeidi Al-Senussi Al-Gharyani Al-Misrati Al-Werfalli Al-Barasi Al-Kilani Ben-Ali Bin-Omran`);
+const SOUTHERN = pool(`Tendai Tinashe Blessing Kennedy Gerald Peter Joseph Brian Justin Moses Emmanuel Charles Isaac Simon Thomas Andrew Lameck Evans Chanda Mabvuto`,
+  `Banda Phiri Mwale Tembo Zulu Mumba Chirwa Sakala Mwansa Lungu Moyo Ncube Sibanda Ndlovu Nyoni Dube Mhango Kaonga Chisale Gondwe Nyirenda Msiska Chanda Chikwanha`);
+const TSWANA = pool(`Kabelo Thabo Tumisang Mothusi Lebogang Thatayaone Onkabetse Segolame Gilbert Mogakolodi Kagiso Tebogo Letsile Katlego Tshepo Lerato Sera Motebang`, `Molefe Mokoena Kgosi Sebina Ditsele Ngele Moatlhaping Letsholathebe Mohlomi Kerekang Seleka Seakanyeng Khumalo Tau Ramatlapeng Motaung Makhele Lebokollane Potsane`);
+const NAMIBIAN = pool(`Johannes Petrus Hendrik Simon Martin Paulus Andreas Jacob Elias Immanuel Thomas Frans Josef Erastus Lukas Gideon`, `Shikongo Nangolo Amutenya Shilongo Haimbodi Nghipandulwa Hamutenya Iipinge Kandjii Tjipueja Uugwanga Shipanga Goagoseb Garoëb Haufiku Nekongo Angula Kapofi`);
+const LUSO_AFRICAN = pool(`João Pedro Manuel António José Carlos Mário Hélder Nuno Ricardo Edson Gelson Kevin Bruno Domingos Francisco Paulo Reinaldo Jorge Steven`, `Gomes Mendes Lopes Tavares Fernandes Semedo Monteiro Andrade Varela Cardoso Correia Sá Baldé Djaló Embaló Mané Sanhá Domingos Neto Chissano Macuácua Mondlane Sitoe Tembe Miquissone`);
+const ANGOLAN = pool(`João Manuel António José Domingos Francisco Mateus Paulo Osvaldo Pedro Miguel Sebastião Adão Carlos Nelson Augusto Edmilson`, `Domingos Manuel António Francisco Gaspar Neto Quintas Cabaça Kalunga Tchissola Buatu Carneiro Miguel Luvumbo Dala Benson Sebastião Kiala Panzo`);
+const COMORIAN = pool(`Said Ahmed Ibrahim Mohamed Ali Salim Yacine Omar Hassane Abdou Moussa Daoud Nassim Karim Soulaïmana Mahamoud`, `Abdallah Said Mohamed Ahamada Boina Attoumane Soilihi Mdahoma Bourhane Mmadi Combo Msaidié Ibouroi Hamadi Djaffar Houmadi`);
+const MALAGASY = pool(`Andry Hery Lalaina Jean Tojo Mamy Rado Nirina Fidy Tsiry Solofo Toky Mahefa Haja Zo Miora Faly`, `Rakoto Rabe Razafindrakoto Rasoanaivo Randrianarisoa Rakotondrabe Ratsimba Rakotomalala Andrianjafy Ramanantsoa Rajaonarison Razanakoto Rakotoarisoa Raharison Andriamanana`);
+const LIBERIAN = pool(`Emmanuel Samuel Mark Terrence Oscar Peter William Kpah Marcus Sam Allen Mohammed Alhaji Musa Kei Augustus Steven Umaru`, `Kamara Sesay Koroma Bangura Conteh Kargbo Turay Johnson Doe Weah Dolo Kollie Toe Sherman Tisdell Wilson Pewee Dorley Mansaray Bundu`);
+const GUINEAN_SPANISH = pool(`José Juan Antonio Manuel Miguel Francisco Ángel Luis Rafael Santiago Vicente Tomás Ramón Alberto Pedro Lucas`, `Obiang Owono Ndong Asue Mangue Nchama Ondo Nguema Esono Mba Ela Abeso Oyono Micha Bacale Mitogo Nsue Eyene`);
+const JAMAICAN = pool(`Andre Jamal Omar Junior Devon Dexter Richard Ricardo Christopher Mark Kemar Marlon Jermaine Shawn Nicholas Damian Tyrone Oshane Rohan Craig`, `Campbell Brown Williams Smith Reid Powell Lowe Bailey Lembikisa Palmer Morrison Grant Gordon Clarke Francis Johnson Thompson Walker Blake Bennett Allen`);
+const EAST_CARIBBEAN = pool(`Kevin Jamal Stephen Daniel Kyle Andre Akeem Nicholas Marcus Jason Anthony Kerwin Shane Michael Curtis Dexter Sheldon Kareem Terrence Darren`, `Joseph Charles Alexander Jones Williams James Phillip Garcia Mohammed Hyland Moore Edwards Stewart Glasgow Persad Singh Browne Cato Anderson Francis Lewis Henry`);
+const HAITIAN = pool(`Jean Pierre Jacques Joseph Emmanuel Wilner Jude Reginald Stanley Ronald Fritz Evens Widner Peterson Kervens James Samuel`, `Pierre Louis Joseph Charles Étienne Saint-Fleur Desir Antoine Casimir François Michel Jean-Baptiste Baptiste Augustin Célestin Dorval Estimé Fleurant Germain Noël Philippe Toussaint`);
+const DUTCH_CARIBBEAN = pool(`Jason Kevin Ruben Marlon Michael Jonathan Randy Raymond Richard Edwin Rudy Quincy Jeffrey Dion Gregory Ryan`, `Martina Maria Croes Kelly Tromp Wever Sambo Isenia Rosalia Hernandez Maduro Winklaar Pieters Koolman Geerman Dijkhoff Thode Werleman Semeleer Martis`);
+
+/**
+ * Nomes comuns, só para atletas inventados de seleções com poucos atletas no jogo. São famílias e prenomes frequentes de cada região, sem ligação com nenhuma pessoa;
+ * países vizinhos dividem a mesma lista, o que simplifica a vida real.
+ */
+export const NATION_NAMES: Readonly<Record<string, NamePool>> = {
+  SEN: SENEGALESE, GAM: SENEGALESE, MLI: SAHEL, GUI: SAHEL, MTN: both(SENEGALESE, SAHEL), BFA: BURKINABE, CIV: IVORIAN, BEN: GULF_OF_GUINEA, TOG: GULF_OF_GUINEA, GHA: GHANAIAN, NGA: NIGERIAN, NIG: NIGERIEN,
+  CMR: CAMEROONIAN, CTA: both(CAMEROONIAN, CONGOLESE), CGO: CONGOLESE, COD: CONGOLESE, GAB: GABONESE, EQG: GUINEAN_SPANISH, TAN: SWAHILI, KEN: KENYAN, UGA: UGANDAN, RWA: GREAT_LAKES, BDI: GREAT_LAKES,
+  ETH: ETHIOPIAN, ERI: ETHIOPIAN, SOM: SOMALI, SDN: SUDANESE, SSD: SOUTH_SUDANESE, LBY: LIBYAN, ZAM: SOUTHERN, ZIM: SOUTHERN, MWI: SOUTHERN, BOT: TSWANA, LES: TSWANA, NAM: NAMIBIAN,
+  ANG: ANGOLAN, MOZ: LUSO_AFRICAN, CPV: LUSO_AFRICAN, GNB: LUSO_AFRICAN, COM: COMORIAN, MAD: MALAGASY, LBR: LIBERIAN, SLE: LIBERIAN,
+  PAN: SPANISH, CRC: SPANISH, HON: SPANISH, GUA: SPANISH, SLV: SPANISH, NCA: SPANISH, DOM: SPANISH, CUB: SPANISH, PUR: SPANISH, CAN: both(ENGLISH, FRENCH), JAM: JAMAICAN, TRI: EAST_CARIBBEAN, GUY: EAST_CARIBBEAN, LCA: EAST_CARIBBEAN, VIN: EAST_CARIBBEAN,
+  HAI: HAITIAN, GUF: local(FRENCH, HAITIAN), CUW: DUTCH_CARIBBEAN, ARU: DUTCH_CARIBBEAN, SUR: local(DUTCH, DUTCH_CARIBBEAN),
+};
+/** Países de fora da Europa que só têm seleção no jogo. */
+export const FAR_NATIONS: Readonly<Record<string, { name: string; confederation: string }>> = Object.fromEntries([
+  ...Object.entries({ UGA: 'Uganda', TOG: 'Togo', RWA: 'Ruanda', LBY: 'Líbia', BOT: 'Botsuana', MWI: 'Malaui', ETH: 'Etiópia', KEN: 'Quênia', LBR: 'Libéria', NAM: 'Namíbia', MAD: 'Madagascar', NIG: 'Níger', LES: 'Lesoto', SDN: 'Sudão', SLE: 'Serra Leoa', ERI: 'Eritreia', SOM: 'Somália', SSD: 'Sudão do Sul' })
+    .map(([code, name]) => [code, { name, confederation: 'África' }]),
+  ...Object.entries({ HON: 'Honduras', GUA: 'Guatemala', TRI: 'Trinidad e Tobago', SLV: 'El Salvador', GUF: 'Guiana Francesa', NCA: 'Nicarágua', PUR: 'Porto Rico', ARU: 'Aruba', CUB: 'Cuba', GUY: 'Guiana', VIN: 'São Vicente e Granadinas', LCA: 'Santa Lúcia' })
+    .map(([code, name]) => [code, { name, confederation: 'América do Norte e Central' }]),
+]);

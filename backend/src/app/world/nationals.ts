@@ -35,9 +35,16 @@ export function windowCalledOn(day: string): { from: string; games: string[] } |
   return null;
 }
 
+/** Torneio de seleções fora das datas FIFA: a apresentação e a final. Quem o disputa fica com a seleção até cair. */
+export interface NationalCup { name: string; from: string; to: string }
+const START = '2027-06-16';
+export const NATIONAL_CUPS: readonly NationalCup[] = [regulations.AFRICA_CUP, regulations.GOLD_CUP].map((c) => ({ name: c.name, from: START, to: Object.values(regulations.NATION_DATES[c.name]!).flat().sort().at(-1)! }));
+
 /** A próxima data FIFA depois da convocação que já saiu: o dia da lista e o primeiro e o último dia. */
-export function nextWindow(day: string, calledFrom: string | null): { calledOn: string; from: string; to: string } {
+export function nextWindow(day: string, calledFrom: string | null, cups: readonly NationalCup[] = []): { calledOn: string; from: string; to: string } {
   for (let at = time(day); ; at += DAY) {
+    const cup = cups.find((c) => c.from !== calledFrom && time(c.from) - NOTICE * DAY === at);
+    if (cup) return { calledOn: iso(at), from: cup.from, to: cup.to };
     const w = windowCalledOn(iso(at));
     if (w && w.from !== calledFrom) return { calledOn: iso(at), from: w.from, to: w.games.at(-1)! };
   }
@@ -70,14 +77,31 @@ export function friendlies(teams: readonly string[], rounds: number): [string, s
   return out;
 }
 
-/** Sete dias antes de cada data FIFA: convoca e marca os amistosos das seleções que não têm outro jogo nela. Repetir no mesmo dia não faz nada. */
+/** Sete dias antes de cada data FIFA ou torneio: convoca, e marca os amistosos das seleções que não têm outro jogo na data. Repetir no mesmo dia não faz nada. */
 export async function nationalDay(tx: Tx, u: UniverseClock): Promise<number> {
+  await sendHome(tx, u);
   const w = windowCalledOn(u.day);
-  if (!w) return 0;
+  let games = w ? await call(tx, u, w, null) : 0;
+  for (const c of NATIONAL_CUPS) if (iso(time(c.from) - NOTICE * DAY) === u.day) games += await call(tx, u, { from: c.from, games: [c.to] }, c.name);
+  return games;
+}
+
+/** Quem caiu, ou já jogou tudo, volta ao clube: no torneio, a convocação acaba no dia seguinte ao último jogo da seleção. */
+async function sendHome(tx: Tx, u: UniverseClock): Promise<void> {
+  const cup = NATIONAL_CUPS.filter((c) => c.from < u.day && c.to >= u.day);
+  if (!cup.length) return;
+  await tx.query(`UPDATE academy.call_up c SET period = daterange(lower(c.period), $2::date) WHERE c.universe_id = $1 AND c.period @> $2::date AND lower(c.period) = ANY($3::date[]) AND lower(c.period) < $2::date
+    AND NOT EXISTS (SELECT 1 FROM calendar.fixture f WHERE c.team_id IN (f.home_team_id, f.away_team_id) AND f.world_day >= $2::date AND f.world_day < upper(c.period))`, [u.id, u.day, [...new Set(cup.map((c) => c.from))]]);
+}
+
+/** cup: só as seleções deste torneio, sem amistosos. Nulo: todas, na data FIFA. */
+async function call(tx: Tx, u: UniverseClock, w: { from: string; games: string[] }, cup: string | null): Promise<number> {
   const last = w.games.at(-1)!, teams = (await tx.query<{ id: string; code: string; country: string; games: number }>(
     `SELECT t.id, k.code, k.id country, (SELECT count(*)::int FROM calendar.fixture f WHERE t.id IN (f.home_team_id, f.away_team_id) AND f.world_day BETWEEN $2 AND $3) games
      FROM clubs.team t JOIN world.country k ON k.id = t.country_id WHERE t.universe_id = $1 AND t.category = 'men_first'
-       AND NOT EXISTS (SELECT 1 FROM academy.call_up c WHERE c.team_id = t.id AND c.period && daterange($2::date, $3::date, '[]')) ORDER BY k.code`, [u.id, w.from, last])).rows;
+       AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id
+         WHERE n.team_id = t.id AND c.universe_id = $1 AND c.name = $4 AND e.season = left($2::text, 4)))
+       AND NOT EXISTS (SELECT 1 FROM academy.call_up c WHERE c.team_id = t.id AND c.period && daterange($2::date, $3::date, '[]')) ORDER BY k.code`, [u.id, w.from, last, cup])).rows;
   if (!teams.length) return 0;
   // Seleção com jogo oficial conta também com quem está sem clube.
   const official = teams.filter((t) => t.games).map((t) => t.country);
@@ -100,13 +124,13 @@ export async function nationalDay(tx: Tx, u: UniverseClock): Promise<number> {
     for (const t of short) pools.set(t.country, []);
     for (const { country, ...c } of await fetch(short.map((t) => t.country))) pools.get(country)!.push(c);
   }
-  const rng = rngOf(u.seed, 'nationals', w.from), called: { team: string; players: Candidate[] }[] = [], free: { team: string; power: number }[] = [];
+  const rng = rngOf(u.seed, 'nationals', cup ? `${w.from}:${cup}` : w.from), called: { team: string; players: Candidate[] }[] = [], free: { team: string; power: number }[] = [];
   for (const t of teams) {
     const pool = pools.get(t.country)!, squad = t.games || pool.length >= POOL ? callUp(pool) : null, luck = rng.u32() / 2 ** 32;
     if (!squad) { if (t.games) throw new Error(`a seleção ${t.code} tem jogo e não tem atletas em ${u.day}`); continue; }
     called.push({ team: t.id, players: squad });
     // Um pouco de sorte na ordem, para os rivais variarem de uma data para outra.
-    if (!t.games) free.push({ team: t.id, power: squad.reduce((n, c) => n + level(c), 0) / squad.length + 6 * luck });
+    if (!t.games && !cup) free.push({ team: t.id, power: squad.reduce((n, c) => n + level(c), 0) / squad.length + 6 * luck });
   }
   const pairs = friendlies(free.sort((a, b) => b.power - a.power).map((t) => t.team), w.games.length), playing = new Set([...teams.filter((t) => t.games).map((t) => t.id), ...pairs.flat(2)]), list = called.filter((c) => playing.has(c.team));
   await tx.query(`INSERT INTO academy.call_up (universe_id, team_id, player_id, period) SELECT $1, x.team, x.player, daterange($2::date, $3::date, '[]') FROM unnest($4::bigint[], $5::bigint[]) x (team, player)`,
@@ -117,8 +141,14 @@ export async function nationalDay(tx: Tx, u: UniverseClock): Promise<number> {
   return games.length;
 }
 
-/** Nível de um convocado inventado: 66 no 20º do sorteio da Euro, 47 no último. Estimativa nossa. */
-const levelOf = (code: string): number => { const i = regulations.EURO_RANKING.indexOf(code); return i < 0 ? 55 : 66 - Math.max(0, i - 19) * 19 / 34; };
+/** Nível de um convocado inventado: na Europa, 66 no 20º do sorteio da Euro e 47 no último. Estimativa nossa. */
+const levelOf = (code: string): number => {
+  const i = regulations.EURO_RANKING.indexOf(code);
+  if (i >= 0) return 66 - Math.max(0, i - 19) * 19 / 34;
+  // Na África e na Concacaf, de 66 na mais forte a 48 na mais fraca.
+  for (const all of [regulations.AFRICA_RANKING, regulations.CONCACAF_RANKING]) if (all.includes(code)) return 66 - all.indexOf(code) * 18 / (all.length - 1);
+  return 55;
+};
 /** País com poucos atletas no jogo e jogo oficial marcado: inventa quem falta, sem clube, para a seleção existir. */
 async function complete(tx: Tx, u: UniverseClock, teams: readonly { code: string; country: string; missing: readonly Position[] }[]): Promise<void> {
   const people = (await tx.query<{ name: string; country: string }>('SELECT full_name name, country_id country FROM players.player WHERE universe_id = $1', [u.id])).rows, used = new Set(people.map((p) => plain(p.name)));

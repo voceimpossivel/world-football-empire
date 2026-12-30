@@ -6,7 +6,7 @@ import { createNationalTeams } from '../src/app/world/nationals.ts';
 import { openNations } from '../src/app/world/nations.ts';
 import { closeMonth } from '../src/app/world/finance.ts';
 import { regulations } from '../src/modules/competitions/contract.ts';
-import { progress, type Entrant, type Progress, type Regulation, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { progress, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from '../src/modules/competitions/tournament.ts';
 import { inTx } from '../src/platform/db.ts';
 import { EditionLeaders, EditionRound, Standings, UniverseCompetitions } from '../src/api/v1.ts';
 import { editionLeaders, editionRound, universeCompetitions } from '../src/app/championships.ts';
@@ -14,7 +14,7 @@ import { editionStandings } from '../src/app/reads.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
-const { EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
+const { AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING, CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS, EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
 
 test('eliminatórias da Euro: 54 seleções, 192 jogos, cada uma joga uma vez por rodada e pega cada rival em casa e fora', () => {
   const known = EURO_GROUPS.flatMap((g) => g.teams.split(' ')), all = [...known, ...QUARTERS.flatMap((q) => q.teams)];
@@ -83,7 +83,7 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
   fakeEngine(t);
   const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1 }, 7);
   const { rows: [c] } = await db.query<{ id: string }>('SELECT min(id) id FROM world.confederation WHERE universe_id = $1', [u]);
-  await db.query('INSERT INTO world.country (universe_id, confederation_id, code, name) SELECT $1, $2, x, x FROM unnest($3::text[]) x', [u, c!.id, EURO_RANKING]);
+  await db.query('INSERT INTO world.country (universe_id, confederation_id, code, name) SELECT $1, $2, x, x FROM unnest($3::text[]) x', [u, c!.id, [...EURO_RANKING, ...AFRICA_RANKING, ...CONCACAF_RANKING, 'KSA']]);
   await inTx(db, async (tx) => { await createNationalTeams(tx, u); await openNations(tx, { universeId: u, seed: '7' }); });
   await runTo(db, u, '2027-11-18');
   const { rows } = await db.query<{ name: string; state: string; champion: string | null; games: number; late: number }>(
@@ -108,6 +108,34 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
     assert.equal(view.edition.championTeamId === null, name === EURO_QUALIFIERS.name);
     if (name === EURO_QUALIFIERS.name) assert.ok(view.stages!.every((x) => x.groups.flat().every((r) => r.team.clubId === null)) && view.stages!.length === 14);
   }
+  // África e Concacaf: tudo jogado nos dias marcados, com campeão nos torneios; quem caiu voltou ao clube no dia seguinte ao último jogo.
+  const others = (await db.query<{ name: string; state: string; champion: boolean; games: number }>(`SELECT c.name, e.state, e.champion_team_id IS NOT NULL champion, (SELECT count(*)::int FROM competitions.result r WHERE r.edition_id = e.id) games
+     FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = ANY($1)`, [[AFRICA_CUP, AFRICA_QUALIFIERS, CONCACAF_FINALS, GOLD_CUP, GOLD_PRELIMS].map((x) => x.name)])).rows;
+  assert.deepEqual(new Map(others.map((x) => [x.name, [x.state, x.champion, x.games]])), new Map([[AFRICA_QUALIFIERS.name, ['finished', false, 48]], [AFRICA_CUP.name, ['finished', true, 52]], [CONCACAF_FINALS.name, ['finished', true, 4]], [GOLD_PRELIMS.name, ['finished', false, 14]], [GOLD_CUP.name, ['finished', true, 39]]]));
+  const { rows: stays } = await db.query<{ code: string; players: number; back: string; last: string }>(`SELECT k.code, count(*)::int players, (upper(u.period) - 1)::text back,
+       (SELECT max(f.world_day)::text FROM calendar.fixture f WHERE t.id IN (f.home_team_id, f.away_team_id) AND f.world_day BETWEEN '2027-06-16' AND '2027-07-17') "last"
+     FROM academy.call_up u JOIN clubs.team t ON t.id = u.team_id JOIN world.country k ON k.id = t.country_id WHERE lower(u.period) = '2027-06-16' GROUP BY k.code, u.period, t.id`);
+  assert.equal(stays.length, 40);
+  assert.ok(stays.every((x) => x.players === 26 && x.back === x.last), JSON.stringify(stays.filter((x) => x.back !== x.last)));
+  assert.ok(new Set(stays.map((x) => x.back)).size >= 5);
   // O mês fecha com torneio de seleções em andamento: nenhum clube recebe prêmio por ele.
   await inTx(db, (tx) => closeMonth(tx, u, '2027-11-30'));
+});
+
+test('África: as tabelas de novembro saem dos placares, a sede fica fora da conta e passam 21; na Concacaf, sete da repescagem', () => {
+  const codes = AFRICA_GROUPS.flatMap((g) => g.teams.split(' '));
+  assert.deepEqual([...codes].sort(), [...AFRICA_RANKING].sort());
+  assert.equal(new Set(codes).size, 48);
+  const pools = Object.fromEntries(AFRICA_GROUPS.flatMap((g) => { const t = g.teams.split(' '); return g.host ? [[g.key, t.slice(0, -1)], [`${g.key}_sede`, t.slice(-1)]] : [[g.key, t]]; })) as Record<string, string[]>;
+  let seed = 0;
+  const entrants = Object.keys(AFRICA_QUALIFIERS.pools).flatMap((pool) => pools[pool]!.map((teamId) => ({ teamId, pool, seed: ++seed, country: teamId }))), start = progress(AFRICA_QUALIFIERS, entrants, 7n, []);
+  // Pontos e saldo publicados depois da quarta rodada: https://en.africatopsports.com/afcon-2027-qualifiers-all-group-standings-after-matchday-4/
+  const table = (key: string) => start.stages.find((x) => x.key === key)!.groups[0]!.map((r) => `${r.teamId} ${r.points} ${r.goalsFor - r.goalsAgainst}`);
+  assert.deepEqual([table('grupo_a'), table('grupo_h'), table('grupo_l')], [['MAR 12 9', 'GAB 6 1', 'NIG 3 -6', 'LES 3 -4'], ['UGA 6 1', 'LBY 5 1', 'BOT 4 0', 'TUN 3 -2'], ['GNB 10 7', 'NGA 7 0', 'MAD 2 -3', 'TAN 2 -4']]);
+  assert.equal(start.games.length, 48);
+  const end = progress(AFRICA_QUALIFIERS, entrants, 7n, start.games.map((g) => ({ round: g.round, slot: g.slot, leg: g.leg, homeScore: 0, awayScore: 0 }))), through = end.awards['copa_africana']!;
+  assert.equal(through.length, 21);
+  assert.ok(['KEN', 'UGA', 'TAN'].every((x) => !through.includes(x)) && through.includes('LBY') && !through.includes('BOT'));
+  assert.throws(() => stageSizes({ ...AFRICA_QUALIFIERS, stages: AFRICA_QUALIFIERS.stages.map((s, i) => (i || s.kind !== 'groups' ? s : { ...s, played: [...s.played!, s.fixtures![0]![0]!.concat(1, 0) as never] })) }), /placares inválidos em grupo_a/);
+  assert.deepEqual([...CONCACAF_RANKING].sort(), [...CONCACAF_ENTRIES.semifinalistas, ...CONCACAF_ENTRIES.repescagem, ...CONCACAF_ENTRIES.liga_b].sort());
 });
