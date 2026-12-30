@@ -1,6 +1,6 @@
 {
   "country": "CAM",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393816092",
     "https://en.wikipedia.org/w/index.php?oldid=1393758349"
@@ -14,7 +14,7 @@
     {"id": "cam-moi-kompong-dewa", "name": "MOI Kompong Dewa", "short": "MOI", "region": "18", "city": "Sihanoukville", "founded": 1994, "stadium": "Visakha Stadium", "capacity": 6835, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q122878658"},
     {"id": "cam-preah-khan-reach-svay-rieng", "name": "Preah Khan Reach Svay Rieng", "short": "PKR", "region": "20", "city": "Svay Rieng", "founded": 1997, "stadium": "Svay Rieng Stadium", "capacity": 7002, "colours": ["#0D244E", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q15533609"},
     {"id": "cam-royal-cambodian-armed-forces", "name": "Royal Cambodian Armed Forces", "short": "RCA", "region": "12", "city": "Phnom Penh", "founded": 1982, "stadium": "RCAF (Old) Stadium", "capacity": 7500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1976596"},
-    {"id": "cam-visakha", "name": "Visakha", "short": "VIS", "region": "12", "city": "Phnom Penh", "founded": 2016, "stadium": "Visakha Stadium", "capacity": 6835, "colours": ["#0033B3", "#00213C"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q48815667"},
+    {"id": "cam-visakha", "name": "Visakha", "short": "VIS", "region": "12", "city": "Phnom Penh", "founded": 2016, "stadium": "Visakha Stadium", "capacity": 6835, "colours": ["#0033B3", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q48815667"},
     {"id": "cam-phnom-penh-crown", "name": "Phnom Penh Crown", "short": "PPC", "region": "12", "city": "Phnom Penh", "founded": 2001, "stadium": "Phnom Penh Crown Stadium", "capacity": 4712, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q1808462"},
     {"id": "cam-angkor-tiger", "name": "Angkor Tiger", "short": "ANG", "region": "17", "city": "Siem Reap", "founded": 2012, "stadium": "Akihiro Kato Stadium", "capacity": 3700, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q25350264"},
     {"id": "cam-isi-dangkor-senchey", "name": "ISI Dangkor Senchey", "short": "ISI", "region": "12", "city": "Phnom Penh", "founded": 2016, "stadium": "Smart Stadium", "capacity": 2980, "colours": ["#3C69E7", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q109973819"},

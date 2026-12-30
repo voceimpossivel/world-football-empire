@@ -1,6 +1,6 @@
 {
   "country": "LAO",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393473675"
   ],
@@ -12,7 +12,7 @@
     {"id": "lao-champasak-hagl-avenir", "name": "Champasak HAGL Avenir", "short": "CHA", "region": "CH", "city": "Pakse", "founded": 2015, "stadium": "Champasak Stadium", "capacity": 8000, "colours": ["#333399", "#000000"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q20720595"},
     {"id": "lao-luang-prabang", "name": "Luang Prabang", "short": "LUA", "region": "LP", "city": "Luang Prabang", "founded": 2022, "stadium": "Luang Prabang Stadium", "capacity": 7000, "colours": ["#1155AA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q111647252"},
     {"id": "lao-oudomxay-entremets", "name": "Oudomxay Entremets", "short": "OUD", "region": "OU", "city": "Muang Xay", "founded": null, "stadium": "Oudomxay Province Stadium", "capacity": 8000, "colours": null, "tier": 1, "ranking": null, "reputation": 23, "wikidata": null},
-    {"id": "lao-pinkeo-2010-chanthabouly-pakse", "name": "Pinkeo 2010 Chanthabouly Pakse", "short": "PCP", "region": "CH", "city": "Pakse", "founded": 2013, "stadium": "Champasak Stadium", "capacity": 8000, "colours": ["#ED2939", "#ED0707"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q16843014"},
+    {"id": "lao-pinkeo-2010-chanthabouly-pakse", "name": "Pinkeo 2010 Chanthabouly Pakse", "short": "PCP", "region": "CH", "city": "Pakse", "founded": 2013, "stadium": "Champasak Stadium", "capacity": 8000, "colours": ["#ED2939", "#1450A0"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q16843014"},
     {"id": "lao-mazda-gb", "name": "Mazda GB", "short": "MAZ", "region": "VT", "city": "Vientiane", "founded": 2018, "stadium": "Chao Anouvong Stadium", "capacity": 3000, "colours": ["#EB0000", "#000000"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q138993691"},
     {"id": "lao-salavan-united", "name": "Salavan United", "short": "SAL", "region": "SL", "city": "Salavan", "founded": 2025, "stadium": "Salavan Province Stadium", "capacity": 3000, "colours": ["#FF3C00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q140128742"},
     {"id": "lao-army", "name": "Army", "short": "ARM", "region": "VT", "city": "Vientiane", "founded": 2002, "stadium": "Army Stadium Km5", "capacity": 1500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q6487757"},

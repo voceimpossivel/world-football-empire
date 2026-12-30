@@ -1,6 +1,6 @@
 {
   "country": "COD",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391309126"
   ],
@@ -17,7 +17,7 @@
     {"id": "cod-lubumbashi-sport", "name": "Lubumbashi Sport", "short": "LUB", "region": "HK", "city": "Lubumbashi", "founded": 1929, "stadium": "Stade Frederic Kibassa Maliba", "capacity": 35000, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q19787289"},
     {"id": "cod-mazembe", "name": "Mazembe", "short": "MAZ", "region": "HK", "city": "Lubumbashi", "founded": 1939, "stadium": "Stade TP Mazembe", "capacity": 18500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q695340"},
     {"id": "cod-sanga-balende", "name": "Sanga Balende", "short": "SAN", "region": null, "city": "Mbuji-Mayi River", "founded": 1962, "stadium": "Stade Kashala Bonzola", "capacity": 15000, "colours": ["#FF0000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q648263"},
-    {"id": "cod-maniema-union", "name": "Maniema Union", "short": "MAU", "region": "MA", "city": "Maniema", "founded": 2005, "stadium": "Stade Joseph Kabila Kabange", "capacity": 10000, "colours": ["#008000", "#FFF000"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2819505"},
+    {"id": "cod-maniema-union", "name": "Maniema Union", "short": "MAU", "region": "MA", "city": "Maniema", "founded": 2005, "stadium": "Stade Joseph Kabila Kabange", "capacity": 10000, "colours": ["#008000", "#111111"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2819505"},
     {"id": "cod-tshinkunku", "name": "Tshinkunku", "short": "TSI", "region": "KC", "city": "Kananga", "founded": 1954, "stadium": "Stade des Jeunes", "capacity": 10000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q576760"},
     {"id": "cod-bukavu-dawa", "name": "Bukavu Dawa", "short": "BUK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
     {"id": "cod-celeste", "name": "Céleste", "short": "CEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": null},
