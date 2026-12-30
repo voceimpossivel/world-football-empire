@@ -56,3 +56,33 @@ test('operação: só operador entra; alerta, investigação e registro vêm do 
   assert.deepEqual(looks, []);
   assert.deepEqual([s.problems, s.logged], [[], []]);
 });
+
+test('operação: cria um mundo escolhendo as ligas, sem linha de comando', async (t) => {
+  const s = await stack(t);
+  await s.db.query(`INSERT INTO permissions.operator (user_id, note) VALUES ($1, 'teste')`, [s.s.users[0]]);
+  const page = await s.signedIn('coach0');
+  await page.goto(`${s.origin}/operations`);
+  await page.getByRole('link', { name: 'Criar mundo' }).click();
+  await visible(page, 'Total: 1.349 clubes.');
+  const create = page.getByRole('button', { name: 'Criar mundo', exact: true });
+  assert.equal(await create.isDisabled(), true, 'sem nome não cria');
+  await page.getByLabel('Nome do mundo').fill('Mundo da Croácia');
+  await page.getByRole('button', { name: 'Marcar todos: Países a mais' }).click();
+  await visible(page, /Total: até 1\.6\d\d clubes\./);
+  await page.getByRole('button', { name: 'Desmarcar todos: Países a mais' }).click();
+  await page.getByLabel('Croácia', { exact: true }).check();
+  await visible(page, 'Total: até 1.352 clubes.');
+  const looks = await audit(page, 'criar mundo');
+  if (process.env['SHOT']) await page.screenshot({ path: `${process.env['SHOT']}-criar.png`, fullPage: true });
+  await create.click();
+  await visible(page, /Mundo da Croácia: em criação/);
+  await page.getByText(/Mundo da Croácia: criado/).waitFor({ timeout: 90_000 });
+  await page.setViewportSize({ width: 320, height: 700 });
+  looks.push(...await audit(page, 'criar mundo a 320 px'));
+  if (process.env['SHOT']) await page.screenshot({ path: `${process.env['SHOT']}-criar-320.png`, fullPage: true });
+  await page.getByRole('link', { name: 'Ver os mundos' }).click();
+  await page.getByLabel('Universo').selectOption({ label: 'Mundo da Croácia' });
+  await page.locator('main p').filter({ hasText: 'Mundo da Croácia' }).first().waitFor();
+  assert.deepEqual(looks, []);
+  assert.deepEqual([s.problems, s.logged], [[], []]);
+});
