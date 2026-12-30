@@ -11,7 +11,7 @@ Toda semana, em `src/modules/academy/growth.ts`, cada atributo muda por: curva d
 - **Teto oculto** (`academy.growth_ceiling`), um por atleta, em nível geral. Sai do nível que ele tem ao entrar no mundo, da idade, dos fatores e de um sorteio, e não muda mais. A evolução freia nos últimos 4 pontos e para no teto. Treino, minutos, estrutura e moral mudam só quanto ele se aproxima; nenhum deles levanta o teto. Em mundos que já andavam, o teto é sorteado na primeira semana depois da atualização.
 - **O treino sozinho forma um garoto, não um adulto:** dos 17 aos 22 anos o treino passa a valer 65% e o jogo 150% do que valiam.
 - **Ritmo com limite:** somar talento, treino no máximo, estrutura ótima e boa fase rende cada vez menos.
-- **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada.
+- **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada. O erro de cada observador é um só: com o atleta parado, o meio da faixa anda em média 0,3 ponto entre duas revisões. Antes, o erro era sorteado de novo todo mês, e a faixa pulava. A primeira revisão ainda troca a estimativa de nascimento, que sai de outra conta.
 - **Ambiente** é o investimento do clube na base vezes o coordenador, quando há um. **Motivação** existe na fórmula, mas o relógio do mundo ainda não a informa e vale sempre o neutro.
 
 Os números do modelo são suposições de projeto. O teste `growth.test.ts` simula gerações e mostra que a maioria não chega ao profissional, há promessas que falham e estrelas tardias, e mais minutos ou melhor treino levam mais longe.
@@ -92,9 +92,9 @@ O mundo real passa de 7.646 para 8.422 jogos marcados na fundação, 10% a mais,
 
 ## Sub-15
 
-Garotos de 14 e 15 anos, todos inventados também no mundo real, em jogos de dois tempos de 35 minutos. Quem completa 16 no ano novo sobe ao sub-17 na virada, se tem nível; a nova geração entra no sub-15, e o sub-17 só completa vagas com quem tem 16. Peneira: até 15 anos, o garoto assina no sub-15. O conselho manda subir quem tem 15 e já está acima do meio do sub-17. Ninguém do sub-15 é negociado nem emprestado.
+Garotos que fazem 15 no ano, todos inventados também no mundo real, em jogos de dois tempos de 35 minutos. Quem completa 16 no ano novo sobe ao sub-17 na virada, se tem nível; a nova geração entra no sub-15, e o sub-17 só completa vagas com quem tem 16. Peneira: até 15 anos, o garoto assina no sub-15. O conselho manda subir quem tem 15 e já está acima do meio do sub-17. Ninguém do sub-15 é negociado nem emprestado.
 
-É opcional na configuração (`squads.men_u15`): um universo criado antes dele segue sem sub-15, com garotos de 14 a 16 anos no sub-17, como era.
+É opcional na configuração (`squads.men_u15`): um universo criado antes dele segue sem sub-15, com garotos de 15 e 16 anos entrando no sub-17.
 
 - **Custo:** o universo padrão vai de 10.752 para 13.776 atletas, o mundo real ganha 720 garotos e 768 jogos por ano, e o ano de `bench/youth-lab.ts` vai de 22 para 27 segundos.
 - **Efeito em 20 viradas** (`bench/generations-lab.ts`, três sementes, sem partidas): a média do profissional sobe 0,8 ponto, e os cinco melhores ficam em 79,2 contra 79,8. As gerações não mudam de patamar.
@@ -118,7 +118,7 @@ O mundo decide, pela carga real do dia; o motor de partidas não simula lesão. 
 
 ## Virada de temporada
 
-No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoções entre categorias, contratação de atletas livres, elencos mínimos e uma nova geração de 14 a 16 anos, do país do clube. Cada decisão fica em `contracts.season_decision`, com o motivo.
+No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoções entre categorias, contratação de atletas livres, elencos mínimos e uma nova geração de 14 ou 15 anos completos, do país do clube. Ninguém entra num clube antes de completar 14 anos, nem no primeiro dia do mundo, e o teto da bolsa de quem tem menos de 16 vale também aqui. Cada decisão fica em `contracts.season_decision`, com o motivo.
 
 **Nível da nova geração.** O ganho da evolução diminui perto de 100. Com a mesma distância do profissional em todo clube, os jovens dos clubes fortes paravam até 10 pontos abaixo dele, os clubes ficavam parecidos e os craques sumiam. Agora a distância encurta nos clubes acima de 60, e 8% dos jovens, em qualquer clube, nascem de 8 a 20 pontos acima da safra. Medido em 20 viradas com 16 clubes e 4 sementes, sem partidas nem mercado (`backend/bench/generations-lab.ts`):
 
