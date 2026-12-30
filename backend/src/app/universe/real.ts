@@ -199,6 +199,28 @@ const KNOWN_DEBTORS: Record<string, readonly string[]> = {
   ENG: ['Everton', 'Tottenham Hotspur', 'Manchester United', 'Arsenal', 'Liverpool', 'Chelsea', 'Brighton & Hove Albion'], ESP: ['Real Madrid', 'Barcelona'],
 };
 
+/**
+ * Dívida total no fim de 2025, em milhões de reais, no painel da Anresf (agência ligada à CBF); ver docs/dados-reais/atletas.md.
+ * Ferroviária, Inter de Limeira, Maringá e Santa Cruz estavam na Série C e não constam: a deles é estimada pelo perfil.
+ */
+const PUBLISHED_DEBT: Record<string, number> = {
+  Corinthians: 2760, 'Atlético Mineiro': 2660, 'São Paulo': 2450, Botafogo: 2010, Palmeiras: 1580, Cruzeiro: 1360, Internacional: 1270, Flamengo: 1260, Santos: 1230, 'Vasco da Gama': 1100,
+  Fluminense: 1040, Grêmio: 936, 'Red Bull Bragantino': 772, Sport: 422, Vitória: 408, Bahia: 407, 'Athletico Paranaense': 405, Náutico: 292, Fortaleza: 291, Ceará: 217, Coritiba: 185,
+  'Vila Nova': 175, Chapecoense: 174, Novorizontino: 167, Goiás: 114, 'Botafogo-SP': 89, 'São Bernardo': 77, Athletic: 72, 'Atlético Goianiense': 42, Cuiabá: 40, Remo: 37, Criciúma: 37,
+  Juventude: 29, Mirassol: 11, 'Operário Ferroviário': 4.2, CRB: .9,
+};
+/** Receita real por real de receita do jogo: os 20 da Série A de 2025 somaram 14,9 bilhões (EY) e, pela reputação de 2027, somam 2,73 aqui. */
+const REAL_REVENUE = 14.9e9 / 2.73e9;
+/**
+ * Dívida de abertura, em anos de receita, igual em todos os mundos. A real passa de três anos de receita e se arrasta por décadas em acordos que o jogo
+ * não tem: aqui, dois anos ou mais viram o teto, e abaixo disso a proporção entre os clubes é a publicada.
+ */
+export function openingDebt(name: string, reputation: number, profile: Profile): number {
+  const published = PUBLISHED_DEBT[name];
+  if (published === undefined) return Math.min(OPENING_DEBT, DEBT[profile] * new Rng(`finanças/${name}`).range(.7, 1.3));
+  return Math.min(OPENING_DEBT, published * 1e6 / ((2_000_000 + reputation ** 3 * 330) * REAL_REVENUE) * OPENING_DEBT / 2);
+}
+
 /** As Séries C e D não têm equipes de base; os elencos são os de LOWER e, onde falta, inventados. */
 export function realUniverse(seed: number | bigint | string): UniversePlan {
   if (typeof seed === 'number' && !Number.isSafeInteger(seed) || !/^\d{1,19}$/.test(String(seed))) throw new RangeError('a semente deve ser um inteiro não negativo');
@@ -236,7 +258,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     }
     clubs.push({
       country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: c.colours[0]!, secondaryColor: c.colours[1]!,
-      stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll), origin: 'public', region: c.region,
+      stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll, openingDebt(c.name, c.reputation, profile)), origin: 'public', region: c.region,
       ...storyOf(c.name), ...coachOf(c.name),
     });
   }
