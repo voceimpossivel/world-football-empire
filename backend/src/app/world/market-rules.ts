@@ -1,5 +1,5 @@
 import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Category, type Position, type Profile } from '../universe/generate.ts';
-import { Rng } from '../universe/rng.ts';
+import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
 import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
 
@@ -75,10 +75,12 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 const round = (cents: number): number => Math.max(100_000, Math.round(cents / 100_000) * 100_000);
 
 // ===== quanto se sabe e quanto vale =====
+/** O maior erro de um observador, com um jovem de outro país. */
+const MOST_ERROR = 4.5;
+const observerError = (club: Pick<MarketClub, 'country'>, p: MarketPlayer): number => 2.5 + (p.seasonAge < 21 ? 1.5 : 0) + (p.country === club.country ? 0 : .5);
 /** O que o clube acha do nível de um atleta alheio. O erro é do observador, dura o ano todo e não some por perguntar de novo. */
 export function observe(seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number): { level: number; low: number; high: number } {
-  const error = 2.5 + (p.seasonAge < 21 ? 1.5 : 0) + (p.country === club.country ? 0 : .5);
-  const level = p.level + error * new Rng(`${seed}/observer/${year}/${club.name}/${p.key}`).gauss();
+  const error = observerError(club, p), level = p.level + error * new Rng(`${seed}/observer/${year}/${club.name}/${p.key}`).gauss();
   const low = clamp(Math.round(level - 1.5 * error), 1, 98);
   return { level, low, high: clamp(Math.round(level + 1.5 * error), low + 1, 99) };
 }
@@ -185,27 +187,74 @@ function bars(b: Buyer): Map<Position, { floor: number; open: boolean; room: num
   }));
 }
 
+/** Quem um clube pode querer comprar, separado por posição e idade e do pior para o melhor. Vale por um dia: o nível não muda dentro dele. */
+export type Shelves = readonly { position: Position; age: number; players: readonly MarketPlayer[] }[];
+export function shelve(players: Iterable<MarketPlayer>): Shelves {
+  const by = new Map<string, { position: Position; age: number; players: MarketPlayer[] }>();
+  for (const p of players) {
+    if (p.age < 18 || p.moved || p.category === 'men_u17') continue;
+    const slot = `${p.position}${p.seasonAge}`, s = by.get(slot);
+    if (s) s.players.push(p); else by.set(slot, { position: p.position, age: p.seasonAge, players: [p] });
+  }
+  for (const s of by.values()) s.players.sort((a, b) => a.level - b.level);
+  return [...by.values()];
+}
+
+/** O avaliador de um comprador. within percorre só quem ainda pode interessar: todos os que ele não devolve receberiam nulo. */
+export interface Appraiser { (p: MarketPlayer, seller: MarketClub): Interest | null; within(shelves: Shelves): Generator<MarketPlayer> }
 /** Avalia atletas de outros clubes para o profissional do comprador; nulo quando não interessa ou não cabe no bolso. */
-export function appraiser(b: Buyer): (p: MarketPlayer, seller: MarketClub) => Interest | null {
+export function appraiser(b: Buyer): Appraiser {
   const { club, squad, rate, seed, year } = b, style = STYLE[club.profile], aim = clubLevel(club.reputation, club.profile);
   const cash = purse(b), pros = squad.filter((p) => p.category === 'men_first');
   // Quem paga abaixo da média do universo precisa chegar perto dela para tirar alguém de outro clube.
   const own = Math.max(wageRate(pros), rate);
-  const bar = bars(b);
-  return (p, seller) => {
+  const bar = bars(b), observer = Rng.under(`${seed}/observer/${year}/${club.name}/`), taste = Rng.under(`${seed}/taste/${year}/${club.name}/`);
+  const base = (level: number, age: number, position: Position, gain: number): number => value(rate, level, age, position) * style.pay * (1 + .04 * clamp(gain - 3, 0, 8));
+  const pay = (level: number, age: number, mood: number): number => Math.max(WAGE_FLOOR.men_first * 100, Math.round(own * wageWeight(level, age) * mood / 1000) * 1000);
+  // Entre que níveis percebidos alguém desta posição e idade ainda pode interessar e caber no bolso, com o humor mais favorável. Só poupa contas:
+  // quem fica de fora seria recusado pelas regras de baixo. São centenas de clubes olhando dezenas de milhares de atletas por dia.
+  const ranges = new Map<string, readonly [number, number]>();
+  const range = (position: Position, age: number): readonly [number, number] => {
+    const slot = `${position}${age}`;
+    let r = ranges.get(slot);
+    if (!r) ranges.set(slot, r = reach(position, age));
+    return r;
+  };
+  const reach = (position: Position, age: number): readonly [number, number] => {
+    const { floor, open, room } = bar.get(position)!, zero = worth(club.profile, 0, age, position), least = floor + (open ? 0 : 3) - zero;
+    const fits = (level: number): boolean => .8 * .85 * base(level, age, position, zero + level - floor) <= cash && pay(level, age, .97) <= room;
+    if (!fits(least)) return [Infinity, -Infinity];
+    let yes = least, no = Math.max(least, 0) + 200;
+    while (no - yes > .001) { const mid = (yes + no) / 2; if (fits(mid)) yes = mid; else no = mid; }
+    return [least - .001, no + .001];
+  };
+  const judge = (p: MarketPlayer, seller: MarketClub): Interest | null => {
     if (cash <= 0 || p.age < 18 || p.moved || p.category === 'men_u17' || seller.id === club.id) return null;
-    const { floor, open, room } = bar.get(p.position)!, seen = observe(seed, club, p, year).level, gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
+    const error = observerError(club, p), off = error * MOST_GAUSS, below = seller.reputation - club.reputation > 25, [least, most] = range(p.position, p.seasonAge);
+    if (p.level + off < least || p.level - off > most || (below && p.level - off > aim + 6)) return null;
+    const { floor, open, room } = bar.get(p.position)!, seen = p.level + error * observer(p.key).gauss(), gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
     if (gain < (open ? 0 : 3)) return null;
     // Ninguém de um clube muito maior desce, e o clube sabe disso.
-    if (seller.reputation - club.reputation > 25 && seen > aim + 6) return null;
-    const mood = new Rng(`${seed}/taste/${year}/${club.name}/${p.key}`);
-    const fair = value(rate, seen, p.seasonAge, p.position) * style.pay * (1 + .04 * clamp(gain - 3, 0, 8)) * mood.range(.85, 1.15), max = Math.min(cash, fair);
+    if (below && seen > aim + 6) return null;
+    if (seen > most) return null;
+    const mood = taste(p.key);
+    const fair = base(seen, p.seasonAge, p.position, gain) * mood.range(.85, 1.15), max = Math.min(cash, fair);
     if (max < .8 * fair) return null; // caro demais para o bolso: não adianta oferecer uma fração do que vale
-    const wage = Math.max(WAGE_FLOOR.men_first * 100, Math.round(own * wageWeight(seen, p.seasonAge) * mood.range(.97, 1.12) / 1000) * 1000);
+    const wage = pay(seen, p.seasonAge, mood.range(.97, 1.12));
     if (wage > room) return null;
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2;
     return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : 0) - far - 6 * max / cash + 2 * mood.gauss() };
   };
+  function* within(shelves: Shelves): Generator<MarketPlayer> {
+    if (cash <= 0) return;
+    for (const { position, age, players } of shelves) {
+      const [least, most] = range(position, age), off = MOST_ERROR * MOST_GAUSS;
+      let from = 0, to = players.length;
+      while (from < to) { const mid = (from + to) >> 1; if (players[mid]!.level < least - off) from = mid + 1; else to = mid; }
+      for (let i = from; i < players.length && players[i]!.level <= most + off; i++) yield players[i]!;
+    }
+  }
+  return Object.assign(judge, { within });
 }
 
 export interface FreeDeal { player: MarketPlayer; wage: number; seasons: number; score: number }
