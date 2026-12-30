@@ -47,6 +47,7 @@ export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string
     fase1: y('02-03', '02-10'), fase2: y('02-17', '02-24'), fase3: y('03-03', '03-10'), grupos: y('04-07', '04-14', '04-28', '05-05', '05-19', '05-26'),
     oitavas: y('08-11', '08-18'), quartas: y('09-08', '09-15'), semifinal: y('10-13', '10-20'), final: y('11-27'),
   }),
+  'Recopa Sul-Americana': () => ({ final: y('02-18', '02-25') }),
   'Copa Sul-Americana': () => ({
     fase1: y('02-24', '03-03'), grupos: y('04-08', '04-15', '04-29', '05-06', '05-20', '05-27'), playoff: y('07-22', '07-29'),
     oitavas: y('08-12', '08-19'), quartas: y('09-09', '09-16'), semifinal: y('10-14', '10-21'), final: y('11-20'),

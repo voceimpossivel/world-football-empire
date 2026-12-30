@@ -5,7 +5,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { marketDay, openMarket, type Market } from '../src/app/world/market.ts';
 import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, MARKET, observe, purse, wageRoom, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
-import { releaseClub } from '../src/app/claims.ts';
+import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { lockUniverse, nextDay } from '../src/modules/world/contract.ts';
@@ -311,4 +311,33 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   const seen = observe('1', rival, young, 2027);
   assert.notEqual(seen.level, young.level);
   assert.deepEqual(observe('1', rival, { ...young, potential: 99 }, 2027), seen);
+});
+
+test('janela por país: vale a de quem compra, na IA, na pessoa e no banco', async (t) => {
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...CONFIG, countries: 2, clubsPerDivision: 6 }, 13);
+  // Um país compra até março e volta em 19/7; o outro segue a janela do universo.
+  const long = await one(db, 'SELECT max(id) FROM world.country WHERE universe_id = $1', [u]);
+  await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','03-02'), ($1,$2,'midseason','07-19','09-10')`, [u, long]);
+  const clubsOf = async (own: boolean) => (await db.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND (country_id = $2) = $3 ORDER BY id`, [u, long, own])).rows.map((r) => r.id);
+  const [mine, others] = [await clubsOf(true), await clubsOf(false)];
+  assert.deepEqual([(await currentWindow(db, u, '2027-02-15', mine[0]))!.open, (await currentWindow(db, u, '2027-02-15', others[0]))!.open], [true, false]);
+  assert.deepEqual(await currentWindow(db, u, '2027-03-03', mine[0]), { code: 'midseason', opensOn: '2027-07-19', closesOn: '2027-09-10', open: false });
+  await liveTo(db, u, '2027-02-25');
+  // Fevereiro: só o país com a janela aberta procura atleta.
+  const february = (await db.query<{ buyer: string }>(`SELECT buyer_club_id buyer FROM transfers.negotiation WHERE opened_on >= '2027-02-01'`)).rows;
+  assert.ok(february.length > 0 && february.every((x) => mine.includes(x.buyer)), JSON.stringify(february));
+  const m = await photo(db, u), p = [...m.players.values()].find((x) => mine.includes(x.clubId) && x.age > 20 && x.category === 'men_first' && !x.moved)!;
+  await assert.rejects(inTx(db, (tx) => propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: others[0]!, windowCode: 'preseason', openedOn: m.day, expiresOn: m.day, toCategory: 'men_first', control: 'ai', feeCents: 1000n, wageCentsMonth: 1000n, contractUntil: '2029-01-01' })), /window is closed/);
+  // Uma pessoa em cada país: a de fora da janela não propõe, mas responde a quem está na dela.
+  const [buyer, seller] = [await one(db, `INSERT INTO identity.app_user (handle) VALUES ('compra') RETURNING id`), await one(db, `INSERT INTO identity.app_user (handle) VALUES ('vende') RETURNING id`)];
+  await claimClub(db, buyer, mine[0]!); await claimClub(db, seller, others[0]!);
+  const wanted = [...m.players.values()].find((x) => x.clubId === others[0] && x.age > 20 && x.age < 30 && x.position === 'CM' && x.category === 'men_first' && !x.moved)!;
+  await give(db, mine[0]!, m.day, 10n ** 12n, 'aporte');
+  const { min, max } = feeRange(m.rate, m.seed, wanted, m.year, 'human');
+  const n = await proposeTransfer(db, buyer, mine[0]!, { playerId: wanted.id, feeCents: String(Math.round((min + max) / 2)), wageCentsMonth: String(wanted.wage), seasons: 2, category: 'men_first' });
+  await assert.rejects(proposeTransfer(db, seller, others[0]!, { playerId: p.id, feeCents: '1000', wageCentsMonth: '1000', seasons: 2, category: 'men_first' }), code('window_closed'));
+  assert.equal((await answerTransfer(db, seller, others[0]!, n.id, { version: n.version, action: 'reject' })).state, 'rejected');
+  // Fim da janela de cada um: nada aberto atravessa.
+  await liveTo(db, u, '2027-03-04');
+  assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open'`), 0);
 });

@@ -5,7 +5,7 @@ import { replaceContract } from '../../modules/contracts/contract.ts';
 import { movePlayer } from '../../modules/academy/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
-  advance, currentWindow, dealsBetween, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
+  advance, countryWindows, currentWindow, dealsBetween, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
   type Negotiation, type OpenWindow, type Reason, type Terms,
 } from '../../modules/transfers/contract.ts';
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
@@ -18,7 +18,9 @@ import { compareText, levelOf, seedOf } from './season-plan.ts';
 
 /** O mercado no dia corrente, em memória. O que se conclui aqui vale nos elencos e contratos a partir de amanhã. */
 export interface Market {
-  universeId: string; seed: string; day: string; tomorrow: string; year: number; window: OpenWindow;
+  universeId: string; seed: string; day: string; tomorrow: string; year: number;
+  /** A janela em que o clube compra: a do país dele. */
+  windowOf: (clubId: string) => OpenWindow;
   clubs: Map<string, MarketClub>; players: Map<string, MarketPlayer>; squads: Map<string, MarketPlayer[]>;
   money: Map<string, Money>; rate: number;
 }
@@ -37,7 +39,7 @@ export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Pr
 }
 
 /** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. clubId: só os deste clube. */
-export async function marketPlayers(tx: Tx, universeId: string, day: string, window: OpenWindow | null, position: Position | null = null, clubId: string | null = null): Promise<MarketPlayer[]> {
+export async function marketPlayers(tx: Tx, universeId: string, day: string, position: Position | null = null, clubId: string | null = null): Promise<MarketPlayer[]> {
   const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; clubId: string; wage: string; until: string; category: Category } & Record<(typeof ATTRIBUTES)[number], number>>(
     `SELECT p.id, p.full_name name, p.birth_date::text birth, extract(year FROM age($2::date, p.birth_date))::int age, p.position, p.country_id country, k.confederation_id confederation,
        c.club_id "clubId", c.wage_cents_month::text wage, upper(c.period)::text "until", t.category, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
@@ -46,7 +48,8 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, win
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
      WHERE c.universe_id = $1 AND c.period @> $2::date + 1 AND (p.retired_on IS NULL OR p.retired_on > $2::date) AND p.gender = 'men' AND ($4::text IS NULL OR p.position = $4) AND ($5::bigint IS NULL OR c.club_id = $5)
        AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND lower(x.period) > $2::date + 1)`, [universeId, day, CATEGORIES, position, clubId]);
-  const moved = window?.open ? await movedInWindow(tx, universeId, Number(day.slice(0, 4)), window.code) : new Set<string>(), year = Number(day.slice(0, 4));
+  const open = [await currentWindow(tx, universeId, day), ...(await countryWindows(tx, universeId, day)).values()].filter((w) => w?.open);
+  const moved = open.length ? await movedInWindow(tx, universeId, Number(day.slice(0, 4)), [...new Set(open.map((w) => w!.code))]) : new Set<string>(), year = Number(day.slice(0, 4));
   const out = new Map<string, MarketPlayer>();
   for (const r of rows) {
     // Inscrito em duas equipes: conta a mais alta.
@@ -79,12 +82,12 @@ export async function freePlayers(tx: Tx, universeId: string, day: string, only:
 }
 
 /** Fotografia do mercado. Exige o universo travado por quem chama: a partir daqui só esta transação mexe em elencos, contratos e caixa dos clubes. */
-export async function openMarket(tx: Tx, u: { id: string; day: string; seed: string }, window: OpenWindow, clubs?: Map<string, MarketClub>): Promise<Market> {
-  const all = await marketPlayers(tx, u.id, u.day, window), byClub = clubs ?? await marketClubs(tx, u.id, true);
+export async function openMarket(tx: Tx, u: { id: string; day: string; seed: string }, common: OpenWindow, clubs?: Map<string, MarketClub>): Promise<Market> {
+  const all = await marketPlayers(tx, u.id, u.day), byClub = clubs ?? await marketClubs(tx, u.id, true), own = await countryWindows(tx, u.id, u.day);
   const squads = new Map([...byClub.keys()].map((id) => [id, [] as MarketPlayer[]]));
   for (const p of all) squads.get(p.clubId)!.push(p);
   return {
-    universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: Number(u.day.slice(0, 4)), window,
+    universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: Number(u.day.slice(0, 4)), windowOf: (id) => own.get(byClub.get(id)!.country) ?? common,
     clubs: byClub, players: new Map(all.map((p) => [p.id, p])), squads, money: new Map(), rate: wageRate(all),
   };
 }
@@ -116,7 +119,7 @@ export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerC
   await lockAccounts(tx, [buyer.id]);
   // Conta em atraso primeiro: comprar com ela aberta seria gastar o dinheiro dos outros.
   if ((await balance(tx, buyer.id, 'cash')) < n.feeCents || (await balance(tx, buyer.id, 'payables')) < 0n) return 'no_cash';
-  if (buyer.control === 'human' && seller.control === 'human' && (await dealsBetween(tx, seller.id, buyer.id, m.year, m.window.code)) >= MARKET.dealsPerPair) return 'pair';
+  if (buyer.control === 'human' && seller.control === 'human' && (await dealsBetween(tx, seller.id, buyer.id, m.year, m.windowOf(buyer.id).code)) >= MARKET.dealsPerPair) return 'pair';
   if (buyer.control === 'ai') return null; // a IA paga o que avalia e conta a folga da folha antes de oferecer
   const { min, max } = feeRange(m.rate, m.seed, p, m.year, seller.control);
   if (n.feeCents < min || n.feeCents > max) return 'price';
@@ -235,11 +238,11 @@ async function shop(tx: Tx, m: Market, club: MarketClub, open: Negotiation[], tr
     if (i && (!best || compareInterest(i, best) < 0) && !limit(p, m.squads.get(seller.id)!, m.squads.get(club.id)!, 'men_first')) best = i;
   }
   if (!best) return null;
-  const { fee, seasons } = firstOffer(b, best), end = shift(m.day, MARKET.answerDays), p = best.player;
+  const { fee, seasons } = firstOffer(b, best), window = m.windowOf(club.id), end = shift(m.day, MARKET.answerDays), p = best.player;
   const terms: Terms = { feeCents: BigInt(fee), wageCentsMonth: BigInt(best.wage), contractUntil: contractEnd(m.year, seasons) };
   const n = await propose(tx, {
-    universeId: m.universeId, playerId: p.id, sellerClubId: p.clubId, buyerClubId: club.id, windowCode: m.window.code, openedOn: m.day,
-    expiresOn: end < m.window.closesOn ? end : m.window.closesOn, toCategory: 'men_first', control: 'ai', ...terms,
+    universeId: m.universeId, playerId: p.id, sellerClubId: p.clubId, buyerClubId: club.id, windowCode: window.code, openedOn: m.day,
+    expiresOn: end < window.closesOn ? end : window.closesOn, toCategory: 'men_first', control: 'ai', ...terms,
   });
   tried.add(`${club.id}/${p.id}`);
   asked.set(p.clubId, (asked.get(p.clubId) ?? 0) + 1);
@@ -254,13 +257,16 @@ export interface MarketDay { open: boolean; answered: number; offers: number; tr
  */
 export async function marketDay(tx: Tx, u: { id: string; day: string; seed: string }): Promise<MarketDay> {
   const out: MarketDay = { open: false, answered: 0, offers: 0, transfers: 0, expired: 0 };
-  const window = await currentWindow(tx, u.id, u.day);
-  if (!window?.open) return out;
+  const common = await currentWindow(tx, u.id, u.day);
+  if (!common) return out;
+  const own = await countryWindows(tx, u.id, u.day), opened = [common, ...own.values()].filter((w) => w.open).map((w) => w.opensOn);
+  if (!opened.length) return out;
   out.open = true;
   const clubs = await marketClubs(tx, u.id, true), started = await openNegotiations(tx, u.id);
-  const quiet = u.day > shift(window.closesOn, -MARKET.quietDays), looking = quiet ? [] : [...clubs.values()].filter((c) => lookingToday(u.seed, c, u.day));
+  const buying = (c: MarketClub): boolean => { const w = own.get(c.country) ?? common; return w.open && u.day <= shift(w.closesOn, -MARKET.quietDays); };
+  const looking = [...clubs.values()].filter((c) => buying(c) && lookingToday(u.seed, c, u.day));
   if (!started.length && !looking.length) return out;
-  const m = await openMarket(tx, u, window, clubs), order = (...key: string[]): number => seedOf(u.seed, `market-order-${u.day}`, key.join('/'));
+  const m = await openMarket(tx, u, common, clubs), order = (...key: string[]): number => seedOf(u.seed, `market-order-${u.day}`, key.join('/'));
   const nameOf = (id: string): string => clubs.get(id)!.name;
 
   // Várias ofertas pelo mesmo atleta: o vendedor começa pela maior.
@@ -277,7 +283,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
   }
 
   if (looking.length) {
-    const tried = await triedSince(tx, u.id, window.opensOn), asked = new Map<string, number>();
+    const tried = await triedSince(tx, u.id, opened.sort()[0]!), asked = new Map<string, number>();
     for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
     for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
       const n = await shop(tx, m, c, now, tried, asked);
@@ -285,9 +291,9 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
     }
   }
   for (const n of now) if (n.state === 'open') {
-    const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId;
+    const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId, { closesOn } = m.windowOf(n.buyerClubId);
     if (gone) await advance(tx, n, u.day, { kind: 'cancel', side: 'system', reason: 'player_gone' });
-    else if (n.expiresOn <= u.day || window.closesOn <= u.day) { await advance(tx, n, u.day, { kind: 'expire', side: 'system', reason: window.closesOn <= u.day ? 'window_closed' : 'deadline' }); out.expired++; }
+    else if (n.expiresOn <= u.day || closesOn <= u.day) { await advance(tx, n, u.day, { kind: 'expire', side: 'system', reason: closesOn <= u.day ? 'window_closed' : 'deadline' }); out.expired++; }
   }
   return out;
 }
