@@ -9,7 +9,8 @@ Toda semana, em `src/modules/academy/growth.ts`, cada atributo muda por: curva d
 - **Maturação é individual:** dois atletas de 15 anos podem estar em fases físicas diferentes. Isso torna enganosa a avaliação precoce, de propósito.
 - **Perfil de crescimento oculto** (`academy.growth_profile`), sorteado ao criar o atleta: são ritmos, e nenhuma rota os mostra.
 - **Teto oculto** (`academy.growth_ceiling`), um por atleta, em nível geral. Sai do nível que ele tem ao entrar no mundo, da idade, dos fatores e de um sorteio, e não muda mais. A evolução freia nos últimos 4 pontos e para no teto. Treino, minutos, estrutura e moral mudam só quanto ele se aproxima; nenhum deles levanta o teto. Em mundos que já andavam, o teto é sorteado na primeira semana depois da atualização.
-- **O treino sozinho forma um garoto, não um adulto:** dos 17 aos 22 anos o treino passa a valer 65% e o jogo 150% do que valiam.
+- **O treino sozinho forma um garoto, não um adulto:** dos 17 aos 22 anos o treino passa a valer 75% e o jogo 150% do que valiam.
+- **Jogo entre profissionais:** até os 20 anos, cada minuto no profissional vale 35% a mais do que na base; a diferença some aos 23. Nas contas puras, em dois anos dos 18 aos 20, 60 minutos por semana rendem 4,6 pontos no profissional, 4,4 na base e 3,2 para quem não joga. Com os cinco emprestados de `bench/loans-lab.ts`, a diferença não aparece: são poucos.
 - **Ritmo com limite:** somar talento, treino no máximo, estrutura ótima e boa fase rende cada vez menos.
 - **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada. O erro de cada observador é um só: com o atleta parado, o meio da faixa anda em média 0,3 ponto entre duas revisões. Antes, o erro era sorteado de novo todo mês, e a faixa pulava. A primeira revisão ainda troca a estimativa de nascimento, que sai de outra conta.
 - **Ambiente** é o investimento do clube na base vezes o coordenador, quando há um. **Motivação** existe na fórmula, mas o relógio do mundo ainda não a informa e vale sempre o neutro.
@@ -57,6 +58,14 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 `GET /v1/clubs/{clubId}/academy` traz, para cada jovem, nível, evolução em 90 dias, estimativa, minutos no ano, prazos e um conselho com motivos: promover, subir ao sub-20, renovar, dispensar, emprestar, dar minutos ou manter. É opinião, em `adviseOn`: usa só o que o clube vê e erra junto com a estimativa dele.
 
+## Centro de treinamento
+
+Cada clube tem um centro com campos para a base (`academy.training_ground`, migração 0103; regras em `src/modules/academy/ground.ts`). Cada campo soma 0,75% à evolução semanal das equipes de base, até o oitavo; cinco, a média do mundo, é o neutro. De 1 a 8 campos, o efeito vai de menos 3% a mais 2,25%. Os números são supostos.
+
+- **Dado real, só onde há fonte:** nome, cidade, ano e campos vêm de `training-centres.json`. No mundo real, 96 clubes têm o nome do centro e 41 o número de campos. Nos outros o jogo supõe os campos pelo tamanho do clube e marca `estimated`. Campo só do profissional não conta para a base.
+- **Obra:** `POST /v1/clubs/{clubId}/academy/pitches` encomenda mais um campo, um por vez: 120 dias, por 40% do gasto usual da base num ano, até oito. Não constrói quem está em acordo de dívida ou sem caixa.
+- **Falta:** clube da IA construir, manutenção dos campos, centro do profissional com efeito e tela.
+
 ## Empréstimo
 
 O clube de uma pessoa empresta um atleta de 18 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
@@ -69,7 +78,11 @@ O clube de uma pessoa empresta um atleta de 18 anos ou mais, da base ou do profi
 
 Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco garotos do sub-20 em cada um de dois mundos: emprestados jogaram 828 e 504 minutos, contra 468 e 432 dos mesmos garotos em casa, e evoluíram 0,62 e 0,72 ponto contra 0,52 e 0,70. O ganho é pequeno porque a temporada ali tem uns dez jogos. Só no modelo de evolução, aos 18 anos, 38 jogos no ano rendem 1,43 ponto e nenhum jogo, 0,95. Minuto no profissional vale o mesmo que minuto na base: não há ganho por nível do adversário.
 
-**Falta:** clubes da IA emprestarem e pedirem emprestado, empréstimo entre pessoas, ao exterior e com opção de compra.
+**Entre clubes da IA** (`lendingDay`, em `src/app/world/lending.ts`): às quartas-feiras, com a janela aberta, cada clube oferece quem tem de 18 a 22 anos e não entraria nem no segundo time do próprio profissional. Só vai para clube do mesmo país onde seria titular, de preferência o de maior reputação. No máximo um por semana, dois fora e dois recebidos por clube. Volta em 31 de dezembro, como os demais. Atleta não é emprestado a clube de pessoa.
+
+Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais com e sem a regra: os mesmos 98 atletas jogaram em média 1.290 minutos emprestados, contra 1.340 sem a regra, e evoluíram 0,66 ponto contra 0,61. Os minutos não aumentaram, porque em casa já jogavam no sub-20; o que muda é jogar entre profissionais, e em um dos três mundos não houve ganho. No mundo de clubes verdadeiros, a primeira quarta-feira de janela fez 164 empréstimos em 2,2 s, e a segunda, 52 em 1,7 s.
+
+**Falta:** clube da IA pedir atleta de uma pessoa, empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base
 

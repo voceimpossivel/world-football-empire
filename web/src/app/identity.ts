@@ -74,5 +74,5 @@ export function shirtName(name: string, max = 13): string {
   while (from > 1 && joins(words, from - 1)) from--;
   const last = words.slice(from).join(' ');
   // Na vaga estreita do celular fica só o sobrenome.
-  return max < 13 ? last : `${[...words[0]!][0]}. ${last}`;
+  return max < 10 ? last : `${[...words[0]!][0]}. ${last}`;
 }
