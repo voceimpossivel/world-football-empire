@@ -272,7 +272,6 @@
       {"name": "Igor Rabello", "pos": "CB", "birth": "1995-04-28", "height": 190, "wikidata": "Q30935916"},
       {"name": "Juan Pablo Freytes", "pos": "CB", "country": "ARG", "birth": "2000-01-11", "height": 182, "wikidata": "Q61745498"},
       {"name": "Guga", "pos": "RB", "birth": "1998-08-29", "height": 173, "wikidata": "Q55613051"},
-      {"name": "Alisson", "pos": "MF", "birth": "1993-06-25", "height": 174, "wikidata": "Q4727251"},
       {"name": "Marcelo Pitaluga", "pos": "GK", "birth": "2002-12-20", "height": 191, "wikidata": "Q84314202"},
       {"name": "Riquelme", "pos": "FW", "birth": "2007-03-13", "height": 175, "wikidata": "Q130536535"},
       {"name": "Julián Millán", "pos": "DF", "country": "COL", "birth": "1998-03-27", "wikidata": "Q124255942"},
@@ -285,15 +284,13 @@
       {"name": "Otávio", "pos": "DM", "birth": "1994-05-04", "height": 176, "wikidata": "Q16849440"},
       {"name": "Vitor Eudes", "pos": "GK", "birth": "1998-10-21", "height": 195, "wikidata": "Q59206188"}
     ]},
-    {"name": "Fortaleza", "short": "FOR", "tier": 1, "city": "Fortaleza", "region": "CE", "founded": 1918, "stadium": "Castelão", "capacity": 57876, "reputation": 66, "profile": "rebuilding", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": "2025-12-08", "players": [
+    {"name": "Fortaleza", "short": "FOR", "tier": 1, "city": "Fortaleza", "region": "CE", "founded": 1918, "stadium": "Castelão", "capacity": 57876, "reputation": 66, "profile": "rebuilding", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": "2026-12-27", "players": [
       {"name": "João Ricardo", "pos": "GK", "birth": "1988-09-06", "height": 185, "wikidata": "Q23007695"},
       {"name": "Lucas Gazal", "pos": "DF", "birth": "1999-08-06", "height": 187, "wikidata": "Q113468481"},
       {"name": "Luan Freitas", "pos": "DF", "birth": "2001-01-20", "height": 184, "wikidata": "Q117209979"},
       {"name": "Pierre", "pos": "MF", "birth": "2002-03-12", "height": 181, "wikidata": "Q136222999"},
       {"name": "Tomás Cardona", "pos": "CB", "country": "ARG", "birth": "1995-10-10", "height": 188, "wikidata": "Q20013790"},
-      {"name": "Juan Miritello", "pos": "ST", "country": "ARG", "birth": "1999-02-02", "height": 182},
       {"name": "Lucas Crispim", "pos": "AM", "birth": "1994-06-19", "height": 178, "wikidata": "Q19668602"},
-      {"name": "Vitinho", "pos": "FW", "birth": "2001-04-23"},
       {"name": "Kaio Henrique", "pos": "DF", "birth": "2006-03-22", "wikidata": "Q139762959"},
       {"name": "Maurício Mucuri", "pos": "DF", "birth": "2001-05-11"},
       {"name": "Pedro Henrique", "pos": "FW", "birth": "1990-06-16", "height": 179, "wikidata": "Q7159635"},
@@ -301,7 +298,6 @@
       {"name": "Gabriel Fuentes", "pos": "LB", "country": "COL", "birth": "1997-02-09", "height": 180, "wikidata": "Q42072886"},
       {"name": "Lucas Emanoel", "pos": "MF"},
       {"name": "Juan Cantillo", "pos": "MF", "country": "COL", "birth": "2003-01-08"},
-      {"name": "Maílton", "pos": "RB", "birth": "1998-05-31", "height": 169, "wikidata": "Q80731206"},
       {"name": "Matheus Pereira", "pos": "MF", "birth": "1998-02-25", "height": 181, "wikidata": "Q21064573"},
       {"name": "Eros Mancuso", "pos": "RB", "country": "ARG", "yearGuess": 1999},
       {"name": "Neris", "pos": "DF", "birth": "1992-06-17", "height": 192, "wikidata": "Q20048078"},
@@ -311,7 +307,6 @@
       {"name": "Luiz Fernando", "pos": "FW", "birth": "1996-10-16", "height": 178, "wikidata": "Q28086372"},
       {"name": "Kauã Rocha", "pos": "DF", "birth": "2007-03-13", "height": 188, "wikidata": "Q141496767"},
       {"name": "Bruninho", "pos": "MF", "birth": "2005-06-11"},
-      {"name": "Ryan", "pos": "MF", "birth": "2003-07-15", "height": 170, "wikidata": "Q125167024"},
       {"name": "Lucca Prior", "pos": "MF", "birth": "2004-02-12", "height": 173, "wikidata": "Q134055636", "byName": true},
       {"name": "Cássio", "pos": "GK"},
       {"name": "Lucas Sasha", "pos": "DM", "birth": "1990-03-01", "height": 177, "wikidata": "Q6696266"},
@@ -319,7 +314,9 @@
       {"name": "Caio Wesley", "pos": "FW", "birth": "2007-05-12"},
       {"name": "Tomás Roco", "pos": "FW", "country": "CHI", "birth": "2006-05-03"},
       {"name": "Cristovam", "pos": "DF", "birth": "2006-02-08"},
-      {"name": "Iarley", "pos": "FW", "birth": "2003-04-15"}
+      {"name": "Pablo Roberto", "pos": "MF", "birth": "1999-11-14", "height": 183, "wikidata": "Q115802749"},
+      {"name": "Tomás Pochettino", "pos": "AM", "country": "ARG", "birth": "1996-02-01", "height": 178, "wikidata": "Q19277762"},
+      {"name": "Benjamín Kuscevic", "pos": "CB", "country": "CHI", "birth": "1996-05-02", "height": 185}
     ]},
     {"name": "Grêmio", "short": "GRE", "tier": 1, "city": "Porto Alegre", "region": "RS", "founded": 1903, "stadium": "Arena do Grêmio", "capacity": 60540, "reputation": 76, "profile": "traditional", "colours": ["#0D80BF", "#111111"], "squadAsOf": "2026-12-20", "players": [
       {"name": "Weverton", "pos": "GK", "birth": "1987-12-13", "height": 189, "wikidata": "Q8040741"},
@@ -363,7 +360,6 @@
       {"name": "Messias", "pos": "CB", "birth": "1994-11-03", "height": 190, "wikidata": "Q50365518"},
       {"name": "Luan Martins", "pos": "MF", "birth": "1999-10-20"},
       {"name": "Wadson", "pos": "DF", "birth": "2000-09-02"},
-      {"name": "Pablo Roberto", "pos": "MF", "birth": "1999-11-14", "height": 183, "wikidata": "Q115802749"},
       {"name": "Lucas Mineiro", "pos": "MF", "birth": "1996-02-24", "height": 173, "wikidata": "Q27929671"},
       {"name": "Alan Kardec", "pos": "ST", "birth": "1989-01-12", "height": 188, "wikidata": "Q736325"},
       {"name": "Marcos Paulo Costa", "pos": "FW", "country": "POR", "birth": "2001-02-01", "height": 186, "wikidata": "Q64713220"},
@@ -381,7 +377,6 @@
       {"name": "Ray Breno", "pos": "MF", "birth": "2004-08-31"},
       {"name": "Alan Ruschel", "pos": "LB", "birth": "1989-08-23", "height": 184, "wikidata": "Q16336243"},
       {"name": "Gabriel Pires", "pos": "CM", "birth": "1993-09-18", "height": 186, "wikidata": "Q10545642"},
-      {"name": "Patryck Lanza", "pos": "DF", "birth": "2003-01-18", "height": 173, "wikidata": "Q85708342"},
       {"name": "Zé Henrique", "pos": "GK", "birth": "2004-10-23", "height": 199},
       {"name": "Rodrigo Sam", "pos": "CB", "birth": "1995-07-24", "wikidata": "Q19577744"},
       {"name": "Bernardo", "pos": "DF", "birth": "2005-03-11", "wikidata": "Q137591255"},
@@ -587,7 +582,19 @@
       {"name": "Newton", "pos": "MF", "birth": "2000-03-12", "height": 188, "wikidata": "Q123925160"},
       {"name": "Pablo Maia", "pos": "DM", "birth": "2002-01-10", "height": 178, "wikidata": "Q110914598"},
       {"name": "Carlos Coronel", "pos": "GK", "country": "PAR", "birth": "1996-12-29", "height": 192, "wikidata": "Q21518688"},
-      {"name": "Pedro Lima", "pos": "DF", "birth": "2006-07-01", "wikidata": "Q125548367"}
+      {"name": "Pedro Lima", "pos": "DF", "birth": "2006-07-01", "wikidata": "Q125548367"},
+      {"name": "Maílton", "pos": "RB", "birth": "1998-05-31", "height": 169, "wikidata": "Q80731206"},
+      {"name": "Alisson", "pos": "MF", "birth": "1993-06-25", "height": 174, "wikidata": "Q4727251"},
+      {"name": "Patryck Lanza", "pos": "DF", "birth": "2003-01-18", "height": 173, "wikidata": "Q85708342"},
+      {"name": "Sabino", "pos": "CB", "birth": "1996-10-25", "height": 185},
+      {"name": "Danielzinho", "pos": "CM", "birth": "1994-11-04", "height": 166},
+      {"name": "Nicolas Bosshardt", "pos": "LB", "birth": "2007-04-08", "height": 176, "wikidata": "Q136086948"},
+      {"name": "Luis Osorio", "pos": "CB", "birth": "2006-09-06", "height": 191},
+      {"name": "Djhordney", "pos": "DM", "birth": "2007-06-17", "height": 181},
+      {"name": "Lucca Marques", "pos": "LW", "birth": "2007-06-14", "height": 172},
+      {"name": "Ryan Francisco", "pos": "ST", "birth": "2006-11-21", "height": 178},
+      {"name": "Felipe Negrucci", "pos": "DM", "birth": "2004-05-14", "height": 180},
+      {"name": "Pedro Ferreira", "pos": "AM", "yearGuess": 2007}
     ]},
     {"name": "Vasco da Gama", "short": "VAS", "tier": 1, "city": "Rio de Janeiro", "region": "RJ", "founded": 1898, "stadium": "São Januário", "capacity": 24584, "reputation": 73, "profile": "rebuilding", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-13", "players": [
       {"name": "Léo Jardim", "pos": "GK", "birth": "1995-03-20", "height": 188, "star": 1, "wikidata": "Q21020124"},
@@ -674,7 +681,6 @@
       {"name": "Camutanga", "pos": "CB", "birth": "1993-09-27", "wikidata": "Q113169020"},
       {"name": "Emmanuel Martínez", "pos": "MF", "country": "ARG", "birth": "1994-06-04", "height": 177, "wikidata": "Q21152705"},
       {"name": "Marinho", "pos": "RW", "birth": "1990-05-29", "height": 168, "wikidata": "Q3869209"},
-      {"name": "Tomás Pochettino", "pos": "AM", "country": "ARG", "birth": "1996-02-01", "height": 178, "wikidata": "Q19277762"},
       {"name": "Alex Bruno", "pos": "FW", "birth": "1999-01-07", "wikidata": "Q141414551"},
       {"name": "Matheuzinho", "pos": "AM", "birth": "1997-10-18", "height": 165, "wikidata": "Q124609177"},
       {"name": "Diego Tarzia", "pos": "FW", "country": "ARG", "birth": "2003-04-26", "wikidata": "Q136808099"},
@@ -921,7 +927,8 @@
       {"name": "Breno", "pos": "MF", "birth": "2000-09-01", "height": 177, "wikidata": "Q66685048"},
       {"name": "Caio Matheus", "pos": "MF", "birth": "2004-02-19", "wikidata": "Q110914601"},
       {"name": "Robert Santos", "pos": "MF", "birth": "2003-07-20", "wikidata": "Q124820791"},
-      {"name": "Carlos Hernández", "pos": "FW", "country": "PAN", "birth": "2005-05-07"}
+      {"name": "Carlos Hernández", "pos": "FW", "country": "PAN", "birth": "2005-05-07"},
+      {"name": "Bruno Tubarão", "pos": "RB", "birth": "1995-03-05", "height": 180}
     ]},
     {"name": "Criciúma", "short": "CRI", "tier": 2, "city": "Criciúma", "region": "SC", "founded": 1947, "stadium": "Heriberto Hülse", "capacity": 19225, "reputation": 56, "profile": "traditional", "colours": ["#FFC20E", "#111111"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Rodrigo", "pos": "DF", "birth": "1987-03-10", "wikidata": "Q97831926"},
