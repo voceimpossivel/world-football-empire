@@ -58,7 +58,7 @@ O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe
 
 ## Qualidades dos atletas
 
-`real-quality.json` guarda fatos públicos de 1.861 atletas, e `real-quality.ts` faz a conta. **Nenhuma nota pronta de jogo, site ou empresa foi copiada**: elas têm dono, e este repositório é público.
+`real-quality.json` guarda fatos públicos de 1.859 atletas, e `real-quality.ts` faz a conta. **Nenhuma nota pronta de jogo, site ou empresa foi copiada**: elas têm dono, e este repositório é público.
 
 | Fato | Fonte |
 |---|---|
