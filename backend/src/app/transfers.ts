@@ -162,7 +162,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
   return (await views(tx, clubId, m.day, [after]))[0]!;
 });
 
-export interface TargetFilter { position: Position; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number }
+export interface TargetFilter { position: Position; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxFeeCents?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number }
 /**
  * Atletas de outros clubes que podem ser procurados, do melhor ao pior aos olhos deste clube. Nada aqui é o nível verdadeiro: é a faixa que os
  * observadores do clube enxergam, a mesma que a IA usaria. Atributos, potencial, salário e contrato dos outros não aparecem.
@@ -176,17 +176,18 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
-    return [{ p, low, high, sum }];
+    // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
+    const guide = Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7;
+    return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide }];
   }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1), heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
   return {
     currentDay: me.day, window: window satisfies OpenWindow | null,
-    players: page.map(({ p, low, high, sum }) => {
+    players: page.map(({ p, low, high, guide }) => {
       const c = heads.get(p.clubId)!;
       return {
         id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
-        // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
-        guideFeeCents: String(Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7),
+        guideFeeCents: String(guide),
       };
     }),
     nextCursor: found.length > page.length ? `${last!.sum}_${last!.p.id}` : null,

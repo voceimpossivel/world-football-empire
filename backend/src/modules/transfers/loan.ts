@@ -15,6 +15,11 @@ export async function loansOf(db: Db | Tx, ownerClubId: string, since: string): 
   return (await db.query<Loan>(`SELECT ${LOAN} FROM transfers.loan WHERE owner_club_id = $1 AND coalesce(recalled_on, ends_on) > $2::date ORDER BY starts_on DESC, id DESC`, [ownerClubId, since])).rows;
 }
 
+/** Dono do atleta que joga hoje por outro clube, ou nulo. */
+export async function lentBy(db: Db | Tx, playerId: string, day: string): Promise<string | null> {
+  return (await db.query<{ c: string }>('SELECT owner_club_id c FROM transfers.loan WHERE player_id = $1 AND starts_on <= $2::date AND coalesce(recalled_on, ends_on) > $2::date', [playerId, day])).rows[0]?.c ?? null;
+}
+
 export type NewLoan = Omit<Loan, 'id' | 'until' | 'recalled'> & { endsOn: string; paidTransactionId: string | null; receivedTransactionId: string | null };
 export async function recordLoan(tx: Tx, l: NewLoan): Promise<string> {
   const id = (await tx.query<{ id: string }>(
