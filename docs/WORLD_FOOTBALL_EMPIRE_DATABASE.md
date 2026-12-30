@@ -12,6 +12,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | world | universe_version, universe_version_change | versão de cada universo e histórico imutável das mudanças |
 | identity | app_user, external_identity, session, used_login_token | sem senhas nem e-mail; só o hash do token; login de uso único |
 | multiplayer | presence | descartável, não vai para o log do banco |
+| infrastructure | stadium, home, show, venue_request, venue | estádio e dono, casa de cada clube, shows, pedidos do mandante e onde cada partida foi jogada (migração 0080) |
 | clubs | club, team, team_category | 12 categorias; origem do conteúdo, reputação, perfil e estádio de cada clube |
 | clubs | reputation_change | uma linha imutável por clube e temporada, com a origem de cada parte; a reputação do clube só muda por ela |
 | permissions | club_role, role_permission, role_invite, operator | cargos por convite; um clube por pessoa em cada universo; operador do jogo é papel à parte |
@@ -29,7 +30,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | matches | match, lineup, command, match_event, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
 | matches | preferred_lineup, preferred_player | escalação que a pessoa deixou pronta, com versão |
 | academy | squad_member, potential_estimate, training_plan, training_session | potencial é faixa com confiança; plano semanal de cada equipe |
-| academy | investment, tryout, tryout_candidate | investimento só muda no futuro, em meses inteiros; candidato de peneira assina uma vez, e seus atributos são ocultos |
+| academy | investment, tryout, tryout_candidate | investimento só muda no futuro, em meses inteiros, e viaja na exportação do universo; candidato de peneira assina uma vez, e seus atributos são ocultos |
 | transfers | loan | acordo de empréstimo; só muda uma vez, na volta antecipada; o atleta não tem dois empréstimos ao mesmo tempo |
 | academy | clock, growth_profile, progress, condition, match_minutes | dia e semana não se repetem nem se pulam; perfil de crescimento oculto |
 | staff | coach, match_plan, idol, post_term | ídolos reais do clube e os cargos que ocupam no jogo: um por cargo e um cargo por pessoa em cada universo, falecido nunca, sempre até o fim de um mês; um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
@@ -73,6 +74,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |
 | 0090 | dia a dia do elenco: plano individual de treino, papel combinado, capitão e conversas (0092 a 0099 reservadas à gestão do elenco) |
 | 0091 | comissão técnica contratada por mês |
+| 0120 | investimento na base viaja na importação do universo; roda depois da 0100, que cria a tabela |
 
 Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
 
@@ -120,7 +122,7 @@ A copa não tem tabela própria: usa as de `competitions`. Universo anterior a e
 - O tempo cresce em proporção às linhas. A memória do Node fica entre 310 e 360 MB nos três tamanhos.
 - A importação é uma única transação longa. Num servidor em uso ela atrasa a limpeza do banco: prefira fazê-la fora do horário de jogo.
 - A pasta exportada ocupa mais que o banco (5,2 GB para 100 temporadas); não é comprimida.
-- **Universo padrão recém-fundado** (168 clubes, 10.752 atletas): 15,6 MB, ou 1,2 MB com gzip; exporta em 1,0 s e importa em 3,1 s, na máquina de nuvem.
+- **Universo padrão recém-fundado** (168 clubes, 10.752 atletas, antes do sub-15): 15,6 MB, ou 1,2 MB com gzip; exporta em 1,0 s e importa em 3,1 s, na máquina de nuvem.
 - **Não medido:** o universo padrão depois de anos jogados, e o efeito em partidas ao vivo no mesmo banco.
 
 ## Pendências conhecidas

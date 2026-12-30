@@ -4,8 +4,9 @@ import { UNIVERSE_STEPS } from '../universe-version.ts';
 import { saveIdols } from '../../modules/staff/contract.ts';
 import { openWindows } from '../../modules/transfers/contract.ts';
 import { MARKET } from '../world/market-rules.ts';
+import { settleStadiums } from '../world/stadiums.ts';
 import { openAccounts, postMany } from '../../modules/finance/contract.ts';
-import { ATTRIBUTES, CATEGORIES, type Category, type UniversePlan } from './generate.ts';
+import { ATTRIBUTES, categoriesIn, type Category, type UniversePlan } from './generate.ts';
 
 export interface SavedLeague {
   competitionId: string; editionId: string; countryId: string; name: string; category: Category; tier: number; slots?: number;
@@ -50,8 +51,9 @@ export async function writeUniverse(tx: Tx, plan: UniversePlan, as: SaveOptions 
     reputation: c.reputation, profile: c.profile, primary_color: c.primaryColor, secondary_color: c.secondaryColor, city: c.city, founded_year: c.foundedYear,
     stadium_name: c.stadium, stadium_capacity: c.capacity, region: c.region ?? null, founded_on: c.foundedOn ?? null, history: c.history?.text ?? null, history_source: c.history?.source ?? null,
   })));
+  await settleStadiums(tx, universe_id);
   await saveIdols(tx, universe_id, plan.clubs.flatMap((c, i) => (c.idols ?? []).map((p) => ({ clubId: clubIds[i]!, name: p.name, line: p.line, fromYear: p.fromYear ?? null, toYear: p.toYear ?? null, deceased: p.deceased ?? false }))));
-  const teams = plan.clubs.flatMap((c, i) => (c.categories ?? CATEGORIES).map((category) => ({ club: i, category })));
+  const teams = plan.clubs.flatMap((c, i) => (c.categories ?? categoriesIn(plan.config)).map((category) => ({ club: i, category })));
   const teamIds = await reserve(tx, 'clubs.team', teams.length), at = new Map(teams.map((t, i) => [`${t.club}/${t.category}`, teamIds[i]!]));
   const team = (club: number, category: Category): string => {
     const id = at.get(`${club}/${category}`);

@@ -1,4 +1,4 @@
-// Uso: WFE_TEST_DATABASE_URL=... node bench/youth-lab.ts. Um ano de um país de duas divisões: jogos e minutos por atleta da base, por divisão, e tempo por dia do servidor.
+// Uso: WFE_TEST_DATABASE_URL=... node bench/youth-lab.ts. Com LAB_U15=1, os clubes têm sub-15. Um ano de um país de duas divisões: jogos e minutos por atleta da base, por divisão, e tempo por dia do servidor.
 // O motor é o de teste: mede calendário e carga, não futebol.
 import test from 'node:test';
 import { smallUniverse } from '../src/app/universe/generate.ts';
@@ -8,7 +8,7 @@ import { fakeEngine, runTo } from '../test/world-support.ts';
 
 test('um ano da base', async (t) => {
   fakeEngine(t);
-  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 8 }, 7), start = performance.now();
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 8, ...(process.env['LAB_U15'] ? { squads: { ...smallUniverse.squads, men_u15: 16 } } : {}) }, 7), start = performance.now();
   await runTo(db, u, '2027-12-15');
   console.log('segundos', ((performance.now() - start) / 1000).toFixed(1), 'jogos', (await db.query(`SELECT category, count(*)::int n FROM calendar.fixture GROUP BY 1 ORDER BY 1`)).rows);
   console.log((await db.query(

@@ -34,6 +34,10 @@ export const RULES = {
   payrollFloor: .3,
   /** Caixa, em receitas anuais, acima do qual o clube aumenta a folha, e até quantas vezes a de referência. */
   ambitionReserve: .25, ambitionCap: 2,
+  /** O teto acima cede a quem ficou rico demais para o próprio porte: pode gastar em salários, a cada ano, esta parte do excedente. */
+  windfall: .125,
+  /** Quem está em dia não persegue folha menor que esta parte da receita: a cota igual da TV sustenta clube pequeno mais do que o nome dele. */
+  payrollShare: .5,
 };
 
 /** Acordo de dívida: regras fixas e iguais para todos os clubes, de pessoa ou não. */
@@ -67,6 +71,12 @@ export interface ClubEconomy {
   capacity: number | null;
   /** 1 é o país padrão. */
   market: number;
+  /** Parte da manutenção do estádio que é do clube: metade de um dividido por dois, nada de um alugado. Ausente é 1. */
+  upkeep?: number;
+  /** Parte da bilheteria que paga de aluguel em casa. Ausente é 0. */
+  rent?: number;
+  /** Receita anual esperada de shows no estádio, em reais. Ausente é 0. */
+  shows?: number;
   /** Quanto o clube gasta na base, sobre o usual do porte dele. Ausente: 1, como em todo clube da IA. */
   academy?: number;
 }
@@ -158,7 +168,7 @@ const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1,
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
 /** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
 const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, 1.3 * (2500 + c.reputation * c.reputation * 7.5));
-export const stadiumUpkeep = (c: ClubEconomy): number => openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
+export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
 
@@ -166,9 +176,10 @@ export const operatingCost = (c: ClubEconomy): number => referenceRevenue(c) * R
 
 /** Receita de um ano típico na divisão atual, terminando na posição que a reputação sugere. */
 export function projectedRevenue(c: ClubEconomy, league: LeagueContext | null, expectedPosition: number): number {
-  if (!league) return sponsorship(c);
+  if (!league) return sponsorship(c) + (c.shows ?? 0);
   const spectators = attendance({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
-  return sponsorship(c) + tvShare(league, expectedPosition) + prize(league, expectedPosition) + spectators * ticketPrice(c) * (league.clubs - 1);
+  // Líquida de aluguel: quem joga em estádio alheio não tem manutenção, e o que paga por partida não sustenta folha.
+  return sponsorship(c) + tvShare(league, expectedPosition) + prize(league, expectedPosition) + spectators * ticketPrice(c) * (1 - (c.rent ?? 0)) * (league.clubs - 1) + (c.shows ?? 0);
 }
 
 /** Receita que ampara crédito e folha: com um ano de história, a menor entre a realizada e a projetada; quem acabou de subir ou cair não se compromete. */
@@ -199,14 +210,27 @@ export function suggestedPayroll(c: ClubEconomy, base: bigint, b: Books): bigint
  * e quem tem caixa parado aumenta a folha conforme o temperamento.
  */
 export function payrollTarget(reference: number, opening: Size, now: Size & { profile: Profile }, money: { suggested: number; base: number; cash: number; troubled: boolean }): number {
-  const target = reference * size(now) / size(opening);
-  if (money.troubled) return Math.min(target, Math.max(money.suggested, money.base * RULES.payrollFloor / 12));
-  return Math.min(target * RULES.ambitionCap, target + AMBITION[now.profile] * Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12);
+  const usual = reference * size(now) / size(opening);
+  if (money.troubled) return Math.min(usual, Math.max(money.suggested, money.base * RULES.payrollFloor / 12));
+  const target = Math.max(usual, Math.min(money.suggested, money.base * RULES.payrollShare / 12)), spare = Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12;
+  return Math.min(Math.max(target * RULES.ambitionCap, target + spare * RULES.windfall), target + AMBITION[now.profile] * spare);
 }
 type Size = Pick<ClubEconomy, 'reputation' | 'tier'>;
 const size = (c: Size): number => referenceRevenue({ reputation: c.reputation, tier: c.tier, profile: 'conservative', capacity: null, market: 1 });
 /** Parte do caixa parado que o clube põe em salários a cada ano. Contrato dura mais que o caixa: é assim que clube rico também se complica. */
 const AMBITION: Record<Profile, number> = { developer: .36, buyer: .9, seller: .36, indebted: .9, investor: 1, traditional: .6, rebuilding: .45, conservative: .24 };
+/** Anos de gasto a mais na base que o clube quer ter guardados antes de subir o investimento: quem vive de formar sobe mais cedo. */
+const ACADEMY_YEARS: Record<Profile, number> = { developer: 2, seller: 3, investor: 4, traditional: 4, rebuilding: 4, conservative: 4, buyer: 6, indebted: 6 };
+/**
+ * Nível de investimento na base que um clube da IA escolhe para o ano: o maior que o caixa acima da reserva sustenta por esses anos. costs é o custo
+ * mensal de cada nível e usual, o índice do nível de quem não decide nada. Em aperto, ou sem sobra, fica no usual.
+ */
+export function academyChoice(profile: Profile, costs: readonly number[], usual: number, money: { base: number; cash: number; troubled: boolean }): number {
+  const spare = money.troubled ? 0 : Math.max(0, money.cash - money.base * RULES.ambitionReserve) / ACADEMY_YEARS[profile];
+  let best = usual;
+  for (let i = usual + 1; i < costs.length; i++) if ((costs[i]! - costs[usual]!) * 12 <= spare) best = i;
+  return best;
+}
 export const creditLimit = (base: bigint): bigint => base * BigInt(Math.round(RULES.creditLimit * 1000)) / 1000n;
 
 // ===== acordo de dívida =====

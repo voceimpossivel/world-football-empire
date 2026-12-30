@@ -31,7 +31,8 @@ export function createI18n(locale: Locale) {
   const dayParts = [{ weekday: 'short' }, { day: 'numeric' }, { month: 'short' }] as const;
   const parts = dayParts.map((p) => new Intl.DateTimeFormat(locale, { ...p, timeZone: 'UTC' }));
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 });
+  // O jogo negocia em milhares e milhões: centavos só atrapalham a leitura. A conta exata fica no servidor.
+  const money = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const price = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' });
   const hour = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
   const plain = new Intl.NumberFormat(locale);

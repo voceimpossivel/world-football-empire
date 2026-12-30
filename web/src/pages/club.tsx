@@ -19,6 +19,7 @@ import { NewsSection } from './news.tsx';
 import { WorldClock } from './pace.tsx';
 import { SquadSection } from './squad.tsx';
 import { Teams } from './teams.tsx';
+import { StadiumSection } from './stadium.tsx';
 import { TrainingSection } from './training.tsx';
 import { PendingOffers, TransfersSection } from './transfers.tsx';
 
@@ -32,9 +33,9 @@ function Matches({ club }: { club: Club }) {
   const { i18n: { t } } = useUi();
   const today = club.currentDay, params = { clubId: club.id };
   // No dia corrente há jogos já encerrados e outros por jogar: cada um vai para a sua lista.
-  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + club.teams.length) } }, WORLD_REFRESH);
+  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + 1 + club.teams.length) } }, WORLD_REFRESH);
   const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: today, limit: '100' } }, WORLD_REFRESH);
-  const ahead = next.data?.fixtures.filter((f) => !ended(f)).slice(0, SHOWN);
+  const games = next.data?.fixtures.filter((f) => !ended(f)), /** O primeiro já está em cena, acima. */ ahead = games?.slice(games.length > 1 ? 1 : 0, SHOWN + 1);
   return (
     <>
       <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
@@ -123,6 +124,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
           {section === 'competitions' && <CompetitionsSection clubId={clubId} />}
           {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} />}
+          {section === 'stadium' && <StadiumSection clubId={clubId} />}
           {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>

@@ -4,7 +4,8 @@ import { useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { addDays } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
-import { Shirt, useClubLook } from '../ui/club.tsx';
+import { Jersey } from '../ui/athlete.tsx';
+import { useClubLook } from '../ui/club.tsx';
 import { Button, Confirm, Loaded, Panel, Select } from '../ui/kit.tsx';
 
 type About = Routes['getClubAbout']['response'];
@@ -43,7 +44,7 @@ function Idols({ idols }: { idols: About['idols'] }) {
       {!idols.length ? <p className="hint">{t('history.noIdols')}</p> : (
         <ul className="idols">{idols.map((i) => (
           <li key={i.id}>
-            <Shirt club={club} keeper={i.line === 'GK'} />
+            <Jersey id={`idol-${i.id}`} name={i.name} club={club} keeper={i.line === 'GK'} />
             <div><strong>{i.name}</strong><p>{i18n.code('line', i.line)}</p>{years(i) && <p className="num">{years(i)}</p>}{i.deceased && <p className="hint">{t('history.deceased')}</p>}</div>
           </li>
         ))}</ul>

@@ -57,6 +57,18 @@
       "status": 404,
       "retry": false
     },
+    "show_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "fixture_not_found": {
+      "status": 404,
+      "retry": false
+    },
+    "stadium_not_found": {
+      "status": 404,
+      "retry": false
+    },
     "idol_not_found": {
       "status": 404,
       "retry": false
@@ -198,6 +210,14 @@
       "retry": false
     },
     "offer_limit": {
+      "status": 409,
+      "retry": false
+    },
+    "offer_closed": {
+      "status": 409,
+      "retry": false
+    },
+    "venue_unavailable": {
       "status": 409,
       "retry": false
     },
@@ -7901,6 +7921,951 @@
         "additionalProperties": false
       }
     },
+    "getClubStadium": {
+      "method": "GET",
+      "path": "/v1/clubs/{clubId}/stadium",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "clubId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "clubId"
+        ],
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": null,
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "currentDay": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "home": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "region": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "openedYear": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "plan": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "outline": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "oval",
+                                  "rounded",
+                                  "straight"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "track": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "corners": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "closed",
+                                  "open"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stands": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "main": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "opposite": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "left": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "right": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "main",
+                                  "opposite",
+                                  "left",
+                                  "right"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seats": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "sideGap": {
+                            "type": "number"
+                          },
+                          "endGap": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "outline",
+                          "track",
+                          "corners",
+                          "stands"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "owner": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "club",
+                              "public",
+                              "private"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tenure": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "concession",
+                      "tenant"
+                    ]
+                  },
+                  "rentPercent": {
+                    "type": "number"
+                  },
+                  "others": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "clubId": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "tenure": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "concession",
+                            "tenant"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "clubId",
+                        "name",
+                        "tenure"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "city",
+                  "capacity",
+                  "region",
+                  "openedYear",
+                  "plan",
+                  "source",
+                  "owner",
+                  "tenure",
+                  "rentPercent",
+                  "others"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "national",
+                    "international",
+                    "festival"
+                  ]
+                },
+                "startsOn": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "nights": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "closedFrom": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "closedTo": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "startsOn",
+                "nights",
+                "closedFrom",
+                "closedTo"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "inside": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "nightsPerYear": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "year": {
+                    "type": "object",
+                    "properties": {
+                      "showsCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "rentalCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "rentCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      }
+                    },
+                    "required": [
+                      "showsCents",
+                      "rentalCents",
+                      "rentCents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "offers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "national",
+                            "international",
+                            "festival"
+                          ]
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "nights": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "closedFrom": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "closedTo": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "feeCents": {
+                          "type": "string",
+                          "pattern": "^(0|-?[1-9][0-9]*)$"
+                        },
+                        "answerBy": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "games": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "fixtureId": {
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]{0,17}$"
+                              },
+                              "day": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "opponent": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "fixtureId",
+                              "day",
+                              "opponent"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "startsOn",
+                        "nights",
+                        "closedFrom",
+                        "closedTo",
+                        "feeCents",
+                        "answerBy",
+                        "games"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "games": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fixtureId": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        "day": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "opponent": {
+                          "type": "string"
+                        },
+                        "competition": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "neutral": {
+                          "type": "boolean"
+                        },
+                        "blockedByShow": {
+                          "type": "boolean"
+                        },
+                        "chosen": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[1-9][0-9]{0,17}$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "city": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "capacity": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "city",
+                                "capacity"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "busy": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,17}$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "fixtureId",
+                        "day",
+                        "opponent",
+                        "competition",
+                        "neutral",
+                        "blockedByShow",
+                        "chosen",
+                        "busy"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "usual": {
+                    "type": "object",
+                    "properties": {
+                      "crowd": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "netCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      }
+                    },
+                    "required": [
+                      "crowd",
+                      "netCents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "capacity": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "distance": {
+                          "type": "string",
+                          "enum": [
+                            "city",
+                            "region",
+                            "country"
+                          ]
+                        },
+                        "rentPercent": {
+                          "type": "number"
+                        },
+                        "crowd": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "netCents": {
+                          "type": "string",
+                          "pattern": "^(0|-?[1-9][0-9]*)$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "city",
+                        "capacity",
+                        "distance",
+                        "rentPercent",
+                        "crowd",
+                        "netCents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "nightsPerYear",
+                  "year",
+                  "offers",
+                  "games",
+                  "usual",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currentDay",
+          "canManage",
+          "home",
+          "shows",
+          "inside"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "answerShow": {
+      "method": "POST",
+      "path": "/v1/clubs/{clubId}/shows/{showId}/answer",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "clubId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "showId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "clubId",
+          "showId"
+        ],
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accept"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "declined"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "answer",
+          "replayed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "chooseVenue": {
+      "method": "PUT",
+      "path": "/v1/clubs/{clubId}/fixtures/{fixtureId}/venue",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "clubId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "fixtureId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "clubId",
+          "fixtureId"
+        ],
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "stadiumId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,17}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "stadiumId"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "fixtureId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "distance": {
+                    "type": "string",
+                    "enum": [
+                      "city",
+                      "region",
+                      "country"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "city",
+                  "capacity",
+                  "distance"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fixtureId",
+          "chosen"
+        ],
+        "additionalProperties": false
+      }
+    },
     "getAcademy": {
       "method": "GET",
       "path": "/v1/clubs/{clubId}/academy",
@@ -8039,7 +9004,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "size": {
@@ -8137,7 +9103,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "level": {
@@ -9124,11 +10091,34 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "shortName",
+                    "colours"
                   ],
                   "additionalProperties": false
                 },
@@ -9144,7 +10134,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "startsOn": {
@@ -9330,11 +10321,34 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "shortName",
+                    "colours"
                   ],
                   "additionalProperties": false
                 },
@@ -9969,7 +10983,8 @@
                       "enum": [
                         "men_first",
                         "men_u20",
-                        "men_u17"
+                        "men_u17",
+                        "men_u15"
                       ]
                     },
                     {
@@ -10121,7 +11136,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "outcome": {
@@ -10154,7 +11170,8 @@
                       "enum": [
                         "men_first",
                         "men_u20",
-                        "men_u17"
+                        "men_u17",
+                        "men_u15"
                       ]
                     },
                     {
@@ -10214,7 +11231,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "size": {
@@ -10671,6 +11689,10 @@
           "cursor": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
+          },
+          "maxWageCentsMonth": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
           }
         },
         "required": [
@@ -10852,7 +11874,8 @@
             "enum": [
               "men_first",
               "men_u20",
-              "men_u17"
+              "men_u17",
+              "men_u15"
             ]
           }
         },
@@ -13974,7 +14997,8 @@
             "enum": [
               "men_first",
               "men_u20",
-              "men_u17"
+              "men_u17",
+              "men_u15"
             ]
           }
         },
@@ -14734,6 +15758,10 @@
           "minLevel": {
             "type": "string",
             "pattern": "^[1-9][0-9]?$"
+          },
+          "maxFeeCents": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
           },
           "limit": {
             "default": "50",
@@ -15611,6 +16639,301 @@
             ],
             "additionalProperties": false
           },
+          "venue": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "plan": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "outline": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "oval",
+                                  "rounded",
+                                  "straight"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "track": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "corners": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "closed",
+                                  "open"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stands": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "main": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "opposite": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "left": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "right": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tiers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "roof": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "none",
+                                              "partial",
+                                              "full"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tiers",
+                                      "roof"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "main",
+                                  "opposite",
+                                  "left",
+                                  "right"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seats": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "sideGap": {
+                            "type": "number"
+                          },
+                          "endGap": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "outline",
+                          "track",
+                          "corners",
+                          "stands"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "home",
+                      "show",
+                      "shared",
+                      "chosen",
+                      "demand",
+                      "neutral"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "city",
+                  "capacity",
+                  "plan",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attendance": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "events": {
             "type": "array",
             "items": {
@@ -15678,6 +17001,8 @@
           "completedAt",
           "home",
           "away",
+          "venue",
+          "attendance",
           "events"
         ],
         "additionalProperties": false

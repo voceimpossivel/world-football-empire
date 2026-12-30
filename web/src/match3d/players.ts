@@ -261,6 +261,7 @@ else {
 }
 if (part == 1 || part == 2) rough = 0.74; else if (part == 3) rough = vRegion > 3.2 ? 0.9 : 0.34; else if (part == 5) rough = mix(0.05, 0.30, smoothstep(0.0062, 0.0080, length(vec2(abs(vRest.x) - 0.0324, vRest.y - 1.6856))));
 // O avesso da pele só se vê por uma fresta: na sombra, sem brilho.
+if (!gl_FrontFacing && part == 1) tone *= 0.45;
 if (!gl_FrontFacing && (part == 6 || part == 4 || part == 0)) { tone *= 0.35; rough = 1.0; bump = 0.0; }
 diffuseColor = vec4(tone, veil);`;
 /** Dobras do tecido. O lado da textura sai das derivadas na tela: a malha não guarda tangente. */
@@ -469,6 +470,14 @@ export class Figure {
     if (locks && this.#grown !== look) { this.#locks!.made.grow(look, this.#root.array as Float32Array, this.#position.array as Float32Array); this.#grown = look; }
     if (this.#locks) { this.#locks.mesh.visible = locks; this.#locks.mesh.scale.copy(this.#mesh.scale); }
   }
+  /** Só a camisa, sem o corpo, como no cabide. */
+  garment(): void {
+    const { index, region } = this.#cast.asset, g = this.#geometry.close.clone(), cloth = (v: number) => Math.round(region[v]! / 40) === 1, list: number[] = [];
+    for (let i = 0; i < index.length; i += 3) if (cloth(index[i]!) && cloth(index[i + 1]!) && cloth(index[i + 2]!)) list.push(index[i]!, index[i + 1]!, index[i + 2]!);
+    g.setIndex(list); g.setAttribute('position', this.#position).setAttribute('normal', this.#normal);
+    this.#mesh.geometry = this.#geometry.close = g;
+    if (this.#fur) this.#fur.visible = false;
+  }
   pose(m: Motion, x: number, y: number): void {
     const lean = Math.sin(m.roll);
     // Deitado, o tronco fica onde a simulação diz que o jogador está, e não os pés.
@@ -495,7 +504,7 @@ export class Figure {
 }
 
 /** O que vai nas costas de cada um. O número é o da escalação, de 1 em diante: o jogo não guarda o número real de ninguém. */
-export interface Back { name: string; number: number }
+export interface Back { name: string; /** Nulo fora da partida: o número real não existe no jogo. */ number: number | null }
 /** Nomes e números em uma textura só, cinco por linha. */
 export function nameSheet(backs: readonly Back[]): { texture: CanvasTexture; cell: (i: number) => [number, number, number, number] } {
   const cols = 5, rows = Math.max(1, Math.ceil(backs.length / cols)), canvas = document.createElement('canvas'), w = 320, h = 293;
@@ -504,7 +513,7 @@ export function nameSheet(backs: readonly Back[]): { texture: CanvasTexture; cel
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineJoin = 'round';
   backs.forEach((b, i) => {
     const x = (i % cols) * w + w / 2, y = Math.floor(i / cols) * h, put = (text: string, at: number, size: number, line: number) => { c.font = `800 ${size}px 'Archivo Variable', system-ui, sans-serif`; c.lineWidth = line; c.strokeText(text, x, at, w - 24); c.fillText(text, x, at, w - 24); };
-    put(b.name.toUpperCase(), y + 38, 50, 8); put(`${b.number}`, y + 190, 216, 14);
+    put(b.name.toUpperCase(), y + 38, 50, 8); if (b.number !== null) put(`${b.number}`, y + 190, 216, 14);
   });
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace; texture.anisotropy = 4;

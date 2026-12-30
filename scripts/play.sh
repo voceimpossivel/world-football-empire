@@ -2,6 +2,7 @@
 # Abre o jogo nesta máquina, com banco próprio que continua de uma vez para a outra.
 #   scripts/play.sh          entra com a conta de verdade (Supabase)
 #   scripts/play.sh local    login de teste, sem internet: qualquer e-mail, sem conferência
+#   scripts/play.sh site     publica na internet, com a conta de verdade e o mundo andando sozinho; precisa do cloudflared
 #   scripts/play.sh dia [N]  com o jogo aberto em outra janela, passa N dias do mundo de uma vez, sem partida ao vivo
 #   scripts/play.sh ritmo N  com o jogo aberto, o mundo anda sozinho, um dia a cada N minutos, e o jogo do seu clube passa ao vivo
 #   scripts/play.sh ritmo parar
@@ -10,13 +11,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-supabase}
-case "$mode" in supabase|local|dia|ritmo) ;; *) echo "uso: scripts/play.sh [local | dia N | ritmo MINUTOS | ritmo parar]" >&2; exit 2 ;; esac
+case "$mode" in supabase|local|site|dia|ritmo) ;; *) echo "uso: scripts/play.sh [local | site | dia N | ritmo MINUTOS | ritmo parar]" >&2; exit 2 ;; esac
 home=$HOME/.world-football-empire
 # Como root, o banco roda com o usuário postgres, que não entra em /root.
 [ "$(id -u)" != 0 ] || [ -d "$home/pg/data" ] || home=/var/lib/world-football-empire
 dir=${WFE_PLAY_DIR:-$home}; web=${WFE_PLAY_PORT:-3000}
 export WFE_MATCH_RUNNER="${WFE_MATCH_RUNNER:-$PWD/build-play/wfe_match_runner}"
-free() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'; }
+# Fora da faixa que o sistema distribui sozinho (32768 em diante): outro programa não pega a porta entre a escolha e o uso.
+free() { node -e 'const t=()=>{const p=20000+Math.floor(Math.random()*10000),s=require("net").createServer();s.once("error",t).listen(p,"127.0.0.1",()=>s.close(()=>console.log(p)))};t()'; }
 
 if [ "$mode" = dia ] || [ "$mode" = ritmo ]; then
   n=${2:-}
@@ -36,6 +38,7 @@ if [ "$mode" = dia ] || [ "$mode" = ritmo ]; then
 fi
 
 for c in node npm cmake curl; do command -v "$c" >/dev/null || { echo "falta instalar: $c" >&2; exit 1; }; done
+[ "$mode" != site ] || command -v cloudflared >/dev/null || { echo "falta instalar: cloudflared" >&2; exit 1; }
 node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)' || { echo "o Node precisa ser 22.18 ou mais novo" >&2; exit 1; }
 bin=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)
 [ -n "$bin" ] || { echo "falta instalar: PostgreSQL 16 ou mais novo" >&2; exit 1; }
@@ -85,9 +88,29 @@ if [ "$mode" = local ]; then
 else
   set -a; . <(grep '^WFE_OIDC_' backend/.env.example); set +a
 fi
+[ "$mode" != site ] || {
+  export WFE_TRUST_PROXY=1 # só o site.ts fala com o backend, e ele diz de quem é o pedido
+  # Só marca o ritmo na primeira vez: depois vale o que a pessoa escolheu com "ritmo".
+  universe=$(cat "$dir/universe")
+  if (cd backend && node src/app/world/pace.ts --universe "$universe") | grep '^sem ritmo' >/dev/null; then
+    (cd backend && node src/app/world/pace.ts --universe "$universe" --day-minutes "${WFE_SITE_DAY_MINUTES:-30}" >/dev/null)
+  fi
+}
 (cd backend && PORT=$api exec node src/app/main.ts) > "$dir/server.log" 2>&1 & pids+=($!)
-(cd web && exec node_modules/.bin/vite preview --outDir "$dir/web" --host 127.0.0.1 --port "$web" --strictPort --logLevel error) & pids+=($!)
+if [ "$mode" = site ]; then node web/scripts/site.ts "$dir/web" "$web" "$WFE_API_URL" & pids+=($!)
+else (cd web && exec node_modules/.bin/vite preview --outDir "$dir/web" --host 127.0.0.1 --port "$web" --strictPort --logLevel error) & pids+=($!); fi
 for _ in $(seq 100); do curl -s -o /dev/null "http://127.0.0.1:$api/" && curl -s -o /dev/null "http://localhost:$web/" && break; sleep 0.2; done
+if [ "$mode" = site ]; then
+  # Com o arquivo tunnel-token, o endereço é fixo, configurado no Cloudflare. Sem ele, é sorteado a cada vez e a partida ao vivo não passa:
+  # o túnel sorteado segura a transmissão. O arquivo é segredo: quem o tem responde no lugar deste servidor.
+  if [ -s "$dir/tunnel-token" ]; then cloudflared tunnel --no-autoupdate run --token-file "$dir/tunnel-token" > "$dir/tunnel.log" 2>&1 & pids+=($!)
+    echo "Publicado no endereço fixo configurado no Cloudflare. Ctrl+C tira do ar."
+  else cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$web" > "$dir/tunnel.log" 2>&1 & pids+=($!)
+    for _ in $(seq 150); do at=$(grep -om1 'https://[a-z0-9-]*\.trycloudflare\.com' "$dir/tunnel.log" || true); [ -z "$at" ] || break; sleep 0.2; done
+    echo "Publicado em ${at:-(sem resposta do túnel; veja $dir/tunnel.log)}. O endereço muda na próxima vez. Ctrl+C tira do ar."
+  fi
+  wait -n || true; echo "algo parou; veja $dir/server.log e $dir/tunnel.log" >&2; exit 1
+fi
 echo
 echo "Abra http://localhost:$web no navegador. Ctrl+C fecha; o mundo fica guardado."
 echo "Em outra janela: scripts/play.sh dia 7 passa uma semana; scripts/play.sh ritmo 20 faz o mundo andar sozinho, com o jogo do seu clube ao vivo."

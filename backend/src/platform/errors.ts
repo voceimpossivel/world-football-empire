@@ -17,6 +17,9 @@ export const ERRORS = {
   negotiation_not_found: { status: 404, retry: false },
   session_not_found: { status: 404, retry: false },
   invite_not_found: { status: 404, retry: false },
+  show_not_found: { status: 404, retry: false },
+  fixture_not_found: { status: 404, retry: false },
+  stadium_not_found: { status: 404, retry: false },
   idol_not_found: { status: 404, retry: false },
   post_not_found: { status: 404, retry: false },
   tryout_not_found: { status: 404, retry: false },
@@ -67,13 +70,17 @@ export const ERRORS = {
   player_not_transferable: { status: 409, retry: false },
   /** O atleta já respondeu três propostas deste clube no mês. fields: retry_on:<dia>. */
   offer_limit: { status: 409, retry: false },
+  /** Proposta de show já respondida ou vencida. */
+  offer_closed: { status: 409, retry: false },
+  /** O motivo vem em fields: show, other_game, neutral, too_late. */
+  venue_unavailable: { status: 409, retry: false },
   /** Cedo demais para repetir: conversa, papel no elenco ou capitão. fields: retry_on:<dia>; team quando o limite é da equipe. */
   too_soon: { status: 409, retry: false },
   /** O clube fez uma peneira há pouco. fields: retry_on:<dia>. */
   tryout_limit: { status: 409, retry: false },
   /** A peneira já fechou, ou o clube já assinou com quantos podia. fields: closed, signed_limit. */
   tryout_closed: { status: 409, retry: false },
-  /** O motivo vem em fields: too_late, injured, on_loan, ended, too_soon com retry_on:<dia>, host_not_available, host_abroad, host_debt, host_full, host_no_place. */
+  /** O motivo vem em fields: too_late, under_18, injured, on_loan, ended, too_soon com retry_on:<dia>, host_not_available, host_abroad, host_debt, host_full, host_no_place. */
   loan_refused: { status: 409, retry: false },
   /** O cargo tem alguém sem data para sair: encerre antes. */
   post_taken: { status: 409, retry: false },

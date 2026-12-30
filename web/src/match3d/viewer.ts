@@ -1,8 +1,8 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
-import { readFaces, readPlayer, unpacked, type Measure, type PlayerAsset } from './asset.ts';
+import { load, type Model } from './model.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
 import { kicksAt } from './feed.ts';
 import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
@@ -12,7 +12,7 @@ import { kitsFor } from './kit.ts';
 import { Lens } from './lens.ts';
 import { leaversAt, MOST } from './leavers.ts';
 import { Motion } from './motion.ts';
-import { lookFor, lookOf, NO_PORTRAITS, type Portraits } from './look.ts';
+import { lookFor, lookOf } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
@@ -39,18 +39,6 @@ const POCKET = [{ ratio: 1.75, shadow: true, crowd: 0.9, lens: false }, { ratio:
 const BARE = [{ ratio: 0.6, shadow: false, crowd: 0.35, lens: false }] as const;
 const pocket = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
-
-interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; portraits: Portraits }
-let assets: Promise<Model> | null = null;
-/** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
-function load(): Promise<Model> {
-  const bytes = async (name: string) => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return unpacked(await r.arrayBuffer()); }, image = (name: string) => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'),
-    // Sem este arquivo a partida acontece igual, com rostos inventados.
-    bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
-    .then(([body, faces, atlas, cloth, face, fields, lines, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, portraits })).catch((e: unknown) => { assets = null; throw e; });
-  return assets;
-}
 
 /** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
 const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });

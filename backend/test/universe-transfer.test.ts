@@ -91,8 +91,8 @@ async function rich(t: TestContext, db: Db) {
   await inTx(db, (tx) => postTransaction(tx, { clubId: game.club, worldDay: '2027-01-10', description: 'aporte', idempotencyKey: 'aporte-peneira', entries: [{ account: 'cash', cents: 10_000_000_000n }, { account: 'equity', cents: -10_000_000_000n }] }));
   const { tryout } = await holdTryout(db, home, game.club, { focus: 'any', costCents: (await clubTryouts(db, home, game.club)).costCents });
   await signCandidate(db, home, game.club, tryout.id, 1);
-  // Um garoto do sub-17 emprestado, com salário acima do que o outro clube paga: o dono cobre a diferença.
-  for (const c of (await clubContracts(db, home, game.club)).contracts.filter((x) => x.category === 'men_u17' && x.player.age >= 16 && !x.injured)) {
+  // Um atleta emprestado, com salário acima do que o outro clube paga: o dono cobre a diferença.
+  for (const c of (await clubContracts(db, home, game.club)).contracts.filter((x) => x.player.age >= 18 && !x.injured)) {
     if (!(await loanOptions(db, home, game.club, c.player.id)).clubs.length) continue;
     await db.query('UPDATE contracts.contract SET wage_cents_month = 9000000 WHERE id = $1', [c.contractId]);
     const host = (await loanOptions(db, home, game.club, c.player.id)).clubs[0]!;
@@ -143,6 +143,11 @@ async function rich(t: TestContext, db: Db) {
     await startRecovery(tx, { universeId: u, clubId, distressSince: '2027-05-31', on: '2028-01-02', loans, arrears: 9000n, discount: 100n, total: loans + 8900n, graceMonths: 1, months: 36, interestBp: 500n });
   });
   assert.equal((await db.query(`SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'staged' AND e.state = 'finished'`)).rowCount, 2);
+  // O universo inventado não diz o tamanho das cidades, e sem ele não há show: um já combinado e um pedido de outro estádio.
+  await db.query(`INSERT INTO infrastructure.show (universe_id, stadium_id, kind, starts_on, nights, offered_on, answer_by, fee_cents, club_id, answer, answered_on)
+    SELECT h.universe_id, h.stadium_id, 'national', '2028-03-10', 2, '2028-01-01', '2028-01-15', 5000, h.club_id, 'accepted', '2028-01-02' FROM infrastructure.home h WHERE h.club_id = $1`, [clubIds[1]]);
+  await db.query(`INSERT INTO infrastructure.venue_request (fixture_id, stadium_id, requested_on)
+    SELECT f.id, (SELECT stadium_id FROM infrastructure.home WHERE club_id = $2), '2028-01-02' FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id WHERE f.universe_id = $1 AND t.category = 'men_first' AND t.club_id <> $2 AND f.world_day > '2028-01-05' ORDER BY f.world_day, f.id LIMIT 1`, [u, clubIds[1]]);
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
   return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }

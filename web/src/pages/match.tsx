@@ -10,6 +10,7 @@ import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
+import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
@@ -83,7 +84,7 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
 
 function Result({ match: m, score, events = m.events, children }: { match: Match; score: Match['score']; events?: readonly Event[]; children?: ReactNode }) {
   const { i18n: { t } } = useUi();
-  const kicks = shootoutOf(events);
+  const kicks = m.penalties ?? shootoutOf(events);
   return (
     <div className="result duelling" style={duel(m.home, m.away)}>
       <p><Crest club={m.home} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
@@ -149,6 +150,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
     <Loaded query={query}>{(m) => (
       <>
         <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {upcoming(m, now) ? t('match.scheduled') : instant(m) ? t('match.playing') : t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
+        {m.venue && <p className="venue">{m.venue.name}{m.venue.city && `, ${m.venue.city}`}. {m.attendance !== null && t('match.attendance', { n: i18n.number(m.attendance) })} {m.venue.reason !== 'home' && t(`match.venue.${m.venue.reason}`)}</p>}
         {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : instant(m) ? <Playing match={m} reload={() => void query.reload()} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
           <>
             <Result match={m} score={m.score} />
@@ -161,7 +163,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
           <Panel key={s} title={m[s].name}>
             {m[s].lineup.length ? (
               <>
-                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Shirt club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
+                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
                 {m[s].lineup.length > SLOTS.length && <><h3>{t('lineup.bench')}</h3><ul className="subs">{m[s].lineup.filter((p) => p.rosterIndex >= SLOTS.length).map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={m[s]} /><Link to={href.player(p.playerId)}>{p.name}</Link></li>)}</ul></>}
               </>
             ) : <p className="hint">{t('match.noLineup')}</p>}
