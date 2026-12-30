@@ -70,7 +70,8 @@ Cada clube tem um centro com campos para a base (`academy.training_ground`, migr
 
 - **Dado real, só onde há fonte:** nome, cidade, ano e campos vêm de `training-centres.json`. No mundo real, 96 clubes têm o nome do centro e 41 o número de campos. Nos outros o jogo supõe os campos pelo tamanho do clube e marca `estimated`. Campo só do profissional não conta para a base.
 - **Obra:** `POST /v1/clubs/{clubId}/academy/pitches` encomenda mais um campo, um por vez: 120 dias, por 40% do gasto usual da base num ano, até oito. Não constrói quem está em acordo de dívida ou sem caixa.
-- **Falta:** clube da IA construir, manutenção dos campos, centro do profissional com efeito e tela.
+- **Clube da IA:** em 31/12, constrói um campo se tem menos do que quer (o usual do seu tamanho, mais dois para formador e investidor, mais um para vendedor, comprador e tradicional) e se, depois de pagar, ainda guarda um quarto da receita do ano em caixa.
+- **Falta:** manutenção dos campos, centro do profissional com efeito e tela.
 
 ## Empréstimo
 
