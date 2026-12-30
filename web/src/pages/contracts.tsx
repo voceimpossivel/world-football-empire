@@ -6,7 +6,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
-import { LOAN_AGE, LendDialog, LoansPanel } from './loans.tsx';
+import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel } from './loans.tsx';
 import { useClubLook } from '../ui/club.tsx';
 import { Button, Check, Confirm, Empty, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
@@ -118,6 +118,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
       const act = (what: Doing['what'], c: Contract) => <Button key={what} kind="quiet" aria-label={t(`contracts.${what}One`, { player: c.player.name })} onClick={() => set({ what, c })}>{t(`contracts.${what}`)}</Button>;
       return (
         <div className="stack">
+          <LoanRequests clubId={clubId} onChange={query.reload} />
           <Panel title={t('contracts.wages')}>
             <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
             <p className="hint">{t('contracts.limitHint')}{d.debtAgreement && ` ${t('contracts.debt')}`}</p>

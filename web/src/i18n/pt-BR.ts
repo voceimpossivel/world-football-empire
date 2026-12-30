@@ -2078,6 +2078,18 @@ export const ptBR = {
   'ground.next': 'Mais um campo custa {price} e fica pronto em {days} dias. O ritmo de evolução passa a ser {to}.',
   'ground.cash': 'O clube tem {cash} em caixa.',
   'ground.short': 'O clube tem {cash} em caixa: não dá para pagar agora.',
+  'loan.requests': 'Pedidos de empréstimo',
+  'loan.wants': 'Querem o atleta de {from} a {to}.',
+  'loan.hostPays': 'Eles pagam {value} por mês do salário.',
+  'loan.answerBy': 'Responda até {day}.',
+  'loan.accept': 'Aceitar',
+  'loan.decline': 'Recusar',
+  'loan.acceptTitle': 'Emprestar {player} ao {club}?',
+  'loan.declineTitle': 'Recusar o pedido do {club} por {player}?',
+  'loan.declineText': 'O atleta continua no seu clube, e o pedido sai da lista.',
+  'loan.declined': 'Pedido do {club} por {player} recusado.',
+  'dash.asks': '{club}: pediram emprestado {names}. Responda até {day}.',
+  'dash.asksSee': 'Ver pedidos',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
