@@ -9,7 +9,7 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 | Estádios | 830, 462 deles na Europa: as duas primeiras divisões de sete países, a primeira de outros dez, a Copa da França e os clubes das copas da Uefa | Wikidata e Wikipédia; `source` guarda o endereço. 83 estão sem fonte própria: valem os dados do catálogo de clubes |
 | Clubes com casa | 862 | 256 donos, 283 administram estádio de outro dono, 323 jogam de aluguel |
 | Dono conhecido | 665 | 355 públicos, 257 de clube, 53 particulares. Os outros 165 aparecem como "não confirmado" |
-| Formato (`plan`) | 161 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
+| Formato (`plan`) | 169 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
 | População da cidade | 791 | Wikidata; serve para estimar quantos shows a cidade recebe |
 
 Na Europa o contorno sai do texto, por três regras: arquibancada contínua ("bowl") ou cantos fechados viram retângulo de cantos arredondados; quatro arquibancadas separadas ou planta retangular viram retângulo reto; quem tem pista de atletismo, ou cujo texto diz oval, vira oval. É uma simplificação: o Emirates, por exemplo, é mais curvo do que o desenho.
@@ -63,7 +63,7 @@ O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a
 
 O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.
 
-- 30/12/2026: contorno de 32 grandes estádios da Europa, a partir do texto da Wikipédia.
+- 30/12/2026: contorno de 37 grandes estádios da Europa, a partir do texto da Wikipédia.
 - 30/12/2026: obras no estádio próprio (migração 0082) e bilheteria limitada ao tamanho da torcida.
 - 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
 - 30/12/2026: 830 estádios (eram 617), 862 clubes com casa, formato de 143 deles e 105 centros de treinamento.
