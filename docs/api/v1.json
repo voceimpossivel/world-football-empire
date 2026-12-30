@@ -3970,6 +3970,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -4124,6 +4136,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -4676,6 +4689,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -4830,6 +4855,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -5364,6 +5390,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -5518,6 +5556,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -6088,6 +6127,18 @@
                         }
                       ]
                     },
+                    "contractEnding": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "mentor": {
                       "anyOf": [
                         {
@@ -6242,6 +6293,7 @@
                     "reasons",
                     "leadership",
                     "settling",
+                    "contractEnding",
                     "mentor",
                     "mentorChangeOn",
                     "canHaveMentor",
@@ -6788,6 +6840,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -6942,6 +7006,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -7465,6 +7530,18 @@
                     }
                   ]
                 },
+                "contractEnding": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "mentor": {
                   "anyOf": [
                     {
@@ -7619,6 +7696,7 @@
                 "reasons",
                 "leadership",
                 "settling",
+                "contractEnding",
                 "mentor",
                 "mentorChangeOn",
                 "canHaveMentor",
@@ -11316,6 +11394,166 @@
               }
             ]
           },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "contractId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "player": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "string",
+                      "enum": [
+                        "GK",
+                        "RB",
+                        "CB",
+                        "LB",
+                        "DM",
+                        "CM",
+                        "AM",
+                        "RW",
+                        "LW",
+                        "ST"
+                      ]
+                    },
+                    "age": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "position",
+                    "age"
+                  ],
+                  "additionalProperties": false
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "men_first",
+                    "men_u20",
+                    "men_u17",
+                    "men_u15"
+                  ]
+                },
+                "host": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "shortName",
+                    "colours"
+                  ],
+                  "additionalProperties": false
+                },
+                "reputation": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "askedOn": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "answerUntil": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "starter",
+                    "rotation"
+                  ]
+                },
+                "startsOn": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "endsOn": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "hostPaysCentsMonth": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                "subsidyCents": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "requestId",
+                "contractId",
+                "player",
+                "category",
+                "host",
+                "reputation",
+                "askedOn",
+                "answerUntil",
+                "role",
+                "startsOn",
+                "endsOn",
+                "hostPaysCentsMonth",
+                "subsidyCents"
+              ],
+              "additionalProperties": false
+            }
+          },
           "loans": {
             "type": "array",
             "items": {
@@ -11501,6 +11739,7 @@
           "currentDay",
           "canManage",
           "window",
+          "requests",
           "loans"
         ],
         "additionalProperties": false
@@ -11785,6 +12024,69 @@
           "endsOn",
           "subsidyCents",
           "recalled",
+          "replayed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "declineLoan": {
+      "method": "POST",
+      "path": "/v1/clubs/{clubId}/players/{playerId}/decline-loan",
+      "status": 200,
+      "auth": true,
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "clubId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "playerId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "clubId",
+          "playerId"
+        ],
+        "additionalProperties": false
+      },
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "body": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          }
+        },
+        "required": [
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requestId",
           "replayed"
         ],
         "additionalProperties": false

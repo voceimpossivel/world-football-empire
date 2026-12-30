@@ -45,7 +45,8 @@ if [ -n "$shard" ]; then
   mine=(); for i in "${!files[@]}"; do [ $((i % ${shard#*/} + 1)) != "${shard%/*}" ] || mine+=("${files[$i]}"); done
   files=("${mine[@]}")
 fi
-echo "== backend: ${#files[@]} arquivos"; node --test --test-concurrency=4 "${files[@]}" && rc=0 || rc=$?
+# Um teste travado falha com o nome dele em 7 minutos, antes de o GitHub cancelar a parte inteira.
+echo "== backend: ${#files[@]} arquivos"; node --test --test-concurrency=4 --test-timeout=420000 "${files[@]}" && rc=0 || rc=$?
 echo "== tipos"; wait "$types"
 [ "$rc" = 0 ] || exit "$rc"
 cd ..

@@ -36,8 +36,8 @@ async function openCups(tx: Tx, c: Country, season: string, cups: readonly regul
      WHERE k.universe_id = $1 AND k.country_id = $2 AND t.category = 'men_first' ORDER BY x.tier NULLS LAST, x.seed, k.reputation DESC, k.name`, [c.universeId, c.countryId, season]);
   const teams = rows.filter((r) => r.pool !== 'reservas').map((r) => r.id);
   let made = 0;
-  for (const { next } of cups) {
-    const regulation = current(next, season);
+  for (const { next, before } of cups) {
+    const full = current(next, season), regulation = before && teams.length < Object.values(full.pools).reduce((a, b) => a + b, 0) ? before : full;
     let from = 0;
     const pools = Object.fromEntries(Object.entries(regulation.pools).map(([pool, size]) => [pool, teams.slice(from, from += size)]));
     if ((await openCupSeason(tx, { ...c, name: regulation.name, season, regulation, pools, drawSeed: BigInt(seedOf(c.seed, 'competitions', `${c.code}:${regulation.name}:${season}`)) })).created) made++;
