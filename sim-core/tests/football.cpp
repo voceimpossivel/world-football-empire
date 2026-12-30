@@ -74,6 +74,23 @@ struct MatchTest {
   void subs(int most) { m.cfg_.maxSubs = most; }
   double top(int t, int i) const { return m.topSpeed(t, i); }
   void stop() { m.beginRestart(Restart::ThrowIn, 0, {0, 0, 0}, 16); }
+  double turnedAway(int t, int i, Vec3 to) const { return m.turnedAway(t, i, to); }
+  void walk(int ticks) { for (int k = 0; k < ticks; ++k) { m.movePlayers(); ++m.tick_; } }
+  // Quantos homens estão na barreira quando a falta é batida.
+  static int wall(std::uint64_t seed, double fromGoal, double y) {
+    Match m(config(seed), {squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)});
+    const Vec3 spot = m.own(0, {m.halfL() - fromGoal, y, 0});
+    m.beginRestart(Restart::DirectFreeKick, 0, spot, 20);
+    while (m.tick_ + 1 < m.play_.readyTick) m.step();
+    const Vec3 b = m.own(1, spot), u = unitXY(Vec3{-m.halfL() - b.x, (b.y > 0 ? 1.5 : -1.5) - b.y, 0}, {-1, 0, 0});
+    int men = 0;
+    for (int i = 1; i < kOnPitch; ++i) {
+      const Vec3 d = m.own(1, m.field_[1][i].pos) - b;
+      const double along = dotXY(d, u), off = std::fabs(d.x * u.y - d.y * u.x);
+      men += along > 8.8 && along < 10.2 && off < 1.6;
+    }
+    return men;
+  }
   bool reviewing() const { return m.play_.phase == Phase::Review; }
   void decide() { while (reviewing()) { m.updateRestart(); ++m.tick_; } }
   void second() { m.tick_ = m.totalTicks() / 2; m.period_ = 1; m.periodEnd_ = 2 * m.tick_; }
@@ -902,7 +919,7 @@ static void possession() {
       needless += std::any_of(d.options.begin(), d.options.end(), [](const Alternative& a) { return std::string(a.kind) == "pass" && a.ok > 0.75; });
     }
   }
-  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f\n", crossings / 4, reached / touches, owned / playing), std::printf("defeitos: %.1f %.1f %.1f\n", missed / 4, far / 4, needless / 4), std::printf("atacantes: %.2f de %.0f\n", strikers / all, all);
+  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f %d\n", crossings / 4, reached / touches, owned / playing, static_cast<int>(wrong)), std::printf("defeitos: %.1f %.1f %.1f\n", missed / 4, far / 4, needless / 4), std::printf("atacantes: %.2f de %.0f\n", strikers / all, all);
   CHECK(fallen > 0);
   CHECK(strikers / all < 0.85);  // eram 0,90 até as regras 6: ninguém mais chegava à área
   CHECK(missed / 4 < 60);    // eram 125 nas regras 5 e 46 nas 6
@@ -973,6 +990,32 @@ static void statistics() {
   CHECK(high.energy[0] < low.energy[0] - 0.02);
 }
 
+// Corpo: finalizar de costas é pior, e quem está no chão tem o espaço dele.
+static void bodies() {
+  MatchTest a;
+  a.put(0, 9, 30, 0);
+  const Vec3 goal{52.5, 0, 0};
+  a.ball({29.5, 0, 0}, {8, 0, 0}, 0, 6);  // bola que vem de trás: ele a espera de costas para o gol
+  CHECK(a.turnedAway(0, 9, goal) > 0.9);
+  a.ball({30.5, 0, 0}, {-8, 0, 0}, 0, 6);  // vem da frente: já está de frente
+  CHECK(a.turnedAway(0, 9, goal) == 0);
+  a.put(0, 9, 30, 0).vel = {6, 0, 0};  // corre para o gol e a bola o acompanha
+  a.ball({29.5, 0, 0}, {8, 0, 0}, 0, 6);
+  CHECK(a.turnedAway(0, 9, goal) == 0);
+
+  MatchTest b;
+  b.put(0, 5, 0, 0).downUntil = 200;
+  Runner& other = b.put(1, 6, 3, 0);
+  other.target = {0, 0, 0};
+  b.walk(150);
+  CHECK(lengthXY(b.m.player(0, 5).pos - b.m.player(1, 6).pos) > 0.9);
+
+  // De frente e perto, cinco na barreira; de longe, menos; quase na linha de fundo, dois.
+  CHECK(MatchTest::wall(4, 20, 0) == 5);
+  CHECK(MatchTest::wall(4, 27, 3) == 4);
+  CHECK(MatchTest::wall(4, 14, 24) == 2);
+}
+
 void footballTests(bool withStatistics, bool wholeMatches) {
   goalsAndLines();
   offside();
@@ -980,6 +1023,7 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   outsideTheLines();
   goalkeeper();
   nearTheLine();
+  bodies();
   if (wholeMatches) possession();  // quatro partidas inteiras: em ARM com sanitizers não cabem no tempo
   restartsAndSubstitutions();
   watchedDecisions();

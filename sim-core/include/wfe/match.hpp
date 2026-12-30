@@ -294,6 +294,7 @@ class Match {
   bool barred(int t, int i) const { return play_.barredTeam == t && play_.barredPlayer == i; }
   double topSpeed(int t, int i) const;
   double timeTo(int t, int i, Vec3 p) const;  // segundos para chegar ao alcance de p
+  double turnedAway(int t, int i, Vec3 to) const;  // 0 de frente para to, 1 de costas
   double pressureOn(int t, int i) const;      // 0 livre .. 1 cercado
   double offsideLine(int team) const;         // no referencial da equipe que ataca
 
