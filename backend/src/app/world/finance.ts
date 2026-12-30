@@ -19,7 +19,7 @@ interface Club extends ClubEconomy { id: string; name: string; countryId: string
 interface League { context: LeagueContext; /** Do cabeça de chave 1 em diante. */ clubs: Club[] }
 
 /** Clubes do universo com a divisão da temporada (ano civil do dia) e as ligas profissionais. */
-async function economy(tx: Tx, universeId: string, day: string, save: boolean): Promise<{ clubs: Map<string, Club>; leagues: Map<string, League>; grounds: Grounds }> {
+export async function economy(tx: Tx, universeId: string, day: string, save: boolean): Promise<{ clubs: Map<string, Club>; leagues: Map<string, League>; grounds: Grounds }> {
   const { rows } = await tx.query<Club>(
     `SELECT c.id, c.name, c.country_id "countryId", c.reputation, c.profile, c.stadium_capacity capacity, t.id "teamId", l.edition_id "editionId", l.tier, coalesce(l.seed, 0) seat
      FROM clubs.club c LEFT JOIN clubs.team t ON t.club_id = c.id AND t.category = 'men_first'

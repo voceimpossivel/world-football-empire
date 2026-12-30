@@ -41,6 +41,8 @@ export async function venuesOf(db: Db | Tx, fixtureIds: readonly string[]): Prom
     FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id WHERE v.fixture_id = ANY($1)`, [fixtureIds]);
   return new Map(rows.map((r) => [r.fixtureId, r]));
 }
+/** Uma proposta ou show pelo id. */
+export const showById = async (db: Db | Tx, universeId: string, id: string): Promise<Show | null> => (await db.query<Show>(`SELECT ${SHOW} FROM infrastructure.show x WHERE x.universe_id = $1 AND x.id = $2`, [universeId, id])).rows[0] ?? null;
 /** Pedidos de pessoas para jogar fora da casa: partida → estádio. */
 export async function venueRequests(db: Db | Tx, fixtureIds: readonly string[]): Promise<Map<string, string>> {
   return new Map((await db.query<{ f: string; s: string }>('SELECT fixture_id f, stadium_id s FROM infrastructure.venue_request WHERE fixture_id = ANY($1)', [fixtureIds])).rows.map((r) => [r.f, r.s]));

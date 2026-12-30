@@ -16,6 +16,7 @@ import * as transfers from '../app/transfers.ts';
 import * as contracts from '../app/contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as posts from '../app/posts.ts';
+import * as stadium from '../app/stadium.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
@@ -153,6 +154,9 @@ export function createApi(deps: Deps): Server {
     getClubPosts: ({ auth, params }) => posts.clubPosts(db, auth.userId, params.clubId),
     appointIdol: ({ auth, params, body }) => posts.appointIdol(db, auth.userId, params.clubId, body),
     endPost: ({ auth, params }) => posts.endPost(db, auth.userId, params.clubId, params.termId),
+    getClubStadium: ({ auth, params }) => stadium.clubStadium(db, auth.userId, params.clubId),
+    answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
+    chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
     getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,

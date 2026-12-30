@@ -76,3 +76,6 @@ DO $$ DECLARE t text; BEGIN
     EXECUTE format('CREATE TRIGGER no_truncate BEFORE TRUNCATE ON infrastructure.%s FOR EACH STATEMENT EXECUTE FUNCTION platform.forbid_change()', t);
   END LOOP;
 END $$;
+
+-- Responder a propostas de show e escolher onde jogar.
+INSERT INTO permissions.role_permission (role, permission) VALUES ('owner', 'stadium.manage'), ('finance_director', 'stadium.manage');
