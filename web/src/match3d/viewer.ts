@@ -4,7 +4,7 @@ import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
-import { kicksAt } from './feed.ts';
+import { kicksAt, skipTo } from './feed.ts';
 import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
 import { revelAt, type Runner } from './revel.ts';
 import { Officials } from './officials.ts';
@@ -155,7 +155,11 @@ export class Viewer {
   filled = false;
   #slow = 0;
   #count = 0;
-  #begun = 0;
+  /** Quadros que atrasaram, quadro normal da tela em milésimos, contas boas seguidas e o melhor nível que ainda se pode tentar. */
+  #hitch = 0;
+  #beat = 17;
+  #good = 0;
+  #top = 0;
   /** Pausa entre um desenho e outro, em ms. */
   #rest = 0;
   /** A placa ainda desenha o quadro anterior; só se olha sem placa de vídeo. */
@@ -309,17 +313,20 @@ export class Viewer {
   }
   /** A curva do filme muda com o caminho até a tela, para a luz ficar parecida nos dois. */
   #tone(): void { const r = this.#renderer; r.toneMapping = this.#lens ? AgXToneMapping : ACESFilmicToneMapping; r.toneMappingExposure = MOODS[this.#mood].exposure * (this.#lens ? 1.6 : 1); }
-  /** Aparelho lento perde acabamento, sombra e parte do público antes de perder fluidez. */
+  /** Aparelho lento perde acabamento, sombra e parte do público antes de perder fluidez. Conta os trancos, e não a média: 60 por segundo com um tranco a cada meio segundo parece travado. */
   #pace(ms: number): void {
     if (ms > 3000) return; // aba escondida
-    this.#slow += ms; this.#count++;
+    this.#slow += ms; this.#count++; if (ms > this.#beat * 1.7 + 4) this.#hitch++;
     // Muito lento decide logo, para a página não ficar presa esperando a conta.
-    if (this.#count < 45 && this.#slow < 1500) return;
-    const mean = this.#slow / this.#count, last = this.#levels.length - 1;
-    this.#slow = this.#count = 0;
-    if (mean > (this.#levels === POCKET ? 23 : 30) && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
-    // Sobe só no começo, para não ficar trocando.
-    else if (mean < 17.5 && this.#level > 0 && this.#begun < 4) { this.#begun++; this.#level--; this.#fit(); }
+    if (this.#count < 60 && this.#slow < 1500) return;
+    const mean = this.#slow / this.#count, rough = this.#hitch / this.#count, last = this.#levels.length - 1;
+    this.#slow = this.#count = this.#hitch = 0;
+    // O ritmo da tela: 60, 90 ou 120 quadros por segundo.
+    if (rough < 0.05) this.#beat = Math.min(17, Math.max(8, mean));
+    if ((mean > (this.#levels === POCKET ? 21 : 28) || rough > 0.12) && this.#level < last) { this.#level = mean > 60 ? last : this.#level + 1; this.#top = this.#level; this.#good = 0; this.#fit(); }
+    // Só sobe depois de um bom tempo sem tranco, e nunca de volta ao que já pesou.
+    else if (mean < 17.5 && rough < 0.02) { if (++this.#good >= 6 && this.#level > this.#top) { this.#good = 0; this.#level--; this.#fit(); } }
+    else this.#good = 0;
     // No mínimo e ainda pesado: desenha menos vezes e deixa folga para os botões responderem.
     if (this.#level === last && mean > 50 && !this.#weak) this.#rest = Math.min(400, mean * 2);
   }
@@ -342,6 +349,8 @@ export class Viewer {
       const of = this.#stills.find((s) => s.tick > before && s.tick <= this.clock.tick && this.track.reach(s.pass) !== null);
       if (of) { this.#still = { of, for: 0 }; this.#jump(); }
     }
+    // Na repetição, bola parada sem nada acontecendo é cortada, como nos resumos da TV: quase metade de uma partida é espera.
+    if (!this.live && this.playing && !this.#hold && !this.#still) { const now = this.clock.tick, back = this.track.resumes(now), to = back !== null && this.track.resumes(now - 3 * TICKS) === back ? skipTo(this.#list, now, back) : null; if (to !== null) { this.clock.tick = to; this.#jump(); } }
     const tick = this.clock.tick, waiting = reach === null || (!this.live && this.playing && tick >= reach);
     if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null, again: (this.#hold?.again ?? null) !== null }); }
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
@@ -501,7 +510,7 @@ export class Viewer {
   #shoot(dt: number): void {
     const { ball: b } = this.#now, L = this.#pitch.length / 2, W = this.#pitch.width / 2, v = this.#view, limit = (x: number, m: number) => Math.min(m, Math.max(-m, x));
     // Um pouco à frente da bola, para onde a jogada vai.
-    const x = limit(b.x + limit(b.vx * 0.35, 7), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
+    const lead = 7 * Math.min(1, v.aspect / 1.2), x = limit(b.x + limit(b.vx * 0.35, lead), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.camera) {
       case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
@@ -526,6 +535,11 @@ export class Viewer {
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
     const k = this.#cut ? 1 : 1 - Math.exp(-dt * (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
     this.#eye.lerp(eye, k); this.#look.lerp(look, k); this.#fov += (fov - this.#fov) * k;
+    // Tela estreita: a bola nunca sai do quadro. A câmera anda junto quando ela chega perto da borda.
+    if (!this.#hold && !this.#still && (this.camera === 'tv' || this.camera === 'near')) {
+      const half = this.#eye.distanceTo(this.#look) * Math.tan((this.#fov * Math.PI) / 360) * v.aspect * 0.62, out = b.x - this.#look.x, push = out - limit(out, half);
+      this.#look.x += push; this.#eye.x += push;
+    }
     this.#cut = false;
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld(); this.#hide();
     // A sombra acompanha a jogada em passos inteiros, para a borda não tremer.

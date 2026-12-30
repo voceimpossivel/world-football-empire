@@ -73,6 +73,17 @@ export function callAt<E extends { tick: number; type: string; side: 'home' | 'a
   return Object.keys(CALLS).map((type) => now.findLast((e) => e.type === type && last - e.tick < 2 * TICKS)).find((e) => e) ?? null;
 }
 
+/** Segundos que ficam na tela depois de cada lance e antes de a bola voltar a rolar. */
+const SETTLE = 4, READY = 3;
+/** Repetição sem espera: para onde pular quando a bola está parada e nada acontece. Nulo se ainda há o que ver. */
+export function skipTo(events: readonly { tick: number; type: string }[], tick: number, resumes: number | null): number | null {
+  if (resumes === null || events.some((e) => e.type === 'shootout_started' && e.tick <= tick)) return null;
+  // Do último lance até agora, e até o próximo: aviso, cartão e revisão não se cortam.
+  if (events.some((e) => e.tick <= tick && tick - e.tick < SETTLE * TICKS)) return null;
+  const next = events.reduce((n, e) => (e.tick > tick && e.tick < n ? e.tick : n), resumes), to = Math.min(resumes - READY * TICKS, next - TICKS);
+  return to - tick > 2 * TICKS ? to : null;
+}
+
 export interface Kicks { home: boolean[]; away: boolean[] }
 /** Cobranças da disputa de pênaltis até um instante, na ordem: verdadeiro é gol. Nulo antes da disputa. */
 export function kicksAt(events: readonly { tick: number; type: string; side: 'home' | 'away' | null }[], tick: number): Kicks | null {

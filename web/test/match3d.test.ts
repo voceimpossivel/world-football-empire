@@ -8,7 +8,7 @@ import { Actions } from '../src/match3d/actions.ts';
 import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
-import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/match3d/feed.ts';
+import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
@@ -401,4 +401,14 @@ test('a ficha de um estádio real pode vir pela metade: o que falta sai do taman
   // Pista sem mais nada: um anel, coberto só na tribuna principal.
   const run = layoutOf(pitch, { name: 'c', capacity: 42000, plan: { ...open, track: true } });
   assert.ok(run.track); assert.ok(run.parts.every((q) => q.tiers <= 1)); assert.ok(run.parts[5]!.roof && !run.parts[1]!.roof); assert.ok(run.places > 36000, `${run.places}`);
+});
+
+test('repetição pula a espera da bola parada, e nunca um lance, um aviso ou a disputa de pênaltis', () => {
+  const e = (tick: number, type: string) => ({ tick, type });
+  assert.equal(skipTo([], 1000, null), null, 'bola rolando');
+  assert.equal(skipTo([], 1000, 2000), 1850, 'volta três segundos antes da cobrança');
+  assert.equal(skipTo([], 1800, 2000), null, 'falta pouco');
+  assert.equal(skipTo([e(900, 'foul')], 1000, 2000), null, 'o aviso ainda está na tela');
+  assert.equal(skipTo([e(700, 'foul'), e(1500, 'yellow_card')], 1000, 2000), 1450, 'para antes do cartão');
+  assert.equal(skipTo([e(100, 'shootout_started')], 1000, 2000), null);
 });
