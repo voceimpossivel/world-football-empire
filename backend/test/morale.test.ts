@@ -45,7 +45,7 @@ test('vídeo e campo neutro seguem o regulamento, fase a fase', () => {
 test('no mundo: a moral entra congelada na escalação, varia entre atletas e não infla', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1 }, 5);
-  await runTo(db, u.universeId, '2027-06-01');
+  await runTo(db, u.universeId, '2027-07-05');
   const { rows: [m] } = await db.query<{ n: number; empty: number; mean: number; sd: number; low: number; high: number; first: number }>(
     `SELECT count(*)::int n, count(*) FILTER (WHERE l.morale IS NULL)::int empty, avg(l.morale) mean, stddev(l.morale) sd, min(l.morale) low, max(l.morale) high,
        max(abs(l.morale)) FILTER (WHERE f.world_day = (SELECT min(world_day) FROM calendar.fixture)) "first"
@@ -58,7 +58,7 @@ test('no mundo: a moral entra congelada na escalação, varia entre atletas e n�
   assert.ok(flags.some((f) => f.var) && flags.every((f) => f.var === (f.adult && (!f.league || f.top))));
 
   // A tela mostra a mesma conta, para quem pode jogar.
-  const s = await seed(db), { rows: [c] } = await db.query<{ club: string; team: string }>(`SELECT t.club_id club, t.id team FROM calendar.team_day d JOIN clubs.team t ON t.id = d.team_id AND t.category = 'men_first' WHERE t.universe_id = $1 AND d.world_day < '2027-06-01' GROUP BY t.id ORDER BY max(d.world_day) DESC, count(*) DESC, t.id LIMIT 1`, [u.universeId]);
+  const s = await seed(db), { rows: [c] } = await db.query<{ club: string; team: string }>(`SELECT t.club_id club, t.id team FROM calendar.team_day d JOIN clubs.team t ON t.id = d.team_id AND t.category = 'men_first' WHERE t.universe_id = $1 AND d.world_day < '2027-07-05' GROUP BY t.id ORDER BY max(d.world_day) DESC, count(*) DESC, t.id LIMIT 1`, [u.universeId]);
   await claimClub(db, s.users[0]!, c!.club);
   const page = Squad.parse(await squad(db, s.users[0]!, c!.team));
   assert.ok(page.players.some((p) => p.morale !== null && p.morale !== 0) && page.players.every((p) => p.morale !== null || p.injury !== null || p.contract === null));

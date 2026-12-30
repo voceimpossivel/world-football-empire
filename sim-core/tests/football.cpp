@@ -297,8 +297,8 @@ static void goalkeeper() {
     int wideTouched = 0, wideIn = 0, crossIn = 0, crossOwn = 0, uncounted = 0;
     for (std::uint64_t seed = 1; seed <= 300; ++seed) {
       MatchTest a(seed);
-      a.put(1, 0, 50.5, 2.6);
-      a.ball({46, 2.2, 1.2}, {17, 5.5, 2.0}, 0, 9);  // passa a mais de um metro da trave
+      a.put(1, 0, 49.1, 1.1);
+      a.ball({47, 0, 1.1}, {19.6, 0, 6.8}, 0, 9);  // passa por cima do travessão
       a.shot(0, 9);
       a.fly(60);
       wideTouched += a.m.stats(1)[0].touches > 0;
