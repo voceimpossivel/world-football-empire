@@ -697,6 +697,14 @@ export const LoanOptions = z.strictObject({
   clubs: z.array(z.strictObject({ club: namedClub, reputation: z.int(), role: loanRole, hostPaysCentsMonth: cents, subsidyCents: cents })),
 });
 export const NewLoan = z.strictObject({ contractId: id, hostClubId: id, subsidyCents: cents });
+/** Quem os clubes da IA emprestariam hoje a este clube. wePayCentsMonth: o que o salário custa a quem recebe, já com a parte do dono, theyPayCents, paga de uma vez no dia. */
+export const LoanMarket = z.strictObject({
+  currentDay: day, canManage: z.boolean(), startsOn: day, endsOn: day, blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(),
+  athletes: z.array(z.strictObject({
+    player: person, owner: namedClub, reputation: z.int(), level: z.strictObject({ low: z.number(), high: z.number() }), role: loanRole, wageCentsMonth: cents, wePayCentsMonth: cents, theyPayCents: cents,
+  })),
+});
+export const Borrow = z.strictObject({ ownerClubId: id, theyPayCents: cents });
 export const Recall = z.strictObject({ loanId: id });
 export const DeclineLoan = z.strictObject({ requestId: id });
 export const LoanDeclined = z.strictObject({ requestId: id, replayed: z.boolean() });
@@ -772,6 +780,8 @@ export const routes = {
   getLoanOptions: route('GET', '/v1/clubs/{clubId}/players/{playerId}/loan-options', 200, ClubPlayerParams, null, LoanOptions),
   lendPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/loan', 200, ClubPlayerParams, NewLoan, LoanResult),
   declineLoan: route('POST', '/v1/clubs/{clubId}/players/{playerId}/decline-loan', 200, ClubPlayerParams, DeclineLoan, LoanDeclined),
+  getLoanMarket: route('GET', '/v1/clubs/{clubId}/loan-market', 200, ClubParams, null, LoanMarket),
+  borrowPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/borrow', 200, ClubPlayerParams, Borrow, LoanResult),
   recallPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/recall', 200, ClubPlayerParams, Recall, LoanResult),
   getClubHistory: route('GET', '/v1/clubs/{clubId}/history', 200, ClubParams, null, ClubHistory),
   getClubContracts: route('GET', '/v1/clubs/{clubId}/contracts', 200, ClubParams, null, ClubContracts),

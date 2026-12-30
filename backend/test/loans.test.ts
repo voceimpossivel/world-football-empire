@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
-import { clubLoans, decline, lend, loanOptions, recall } from '../src/app/loans.ts';
+import { borrow, clubLoans, decline, lend, loanMarket, loanOptions, recall } from '../src/app/loans.ts';
 import { judge, LENDING, LOAN } from '../src/app/world/lending.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
@@ -220,4 +220,43 @@ test('contrato que acaba no ano: renova antes de emprestar; e quem recebe vê de
   const teams = (await db.query<{ id: string; category: string }>('SELECT id, category FROM clubs.team WHERE club_id = $1', [to.club.id])).rows, team = (k: string) => teams.find((x) => x.category === k)!.id;
   await assert.rejects(reassignPlayer(db, them, to.club.id, g.player.id, { fromTeamId: team('men_first'), toTeamId: team('men_u20') }), code('player_not_found'));
   await assert.rejects(dismissPlayer(db, them, to.club.id, g.player.id, { contractId: g.contractId, severanceCents: '900000000' }), code('player_not_transferable', 'no_contract'));
+});
+
+test('a pessoa pega emprestado: só o que sobra num clube que não é menor, até dois, com a conta que viu, e ele volta', async (t) => {
+  fakeEngine(t);
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, { ...CONFIG, clubsPerDivision: 6 }, 8);
+  // O menor clube do país: todos os outros podem emprestar a ele.
+  const mine = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY reputation, id LIMIT 1', [u])).rows[0]!.id, token = await x.login('dono'), me = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
+  const page = async () => (await x.call('GET', `/v1/clubs/${mine}/loan-market`, { token })).body, first = await page();
+  t.diagnostic(`${first['athletes'].length} oferecidos`);
+  assert.ok(first['blocked'] === null && first['athletes'].length >= 2);
+  for (const a of first['athletes']) assert.ok(a.player.age >= LOAN.youngest && a.role === 'starter' && a.owner.id !== mine && a.level.low < a.level.high);
+  const [a] = first['athletes'], path = `/v1/clubs/${mine}/players/${a.player.id}/borrow`, body = { ownerClubId: a.owner.id, theyPayCents: a.theyPayCents }, stranger = await x.login('outra');
+  assert.equal((await x.call('POST', path, { token: stranger, body })).status, 403);
+  assert.equal((await x.call('GET', `/v1/clubs/${mine}/loan-market`, { token: stranger })).status, 403);
+  await assert.rejects(borrow(db, me, mine, a.player.id, { ...body, theyPayCents: String(BigInt(a.theyPayCents) + 1n) }), code('version_conflict', `subsidy:${a.theyPayCents}`));
+  const keeper = (await db.query<{ p: string }>(`SELECT s.player_id p FROM academy.squad_member s JOIN clubs.team c ON c.id = s.team_id WHERE c.club_id = $1 AND c.category = 'men_first' ORDER BY 1 LIMIT 1`, [mine])).rows[0]!.p;
+  await assert.rejects(borrow(db, me, mine, keeper, body), code('loan_refused', 'not_offered'));
+  const cash = async () => (await db.query(`SELECT club_id c, balance_cents::text v FROM finance.account WHERE code = 'cash' AND club_id = ANY($1) ORDER BY 1`, [[mine, a.owner.id]])).rows as { c: string; v: string }[], before = await cash();
+  const r = await x.call('POST', path, { token, body });
+  assert.deepEqual([r.status, r.body['hostClubId'], r.body['subsidyCents'], r.body['replayed']], [200, mine, a.theyPayCents, false], JSON.stringify(r.body));
+  assert.equal((await x.call('POST', path, { token, body })).body['replayed'], true);
+  const moved = (await cash()).map((c, i) => [c.c, BigInt(c.v) - BigInt(before[i]!.v)] as const);
+  for (const [c, v] of moved) assert.equal(v, c === mine ? BigInt(a.theyPayCents) : -BigInt(a.theyPayCents));
+  assert.ok(!(await page())['athletes'].some((y: { player: { id: string } }) => y.player.id === a.player.id));
+
+  // Quem o recebeu o vê como emprestado, e com dois ninguém mais é oferecido.
+  const guest = (await clubContracts(db, me, mine)).contracts.find((c) => c.player.id === a.player.id)!;
+  assert.deepEqual([guest.loanedFrom!.id, guest.startsOn], [a.owner.id, '2027-01-11']);
+  const [b] = (await page())['athletes'];
+  await borrow(db, me, mine, b.player.id, { ownerClubId: b.owner.id, theyPayCents: b.theyPayCents });
+  const full = await loanMarket(db, me, mine);
+  assert.deepEqual([full.athletes, full.blocked], [[], { code: 'loan_refused', fields: ['guests_limit', `maximum:${LENDING.into}`] }]);
+  await runTo(db, u, '2027-06-20');
+  assert.ok((await db.query('SELECT sum(minutes)::int n FROM academy.match_minutes WHERE player_id = $1', [a.player.id])).rows[0].n > 0, 'jogou pelo clube da pessoa');
+  await runTo(db, u, '2028-01-03');
+  assert.equal((await db.query(`SELECT 1 FROM academy.squad_member m JOIN clubs.team c ON c.id = m.team_id WHERE m.player_id = ANY($1) AND c.club_id = $2 AND m.period @> DATE '2028-01-02'`, [[a.player.id, b.player.id], mine])).rowCount, 0, 'voltaram');
+  assert.deepEqual(await balanceDrift(db), []);
+  assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
 });
