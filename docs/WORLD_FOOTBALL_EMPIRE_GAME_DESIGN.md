@@ -119,9 +119,9 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito d
 |---|---|
 | Proprietário | tudo no clube, inclusive cargos e transferir a propriedade |
 | Treinador | ver elenco, escalar, treinar e comandar a partida, em todas as categorias |
-| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes |
-| Diretor financeiro | finanças; vê contratos e negociações |
-| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas |
+| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes; investir na base e fazer peneiras |
+| Diretor financeiro | finanças; vê contratos e negociações; investir na base |
+| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas; fazer peneiras |
 
 **Silêncio não é decisão.** O jogo não aceita, recusa nem vende nada em nome de um clube com pessoa. As exceções existem para o mundo não parar: completar uma escalação com vagas e renovar o mínimo de contratos na virada do ano. A prévia da virada mostra isso antes, e dá tempo de decidir diferente.
 
@@ -131,7 +131,7 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito d
 2. Toda decisão tem custo ou renúncia visível.
 3. Incerteza é mostrada como incerteza: potencial é faixa, volta de lesão é previsão, nível de atleta alheio é aproximado.
 4. A partida é explicável: o jogador consegue descobrir por que sofreu o gol.
-5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
+5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, só as de licença livre no Wikimedia Commons, com crédito e baixadas à parte; o direito de imagem do atleta não está liberado. Uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
 6. Sem vantagem paga.
 
 ## Perguntas que a fatia precisa responder
