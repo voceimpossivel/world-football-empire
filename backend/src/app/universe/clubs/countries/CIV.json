@@ -1,6 +1,6 @@
 {
   "country": "CIV",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242567881",
     "https://africasport.org/ligue-2-ivoirienne-les-28-clubs-fixes-sur-les-poules-de-la-saison-2026-2027/",
@@ -41,7 +41,7 @@
     {"id": "civ-lanfiara-sport", "name": "Lanfiara Sport", "short": "LAN", "region": null, "city": "Attécoubé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "civ-sirocco-fc", "name": "Sirocco FC", "short": "SIR", "region": null, "city": "San Pedro", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "civ-don-koff-fc", "name": "Don Koff FC", "short": "DON", "region": null, "city": "Attiégouakro", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
-    {"id": "civ-racing-club-abidjan", "name": "Racing Club Abidjan", "short": "RCA", "region": null, "city": "Abidjan", "founded": 2006, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q60788154"},
+    {"id": "civ-racing-club-abidjan", "name": "Racing Club Abidjan", "short": "RCA", "region": null, "city": "Abidjan", "founded": 2006, "stadium": "Stade Robert Champroux", "capacity": 5000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q60788154"},
     {"id": "civ-jac-zuenoula", "name": "JAC Zuénoula", "short": "JAZ", "region": null, "city": "Zuénoula", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "civ-siguilolo-fc", "name": "Siguilolo FC", "short": "SIG", "region": null, "city": "Odienné", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "civ-es-bingerville", "name": "ES Bingerville", "short": "ESB", "region": null, "city": "Bingerville", "founded": 1995, "stadium": "Stade Municipal", "capacity": null, "colours": ["#FFFF00", "#FF0000"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q739408"},

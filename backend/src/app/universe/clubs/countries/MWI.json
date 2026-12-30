@@ -1,6 +1,6 @@
 {
   "country": "MWI",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568319",
     "https://fam.mw/all-national-division-teams-granted-full-licences/"
@@ -29,7 +29,7 @@
     {"id": "mwi-ndirande-stars", "name": "Ndirande Stars", "short": "NDI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "mwi-bangwe-all-stars", "name": "Bangwe All Stars", "short": "BAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "mwi-fomo-fc", "name": "Fomo FC", "short": "FOM", "region": null, "city": "Mulanje", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q131425390"},
-    {"id": "mwi-mighty-tigers", "name": "Mighty Tigers", "short": "MIG", "region": null, "city": null, "founded": 1980, "stadium": "Kamuzu Stadium", "capacity": 65000, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q2819098"},
+    {"id": "mwi-mighty-tigers", "name": "Mighty Tigers", "short": "MIG", "region": null, "city": "Blantyre", "founded": 1980, "stadium": "Kamuzu Stadium", "capacity": 65000, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q2819098"},
     {"id": "mwi-chilobwe-united", "name": "Chilobwe United", "short": "CHI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "mwi-ntaja-united", "name": "Ntaja United", "short": "NTA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "mwi-changalume-barracks", "name": "Changalume Barracks", "short": "CHA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
