@@ -70,7 +70,7 @@ Regras em `src/app/contracts.ts`; tudo vale a partir do dia seguinte e nada é a
 O atraso sem fim dos clubes grandes foi corrigido. A causa: a folha de cada virada perseguia para sempre a de abertura, sem olhar divisão nem dívidas, e o atraso corria a 16% ao ano sem saída. São três regras, iguais para clubes de pessoas e da IA:
 
 1. **Reputação muda com os resultados**, uma vez por ano: posição contra o esperado, títulos, acesso, queda e dívidas. No máximo 6 pontos por ano. A média do país é mantida e a dispersão é corrigida aos poucos: subir é passar à frente de alguém.
-2. **A folha da virada acompanha o porte** (reputação e divisão). Quem deve só tem o que as contas sustentam, com piso de 30% da receita. Clube da IA com caixa acima de um quarto da receita anual aumenta a folha, conforme o perfil, até o dobro da de referência. Nos clubes da IA, o contrato novo compensa os que seguem em vigor (de 0,7 a 1,35 vez o salário usual), para a folha chegar à pretendida sem esperar anos.
+2. **A folha da virada acompanha o porte** (reputação e divisão). Quem deve só tem o que as contas sustentam, com piso de 30% da receita. Clube da IA com caixa acima de um quarto da receita anual aumenta a folha, conforme o perfil, até o dobro da de referência, ou até gastar por ano um oitavo do excedente, se isso for mais. Quem está em dia não persegue folha menor que metade da receita, se as contas a sustentam. O clube da IA também escolhe quanto investe na base (ver YOUTH_ACADEMY). Nos clubes da IA, o contrato novo compensa os que seguem em vigor (de 0,7 a 1,35 vez o salário usual), para a folha chegar à pretendida sem esperar anos.
 3. **Acordo de dívida.** Seis meses seguidos de atraso acima de um mês de receita viram uma dívida só, a 5% ao ano: 12 meses só de juros e depois 3 a 15 anos de parcelas, com aviso três meses antes.
 
 - **Desconto:** só os juros cobrados durante o aperto e, no caso extremo, o que não cabe em 15 anos. No máximo um a cada dez anos.
@@ -279,6 +279,23 @@ depois não cai mais. O melhor atleta fica entre 78 e 89. Não há inflação de
 A receita não infla e não há quebra em série: 11 alarmes de insolvência em 150 anos somados, quase todos nos primeiros dez. **Em aberto:** o caixa parado ainda cresce
 devagar, de 31% para 71% da receita; os clubes modestos se aproximam dos fortes; e há poucas compras, cerca de uma a cada dois anos por clube. Com o motor de mentira,
 isto não diz nada sobre títulos.
+
+### Caixa parado nas décadas: causa e correção
+No ano 50, três dos 24 clubes de cada mundo guardavam de 36% a 55% de todo o caixa; sem eles, o resto ficava entre 30% e 43% da receita. Eram duas causas:
+1. **A IA nunca investia na base**, por mais dinheiro que tivesse: ficava sempre no nível usual.
+2. **A folha pretendida só seguia a reputação.** A cota igual da TV não segue: um clube de reputação 5 recebia cerca de 18 milhões por ano, pagava 6 em salários e guardava o resto.
+
+Mesmas sementes e mesmo laboratório, médias do período; "Depois" vai até 2062:
+
+| Período | Caixa, sobre a receita: antes → depois | Folha, sobre a receita | Clubes no vermelho | Transferências por ano |
+|---|---|---|---|---|
+| 2028 a 2036 | 41% → 32% | 69% → 67% | 1,9 → 1,8 | 11 → 8 |
+| 2037 a 2046 | 55% → 40% | 74% → 73% | 0,4 → 0,6 | 13 → 10 |
+| 2047 a 2056 | 60% → 40% | 76% → 73% | 0,7 → 0,8 | 13 → 9 |
+| 2057 a 2062 | 62% → 43% | 76% → 71% | 0,8 → 0,4 | 11 → 9 |
+
+Só com o investimento na base, o período de 2047 a 2056 ficava em 49%. No fim, os três mais ricos guardam de 26% a 36%. O nível médio de todas as categorias sobe
+meio ponto (49,5 para 50,1). **Efeito ruim:** há menos compras ainda. **Em aberto:** as poucas transferências e a aproximação entre modestos e fortes.
 
 ## Séries A a D no primeiro ano
 

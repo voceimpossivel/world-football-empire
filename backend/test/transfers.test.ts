@@ -207,8 +207,13 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(theirsView.some((q: { id: string; level: unknown }) => { const mineView = full['players'].find((y: { id: string }) => y.id === q.id); return mineView && JSON.stringify(mineView.level) !== JSON.stringify(q.level); }), 'cada clube enxerga do seu jeito');
     const young = (await get('position=ST&limit=100&minAge=18&maxAge=22&minLevel=40')).body['players'];
     assert.ok(young.length && young.length < ids.length && young.every((y: { age: number; level: { low: number; high: number } }) => y.age >= 18 && y.age <= 22 && y.level.low + y.level.high >= 80));
+    // Teto de preço: compara com a régua mostrada, inclui quem está no teto e continua valendo de uma página para a outra.
+    const fee = (y: { guideFeeCents: string }) => Number(y.guideFeeCents), cap = [...full['players']].map(fee).sort((a, b) => a - b)[ids.length >> 1]!, cheap = full['players'].filter((y: { guideFeeCents: string }) => fee(y) <= cap);
+    assert.ok(cheap.length && cheap.length < ids.length);
+    const head = (await get(`position=ST&limit=3&maxFeeCents=${cap}`)).body, two = (await get(`position=ST&limit=100&maxFeeCents=${cap}&cursor=${head['nextCursor']}`)).body;
+    assert.deepEqual([...head['players'], ...two['players']], cheap);
     for (const [who, club] of [['rival', mine], ['stranger', mine]] as const) assert.equal((await get('position=ST', who, club)).body['code'], 'forbidden');
-    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0']) assert.equal((await get(q)).status, 400, q);
+    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=1']) assert.equal((await get(q)).status, 400, q);
     assert.equal((await x.call('GET', `/v1/clubs/${mine}/transfers`, { token: tokens.stranger })).body['code'], 'forbidden');
     const listed = (await x.call('GET', `/v1/clubs/${mine}/transfers?state=closed&limit=2`, { token: tokens.owner })).body;
     assert.deepEqual([listed['negotiations'].length, listed['window'], listed['canNegotiate'], listed['nextCursor'] !== null], [2, { code: 'preseason', opensOn: '2027-01-05', closesOn: '2027-01-31', open: true }, true, true]);

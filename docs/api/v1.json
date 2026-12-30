@@ -11636,6 +11636,10 @@
           "cursor": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
+          },
+          "maxWageCentsMonth": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
           }
         },
         "required": [
@@ -15699,6 +15703,10 @@
           "minLevel": {
             "type": "string",
             "pattern": "^[1-9][0-9]?$"
+          },
+          "maxFeeCents": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
           },
           "limit": {
             "default": "50",
