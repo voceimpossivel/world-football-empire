@@ -203,7 +203,13 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(ids.length > 14);
     assert.deepEqual(paged, ids);
     const p = full['players'][0], real = now.players.get(p.id)!, seen = observe(now.seed, now.clubs.get(mine)!, real, 2027);
-    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'id', 'interest', 'level', 'name', 'position']);
+    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'year']);
+    // Pé, altura, posições e jogos do ano são os da página do atleta.
+    for (const y of full['players'].slice(0, 3)) {
+      const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
+      assert.deepEqual([y.preferredFoot, y.heightCm, y.secondaryPositions], [card['preferredFoot'], card['heightCm'], card['secondaryPositions']]);
+      assert.deepEqual(y.year, { matches: total?.matches ?? 0, goals: total?.goals ?? 0, assists: total?.assists ?? 0 });
+    }
     assert.deepEqual(p.level, { low: seen.low, high: seen.high });
     const theirsView = (await get('position=ST&limit=100', 'rival', theirs)).body['players'];
     assert.ok(theirsView.some((q: { id: string; level: unknown }) => { const mineView = full['players'].find((y: { id: string }) => y.id === q.id); return mineView && JSON.stringify(mineView.level) !== JSON.stringify(q.level); }), 'cada clube enxerga do seu jeito');
