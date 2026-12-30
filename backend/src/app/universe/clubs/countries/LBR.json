@@ -1,11 +1,13 @@
 {
   "country": "LBR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568260"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568260",
+    "https://www.rsssf.org/tablesl/liber2026.html"
   ],
   "competitions": [
-    {"competition": "First Division", "season": 2027, "tier": 1, "entries": {"clubes": ["lbr-freeport-fc", "lbr-liberia-scrfc", "lbr-lprc-oilers", "lbr-bea-mountain-fc", "lbr-black-man-warrior-fc", "lbr-borough-fc", "lbr-discoveries-fc", "lbr-downtown-fc", "lbr-fc-fassell", "lbr-gardnersville-fc", "lbr-golden-dream-fc", "lbr-heaven-eleven-fc", "lbr-npa-anchors-fc", "lbr-paynesville-fc", "lbr-shaita-fc", "lbr-wologizi-fc", "lbr-watanga-fc", "lbr-district-17-academy"]}}
+    {"competition": "First Division", "season": 2027, "tier": 1, "entries": {"clubes": ["lbr-freeport-fc", "lbr-liberia-scrfc", "lbr-lprc-oilers", "lbr-bea-mountain-fc", "lbr-black-man-warrior-fc", "lbr-borough-fc", "lbr-discoveries-fc", "lbr-downtown-fc", "lbr-fc-fassell", "lbr-gardnersville-fc", "lbr-golden-dream-fc", "lbr-heaven-eleven-fc", "lbr-npa-anchors-fc", "lbr-paynesville-fc", "lbr-shaita-fc", "lbr-wologizi-fc", "lbr-watanga-fc", "lbr-district-17-academy"]}},
+    {"competition": "Second Division", "season": 2026, "tier": 2, "entries": {"clubes": ["lbr-district-17-academy", "lbr-shaita-fc", "lbr-golden-dream-fc", "lbr-npa-anchors-fc", "lbr-nimba-kwado", "lbr-susa-fc", "lbr-invincible-eleven", "lbr-cece-united", "lbr-samira-fc", "lbr-wein-town-united", "lbr-pags-fc", "lbr-mighty-barrolle", "lbr-gedeh-fc", "lbr-npa-anchors-fc-ii", "lbr-gompa-fc", "lbr-margibi-fc"]}}
   ],
   "clubs": [
     {"id": "lbr-freeport-fc", "name": "Freeport FC", "short": "FRE", "region": "MO", "city": "Monróvia", "founded": 2011, "stadium": "Antonette Tubman Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q104869585"},
@@ -25,6 +27,18 @@
     {"id": "lbr-shaita-fc", "name": "Shaita FC", "short": "SHA", "region": null, "city": "Careysburg City", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "lbr-wologizi-fc", "name": "Wologizi FC", "short": "WOL", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "lbr-watanga-fc", "name": "Watanga FC", "short": "WAT", "region": "MO", "city": "Monróvia", "founded": 1997, "stadium": "SKD Practice Pitch", "capacity": 1000, "colours": ["#FFDF00", "#000000"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q3920962"},
-    {"id": "lbr-district-17-academy", "name": "District 17 Academy", "short": "DIA", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null}
+    {"id": "lbr-district-17-academy", "name": "District 17 Academy", "short": "DIA", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "lbr-nimba-kwado", "name": "Nimba Kwado", "short": "NIM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-susa-fc", "name": "SUSA FC", "short": "SUS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-invincible-eleven", "name": "Invincible Eleven", "short": "INV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-cece-united", "name": "Cece United", "short": "CEC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-samira-fc", "name": "Samira FC", "short": "SAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-wein-town-united", "name": "Wein Town United", "short": "WTU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-pags-fc", "name": "PAGS FC", "short": "PAG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-mighty-barrolle", "name": "Mighty Barrolle", "short": "MIG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-gedeh-fc", "name": "Gedeh FC", "short": "GED", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-npa-anchors-fc-ii", "name": "NPA Anchors FC II", "short": "NAF", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": ["#008000", "#FFF000"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": null, "reserve": true},
+    {"id": "lbr-gompa-fc", "name": "Gompa FC", "short": "GOM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-margibi-fc", "name": "Margibi FC", "short": "MAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null}
   ]
 }

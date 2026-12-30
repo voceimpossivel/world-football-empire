@@ -329,6 +329,7 @@ class Match {
   void decideMovement();
   void predictBall();
   Reach reachBall(int t, int i) const;
+  Vec3 boxRun(int team, int slot, Vec3 base) const;
   Vec3 anchor(int team, int slot, bool attacking) const;
   void order(int t, int i, Vec3 target, double effort, double arrive = 0);
   void attackShape(int t);

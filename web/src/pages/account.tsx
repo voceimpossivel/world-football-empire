@@ -46,14 +46,14 @@ function SessionsPanel() {
     <Panel title={t('account.sessions')}>
       <Failure error={error} />
       <Loaded query={list}>{({ currentId, sessions }) => (
-        <TableWrap><table>
-          <thead><tr><th scope="col">{t('account.device')}</th><th scope="col">{t('account.signedInAt')}</th><th scope="col">{t('account.lastSeen')}</th><th scope="col"><span className="sr">{t('account.actions')}</span></th></tr></thead>
-          <tbody>{sessions.map((s) => (
-            <tr key={s.id}>
-              <th scope="row">{s.device}{s.id === currentId && <span className="hint"> ({t('account.current')})</span>}</th>
-              <td>{dateTime(s.createdAt)}</td>
-              <td><time dateTime={s.lastSeenAt} title={dateTime(s.lastSeenAt)}>{ago(s.lastSeenAt)}</time></td>
-              <td className="end">{s.id === currentId
+        <TableWrap><table className="stacked" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col">{t('account.device')}</th><th scope="col">{t('account.signedInAt')}</th><th scope="col">{t('account.lastSeen')}</th><th scope="col"><span className="sr">{t('account.actions')}</span></th></tr></thead>
+          <tbody role="rowgroup">{sessions.map((s) => (
+            <tr key={s.id} role="row">
+              <th scope="row" role="rowheader">{s.device}{s.id === currentId && <span className="hint"> ({t('account.current')})</span>}</th>
+              <td role="cell" data-label={t('account.signedInAt')}>{dateTime(s.createdAt)}</td>
+              <td role="cell" data-label={t('account.lastSeen')}><time dateTime={s.lastSeenAt} title={dateTime(s.lastSeenAt)}>{ago(s.lastSeenAt)}</time></td>
+              <td className="end acts" role="cell">{s.id === currentId
                 ? <Button onClick={() => void signOut()}>{t('nav.signOut')}</Button>
                 : <Button busy={busy} aria-label={t('account.endOf', { device: s.device })} onClick={() => end(s.id, s.device)}>{t('account.end')}</Button>}</td>
             </tr>

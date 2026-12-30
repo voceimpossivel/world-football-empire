@@ -1,11 +1,13 @@
 {
   "country": "GUM",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=241699595"
+    "https://fr.wikipedia.org/w/index.php?oldid=241699595",
+    "https://www.rsssf.org/tablesg/guam2026.html"
   ],
   "competitions": [
-    {"competition": "Soccer League", "season": 2026, "tier": 1, "entries": {"clubes": ["gum-bank-of-guam-strykers-fc", "gum-quality-distributors", "gum-rovers-fc", "gum-sidekicks-sc", "gum-southern-cobras-sc", "gum-southern-heat-omega", "gum-wings-fc", "gum-guam-shipyard"]}}
+    {"competition": "Soccer League", "season": 2026, "tier": 1, "entries": {"clubes": ["gum-bank-of-guam-strykers-fc", "gum-quality-distributors", "gum-rovers-fc", "gum-sidekicks-sc", "gum-southern-cobras-sc", "gum-southern-heat-omega", "gum-wings-fc", "gum-guam-shipyard"]}},
+    {"competition": "Lagu Division", "season": 2026, "tier": 2, "entries": {"clubes": ["gum-strykers-fc-beercelona", "gum-islanders-fc", "gum-rovers-fc-ii", "gum-tumon-typhoon", "gum-dededo-sc", "gum-crushers-fc", "gum-tigers-fc"]}}
   ],
   "clubs": [
     {"id": "gum-bank-of-guam-strykers-fc", "name": "Bank of Guam Strykers FC", "short": "BOG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
@@ -15,6 +17,13 @@
     {"id": "gum-southern-cobras-sc", "name": "Southern Cobras SC", "short": "SCS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "gum-southern-heat-omega", "name": "Southern Heat Omega", "short": "SHO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "gum-wings-fc", "name": "Wings FC", "short": "WIN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
-    {"id": "gum-guam-shipyard", "name": "Guam Shipyard", "short": "GUA", "region": "GU", "city": "Guam", "founded": 1993, "stadium": "Guam National Football Stadium", "capacity": 1000, "colours": ["#0059CF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 15, "wikidata": "Q1552687"}
+    {"id": "gum-guam-shipyard", "name": "Guam Shipyard", "short": "GUA", "region": "GU", "city": "Guam", "founded": 1993, "stadium": "Guam National Football Stadium", "capacity": 1000, "colours": ["#0059CF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 15, "wikidata": "Q1552687"},
+    {"id": "gum-strykers-fc-beercelona", "name": "Strykers FC Beercelona", "short": "SFB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "gum-islanders-fc", "name": "Islanders FC", "short": "ISL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "gum-rovers-fc-ii", "name": "Rovers FC II", "short": "RFI", "region": "GU", "city": "Guam", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "gum-tumon-typhoon", "name": "Tumon Typhoon", "short": "TUM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "gum-dededo-sc", "name": "Dededo SC", "short": "DED", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "gum-crushers-fc", "name": "Crushers FC", "short": "CRU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "gum-tigers-fc", "name": "Tigers FC", "short": "TIG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null}
   ]
 }
