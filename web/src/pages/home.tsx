@@ -15,7 +15,7 @@ import { PendingOffers } from './transfers.tsx';
 /** Uma porta do menu. O número é uma leitura do servidor; sem ele, a porta diz o que há dentro. */
 function Tile({ club, section, icon = section as IconName, value, children }: { club: MyClub; section: Section; icon?: IconName; value?: ReactNode; children?: ReactNode }) {
   const { i18n: { t } } = useUi();
-  return <li data-of={section}><Link to={href.club(club.id, section)}><span className="tile-name"><Icon name={icon} />{t(`section.${section}`)}</span>{value !== undefined && <strong>{value}</strong>}{children && <span className="tile-say">{children}</span>}</Link></li>;
+  return <li data-of={section}><Link to={href.club(club.id, section)}><span className="tile-name"><Icon name={icon} />{t(`section.${section}`)}</span>{value !== undefined && <strong className={typeof value === 'string' && /^\p{L}{7,}/u.test(value) ? 'word' : undefined}>{value}</strong>}{children && <span className="tile-say">{children}</span>}</Link></li>;
 }
 
 function TeamTiles({ club, teamId }: { club: MyClub; teamId: string | undefined }) {
@@ -25,14 +25,21 @@ function TeamNumbers({ club, teamId }: { club: MyClub; teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const players = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH).data?.players, mean = players && meanCondition(players);
+  const plan = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH).data?.current;
   const hurt = players?.filter((p) => p.injury).length ?? 0, banned = players?.filter((p) => p.cards.some((c) => c.suspended.length)).length ?? 0;
   return (
     <>
       <Tile club={club} section="lineup" value={typeof mean === 'number' ? i18n.percent(mean) : undefined}>{t('menu.lineup')}</Tile>
       <Tile club={club} section="squad" value={players?.length}>{players && (hurt || banned ? t('dash.outOf', { hurt, banned }) : t('menu.players'))}</Tile>
-      <Tile club={club} section="training">{t('menu.training')}</Tile>
+      <Tile club={club} section="training" value={plan && t(`training.focus.${plan.focus}`)}>{plan ? t('menu.intensity', { n: plan.intensity }) : t('menu.training')}</Tile>
     </>
   );
+}
+/** Quantos do principal ficam sem contrato até o fim do ano do mundo. */
+function ContractsTile({ club, teamId }: { club: MyClub; teamId: string }) {
+  const { i18n: { t } } = useUi();
+  const d = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH).data, year = d?.currentDay.slice(0, 4);
+  return <Tile club={club} section="contracts" value={d?.players.filter((p) => p.contract && p.contract.endsOn.slice(0, 4) === year).length}>{t(d ? 'menu.ending' : 'menu.contracts')}</Tile>;
 }
 function MarketTile({ club }: { club: MyClub }) {
   const { i18n: { t, day } } = useUi();
@@ -61,13 +68,21 @@ function ClubMenu({ club }: { club: MyClub }) {
         <Tile club={club} section="competitions" value={league && (league.league!.position === null ? undefined : t('dash.place', { n: league.league!.position }))}>{league?.edition.competition.name}</Tile>
         {canOpen(club, 'transfers') && <MarketTile club={club} />}
         {canOpen(club, 'finance') && <MoneyTile club={club} />}
-        {canOpen(club, 'contracts') && <Tile club={club} section="contracts">{t('menu.contracts')}</Tile>}
+        {canOpen(club, 'contracts') && (league ? <ContractsTile club={club} teamId={league.teamId} /> : <Tile club={club} section="contracts">{t('menu.contracts')}</Tile>)}
         <Tile club={club} section="news">{t('menu.news')}</Tile>
         <Tile club={club} section="history">{t('menu.history')}</Tile>
       </ul>
       <div className="dash even"><MiniTable club={club} /><Headlines club={club} /></div>
     </section>
   );
+}
+
+/** O clube em cena, com a campanha na liga. O cargo só aparece a quem não é o dono. */
+function OnStage({ club: c }: { club: MyClub }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const league = mainLeague(useCompetitions(c.id)), at = league?.league?.position ?? null;
+  return <Link to={href.club(c.id)}><Crest club={c} size="xl" /><span><strong>{c.name}</strong>{league && <span>{league.edition.competition.name}{at !== null && `, ${t('dash.place', { n: at })}`}</span>}{!c.roles.includes('owner') && <span>{c.roles.map((r) => i18n.code('role', r)).join(', ')}</span>}<span>{i18n.day(c.currentDay)}</span></span></Link>;
 }
 
 const WALL = 12;
@@ -99,7 +114,7 @@ export function HomePage() {
         <PageTitle>{t('home.title')}</PageTitle>
         {clubs.length ? (
           <ul className="clubs">{clubs.map((c) => (
-            <li key={c.id}><Link to={href.club(c.id)}><Crest club={c} size="xl" /><span><strong>{c.name}</strong><span>{c.roles.map((r) => i18n.code('role', r)).join(', ')}</span><span>{i18n.day(c.currentDay)}</span></span></Link></li>
+            <li key={c.id}><OnStage club={c} /></li>
           ))}</ul>
         ) : (
           <div className="stage-empty"><p className="stage-title">{t('home.empty')}</p><p>{t('home.emptyHint')}</p><p><Link className="btn primary" to={href.universes()}>{t('home.choose')}</Link></p></div>

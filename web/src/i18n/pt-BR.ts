@@ -1333,6 +1333,8 @@ export const ptBR = {
   'competitions.annual': 'Soma dos turnos',
   'squad.sort': 'Ordenar por',
   'universes.yours': 'Comandado por uma pessoa',
+  'menu.intensity': 'Intensidade {n}',
+  'menu.ending': 'Acabam neste ano',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

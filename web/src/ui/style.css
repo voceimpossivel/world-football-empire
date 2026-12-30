@@ -655,3 +655,4 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 }
 @container page (max-width: 20rem) { .squad.stacked tbody tr { grid-template-columns: repeat(6, minmax(0, 1fr)); } .squad.stacked tbody :is(th, td.at) { grid-column: 1 / -1; justify-self: start; } .squad.stacked tbody td { grid-column: 1 / -1; } }
 .human { margin-left: .5rem; }
+.doors strong.word { font-size: 1.375rem; hyphens: none; overflow-wrap: normal; }

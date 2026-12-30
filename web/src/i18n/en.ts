@@ -1334,4 +1334,6 @@ export const en: Messages = {
   'competitions.annual': 'Both halves combined',
   'squad.sort': 'Sort by',
   'universes.yours': 'Run by a person',
+  'menu.intensity': 'Intensity {n}',
+  'menu.ending': 'Ending this year',
 };

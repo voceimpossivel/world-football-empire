@@ -1334,4 +1334,6 @@ export const es: Messages = {
   'competitions.annual': 'Suma de los torneos',
   'squad.sort': 'Ordenar por',
   'universes.yours': 'Dirigido por una persona',
+  'menu.intensity': 'Intensidad {n}',
+  'menu.ending': 'Terminan este año',
 };

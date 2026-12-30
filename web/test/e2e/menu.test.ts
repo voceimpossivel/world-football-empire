@@ -13,6 +13,10 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   const squad = await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id AND t.club_id = $1 AND t.category = 'men_first' WHERE m.period @> '2027-03-02'::date`, [club]);
   await door('Elenco').locator('strong').waitFor();
   assert.equal(await door('Elenco').locator('strong').textContent(), squad);
+  const ending = await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id AND t.club_id = $1 AND t.category = 'men_first' JOIN contracts.contract c ON c.player_id = m.player_id AND c.period @> '2027-03-02'::date WHERE m.period @> '2027-03-02'::date AND upper(c.period) - 1 BETWEEN '2027-03-02' AND '2027-12-31'`, [club]);
+  await door('Contratos').locator('strong').waitFor();
+  assert.equal(await door('Contratos').locator('strong').textContent(), ending);
+  assert.equal(await door('Treino').locator('strong').textContent(), 'Equilibrado');
   const names = await page.locator('.tile-name').allTextContents();
   assert.deepEqual(names, ['Escalação', 'Elenco', 'Treino', 'Jogos', 'Competições', 'Transferências', 'Finanças', 'Contratos', 'Notícias', 'História']);
   const nav = page.getByRole('navigation', { name: 'Principal' });
