@@ -1,7 +1,7 @@
 const DAY = 86_400_000, time = (iso: string): number => Date.parse(`${iso}T00:00:00Z`), iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
 /** Datas FIFA de 2027: as ligas param. */
 const FIFA = [['2027-03-22', '2027-03-30'], ['2027-06-07', '2027-06-15'], ['2027-09-20', '2027-10-05'], ['2027-11-08', '2027-11-16']] as const;
-const y = (...days: string[]): string[] => days.map((d) => `2027-${d}`);
+export const y = (...days: string[]): string[] => days.map((d) => `2027-${d}`);
 /** Os domingos de um intervalo, sem as datas FIFA. */
 export const sundays = (a: string, b: string): string[] => {
   const out: string[] = [];
@@ -9,8 +9,8 @@ export const sundays = (a: string, b: string): string[] => {
   return out;
 };
 /** n dos dias dados, espalhados por igual. */
-const some = (n: number, days: readonly string[]): string[] => Array.from({ length: n }, (_, i) => days[Math.round(i * (days.length - 1) / (n - 1))]!);
-const mix = (...lists: string[][]): string[] => lists.flat().sort();
+export const some = (n: number, days: readonly string[]): string[] => Array.from({ length: n }, (_, i) => days[Math.round(i * (days.length - 1) / (n - 1))]!);
+export const mix = (...lists: string[][]): string[] => lists.flat().sort();
 
 /**
  * Ligas dos outros países da Conmebol. Começo e fim seguem o que cada liga anunciou; as rodadas são aos domingos, com quartas-feiras que a

@@ -4,6 +4,7 @@ import { createRegulation, createStagedEdition, datesOf, stageSizes, regulations
 import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts';
 import { CONMEBOL_DATES } from './continental-dates.ts';
 import { europeanDates } from './europe-dates.ts';
+import { WORLD_DATES } from './world-dates.ts';
 
 type Published = regulations.Published;
 const DAY = 86_400_000, time = (iso: string): number => Date.parse(`${iso}T00:00:00Z`), iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
@@ -71,7 +72,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   }),
   'Copa do Brasil': () => COPA_DATES,
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
-  ...STATE_DATES, ...CONMEBOL_DATES,
+  ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
 };
 
 /** As mesmas semanas em outro ano, no mesmo dia da semana. remaining: rodadas que faltam de um campeonato já em andamento. */
