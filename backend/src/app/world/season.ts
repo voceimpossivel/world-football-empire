@@ -83,7 +83,8 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
      WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(old_wage_cents_month - wage_cents_month)::text FROM contracts.offer WHERE universe_id = $1 AND outcome = 'accepted' AND made_on < $2::date GROUP BY 1, 2
-     UNION ALL SELECT t.club_id, 'men_u17', (-sum(n.wage_cents_month))::text FROM academy.tryout_candidate n JOIN academy.tryout t ON t.id = n.tryout_id WHERE n.universe_id = $1 AND n.signed_on < $2::date GROUP BY 1
+     UNION ALL SELECT t.club_id, CASE WHEN y.id IS NOT NULL AND extract(year FROM n.signed_on) - left(n.draft->>'birthDate', 4)::int <= 15 THEN 'men_u15' ELSE 'men_u17' END, (-sum(n.wage_cents_month))::text
+       FROM academy.tryout_candidate n JOIN academy.tryout t ON t.id = n.tryout_id LEFT JOIN clubs.team y ON y.club_id = t.club_id AND y.category = 'men_u15' WHERE n.universe_id = $1 AND n.signed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(wage_cents_month)::text FROM contracts.release WHERE universe_id = $1 AND released_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
     const k = `${t.club}/${t.category}`;
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
@@ -96,11 +97,11 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      WHERE c.universe_id = $1 ORDER BY c.id`, u)).rows;
   const clubs = clubRows.map((c): Club => ({
     ...c, categories: new Set(teams.filter((t) => t.club_id === c.id).map((t) => t.category)),
-    budget: { men_first: budgets.get(`${c.id}/men_first`) ?? 0, men_u20: budgets.get(`${c.id}/men_u20`) ?? 0, men_u17: budgets.get(`${c.id}/men_u17`) ?? 0 },
+    budget: { men_first: budgets.get(`${c.id}/men_first`) ?? 0, men_u20: budgets.get(`${c.id}/men_u20`) ?? 0, men_u17: budgets.get(`${c.id}/men_u17`) ?? 0, men_u15: budgets.get(`${c.id}/men_u15`) ?? 0 },
   })).filter((c) => c.categories.size > 0 && (only === null || c.id === only));
   // A folha de referência é do clube que ele era: quem mudou de tamanho, de divisão ou de situação financeira persegue outra.
   const factors = await payrollFactors(tx, universeId, day, reference, clubs);
-  for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f }; }
+  for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f, men_u15: (c.budget.men_u15 ?? 0) * f }; }
   const intake = await intakeOf(tx, universeId, nextYear - 1);
   for (const c of clubs) { const i = intake.get(c.id); if (i) c.intake = i; }
   const clubOf = new Map(clubs.map((c) => [c.id, c]));
@@ -221,7 +222,7 @@ async function store(tx: Tx, universeId: string, season: number, next: string, p
   });
   await insert(tx, 'contracts.season_decision', [
     ...outcomes.flatMap((o) => o.decisions.map((d) => row(d, o.athlete.id))),
-    ...newborns.map((n, i) => row({ club: n.club, kind: 'recruited', reason: n.draft.category === 'men_u17' ? 'new_generation' : 'minimum_squad', from: null, to: n.draft.category, deal: n.deal, cut: null }, ids[i]!)),
+    ...newborns.map((n, i) => row({ club: n.club, kind: 'recruited', reason: n.draft.category === 'men_u17' || n.draft.category === 'men_u15' ? 'new_generation' : 'minimum_squad', from: null, to: n.draft.category, deal: n.deal, cut: null }, ids[i]!)),
   ]);
 }
 

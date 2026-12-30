@@ -37,14 +37,14 @@ export const MARKET = {
 } as const;
 
 /**
- * Temperamento no mercado. drive: chance de procurar alguém em cada dia de janela; spend: parte do caixa livre que arrisca em um atleta;
+ * Temperamento no mercado. drive: chance de procurar alguém em cada dia de janela, que só vira compra se o caixa e a folha deixam; spend: parte do caixa livre que arrisca em um atleta;
  * reserve: meses de folha que não toca; pay e ask: quanto paga e pede sobre o valor de referência.
  */
 export const STYLE: Record<Profile, { drive: number; spend: number; reserve: number; pay: number; ask: number }> = {
-  developer: { drive: .06, spend: .3, reserve: 4, pay: .95, ask: .85 }, buyer: { drive: .25, spend: .7, reserve: 2, pay: 1.15, ask: 1.05 },
-  seller: { drive: .06, spend: .35, reserve: 3, pay: .95, ask: .8 }, indebted: { drive: .05, spend: .2, reserve: 2, pay: .8, ask: .75 },
-  investor: { drive: .3, spend: .8, reserve: 2, pay: 1.25, ask: 1.15 }, traditional: { drive: .14, spend: .5, reserve: 3, pay: 1.05, ask: 1.1 },
-  rebuilding: { drive: .16, spend: .5, reserve: 3, pay: .95, ask: .95 }, conservative: { drive: .05, spend: .3, reserve: 6, pay: .85, ask: 1.1 },
+  developer: { drive: .15, spend: .3, reserve: 4, pay: .95, ask: .85 }, buyer: { drive: .25, spend: .7, reserve: 2, pay: 1.15, ask: 1.05 },
+  seller: { drive: .15, spend: .35, reserve: 3, pay: .95, ask: .8 }, indebted: { drive: .12, spend: .2, reserve: 2, pay: .8, ask: .75 },
+  investor: { drive: .3, spend: .8, reserve: 2, pay: 1.25, ask: 1.15 }, traditional: { drive: .2, spend: .5, reserve: 3, pay: 1.05, ask: 1.1 },
+  rebuilding: { drive: .2, spend: .5, reserve: 3, pay: .95, ask: .95 }, conservative: { drive: .15, spend: .3, reserve: 6, pay: .85, ask: 1.1 },
 };
 
 export interface MarketClub {
