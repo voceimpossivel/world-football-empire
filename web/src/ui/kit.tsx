@@ -12,7 +12,7 @@ const ICONS = {
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', preferences: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
   search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 21 21', menu: 'M4 6h16M4 12h16M4 18h16', signOut: 'M14 4H5v16h9M10 12h11M17.500 8.500 21 12l-3.500 3.500',
   squad: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.800c1.900.8 3.100 2.500 3.500 5.200', lineup: 'M4 4h16v16H4zM4 12h16M12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 4v3h6V4M9 20v-3h6v3',
-  training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
+  training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', nations: 'M5 21V3.500M5 4.500c5-2.500 9 2.500 14 0v9c-5 2.500-9-2.500-14 0', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
   operations: 'M3 12.500h4l3-8 4 15 3-7h4',
   contracts: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h3',
   history: 'M5 5.500A2.500 2.500 0 0 1 7.500 3H19v18H7.500A2.500 2.500 0 0 1 5 18.500zM5 18.500A2.500 2.500 0 0 1 7.500 16H19M9 7.500h6',
@@ -50,7 +50,7 @@ export function TableWrap({ children }: { children: ReactNode }) {
 /** Cabeçalhos de número de uma classificação: por extenso, ou em sigla quando a tela é estreita. */
 export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference')[] }) {
   const { i18n: { t } } = useUi();
-  return of.map((c) => <th key={c} scope="col" className="num"><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
+  return of.map((c) => <th key={c} scope="col" className={c.startsWith('goals') ? 'num goals' : 'num'}><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
 }
 
 /** Bandeira quadriculada do assistente: a marca do produto. */

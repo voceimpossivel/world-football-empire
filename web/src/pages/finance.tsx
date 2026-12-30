@@ -15,13 +15,15 @@ function Accounts({ kind, list }: { kind: (typeof KINDS)[number]; list: Account[
   const { i18n } = useUi();
   const { t } = i18n;
   const rows = list.map((a) => ({ code: a.code, cents: natural(kind, a.balanceCents) })).sort((a, b) => (BigInt(b.cents) > BigInt(a.cents) ? 1 : -1));
+  const moved = rows.filter((r) => BigInt(r.cents) !== 0n), still = moved.length ? rows.filter((r) => BigInt(r.cents) === 0n) : [];
   const top = rows.reduce((n, r) => (BigInt(r.cents) > n ? BigInt(r.cents) : n), 1n);
   return (
     <Panel title={t(`finance.kind.${kind}`)} aside={<p className="strong num">{i18n.money(sum(rows.map((r) => r.cents)))}</p>}>
       <TableWrap><table>
         <thead className="sr"><tr><th scope="col">{t('finance.account')}</th><th scope="col">{t('finance.amount')}</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.code}><th scope="row">{i18n.code('account.code', r.code)}{rows.length > 1 && BigInt(r.cents) > 0n && <Bar value={Number((BigInt(r.cents) * 1000n) / top) / 10} />}</th><td className="num">{i18n.money(r.cents)}</td></tr>)}</tbody>
+        <tbody>{(moved.length ? moved : rows).map((r) => <tr key={r.code}><th scope="row">{i18n.code('account.code', r.code)}{rows.length > 1 && BigInt(r.cents) > 0n && <Bar value={Number((BigInt(r.cents) * 1000n) / top) / 10} />}</th><td className="num">{i18n.money(r.cents)}</td></tr>)}</tbody>
       </table></TableWrap>
+      {still.length > 0 && <p className="hint">{t('finance.still', { list: still.map((r) => i18n.code('account.code', r.code)).join(', ') })}</p>}
     </Panel>
   );
 }
@@ -76,7 +78,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
           <p className="hint">{t('finance.unit')}</p>
           <HealthPanel health={health} />
           {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} tick={i18n.compact} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
-          <div className="columns">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div>
+          <div className="books">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div>
           <Panel title={t('finance.transactions')}>
             {list.pages.some((p) => p.transactions.length) ? <Transactions list={list.pages.flatMap((p) => p.transactions)} /> : <Empty title={t('finance.empty')}><p>{t('finance.emptyHint')}</p></Empty>}
             <More list={list} />

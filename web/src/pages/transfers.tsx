@@ -139,7 +139,7 @@ function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; u
   const [minLevel, setMinLevel] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
   const worlds = useQuery('getUniverses', {}), countries = worlds.data?.universes.find((u) => u.id === universeId)?.countries ?? [];
-  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '25', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }) } });
+  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
@@ -184,7 +184,7 @@ export function TransfersSection({ clubId, universeId }: { clubId: string; unive
         <div className="stack">
           <Window market={market} />
           {waiting.length > 0 && <Panel title={t('transfers.waiting')}>{list(waiting)}</Panel>}
-          <Panel title={t('transfers.openTitle')}>{others.length ? list(others) : <p className="hint">{t('transfers.noOpen')}</p>}<More list={open} /></Panel>
+          {(others.length > 0 || open.next) && <Panel title={t('transfers.openTitle')}>{list(others)}<More list={open} /></Panel>}
           {market.window && <Targets clubId={clubId} universeId={universeId} canPropose={canAct} reload={reload} />}
           <FreeAgents clubId={clubId} universeId={universeId} />
           <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
