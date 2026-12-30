@@ -153,7 +153,7 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const p = (id: string, position: string, condition: number | null) => ({ id, position, condition });
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
-  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'RW', 'sem meia de ofício ali, entra alguém da mesma linha, e não na defesa nem no ataque');
+  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'CM', 'o meia de ofício joga no meio, não aberto nem na defesa');
   assert.ok(full.bench.includes('10'), 'goleiro não joga na linha');
   assert.equal(fillByPosition({ ...d, starters: Array<null>(11).fill(null) }, [p('30', 'CB', 1)]).starters[0], null, 'nem o zagueiro vai para o gol');
   const men = ['GK', 'GK', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'ST', 'ST', 'ST', 'LW', 'RB', 'LB', 'LB', 'RW', 'CM', 'CB', 'CM', 'GK'].map((position, i) => p(`m${i}`, position, 1 - i / 100));
@@ -255,7 +255,8 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
 
 test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {
   const name = 'Náutico Cadave', own = identityOf({ name }), sent = identityOf({ name, colours: { main: '#C8102E', second: '#000000' } });
-  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink }, own);
+  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink, wear: own.wear }, own);
+  assert.deepEqual(sent.wear, { main: '#C8102E', second: '#000000', pattern: 'plain' });
   assert.deepEqual([sent.main, sent.second], ['#C8102E', '#000000']);
   for (const main of ['#C8102E', '#000000', '#FFFFFF', '#F2B705', '#777777', '#1F2937']) for (const second of ['#000000', '#FFFFFF', '#C8102E']) {
     assert.ok(contrast(main, identityOf({ name, colours: { main, second } }).ink) >= 3, `${main} ${second}`);

@@ -1,6 +1,6 @@
 {
   "country": "SDN",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242616402"
   ],
@@ -8,13 +8,13 @@
     {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["sdn-al-merreikh-sc", "sdn-al-ahli-khartoum", "sdn-al-hilal-club", "sdn-al-ahli-al-abyad", "sdn-al-ahly-wad-madani", "sdn-al-ahli-club", "sdn-al-amal-atbara", "sdn-al-fallah-club", "sdn-al-hilal-esc", "sdn-al-mirghani-esc", "sdn-al-merrikh-port-sudan", "sdn-al-tagadum-sc", "sdn-hilal-al-sahil-sc", "sdn-al-amir-dongola", "sdn-al-fajr-sc", "sdn-al-gash-kassala", "sdn-al-hilal-sc-al-managel", "sdn-al-hilal-sc-karima", "sdn-al-merrikh-khashm", "sdn-al-merrikh-sc-al-ubayyid", "sdn-al-nasir-fc", "sdn-al-rabita-al-saleem", "sdn-al-saham-sc", "sdn-al-shabab-al-mangil", "sdn-al-shurta-club", "sdn-al-zamala-sc", "sdn-dabrosa-new-halfa", "sdn-haidoub-sc", "sdn-hay-al-wadi-sc", "sdn-kober-sc", "sdn-om-maghad-sc", "sdn-al-merrikh-sc-kosti", "sdn-al-rabita-kosti"]}}
   ],
   "clubs": [
-    {"id": "sdn-al-merreikh-sc", "name": "Al Merreikh SC", "short": "AMS", "region": "KH", "city": "Omdurman", "founded": 1908, "stadium": "Al Merreikh Stadium", "capacity": 42000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q284659"},
+    {"id": "sdn-al-merreikh-sc", "name": "Al Merreikh SC", "short": "AMS", "region": "KH", "city": "Omdurman", "founded": 1908, "stadium": "Al Merreikh Stadium", "capacity": 42000, "colours": ["#FF0000", "#FFD100"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q284659"},
     {"id": "sdn-al-ahli-khartoum", "name": "Al Ahli Khartoum", "short": "AAK", "region": "KH", "city": "Cartum", "founded": 1929, "stadium": "Stade de Khartoum", "capacity": 23000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q4702156"},
-    {"id": "sdn-al-hilal-club", "name": "Al Hilal Club", "short": "AHC", "region": "KH", "city": "Omdurman", "founded": 1930, "stadium": "Al Hilal Stadium", "capacity": 25000, "colours": ["#0000FF", "#0000AA"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q284461"},
+    {"id": "sdn-al-hilal-club", "name": "Al Hilal Club", "short": "AHC", "region": "KH", "city": "Omdurman", "founded": 1930, "stadium": "Al Hilal Stadium", "capacity": 25000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q284461"},
     {"id": "sdn-al-ahli-al-abyad", "name": "Al-Ahli Al-Abyad", "short": "ALA", "region": "KN", "city": "Al-Ubayyid", "founded": null, "stadium": "El Obeid Stadium", "capacity": 15000, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "sdn-al-ahly-wad-madani", "name": "Al Ahly Wad Madani", "short": "AAW", "region": "GZ", "city": "Wad Madani", "founded": 1928, "stadium": "Stade Algazira", "capacity": 15000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q2118582"},
     {"id": "sdn-al-ahli-club", "name": "Al Ahli Club", "short": "AAC", "region": null, "city": "Merowe", "founded": null, "stadium": "Merowe Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},
-    {"id": "sdn-al-amal-atbara", "name": "Al Amal Atbara", "short": "AAA", "region": "NR", "city": "Atbara", "founded": 1946, "stadium": "Atbara Stadium", "capacity": 13000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2840931"},
+    {"id": "sdn-al-amal-atbara", "name": "Al Amal Atbara", "short": "AAA", "region": "NR", "city": "Atbara", "founded": 1946, "stadium": "Atbara Stadium", "capacity": 13000, "colours": ["#FFFF00", "#1450A0"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2840931"},
     {"id": "sdn-al-fallah-club", "name": "Al-Fallah Club", "short": "AFC", "region": "NR", "city": "Atbara", "founded": null, "stadium": "Atbara Stadium", "capacity": 13000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},
     {"id": "sdn-al-hilal-esc", "name": "Al Hilal ESC", "short": "AHE", "region": "DN", "city": "Al-Fashir", "founded": 1948, "stadium": "Al-Fasher Stadium", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16826672"},
     {"id": "sdn-al-mirghani-esc", "name": "Al Mirghani ESC", "short": "AME", "region": "KA", "city": "Kassala", "founded": null, "stadium": "Stade Al-Merghani Kassala", "capacity": 11000, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q4704456"},
