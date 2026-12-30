@@ -88,7 +88,10 @@
               "wage",
               "length",
               "club_level",
-              "long_contract"
+              "long_contract",
+              "ambition",
+              "unhappy",
+              "outside_offer"
             ]
           },
           {
