@@ -27,10 +27,10 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | matches | live, checkpoint, live_event (provisórias); rollback, command_void, control_change, failure | continuidade da partida ao vivo |
 | matches | kickoff | hora, velocidade e prazo da partida ao vivo do calendário; imutável |
 | matches | replay_cache, replay_keyframe (descartáveis) | navegação no replay |
-| matches | match, lineup, command, match_event, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
+| matches | match, lineup, command, match_event, player_stats, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
 | matches | preferred_lineup, preferred_player | escalação que a pessoa deixou pronta, com versão |
 | academy | squad_member, potential_estimate, training_plan, training_session | potencial é faixa com confiança; plano semanal de cada equipe |
-| academy | investment, tryout, tryout_candidate | investimento só muda no futuro, em meses inteiros; candidato de peneira assina uma vez, e seus atributos são ocultos |
+| academy | investment, tryout, tryout_candidate | investimento só muda no futuro, em meses inteiros, e viaja na exportação do universo; candidato de peneira assina uma vez, e seus atributos são ocultos |
 | transfers | loan | acordo de empréstimo; só muda uma vez, na volta antecipada; o atleta não tem dois empréstimos ao mesmo tempo |
 | academy | clock, growth_profile, progress, condition, match_minutes | dia e semana não se repetem nem se pulam; perfil de crescimento oculto |
 | staff | coach, match_plan, idol, post_term | ídolos reais do clube e os cargos que ocupam no jogo: um por cargo e um cargo por pessoa em cada universo, falecido nunca, sempre até o fim de um mês; um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
@@ -74,6 +74,8 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |
 | 0090 | dia a dia do elenco: plano individual de treino, papel combinado, capitão e conversas (0092 a 0099 reservadas à gestão do elenco) |
 | 0091 | comissão técnica contratada por mês |
+| 0092 | o que cada atleta fez em cada partida, com nota; refaz pela súmula o que já foi jogado |
+| 0120 | investimento na base viaja na importação do universo; roda depois da 0100, que cria a tabela |
 
 Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
 
