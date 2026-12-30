@@ -10,7 +10,7 @@ import { FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts
  * Dá treinador a todo clube que ainda não tem. Vale para a fundação e para universo antigo ou importado: o sorteio só depende da semente
  * do universo, do nome do clube e da ordem do país; a reputação parte da que o clube tem agora. real: por clube, o nome de quem o treina de verdade.
  */
-export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool, real: ReadonlyMap<string, string> = new Map(), abroad?: { names: NamePool; countries: readonly number[] }): Promise<void> {
+export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool, real: ReadonlyMap<string, string> = new Map(), abroad: readonly { names: NamePool; countries: readonly number[] }[] = []): Promise<void> {
   const clubs = await clubsWithoutCoach(tx, universeId);
   if (!clubs.length) return;
   const countries = (await tx.query<{ id: string }>('SELECT id FROM world.country WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((c) => c.id);
@@ -19,7 +19,7 @@ export async function appointCoaches(tx: Tx, universeId: string, seed: string, p
     const r = root.fork(`coach/${c.name}`), n = pool ? null : namePool(r, cultures[countries.indexOf(c.countryId) % cultures.length]!, 1, 1);
     const known = real.get(c.name);
     if (known) return { clubId: c.id, name: known, ...character(r, c.reputation), real: true };
-    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, abroad?.countries.includes(countries.indexOf(c.countryId)) ? abroad.names : pool!, used), ...character(r, c.reputation) };
+    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, abroad.find((a) => a.countries.includes(countries.indexOf(c.countryId)))?.names ?? pool!, used), ...character(r, c.reputation) };
   }));
 }
 

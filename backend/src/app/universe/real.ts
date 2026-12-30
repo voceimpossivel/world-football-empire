@@ -9,11 +9,12 @@ import {
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
 import { entrants, isListed, type ListedClub } from './clubs/index.ts';
+import { EUROPE, resultsOf } from './real-europe.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
- * O mundo com clubes reais do Brasil e a primeira divisão dos outros nove países da Conmebol. Atletas reais, só nas Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
+ * O mundo com clubes reais do Brasil a primeira divisão dos outros nove países da Conmebol e as duas primeiras de sete da Europa. Atletas reais, só nas Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
  * Real é só o que está no arquivo. Atributos, salários, contratos, pé, caixa e, onde o arquivo não traz, posição exata, idade e altura são
  * sorteados pela semente: não são informação sobre a pessoa. As equipes de base são inventadas de propósito: o jogo não usa nomes de menores.
  */
@@ -161,13 +162,13 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     });
   }
   /** Clube do catálogo, com elenco inteiramente inventado e só o time principal. */
-  const enlist = (c: ListedClub, at: { country: number; tier: number; wealth: number; origins: typeof origins; name: string }): void => {
+  const enlist = (c: ListedClub, at: { country: number; tier: number; wealth: number; origins: typeof origins; /** País de cada origem; sem isto, o do clube. */ from?: readonly number[]; name: string }): void => {
     const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, profile = profileOf(q, c.reputation, at.tier, founded, SEASON);
     const mind: ClubMind = { index, country: at.country, profile, reputation: c.reputation, tier: at.tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * at.wealth * q.range(.95, 1.05) };
     // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
     const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
     const known = LOWER.clubs.find((x) => x.id === c.id);
-    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used).map((d) => ({ ...d, country: at.country }));
+    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
     const signed = sign(s, drafts, mind, 'men_first', SEASON);
     players.push(...signed);
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
@@ -201,13 +202,35 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   });
   // A primeira divisão dos vizinhos. Clube de nome repetido no mundo leva a sigla do país: "Nacional (URU)".
   const abroad = NEIGHBOURS.map((n) => ({ ...n, index: country(n.code), entrants: entrants(n.code, n.league.name, SEASON).filter(isListed) }));
+  const europe = EUROPE.map((n) => ({
+    ...n, index: country(n.code), results: resultsOf(n.code),
+    divisions: ([n.first, n.second] as const).map((regulation) => {
+      const all = entrants(n.code, regulation.name, SEASON).filter(isListed), spare = regulation.pools['reservas'] ?? 0;
+      // Só na segunda divisão a equipe B tem caminho próprio, porque não sobe.
+      const reserves = spare ? all.filter((c) => c.reserve) : [];
+      if (all.length !== Object.values(regulation.pools).reduce((a, b) => a + b, 0) || reserves.length !== spare) throw new Error(`${regulation.name}: ${all.length} clubes, ${reserves.length} equipes B`);
+      return { regulation, entrants: all, reserves };
+    }),
+  }));
   const names = new Map<string, number>(), ids = new Map<string, number>();
-  for (const { name } of [...clubs, ...abroad.flatMap((n) => n.entrants)]) names.set(plain(name), (names.get(plain(name)) ?? 0) + 1);
+  for (const { name } of [...clubs, ...abroad.flatMap((n) => n.entrants), ...europe.flatMap((n) => n.divisions.flatMap((d) => d.entrants))]) names.set(plain(name), (names.get(plain(name)) ?? 0) + 1);
   for (const n of abroad) {
     if (n.entrants.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${n.entrants.length} clubes`);
     for (const c of n.entrants) {
       ids.set(c.id, clubs.length);
       enlist(c, { country: n.index, tier: 1, wealth: n.wealth, origins: [{ pool: SPANISH, confederation: countries[n.index]!.confederation }], name: names.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
+    }
+  }
+  // Na Europa o clube fica com o nome puro, a não ser que um brasileiro ou outro europeu o tenha: Barcelona é o da Espanha, e o outro, "Barcelona (ECU)".
+  const taken = new Map<string, number>();
+  for (const { name } of [...clubs.slice(0, clubs.length - ids.size), ...europe.flatMap((n) => n.divisions.flatMap((d) => d.entrants))]) taken.set(plain(name), (taken.get(plain(name)) ?? 0) + 1);
+  for (const n of europe) {
+    // Estrangeiros: dos outros seis países, do Brasil e da Argentina.
+    const mix = [n, ...europe.filter((x) => x !== n)], from = [...mix.map((x) => x.index), home, country('ARG')];
+    const pools = [...mix.map((x) => ({ pool: x.names, confederation: countries[x.index]!.confederation })), origins[0]!, { pool: SPANISH, confederation: countries[home]!.confederation }];
+    for (const [i, d] of n.divisions.entries()) for (const c of d.entrants) {
+      ids.set(c.id, clubs.length);
+      enlist(c, { country: n.index, tier: i + 1, wealth: n.wealth * (i ? .75 : 1), origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
     }
   }
   const byStrength = (a: number, b: number): number => clubs[b]!.reputation - clubs[a]!.reputation || a - b;
@@ -223,12 +246,19 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
       league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1),
-      ...abroad.map((n): LeaguePlan => ({ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league }))],
+      ...abroad.map((n): LeaguePlan => ({ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league })),
+      ...europe.flatMap((n) => n.divisions.map(({ regulation, entrants: all, reserves }, i): LeaguePlan => {
+        const at = (list: readonly ListedClub[]): number[] => list.map((c) => ids.get(c.id)!).sort(byStrength), r = n.results.competitions.find((x) => x.competition === regulation.name && x.season === SEASON);
+        return { country: n.index, name: n.titles[i]!, category: 'men_first', tier: i + 1, clubs: [...at(all.filter((c) => !reserves.includes(c))), ...at(reserves)], regulation,
+          underway: { played: (r?.results ?? []).map(([h, a, x, y]) => [ids.get(h)!, ids.get(a)!, x, y]), deductions: (r?.deductions ?? []).map(([c, points]) => [ids.get(c)!, points]) } };
+      }))],
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
       ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } })))],
     // Janelas da CBF para 2027, que o jogo repete todo ano: https://abcdoabc.com.br/janela-de-transferencias-de-2027-saiba-as-data/
-    windows: [{ country: home, code: 'preseason', opens: '01-04', closes: '03-02' }, { country: home, code: 'midseason', opens: '07-19', closes: '09-10' }],
-    continental, recopa, names: BRAZILIAN, abroad: { names: SPANISH, countries: abroad.map((n) => n.index) },
+    windows: [{ country: home, code: 'preseason', opens: '01-04', closes: '03-02' }, { country: home, code: 'midseason', opens: '07-19', closes: '09-10' },
+      // Europa: inverno até 1º de fevereiro e verão até 1º de setembro, os prazos mais comuns; cada país varia alguns dias.
+      ...europe.flatMap((n) => [{ country: n.index, code: 'preseason', opens: '01-02', closes: '02-01' }, { country: n.index, code: 'midseason', opens: '07-01', closes: '09-01' }])],
+    continental, recopa, names: BRAZILIAN, abroad: [{ names: SPANISH, countries: abroad.map((n) => n.index) }, ...europe.map((n) => ({ names: n.names, countries: [n.index] }))],
   };
 }

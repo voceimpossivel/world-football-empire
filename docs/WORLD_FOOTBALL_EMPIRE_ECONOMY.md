@@ -262,3 +262,5 @@ Sem os estaduais, 11 dos 14 clubes sem divisão terminavam o ano em aperto. Com 
 Com os nove vizinhos no mundo, o mesmo teste (semente 7, motor de teste, até 31/12/2027) terminou com 8 dos 158 clubes deles em aperto, e com 16 de 38 entre os brasileiros sem divisão. Os prêmios da Libertadores e da Sul-Americana seguem a regra das copas: uma verba pelo tamanho dos inscritos, dividida por fase. Os valores reais não foram usados.
 
 Com os dezessete estaduais (393 clubes, mesmo teste e semente), 30 dos 75 clubes brasileiros sem divisão terminaram 2027 em aperto, contra 6 dos 96 da Série D. A proporção continua perto de 40%: mais estaduais dão jogos até março, mas não mudam o resto do ano.
+
+Com as 14 ligas da Europa (665 clubes, semente 7, motor de teste, até 20/01/2028), 21 dos 272 clubes europeus terminaram em aperto, quatro deles entre os 18 da primeira divisão de Portugal. Ainda não há copas nacionais nem torneios da UEFA, então falta a eles essa receita. Todas as ligas acabaram na data, e as 14 temporadas seguintes abriram em junho. É um ano e uma semente: não diz nada sobre o longo prazo.

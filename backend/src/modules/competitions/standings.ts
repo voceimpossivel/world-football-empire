@@ -32,8 +32,9 @@ function tally(teams: readonly string[], scores: readonly Score[], rule: TableRu
  * Cada critério só separa quem ainda está empatado. O confronto direto é uma mini-tabela entre os
  * empatados naquele momento (pontos, saldo, gols pró) e é aplicado uma vez, sem ser refeito para subgrupos.
  */
-export function rank(entries: readonly { teamId: string; seed: number }[], scores: readonly Score[], rule: TableRule, drawSeed: bigint): Standing[] {
+export function rank(entries: readonly { teamId: string; seed: number }[], scores: readonly Score[], rule: TableRule, drawSeed: bigint, /** Pontos perdidos por punição. */ less: ReadonlyMap<string, number> = new Map()): Standing[] {
   const table = tally(entries.map((e) => e.teamId), scores, rule);
+  for (const [id, points] of less) table.get(id)!.points -= points;
   const seeds = new Map(entries.map((e) => [e.teamId, e.seed]));
   const split = (group: string[], key: (id: string) => number[]): string[][] => {
     const keys = new Map(group.map((id) => [id, key(id)]));
