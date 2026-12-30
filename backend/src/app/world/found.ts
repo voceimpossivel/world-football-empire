@@ -5,6 +5,7 @@ import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
 import { generateUniverse, type Category, type LeaguePlan, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
+import type { ExtraLeagues } from '../universe/leagues.ts';
 import { appointCoaches } from './coaches.ts';
 import { openContinental, openRecopa } from './continental.ts';
 import { openUefaSeason } from './uefa.ts';
@@ -12,6 +13,7 @@ import { openCupSeason, openDecider, openStagedSeason } from './divisions.ts';
 import { openCup, YOUTH } from './cup.ts';
 import { measureMarkets } from './finance.ts';
 import { createNationalTeams } from './nationals.ts';
+import { openNations } from './nations.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
 /** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. */
@@ -24,8 +26,8 @@ function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway
 export const seasonWindow = (year: number | string) => ({ from: `${year}-02-01`, to: `${year}-11-30` });
 
 /** 'real': clubes e atletas verdadeiros; uma configuração: mundo inventado. Cria um universo pronto para andar: gravado, com inscrições, calendário e ritmo de evolução de cada atleta. */
-export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed: number | bigint | string, as: { name?: string; kind?: 'official' | 'custom' | 'competitive' } = {}): Promise<SavedUniverse> {
-  const plan = world === 'real' ? realUniverse(seed) : generateUniverse(world, seed), { config } = plan;
+export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed: number | bigint | string, as: { name?: string; kind?: 'official' | 'custom' | 'competitive'; /** Ligas além do padrão, só no mundo real. */ leagues?: ExtraLeagues } = {}): Promise<SavedUniverse> {
+  const plan = world === 'real' ? realUniverse(seed, as.leagues) : generateUniverse(world, seed), { config } = plan;
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);
@@ -80,7 +82,10 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
       await openContinental(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: Object.fromEntries(plan.continental.map((c) => [c.name, Object.fromEntries(Object.entries(c.pools).map(([k, l]) => [k, l.map((x) => teamOf.get(u.clubIds[x]!)!)]))])) });
     }
-    if (world === 'real') await createNationalTeams(tx, u.universeId);
+    if (world === 'real') {
+      await createNationalTeams(tx, u.universeId);
+      await openNations(tx, { universeId: u.universeId, seed: plan.seed });
+    }
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
     return u;
