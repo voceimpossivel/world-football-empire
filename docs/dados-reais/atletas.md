@@ -149,3 +149,7 @@ O campo `career.titles` traz os títulos de 748 atletas com o clube ou a seleç�
 O resto é sorteado pela semente e **não é informação sobre a pessoa**: atributos, salário, contrato, pé, e a idade e a altura de quem não as tem no arquivo. O caixa e as dívidas dos clubes também são do jogo.
 
 Continuam inventados: o treinador do Athletic, que estava sem um em 29/12/2026, os de 24 clubes da Série D (sem nome confirmado nas fontes; os de Operário-MS e Piauí ficaram de fora de propósito, por terem o mesmo nome de ídolos de outros clubes, e o do Sampaio Corrêa porque as fontes se contradizem), os atletas das bases, menos os 103 do sub-20 citados acima (de propósito, para não usar nomes de menores) e dois atletas que completam o elenco do Ceará, cuja página lista só 18 aproveitáveis. O banco distingue: `content_origin` é `public` para quem é real e `procedural` para quem é inventado.
+
+## Contratos
+
+Não há fonte de licença livre com o fim dos contratos, então ele é do jogo, não da vida real. O sorteio de abertura deixava 28% com um ano só. Nos clubes reais, os 14 atletas reais mais bem pagos ficam com pelo menos três temporadas até os 28 anos, duas até os 31 e uma acima disso (`keepStars` em `real.ts`). No mundo 7, 604 de 4.931 atletas reais começam com um ano só.
