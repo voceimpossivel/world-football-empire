@@ -3,13 +3,15 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, type Attribute } from '../app/game.ts';
-import { WORLD_REFRESH } from '../app/me.tsx';
+import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Timeline } from '../ui/timeline.tsx';
 import { Stand } from '../ui/athlete.tsx';
 import { ClubName, Position } from '../ui/club.tsx';
 import { Bar, Loaded, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Development } from './development.tsx';
+import { Manage } from './manage.tsx';
+import { OwnLoan } from './loans.tsx';
 import { PlayerPhoto } from '../ui/photo.tsx';
 import { ProposeFor } from './transfers.tsx';
 
@@ -47,6 +49,14 @@ function Web({ values, keeper }: { values: Record<Attribute, number>; keeper: bo
   );
 }
 
+type Player = Routes['getPlayer']['response'];
+/** Emprestado pelo meu clube, mostra o empréstimo; de outro clube, a proposta. */
+function Deal({ p, club, reload }: { p: Player; club: NonNullable<Player['club']>; reload: () => Promise<void> }) {
+  const mine = useMe().clubs.find((c) => c.universeId === p.universeId && c.permissions.includes('contracts.view'));
+  const propose = <ProposeFor target={{ id: p.id, name: p.name, club: club.name }} universeId={p.universeId} clubId={club.id} />;
+  return mine ? <OwnLoan clubId={mine.id} playerId={p.id} onChange={reload}>{propose}</OwnLoan> : propose;
+}
+
 export function PlayerPage({ playerId }: { playerId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -57,13 +67,14 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       const grew = now && first && now !== first ? first : null;
       const facts: [string, string][] = [
         [t('player.age'), t('player.ageValue', { age: p.age, day: i18n.day(p.birthDate) })], [t('player.country'), p.country.name], [t('player.foot'), t(`foot.${p.preferredFoot}`)], [t('player.height'), t('player.cm', { n: p.heightCm })],
-        [t('player.secondary'), p.secondaryPositions.map((x) => i18n.code('position', x)).join(', ') || t('app.none')], [t('player.season', { year: p.season.year }), t('player.seasonValue', { matches: p.season.matches, minutes: p.season.minutes })],
+        [t('player.secondary'), p.secondaryPositions.map((x) => i18n.code('position', x)).join(', ') || t('player.onlyThis')],
       ];
       return (
         <>
           <PageTitle club={p.club ?? { name: '' }} art={<Stand id={p.id} name={p.name} club={p.club ?? { name: '' }} keeper={p.position === 'GK'} heightCm={p.heightCm} />} sub={<p className="lede who"><Position code={p.position} full />{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>}>{p.name}</PageTitle>
-          {p.club && <ProposeFor target={{ id: p.id, name: p.name, club: p.club.name }} universeId={p.universeId} clubId={p.club.id} />}
-          <Development p={p} reload={query.reload} />
+          {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
+          <Manage p={p} reload={query.reload} />
+          <Development p={p} />
           <div className="dash"><div className="stack">
           <Panel title={t('player.facts')}><PlayerPhoto name={p.name} birthDate={p.birthDate} /><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
           {grew && <Evolution history={p.attributeHistory!} today={p.currentDay} position={p.position} />}

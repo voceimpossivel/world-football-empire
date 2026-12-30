@@ -1,18 +1,15 @@
-import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { LADDER, YOUTH, gains, overall } from '../app/academy.ts';
-import { Link, useUi } from '../app/context.tsx';
+import { LADDER, YOUTH, ahead, chance, gains, nextStep, overall, room, type Notes } from '../app/academy.ts';
+import { useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, niceTicks } from '../app/game.ts';
-import { useMe, type MyClub } from '../app/me.tsx';
-import { href } from '../app/paths.ts';
-import { Button, Panel } from '../ui/kit.tsx';
-import { Reach } from '../ui/reach.tsx';
-import { Release } from './contracts.tsx';
-import { MoveButton, targets } from './move.tsx';
+import { useMe } from '../app/me.tsx';
+import { Panel } from '../ui/kit.tsx';
+import { Counsel, Reach } from '../ui/reach.tsx';
 import '../ui/academy.css';
 
 type Player = Routes['getPlayer']['response'];
+type Desk = Routes['getAcademy']['response'];
 interface At { day: string; value: number }
 
 /** Nível ao longo do tempo e, em volta, a faixa que a comissão estimou em cada mês. */
@@ -44,55 +41,74 @@ function Curve({ level, estimates, today }: { level: readonly At[]; estimates: P
 }
 
 /** Onde ele está no caminho até o profissional. */
-function Path({ category }: { category: string }) {
+function Path({ p, desk }: { p: Player; desk: Desk | undefined }) {
   const { i18n } = useUi();
-  const at = LADDER.indexOf(category as (typeof LADDER)[number]);
+  const category = p.team!.category;
+  // Enquanto a leitura não chega, só os degraus que todo clube tem.
+  const steps = LADDER.filter((c) => c === category || (desk ? desk.teams.some((x) => x.category === c) : c !== 'men_u15')), at = steps.indexOf(category as (typeof LADDER)[number]);
   if (at < 0) return null;
-  return <ol className="path">{LADDER.map((c, i) => <li key={c} data-past={i < at || undefined} aria-current={i === at ? 'step' : undefined}>{i18n.code('academy.step', c)}</li>)}</ol>;
-}
-
-/** O que dá para decidir sobre ele hoje. Cada botão só aparece a quem pode e quando o servidor tem como cumprir. */
-function Decisions({ p, club, mine, reload }: { p: Player; club: { id: string }; mine: MyClub; reload: () => Promise<void> }) {
-  const { i18n } = useUi();
-  const { t } = i18n;
-  const teams = useQuery('getClub', { params: { clubId: club.id } }).data?.teams, reads = mine.permissions.includes('contracts.view');
-  if (!teams || !p.team) return null;
-  const to = targets(mine, teams, p.team.category);
   return (
-    <div className="decide">
-      <div className="actions">
-        <MoveButton primary clubId={club.id} who={{ id: p.id, name: p.name, teamId: p.team.id, category: p.team.category }} to={to} onDone={reload} />
-        {reads && <Dismiss p={p} clubId={club.id} reload={reload} />}
-        <Link className="btn" to={href.team(club.id, 'training', p.team.id)}>{t('development.training')}</Link>
-        {reads && <Link className="btn" to={href.club(club.id, 'contracts')}>{t('section.contracts')}</Link>}
-      </div>
-      {to.length > 0 && <p className="hint">{t('contracts.moveText')}</p>}
-    </div>
+    <ol className="path">{steps.map((c, i) => <li key={c} data-past={i < at || undefined} aria-current={i === at ? 'step' : undefined}><strong>{i18n.code('academy.step', c)}</strong></li>)}</ol>
   );
 }
-function Dismiss({ p, clubId, reload }: { p: Player; clubId: string; reload: () => Promise<void> }) {
+
+/** O que separa o garoto do degrau seguinte: nível, minutos e prazo da idade, com o conselho da comissão. */
+function NextStep({ notes, desk }: { notes: Notes; desk: Desk }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  // O degrau seguinte é o próximo que este clube tem.
+  let step = nextStep(notes.category);
+  while (step && !desk.teams.some((x) => x.category === step)) step = nextStep(step);
+  const team = desk.teams.find((x) => x.category === step);
+  if (!step || !team) return null;
+  const name = i18n.code('academy.step', step), short = Math.round(team.level) - Math.round(notes.level);
+  return (
+    <section className="next-step">
+      <h3>{t('path.next', { team: name })}</h3>
+      <dl className="counts">
+        <div><dt>{t('path.levels', { team: name })}</dt><dd>{Math.round(notes.level)} / {Math.round(team.level)}</dd></div>
+        <div><dt>{t('academy.minutes')}</dt><dd>{i18n.number(notes.season.minutes)}</dd></div>
+      </dl>
+      <p>{short > 0 ? t('path.short', { n: short, team: name }) : t('path.enough', { team: name })}{notes.lastDayInCategory && ` ${t('path.until', { team: i18n.code('academy.step', notes.category), day: i18n.day(notes.lastDayInCategory) })}`}</p>
+      <Counsel notes={notes} />
+    </section>
+  );
+}
+
+/** Até onde ele pode chegar, em palavras. Só usa a estimativa da comissão: o limite verdadeiro ninguém no jogo vê. */
+function Horizon({ level, range, desk }: { level: number; range: { low: number; high: number }; desk: Desk | undefined }) {
   const { i18n: { t } } = useUi();
-  const query = useQuery('getClubContracts', { params: { clubId } }), [open, set] = useState(false);
-  const c = query.data?.canManage ? query.data.contracts.find((x) => x.player.id === p.id && x.severanceCents !== null) : undefined;
-  if (!c) return null;
-  return <><Button kind="danger" onClick={() => set(true)}>{t('contracts.release')}</Button>{open && <Release clubId={clubId} c={c} reload={async () => { await Promise.all([query.reload(), reload()]); }} onClose={() => set(false)} />}</>;
+  const first = desk?.teams.find((x) => x.category === 'men_first')?.level, much = room(range, level), may = ahead(range, level);
+  return (
+    <section className="horizon" data-room={much}>
+      <h3>{t(`room.${much}`)}</h3>
+      <p>{t(`roomHint.${much}`)}{may && first !== undefined && ` ${t(`chance.${level >= first ? 'already' : chance(may, first)}`)}`}</p>
+      <p className="hint">{t('room.unsure')}</p>
+    </section>
+  );
 }
 
 const TOP = 4;
 /** Ficha de desenvolvimento: aparece para quem vê o elenco do clube dele, enquanto ele é da base ou ainda tem estimativa. */
-export function Development({ p, reload }: { p: Player; reload: () => Promise<void> }) {
+export function Development({ p }: { p: Player }) {
+  const mine = useMe().clubs.find((c) => c.id === p.club?.id);
+  if (!mine || !p.club || !p.team || !p.attributeHistory?.length || p.retired || !(YOUTH.includes(p.team.category) || p.potentialEstimates.length)) return null;
+  return <Sheet p={p} />;
+}
+function Sheet({ p }: { p: Player }) {
   const { i18n } = useUi();
-  const { t } = i18n;
-  const mine = useMe().clubs.find((c) => c.id === p.club?.id), history = p.attributeHistory, now = history?.[0];
-  if (!mine || !p.club || !p.team || !history || !now || p.retired || !(YOUTH.includes(p.team.category) || p.potentialEstimates.length)) return null;
+  const { t } = i18n, history = p.attributeHistory!, now = history[0]!;
+  const desk = useQuery('getAcademy', { params: { clubId: p.club!.id } }).data, notes = desk?.players.find((x) => x.player.id === p.id);
   const keeper = p.position === 'GK', level = [...history].reverse().map((h) => ({ day: h.effectiveOn, value: overall(h, keeper) })), first = history.at(-1)!, grew = first === now ? [] : gains(first, now, ATTRIBUTES.filter((a) => keeper || a !== 'goalkeeping'));
   const estimate = p.potentialEstimates.find((e) => e.clubId === p.club!.id), up = grew.filter((g) => g.by > 0).slice(0, TOP), down = grew.filter((g) => g.by < 0).slice(-TOP).reverse();
   const moved = level.at(-1)!.value - level[0]!.value;
   return (
     <Panel title={t('development.title')}>
-      <Path category={p.team.category} />
+      <Path p={p} desk={desk} />
       <Reach level={overall(now, keeper)} range={estimate ?? null} />
       {estimate ? <p className="hint">{t('development.estimate', { day: i18n.day(estimate.estimatedOn), confidence: i18n.percent(estimate.confidence) })}</p> : <p className="hint">{t('development.noEstimate')}</p>}
+      {estimate && <Horizon level={overall(now, keeper)} range={estimate} desk={desk} />}
+      {notes && desk && YOUTH.includes(p.team!.category) && <NextStep notes={notes} desk={desk} />}
       {grew.length === 0 ? <p>{t('development.firstMeasure', { day: i18n.day(first.effectiveOn) })}</p> : (
         <>
           <Curve level={level} estimates={p.potentialEstimates.filter((e) => e.clubId === p.club!.id)} today={p.currentDay} />
@@ -102,7 +118,6 @@ export function Development({ p, reload }: { p: Player; reload: () => Promise<vo
           </div>
         </>
       )}
-      <Decisions p={p} club={p.club} mine={mine} reload={reload} />
     </Panel>
   );
 }
