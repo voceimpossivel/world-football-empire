@@ -172,7 +172,7 @@ O domínio de um clube vinha do motor: a diferença de qualidade entre os times 
 | Gols por partida | 5,05 | 2,58 | sem fonte lida |
 | Empates | 11% | 26% | sem fonte lida |
 
-Nas Séries B, C e D saíram 2,15, 1,93 e 2,02 gols por partida. Uma temporada não diz como ficam os títulos no longo prazo.
+Nas Séries B, C e D saíram 2,15, 1,93 e 2,02 gols por partida. Em 2028, no mesmo mundo, a Série A teve 2,29 gols por partida, 26% de empates, Palmeiras campeão de novo com 75 pontos e o último com 30; a B teve 2,31 gols, a C 1,97 e a D 2,02. Dois títulos do mesmo clube em dois anos não dizem como ficam os títulos no longo prazo.
 
 ### Ajuste do mercado
 
