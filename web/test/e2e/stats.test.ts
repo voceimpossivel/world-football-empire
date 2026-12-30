@@ -11,6 +11,7 @@ test('estatísticas: tabela do elenco e página do atleta conferidas no banco', 
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), view = page.locator('select:has(option[value="stats"])');
   await page.goto(`${s.origin}/club/${club}/squad`);
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   await view.selectOption('stats');
   await visible(page, 'Nenhum jogo em 2027');
   const team = await s.one(`SELECT id::text v FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [club]);
@@ -25,6 +26,7 @@ test('estatísticas: tabela do elenco e página do atleta conferidas no banco', 
   assert.equal(top.id, men[0].id);
 
   await page.reload();
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   await view.selectOption('stats');
   const scorer = page.locator('.leaders li').first();
   await scorer.getByText('Artilheiro').waitFor();

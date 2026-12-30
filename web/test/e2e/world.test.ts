@@ -108,9 +108,15 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   const { zones } = await (await answer).json() as { zones: { from: number; to: number; key: string | null }[] }, down = zones.find((z) => z.key === 'relegated' || z.key === 'promoted')!;
   await page.locator('.legend li').first().waitFor();
   assert.equal(await page.locator(`.league tr[data-tone=${down.key === 'relegated' ? 'down' : 'up'}]`).count(), down.to - down.from + 1 - (down.from === 1 ? 1 : 0), JSON.stringify(zones));
+  // O destaque do topo é quem a tabela põe em primeiro.
+  const leader = page.locator('.league tbody tr').first();
+  assert.equal(await page.locator('.champion a').getAttribute('href'), await leader.locator('a').first().getAttribute('href'));
 
   // Finanças: o caixa é o do razão.
   await go(page, 'Finanças');
+  // Conta sem movimento não some: fica em uma linha só, e nenhuma linha da tabela mostra zero ao lado de contas com valor.
+  await page.getByText(/^Sem movimento: /).first().waitFor();
+  assert.deepEqual((await page.locator('.books tbody td').allTextContents()).filter((v) => v === '0'), []);
   const cash = await s.one(`SELECT sum(e.amount_cents)::text v FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE a.club_id = $1 AND a.code = 'cash'`, [clubId]);
   assert.equal(await page.locator('.figure strong').textContent(), i18n.money(cash));
   const chart = page.getByRole('img', { name: /Caixa ao longo do tempo/ });
@@ -129,6 +135,11 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   assert.equal(await s.one('SELECT control v FROM clubs.club WHERE id = $1', [clubId]), 'ai');
   assert.deepEqual(s.problems, []);
   assert.deepEqual(s.logged, []);
+
+  // Jogo de outros clubes: a tela explica, em vez de falar em permissão.
+  const foreign = await s.one(`SELECT id v FROM matches.match WHERE status = 'completed' ORDER BY id LIMIT 1`);
+  await page.goto(`${s.origin}/match/${foreign}`);
+  await visible(page, 'Esta partida é de outros clubes');
 });
 
 test('escalação e treino: salvar, conflito, recusa por vaga e permissão', async (t) => {
@@ -143,6 +154,10 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   const save = a.getByRole('button', { name: 'Salvar escalação' });
   await visible(a, 'Vagas de titular sem atleta: 11.');
   assert.ok(await save.isDisabled());
+  // Com o time pela metade, a tela diz quais vagas faltam.
+  await a.locator('.field-map select').last().selectOption({ index: 1 });
+  await visible(a, /Vagas de titular sem atleta: 10\. Falta escolher: /);
+  await a.getByRole('button', { name: 'Descartar mudanças' }).click();
   await a.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   // Vagas que a posição não cobre são escolha da pessoa.
   for (const select of await a.locator('.field-map select').all()) if (!(await select.inputValue())) {

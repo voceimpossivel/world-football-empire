@@ -16,6 +16,7 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await page.goto(`${s.origin}/club/${club}/academy`);
   await visible(page, '40 de 40 atletas');
   // O número ao lado do conselho é o de quem aparece ao escolher.
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   const filter = page.getByLabel('Conselho'), choice = filter.locator('option').nth(1), [, n] = /\((\d+)\)$/.exec((await choice.textContent())!)!;
   await filter.selectOption((await choice.getAttribute('value'))!);
   await visible(page, `${n} de 40 atletas`);

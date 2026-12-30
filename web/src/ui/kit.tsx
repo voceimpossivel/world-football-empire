@@ -12,7 +12,7 @@ const ICONS = {
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', preferences: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
   search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 21 21', menu: 'M4 6h16M4 12h16M4 18h16', signOut: 'M14 4H5v16h9M10 12h11M17.500 8.500 21 12l-3.500 3.500',
   squad: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.800c1.900.8 3.100 2.500 3.500 5.200', lineup: 'M4 4h16v16H4zM4 12h16M12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 4v3h6V4M9 20v-3h6v3',
-  training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
+  training: 'M12 4 6 20h12zM9.200 11.500h5.600M8 15.500h8', fixtures: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4', nations: 'M5 21V3.500M5 4.500c5-2.500 9 2.500 14 0v9c-5 2.500-9-2.500-14 0', competitions: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500v1.500A3.500 3.500 0 0 0 7 11M17 6h3.500v1.500A3.500 3.500 0 0 1 17 11M12 15v5M8 20h8',
   daily: 'M4 4.500h16v11H11l-4.500 4v-4H4zM7.500 10h2l1.500-2.500 2 5 1.500-2.500h2',
   academy: 'M3 20.5h6v-5h6v-5h6M14 3.5h6.500V10M20.500 3.500 12 12',
   operations: 'M3 12.500h4l3-8 4 15 3-7h4',
@@ -53,7 +53,7 @@ export function TableWrap({ children }: { children: ReactNode }) {
 /** Cabeçalhos de número de uma classificação: por extenso, ou em sigla quando a tela é estreita. */
 export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference')[] }) {
   const { i18n: { t } } = useUi();
-  return of.map((c) => <th key={c} scope="col" className="num"><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
+  return of.map((c) => <th key={c} scope="col" className={c.startsWith('goals') ? 'num goals' : 'num'}><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
 }
 
 /** Bandeira quadriculada do assistente: a marca do produto. */
@@ -232,6 +232,17 @@ export function Confirm({ title, children, action, danger, off, busy, error, onC
 }
 
 /** Botão de próxima página, com o erro da última tentativa. */
+/** Filtros de uma lista. No celular ficam recolhidos num botão que diz o que está valendo. */
+export function Filters({ active, children }: { active: readonly (string | false | null | undefined)[]; children: ReactNode }) {
+  const { i18n: { t } } = useUi();
+  const [open, setOpen] = useState(false), id = useId(), said = active.filter(Boolean).join(', ');
+  return (
+    <div className="filter-box" data-open={open || undefined}>
+      <button type="button" className="filter-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><span><strong>{t('filters.title')}</strong> {said || t('filters.none')}</span></button>
+      <div className="filters" id={id}>{children}</div>
+    </div>
+  );
+}
 export function More({ list }: { list: { next: (() => Promise<boolean>) | null; busy: boolean; error: unknown } }) {
   const { i18n: { t } } = useUi();
   return <><Failure error={list.error} />{list.next && <div className="actions"><Button busy={list.busy} onClick={() => void list.next!()}>{t('app.more')}</Button></div>}</>;

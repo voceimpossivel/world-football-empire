@@ -8,7 +8,7 @@ import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
-import { Empty, Loaded, Panel, Select } from '../ui/kit.tsx';
+import { Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
 import { InvestmentPanel } from './investment.tsx';
 import { LoansPanel } from './loans.tsx';
@@ -96,11 +96,11 @@ function List({ club, all, mine, sizes, shown, reload }: { club: Club; sizes: Si
   const list = among.filter((x) => !advice || x.notes?.advice?.action === advice).sort((a, b) => compare[order](a, b) || a.p.name.localeCompare(b.p.name, i18n.locale));
   return (
     <Panel title={t('academy.talents')} aside={<p className="hint" role="status">{t('squad.count', { n: list.length, total: all.length })}</p>}>
-      <div className="filters">
+      <Filters active={[t(`academy.order.${order}`), advice && t(`academy.filter.${advice}`), position && i18n.code('position', position)]}>
         <Select label={t('academy.order')} value={order} options={ORDERS.map((o) => [o, t(`academy.order.${o}`)] as const)} onChange={setOrder} />
         <Select label={t('academy.filter')} value={advice} options={[['', t('academy.filter.all')], ...ADVICE.filter((a) => a === advice || says(a) > 0).map((a) => [a, t('academy.filter.count', { what: t(`academy.filter.${a}`), n: says(a) })] as const)]} onChange={setAdvice} />
         <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
-      </div>
+      </Filters>
       {!list.length ? <Empty title={t('academy.nobody')}><p>{t('academy.nobodyHint')}</p></Empty> : <><p className="reach-first">{t('academy.barKey')}</p><ul className="prospects">{list.slice(0, many).map((x) => <Card key={x.p.id} club={club} today={club.currentDay} x={x} mine={mine} sizes={sizes} reload={reload} />)}</ul></>}
       {list.length > many && <div className="actions"><button type="button" className="btn plain" onClick={() => setMany(many + PAGE)}>{t('app.more')}</button></div>}
     </Panel>
