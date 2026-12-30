@@ -1313,6 +1313,7 @@ export const es: Messages = {
   'error.club_cooldown': 'Dejaste otro club de este mundo hace poco.',
   'error.both_sides': 'Ya negociaste por el otro club en este traspaso. Debe responder otra persona del club.',
   'error.pair_limit': 'Estos dos clubes ya cerraron entre sí el máximo de traspasos de esta ventana.',
+  'error.too_soon': 'Todavía es pronto para eso.',
   'error.wage_limit': 'El salario supera el máximo que se paga en este mundo.',
   'error.why.retryOn': 'Vuelve a intentarlo a partir del {day}.',
   'error.why.pairs': 'El límite es {n}.',

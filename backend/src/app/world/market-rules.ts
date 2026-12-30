@@ -280,6 +280,8 @@ export const DEALS = {
   offersPerMonth: 3,
   /** Quanto mais o atleta pede por ano que falte para a duração que é comum na idade dele. */
   shortPremium: .1,
+  /** Quanto a moral muda o salário pedido na renovação, de ponta a ponta. */
+  morale: .15,
   /** Dispensa: parte dos salários que faltam até o fim do contrato; lesionado recebe tudo. Nunca menos de um mês de salário. */
   severancePct: 50, injuredPct: 100,
 } as const;

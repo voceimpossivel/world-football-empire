@@ -83,9 +83,14 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   // Busca: só atletas da posição, de outros clubes.
   await buyer.getByLabel('Posição', { exact: true }).selectOption({ label: 'Goleiro' });
   const rows = buyer.locator('.panel', { hasText: 'Procurar atletas' }).locator('.market > li');
-  const wanted = Number(await s.one(`SELECT least(count(*), 25)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id JOIN players.player p ON p.id = m.player_id WHERE c.universe_id = $1 AND c.id <> $2 AND p.position = 'GK' AND m.period @> '2027-01-11'::date`, [s.u.universeId, mine]));
-  await rows.nth(wanted - 1).waitFor();
-  assert.equal(await rows.count(), wanted);
+  const wanted = Number(await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id JOIN players.player p ON p.id = m.player_id WHERE c.universe_id = $1 AND c.id <> $2 AND p.position = 'GK' AND m.period @> '2027-01-11'::date`, [s.u.universeId, mine]));
+  // Doze por vez, para não encher a tela do celular; "Mostrar mais" traz os seguintes, sem repetir.
+  const PAGE = 12, more = buyer.locator('.panel', { hasText: 'Procurar atletas' }).getByRole('button', { name: 'Mostrar mais' });
+  await rows.nth(Math.min(wanted, PAGE) - 1).waitFor();
+  assert.equal(await rows.count(), Math.min(wanted, PAGE));
+  if (wanted > PAGE) { await more.click(); await rows.nth(Math.min(wanted, 2 * PAGE) - 1).waitFor(); }
+  const ids = await rows.locator('h3 a').evaluateAll((l) => l.map((x) => x.getAttribute('href')));
+  assert.equal(new Set(ids).size, Math.min(wanted, 2 * PAGE));
   looks.push(...await audit(buyer, 'mercado'));
   await buyer.setViewportSize({ width: 320, height: 700 });
   looks.push(...await audit(buyer, 'mercado a 320 px'));

@@ -1312,6 +1312,7 @@ export const ptBR = {
   'error.club_cooldown': 'Você deixou outro clube deste mundo há pouco.',
   'error.both_sides': 'Você já negociou pelo outro clube nesta transferência. Outra pessoa do clube precisa responder.',
   'error.pair_limit': 'Estes dois clubes já fecharam entre si o máximo de transferências desta janela.',
+  'error.too_soon': 'Ainda é cedo para isso.',
   'error.wage_limit': 'O salário passa do maior que se paga neste mundo.',
   'error.why.retryOn': 'Tente de novo a partir de {day}.',
   'error.why.pairs': 'O limite é {n}.',

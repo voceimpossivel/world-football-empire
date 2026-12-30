@@ -52,7 +52,7 @@ Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, micro
 
 ## Módulos
 
-`backend/src/modules/modules.json` é o contrato: os 23 módulos da especificação mais `world` (geografia, universo e relógio) e `medical` (lesões). Nove ainda são só o contrato, sem código: `economy`, `staff`, `scouting`, `infrastructure`, `fans`, `history`, `notifications`, `moderation` e `admin`. As regras econômicas de hoje estão em `src/app/world`, porque combinam vários módulos.
+`backend/src/modules/modules.json` é o contrato: os 23 módulos da especificação mais `world` (geografia, universo e relógio), `medical` (lesões) e `squad` (papel combinado, capitão e conversas). Nove ainda são só o contrato, sem código: `economy`, `staff`, `scouting`, `infrastructure`, `fans`, `history`, `notifications`, `moderation` e `admin`. As regras econômicas de hoje estão em `src/app/world`, porque combinam vários módulos.
 Regras, todas verificadas por teste automático:
 
 1. Dependências formam um grafo sem ciclos.
