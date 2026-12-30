@@ -642,6 +642,8 @@ export const SquadLife = z.strictObject({
     // Garoto que subiu da base e ainda não rende tudo no profissional.
     /** Rende menos por enquanto. academy: subiu da base. signing: chegou de fora. */
     settling: z.strictObject({ since: day, kind: z.enum(['academy', 'signing']), percent: pct }).nullable(),
+    // Último dia do contrato, quando faltam até 183 dias e ainda não há outro assinado. Emprestado ao clube não tem.
+    contractEnding: day.nullable(),
     // Veterano que cuida dele: adapta-se mais depressa e aprende um pouco mais. canBeMentor: tem idade e liderança e está livre.
     mentor: z.strictObject({ playerId: id, name: z.string(), since: day }).nullable(),
     /** Até quando não dá para escolher outro mentor, mesmo depois de encerrar; nulo: já pode. */
@@ -703,10 +705,17 @@ export const LoanOptions = z.strictObject({
 });
 export const NewLoan = z.strictObject({ contractId: id, hostClubId: id, subsidyCents: cents });
 export const Recall = z.strictObject({ loanId: id });
+export const DeclineLoan = z.strictObject({ requestId: id });
+export const LoanDeclined = z.strictObject({ requestId: id, replayed: z.boolean() });
 export const LoanResult = z.strictObject({ loanId: id, playerId: id, hostClubId: id, role: loanRole, startsOn: day, endsOn: day, subsidyCents: cents, recalled: z.boolean(), replayed: z.boolean() });
 /** recallFrom: primeiro dia em que o dono pode chamar de volta, se a janela estiver aberta. growth: quanto o nível mudou desde o acordo. */
 export const ClubLoans = z.strictObject({
   currentDay: day, canManage: z.boolean(), window: window.nullable(),
+  // Pedidos de clubes da IA que dá para aceitar hoje: aceitar é lendPlayer com contractId, host.id e subsidyCents daqui. answerUntil: último dia.
+  requests: z.array(z.strictObject({
+    requestId: id, contractId: id, player: person, category: z.enum(CATEGORIES), host: namedClub, reputation: z.int(), askedOn: day, answerUntil: day,
+    role: loanRole, startsOn: day, endsOn: day, hostPaysCentsMonth: cents, subsidyCents: cents,
+  })),
   loans: z.array(z.strictObject({
     loanId: id, player: person, host: namedClub, role: loanRole, category: z.enum(CATEGORIES), startsOn: day, endsOn: day, state: z.enum(['agreed', 'running', 'ended']), recalled: z.boolean(), recallFrom: day,
     wageCentsMonth: cents, subsidyCents: cents, matches: z.int().min(0), minutes: z.int().min(0), level: z.number(), growth: z.number(), injured: z.boolean(),
@@ -769,6 +778,7 @@ export const routes = {
   getClubLoans: route('GET', '/v1/clubs/{clubId}/loans', 200, ClubParams, null, ClubLoans),
   getLoanOptions: route('GET', '/v1/clubs/{clubId}/players/{playerId}/loan-options', 200, ClubPlayerParams, null, LoanOptions),
   lendPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/loan', 200, ClubPlayerParams, NewLoan, LoanResult),
+  declineLoan: route('POST', '/v1/clubs/{clubId}/players/{playerId}/decline-loan', 200, ClubPlayerParams, DeclineLoan, LoanDeclined),
   recallPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/recall', 200, ClubPlayerParams, Recall, LoanResult),
   getClubHistory: route('GET', '/v1/clubs/{clubId}/history', 200, ClubParams, null, ClubHistory),
   getClubContracts: route('GET', '/v1/clubs/{clubId}/contracts', 200, ClubParams, null, ClubContracts),

@@ -32,6 +32,8 @@ export const RULES = {
   arrearsYears: 3n,
   /** Na virada, a folha de um clube com contas em atraso ou em acordo não desce disto, em fração da receita: abaixo não se monta um elenco. */
   payrollFloor: .3,
+  /** O clube da IA que gasta mais do que sustenta corta antes de atrasar: em quantos meses o caixa pode cobrir a diferença, e o mínimo que resta da folha usual numa virada. */
+  carefulMonths: 12, carefulCut: .8,
   /** Caixa, em receitas anuais, acima do qual o clube aumenta a folha, e até quantas vezes a de referência. */
   ambitionReserve: .25, ambitionCap: 2,
   /** O teto acima cede a quem ficou rico demais para o próprio porte: pode gastar em salários, a cada ano, esta parte do excedente. */
@@ -221,11 +223,13 @@ export function suggestedPayroll(c: ClubEconomy, base: bigint, b: Books): bigint
  * Folha mensal que a virada persegue: a de referência acompanha o porte do clube (reputação e divisão), para cima e para baixo.
  * Só quem tem contas em atraso ou acordo é obrigado a caber no que sustenta; os outros ainda podem gastar demais,
  * e quem tem caixa parado aumenta a folha conforme o temperamento.
+ * careful: o clube da IA não espera as contas atrasarem. Se gasta mais do que sustenta, a folha só passa disso pelo que o caixa cobre em um ano.
  */
-export function payrollTarget(reference: number, opening: Size, now: Size & { profile: Profile }, money: { suggested: number; base: number; cash: number; troubled: boolean }): number {
+export function payrollTarget(reference: number, opening: Size, now: Size & { profile: Profile }, money: { suggested: number; base: number; cash: number; troubled: boolean; careful?: boolean }): number {
   const usual = reference * size(now) / size(opening);
   if (money.troubled) return Math.min(usual, Math.max(money.suggested, money.base * RULES.payrollFloor / 12));
-  const target = Math.max(usual, Math.min(money.suggested, money.base * RULES.payrollShare / 12)), spare = Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12;
+  const held = Math.max(money.suggested + Math.max(0, money.cash - 2 * usual) / RULES.carefulMonths, money.base * RULES.payrollFloor / 12, usual * RULES.carefulCut);
+  const target = Math.max(money.careful ? Math.min(usual, held) : usual, Math.min(money.suggested, money.base * RULES.payrollShare / 12)), spare = Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12;
   return Math.min(Math.max(target * RULES.ambitionCap, target + spare * RULES.windfall), target + AMBITION[now.profile] * spare);
 }
 type Size = Pick<ClubEconomy, 'reputation' | 'tier'>;

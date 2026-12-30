@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, usePages, useQuery } from '../app/data.ts';
 import type { ClubLook } from '../app/identity.ts';
-import { addDays, formOf, instant, monthStart, upcoming } from '../app/game.ts';
+import { addDays, formOf, instant, monthStart, upcoming, weeksOf } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Crest, duel } from '../ui/club.tsx';
@@ -62,6 +62,25 @@ export function NextOf({ club }: { club: ClubLook & { id: string; currentDay: st
   return f ? <NextUp club={club} f={f} /> : null;
 }
 
+const PER_DAY = 2;
+/** O mês de relance. A lista logo abaixo diz o mesmo por extenso, por isso o leitor de tela pula o desenho. */
+function Month({ month, today, fixtures }: { month: string; today: string; fixtures: Fixture[] }) {
+  const { i18n } = useUi();
+  const weeks = weeksOf(month, i18n.locale === 'es' ? 1 : 0), names = weeks[1]!.map((d) => i18n.dayParts(d!)[0]);
+  return (
+    <div className="calendar" aria-hidden="true">
+      {names.map((n) => <span key={n} className="week">{n}</span>)}
+      {weeks.flat().map((d, i) => { const games = fixtures.filter((f) => f.day === d); return (
+        <div key={i} className="date" data-off={d ? undefined : ''} data-today={d === today ? '' : undefined} data-is={games.length === 1 ? formOf(games[0]!) ?? 'next' : games.length ? 'next' : undefined}>
+          {d && <span className="num">{Number(d.slice(8))}</span>}
+          {games.slice(0, PER_DAY).map((f) => { const s = f.match?.status === 'completed' ? f.match.score : null; return <span key={f.id} className="date-game" data-venue={f.venue}><Crest club={f.opponent} size="s" /><b>{f.opponent.name}</b>{s && <i data-is={formOf(f) ?? undefined}>{`${s.home}–${s.away}`}</i>}</span>; })}
+          {games.length > PER_DAY && <span className="hint">{`+${games.length - PER_DAY}`}</span>}
+        </div>
+      ); })}
+    </div>
+  );
+}
+
 /** Mês sem jogo, como janeiro antes da estreia: leva direto ao mês do próximo. */
 function NoFixtures({ clubId, today, team, from, onGo }: { clubId: string; today: string; team: string; from: string; onGo: (month: string) => void }) {
   const { i18n: { t } } = useUi();
@@ -84,7 +103,7 @@ export function FixturesSection({ clubId, today, teams }: { clubId: string; toda
         {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
         <Select label={t('club.team')} value={team} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.id, i18n.code('category', x.category)] as const)]} onChange={setTeam} />
       </div>
-      <Loaded query={list.first}>{() => (shown.length ? <FixtureList fixtures={shown} /> : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
+      <Loaded query={list.first}>{() => (shown.length ? <><Month month={from} today={today} fixtures={shown} /><FixtureList fixtures={shown} /></> : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
       <More list={list} />
     </>
   );

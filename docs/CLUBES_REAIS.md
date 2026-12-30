@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**11322 clubes em 203 países e 525 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**11382 clubes em 203 países e 529 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -131,7 +131,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Madagascar (`MAD`) | 24 | 25 | 25 | 100 | 20 | 20 | Pro League (24) |
 | Malásia (`MAS`) | 25 | 100 | 100 | 100 | 100 | 96 | Super League (12); A1 Semi-Pro League (13) |
 | Maláui (`MWI`) | 28 | 46 | 42 | 75 | 32 | 25 | Super League (16); National Division League (12) |
-| Maldivas (`MDV`) | 10 | 100 | 100 | 100 | 90 | 70 | Premier League (10) |
+| Maldivas (`MDV`) | 51 | 19 | 19 | 100 | 17 | 13 | Premier League (10); Second Level, ligas regionais (33, 2026); Third Division, Malé (8, 2026) |
 | Mali (`MLI`) | 82 | 14 | 13 | 37 | 12 | 14 | Première Division (14); Ligas regionais (70, 2026) |
 | Malta (`MLT`) | 28 | 96 | 78 | 100 | 100 | 96 | Premier League (12); Challenge League (16) |
 | Marrocos (`MAR`) | 32 | 100 | 100 | 100 | 100 | 96 | Botola Pro (16); Botola Pro 2 (16) |
@@ -184,10 +184,10 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Somália (`SOM`) | 12 | 75 | 75 | 100 | 66 | 58 | Premier League (12, 2026) |
 | Sri Lanka (`SRI`) | 10 | 60 | 60 | 50 | 60 | 50 | Super League (10, 2026) |
 | Sudão (`SDN`) | 33 | 96 | 45 | 100 | 24 | 18 | Premier League (33) |
-| Sudão do Sul (`SSD`) | 14 | 92 | 85 | 100 | 50 | 42 | Premier League (14) |
+| Sudão do Sul (`SSD`) | 25 | 52 | 48 | 100 | 28 | 24 | Premier League (14); National League (11, 2026) |
 | Suécia (`SWE`) | 64 | 85 | 78 | 100 | 92 | 85 | Allsvenskan (16); Superettan (16); Ettan Norra (16); Ettan Södra (16) |
 | Suíça (`SUI`) | 40 | 82 | 82 | 95 | 82 | 92 | Super League (12); Challenge League (10); Promotion League (18) |
-| Suriname (`SUR`) | 10 | 100 | 100 | 100 | 90 | 100 | Major League (10, 2025) |
+| Suriname (`SUR`) | 18 | 55 | 55 | 66 | 50 | 55 | Major League (9, 2026); Eerste Divisie (8, 2026) |
 | Tailândia (`THA`) | 103 | 100 | 52 | 100 | 99 | 55 | Thai League 1 (16); Thai League 2 (18); Thai League 3, Região Norte (12); Thai League 3, Região Nordeste (12); Thai League 3, Região Leste (11); Thai League 3, Região Centro (12); Thai League 3, Região Oeste (12); Thai League 3, Região Sul (10) |
 | Taiti (`TAH`) | 24 | 66 | 66 | 66 | 41 | 45 | Ligue 1 (16); Ligue 2 Mooréa (8) |
 | Taiwan (`TPE`) | 18 | 50 | 44 | 38 | 66 | 77 | Premier League (8); Football League 2 (10) |
@@ -270,7 +270,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 ## Limites conhecidos
 
 - Campo sem informação fica nulo. No Brasil, fora as Séries A e B: 57 clubes sem estádio, 124 sem capacidade, 52 sem fundação, 84 sem cores e 12 sem cidade, quase todos de divisões estaduais de acesso.
-- Clube fora das quatro séries nacionais tem `tier` nulo, e a reputação vem só da divisão estadual.
+- Clube fora das quatro séries nacionais tem `tier` nulo, e a reputação vem da divisão estadual.
+- A reputação de quem joga a primeira divisão estadual e não tem posição no ranking nacional é **estimada** com os jogos dos estaduais de 2026 (e os de 2025 de Alagoas, Bahia, Espírito Santo, Goiás, Minas Gerais e Paraíba, com peso 0,5), lidos na RSSSF Brasil; Goiás e Rio Grande do Sul usam a tabela da Wikipédia. A conta ajusta o saldo de gols à diferença de reputação, com o mando de campo e os clubes do ranking como referência. Ela usa 0,05 gol por ponto de reputação, que é o que o jogo produz, e não o 0,023 medido nos estaduais reais, onde os grandes poupam titulares. O resultado fica entre 18 e 38. Quem subiu para 2027 recebe a média dos clubes sem ranking do estado. Estado fraco com muitos clubes no piso de 18 não distingue o penúltimo do último.
 - No Tocantins, a ficha achada para o Tocantins era a do clube de Imperatriz; os campos dele ficaram nulos.
 - Três cidades foram corrigidas à mão: Niteroiense, Barra Mansa e Grapiúna.
 - A Wikipédia e a Wikidata divergem no ano de fundação de 9 clubes, em geral por refundação; vale a Wikipédia.
@@ -321,6 +322,10 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - A Segunda Liga da Eslovênia já é a de 2026–27, conferida em duas fontes. O Gorica, sem licença, saiu da lista e segue com `tier` 4: a imprensa diz que o time adulto continua como amador, e a Wikipédia, que o clube foi dissolvido.
 - As divisões de baixo de Namíbia (segunda e terceira, por região), Mali (ligas regionais), Aruba (Division Uno) e Ruanda (fase final da terceira) são as de 2025/26 da RSSSF, só com nome e, às vezes, cidade. Na Namíbia, a segunda divisão traz seis regiões e a terceira não cobre todas; dois clubes expulsos e o Celtic da região de Hardap, que pode ser o mesmo da First Division, ficaram de fora. No Mali, Koulikoro e Mopti trazem só a fase final, e falta Tombouctou.
 - Clubes homônimos dessas listas levam a região no nome: United Stars Swakopmund, Young Chiefs Kavango e Young Stars Zambezi. O AS Kamonyi e o Kamonyi FC, de Ruanda, estavam em divisões diferentes na mesma temporada e foram lidos como dois clubes.
+
+- Maldivas: `Second Level, ligas regionais` e a Third Division de Malé são de 2026 (RSSSF); da terceira só aparecem os oito clubes das quartas de final. A Premier League de 2025/26 fica no arquivo sem `tier`.
+- Suriname: a Major League passou para a edição de 2025/26, com nove clubes. O PVV foi excluído dela por não pedir a licença e fica sem `tier`. A Eerste Divisie é de 2025/26.
+- Sudão do Sul: a National League de 2026 é o torneio de acesso entre campeões regionais; os dois que desistiram antes de jogar (Amal Hora e Imatong) ficaram fora. O Atlabara de Yei não é o de Juba.
 
 ## Acrescentar um país
 
