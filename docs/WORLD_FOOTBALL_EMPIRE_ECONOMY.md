@@ -373,7 +373,11 @@ teste das dez viradas falhava.
 | Só com as regras novas do mercado | 17 | 16 |
 | Com o corte antecipado | 12 | 12 |
 
-O efeito é de cerca de um quarto, em duas sementes. **No mundo real ainda não foi medido**: falta repetir as duas temporadas.
+O efeito é de cerca de um quarto, em duas sementes.
+
+No mundo real, a thread dos estádios repetiu 2027 com resultados sorteados. Clubes no vermelho no fim do ano: 7 e 12 (sementes 1 e 2), contra 23 e 26
+antes. Só com as regras do mercado, a semente 1 dá os mesmos 7: a queda do primeiro ano vem do mercado e dos elencos, porque o corte só age na virada.
+Transferências: de 773 para 1.721 e de 815 para 1.772. Foi antes do último ajuste no preço dos veteranos. **O efeito do corte em 2028 ainda não foi medido.**
 
 ## Séries A a D no primeiro ano
 
