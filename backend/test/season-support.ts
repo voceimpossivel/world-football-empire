@@ -1,7 +1,7 @@
 import { inTx, type Db } from '../src/platform/db.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeValues } from '../src/modules/players/contract.ts';
 import { createGrowthProfiles } from '../src/modules/academy/contract.ts';
-import { advanceWeek, constant, type Athlete } from '../src/modules/academy/growth.ts';
+import { advanceWeek, constant, drawCeiling, rating, type Athlete } from '../src/modules/academy/growth.ts';
 import { generateUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { saveUniverse } from '../src/app/universe/save.ts';
 import { levelOf, seedOf } from '../src/app/world/season-plan.ts';
@@ -24,17 +24,21 @@ export async function world(db: Db, config: UniverseConfig, seed: number) {
 export async function develop(db: Db, universeId: string, year: number, minutes: number): Promise<void> {
   const { rows } = await db.query<{ player_id: string; age: number; team: boolean } & Record<string, unknown>>(
     `SELECT g.player_id, make_date($2, 1, 4) - p.birth_date age, EXISTS (SELECT 1 FROM academy.squad_member s WHERE s.player_id = p.id AND s.period @> make_date($2, 12, 1)) team,
-       g.seed::float8 seed, g.goalkeeper, g.maturation_days "maturationDays", g.learning_days "learningDays", g.physical, g.technical, g.mental, g.longevity, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
-     FROM academy.growth_profile g JOIN players.player p ON p.id = g.player_id
+       g.seed::float8 seed, g.goalkeeper, g.maturation_days "maturationDays", g.learning_days "learningDays", g.physical, g.technical, g.mental, g.longevity, top.ceiling::float8 ceiling, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
+     FROM academy.growth_profile g JOIN players.player p ON p.id = g.player_id LEFT JOIN academy.growth_ceiling top ON top.player_id = g.player_id
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id ORDER BY effective_on DESC LIMIT 1) h ON true
      WHERE g.universe_id = $1 AND (p.retired_on IS NULL OR p.retired_on > make_date($2, 12, 1)) ORDER BY 1`, [universeId, year]);
   const first = Math.floor(Date.UTC(year, 0, 4) / 86_400_000 / 7);
+  const ceilings: [string, number][] = [];
   const changes = rows.map((r) => {
     let values = Object.fromEntries(ATTRIBUTES.map((a) => [a, r[a]])) as AttributeValues, carry = constant(0);
+    const athlete = r as unknown as Athlete;
+    if (r['ceiling'] === null) { athlete.ceiling = drawCeiling(athlete, rating(values, athlete.goalkeeper), r.age); ceilings.push([r.player_id, athlete.ceiling]); }
     for (let w = 0; w < 52; w++)
-      ({ values, carry } = advanceWeek(r as unknown as Athlete, { ageDays: r.age + 7 * w, week: first + w, focus: 'balanced', intensity: r.team ? 50 : 0, minutes: r.team ? minutes : 0, environment: 1, motivation: 1 }, values, carry));
+      ({ values, carry } = advanceWeek(athlete, { ageDays: r.age + 7 * w, week: first + w, focus: 'balanced', intensity: r.team ? 50 : 0, minutes: r.team ? minutes : 0, environment: 1, motivation: 1 }, values, carry));
     return { playerId: r.player_id, values };
   });
+  await db.query('INSERT INTO academy.growth_ceiling (universe_id, player_id, ceiling) SELECT $1, * FROM unnest($2::bigint[], $3::numeric[])', [universeId, ceilings.map((c) => c[0]), ceilings.map((c) => c[1])]);
   await inTx(db, (tx) => recordAttributes(tx, `${year}-12-01`, changes));
 }
 

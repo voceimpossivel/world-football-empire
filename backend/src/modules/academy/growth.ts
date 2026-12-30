@@ -9,7 +9,7 @@ import { normal } from './random.ts';
 export type Group = 'physical' | 'technical' | 'mental';
 export type Focus = 'balanced' | 'physical' | 'technical' | 'tactical' | 'goalkeeping';
 
-/** Fatores individuais, em milésimos (idades em dias). Aceleram ou atrasam; nenhum deles é um teto. Nunca vão para a API. */
+/** Fatores individuais, em milésimos (idades em dias). Aceleram ou atrasam; o limite de cada um é `ceiling`. Nunca vão para a API. */
 export interface GrowthTraits {
   /** Idade biológica menos idade civil: positivo é quem amadurece o corpo cedo. */
   maturationDays: number;
@@ -19,7 +19,11 @@ export interface GrowthTraits {
   /** Acima de 1000, o declínio é mais lento. */
   longevity: number;
 }
-export interface Athlete extends GrowthTraits { seed: number; goalkeeper: boolean }
+export interface Athlete extends GrowthTraits {
+  seed: number; goalkeeper: boolean;
+  /** Nível geral (rating) a que este atleta pode chegar, em qualquer clube. Treino, jogo, estrutura e moral só mudam quanto ele se aproxima. */
+  ceiling: number;
+}
 
 export interface Week {
   ageDays: number;
@@ -58,6 +62,8 @@ const DECLINE: Record<Group, Curve> = {
 const LATER: Partial<Record<Attribute, number>> = { stamina: 1, strength: 3 };
 /** Anos de atraso da curva dos goleiros. */
 const KEEPER_DELAY: Record<Group, number> = { physical: 1, technical: 3, mental: 2 };
+/** O treino sozinho forma um garoto, mas não um adulto: dali em diante quem ensina é o jogo. */
+const TRAINING: Curve = [[17, 1], [22, 0.65]], MATCH: Curve = [[17, 1], [22, 1.5]];
 /** Quanto 90 minutos de jogo valem perto de uma semana de treino no máximo. */
 const MATCH_VALUE: Record<Group, number> = { physical: 0.35, technical: 0.5, mental: 0.8 };
 /** Pontos perdidos por semana sem treino nem jogo, para quem está em 60. */
@@ -69,11 +75,15 @@ const FOCUS: Record<Focus, Record<Group, number>> = {
   tactical: { physical: 0.75, technical: 0.85, mental: 1.6 },
   goalkeeping: { physical: 0.8, technical: 0.7, mental: 1 },
 };
-const BASE = 0.061;
+const BASE = 0.066;
 const NOISE = 0.05;
 /** Fases de seis meses e de três anos: o ruído semanal sozinho se anularia em uma carreira, e o futuro seria legível aos 15. */
 const PHASE = { weeks: 26, size: 0.4 }, ERA = { weeks: 156, size: 0.55 };
 const IDLE_BELOW = 0.15;
+/** A esta distância do teto a evolução começa a frear; no teto, para. */
+const BRAKE = 9;
+/** Ritmo a partir do qual somar talento, treino, estrutura e boa fase rende cada vez menos; nunca passa de RUSH + 1. */
+const RUSH = 1.3;
 
 const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
 function at(curve: Curve, age: number): number {
@@ -87,6 +97,8 @@ function at(curve: Curve, age: number): number {
 }
 /** Retorno decrescente: 1 em carga 1, 1,29 em carga 2, nunca acima de 1,8. */
 const stimulus = (load: number): number => (1.8 * load) / (load + 0.8);
+
+const pacing = (x: number): number => (x <= RUSH ? x : RUSH + (x - RUSH) / (1 + x - RUSH));
 
 const GROUPS: readonly Group[] = ['physical', 'technical', 'mental'];
 
@@ -112,15 +124,17 @@ export function drawTraits(seed: number): GrowthTraits {
 export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry: AttributeValues, luck: 0 | 1 = 1): { values: AttributeValues; carry: AttributeValues; changed: boolean } {
   const age = w.ageDays / 365.25;
   const phase = Math.floor(w.week / PHASE.weeks), era = Math.floor((w.week + (a.seed % ERA.weeks)) / ERA.weeks);
+  const level = rating(values, a.goalkeeper) + rating(carry, a.goalkeeper) / POINT;
+  const brake = clamp((a.ceiling - level) / BRAKE, 0, 1);
   const state = {} as Record<Group, { gain: number; loss: number; idle: number }>;
   for (const [i, g] of GROUPS.entries()) {
     const delay = a.goalkeeper ? KEEPER_DELAY[g] : 0;
     const own = (g === 'physical' ? a.maturationDays : a.learningDays) / 365.25;
-    const load = (w.intensity / 100) * FOCUS[w.focus][g] + (MATCH_VALUE[g] * Math.min(w.minutes, 180)) / 90;
+    const load = (w.intensity / 100) * FOCUS[w.focus][g] * at(TRAINING, age) + (at(MATCH, age) * MATCH_VALUE[g] * Math.min(w.minutes, 180)) / 90;
     const s = stimulus(load);
     state[g] = {
-      gain: BASE * at(GROWTH[g], age + own - delay) * (a[g] / 1000) * s * w.environment * w.motivation
-        * clamp(1 + luck * (PHASE.size * normal(a.seed, 2, phase, i) + ERA.size * normal(a.seed, 4, era, i)), 0.1, 2.2),
+      gain: BASE * brake * at(GROWTH[g], age + own - delay) * pacing((a[g] / 1000) * s * w.environment * w.motivation
+        * clamp(1 + luck * (PHASE.size * normal(a.seed, 2, phase, i) + ERA.size * normal(a.seed, 4, era, i)), 0.1, 2.2)),
       loss: (1.25 - 0.25 * Math.min(s, 1)) * (1000 / a.longevity) / 52,
       idle: IDLE_LOSS[g] * Math.max(0, 1 - load / IDLE_BELOW),
     };
@@ -149,6 +163,49 @@ export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry:
 export function rating(v: AttributeValues, goalkeeper: boolean): number {
   if (goalkeeper) return 0.5 * v.goalkeeping + 0.2 * v.positioning + 0.15 * v.composure + 0.05 * (v.strength + v.acceleration + v.passing);
   return (v.pace + v.acceleration + v.stamina + v.strength + v.passing + v.dribbling + v.finishing + v.tackling + v.positioning + v.composure) / 10;
+}
+
+/** O melhor cuidado que um clube de verdade dá, semana após semana; o teto é medido com ele. */
+const GOOD_CARE = { focus: 'balanced', intensity: 75, minutes: 90, environment: 1.15, motivation: 1.05 } as const;
+const START = 12 * 365, WEEKS = 24 * 52, UNLIMITED = 1000;
+const forecasts = new Map<string, readonly number[]>();
+/**
+ * Quanto da distância até 100 ainda sobra no auge, para cada semana de idade dos 12 aos 36 anos, sem sorteio e sem teto.
+ * O ganho é proporcional ao que falta para 100, então a mesma razão vale para qualquer nível de hoje.
+ */
+export function distanceLeft(goalkeeper: boolean, growth: number, care: Omit<Week, 'ageDays' | 'week'>, ageDays: number): number {
+  const key = [goalkeeper, growth, care.focus, care.intensity, care.minutes, care.environment, care.motivation].join();
+  let left = forecasts.get(key);
+  if (!left) {
+    const a: Athlete = { seed: 0, goalkeeper, maturationDays: 0, learningDays: 0, physical: growth, technical: growth, mental: growth, longevity: 1000, ceiling: UNLIMITED };
+    let values = constant(25), carry = constant(0);
+    const path = Array.from({ length: WEEKS }, (_, week) => {
+      ({ values, carry } = advanceWeek(a, { ...care, ageDays: START + week * 7, week }, values, carry, 0));
+      return rating(values, goalkeeper);
+    });
+    let peak = 0;
+    left = path.reverse().map((x) => { peak = Math.max(peak, x); return (100 - peak) / (100 - x); }).reverse();
+    forecasts.set(key, left);
+  }
+  return left[clamp(Math.floor((ageDays - START) / 7), 0, WEEKS - 1)]!;
+}
+
+/** Diferença entre o que os fatores prometem e o teto de verdade, aos 14 anos; some aos 26. */
+const SURPRISE = 5, HIGHEST = 96;
+/** Teto de um atleta que tem este nível nesta idade. Sorteado uma vez, quando ele entra no mundo; nunca abaixo do que já é. */
+export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays: number): number {
+  const growth = clamp(Math.round((a.physical + a.technical + a.mental) / 300) * 100, 400, 2200);
+  const own = (a.maturationDays + 2 * a.learningDays) / 3;
+  const forecast = 100 - (100 - level) * distanceLeft(a.goalkeeper, growth, GOOD_CARE, ageDays + own);
+  const open = clamp((26 - ageDays / 365.25) / 12, 0, 1);
+  return Math.round(100 * Math.max(level, Math.min(HIGHEST, forecast + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
+}
+
+export type Room = 'wide' | 'some' | 'little';
+/** Quanto a comissão acha que ainda dá para crescer. É vago e erra de propósito: o teto exato nunca sai daqui. */
+export function roomLeft(level: number, ceiling: number, observer: number): Room {
+  const seen = ceiling - level + 2.5 * normal(observer, 6, 0, 0);
+  return seen >= 12 ? 'wide' : seen >= 4 ? 'some' : 'little';
 }
 
 export const constant = (x: number): AttributeValues => Object.fromEntries(ATTRIBUTES.map((a) => [a, x])) as AttributeValues;
