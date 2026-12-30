@@ -90,8 +90,8 @@ const done = new Map<string, string>();
 let studio: Studio | null = null, line: Promise<unknown> = Promise.resolve(), tired = false, rest = 0;
 const pause = () => new Promise<void>((ok) => { setTimeout(ok, 8); });
 /** Camisa do atleta, de costas, para listas: um desenho por vez, guardado enquanto a página estiver aberta. Nulo se o aparelho for lento demais. */
-export function jersey(p: Sitter, wanted: () => boolean): Promise<string | null> {
-  const key = [p.id, p.club.name, p.keeper].join('|'), ready = done.get(key);
+export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em pontos. */ size = SIZE): Promise<string | null> {
+  const key = [p.id, p.club.name, p.keeper, size].join('|'), ready = done.get(key);
   if (ready) return Promise.resolve(ready);
   const next = line.then(async () => {
     if (done.has(key)) return done.get(key)!;
@@ -100,10 +100,10 @@ export function jersey(p: Sitter, wanted: () => boolean): Promise<string | null>
     clearTimeout(rest);
     studio ??= new Studio(document.createElement('canvas'), model);
     const from = performance.now();
-    studio.sit(p, true); studio.draw('back', SIZE, SIZE, 1, Math.PI);
+    studio.sit(p, true); studio.draw('back', size, size, 1, Math.PI);
     const url = studio.renderer.domElement.toDataURL('image/webp', 0.88);
     // O primeiro desenho inclui a montagem do estúdio.
-    if (!first && performance.now() - from > SLOW) tired = true;
+    if (!first && size === SIZE && performance.now() - from > SLOW) tired = true;
     done.set(key, url);
     rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);
     await pause();

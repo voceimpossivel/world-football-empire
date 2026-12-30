@@ -17,6 +17,11 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   await door('Contratos').locator('strong').waitFor();
   assert.equal(await door('Contratos').locator('strong').textContent(), ending);
   assert.equal(await door('Treino').locator('strong').textContent(), 'Equilibrado');
+  // No topo, as camisas de três atletas do próprio elenco, cada uma com a sua página.
+  await page.getByRole('list', { name: 'Os mais fortes do elenco' }).waitFor();
+  const stars = await page.getByRole('list', { name: 'Os mais fortes do elenco' }).getByRole('link').evaluateAll((all) => all.map((x) => x.getAttribute('href')!.split('/').pop()!));
+  assert.equal(new Set(stars).size, 3);
+  assert.equal(await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id AND t.club_id = $1 AND t.category = 'men_first' WHERE m.player_id = ANY($2)`, [club, stars]), '3');
   const names = await page.locator('.tile-name').allTextContents();
   assert.deepEqual(names, ['Escalação', 'Elenco', 'Treino', 'Jogos', 'Competições', 'Transferências', 'Finanças', 'Contratos', 'Notícias', 'História']);
   const nav = page.getByRole('navigation', { name: 'Principal' });

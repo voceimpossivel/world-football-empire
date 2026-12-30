@@ -5,7 +5,7 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, spotsOf, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { ATTRIBUTES, FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -311,4 +311,10 @@ test('tabela da equipe: a da liga, a do grupo dela, ou nenhuma', () => {
   assert.deepEqual(of({ table: null, stages }, '4'), ['1', '4'], 'vale a fase mais recente');
   assert.equal(of({ table: null, stages }, '9'), null);
   assert.equal(tableOf(undefined, '1'), null);
+});
+
+test('mais fortes do elenco: cada um na sua posição, sem goleiro nem lesionado, e o cansaço não conta', () => {
+  const p = (id: string, position: string, level: number, more: object = {}) => ({ id, position, condition: 0.5, injury: null, attributes: Object.fromEntries(ATTRIBUTES.map((k) => [k, level])), ...more }) as unknown as Parameters<typeof strongest>[0][number];
+  const squad = [p('gol', 'GK', 99), p('a', 'ST', 70), p('ferido', 'CB', 98, { injury: {} }), p('b', 'CB', 80, { condition: 0.1 }), p('c', 'CM', 75), p('d', 'LB', 60), p('oculto', 'ST', 0, { attributes: null })];
+  assert.deepEqual(strongest(squad).map((x) => x.id), ['b', 'c', 'a']);
 });

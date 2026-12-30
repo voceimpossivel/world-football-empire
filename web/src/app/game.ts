@@ -229,6 +229,11 @@ export function niceTicks(min: number, max: number, least = 0): number[] {
 export const ENDING_DAYS = 180;
 /** Quem não tem contrato, ou tem um que acaba no prazo. */
 export const endingContracts = (players: readonly SquadPlayer[], today: string): SquadPlayer[] => players.filter((p) => !p.contract || p.contract.endsOn <= addDays(today, ENDING_DAYS));
+/** Os três de linha que mais rendem na própria posição, sem contar o cansaço, entre os que não estão lesionados. */
+export const strongest = (players: readonly SquadPlayer[]): SquadPlayer[] => {
+  const level = (p: SquadPlayer) => rated({ ...p, condition: 1 }, p.position);
+  return players.filter((p) => p.attributes && !p.injury && p.position !== 'GK').sort((a, b) => level(b) - level(a)).slice(0, 3);
+};
 export function meanCondition(players: readonly Pick<SquadPlayer, 'condition'>[]): number | null {
   const known = players.flatMap((p) => (p.condition === null ? [] : [p.condition]));
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;

@@ -8,7 +8,7 @@ export interface Athlete { id: string; name: string; club: ClubLook; keeper: boo
 const frugal = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
 /** Camisa do atleta em 3D, de costas e sem corpo: cor de pele e cabelo inventados não aparecem em lista de gente real. O desenho simples fica no lugar até ela ficar pronta, ou de vez se o 3D estiver desligado. */
-export function Jersey({ id, name, club, keeper }: Athlete) {
+export function Jersey({ id, name, club, keeper, large = false }: Athlete & { large?: boolean }) {
   const { prefs } = useUi(), ref = useRef<HTMLSpanElement>(null), [url, setUrl] = useState<string | null>(null);
   const { main, second } = club.colours ?? {};
   useEffect(() => {
@@ -19,13 +19,13 @@ export function Jersey({ id, name, club, keeper }: Athlete) {
     const eye = new IntersectionObserver((seen) => {
       if (!seen.some((e) => e.isIntersecting)) return;
       eye.disconnect();
-      void import('../match3d/studio.ts').then((s) => s.jersey({ id, name, club, keeper }, () => on)).then((u) => { if (on) setUrl(u); }).catch(() => { /* sem WebGL ou sem rede: fica o desenho */ });
+      void import('../match3d/studio.ts').then((s) => s.jersey({ id, name, club, keeper }, () => on, large ? 480 : undefined)).then((u) => { if (on) setUrl(u); }).catch(() => { /* sem WebGL ou sem rede: fica o desenho */ });
     }, { rootMargin: '200px' });
     eye.observe(ref.current!);
     return () => { on = false; eye.disconnect(); };
     // `club` muda de objeto a cada leitura; o que importa são o nome e as cores.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, name, club.name, main, second, keeper, prefs.pitch]);
+  }, [id, name, club.name, main, second, keeper, large, prefs.pitch]);
   return <span className="jersey" ref={ref} aria-hidden="true">{url ? <img src={url} alt="" /> : <Shirt club={club} keeper={keeper} />}</span>;
 }
 
