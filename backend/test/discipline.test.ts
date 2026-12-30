@@ -44,7 +44,7 @@ const groupBy = <T,>(l: readonly T[], key: (x: T) => string): Map<string, T[]> =
 interface Row { edition: string; day: string; match: string; club: string }
 test('meia temporada: quem devia estar fora ficou, e só pelo tempo certo', async (t) => {
   fakeEngine(t, { cards: true });
-  const db = await freshDb(t), u = await foundUniverse(db, TINY, 1), id = u.universeId;
+  const db = await freshDb(t), u = await foundUniverse(db, TINY, 2), id = u.universeId;
   await runTo(db, id, '2027-07-01');
   const games = (await db.query<Row>(`SELECT f.edition_id edition, f.world_day::text "day", m.id "match", t.club_id club FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
     JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE f.edition_id IS NOT NULL ORDER BY f.world_day, m.id`)).rows;
