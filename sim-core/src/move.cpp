@@ -17,6 +17,10 @@ constexpr Slot kFormations[3][kOnPitch] = {
 };
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
 constexpr double kBoards = 5.0;     // m, da linha às placas
+constexpr double kReflex = 12;       // tiques
+constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la
+constexpr double kTempt = 0.06;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
+constexpr double kLunge = 5.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
 constexpr double kLineError = 4.5;  // m
 constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
 constexpr double kBackLine = 0.18, kDepth = 0.52;
@@ -109,9 +113,11 @@ void Match::decideMovement() {
   predictBall();
   std::array<int, 2> best{-1, -1};
   std::array<Reach, 2> reach;
+  std::array<std::array<Reach, kOnPitch>, 2> all;
   for (int t = 0; t < 2; ++t)
     for (int i = 0; i < kOnPitch; ++i) {
-      Reach r = reachBall(t, i);
+      const Reach r = reachBall(t, i);
+      all[t][i] = r;
       // O goleiro só sai para bola que chega à sua área.
       if (i == 0 && !inOwnBox(t, r.point)) continue;
       if (r.time < reach[t].time) reach[t] = r, best[t] = i;
@@ -133,14 +139,27 @@ void Match::decideMovement() {
   // Quem persegue chega na velocidade da bola; quem vai ao encontro dela chega parado.
   const auto chase = [&](int t) {
     const Vec3 way = unitXY(reach[t].point - field_[t][best[t]].pos, {});
-    order(t, best[t], reach[t].point, 1.0, dotXY(reach[t].vel, way));
+    // Quem corta não freia para esperar: ataca a bola antes que ela chegue ao destinatário.
+    const double charge = t == without && !controlled ? kCharge : 0.0;
+    order(t, best[t], reach[t].point, 1.0, std::max(charge, dotXY(reach[t].vel, way)));
   };
   if (best[with] >= 0) chase(with);
   if (best[without] >= 0) {
     if (controlled) press(without, best[without]);
     else chase(without);
   }
-  if (controlled) tryTackles(without);
+  if (controlled) return tryTackles(without);
+  // Bola solta ou passe na frente de mais alguém: quem chega antes do destinatário corta, mesmo não sendo o mais perto.
+  // Bola que passa a poucos passos é reflexo, não leitura: ele reage bem antes de quem precisa ler o lance.
+  if (static_cast<double>(tick_ - play_.lastTick) < kReflex) return;
+  for (int i = 1; i < kOnPitch; ++i) {
+    const Reach& r = all[without][i];
+    Runner& d = field_[without][i];
+    if (!d.active || lengthXY(r.point - d.pos) > kLunge || r.time > reach[with].time) continue;
+    d.target = inField(r.point);
+    d.effort = 1.0;
+    d.arrive = i == best[without] ? std::max(kCharge, dotXY(r.vel, unitXY(r.point - d.pos, {}))) : kCharge;
+  }
 }
 
 // Aproxima pelo lado do próprio gol e fecha o espaço; longe do seu campo, só acompanha.
@@ -161,8 +180,8 @@ void Match::tryTackles(int t) {
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.30 : 0.0);
-    if (exposed < 0.48) continue;
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.50 : 0.0);
+    if (exposed < kTempt) continue;
     tackle(t, i);
     return;
   }
