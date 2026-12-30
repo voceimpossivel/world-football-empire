@@ -78,10 +78,11 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
 
 test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser do clube amanhã', async (t) => {
   const s = await world(t, '2028-01-08', CONFIG);
-  // Com a folha no teto, nenhum salário passa: joga com o clube de maior folga.
+  // Com a folha no teto ou o elenco cheio, ninguém assina: joga com o clube de maior folga entre os que têm vaga.
   const room = await inTx(s.db, async (tx) => {
     const wages = await payroll(tx, s.u.clubIds, '2028-02-01', '2028-02-29'), out: [string, bigint][] = [];
-    for (const id of s.u.clubIds) out.push([id, await payrollCeiling(tx, id) - (wages.get(id) ?? 0n)]);
+    const open = (await tx.query<{ id: string }>(`SELECT t.club_id id FROM clubs.team t JOIN academy.squad_member m ON m.team_id = t.id AND m.period @> '2028-01-09'::date WHERE t.category = 'men_first' GROUP BY 1 HAVING count(*) < 27`)).rows.map((r) => r.id);
+    for (const id of s.u.clubIds.filter((c) => open.includes(c))) out.push([id, await payrollCeiling(tx, id) - (wages.get(id) ?? 0n)]);
     return out;
   });
   const club = room.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
@@ -92,6 +93,7 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
   const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Atletas sem clube' }) });
   await panel.waitFor();
   let name: string | null = null;
+  const told: string[] = [];
   const dialog = page.getByRole('dialog'), asks = dialog.getByRole('button', { name: 'Usar o que ele pede' });
   for (const position of ['Goleiro', 'Zagueiro', 'Volante', 'Meio-campista', 'Atacante', 'Lateral-direito', 'Lateral-esquerdo']) {
     const option = panel.getByLabel('Posição do atleta livre').locator('option', { hasText: position });
@@ -99,18 +101,20 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
     await panel.getByLabel('Posição do atleta livre').selectOption((await option.first().getAttribute('value'))!);
     await page.waitForFunction(() => !document.querySelector('.loading'));
     const buttons = panel.getByRole('button', { name: /^Contratar / });
-    if (!(await buttons.count())) continue;
-    name = (await buttons.first().getAttribute('aria-label'))!.replace('Contratar ', '');
-    await buttons.first().click();
-    // Nem todo atleta livre cabe no elenco ou aceita o clube, conforme o ano que passou: tenta o da próxima posição.
-    await dialog.getByLabel('Salário por mês').fill('1');
-    await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
-    await dialog.locator('.notice').first().waitFor();
-    if (await asks.count()) break;
-    name = null;
-    await dialog.getByRole('button', { name: 'Fechar' }).click();
+    // Nem todo atleta livre cabe no elenco ou aceita o clube, conforme o ano que passou: tenta alguns de cada posição.
+    for (let i = 0; i < Math.min(6, await buttons.count()); i++) {
+      const who = (await buttons.nth(i).getAttribute('aria-label'))!.replace('Contratar ', '');
+      await buttons.nth(i).click();
+      await dialog.getByLabel('Salário por mês').fill('1');
+      await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
+      await dialog.locator('.notice').first().waitFor();
+      if (await asks.count()) { name = who; break; }
+      told.push(`${position}: ${await dialog.locator('.notice').first().innerText()}`);
+      await dialog.getByRole('button', { name: 'Fechar' }).click();
+    }
+    if (name) break;
   }
-  assert.ok(name, 'há alguém livre disposto a assinar depois da virada');
+  assert.ok(name, `há alguém livre disposto a assinar depois da virada: ${told.join('; ')}`);
   await asks.click();
   await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
   await toast(page).getByText(`${name} assinou até`).waitFor();
