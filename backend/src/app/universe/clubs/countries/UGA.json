@@ -9,7 +9,7 @@
   ],
   "clubs": [
     {"id": "uga-entebbe-uppc", "name": "Entebbe UPPC", "short": "ENT", "region": "C", "city": "Kampala", "founded": 2017, "stadium": "Hamz Stadium", "capacity": 35000, "colours": ["#00A650", "#FFF200"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q124314015"},
-    {"id": "uga-express", "name": "Express", "short": "EXP", "region": "C", "city": "Kampala", "founded": 1957, "stadium": "Hamz Stadium", "capacity": 15000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q960312"},
+    {"id": "uga-express", "name": "Express", "short": "EXP", "region": "C", "city": "Kampala", "founded": 1957, "stadium": "Hamz Stadium", "capacity": 35000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q960312"},
     {"id": "uga-kitara", "name": "Kitara", "short": "KIT", "region": null, "city": "Butema", "founded": 2010, "stadium": "The Royals Park Buteema", "capacity": 20000, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q123046119"},
     {"id": "uga-updf", "name": "UPDF", "short": "UPD", "region": "C", "city": "Lugazi", "founded": 1968, "stadium": "Bombo military stadium", "capacity": 15000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q982587"},
     {"id": "uga-ura", "name": "URA", "short": "URA", "region": "C", "city": "Kampala", "founded": 1997, "stadium": "Nakivubo Stadium", "capacity": 15000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q672826"},
