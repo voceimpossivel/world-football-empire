@@ -15,6 +15,8 @@ export interface Step {
   /** Direção até a bola. */ bx: number; by: number;
   keeper: boolean; action: Action | null;
   /** Para onde o corpo se vira durante o chute, se importa. */ aim: { x: number; y: number } | null;
+  /** Passo a mais para alcançar a bola: mexe as pernas, não o rumo. */ sx?: number; sy?: number;
+  /** Toque na bola com o pé. */ foot?: { x: number; y: number; z: number; w: number; key: number } | null;
   /** Machucado: pisa mal com uma das pernas. */ limp?: boolean;
 }
 
@@ -40,6 +42,8 @@ const LADDER = ['walk', 'jog', 'run', 'sprint'] as const;
 const RIGHT = new Set(['clavicleR', 'armR', 'forearmR', 'handR']);
 /** Do osso até a sola, a pele ou o tecido, em metros. */
 const SKIN: Record<string, number> = { hips: 0.12, shin: 0.06, foot: 0.08, toe: 0.04, hand: 0.03, head: 0.1 };
+/** Do tornozelo ao bico da chuteira, em metros. */
+const TOE = 0.16;
 const UPPER = new Set(['waist', 'spine', 'chest', 'neck', 'head', 'clavicleL', 'armL', 'forearmL', 'handL', 'clavicleR', 'armR', 'forearmR', 'handR']);
 
 export class Motion {
@@ -71,15 +75,15 @@ export class Motion {
   reset(): void { this.#fresh = true; }
 
   step(s: Step): void {
-    const speed = Math.hypot(s.vx, s.vy), ease = this.#fresh ? 1 : 1 - Math.exp(-s.dt * 10);
+    const speed = Math.hypot(s.vx, s.vy), wx = s.vx + (s.sx ?? 0), wy = s.vy + (s.sy ?? 0), pace = Math.hypot(wx, wy), ease = this.#fresh ? 1 : 1 - Math.exp(-s.dt * 10);
     // Correndo, olha para onde vai; devagar, para a bola.
     const travel = headingOf(s.vx, s.vy), ball = headingOf(s.bx, s.by), runs = smooth(s.keeper ? 3 : 1.4, s.keeper ? 4.5 : 2.6, speed);
     let want = runs > 0 ? ball + turnBetween(ball, travel) * runs : ball;
     if (s.aim) { const aim = headingOf(s.aim.x, s.aim.y); want = speed > 2 ? travel + clamp(turnBetween(travel, aim), -0.9, 0.9) : aim; }
     const turn = turnBetween(this.heading, want);
     this.heading += this.#fresh ? turn : clamp(turn, -1, 1) * Math.min(1, s.dt * 9) + (Math.abs(turn) > 1 ? turn - clamp(turn, -1, 1) : 0) * Math.min(1, s.dt * 5);
-    this.#speed += (speed - this.#speed) * ease;
-    const off = speed > 0.2 ? turnBetween(this.heading, travel) : 0;
+    this.#speed += (pace - this.#speed) * ease;
+    const off = pace > 0.2 ? turnBetween(this.heading, headingOf(wx, wy)) : 0;
     this.#front += (Math.cos(off) - this.#front) * ease;
     this.#side += (Math.sin(off) - this.#side) * ease;
     this.#weigh(s, ease);
@@ -93,6 +97,7 @@ export class Motion {
     if (s.limp) { const sink = Math.max(0, Math.sin(2 * Math.PI * this.#phase)) * smooth(0.3, 1.2, this.#speed); this.roll += 0.13 * sink; this.hips[1]! -= 0.05 * sink; }
     // Quatérnios somados precisam voltar ao tamanho 1.
     for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
+    if (s.foot && s.foot.w > 0 && (!s.action || s.action.kind === 'kick')) this.#touch(s.foot, s.action && Math.abs(s.action.at) < 0.1 ? (s.action as { left: boolean }).left : null);
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
     if (s.action?.kind === 'sit') this.#sit();
     const party = s.action?.kind === 'wings' || s.action?.kind === 'cheer' ? smooth(0.4, 0.9, s.action.at) : 0;
@@ -112,23 +117,40 @@ export class Motion {
     const near = smooth(0.4, 1.2, Math.hypot(s.bx, s.by)), want = down || s.action?.kind === 'wings' ? 0 : clamp(turnBetween(h, headingOf(s.bx, s.by)), -1.15, 1.15) * near;
     this.#gaze += (want - this.#gaze) * Math.min(ease, this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
   }
-  /** Altura do ponto mais baixo do corpo, com pés, joelhos, mãos e quadril: negativa se entrou no chão. */
-  lowest(): number {
+  /** Onde está cada osso e para onde aponta, vistos do corpo. */
+  #stand(): { turns: Q[]; ats: V3[] } {
     const q = this.quat, bones = this.#a.bones, turns: Q[] = [], ats: V3[] = [];
-    let low = Infinity;
     bones.forEach((b, i) => {
       const own: Q = [q[i * 4]!, q[i * 4 + 1]!, q[i * 4 + 2]!, q[i * 4 + 3]!], up = turns[b.parent], from = bones[b.parent]?.at;
-      if (!up || !from) { ats[i] = [this.hips[0]!, b.at[1] + this.hips[1]!, this.hips[2]!]; turns[i] = own; }
-      else {
-        const o = rotate(up, [b.at[0] - from[0], b.at[1] - from[1], b.at[2] - from[2]]), p = ats[b.parent]!, [x, y, z, w] = up, [a, c, d, r] = own;
-        ats[i] = [p[0] + o[0], p[1] + o[1], p[2] + o[2]];
-        turns[i] = [w * a + x * r + y * d - z * c, w * c - x * d + y * r + z * a, w * d + x * c - y * a + z * r, w * r - x * a - y * c - z * d];
-      }
-      const skin = SKIN[b.name.replace(/[LR]$/, '')];
-      if (skin !== undefined) low = Math.min(low, ats[i]![1] - skin);
+      if (!up || !from) { ats[i] = [this.hips[0]!, b.at[1] + this.hips[1]!, this.hips[2]!]; turns[i] = own; return; }
+      const o = rotate(up, [b.at[0] - from[0], b.at[1] - from[1], b.at[2] - from[2]]), p = ats[b.parent]!;
+      ats[i] = [p[0] + o[0], p[1] + o[1], p[2] + o[2]]; turns[i] = times(up, own);
     });
-    return low;
+    return { turns, ats };
   }
+  /** Altura do ponto mais baixo do corpo, com pés, joelhos, mãos e quadril: negativa se entrou no chão. */
+  lowest(): number {
+    const { ats } = this.#stand();
+    return Math.min(...this.#a.bones.map((b, i) => { const skin = SKIN[b.name.replace(/[LR]$/, '')]; return skin === undefined ? Infinity : ats[i]![1] - skin; }));
+  }
+  /** Tornozelos vistos do corpo: x para a esquerda, y para cima, z para a frente. */
+  ankles(): { L: V3; R: V3 } { const { ats } = this.#stand(); return { L: ats[this.#at('footL')]!, R: ats[this.#at('footR')]! }; }
+
+  /** Leva o pé até a bola na hora do toque, dobrando quadril e joelho. */
+  #touch(f: NonNullable<Step['foot']>, kick: boolean | null): void {
+    const h = this.heading, ahead = f.x * Math.sin(h) - f.y * Math.cos(h), side = f.x * Math.cos(h) + f.y * Math.sin(h), { turns, ats } = this.#stand();
+    if (this.#foot.key !== f.key) this.#foot = { key: f.key, left: kick ?? (Math.abs(side) > 0.09 ? side > 0 : ats[this.#at('footL')]![2] > ats[this.#at('footR')]![2]) };
+    const s = this.#foot.left ? 'L' : 'R', [i, j, k] = [this.#at(`thigh${s}`), this.#at(`shin${s}`), this.#at(`foot${s}`)], a = ats[i]!, b = ats[j]!, c = ats[k]!, sub = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], add = (p: V3, q: V3, m = 1): V3 => [p[0] + q[0] * m, p[1] + q[1] * m, p[2] + q[2] * m], dot = (p: V3, q: V3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    // O bico do pé encosta na bola; o tornozelo fica atrás dele.
+    const flat = Math.hypot(side - a[0], ahead) || 1, back = TOE + 0.11, goal: V3 = [side - ((side - a[0]) / flat) * back, Math.max(0.1, f.z), ahead - (ahead / flat) * back];
+    const one = Math.hypot(...sub(b, a)), two = Math.hypot(...sub(c, b)), line = sub(goal, a), far = Math.min((one + two) * 0.99, Math.max(Math.abs(one - two) + 0.05, Math.hypot(...line))), to = unit(line);
+    // Joelho para o lado em que já estava, ou para a frente.
+    const knee = sub(b, a), off = add(knee, to, -dot(knee, to)), bent = Math.hypot(...off) > 0.03 ? off : [0, 0, 1] as V3, pole = unit(add(bent, to, -dot(bent, to))), along = (one * one + far * far - two * two) / (2 * far), out = Math.sqrt(Math.max(0, one * one - along * along));
+    const nb = add(add(a, to, along), pole, out), nc = add(a, to, far), inv = (q: Q): Q => [-q[0], -q[1], -q[2], q[3]];
+    const r1 = between(unit(knee), unit(sub(nb, a))), thigh = times(r1, turns[i]!), r2 = between(unit(rotate(r1, sub(c, b))), unit(sub(nc, nb))), shin = times(times(r2, r1), turns[j]!);
+    this.#set(`thigh${s}`, times(inv(turns[this.#a.bones[i]!.parent]!), thigh), f.w); this.#set(`shin${s}`, times(inv(thigh), shin), f.w); this.#set(`foot${s}`, times(inv(shin), turns[k]!), f.w);
+  }
+  #foot: { key: number; left: boolean } = { key: -1, left: false };
   readonly #at: (n: string) => number;
   /** Leva um osso, com força `w`, a uma rotação. */
   #set(name: string, t: Q, w: number): void { const q = this.quat, o = this.#at(name) * 4, s = q[o]! * t[0] + q[o + 1]! * t[1] + q[o + 2]! * t[2] + q[o + 3]! * t[3] < 0 ? -1 : 1; for (let k = 0; k < 4; k++) q[o + k] = q[o + k]! * (1 - w) + t[k]! * s * w; }

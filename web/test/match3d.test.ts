@@ -11,6 +11,7 @@ import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
+import { holder, Lean, reaches } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
 import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
 import { town } from '../src/match3d/town.ts';
@@ -423,4 +424,31 @@ test('ao vivo, bola parada mostra o último lance em câmera lenta, e qualquer n
   assert.equal(recapOf([e(1000, 'shot'), e(1010, 'penalty')], 1300, 1010), null);
   assert.equal(recapOf([e(1000, 'shot'), e(1010, 'goal')], 1300, 1010), null, 'o gol tem repetição própria');
   assert.equal(recapOf([e(100, 'shot'), e(1050, 'throw_in')], 1300, 1050), null, 'lance antigo demais');
+});
+
+test('posse: vale o último toque, não quem está perto, e o passe deixa a bola sem dono', () => {
+  const track = new Track(), m = emptyMoment(), at = (i: number, vx: number, rival: number) => ({ ball: [i * 0.08, 0, 0.11] as [number, number, number], speed: [vx, 0, 0] as [number, number, number], men: { 9: [i * 0.08 - 0.7, 0] as [number, number], 15: [rival, 0.3] as [number, number] } });
+  // O 9 empurra a bola de leve; o rival 15 chega mais perto dela sem tocar; depois sai um passe forte.
+  track.add(join(frame(0, at(0, 2, 9)), frame(2, at(1, 3, 9)), frame(4, at(2, 3, 0.3)), frame(6, at(3, 3, 0.35)), frame(8, { ...at(4, 15, 9), ball: [0.6, 0, 0.11] }), frame(10, { ...at(5, 15, 9), ball: [1.2, 0, 0.11] })), 6);
+  assert.deepEqual(track.touches.map((t) => [t.player, t.kind, t.strike !== null]), [[9, 'foot', false], [9, 'foot', true]]);
+  assert.deepEqual(track.strikes.length, 1, 'conduzir não é chutar');
+  const who = (tick: number) => { track.sample(tick, m); return holder(track, m); };
+  assert.equal(who(0), -1); assert.equal(who(5), 9); assert.equal(who(10), -1);
+});
+
+test('toque: o corpo se aproxima e o pé chega na bola que o motor deixou a quase um metro', () => {
+  const track = new Track(), m = emptyMoment(), men = (x: number) => ({ 9: [x, 0] as [number, number] }), a = readPlayer(file('player.bin')), body = new Motion(a), lean = new Lean();
+  const frames = Array.from({ length: 41 }, (_, i) => frame(i * 2, { ball: [0.9 + i * 0.12, 0.1, 0.11], speed: [i < 20 ? 2.5 : 4, 0, 0], men: men(i * 0.12) }));
+  track.add(join(...frames), 41);
+  const t = track.touches[0]!; assert.equal(track.touches.length, 1); assert.ok(Math.abs(t.rx - 0.9) < 0.02);
+  for (let tick = 0; tick <= t.at; tick++) {
+    track.sample(tick, m); lean.step(m, 9, reaches(track, tick).get(9), 0.02);
+    const p = m.players[9]!; body.step({ dt: 0.02, game: 0.02, vx: 3, vy: 0, bx: m.ball.x - p.x - lean.x, by: m.ball.y - p.y - lean.y, keeper: false, action: null, aim: null, foot: lean.foot, sx: lean.vx, sy: lean.vy });
+  }
+  assert.ok(lean.x > 0.25 && lean.x < 0.6, `corpo foi ${lean.x}`);
+  const ahead = m.ball.x - m.players[9]!.x - lean.x, { L, R } = body.ankles(), gap = Math.min(...[L, R].map((k) => Math.hypot(ahead - k[2], k[1] - 0.11)));
+  assert.ok(gap < 0.33, `tornozelo a ${gap} m do meio da bola: bico encostado`);
+  for (let i = 0; i < body.quat.length; i += 4) assert.ok(Math.abs(Math.hypot(...body.quat.slice(i, i + 4)) - 1) < 1e-3);
+  // Longe de qualquer toque, ninguém sai do lugar.
+  assert.equal(reaches(track, t.at + 60).size, 0);
 });

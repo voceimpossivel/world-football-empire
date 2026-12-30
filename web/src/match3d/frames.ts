@@ -26,6 +26,10 @@ export const emptyMoment = (): Moment => ({
 
 /** Batida na bola: a velocidade dela mudou de uma vez, com alguém perto. */
 export interface Strike { tick: number; player: number; kind: 'foot' | 'head'; /** Velocidade da bola depois, em m/s. */ power: number; /** Para onde a bola foi. */ dx: number; dy: number }
+/** Qualquer toque na bola, até o mais leve de quem conduz. */
+export interface Touch { /** Primeiro quadro depois do toque. */ tick: number; /** Instante do toque, entre os dois quadros. */ at: number; player: number; kind: 'foot' | 'body' | 'head' | 'hands'; /** Da pessoa até a bola naquele instante, em metros do campo. */ rx: number; ry: number; z: number; strike: Strike | null }
+/** Mudança de velocidade que o gramado e o ar não explicam, e até onde alguém alcança. */
+const FEEL = { change: 0.6, reach: 1.7, foot: 1.0 };
 const HIT = { change: 4, after: 5, reach: 1.7, head: 1.35 };
 
 export function bytesOf(base64: string): Uint8Array {
@@ -42,6 +46,7 @@ const JUMP = 2, BALL_JUMP = 4, GAP = 10;
 export class Track {
   #frames: DataView[] = [];
   #ticks: number[] = [];
+  #touches: Touch[] = [];
   #strikes: Strike[] = [];
   readonly #most: number;
   /** most: quantos quadros guardar; passou disso, saem os mais antigos. */
@@ -51,6 +56,11 @@ export class Track {
   get first(): number { return this.#ticks[0] ?? 0; }
   get last(): number { return this.#ticks.at(-1) ?? 0; }
   get strikes(): readonly Strike[] { return this.#strikes; }
+  get touches(): readonly Touch[] { return this.#touches; }
+  /** Índice do primeiro toque depois de `tick`. */
+  #after(tick: number): number { let a = 0, b = this.#touches.length; while (a < b) { const m = (a + b) >> 1; if (this.#touches[m]!.at <= tick) a = m + 1; else b = m; } return a; }
+  lastTouch(tick: number): Touch | null { return this.#touches[this.#after(tick) - 1] ?? null; }
+  touchesNear(tick: number, span: number): Touch[] { return this.#touches.slice(this.#after(tick - span), this.#after(tick + span)); }
 
   /** Junta `count` quadros seguidos. replace: apaga o que houver a partir do primeiro deles, porque a partida ao vivo voltou no tempo. */
   add(bytes: Uint8Array, count: number, replace = false): void {
@@ -62,11 +72,13 @@ export class Track {
     this.#frames.splice(from, to - from, ...frames);
     this.#ticks.splice(from, to - from, ...ticks);
     const start = ticks[0]!, end = replace ? Infinity : ticks.at(-1)!;
-    this.#strikes = [...this.#strikes.filter((s) => s.tick < start || s.tick > end), ...this.#look(Math.max(1, from), from + count)].sort((a, b) => a.tick - b.tick);
+    const kept = this.#touches.filter((s) => s.tick < start || s.tick > end), before = kept.findLast((s) => s.tick < start) ?? null;
+    this.#touches = [...kept, ...this.#look(Math.max(1, from), from + count, before)].sort((a, b) => a.tick - b.tick);
+    this.#strikes = this.#touches.flatMap((t) => (t.strike ? [t.strike] : []));
     const extra = this.#ticks.length - this.#most;
-    if (extra > 0) { this.#frames.splice(0, extra); this.#ticks.splice(0, extra); this.#strikes = this.#strikes.filter((s) => s.tick >= this.first); }
+    if (extra > 0) { this.#frames.splice(0, extra); this.#ticks.splice(0, extra); this.#touches = this.#touches.filter((s) => s.tick >= this.first); this.#strikes = this.#strikes.filter((s) => s.tick >= this.first); }
   }
-  clear(): void { this.#frames = []; this.#ticks = []; this.#strikes = []; }
+  clear(): void { this.#frames = []; this.#ticks = []; this.#touches = []; this.#strikes = []; }
 
   /** Índice do primeiro quadro em `tick` ou depois. */
   #find(tick: number): number {
@@ -98,20 +110,29 @@ export class Track {
     return since;
   }
 
-  #look(from: number, to: number): Strike[] {
-    const out: Strike[] = [];
+  #look(from: number, to: number, last: Touch | null): Touch[] {
+    const out: Touch[] = [];
     for (let i = from; i < to; i++) {
       const a = this.#frames[i - 1]!, b = this.#frames[i]!;
       if (this.#ticks[i]! - this.#ticks[i - 1]! > GAP) continue;
-      const vx = cm(b, 10), vy = cm(b, 12), vz = cm(b, 14), power = Math.hypot(vx, vy, vz);
-      if (power < HIT.after || Math.hypot(vx - cm(a, 10), vy - cm(a, 12), vz - cm(a, 14)) < HIT.change) continue;
-      // Quem bateu estava junto da bola no quadro anterior.
-      const x = cm(a, 4), y = cm(a, 6), z = cm(a, 8), active = this.#active(a);
-      let who = -1, best = HIT.reach;
-      for (let p = 0; p < PLAYERS; p++) { const at = 16 + p * 9, d = Math.hypot(cm(a, at + 1) - x, cm(a, at + 3) - y); if ((active >> p) & 1 && d < best) { best = d; who = p; } }
+      const vx = cm(b, 10), vy = cm(b, 12), vz = cm(b, 14), power = Math.hypot(vx, vy, vz), flat = Math.hypot(vx - cm(a, 10), vy - cm(a, 12)), change = Math.hypot(flat, vz - cm(a, 14));
+      const hit = power >= HIT.after && change >= HIT.change;
+      if (!hit && flat < FEEL.change) continue;
+      const x = (cm(a, 4) + cm(b, 4)) / 2, y = (cm(a, 6) + cm(b, 6)) / 2, z = Math.max(0, cm(a, 8)), active = this.#active(a);
+      if (Math.hypot(cm(a, 4) - cm(b, 4), cm(a, 6) - cm(b, 6)) > BALL_JUMP) continue;
+      // Quem tocou estava junto da bola. Se ela segue no passo de quem já a conduzia, o toque é dele, mesmo com um rival mais perto.
+      let who = -1, best = FEEL.reach;
+      const gap = (p: number) => { const o = 16 + p * 9; return (active >> p) & 1 ? Math.hypot((cm(a, o + 1) + cm(b, o + 1)) / 2 - x, (cm(a, o + 3) + cm(b, o + 3)) / 2 - y) : Infinity; };
+      for (let p = 0; p < PLAYERS; p++) { const d = gap(p); if (d < best) { best = d; who = p; } }
+      if (last && who >= 0 && who !== last.player && this.#ticks[i]! - last.tick < 2 * TICKS) { const o = 16 + last.player * 9; if (gap(last.player) < 1.3 && Math.hypot(vx - cm(b, o + 5), vy - cm(b, o + 7)) < 3) who = last.player; }
       if (who < 0) continue;
-      const flat = Math.hypot(vx, vy) || 1;
-      out.push({ tick: this.#ticks[i]!, player: who, kind: z > HIT.head ? 'head' : 'foot', power, dx: vx / flat, dy: vy / flat });
+      const o = 16 + who * 9, way = Math.hypot(vx, vy) || 1, full = b.byteLength >= BASE + 7, held = full && b.getUint8(BASE + 2) === PHASE.keeperHolds;
+      last = {
+        tick: this.#ticks[i]!, at: (this.#ticks[i]! + this.#ticks[i - 1]!) / 2, player: who, kind: held ? 'hands' : z > HIT.head ? 'head' : z > FEEL.foot ? 'body' : 'foot',
+        rx: x - (cm(a, o + 1) + cm(b, o + 1)) / 2, ry: y - (cm(a, o + 3) + cm(b, o + 3)) / 2, z,
+        strike: hit ? { tick: this.#ticks[i]!, player: who, kind: z > HIT.head ? 'head' : 'foot', power, dx: vx / way, dy: vy / way } : null,
+      };
+      out.push(last);
     }
     return out;
   }

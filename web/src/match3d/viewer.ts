@@ -1,4 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
+import { holder, keeperNear, Lean, reaches } from './touch.ts';
 import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
@@ -100,7 +101,7 @@ export class Viewer {
   readonly #ball: Object3D;
   readonly #ring: Object3D;
   readonly #squad: Squad;
-  readonly #men: { figure: Figure; motion: Motion; roster: number }[];
+  readonly #men: { figure: Figure; motion: Motion; lean: Lean; roster: number }[];
   readonly #actions: Actions;
   readonly #officials = new Officials();
   /** Há quantos segundos se comemora. */ #glad = 0;
@@ -142,6 +143,8 @@ export class Viewer {
   #last = 0;
   #request = 0;
   #told = 0;
+  /** De 0 (no campo) a 1 (nas mãos). */ #grip = 0;
+  readonly #palms = new Vector3();
   #carrier = -1;
   #held = 0;
   #seen = true;
@@ -257,7 +260,7 @@ export class Viewer {
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
     this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#squad.root);
-    this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
+    this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), lean: new Lean(), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
       const figure = this.#squad.create(), prop = handheld(i ? 'flag' : 'card');
@@ -300,7 +303,7 @@ export class Viewer {
   seek(tick: number): void { this.#show.clear(); this.#still = null; this.clock.tick = tick; this.#jump(); }
   get #hold() { return this.#show.hold; }
   /** Próximo quadro sem transição: câmera corta e ninguém desliza até o lugar. */
-  #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); this.#officials.reset(); }
+  #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); for (const m of this.#men) m.lean.reset(); this.#officials.reset(); }
 
   #fit(): void {
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd, lens } = this.#levels[this.#level]!;
@@ -405,15 +408,19 @@ export class Viewer {
   #draw(dt: number, game: number): void {
     const m = this.#now, b = m.ball, again = this.#hold?.again ?? null, still = (this.#hold !== null && (again === null || again >= this.#hold.tick - FRAME)) || this.#still !== null, acts = this.#actions.read(m, again !== null ? 1 : Math.min(4, Math.max(1, this.speed / 1.5)), again === null ? this.#hold : null);
     this.#gauge();
-    const hold = nearest(m, 2.2), inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
+    const inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
+    const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick);
     const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
       const man = this.#men[i]!, r = this.#revel?.get(i), on = this.live || this.playing;
-      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); this.#dress(man.figure, i, p.roster); }
+      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); man.lean.reset(); this.#dress(man.figure, i, p.roster); }
       man.figure.root.visible = p.on;
       if (!p.on) return;
-      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
-      man.figure.pose(man.motion, r?.x ?? p.x, r?.y ?? p.y);
+      const lean = man.lean;
+      if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game);
+      const { x: dx, y: dy } = lean, step = near && !r;
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, ...acts[i]! });
+      man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
     });
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
@@ -455,7 +462,11 @@ export class Viewer {
     }
     this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03); this.#bench.step(dt, party === 'home' ? 1 : 0, party === 'away' ? 1 : 0);
     const from = this.#ball.position.clone();
-    if (inHands && hold >= 0) this.#men[hold]!.figure.hands(this.#ball.position); else this.#ball.position.set(b.x, b.z + BALL * SEEN, -b.y);
+    // Do chão para as mãos, e das mãos para o jogo, a bola faz o caminho em vez de saltar.
+    const ground = new Vector3(b.x, Math.max(0, b.z - BALL) + BALL * SEEN, -b.y), held = inHands && hold >= 0;
+    this.#grip = Math.min(1, Math.max(0, this.#grip + (held ? dt * 6 : -dt * 9)));
+    if (held) { this.#men[hold]!.figure.hands(this.#palms); if (this.#palms.distanceTo(ground) > 4) this.#grip = 1; } else if (this.#palms.distanceTo(ground) > 4) this.#grip = 0;
+    this.#ball.position.lerpVectors(ground, this.#palms, this.#grip);
     this.#net();
     const moved = this.#ball.position.clone().sub(from), far = moved.length();
     if (far > 1e-4 && far < 5) this.#ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(moved.z, 0, -moved.x).normalize(), Math.min(1.2, far / BALL)));
@@ -497,12 +508,14 @@ export class Viewer {
 
   /** Quem está com a bola. Só troca quando outro fica claramente com ela. */
   #who(dt: number): void {
-    const m = this.#now, i = m.ball.z < 2.2 ? nearest(m, 1.8) : -1;
-    this.#held += dt;
-    if (i >= 0 && i !== this.#carrier && this.#held > 0.25) { this.#carrier = i; this.#held = 0; } else if (i === this.#carrier) this.#held = 0; else if (this.#held > 1.2) this.#carrier = -1;
+    const m = this.#now, i = holder(this.track, m);
+    // Some só depois de um instante: em um passe curto o anel não pisca.
+    this.#held = i >= 0 ? 0 : this.#held + dt;
+    if (i >= 0) this.#carrier = i; else if (this.#held > 0.15) this.#carrier = -1;
     const p = m.players[this.#carrier];
     this.#ring.visible = p?.on === true;
-    if (p) { this.#ring.position.x = p.x; this.#ring.position.z = -p.y; }
+    const at = this.#men[this.#carrier]?.figure.root.position;
+    if (at) { this.#ring.position.x = at.x; this.#ring.position.z = at.z; }
   }
   #tag(): void {
     const p = this.#now.players[this.#carrier], el = this.#label, home = this.#carrier < 11, name = p && this.#sides[home ? 0 : 1].lineup.find((e) => e.rosterIndex === p.roster)?.name;

@@ -1,6 +1,7 @@
 /** Que gesto cada jogador faz em um instante. Tudo sai dos quadros e dos lances do servidor; aqui só se escolhe a animação. */
 import { parseDetail } from '../app/game.ts';
 import { emptyMoment, PHASE, PLAYERS, RESTART, TICKS, type Moment, type Strike, type Track } from './frames.ts';
+import { keeperNear } from './touch.ts';
 import { headingOf, turnBetween, type Action } from './motion.ts';
 
 export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' | null; detail: string }
@@ -67,7 +68,7 @@ export class Actions {
     }
     // Bola nas mãos: goleiro com ela, ou lateral por cobrar.
     if (m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn)) {
-      const i = nearest(m, 2.2);
+      const i = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2);
       if (i >= 0) out[i] = { action: { kind: m.phase === PHASE.keeperHolds ? 'hold' : 'throw', at: 1 }, aim: null };
     }
     for (const s of this.#strikesNear(m.tick, LONG.kick * stretch * TICKS)) {
@@ -75,7 +76,8 @@ export class Actions {
       if (o.action?.kind === 'throw' && s.kind !== 'foot') continue;
       if (s.kind === 'head') { o.action = { kind: 'head', at }; continue; }
       // Pé do lado em que a bola está, visto de quem corre.
-      const run = headingOf(body.vx || s.dx, body.vy || s.dy), left = turnBetween(run, headingOf(s.dx, s.dy)) < 0;
+      const run = headingOf(body.vx || s.dx, body.vy || s.dy), t = this.#track.touchesNear(s.tick, 2).find((x) => x.strike === s), side = t ? turnBetween(run, headingOf(t.rx, t.ry)) : 0;
+      const left = Math.abs(side) > 0.15 && Math.abs(side) < 2.6 ? side > 0 : turnBetween(run, headingOf(s.dx, s.dy)) < 0;
       o.action = { kind: 'kick', at, power: s.power, left };
       if (at > -0.3 && at < 0.25) o.aim = { x: s.dx, y: s.dy };
     }
