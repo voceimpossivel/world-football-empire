@@ -80,6 +80,8 @@ export const mayRetire = (age: number, position: Position): boolean => age - (po
 const YOUTH_SIZE = 20;
 /** Quanto abaixo do nível do clube um profissional ainda interessa, e quanto a mais se pede quando a posição já está coberta. */
 const TOLERANCE = 7, SURPLUS = 4;
+/** Aposta: uma vaga além do elenco pretendido para um livre do país de até 22 anos, quase sempre recém-saído do sub-20, ainda que esteja mais abaixo do clube. */
+const BET = { age: 22, below: 10, extra: 1 };
 /** Quanto o salário novo pode se afastar do usual do clube para a folha chegar à pretendida, e a menor parte do elenco que se supõe em aberto. */
 const CATCH_UP = { min: .7, max: 1.35, share: .2 };
 /**
@@ -290,6 +292,14 @@ export function planSeason(w: World): SeasonPlan {
     }
   }
   choose(LATE, world);
+  // Uma aposta por clube, dos fortes aos fracos: quem deixa o sub-20 ainda acha um elenco menor, e dali pode ser emprestado para jogar.
+  for (const s of strongest) if (s.club.control === 'ai' && has(s, 'men_first') && s.roster.men_first.length < Math.min(SQUAD.men_first.max, size(s, 'men_first') + BET.extra)) {
+    const m = top(s, [...free].flatMap(([p, set]) => (p === 'GK' ? [] : [...set])), (x) => {
+      const v = worth(s, x), wage = wageOf(s, 'men_first', x);
+      return x.age >= 18 && x.age <= BET.age && x.country === s.club.country && v >= s.aim - BET.below && affordable(s, wage) && accepts(s, x, wage) ? v : -Infinity;
+    });
+    if (m) sign(s, 'men_first', m, 'potential');
+  }
 
   // 4. Mínimo para jogar. Vale para todos os clubes, na mesma ordem: livres de qualquer nível ou o melhor da categoria de baixo.
   const fill = (s: Squads, c: Category, position: 'GK' | 'field'): boolean => {
@@ -360,7 +370,7 @@ export function planSeason(w: World): SeasonPlan {
   // 6. Quem ficou sem clube tenta mais um ano ou para. Uma temporada inteira parado pesa muito; a maioria dos jovens dispensados deixa o futebol.
   for (const m of members) if (!m.at && !m.retired) {
     const late = m.age - (m.position === 'GK' ? 36 : 33); // depois dos 32, cada ano pesa mais, e quem joga melhor insiste mais
-    const p = m.idle ? .7 : m.age > 32 ? Math.min(.9, Math.max(.15, .15 + .13 * late - .02 * (m.level - world))) : m.age < 21 ? .6 : m.level >= world ? .1 : .35; // quem ainda está acima da média espera uma proposta
+    const p = m.idle ? .7 : m.age > 32 ? Math.min(.9, Math.max(.15, .15 + .13 * late - .02 * (m.level - world))) : m.level >= world ? .1 : m.age < 21 ? .6 : m.age <= BET.age ? .8 : .35; // quem ainda está acima da média espera uma proposta
     if (rngOf(seed, `no-club-${nextYear}`, m.key).chance(p)) m.retired = true;
   }
   return { newborns, outcomes: outcomes() };
