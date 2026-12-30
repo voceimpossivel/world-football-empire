@@ -704,6 +704,11 @@ test('clube com cores conhecidas veste o desenho tradicional ou camisa lisa, nun
   assert.deepEqual(worn('Vasco da Gama', '#111111', '#FFFFFF'), ['#111111', 'sash']);
   assert.deepEqual(worn('Corinthians', '#111111', '#FFFFFF'), ['#FFFFFF', 'plain']);
   assert.deepEqual(worn('Bahia', '#0B4EA2', '#E30613'), ['#FFFFFF', 'plain']);
+  assert.deepEqual(worn('AC Milan', '#D0021B', '#111111'), ['#D0021B', 'stripes']);
+  assert.deepEqual(worn('Boca Juniors', '#000080', '#D4AF37'), ['#000080', 'band']);
+  assert.deepEqual(worn('Barcelona', '#05003B', '#7A1022'), ['#05003B', 'stripes']);
+  // O homônimo de Guayaquil não herda as listras do espanhol.
+  assert.deepEqual(worn('Barcelona', '#FFF200', '#D0021B'), ['#FFF200', 'plain']);
   assert.deepEqual(worn('Athletico Paranaense', '#C8102E', '#111111'), ['#111111', 'sash']);
   assert.deepEqual(worn('CRB', '#D2122E', '#FFFFFF'), ['#FFFFFF', 'band']);
   assert.deepEqual(worn('Palmeiras', '#006437', '#FFFFFF'), ['#006437', 'plain']);
