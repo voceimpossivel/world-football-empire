@@ -2,7 +2,7 @@
 import { attendance, type Gate } from './economy.ts';
 import type { ShowKind } from '../../modules/infrastructure/contract.ts';
 
-/** Tudo que se calibra está aqui. São estimativas do jogo, sem fonte: nenhum clube informa estes valores de forma comparável. */
+/** Tudo que se calibra está aqui. São estimativas do jogo; o valor dos shows foi conferido com notícias (docs/ESTADIOS_REAIS.md). */
 export const STADIUM = {
   /** Parte da bilheteria, em milésimos, que fica com quem cede o estádio: aluguel e operação do dia. */
   rentPermille: 300,
@@ -11,7 +11,7 @@ export const STADIUM = {
   /** Abaixo disto não há show de estádio. */
   minCapacity: 8000,
   /** Aluguel por lugar e por noite, em reais, antes do tamanho do mercado do país. */
-  seatFee: { national: 14, international: 28, festival: 20 } satisfies Record<ShowKind, number>,
+  seatFee: { national: 22, international: 38, festival: 28 } satisfies Record<ShowKind, number>,
   /** Dias de montagem antes da primeira noite e de limpeza depois da última. */
   setupDays: 2, cleanupDays: 1,
   /** Quantos dias o clube tem para responder. */

@@ -21,7 +21,14 @@ Não há foto, escudo nem marca de patrocinador. Nenhuma foto foi consultada par
 - **Onde se joga.** Decidido na abertura do dia, nesta ordem: campo neutro do regulamento, escolha do mandante, casa. Show ou outro mandante no mesmo dia leva o jogo a um substituto. Clube da IA com casa pequena leva alguns jogos grandes a um estádio maior.
 - **Torcida fora de casa.** Vão 95% na mesma cidade, 80% na mesma região e 60% mais longe.
 
-Todos os números ficam em `STADIUM`, em `backend/src/app/world/stadium-rules.ts`. São **estimativas do jogo, sem fonte**: valor do show por lugar, noites por ano e os 30% de aluguel.
+Todos os números ficam em `STADIUM`, em `backend/src/app/world/stadium-rules.ts`. São **estimativas do jogo**. Os 30% de aluguel entre clubes e o número de noites não têm fonte.
+
+O valor do show foi conferido com notícias lidas em 30/12/2026, não com balanços:
+
+| Estádio | Na imprensa | No jogo |
+|---|---|---|
+| Morumbi | R$ 2,15 milhões por dia de locação ([BNews](https://www.bnews.com.br/noticias/esporte/gigante-da-serie-a-deve-faturar-cerca-de-r16-milhoes-com-os-shows-do-bts-no-brasil.html)); cerca de R$ 20 milhões em seis eventos de 2025, com bebida e produtos ([Lance!](https://www.lance.com.br/sao-paulo/sao-paulo-projeta-quase-um-terco-da-bilheteria-de-2025-com-shows-saiba-quanto.html)) | show internacional em torno de 2,5 milhões por noite, nacional 1,5 milhão, antes do tamanho do mercado |
+| Monumental de Núñez | US$ 650 mil a 750 mil por noite internacional, carta de intenção de 2023 ([La Página Millonaria](https://lapaginamillonaria.com/riverplate/Mas-de-15-millones-de-dolares-la-fortuna-que-cobrara-River-por-20-recitales-en-el-Monumental-20230302-0010.html)) | menor, porque o jogo reduz pelo mercado do país |
 
 ## Limites conhecidos
 

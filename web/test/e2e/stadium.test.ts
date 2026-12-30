@@ -8,7 +8,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   const s = await world(t, '2027-01-10', 'real'), looks: string[] = [];
   const club = (name: string) => s.one(`SELECT h.club_id::text v FROM infrastructure.home h JOIN infrastructure.stadium s ON s.id = h.stadium_id JOIN clubs.club c ON c.id = h.club_id WHERE s.name = $1 AND h.tenure <> 'tenant' ORDER BY c.reputation DESC, c.id LIMIT 1`, [name]);
   const id = await club('Maracanã'), inter = await club('Beira-Rio'), url = `${s.origin}/club/${id}/stadium`, page = await s.signedIn('coach0'), main = page.locator('main');
-  const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
+  const shot = async (name: string, whole = true) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: whole }); };
   await s.db.query(`DELETE FROM permissions.club_role WHERE user_id = ANY($1)`, [s.s.users]);
 
   // De fora: a casa e quem mais joga lá, sem dinheiro nem propostas.
@@ -24,11 +24,11 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [id]);
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$3,'owner'), ($2,$3,'coach')`, [s.s.users[0], s.s.users[1], id]);
   await s.db.query(`INSERT INTO infrastructure.show (universe_id, stadium_id, kind, starts_on, nights, offered_on, answer_by, fee_cents, club_id)
-    SELECT universe_id, stadium_id, 'international', $2::date, 1, '2027-01-09', '2027-01-12', 123456700, club_id FROM infrastructure.home WHERE club_id = $1`, [id, game!.day]);
+    SELECT universe_id, stadium_id, 'international', $2::date, 1, '2027-01-09', '2027-01-12', 298000000, club_id FROM infrastructure.home WHERE club_id = $1`, [id, game!.day]);
   await page.reload();
   await visible(page, 'Show internacional');
   const offers = page.locator('.panel', { has: page.getByRole('heading', { name: 'Propostas de show' }) });
-  assert.match(await offers.innerText(), new RegExp(`1\\.234\\.567,00[\\s\\S]*vão para outro estádio: ${game!.opponent}`));
+  assert.match(await offers.innerText(), new RegExp(`2\\.980\\.000,00[\\s\\S]*vão para outro estádio: ${game!.opponent}`));
   looks.push(...await audit(page, 'dono'));
   await shot('maracana');
 
@@ -38,7 +38,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   const select = dialog.getByRole('combobox'), target = await select.locator('option').nth(1).getAttribute('value');
   await select.selectOption({ index: 1 });
   looks.push(...await audit(page, 'troca'));
-  await shot('troca');
+  await shot('troca', false);
   await s.db.query(`INSERT INTO infrastructure.show (universe_id, stadium_id, kind, starts_on, nights, offered_on, answer_by, fee_cents, answer, answered_on) VALUES ((SELECT universe_id FROM infrastructure.stadium WHERE id = $1), $1, 'national', $2, 1, '2027-01-09', '2027-01-12', 100, 'accepted', '2027-01-09')`, [target, game!.day]);
   await dialog.getByRole('button', { name: 'Marcar neste estádio' }).click();
   await visible(page, 'Há um show marcado nesses dias');
