@@ -702,3 +702,13 @@ test('bola parada: o cobrador recua, corre meio segundo antes da cobrança e che
   from = null; assert.equal(away(400), 0, 'ainda a caminho da bola');
   m.restart = 1; assert.equal(runup(track, m), null, 'lateral é com as mãos'); m.phase = 0; assert.equal(runup(track, m), null);
 });
+
+test('falta sem carrinho: quem comete segura o rival com o braço e solta depois', () => {
+  const track = new Track(), men = { 3: [0, 0], 14: [0.9, 0] } as Record<number, [number, number]>;
+  track.add(join(...Array.from({ length: 101 }, (_, i) => frame(i * 2, { men }))), 101);
+  const acts = new Actions(track), m = emptyMoment(); acts.events = [{ tick: 100, type: 'foul', side: 'home', detail: 'player=3 x=0 y=0 victim=3' }];
+  const grip = (tick: number) => { track.sample(tick, m); return acts.read(m, 1)[3]!.guard ?? null; };
+  const at = grip(98)!;
+  assert.ok(at.w > 0.9 && at.x > 0.8, 'braço na direção de quem sofre');
+  assert.deepEqual([grip(60), grip(140)], [null, null]);
+});
