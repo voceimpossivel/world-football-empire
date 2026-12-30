@@ -33,5 +33,6 @@ test('atleta em 3D: gira pelo teclado, diz de onde vem a aparência e a camisa d
 
   await page.goto(`${s.origin}/club/${club}/squad`);
   await page.locator('.squad .jersey img').first().waitFor({ timeout: 60_000 });
+  assert.deepEqual(await audit(page, 'elenco com camisas em 3D'), []);
   assert.deepEqual(s.problems, []);
 });

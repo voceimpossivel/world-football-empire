@@ -2,7 +2,7 @@
 import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { kitsFor } from './kit.ts';
-import { surroundings, type Opening } from './light.ts';
+import { type Opening, softwareOnly, surroundings } from './light.ts';
 import { lookFor, portraitOf } from './look.ts';
 import { load, type Model } from './model.ts';
 import { Motion } from './motion.ts';
@@ -71,7 +71,7 @@ export async function stand(canvas: HTMLCanvasElement, p: Sitter, alive: boolean
   const model = await load();
   if (!wanted()) return null;
   const s = new Studio(canvas, model), known = s.sit(p);
-  let turn = known ? 0.32 : Math.PI - 0.3, last = 0, request = 0, weak = false;
+  let turn = known ? 0.32 : Math.PI - 0.3, last = 0, request = 0, /** Sem placa de vídeo o desenho não aparece no tempo medido aqui, mas prende a página: fica parado desde o começo. */ weak = softwareOnly();
   const draw = (dt: number) => { const { clientWidth: w, clientHeight: h } = canvas; if (w && h) s.draw('body', w, h, Math.min(devicePixelRatio, 2), turn, dt); };
   const frame = (at: number) => {
     request = requestAnimationFrame(frame);

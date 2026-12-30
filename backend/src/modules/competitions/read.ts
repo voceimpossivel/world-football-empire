@@ -3,18 +3,23 @@ import { entries } from './edition.ts';
 import { standings } from './service.ts';
 import type { Standing } from './standings.ts';
 import type { Zone } from './tournament.ts';
+import { EUROPE, EUROPE_CUPS, UEFA } from './regulations.ts';
+
+/** Regulamentos de temporadas que atravessam o ano: a de 2027 começou em 2026. */
+const AUTUMN = [...EUROPE.flatMap((e) => [e.first, e.second, ...(e.playoff ? [e.playoff.regulation] : [])]), ...EUROPE_CUPS.map((c) => c.now), ...UEFA].map((r) => r.name);
+const startsYear = (names: string): string => `e.season::int - (SELECT count(*)::int FROM competitions.regulation r WHERE r.id = e.regulation_id AND r.name = ANY(${names}))`;
 
 export interface EditionHead {
-  id: string; season: string; state: 'scheduled' | 'running' | 'finished'; championTeamId: string | null;
+  id: string; season: string; seasonStartsYear: number; state: 'scheduled' | 'running' | 'finished'; championTeamId: string | null;
   competition: { id: string; name: string; format: 'league' | 'cup' | 'staged'; category: string; tier: number | null };
   /** Tem regulamento e semente: dá para classificar. */
   ranked: boolean; universeId: string;
 }
 export async function editionHeads(db: Db | Tx, ids: readonly string[]): Promise<EditionHead[]> {
   const { rows } = await db.query<EditionHead>(
-    `SELECT e.id, e.season, e.state, e.champion_team_id "championTeamId", e.table_rule_id IS NOT NULL AND e.draw_seed IS NOT NULL ranked, e.universe_id "universeId",
+    `SELECT e.id, e.season, ${startsYear('$2')} "seasonStartsYear", e.state, e.champion_team_id "championTeamId", e.table_rule_id IS NOT NULL AND e.draw_seed IS NOT NULL ranked, e.universe_id "universeId",
        json_build_object('id', c.id::text, 'name', c.name, 'format', c.format, 'category', c.category, 'tier', c.tier) competition
-     FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.id = ANY($1) ORDER BY e.id`, [ids]);
+     FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.id = ANY($1) ORDER BY e.id`, [ids, AUTUMN]);
   return rows;
 }
 
@@ -35,7 +40,7 @@ export async function seasonsOf(db: Db | Tx, clubId: string): Promise<string[]> 
 }
 
 export interface PastEdition {
-  season: string; editionId: string; category: string; competitionId: string; name: string; format: 'league' | 'cup' | 'staged'; tier: number | null; champion: boolean;
+  season: string; seasonStartsYear: number; editionId: string; category: string; competitionId: string; name: string; format: 'league' | 'cup' | 'staged'; tier: number | null; champion: boolean;
   /** Só liga: a classificação gravada no encerramento. */
   position: number | null; teams: number; points: number | null; outcome: 'promoted' | 'relegated' | null;
   /** Copa e torneio com fases: rodada do último confronto de mata-mata. */
@@ -44,12 +49,12 @@ export interface PastEdition {
 /** Edições encerradas de todas as equipes do clube, da temporada mais nova à mais antiga. */
 export async function pastEditions(db: Db | Tx, clubId: string): Promise<PastEdition[]> {
   return (await db.query<PastEdition>(
-    `SELECT e.season, e.id "editionId", e.category, c.id "competitionId", c.name, c.format, c.tier, NOT c.decider AND e.champion_team_id = t.id champion, s.position,
+    `SELECT e.season, ${startsYear('$2')} "seasonStartsYear", e.id "editionId", e.category, c.id "competitionId", c.name, c.format, c.tier, NOT c.decider AND e.champion_team_id = t.id champion, s.position,
        (SELECT count(*)::int FROM competitions.entry x WHERE x.edition_id = e.id) teams, s.points, s.outcome,
        CASE WHEN c.format <> 'league' THEN (SELECT max(x.round) FROM competitions.tie x WHERE x.edition_id = e.id AND t.id IN (x.home_team_id, x.away_team_id)) END "lastRound"
      FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.state = 'finished' JOIN competitions.competition c ON c.id = e.competition_id
      LEFT JOIN competitions.final_standing s ON s.edition_id = e.id AND s.team_id = t.id
-     WHERE t.club_id = $1 ORDER BY e.season DESC, t.id, (c.tier IS NOT NULL) DESC, (c.format = 'league') DESC, e.id`, [clubId])).rows;
+     WHERE t.club_id = $1 ORDER BY e.season DESC, t.id, (c.tier IS NOT NULL) DESC, (c.format = 'league') DESC, e.id`, [clubId, AUTUMN])).rows;
 }
 
 export interface Division { competitionId: string; name: string; tier: number }
