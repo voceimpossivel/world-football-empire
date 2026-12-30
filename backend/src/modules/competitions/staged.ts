@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { clubOf, edition, finish, lockCalendar, saveStandings, type EditionRow } from './edition.ts';
 import type { Draw, Game, GameResult } from './service.ts';
-import { finalTable, progress, roundsOf, shootout, sourceSize, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from './tournament.ts';
+import { finalTable, progress, roundsOf, shootout, sourceSize, stageSizes, type Entrant, type Opening, type Progress, type Regulation, type StageResult } from './tournament.ts';
 
 /** Quem ocupa uma vaga. Região: estado, no Brasil; confederação, entre seleções. */
 export interface Place { teamId: string; country: string; region?: string | null }
@@ -11,6 +11,8 @@ export interface NewStagedEdition {
   competitionId: string; season: string; ruleSetId: string; regulationId: string; drawSeed: bigint;
   /** Inscritos de cada caminho, do mais forte ao mais fraco. Caminho ausente é preenchido depois, por linkAward. */
   pools: Readonly<Record<string, readonly Place[]>>;
+  /** Campeonato já em andamento quando o mundo nasce. */
+  opening?: Opening;
 }
 export interface OpenedGames { editionId: string; games: Game[] }
 
@@ -65,7 +67,16 @@ export async function createStagedEdition(tx: Tx, n: NewStagedEdition): Promise<
     [c.universe_id, n.competitionId, c.category, n.season, n.ruleSetId, n.regulationId, String(n.drawSeed)]);
   const editionId = rows[0]!.id;
   for (const [pool, places] of Object.entries(n.pools)) await enter(tx, { id: editionId, ...c }, reg, pool, places);
+  if (n.opening) { checkOpening(reg, n.opening); await tx.query('UPDATE competitions.edition SET opening = $2 WHERE id = $1', [editionId, JSON.stringify(n.opening)]); }
   return { editionId, created: true };
+}
+
+/** O que já foi jogado e o que falta têm de somar o turno e o returno inteiros, sem jogo repetido. */
+function checkOpening(reg: Regulation, o: Opening): void {
+  const first = reg.stages[0]!, n = stageSizes(reg).get(first.key)!, all = [...o.played.map(([h, a]) => `${h}/${a}`), ...o.rounds.flat().map(([h, a]) => `${h}/${a}`)];
+  const inside = [...o.played.flatMap(([h, a]) => [h, a]), ...o.rounds.flat(2)].every((s) => Number.isInteger(s) && s >= 1 && s <= n);
+  if (first.kind !== 'groups' || first.groups !== 1 || first.legs !== 2 || first.meet || first.rounds || !inside || all.length !== n * (n - 1) || new Set(all).size !== all.length
+    || o.rounds.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2)) throw new AppError('invalid_request', ['opening']);
 }
 
 /** A vaga decidida em uma edição preenche um caminho de outra. Precisa ser ligada antes de ser decidida. */
@@ -83,22 +94,23 @@ export async function linkAward(tx: Tx, fromEditionId: string, award: string, to
 const entrants = async (tx: Tx, editionId: string): Promise<Entrant[]> =>
   (await tx.query<Entrant>('SELECT team_id "teamId", pool, seed, country, region FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [editionId])).rows;
 
-interface State { regulation: Regulation; entrants: Entrant[]; results: StageResult[]; seed: bigint }
+interface State { regulation: Regulation; entrants: Entrant[]; results: StageResult[]; seed: bigint; opening: Opening | null }
 async function load(tx: Tx, e: EditionRow): Promise<State> {
   if (e.regulation_id === null) throw new AppError('invalid_request', ['editionId']);
   const { rows } = await tx.query<Omit<StageResult, 'penalties'> & { hp: number | null; ap: number | null }>(
     `SELECT round, slot, attempt leg, home_score "homeScore", away_score "awayScore", home_penalties hp, away_penalties ap FROM competitions.result WHERE edition_id = $1 ORDER BY round, slot, attempt`, [e.id]);
   return {
     regulation: await regulationOf(tx, e.regulation_id), entrants: await entrants(tx, e.id), seed: BigInt(e.draw_seed!),
+    opening: (await tx.query<{ o: Opening | null }>('SELECT opening o FROM competitions.edition WHERE id = $1', [e.id])).rows[0]!.o,
     results: rows.map(({ hp, ap, ...r }) => (hp === null ? r : { ...r, penalties: [hp, ap!] as const })),
   };
 }
-const run = (s: State): Progress => progress(s.regulation, s.entrants, s.seed, s.results);
+const run = (s: State): Progress => progress(s.regulation, s.entrants, s.seed, s.results, s.opening);
 
 /** Grupos, confrontos e vagas até agora, refeitos a partir dos resultados. */
-export async function stagedProgress(tx: Tx, editionId: string): Promise<Progress & { regulation: Regulation }> {
+export async function stagedProgress(tx: Tx, editionId: string): Promise<Progress & { regulation: Regulation; opening: Opening | null }> {
   const s = await load(tx, await edition(tx, editionId));
-  return { ...run(s), regulation: s.regulation };
+  return { ...run(s), regulation: s.regulation, opening: s.opening };
 }
 
 const toGames = (p: Progress, from: number): Game[] =>
@@ -110,7 +122,7 @@ export async function openStaged(tx: Tx, e: EditionRow): Promise<Draw> {
   await tx.query('UPDATE competitions.edition SET entrants = $2 WHERE id = $1', [e.id, Object.values(s.regulation.pools).reduce((a, b) => a + b, 0)]);
   const p = run(s);
   await saveTies(tx, e.id, p);
-  return { format: 'staged', rounds: s.regulation.stages.reduce((t, x) => t + roundsOf(x, sizes.get(x.key)!), 0), games: toGames(p, 0) };
+  return { format: 'staged', rounds: s.regulation.stages.reduce((t, x, i) => t + roundsOf(x, sizes.get(x.key)!, i ? null : s.opening), 0), games: toGames(p, 0) };
 }
 
 /** Grava um resultado e tudo o que ele decide: confronto, fase seguinte, vagas em outros torneios e campeão. */

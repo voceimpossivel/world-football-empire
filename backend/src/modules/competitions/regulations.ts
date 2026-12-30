@@ -2,8 +2,9 @@ import type { Conduct, Regulation, Source } from './tournament.ts';
 import type { TableRule } from './standings.ts';
 import { SOUTH_AMERICA } from './south-america.ts';
 import { STATES } from './states.ts';
+import { EUROPE } from './europe.ts';
 
-export { SOUTH_AMERICA, STATES };
+export { EUROPE, SOUTH_AMERICA, STATES };
 
 /** Regulamento de um campeonato real, com a origem de cada regra e o que o jogo ainda simplifica. */
 export interface Published extends Regulation {
@@ -173,4 +174,4 @@ export const WORLD_CUP: Published = {
   conduct: { yellows: 2, clearBefore: ['fase32', 'semifinal'], bench: 15, varFrom: 'grupos' },
   champion: winners('final'), sources: ['https://www.mlssoccer.com/news/2026-fifa-world-cup-tiebreakers-how-can-teams-advance', 'https://www.mlssoccer.com/news/2026-fifa-world-cup-yellow-card-and-suspension-rules'], simplified: WORLD48_GAPS,
 };
-export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups])];
+export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups]), ...EUROPE.flatMap((c) => [c.first, c.second, ...(c.playoff ? [c.playoff.regulation] : [])])];
