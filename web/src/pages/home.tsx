@@ -76,7 +76,7 @@ function ClubMenu({ club }: { club: MyClub }) {
       <ul className="doors" aria-label={`${t('menu.label')}: ${club.name}`}>
         {canOpen(club, 'lineup') && <TeamTiles club={club} teamId={league?.teamId} />}
         <Tile club={club} section="fixtures" value={next && `${date} ${month}`}>{next && next.opponent.name}</Tile>
-        <Tile club={club} section="competitions" value={league && (league.league!.position === null ? undefined : t('dash.place', { n: league.league!.position }))}>{league?.edition.competition.name}</Tile>
+        <Tile club={club} section="competitions" value={league && (league.league!.position === null ? league.edition.season : t('dash.place', { n: league.league!.position }))}>{league?.edition.competition.name}</Tile>
         {canOpen(club, 'transfers') && <MarketTile club={club} />}
         {canOpen(club, 'finance') && <MoneyTile club={club} />}
         {canOpen(club, 'contracts') && (league ? <ContractsTile club={club} teamId={league.teamId} /> : <Tile club={club} section="contracts">{t('menu.contracts')}</Tile>)}

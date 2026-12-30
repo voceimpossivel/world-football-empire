@@ -482,7 +482,7 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .bench { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr)); gap: .75rem; padding: 1rem; border-radius: 10px; background: var(--side); }
 
 /* Zonas da classificação: uma faixa na borda da linha, com a legenda embaixo e o destino dito ao leitor de tela. */
-[data-tone='title'] { --tone: #f5c518; } [data-tone='cup'] { --tone: #4c8dff; } [data-tone='early'] { --tone: #6fd3ff; } [data-tone='second'] { --tone: #ff9f43; } [data-tone='up'] { --tone: #35c46f; } [data-tone='next'] { --tone: #a88bff; } [data-tone='down'] { --tone: #f0524f; }
+[data-tone='title'] { --tone: #f5c518; } [data-tone='cup'] { --tone: #4c8dff; } [data-tone='early'] { --tone: #6fd3ff; } [data-tone='second'] { --tone: #ff9f43; } [data-tone='up'] { --tone: #35c46f; } [data-tone='next'] { --tone: #a88bff; } [data-tone='down'] { --tone: #f0524f; } [data-tone='third'] { --tone: #2fc6b4; } [data-tone='risk'] { --tone: #ff8fa8; }
 .league tr[data-tone] > :first-child { box-shadow: inset .3125rem 0 0 var(--tone); }
 .league tr.mine:not([data-tone]) > :first-child { box-shadow: none; }
 .legend { display: grid; gap: .5rem; padding-block: .75rem .25rem; } .legend ul { display: flex; flex-wrap: wrap; gap: .375rem 1.5rem; }
