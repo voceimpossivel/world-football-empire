@@ -1,6 +1,6 @@
 {
   "country": "URU",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393741861",
     "https://en.wikipedia.org/w/index.php?oldid=1391309118",
@@ -39,10 +39,10 @@
     {"id": "uru-atenas", "name": "Atenas", "short": "ATE", "region": "MA", "city": "San Carlos", "founded": 1928, "stadium": "Ateniense", "capacity": 6000, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q386543"},
     {"id": "uru-river-plate", "name": "River Plate", "short": "RIV", "region": "MO", "city": "Montevideo", "founded": 1932, "stadium": "Parque Federico Omar Saroldi", "capacity": 6000, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q980573"},
     {"id": "uru-uruguay-montevideo", "name": "Uruguay Montevideo", "short": "URU", "region": "MO", "city": "Montevideo", "founded": 1921, "stadium": "Parque ANCAP", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": null, "ranking": null, "reputation": 32, "wikidata": "Q2623620"},
-    {"id": "uru-bella-italia", "name": "Bella Italia", "short": "BEL", "region": null, "city": "Montevideo", "founded": 2023, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q119296366"},
-    {"id": "uru-bella-vista", "name": "Bella Vista", "short": "BEV", "region": null, "city": "Montevideo", "founded": 1920, "stadium": "Parque ANCAP", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q645684"},
-    {"id": "uru-cerro-largo", "name": "Cerro Largo", "short": "CEL", "region": null, "city": "Melo", "founded": 2002, "stadium": "Arquitecto Antonio Ubilla", "capacity": 7000, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q1055895"},
-    {"id": "uru-danubio", "name": "Danubio", "short": "DAN", "region": null, "city": "Montevideo", "founded": 1932, "stadium": "Jardines del Hipódromo", "capacity": 16000, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q584316"},
-    {"id": "uru-progreso", "name": "Progreso", "short": "PRO", "region": null, "city": "Montevideo", "founded": 1917, "stadium": "Abraham Paladino", "capacity": 3800, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q420106"}
+    {"id": "uru-bella-italia", "name": "Bella Italia", "short": "BEL", "region": null, "city": "Montevideo", "founded": 2023, "stadium": null, "capacity": null, "colours": ["#0057B6", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q119296366"},
+    {"id": "uru-bella-vista", "name": "Bella Vista", "short": "BEV", "region": null, "city": "Montevideo", "founded": 1920, "stadium": "Parque ANCAP", "capacity": 1500, "colours": ["#FAED01", "#00275D"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q645684"},
+    {"id": "uru-cerro-largo", "name": "Cerro Largo", "short": "CEL", "region": null, "city": "Melo", "founded": 2002, "stadium": "Arquitecto Antonio Ubilla", "capacity": 7000, "colours": ["#1450A0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q1055895"},
+    {"id": "uru-danubio", "name": "Danubio", "short": "DAN", "region": null, "city": "Montevideo", "founded": 1932, "stadium": "Jardines del Hipódromo", "capacity": 16000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q584316"},
+    {"id": "uru-progreso", "name": "Progreso", "short": "PRO", "region": null, "city": "Montevideo", "founded": 1917, "stadium": "Abraham Paladino", "capacity": 3800, "colours": ["#FFD100", "#D0021B"], "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q420106"}
   ]
 }
