@@ -171,6 +171,8 @@ export class Viewer {
   #gone = false;
   /** Torcida, bancos e cidade já estão na cena. */
   filled = false;
+  /** Partes da arquibancada ainda por desenhar, só sem placa de vídeo. */
+  #late: Object3D[] = [];
   #slow = 0;
   #count = 0;
   /** Quadros que atrasaram, quadro normal da tela em milésimos, contas boas seguidas e o melhor nível que ainda se pode tentar. */
@@ -230,6 +232,7 @@ export class Viewer {
   async #fill(): Promise<void> {
     // Vários passos por quadro enquanto couberem em poucos milésimos.
     let since = performance.now();
+    for (const o of this.#late) { if (o !== this.#halo || this.#mood !== 'day') o.visible = true; await this.#settled(); await breath(); if (this.#gone) return; }
     await this.#sharpen(); if (this.#gone) return;
     const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
     for (const group of [this.#crowd, this.#bench]) {
@@ -256,13 +259,19 @@ export class Viewer {
     const eye = this.#view.position, seen = this.#rim.some((p) => { SPOT.copy(p).project(this.#view); return SPOT.z < 1 && Math.abs(SPOT.x) < 1.25 && SPOT.y < 1.02; });
     this.#town.visible = seen; const low = this.#town.getObjectByName('low'); if (low) low.visible = this.#rim.some((p) => eye.y > p.y * 0.92);
   }
+  /**
+   * Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas. Antes de aparecer a
+   * imagem entra só o que o jogo pede: céu, gramado, traves, bola e jogadores. A arquibancada vem com a bola rolando.
+   */
   *#prepare(): Generator<void> {
     yield;
-    // Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas.
-    const parts = this.#scene.children.flatMap((o) => (o.children.length && !(o instanceof Mesh) ? o.children : [o])).filter((o) => o.visible && !(o instanceof Light)), shown = parts.map((o) => o.visible);
-    for (const o of parts) o.visible = false;
-    for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
-    parts.forEach((o, i) => { o.visible = shown[i]!; });
+    const apart = (o: Object3D) => (o.children.length && !(o instanceof Mesh) ? o.children : [o]), drawn = (o: Object3D) => o.visible && !(o instanceof Light);
+    this.#late = this.#stands.children.filter(drawn); for (const o of this.#late) o.visible = false;
+    const parts = this.#scene.children.filter((o) => o !== this.#stands && o !== this.#squad.root).flatMap(apart).filter(drawn), men = this.#squad.root.children.filter(drawn), first = men.slice(0, 1), rest = men.slice(1);
+    for (const o of [...parts, ...men]) o.visible = false;
+    // Os jogadores usam os mesmos programas: depois do primeiro, os outros entram juntos.
+    for (const group of [...parts.map((o) => [o]), first, rest]) { for (const o of group) o.visible = true; this.#renderer.render(this.#scene, this.#view); for (const o of group) o.visible = false; yield; }
+    for (const o of [...parts, ...men]) o.visible = true;
   }
   private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, field, cement, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
