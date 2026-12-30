@@ -1025,6 +1025,13 @@
       {"name": "Jeremias", "pos": "AM", "yearGuess": 1997},
       {"name": "Edu", "pos": "FW", "birth": "1993-03-05"},
       {"name": "Iago Brandão", "pos": "FW", "yearGuess": 2006, "height": 188}
+    ]},
+    {"id": "bra-sobradinho", "squadAsOf": "2026-11-18", "source": "https://www.esportesbrasilia.com.br/futebol/sobradinho-ec-anuncia-reforcos-e-renovacoes-para-a-temporada-2027.html", "players": [
+      {"name": "Gabriel Bubniack", "pos": "GK", "yearGuess": 1997},
+      {"name": "Mário Henrique", "pos": "LB", "yearGuess": 1994},
+      {"name": "Dudu Albaceta", "pos": "FW", "yearGuess": 1999},
+      {"name": "Lucas Victor", "pos": "FW", "yearGuess": 1997},
+      {"name": "Vinícius Lucas", "pos": "DM", "yearGuess": 1999}
     ]}
   ]
 }
