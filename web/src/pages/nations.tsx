@@ -93,12 +93,12 @@ function Games({ d }: { d: Nation }) {
   );
 }
 export function NationPage({ teamId }: { teamId: string }) {
-  const { i18n: { t } } = useUi();
+  const { i18n } = useUi(), { t } = i18n;
   const query = useQuery('getNationalTeam', { params: { teamId } }, WORLD_REFRESH);
   return (
     <Loaded query={query}>{(d) => (
       <>
-        <PageTitle scene sub={<p className="lede"><Link to={href.nations()}>{t('nations.title')}</Link></p>}>{d.country.name}</PageTitle>
+        <PageTitle scene sub={<><p className="lede"><Link to={href.nations()}>{t('nations.title')}</Link></p><dl className="facts bio"><div><dt>{t('nations.nextCall')}</dt><dd>{i18n.day(d.nextWindow.calledOn)}</dd></div><div><dt>{t('nations.nextGames')}</dt><dd>{t('nations.span', { from: i18n.day(d.nextWindow.from), to: i18n.day(d.nextWindow.to) })}</dd></div></dl></>}>{d.country.name}</PageTitle>
         <div className="dash even">
           {d.callUp ? <Squad c={d.callUp} /> : <Panel title={t('nations.squad')}><p className="hint">{t('nations.never')}</p></Panel>}
           <Games d={d} />
