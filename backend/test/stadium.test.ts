@@ -4,16 +4,16 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
-import { answerShowOffer, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
+import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
 import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
 import { floodRisk, weatherOf } from '../src/app/world/weather.ts';
-import { attendance, gateMoney, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
+import { appealOf, decisive, DEMAND, attendance, gateMoney, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
-import { marketSizes } from '../src/app/world/finance.ts';
+import { marketSizes, occasionOf } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
 import { recordNews } from '../src/modules/press/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
@@ -357,4 +357,40 @@ test('campo alagado: a partida diz quando parou e é jogada em grama molhada', a
   assert.equal(m.surface, 'wet_grass');
   assert.deepEqual(venue.weather, weatherOf(seed, game.day, { key, city: `C${city}`, region: null, drainage: 1 }));
   assert.deepEqual(await floodedMatches(db, u, game.day), [m.id]);
+});
+
+test('público: depende do campeonato, da fase e do tempo; preço alto só se aguenta em jogo grande', () => {
+  const at = (kind: 'regional' | 'league' | 'cup' | 'continental', stage: string | null = null, progress = .5) => appealOf({ kind, stage, progress });
+  assert.ok(at('regional') < at('cup') && at('cup') < at('league') && at('league') < at('continental'));
+  assert.ok(at('cup', 'oitavas') < at('cup', 'quartas') && at('cup', 'quartas') < at('cup', 'semifinal') && at('cup', 'semifinal') < at('cup', 'final'));
+  assert.ok(at('league', null, 0) < at('league', null, 1));
+  assert.deepEqual([at('continental', 'apertura_final'), at('cup', 'semifinal_2'), at('cup', 'fase3')], [at('continental', 'final'), at('cup', 'semifinal'), at('cup')]);
+  assert.deepEqual(['oitavas', 'quartas', 'fase2', null].map((stage) => decisive({ kind: 'cup', stage, progress: .5 })), [false, true, false, false]);
+  assert.deepEqual(occasionOf({ friendly: false, format: 'staged', region: null, tier: null, country: null, stage: 'grupos', round: 1, rounds: 6 }), { kind: 'continental', stage: 'grupos', progress: 0 });
+  assert.equal(occasionOf({ friendly: true, format: null, region: null, tier: null, country: null, stage: null, round: null, rounds: null }), null);
+
+  const home = club(60, 30_000), with_ = (price: number, appeal: number) => ({ ...gate(home), price, appeal }), money = (p: number, a: number) => gateMoney(with_(p, a));
+  assert.equal(attendance(with_(1, 1)), attendance(gate(home)), 'com o preço de costume num jogo comum, nada muda');
+  assert.ok(attendance(with_(1.5, 1)) < attendance(with_(1, 1)) && attendance(with_(.7, 1)) > attendance(with_(1, 1)));
+  assert.equal(gatePrice(with_(1.5, 1)), Math.round(ticketPrice(home) * 1.5));
+  // Subir o preço em metade: no estadual perde renda ou quase nada ganha; numa final rende bem mais.
+  const gain = (a: number) => money(1.5, a) / money(1, a);
+  assert.ok(gain(appealOf({ kind: 'regional', stage: null, progress: .5 })) < 1 && gain(appealOf({ kind: 'cup', stage: 'final', progress: .5 })) > 1.04, `${gain(.85)} ${gain(1.33)}`);
+  assert.ok(attendance({ ...gate(home), weather: DEMAND.rain.storm }) < attendance({ ...gate(home), weather: DEMAND.rain.heavy }) && attendance({ ...gate(home), weather: DEMAND.rain.none }) === attendance(gate(home)));
+});
+
+test('pessoa: define o preço do ingresso, vê o efeito antes, e o jogo cobra o que foi escolhido', async (t) => {
+  const { db, u, me, mine, token, call } = await setup(t), view = (await clubStadium(db, me, mine)).inside!, league = view.tickets.find((x) => x.kind === 'league')!;
+  assert.equal(league.percent, 100);
+  const [cheap, usual, dear] = [50, 100, 200].map((p) => league.options.find((o) => o.percent === p)!);
+  assert.ok(cheap!.crowd > usual!.crowd && usual!.crowd > dear!.crowd && BigInt(dear!.priceCents) > BigInt(usual!.priceCents));
+  const prices = { regional: 100, league: 200, cup: 200, continental: 200, decisive: 200 };
+  assert.equal((await call('PUT', `/v1/clubs/${mine}/stadium/tickets`, { token, body: { prices: { ...prices, league: 205 } } })).status, 400);
+  assert.equal((await call('PUT', `/v1/clubs/${mine}/stadium/tickets`, { token, body: { prices } })).status, 200);
+  assert.deepEqual((await clubStadium(db, me, mine)).inside!.tickets.map((x) => x.percent), [100, 200, 200, 200, 200]);
+  const game = view.games.find((g) => !g.neutral && g.competition !== null)!;
+  await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
+  const r = (await db.query<{ cents: string; n: number }>(`SELECT e.amount_cents::text cents, a.spectators n FROM matches.match m JOIN matches.attendance a ON a.match_id = m.id JOIN finance.transaction t ON t.club_id = $1 AND t.idempotency_key = 'gate:' || m.id
+    JOIN finance.entry e ON e.transaction_id = t.id JOIN finance.account c ON c.id = e.account_id AND c.code = 'cash' WHERE m.fixture_id = $2`, [mine, game.fixtureId])).rows[0]!;
+  assert.equal(BigInt(r.cents) / BigInt(r.n), BigInt(dear!.priceCents), 'cobra o preço escolhido');
 });

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
-import { REASONS, SHOWS, TENURES, WORKS } from '../modules/infrastructure/contract.ts';
+import { GAMES, REASONS, SHOWS, TENURES, WORKS } from '../modules/infrastructure/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ADVICE, ADVICE_REASONS } from '../app/academy.ts';
 import { TRYOUT_FOCUS } from '../modules/academy/contract.ts';
@@ -261,10 +261,14 @@ export const ClubStadium = z.strictObject({
     offers: z.array(z.strictObject({ ...showDates, feeCents: cents, answerBy: day, /** Jogos em casa que teriam de ir para outro estádio. */ games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string() })) })),
     // busy: estádios de options tomados por show naquele dia.
     games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), blockedByWorks: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
+    // Preço do ingresso em cada tipo de jogo, em por cento do de costume, e o que cada preço dá num jogo típico contra um time do mesmo porte.
+    tickets: z.array(z.strictObject({ kind: z.enum(GAMES), percent: z.int(), options: z.array(z.strictObject({ percent: z.int(), priceCents: cents, crowd: z.int(), netCents: cents })) })),
     usual: z.strictObject({ crowd: z.int(), netCents: cents }),
     options: z.array(z.strictObject({ ...ground, distance: z.enum(['city', 'region', 'country']), rentPercent: z.number(), crowd: z.int(), netCents: cents })),
   }).nullable(),
 });
+const ticketPercent = z.int().min(50).max(200).multipleOf(10);
+export const TicketPrices = z.strictObject({ prices: z.strictObject({ regional: ticketPercent, league: ticketPercent, cup: ticketPercent, continental: ticketPercent, decisive: ticketPercent }) });
 export const ShowAnswer = z.strictObject({ accept: z.boolean() });
 export const ShowAnswered = z.strictObject({ answer: z.enum(['accepted', 'declined']), replayed: z.boolean() });
 /** costCents: o preço que a pessoa viu; se mudou, ela decide de novo. */
@@ -789,6 +793,7 @@ export const routes = {
   getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getClubStadium: route('GET', '/v1/clubs/{clubId}/stadium', 200, ClubParams, null, ClubStadium),
   answerShow: route('POST', '/v1/clubs/{clubId}/shows/{showId}/answer', 200, z.strictObject({ clubId: id, showId: id }), ShowAnswer, ShowAnswered),
+  putTicketPrices: route('PUT', '/v1/clubs/{clubId}/stadium/tickets', 200, ClubParams, TicketPrices, TicketPrices),
   quoteSectors: route('GET', '/v1/clubs/{clubId}/stadium/sectors', 200, ClubParams, null, SectorQuote, true, SectorsQuery),
   startWork: route('POST', '/v1/clubs/{clubId}/stadium/works', 200, ClubParams, NewWork, WorkStarted),
   chooseVenue: route('PUT', '/v1/clubs/{clubId}/fixtures/{fixtureId}/venue', 200, z.strictObject({ clubId: id, fixtureId: id }), VenueChoice, VenueChosen),

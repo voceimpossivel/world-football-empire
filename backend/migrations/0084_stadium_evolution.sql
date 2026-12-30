@@ -25,3 +25,11 @@ ALTER TABLE infrastructure.venue
   ADD COLUMN pitch text NOT NULL DEFAULT 'dry' CHECK (pitch IN ('dry', 'wet', 'flooded')),
   ADD COLUMN stopped_at int CHECK (stopped_at BETWEEN 0 AND 90), ADD COLUMN stopped_minutes int CHECK (stopped_minutes > 0),
   ADD CONSTRAINT venue_stop_check CHECK ((pitch = 'flooded') = (stopped_at IS NOT NULL) AND (stopped_at IS NULL) = (stopped_minutes IS NULL));
+
+-- Preço do ingresso que o clube cobra em cada tipo de jogo, em por cento do de costume. Sem linha: o de costume.
+CREATE TABLE infrastructure.ticket_price (
+  universe_id bigint NOT NULL, club_id bigint NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('regional', 'league', 'cup', 'continental', 'decisive')),
+  percent int NOT NULL CHECK (percent BETWEEN 50 AND 200),
+  PRIMARY KEY (club_id, kind), FOREIGN KEY (universe_id, club_id) REFERENCES clubs.club (universe_id, id)
+);

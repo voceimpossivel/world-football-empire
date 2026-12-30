@@ -165,10 +165,43 @@ export interface Gate {
   luck: number;
   /** Multiplicador do embaixador; ausente é 1. Não passa da lotação. */
   crowd?: number;
+  /** Quanto o jogo atrai, sobre um de liga comum: campeonato e fase (appealOf). Ausente é 1. */
+  appeal?: number;
+  /** O que a chuva deixa do público. Ausente é 1. */
+  weather?: number;
+  /** Preço que o clube cobra, sobre o de costume. Ausente é 1. */
+  price?: number;
 }
-function occupancyOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1 }: Gate): number {
+/**
+ * Quanto cada jogo atrai, e quanto o preço pesa. A média de um ano comum fica perto de 1. Estimativas; o que se achou publicado está em docs/ESTADIOS_REAIS.md.
+ * priceWeight: com preço p num jogo de atração a, a procura cai como 1 + w(1 - p/a): o mesmo aumento espanta menos gente numa final do que no estadual.
+ */
+export const DEMAND = {
+  kind: { regional: .85, league: 1, cup: .95, continental: 1.1 },
+  stage: { oitavas: 1.05, quartas: 1.12, semifinal: 1.25, acesso: 1.25, final: 1.4 },
+  /** A liga atrai mais perto do fim: da primeira à última rodada. */
+  round: [.95, 1.05],
+  rain: { none: 1, light: .97, heavy: .88, storm: .75 },
+  priceWeight: .8,
+} as const;
+export interface Occasion { kind: keyof typeof DEMAND.kind; stage: string | null; /** De 0 a 1, na liga. */ progress: number }
+const stageOf = (stage: string | null): keyof typeof DEMAND.stage | null => (['oitavas', 'quartas', 'semifinal', 'acesso', 'final'] as const).find((s) => stage !== null && new RegExp(`(^|_)${s}(_|$)`).test(stage)) ?? null;
+/** De quartas de final em diante. */
+export const decisive = (o: Occasion): boolean => ![null, 'oitavas'].includes(stageOf(o.stage));
+export function appealOf(o: Occasion): number {
+  const s = stageOf(o.stage);
+  return DEMAND.kind[o.kind] * (s ? DEMAND.stage[s] : 1) * (o.kind === 'league' && !s ? DEMAND.round[0] + (DEMAND.round[1] - DEMAND.round[0]) * o.progress : 1);
+}
+/** Procura com o preço cobrado, sobre a do preço de costume. */
+function priced(price: number, appeal: number): number {
+  const w = DEMAND.priceWeight;
+  return Math.max(.05, 1 + w * (1 - price / appeal)) / (1 + w * (1 - 1 / appeal));
+}
+/** Preço médio cobrado no jogo, em reais inteiros. */
+export const gatePrice = (g: Gate): number => (g.price === undefined ? ticketPrice(g.home, g.friendly) : Math.max(1, Math.round(ticketPrice(g.home, g.friendly) * g.price)));
+function occupancyOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1, appeal = 1, weather = 1, price = 1 }: Gate): number {
   const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16;
-  return Math.min(clamp(occupancy, .05, 1) * crowd, 1);
+  return Math.min(clamp(occupancy, .05, 1) * crowd * appeal * weather * priced(price, appeal), 1);
 }
 export function attendance(g: Gate): number {
   const c = g.home, capacity = c.capacity ?? 0, x = occupancyOf(g), half = g.friendly ? .5 : 1;
@@ -177,7 +210,7 @@ export function attendance(g: Gate): number {
 }
 /** Bilheteria do jogo na casa, em reais inteiros: público vezes preço médio, mais o que a divisão dos lugares e os serviços mudam. */
 export function gateMoney(g: Gate): number {
-  const c = g.home, capacity = c.capacity ?? 0, x = occupancyOf(g), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * ticketPrice(c, g.friendly);
+  const c = g.home, capacity = c.capacity ?? 0, x = occupancyOf(g), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * gatePrice(g);
   return Math.round(base * more * (c.sectors ? filled(c.sectors, capacity, x, c.reputation).money / filled(USUAL_SECTORS, capacity, x, c.reputation).money : 1));
 }
 /** Os últimos cinco jogos pesam mais que a temporada. */
