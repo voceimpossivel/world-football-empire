@@ -23,6 +23,6 @@
     {"id": "smr-san-giovanni", "name": "San Giovanni", "short": "SAN", "region": "06", "city": "San Giovanni sotto le Penne", "founded": 1948, "stadium": "Campo sportivo di Borgo Maggiore", "capacity": 1000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q1077477"},
     {"id": "smr-tre-fiori", "name": "Tre Fiori", "short": "TRE", "region": "05", "city": "Fiorentino", "founded": 1949, "stadium": "Stadio di Fiorentino", "capacity": 1000, "colours": ["#FFF000", "#0000FF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q506224"},
     {"id": "smr-tre-penne", "name": "Tre Penne", "short": "TRP", "region": "07", "city": "San Marino", "founded": 1956, "stadium": "Stadio Fonte dell'Ovo", "capacity": 1000, "colours": ["#AFE7F5", "#000000"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q704857"},
-    {"id": "smr-san-marino-academy", "name": "San Marino Academy", "short": "SMA", "region": "07", "city": "San Marino", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null, "reserve": true}
+    {"id": "smr-san-marino-academy", "name": "San Marino Academy", "short": "SMA", "region": "07", "city": "San Marino", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null}
   ]
 }
