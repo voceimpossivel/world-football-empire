@@ -32,6 +32,7 @@ test('conselho: cada caso tem uma resposta e um motivo', () => {
   assert.deepEqual(adviseOn({ ...p, potential: 70, contractEnding: true }, y), { action: 'renew', reasons: ['contract_ending', 'potential'] });
   assert.deepEqual(adviseOn({ ...p, level: 35, potential: 45, contractEnding: true }, y), { action: 'release', reasons: ['low_potential', 'below_team', 'contract_ending'] });
   assert.deepEqual(adviseOn({ ...p, potential: 70, share: 10 }, y), { action: 'play', reasons: ['few_minutes', 'potential'] });
+  assert.deepEqual(adviseOn({ ...p, category: 'men_u20', age: 19, potential: 70, share: 10, lastYear: true }, y), { action: 'loan', reasons: ['few_minutes', 'potential', 'last_year'] });
   assert.deepEqual(adviseOn({ ...p, potential: 70, share: 10, injured: true }, y), { action: 'keep', reasons: ['growing', 'potential', 'injured'] });
 });
 

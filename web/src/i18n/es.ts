@@ -1086,6 +1086,8 @@ export const es: Messages = {
   'error.tryout_not_found': 'Esta prueba o este candidato no existe.',
   'error.tryout_limit': 'El club hizo una prueba hace poco.',
   'error.tryout_closed': 'Esta prueba ya no acepta más firmas.',
+  'error.loan_not_found': 'Esta cesión no existe.',
+  'error.loan_refused': 'La cesión no se puede hacer ahora.',
   'section.history': 'Historia',
   'history.about': 'El club',
   'history.founded': 'Fundación',

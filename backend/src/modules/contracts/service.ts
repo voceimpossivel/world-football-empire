@@ -16,6 +16,29 @@ export async function replaceContract(tx: Tx, p: { universeId: string; playerId:
   return { oldWageCentsMonth: old.wage, oldUntil: old.until };
 }
 
+/**
+ * Empréstimo: o contrato com `from` para na véspera de `on`, o de `to` vale até a véspera de `back`, e o de `from` continua dali, com o prazo e o salário que tinha.
+ * Falso, sem mudar nada, se não há contrato com `from` que já valha antes de `on` e passe de `back`.
+ */
+export async function lendContract(tx: Tx, p: { universeId: string; playerId: string; from: string; to: string; on: string; back: string; wageCentsMonth: string }): Promise<boolean> {
+  const old = (await tx.query<{ id: string; wage: string; until: string }>(
+    `SELECT id, wage_cents_month::text wage, upper(period)::text "until" FROM contracts.contract
+     WHERE player_id = $1 AND club_id = $2 AND period @> $3::date AND lower(period) < $3::date AND upper(period) > $4::date FOR UPDATE`, [p.playerId, p.from, p.on, p.back])).rows[0];
+  if (!old) return false;
+  await tx.query('UPDATE contracts.contract SET period = daterange(lower(period), $2::date) WHERE id = $1', [old.id, p.on]);
+  for (const [club, from, until, wage] of [[p.to, p.on, p.back, p.wageCentsMonth], [p.from, p.back, old.until, old.wage]])
+    await tx.query('INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,daterange($4::date, $5::date),$6)', [p.universeId, club, p.playerId, from, until, wage]);
+  return true;
+}
+/** Volta antecipada: o contrato com quem recebeu acaba na véspera de `on`, e o do dono recomeça em `on` em vez de `back`. */
+export async function recallContract(tx: Tx, p: { playerId: string; owner: string; host: string; on: string; back: string }): Promise<boolean> {
+  const cut = await tx.query('UPDATE contracts.contract SET period = daterange(lower(period), $3::date) WHERE player_id = $1 AND club_id = $2 AND period @> $3::date AND lower(period) < $3::date AND upper(period) = $4::date', [p.playerId, p.host, p.on, p.back]);
+  if (!cut.rowCount) return false;
+  const back = await tx.query('UPDATE contracts.contract SET period = daterange($3::date, upper(period)) WHERE player_id = $1 AND club_id = $2 AND lower(period) = $4::date', [p.playerId, p.owner, p.on, p.back]);
+  if (!back.rowCount) throw new Error(`player ${p.playerId} has no contract to come back to`);
+  return true;
+}
+
 /** Contrato com quem está livre. O banco recusa se outro clube chegou antes. */
 export async function signContract(tx: Tx, p: { universeId: string; clubId: string; playerId: string; on: string; until: string; wageCentsMonth: string }): Promise<string> {
   const id = (await tx.query<{ id: string }>('INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,daterange($4::date, $5::date),$6) RETURNING id',
