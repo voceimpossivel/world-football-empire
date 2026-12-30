@@ -9,6 +9,8 @@ import { runConsumers } from './consumers.ts';
 import { pendingEvents } from '../platform/events.ts';
 import { gauge, internalErrors, metricsServer, processMetrics, within } from '../platform/metrics.ts';
 import { AlertLog, evaluate } from './alerts.ts';
+import { deliverAlerts, recordAlerts, webhook } from './alert-delivery.ts';
+import { watchIntegrity } from './integrity-watch.ts';
 import { CONSUMERS, notReady, summary, worlds } from './ops.ts';
 import { upgradeAll } from './universe-version.ts';
 
@@ -18,6 +20,8 @@ const need = (k: string): string => {
   return v;
 };
 
+// Endereço errado impede a partida do servidor, em vez de calar os alertas.
+const alertTo = process.env['WFE_ALERT_WEBHOOK'] ? webhook(process.env['WFE_ALERT_WEBHOOK']) : null;
 const db = connect(need('WFE_DATABASE_URL'), SERVER_LIMITS);
 const defect = (where: string) => (e: unknown): void => { internalErrors.inc({ where }); console.error(where, e); };
 db.on('error', (e) => { internalErrors.inc({ where: 'database' }); console.error('banco', e.message); });
@@ -72,7 +76,19 @@ let running: Promise<unknown> = Promise.resolve();
 const timer = setInterval(() => { running = running.then(() => runConsumers(db)).catch(defect('consumers')); }, 1000);
 const alerts = new AlertLog((l) => console.log(l));
 let checking: Promise<unknown> = Promise.resolve();
-const alertTimer = setInterval(() => { checking = checking.then(async () => alerts.update(evaluate(await summary(db)))).catch(defect('alerts')); }, 60_000);
+const alertTimer = setInterval(() => { checking = checking.then(async () => {
+  const active = evaluate(await summary(db));
+  alerts.update(active);
+  await recordAlerts(db, active);
+  if (alertTo) await deliverAlerts(db, alertTo);
+}).catch(defect('alerts')); }, 60_000);
+// A cada 10 minutos pergunta se já é hora; a conferência em si é diária, e um servidor só a faz.
+let verifying = false;
+const integrityTimer = setInterval(() => {
+  if (verifying) return;
+  verifying = true;
+  void watchIntegrity(need('WFE_DATABASE_URL')).catch(defect('integrity')).finally(() => { verifying = false; });
+}, 600_000);
 const purge = () => { void purgeReplays(db).catch(defect('replay_purge')); void purgeSessions(db).catch(defect('session_purge')); void purgeInvites(db).catch(defect('invite_purge')); };
 purge();
 const purgeTimer = setInterval(purge, 86_400_000);
@@ -84,6 +100,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   world?.kill();
   clearInterval(timer);
   clearInterval(alertTimer);
+  clearInterval(integrityTimer);
   clearInterval(purgeTimer);
   metrics?.close();
   metrics?.closeAllConnections();
