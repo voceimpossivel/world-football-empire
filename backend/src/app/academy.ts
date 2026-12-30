@@ -14,7 +14,7 @@ import { ATTRIBUTES } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { monthAfter } from './claims.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { academyBonus, CATEGORIES, clubLevel, draftPlayer, type Attributes, type Category, type Position } from './universe/generate.ts';
+import { academyBonus, CATEGORIES, clubLevel, draftPlayer, WAGE_FLOOR, type Attributes, type Category, type Position } from './universe/generate.ts';
 import { plain, type NamePool } from './universe/names.ts';
 import { insert, reserve } from './universe/save.ts';
 import { academyCosts } from './world/finance.ts';
@@ -29,9 +29,13 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 const yearOf = (day: string): number => Number(day.slice(0, 4));
 
 /** every: dias entre peneiras; open: dias para decidir; group: garotos vistos; signs: quantos o clube pode levar de cada uma. */
-export const TRYOUT = { every: 90, open: 21, group: 12, signs: 3 } as const;
+export const TRYOUT = { every: 90, open: 21, group: 12, signs: 3, /** Teto da bolsa de quem tem menos de 16, em vezes a mediana da equipe em que entra. */ stipend: 1.5 } as const;
+/** O vínculo de formação começa aos 14 anos completos: quem ainda não fez aniversário no ano nasceu no ano anterior. */
+export const grown = (birthDate: string, day: string): string => (yearOf(day) - yearOf(birthDate) > 14 || birthDate.slice(5) <= day.slice(5) ? birthDate : `${yearOf(birthDate) - 1}${birthDate.slice(4).replace('-02-29', '-02-28')}`);
 /** Quem aparece em uma peneira aberta é, em média, um pouco mais fraco do que a safra que o clube já acompanhava, e a chance de um achado é menor. */
 export const OPEN_DOOR = { below: 4, prodigy: .05 };
+/** Quem bate à porta não sabe do nível do clube: o que a safra dos fortes ganha a mais (rookieLevel) não vale aqui, ou uma peneira deles traria quase sempre alguém melhor do que o sub-20. */
+export const walkIn = (aim: number, age: number): number => rookieLevel(aim, age) - OPEN_DOOR.below - .6 * Math.max(0, aim - 60);
 const FOCUS: Record<TryoutFocus, readonly Position[]> = {
   any: ['GK', 'CB', 'ST', 'CM', 'RB', 'LW', 'DM', 'LB', 'AM', 'RW', 'ST', 'CB'], goalkeeper: ['GK'], defence: ['CB', 'RB', 'LB', 'CB'], midfield: ['CM', 'DM', 'AM'], attack: ['ST', 'RW', 'LW', 'ST'],
 };
@@ -116,7 +120,7 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
       const played = teams.find((t) => t.id === r.teamId)?.played ?? 0, hurt = injured.has(r.id), same = levels('men_first', r.position);
       return {
         player: { id: r.id, name: r.name, position: r.position, age: r.age, birthDate: r.birthDate }, teamId: r.teamId, category: r.category, level: tenth(seen), growth: growth === null ? null : tenth(growth),
-        estimate: r.low === null ? null : { low: r.low, high: r.high!, confidence: r.confidence!, estimatedOn: r.estimatedOn! },
+        estimate: r.low === null ? null : { low: r.low, high: r.high!, confidence: Math.round(r.confidence! * 1000) / 1000, estimatedOn: r.estimatedOn! },
         season: { matches: r.matches, minutes: r.minutes, first: { matches: r.firstMatches, minutes: r.firstMinutes } },
         lastDayInCategory: until === null ? null : `${until}-12-31`, contractEndsOn: r.endsOn, condition: condition.get(r.id) ?? null, injured: hurt,
         // No profissional quem decide é outra tela; aqui o conselho é sobre a base.
@@ -161,7 +165,7 @@ export const setAcademyInvestment = (db: Db, userId: string, clubId: string, p: 
 
 const person = (c: TryoutCandidate, day: string) => ({
   number: c.number, name: c.draft.fullName, birthDate: c.draft.birthDate, age: ageOn(c.draft.birthDate, day), position: c.draft.position as Position, secondaryPositions: c.draft.secondary, preferredFoot: c.draft.foot, heightCm: c.draft.heightCm,
-  level: { low: c.levelLow, high: c.levelHigh }, potential: { low: c.potentialLow, high: c.potentialHigh, confidence: c.confidence }, wageCentsMonth: c.wageCentsMonth, playerId: c.playerId,
+  level: { low: c.levelLow, high: c.levelHigh }, potential: { low: c.potentialLow, high: c.potentialHigh, confidence: Math.round(c.confidence * 1000) / 1000 }, wageCentsMonth: c.wageCentsMonth, playerId: c.playerId,
 });
 const ageOn = (birth: string, day: string): number => yearOf(day) - yearOf(birth) - (day.slice(5) < birth.slice(5) ? 1 : 0);
 const tryoutView = ({ candidates, ...t }: Tryout, day: string) => ({ ...t, signsLeft: day > t.closesOn ? 0 : TRYOUT.signs - candidates.filter((c) => c.playerId).length, candidates: candidates.map((c) => person(c, t.heldOn)) });
@@ -201,16 +205,22 @@ export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: T
 
   const { level } = await investmentOf(tx, clubId, day), { scoutError: error, intake } = investmentAt(level), squad = await marketPlayers(tx, universeId, day, null, clubId);
   const { names, used } = await localNames(tx, universeId, club.country), year = yearOf(day), r = rngOf(seed, `tryout-${day}`, `${club.name}:${p.focus}`), bonus = academyBonus(club.profile), aim = clubLevel(club.reputation, club.profile);
+  // Abaixo de 16 anos é bolsa de formação, não salário de profissional: um achado não custa muito mais do que os colegas.
+  const pay = (home: Category, level: number, age: number, minor: boolean): number => {
+    const usual = usualWage(squad, home, Math.max(1, level), age), mates = squad.filter((x) => x.category === home).map((x) => x.wage);
+    return minor && mates.length ? Math.min(usual, Math.max(WAGE_FLOOR[home] * 100, TRYOUT.stipend * middle(mates))) : usual;
+  };
   const candidates = Array.from({ length: TRYOUT.group }, (_, i) => {
     const position = FOCUS[p.focus][i % FOCUS[p.focus].length]!, age = r.weighted([[14, 3], [15, 4], [16, 3]] as const);
-    const truth = rookieLevel(aim, age) + bonus + intake - OPEN_DOOR.below + 5.5 * r.gauss() + (r.chance(OPEN_DOOR.prodigy) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
-    const { fullName, birthDate, foot, heightCm, secondary, attributes, estimate } = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level: truth, academy: bonus }, year, names, used);
+    const truth = walkIn(aim, age) + bonus + intake + 5.5 * r.gauss() + (r.chance(OPEN_DOOR.prodigy) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
+    const { fullName, birthDate: drawn, foot, heightCm, secondary, attributes, estimate } = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level: truth, academy: bonus }, year, names, used);
+    const birthDate = grown(drawn, day);
     // O observador erra o nível de hoje, e o erro passa inteiro para o palpite de futuro.
     const miss = error * r.gauss(), seen = levelOf(attributes, position) + miss, scale = shown(attributes, position) - levelOf(attributes, position), clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(n)));
     const levelLow = clamp(seen + scale - 1.5 * error, 1, 98), potentialLow = clamp(estimate!.low + scale + miss, 1, 97);
     return {
       number: i + 1, draft: { fullName, birthDate, foot, heightCm, position, secondary, attributes } satisfies TryoutDraft, levelLow, levelHigh: clamp(seen + scale + 1.5 * error, levelLow + 1, 99),
-      potentialLow, potentialHigh: clamp(estimate!.high + scale + miss, potentialLow + 1, 99), confidence: estimate!.confidence, wageCentsMonth: String(Math.round(usualWage(squad, homeOf(club, age), Math.max(1, seen), age) / 1000) * 1000),
+      potentialLow, potentialHigh: clamp(estimate!.high + scale + miss, potentialLow + 1, 99), confidence: estimate!.confidence, wageCentsMonth: String(Math.round(pay(homeOf(club, year - yearOf(birthDate)), seen, age, birthDate > `${year - 16}${day.slice(4)}`) / 1000) * 1000),
     };
   });
   const closes = shift(day, TRYOUT.open), last30 = `${year}-12-30`;

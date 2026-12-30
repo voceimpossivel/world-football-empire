@@ -34,6 +34,8 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 - A API mostra faixas de nível e de potencial, com o erro do observador; os atributos verdadeiros ficam ocultos em `academy.tryout_candidate.draft`.
 - Nível e potencial saem na mesma escala, a da página do atleta (`rating`). O conselho compara posições diferentes, então usa `levelOf`, que desconta o que é próprio de cada uma, e leva a estimativa para essa escala.
 - Quem aparece é, em média, quatro pontos mais fraco do que a safra que o clube já acompanhava. Os três que os observadores mais gostam ficam 1,6 (nível 1), 3 (nível 2) e 5,5 pontos (nível 5) acima da safra comum.
+- Esses números valem para clubes de nível até 60. Nos mais fortes, quem bate à porta não acompanha o nível do clube (`walkIn`): sem isso, uma peneira do maior clube trazia em média 0,9 garoto já acima do meio do sub-20; agora, 0,24, como nos outros.
+- Ninguém aparece antes dos 14 anos completos, e quem tem menos de 16 recebe no máximo uma vez e meia a mediana da equipe em que entra. São regras do jogo; o texto atual da lei brasileira não foi conferido.
 - Os clubes da IA não fazem peneira.
 
 ## Conselho da comissão

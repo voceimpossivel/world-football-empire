@@ -66,13 +66,14 @@ export const loanOptions = (db: Db, userId: string, clubId: string, playerId: st
   await mustSee(tx, userId, c.universeId, 'club_not_found');
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('contracts.view')) throw new AppError('forbidden');
-  const day = c.currentDay, tomorrow = shift(day, 1), back = backOn(day), clubs = await marketClubs(tx, c.universeId, false), all = await marketPlayers(tx, c.universeId, day);
-  const club = clubs.get(clubId)!, p = all.find((x) => x.id === playerId && x.clubId === clubId);
+  const day = c.currentDay, tomorrow = shift(day, 1), back = backOn(day), clubs = await marketClubs(tx, c.universeId, false);
+  const club = clubs.get(clubId)!, local = [...clubs.values()].filter((h) => h.id === clubId || (h.country === club.country && h.control === 'ai' && h.teams.has('men_first')));
+  const all = await marketPlayers(tx, c.universeId, day, null, local.map((h) => h.id)), p = all.find((x) => x.id === playerId && x.clubId === clubId);
   if (!p) throw new AppError('player_not_found');
   const squads = new Map([...clubs.keys()].map((id) => [id, [] as MarketPlayer[]]));
   for (const x of all) squads.get(x.clubId)!.push(x);
   const no = day.endsWith('-12-31') ? new AppError('window_closed', ['season_turn']) : await blockers({ tx, universeId: c.universeId, day, tomorrow, club, squad: squads.get(clubId)! }, p, back);
-  const near = no ? [] : [...clubs.values()].filter((h) => h.country === club.country && h.control === 'ai' && h.teams.has('men_first')), home = club.teams.get(p.category)!;
+  const near = no ? [] : local.filter((h) => h.control === 'ai'), home = club.teams.get(p.category)!;
   const fit = await candidates(tx, no ? [] : [home, ...near.map((h) => h.teams.get('men_first')!)], day), me = fit.get(home)?.find((x) => x.playerId === playerId);
   const hosts = !me ? [] : near.flatMap((host) => {
     const v = judge(daysBetween(tomorrow, back), club, p, me, host, squads.get(host.id)!, fit.get(host.teams.get('men_first')!)!);
