@@ -40,6 +40,6 @@ node src/app/universe/create.ts --name Teste --seed 7
 node src/app/world/run.ts --universe <id> --days 30
 ```
 
-O universo nasce com 1.512 clubes de 2027 (235 do Brasil, 286 dos outros nove países da Conmebol, 734 da Europa, 125 da Ásia e da Austrália, 84 da África e 48 da América do Norte) e os atletas das Séries A e B, parte dos atletas de 61 clubes da C e da D e os da primeira divisão de sete países da Europa ([fontes e limites](docs/DADOS_REAIS.md)); `--fictional` cria um mundo inventado.
+O universo nasce com 1.776 clubes de 2027 (235 do Brasil, 286 dos outros nove países da Conmebol, 909 da Europa, 206 da Ásia e da Austrália, 84 da África e 56 da América do Norte) e os atletas das Séries A e B, parte dos atletas de 61 clubes da C e da D e os da primeira divisão de sete países da Europa ([fontes e limites](docs/DADOS_REAIS.md)); `--fictional` cria um mundo inventado.
 
 Para o servidor (`npm start`) andar sozinho com o universo, defina o ritmo: `node src/app/world/pace.ts --universe <id> --day-minutes 60`. Ver [implantação](docs/WORLD_FOOTBALL_EMPIRE_DEPLOYMENT.md).
