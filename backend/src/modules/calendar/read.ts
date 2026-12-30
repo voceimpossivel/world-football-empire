@@ -41,3 +41,19 @@ export async function cupCalendar(tx: Tx, editionId: string): Promise<{ rounds: 
     `SELECT round, slot, attempt, id "fixtureId", world_day::text "day", home_team_id "homeTeamId" FROM calendar.fixture WHERE edition_id = $1 ORDER BY round, slot, attempt`, [editionId]);
   return { rounds, games: rows };
 }
+
+export interface RoundDays { round: number; stage: string | null; from: string; to: string; games: number }
+/** As rodadas já marcadas de uma edição, na ordem, e a da vez: a do primeiro jogo de hoje em diante ou, passados todos, a última. */
+export async function editionRounds(tx: Tx, editionId: string): Promise<{ rounds: RoundDays[]; current: number | null }> {
+  const { rows } = await tx.query<RoundDays>(
+    `SELECT round, min(stage) stage, min(world_day)::text "from", max(world_day)::text "to", count(*)::int games FROM calendar.fixture WHERE edition_id = $1 GROUP BY round ORDER BY round`, [editionId]);
+  const next = (await tx.query<{ round: number }>(
+    `SELECT f.round FROM calendar.fixture f JOIN world.universe u ON u.id = f.universe_id WHERE f.edition_id = $1 AND f.world_day >= u.current_day ORDER BY f.world_day, f.round LIMIT 1`, [editionId])).rows[0];
+  return { rounds: rows, current: next?.round ?? rows.at(-1)?.round ?? null };
+}
+export interface EditionFixture { id: string; day: string; round: number; slot: number | null; leg: number; replay: boolean; stage: string | null; homeTeamId: string; awayTeamId: string }
+export async function editionFixtures(tx: Tx, editionId: string, round: number): Promise<EditionFixture[]> {
+  return (await tx.query<EditionFixture>(
+    `SELECT id, world_day::text "day", round, slot, CASE WHEN stage IS NULL THEN 1 ELSE attempt END leg, attempt = 2 AND stage IS NULL replay, stage, home_team_id "homeTeamId", away_team_id "awayTeamId"
+     FROM calendar.fixture WHERE edition_id = $1 AND round = $2 ORDER BY world_day, slot, id`, [editionId, round])).rows;
+}

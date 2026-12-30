@@ -31,6 +31,20 @@ test('campo em 3D: acréscimos, prorrogação e disputa de pênaltis na repetiç
   await go(events.find((e) => e.type === 'extra_time')!.tick + 50);
   // A repetição abre nos melhores momentos, que aqui são as cobranças; este trecho ainda vai ser baixado.
   await page.locator('.pitch3d .call[data-type=extra_time]').waitFor({ timeout: 30_000 });
+  // Página lenta: o efeito dos melhores momentos, atrasado, desfazia o salto da barra em um de cada dez toques.
+  const extra = events.find((e) => e.type === 'extra_time')!.tick + 50, slow = await page.context().newCDPSession(page);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate: 3 });
+  const lost = await page.evaluate(async (goal) => {
+    const bar = document.querySelector<HTMLInputElement>('#pitch-seek')!, put = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!, best = [...document.querySelectorAll<HTMLOptionElement>('.pitch3d option')].find((e) => e.value === 'best')!, list = best.closest('select')!, back: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      list.value = 'best'; list.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((ok) => setTimeout(ok, 400 + i * 13));
+      put.call(bar, String(goal)); bar.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((ok) => setTimeout(ok, 500));
+      if (Math.abs(Number(bar.value) - goal) > 400) back.push(Number(bar.value));
+    }
+    return back;
+  }, extra);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 }); assert.deepEqual(lost, [], 'a barra voltou para outro lance');
+  await page.getByRole('button', { name: 'Pausar' }).click(); await go(extra); await page.locator('.pitch3d .call[data-type=extra_time]').waitFor();
   assert.equal(await page.locator('.pitch3d .kicks').count(), 0, 'antes da disputa não há placar dela');
   await go(kicks.at(-1)!.tick + 20);
   await page.locator('.pitch3d .kicks').first().waitFor();

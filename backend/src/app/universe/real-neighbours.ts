@@ -3,12 +3,12 @@ import type { NamePool } from './names.ts';
 
 const w = (s: string): string[] => s.trim().split(/\s+/);
 /** Nome da liga no jogo e quanto rende um clube de lá perto de um brasileiro de mesma reputação. É estimativa nossa, sem fonte: só ordena os países. */
-const ABOUT: Readonly<Record<string, { title: string; wealth: number }>> = {
-  ARG: { title: 'Primera División da Argentina', wealth: .6 }, URU: { title: 'Liga AUF do Uruguai', wealth: .4 }, CHI: { title: 'Liga de Primera do Chile', wealth: .55 },
-  COL: { title: 'Liga DIMAYOR da Colômbia', wealth: .5 }, ECU: { title: 'LigaPro Serie A do Equador', wealth: .5 }, PER: { title: 'Liga 1 do Peru', wealth: .45 },
-  PAR: { title: 'Copa de Primera do Paraguai', wealth: .45 }, BOL: { title: 'División Profesional da Bolívia', wealth: .35 }, VEN: { title: 'Liga FUTVE da Venezuela', wealth: .35 },
+const ABOUT: Readonly<Record<string, { title: string; secondTitle?: string; wealth: number }>> = {
+  ARG: { title: 'Primera División da Argentina', secondTitle: 'Primera Nacional da Argentina', wealth: .6 }, URU: { title: 'Liga AUF do Uruguai', secondTitle: 'Segunda División do Uruguai', wealth: .4 }, CHI: { title: 'Liga de Primera do Chile', secondTitle: 'Liga de Ascenso do Chile', wealth: .55 },
+  COL: { title: 'Liga DIMAYOR da Colômbia', secondTitle: 'Torneo DIMAYOR da Colômbia', wealth: .5 }, ECU: { title: 'LigaPro Serie A do Equador', secondTitle: 'LigaPro Serie B do Equador', wealth: .5 }, PER: { title: 'Liga 1 do Peru', secondTitle: 'Liga 2 do Peru', wealth: .45 },
+  PAR: { title: 'Copa de Primera do Paraguai', secondTitle: 'División Intermedia do Paraguai', wealth: .45 }, BOL: { title: 'División Profesional da Bolívia', wealth: .35 }, VEN: { title: 'Liga FUTVE da Venezuela', wealth: .35 },
 };
-/** A primeira divisão dos outros nove países da Conmebol, com clubes do catálogo e elencos inventados. */
+/** A primeira divisão dos outros nove países da Conmebol, e a segunda de alguns, com clubes do catálogo e elencos inventados. */
 export const NEIGHBOURS = regulations.SOUTH_AMERICA.map((n) => ({ ...n, ...ABOUT[n.code]! }));
 
 /** Nomes comuns nos países de língua espanhola, para atletas e treinadores inventados. */

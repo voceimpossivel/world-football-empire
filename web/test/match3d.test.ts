@@ -4,16 +4,19 @@ import { readFileSync } from 'node:fs';
 import { ApiError } from '../src/api/client.ts';
 import { revelAt } from '../src/match3d/revel.ts';
 import { leaversAt } from '../src/match3d/leavers.ts';
-import { Actions } from '../src/match3d/actions.ts';
+import { Actions, wallOf } from '../src/match3d/actions.ts';
 import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
-import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/match3d/feed.ts';
-import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
-import { Motion } from '../src/match3d/motion.ts';
+import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
+import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
+import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
+import { holder, Lean, reaches } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
+import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
+import { town } from '../src/match3d/town.ts';
 import { layoutOf, seatsOf } from '../src/match3d/ground.ts';
-import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
+import { recapOf, reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
 import { darkAt } from '../src/match3d/daylight.ts';
 import { CHEER, CLOSE, FACE, GoalShow, KICK } from '../src/match3d/goalshow.ts';
@@ -107,12 +110,12 @@ test('quem sai caminha até a lateral mais próxima e some; no intervalo ningué
 test('relógio ao vivo fica logo atrás da transmissão e salta quando ela volta ou some', () => {
   const c = new Clock();
   c.follow(0.02, 4, 5000);
-  assert.equal(c.tick, 4950);
+  assert.equal(c.tick, 4900);
   let last = 5000;
   for (let i = 0; i < 200; i++) { if (i % 5 === 0) last += 20; const before = c.tick; c.follow(0.02, 4, last); assert.ok(c.tick >= before && c.tick <= last); }
-  assert.ok(last - c.tick < 100, `atraso de ${last - c.tick}`);
+  assert.ok(last - c.tick < 150, `atraso de ${last - c.tick}`);
   c.follow(0.02, 4, 1000);
-  assert.equal(c.tick, 950);
+  assert.equal(c.tick, 900);
   c.tick = 100; c.play(10, 1, 130);
   assert.equal(c.tick, 130, 'a repetição para no que já chegou');
 });
@@ -228,8 +231,8 @@ test('repetição: um pedido por vez, o que falta primeiro, e insiste só no que
   const rest = () => new Promise((ok) => setTimeout(ok, 5));
   reel.need(1600); reel.need(1600);
   assert.deepEqual(asked, [1500, 3000]);
-  await rest(); reel.need(1600); await rest();
-  assert.deepEqual(asked.slice(2), [3000, 4000], 'adianta o trecho seguinte');
+  await rest();
+  assert.deepEqual(asked.slice(2), [3000, 4000], 'adianta o trecho seguinte assim que o primeiro chega');
   reel.need(1600); await rest();
   assert.equal(asked.length, 4, 'tudo que falta está depois do fim');
   answer = 'replay_busy'; reel.need(0); await rest(); reel.need(0); await rest();
@@ -376,4 +379,253 @@ test('estádio pelas medidas: a lotação do desenho acompanha a capacidade, e c
   // Com pista, a primeira fileira fica mais longe do campo; estádio pela metade tem metade da gente.
   const far = layoutOf(pitch, { ...venue, plan: { ...none, track: true } }); assert.ok(far.opening.inner.x > pitch.length / 2 + 20 && far.lawn.x > pitch.length / 2 + 3 && far.lawn.z > pitch.width / 2 + 3);
   const half = seatsOf(land, 0.5).length / land.places; assert.ok(half > 0.42 && half < 0.58, `${half}`);
+});
+
+test('entorno do estádio: nada invade o campo nem a arquibancada, e o contorno afastado fecha a volta', () => {
+  const land = layoutOf({ length: 105, width: 68 }, { name: '', capacity: 9000, plan: null }), ring = land.bowl.ring(20, 3), { inner } = land.opening;
+  const off = (x: number, z: number) => { const [a, b] = [Math.abs(x) - inner.x + inner.r, Math.abs(z) - inner.z + inner.r]; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - inner.r; };
+  assert.deepEqual(ring.at(-1)![1], ring[0]![0]);
+  for (const [a, b] of ring) { assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6); assert.ok(Math.abs(off(a[0], a[1]) - 20) < 0.01, `${off(a[0], a[1])}`); }
+  let some = 0;
+  town(land, new Texture(), new Texture(), new Texture(), new Texture()).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const away = off(p.x, p.z); assert.ok(away > 1, `${p.x} ${p.z}`); } });
+  assert.ok(some > 500);
+});
+
+test('a ficha de um estádio real pode vir pela metade: o que falta sai do tamanho', () => {
+  const pitch = { length: 105, width: 68 }, open = { outline: null, track: null, corners: null, stands: null };
+  // Só o número de anéis de três lados é conhecido, como na página da Bombonera.
+  const three = layoutOf(pitch, { name: 'a', capacity: 54000, plan: { ...open, outline: 'rounded', track: false, stands: { main: { tiers: null, roof: null }, opposite: { tiers: 3, roof: null }, left: { tiers: 3, roof: null }, right: { tiers: 3, roof: null } } } });
+  assert.deepEqual([1, 3, 5, 7].map((i) => three.parts[i]!.tiers), [3, 3, 2, 3]);
+  // Só um lado com cobertura conhecida; zero anel é lado sem arquibancada, não lado desconhecido.
+  const one = layoutOf(pitch, { name: 'b', capacity: 12000, plan: { ...open, corners: 'open', stands: { main: { tiers: null, roof: 'none' }, left: { tiers: 0, roof: 'none' }, right: null } } });
+  assert.equal(one.parts[5]!.roof, null); assert.equal(one.parts[3]!.tiers, 0); assert.ok(one.parts[7]!.tiers > 0 && one.parts[1]!.tiers > 0);
+  // Pista sem mais nada: um anel, coberto só na tribuna principal.
+  const run = layoutOf(pitch, { name: 'c', capacity: 42000, plan: { ...open, track: true } });
+  assert.ok(run.track); assert.ok(run.parts.every((q) => q.tiers <= 1)); assert.ok(run.parts[5]!.roof && !run.parts[1]!.roof); assert.ok(run.places > 36000, `${run.places}`);
+});
+
+test('repetição pula a espera da bola parada, e nunca um lance, um aviso ou a disputa de pênaltis', () => {
+  const e = (tick: number, type: string) => ({ tick, type });
+  assert.equal(skipTo([], 1000, null), null, 'bola rolando');
+  assert.equal(skipTo([], 1000, 2000), 1850, 'volta três segundos antes da cobrança');
+  assert.equal(skipTo([], 1800, 2000), null, 'falta pouco');
+  assert.equal(skipTo([e(900, 'foul')], 1000, 2000), null, 'o aviso ainda está na tela');
+  assert.equal(skipTo([e(700, 'foul'), e(1500, 'yellow_card')], 1000, 2000), 1450, 'para antes do cartão');
+  assert.equal(skipTo([e(100, 'shootout_started')], 1000, 2000), null);
+});
+
+test('ao vivo, bola parada mostra o último lance em câmera lenta, e qualquer novidade interrompe', () => {
+  const e = (tick: number, type: string) => ({ tick, type, side: 'home' as const, detail: '' }), list = [e(1000, 'shot'), e(1050, 'goal_kick')];
+  assert.equal(recapOf(list, 1300, null), null, 'bola rolando');
+  assert.equal(recapOf(list, 1200, 1050), null, 'primeiro se vê o jogo parar');
+  assert.equal(recapOf(list, 1225, 1050), 850); assert.equal(recapOf(list, 1425, 1050), 950, 'metade da velocidade');
+  assert.equal(recapOf(list, 1650, 1050), null, 'volta ao vivo depois do lance');
+  assert.equal(recapOf([...list, e(1300, 'yellow_card')], 1310, 1050), null);
+  assert.equal(recapOf([e(1000, 'shot'), e(1010, 'penalty')], 1300, 1010), null);
+  assert.equal(recapOf([e(1000, 'shot'), e(1010, 'goal')], 1300, 1010), null, 'o gol tem repetição própria');
+  assert.equal(recapOf([e(100, 'shot'), e(1050, 'throw_in')], 1300, 1050), null, 'lance antigo demais');
+});
+
+test('posse: vale o último toque, não quem está perto, e o passe deixa a bola sem dono', () => {
+  const track = new Track(), m = emptyMoment(), at = (i: number, vx: number, rival: number) => ({ ball: [i * 0.08, 0, 0.11] as [number, number, number], speed: [vx, 0, 0] as [number, number, number], men: { 9: [i * 0.08 - 0.7, 0] as [number, number], 15: [rival, 0.3] as [number, number] } });
+  // O 9 empurra a bola de leve; o rival 15 chega mais perto dela sem tocar; depois sai um passe forte.
+  track.add(join(frame(0, at(0, 2, 9)), frame(2, at(1, 3, 9)), frame(4, at(2, 3, 0.3)), frame(6, at(3, 3, 0.35)), frame(8, { ...at(4, 15, 9), ball: [0.6, 0, 0.11] }), frame(10, { ...at(5, 15, 9), ball: [1.2, 0, 0.11] })), 6);
+  assert.deepEqual(track.touches.map((t) => [t.player, t.kind, t.strike !== null]), [[9, 'foot', false], [9, 'foot', true]]);
+  assert.deepEqual(track.strikes.length, 1, 'conduzir não é chutar');
+  const who = (tick: number) => { track.sample(tick, m); return holder(track, m); };
+  assert.equal(who(0), -1); assert.equal(who(5), 9); assert.equal(who(10), -1);
+});
+
+test('toque: o corpo se aproxima e o pé chega na bola que o motor deixou a quase um metro', () => {
+  const track = new Track(), m = emptyMoment(), men = (x: number) => ({ 9: [x, 0] as [number, number] }), a = readPlayer(file('player.bin')), body = new Motion(a), lean = new Lean();
+  const frames = Array.from({ length: 41 }, (_, i) => frame(i * 2, { ball: [0.9 + i * 0.12, 0.1, 0.11], speed: [i < 20 ? 2.5 : 4, 0, 0], men: men(i * 0.12) }));
+  track.add(join(...frames), 41);
+  const t = track.touches[0]!; assert.equal(track.touches.length, 1); assert.ok(Math.abs(t.rx - 0.9) < 0.02);
+  for (let tick = 0; tick <= t.at; tick++) {
+    track.sample(tick, m); lean.step(m, 9, reaches(track, tick).get(9), 0.02);
+    const p = m.players[9]!; body.step({ dt: 0.02, game: 0.02, vx: 3, vy: 0, bx: m.ball.x - p.x - lean.x, by: m.ball.y - p.y - lean.y, keeper: false, action: null, aim: null, foot: lean.foot, sx: lean.vx, sy: lean.vy });
+  }
+  assert.ok(lean.x > 0.25 && lean.x < 0.6, `corpo foi ${lean.x}`);
+  const ahead = m.ball.x - m.players[9]!.x - lean.x, { L, R } = body.ankles(), gap = Math.min(...[L, R].map((k) => Math.hypot(ahead - k[2], k[1] - 0.11)));
+  assert.ok(gap < 0.33, `tornozelo a ${gap} m do meio da bola: bico encostado`);
+  for (let i = 0; i < body.quat.length; i += 4) assert.ok(Math.abs(Math.hypot(...body.quat.slice(i, i + 4)) - 1) < 1e-3);
+  // Longe de qualquer toque, ninguém sai do lugar.
+  assert.equal(reaches(track, t.at + 60).size, 0);
+});
+
+test('lateral: a bola sai das mãos, sem virar chute', () => {
+  const track = new Track(), m = emptyMoment(), men = { 9: [0, 0.2] as [number, number] }, wait = (t: number) => { const f = frame(t, { men, ball: [0, 0, 0.11] }); f[216] = 1; f[217] = 1; return f; };
+  track.add(join(wait(0), wait(2), frame(4, { men, ball: [0.2, -0.3, 1.9], speed: [6, -9, 2] }), frame(6, { men, ball: [0.4, -0.7, 2], speed: [6, -9, 1.6] })), 4);
+  assert.deepEqual(track.strikes.map((s) => s.kind), ['hands']); assert.equal(reaches(track, 3).size, 0);
+  track.sample(5, m); assert.equal(new Actions(track).read(m, 1)[9]!.action?.kind, 'throw');
+  assert.deepEqual(cuesBetween([], track.strikes, 0, 6), []);
+});
+
+test('passada: o pé de apoio não escorrega no gramado, de frente, de lado nem de costas', () => {
+  const a = readPlayer(file('player.bin')), dt = 1 / 60;
+  for (const id of ['a', 'b', 'c', 'd']) for (const [v, bx, by] of [[1.2, 50, 0], [2, 50, 0], [3, 50, 0], [5, 50, 0], [7, 50, 0], [1.2, 0, 50], [2, 0, 50], [1.2, -50, 0]] as const) {
+    const m = new Motion(a), slips: number[] = []; let px = 0, was: number[][] | null = null; m.manner = mannerOf(id);
+    for (let i = 0; i < 400; i++) {
+      px += v * dt; m.step({ dt, game: dt, vx: v, vy: 0, bx, by, px, py: 0, keeper: bx !== 50, action: null, aim: null });
+      const { L, R } = m.ankles(), h = m.heading, now = [L, R].map((k) => [px + k[2] * Math.sin(h) + k[0] * Math.cos(h), -k[2] * Math.cos(h) + k[0] * Math.sin(h), k[1]]);
+      if (was && i > 100) slips.push(Math.min(...now.map((k, n) => Math.hypot(k[0]! - was![n]![0]!, k[1]! - was![n]![1]!) / dt)));
+      was = now;
+    }
+    slips.sort((p, q) => p - q);
+    // Correndo, perto de metade dos quadros tem os dois pés no ar: vale o terço em que um deles está firme.
+    const firm = slips[Math.floor(slips.length * 0.35)]!; assert.ok(firm < 0.05, `a ${v} m/s o pé mais firme anda a ${firm} m/s`);
+  }
+});
+
+test('bola alta: domínio no peito e cabeçada têm gesto próprio, com ou sem força', () => {
+  const at = (z: number) => { const t = new Track(), men = { 9: [0.4, 0] as [number, number] }, m = emptyMoment(); t.add(join(frame(0, { men, ball: [0, 0, z], speed: [4, 0, -1] }), frame(2, { men, ball: [0.1, 0, z], speed: [1, 0, -1] })), 2); t.sample(1, m); return new Actions(t).read(m, 1)[9]!.action?.kind; };
+  assert.equal(at(1.2), 'chest'); assert.equal(at(1.9), 'head'); assert.equal(at(0.11), undefined);
+});
+
+test('ao vivo em rede ruim: o relógio ganha folga e a imagem deixa de parar', () => {
+  // Pacotes a cada 0,1 s que às vezes atrasam 0,7 s: quanto tempo a imagem fica parada em cada minuto.
+  const c = new Clock(), stuck: number[] = [0, 0]; let last = 100; c.tick = 75;
+  for (let i = 0; i < 60 * 120; i++) {
+    const t = i / 60, late = t % 5 < 0.7 ? Math.floor(t / 5) * 5 : t; last = Math.max(last, 100 + Math.floor(late * 10) * 5);
+    const was = c.tick; c.follow(1 / 60, 1, last); if (c.tick === was) stuck[t < 60 ? 0 : 1]! += 1 / 60;
+  }
+  assert.ok(stuck[1]! < 0.5, `parada por ${stuck[1]} s no segundo minuto`); assert.ok(c.delay <= Clock.MOST);
+});
+
+test('estádio: lado sem número de anéis acompanha os outros, e canto aberto não encolhe a arquibancada', () => {
+  const pitch = { length: 105, width: 68 }, side = (tiers: number | null) => ({ tiers, roof: 'full' as const });
+  const plan = (corners: 'open' | 'closed', track: boolean, main: number | null) => ({ outline: null, track, corners, stands: { main: side(main), opposite: side(3), left: side(3), right: side(3) }, seats: null, sideGap: null, endGap: null });
+  assert.equal(layoutOf(pitch, { name: 'A', capacity: 80000, plan: plan('closed', false, null) }).parts[5]!.tiers, 3);
+  const open = layoutOf(pitch, { name: 'B', capacity: 45000, plan: plan('open', true, null) });
+  assert.ok(Math.abs(open.places / 45000 - 1) < 0.08, String(open.places));
+});
+
+test('quem protege a bola abre o braço para o lado do rival e abaixa o corpo', () => {
+  const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), player = readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+  const pose = (guard: { x: number; y: number; w: number } | null) => { const m = new Motion(player); for (let i = 0; i < 40; i++) m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0, by: -1, keeper: false, action: null, aim: null, px: 0, py: 0, guard }); return m; };
+  const free = pose(null), left = pose({ x: 1, y: 0, w: 1 }), right = pose({ x: -1, y: 0, w: 1 }), arm = (m: Motion, n: string) => { const i = player.bones.findIndex((b) => b.name === n) * 4; return [...m.quat.slice(i, i + 4)]; };
+  const moved = (m: Motion, n: string) => 1 - Math.abs(arm(m, n).reduce((t, x, k) => t + x * arm(free, n)[k]!, 0));
+  assert.ok(left.hips[1]! < free.hips[1]! - 0.02);
+  assert.ok(moved(left, 'armL') + moved(left, 'armR') > 0.02 && moved(right, 'armL') + moved(right, 'armR') > 0.02);
+  assert.ok((moved(left, 'armL') > moved(left, 'armR')) !== (moved(right, 'armL') > moved(right, 'armR')), 'cada lado usa um braço');
+});
+
+test('giro parado: os pés pisam de novo em vez de escorregar, um de cada vez', () => {
+  const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), m = new Motion(readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)));
+  const spot = (n: 'L' | 'R') => { const a = m.ankles()[n], h = m.heading; return { x: a[2] * Math.sin(h) + a[0] * Math.cos(h), y: -a[2] * Math.cos(h) + a[0] * Math.sin(h), z: a[1] }; };
+  let was = { L: spot('L'), R: spot('R') }, slid = 0, lifted = 0, both = 0;
+  for (let i = 0; i < 240; i++) {
+    const back = i > 60; m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0, by: back ? 10 : -10, keeper: false, action: null, aim: null, px: 0, py: 0 });
+    const now = { L: spot('L'), R: spot('R') }; if (i > 50) { const up = { L: now.L.z > 0.14, R: now.R.z > 0.14 }; for (const n of ['L', 'R'] as const) { if (up[n]) lifted += 1; else slid += Math.hypot(now[n].x - was[n].x, now[n].y - was[n].y); } if (up.L && up.R) both += 1; }
+    was = now;
+  }
+  assert.ok(lifted > 8, `os pés saíram do chão em ${lifted} quadros`); assert.equal(both, 0); assert.ok(slid < 0.45, `escorregou ${slid.toFixed(2)} m`);
+});
+
+const dummy = () => { const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)); return new Motion(readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))); };
+test('domínio na coxa: o joelho sobe até a bola e a outra perna fica no chão', () => {
+  const m = dummy(), step = (w: number) => m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0.1, by: -0.35, keeper: false, action: null, aim: null, px: 0, py: 0, foot: { x: 0.1, y: -0.35, z: 0.9, w, key: 1, thigh: true } });
+  for (let i = 0; i < 40; i++) step(Math.min(1, i / 10));
+  const knees = ['shinL', 'shinR'].map((n) => m.joint(n)[1]).sort((a, b) => a - b), feet = Object.values(m.ankles()).map((a) => a[1]).sort((a, b) => a - b);
+  assert.ok(knees[1]! > 0.68, `joelho a ${knees[1]!.toFixed(2)} m`); assert.ok(feet[0]! < 0.13 && feet[1]! > 0.2);
+});
+test('defesa: no instante em que a bola chega, as luvas estão nela', () => {
+  for (const [side, z] of [[1, 0.3], [-1, 0.3], [1, 1.2], [-1, 2]] as const) {
+    const m = dummy(), px = -50, ball = { x: -49.4, y: side * 1.4, z, miss: false };
+    for (let i = -40; i <= 0; i++) m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: ball.x - px, by: ball.y, keeper: true, action: { kind: 'dive', at: i / 60, side, ball }, aim: null, px, py: 0 });
+    const lean = Math.sin(m.roll), h = m.heading, left = lean * 0.85 + m.shift[0], gap = Math.min(...['handL', 'handR'].map((n) => { const [a, b, c] = m.joint(n), l = a * Math.cos(m.roll) - b * lean + left, up = a * lean + b * Math.cos(m.roll) + Math.abs(lean) * 0.16 + m.lift, f = c + m.shift[1]; return Math.hypot(px + l * Math.cos(h) + f * Math.sin(h) - ball.x, l * Math.sin(h) - f * Math.cos(h) - ball.y, up - z); }));
+    assert.ok(gap < 0.25, `bola a ${z} m do chão: luva a ${gap.toFixed(2)} m`);
+  }
+});
+
+test('quadro novo: quem tocou e quem é o dono vêm do motor, e não de quem está mais perto', () => {
+  const size = 16 + PLAYERS * 9 + 10, count = 6, bytes = new Uint8Array(size * count);
+  for (let i = 0; i < count; i++) {
+    const v = new DataView(bytes.buffer, i * size, size), end = size - 10; v.setUint32(0, i * 2, true); v.setInt16(10, 300 + (i > 2 ? 200 : 0), true);
+    // O 4 está colado na bola, mas quem tocou foi o 7.
+    for (let p = 0; p < PLAYERS; p++) { v.setUint8(16 + p * 9, p); v.setInt16(17 + p * 9, p === 4 ? 10 : p === 7 ? 80 : 3000, true); }
+    v.setUint8(end + 4, 255); v.setUint8(end + 5, 255); v.setUint8(end + 6, 255); v.setUint8(end + 7, i > 2 ? 7 : 255); v.setUint8(end + 8, i > 2 ? 7 : 255); v.setUint8(end + 9, i > 2 ? 5 : 0);
+  }
+  const track = new Track(), m = emptyMoment(); track.add(bytes, count);
+  assert.equal(track.sample(8, m), true); assert.equal(m.owner, 7); assert.equal(holder(track, m), 7);
+  track.sample(2, m); assert.equal(m.owner, -1); assert.equal(holder(track, m), -1);
+});
+
+test('estádio: a arquibancada acompanha o muro verdadeiro, lado a lado, e a cabine fica dentro dele', () => {
+  const pitch = { length: 105, width: 68 }, all = { tiers: 3, roof: 'none' as const }, plan = { outline: 'rounded' as const, track: false, corners: 'closed' as const, stands: { main: all, opposite: all, left: all, right: all } };
+  const wall = [[95, 50], [-95, 50], [-95, -80], [95, -80]] as const, venue = { name: 'Muro', capacity: 54000, plan }, land = layoutOf(pitch, { ...venue, wall }), old = layoutOf(pitch, venue);
+  const edge = (o: typeof land, k: number) => { const p = o.bowl.parts[k]!; return o.bowl.at(p.from + p.long / 2, o.parts[k]!.end); };
+  assert.ok(Math.abs(edge(land, 1)[1] - 78.5) < 1.5, `câmera ${edge(land, 1)[1]}`); assert.ok(edge(land, 5)[1] > -55 && edge(land, 5)[1] < -46, `bancos ${edge(land, 5)[1]}`);
+  assert.ok(Math.abs(edge(land, 7)[0] - 93.5) < 1.5); assert.ok(land.desk.z < 80); assert.equal(land.places, old.places);
+  // Muro que não serve (curto demais) não muda nada.
+  assert.deepEqual(edge(layoutOf(pitch, { ...venue, wall: [[0, 0]] }), 1), edge(old, 1));
+});
+
+test('finta: o corpo ameaça para um lado, sai para o outro e volta ao normal', () => {
+  const lean = (dir: number, end: number) => {
+    const m = new Motion(readPlayer(file('player.bin')));
+    for (let at = -1; at <= end + 1e-6; at += 0.02) m.step({ dt: 0.02, game: 0.02, vx: 4, vy: 0, bx: 0.5, by: 0, keeper: false, action: null, aim: null, feint: Math.abs(at) < 0.45 ? { dir, at } : null });
+    return m.tilt;
+  };
+  // Inclinação negativa é para a esquerda.
+  assert.ok(lean(1, -0.16) > 0.12, 'antes do toque, para o lado contrário'); assert.ok(lean(1, 0.14) < -0.1, 'depois, para o lado do corte');
+  assert.ok(Math.abs(lean(1, -0.16) + lean(-1, -0.16)) < 0.02, 'os dois lados iguais'); assert.ok(Math.abs(lean(1, 0.6)) < 0.03);
+});
+
+test('jeito próprio: o mesmo jogador corre igual em toda partida, e dois jogadores correm diferente', () => {
+  const ids = Array.from({ length: 200 }, (_, i) => `jogador-${i}`), all = ids.map((id) => mannerOf(id));
+  assert.deepEqual(all, ids.map((id) => mannerOf(id)));
+  for (const key of ['own', 'wide', 'elbow', 'trunk', 'twist', 'bounce'] as const) { const v = all.map((m) => m[key]).sort((a, b) => a - b); assert.ok(v[150]! - v[50]! > 0.15, `${key}: ${v[50]} a ${v[150]}`); assert.ok(v[0]! >= -1 && v[199]! <= 1); }
+  assert.ok(mannerOf('x', 168).quick > mannerOf('x', 195).quick, 'baixo dá passadas mais rápidas');
+});
+test('fôlego: pique cansa, andar recupera, e nunca sai de 0 a 1', () => {
+  let f = 0; for (let i = 0; i < 6; i++) f = breathe(f, 7.5, 1); assert.ok(f > 0.5, `${f}`);
+  const tired = f; for (let i = 0; i < 20; i++) f = breathe(f, 1, 1); assert.ok(f < tired && f > 0, `${f}`);
+  for (let i = 0; i < 500; i++) f = breathe(f, 0, 1); assert.equal(f, 0); for (let i = 0; i < 500; i++) f = breathe(f, 9, 1); assert.equal(f, 1);
+});
+
+test('carrinho e queda: o motor diz quem está no chão, e o corpo fica no gramado até se levantar', () => {
+  const size = 227, n = 60, bytes = new Uint8Array(size * n), v = new DataView(bytes.buffer);
+  for (let f = 0; f < n; f++) {
+    const o = f * size; v.setUint32(o, f * 2, true); v.setInt16(o + 4, 100, true);
+    for (let p = 0; p < 22; p++) { v.setUint8(o + 16 + p * 9, p % 11); v.setInt16(o + 17 + p * 9, p === 14 ? 0 : p === 3 ? 120 : 3000, true); }
+    v.setUint8(o + 218, 255); v.setUint8(o + 219, 255); v.setUint8(o + 220, 63); v.setUint8(o + 221, 3); v.setUint8(o + 222, 3);
+    const down = (f >= 20 && f < 34 ? 1 << 14 : 0) | (f >= 22 && f < 47 ? 1 << 3 : 0); v.setUint8(o + 224, down & 255); v.setUint8(o + 225, (down >> 8) & 255);
+  }
+  const track = new Track(); track.add(bytes, n); assert.ok(track.told);
+  const d = track.downs(60); assert.deepEqual(d.map((x) => [x.player, x.from, x.to, x.slide]), [[14, 40, 68, true], [3, 44, null, false]]);
+  assert.equal(track.downs(20).length, 0); assert.equal(track.downs(80).find((x) => x.player === 3)!.to, 94);
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), m = new Motion(readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))); let low = 9;
+  for (let t = -0.4; t < 1.8; t += 0.02) {
+    m.step({ dt: 0.02, game: 0.02, vx: 1, vy: 0, bx: 1, by: 0, keeper: false, action: { kind: 'slide', at: t, long: 0.56, left: true }, aim: { x: 1, y: 0 } });
+    const hip = m.joint('hips')[1]; low = Math.min(low, hip); if (t > -0.1) assert.ok(Math.abs(m.lowest()) < 0.05, `${t.toFixed(2)}: ${m.lowest()}`);
+  }
+  assert.ok(low < 0.35, `quadril a ${low}`);
+});
+
+test('goleiro atento: com a bola perto ele se abaixa de luvas à frente, com os pés no gramado; longe, relaxa', () => {
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const at = (bx: number) => { const m = new Motion(a); for (let i = 0; i < 100; i++) m.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx, by: 0, keeper: true, action: null, aim: null }); return m; };
+  const near = at(12), far = at(60);
+  assert.ok(near.joint('hips')[1] < far.joint('hips')[1] - 0.04, 'quadril mais baixo'); assert.ok(near.joint('handL')[2] > far.joint('handL')[2] + 0.2, 'luvas à frente');
+  assert.ok(Math.abs(near.lowest()) < 0.03, `pés a ${near.lowest()}`);
+});
+
+test('barreira: quem está ombro a ombro à distância da regra junta as mãos e salta com a cobrança; o resto, não', () => {
+  const m = emptyMoment(); m.ball.x = 20; m.ball.y = 0;
+  m.players.forEach((p, i) => { p.on = true; p.x = -30 + i; p.y = i % 2 ? 25 : -25; });
+  Object.assign(m.players[5]!, { x: 19.6, y: 0 }); // quem cobra
+  [14, 15, 16].forEach((i, k) => Object.assign(m.players[i]!, { x: 29.5, y: (k - 1) * 0.7 }));
+  Object.assign(m.players[17]!, { x: 20, y: 9.5 }); // à mesma distância, sozinho
+  assert.deepEqual(wallOf(m), [14, 15, 16]);
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const at = (id: string, wall: number) => { const x = new Motion(a); x.manner = mannerOf(id); for (let i = 0; i < 60; i++) x.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx: 9.5, by: 0, keeper: false, action: null, aim: null, wall }); return x; };
+  const peaks = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => {
+    const wait = at(id, -9), hands = wait.joint('handL'), other = wait.joint('handR');
+    assert.ok(Math.hypot(hands[0] - other[0], hands[1] - other[1], hands[2] - other[2]) < 0.25, 'mãos juntas');
+    assert.ok(Math.abs(wait.lowest()) < 0.04, `pés a ${wait.lowest()} esperando`);
+    return [0.2, 0.3, 0.4, 0.5, 0.6].map((t) => ({ t, high: at(id, t).lowest() })).reduce((x, y) => (y.high > x.high ? y : x));
+  });
+  for (const p of peaks) assert.ok(p.high > 0.08, `salto de ${p.high}`);
+  assert.ok(Math.max(...peaks.map((p) => p.high)) - Math.min(...peaks.map((p) => p.high)) > 0.03, 'ninguém salta igual');
 });

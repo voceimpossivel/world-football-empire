@@ -15,7 +15,7 @@ export function cuesBetween(events: readonly PlayEvent[], strikes: readonly Stri
     if (e.type === 'save' || e.type === 'woodwork' || e.type === 'shootout_miss') out.push({ kind: 'gasp' });
   }
   // Acelerada, a partida teria dezenas de chutes por segundo: fica o mais forte.
-  const kick = strikes.filter(now).sort((a, b) => b.power - a.power)[0];
+  const kick = strikes.filter((s) => s.kind !== 'hands' && now(s)).sort((a, b) => b.power - a.power)[0];
   if (kick) out.push({ kind: 'kick', power: kick.power, x });
   return out;
 }

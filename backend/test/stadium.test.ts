@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
+import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
 import { answerShowOffer, chooseVenue, clubStadium } from '../src/app/stadium.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { attendanceAway, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, substitutes, takes } from '../src/app/world/stadiums.ts';
+import { recordNews } from '../src/modules/press/contract.ts';
 import { balanceDrift } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
@@ -36,11 +38,24 @@ test('cadastro: ids e casas sem repetição, dono coerente com o vínculo e nada
     assert.equal(h.tenure === 'owner', s.owner?.kind === 'club' && s.owner.name.replace(/ \([A-Z]{3}\)$/, '') === h.name, h.club);
     assert.equal(homeOf(h.country, h.name)?.club, h.club);
   }
-  const ids = new Set(['BRA', 'ARG', 'URU', 'CHI', 'COL', 'ECU', 'PER', 'PAR', 'BOL', 'VEN', 'ENG', 'ESP', 'ITA', 'GER', 'FRA', 'POR', 'NED'].flatMap((c) => catalog(c).clubs.map((x) => x.id)));
+  const ids = new Set([...new Set(REAL_STADIUMS.homes.map((h) => h.country))].flatMap((c) => catalog(c).clubs.map((x) => x.id)));
   assert.deepEqual(homes.filter((h) => !ids.has(h.club)).map((h) => h.club), []);
   const who = (id: string) => homes.filter((h) => h.stadium === id).map((h) => `${h.name}:${h.tenure}`).sort();
   assert.deepEqual(who('bra-maracana'), ['Flamengo:concession', 'Fluminense:concession']);
   assert.deepEqual(who('bra-castelao-fortaleza').length ? who('bra-castelao-fortaleza') : who('bra-castelao'), ['Ceará:tenant', 'Fortaleza:tenant']);
+});
+
+test('centros de treinamento: clube do catálogo, sem repetição, com fonte e sem número impossível', () => {
+  const { centres } = TRAINING_CENTRES;
+  assert.equal(new Set(centres.map((c) => `${c.club}/${c.name}`)).size, centres.length);
+  const ids = new Set([...new Set(centres.map((c) => c.club.slice(0, 3).toUpperCase()))].flatMap((c) => catalog(c).clubs.map((x) => x.id)));
+  for (const c of centres) {
+    assert.ok(ids.has(c.club), c.club);
+    assert.match(c.source, /^https:\/\/(pt|en)\.wikipedia\.org\/wiki\//);
+    assert.ok(c.pitches === null || (c.pitches >= 1 && c.pitches <= 20), c.name);
+    assert.ok(c.opened === null || (c.opened >= 1900 && c.opened <= 2026), c.name);
+  }
+  assert.deepEqual(centresOf('bra-fluminense').map((c) => c.use), ['professional', 'youth']);
 });
 
 test('regras: noites de show, aluguel e público fora de casa', () => {
@@ -104,6 +119,13 @@ test('pessoa: responde a show, o jogo muda de estádio, o aluguel sai da bilhete
   assert.deepEqual(await balanceDrift(db), []);
   const view = (await x.call('GET', `/v1/matches/${played.match}`, { token })).body as { venue: { name: string; reason: string }; attendance: number };
   assert.deepEqual([view.venue.name, view.venue.reason, view.attendance > 0], [played.name, 'show', true]);
+  // O show e a mudança de estádio viram notícia, sem o valor do aluguel; e o banco recusa a de um show que não houve.
+  const news = (await db.query<{ code: string; params: Record<string, unknown>; show: string | null; match: string | null }>(`SELECT code, params, show_id show, match_id "match" FROM press.news WHERE club_id = $1 AND code IN ('stadium_show', 'moved_by_show', 'moved_match') ORDER BY code`, [mine])).rows;
+  assert.deepEqual(news.map((n) => [n.code, n.show, n.match, n.params['stadium']]), [['moved_by_show', null, played.match, played.name], ['stadium_show', id, null, before.home!.name]]);
+  assert.ok(news.every((n) => !JSON.stringify(n.params).includes('700')));
+  const forge = (day: string, count: number) => inTx(db, (tx) => recordNews(tx, u, day, [{ code: 'stadium_show', importance: 1, category: 'men_first', clubId: mine, showId: id, params: { club: 'A', stadium: 'B', count } }]));
+  assert.equal(await forge(game.day, 1), 0, 'o mesmo show não vira notícia duas vezes');
+  await assert.rejects(forge(new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10), 1), /does not match its source/);
 });
 
 test('pessoa: leva um jogo a outro estádio, desfaz, e não toma o lugar de quem já está lá', async (t) => {
