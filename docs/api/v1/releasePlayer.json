@@ -1,0 +1,88 @@
+{
+  "method": "POST",
+  "path": "/v1/clubs/{clubId}/players/{playerId}/release",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "playerId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId",
+      "playerId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "contractId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "severanceCents": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,14}$"
+      }
+    },
+    "required": [
+      "contractId",
+      "severanceCents"
+    ],
+    "additionalProperties": false
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "playerId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "contractId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "releasedOn": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "severanceCents": {
+        "type": "string",
+        "pattern": "^(0|-?[1-9][0-9]*)$"
+      },
+      "injured": {
+        "type": "boolean"
+      },
+      "replayed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "playerId",
+      "contractId",
+      "releasedOn",
+      "severanceCents",
+      "injured",
+      "replayed"
+    ],
+    "additionalProperties": false
+  }
+}

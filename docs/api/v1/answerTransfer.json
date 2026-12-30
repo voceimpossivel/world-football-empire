@@ -1,0 +1,393 @@
+{
+  "method": "POST",
+  "path": "/v1/clubs/{clubId}/transfers/{negotiationId}/answer",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "negotiationId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId",
+      "negotiationId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject",
+              "withdraw"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "action": {
+            "type": "string",
+            "const": "counter"
+          },
+          "feeCents": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
+          },
+          "wageCentsMonth": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
+          },
+          "seasons": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "feeCents"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "version": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "buyer",
+          "seller"
+        ]
+      },
+      "player": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string"
+          },
+          "age": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position",
+          "age"
+        ],
+        "additionalProperties": false
+      },
+      "counterpart": {
+        "type": "object",
+        "properties": {
+          "clubId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "colours": {
+            "type": "object",
+            "properties": {
+              "main": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "second": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              }
+            },
+            "required": [
+              "main",
+              "second"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "clubId",
+          "name",
+          "shortName",
+          "colours"
+        ],
+        "additionalProperties": false
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "open",
+          "completed",
+          "rejected",
+          "withdrawn",
+          "expired",
+          "cancelled"
+        ]
+      },
+      "awaiting": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "seller"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "feeCents": {
+        "type": "string",
+        "pattern": "^(0|-?[1-9][0-9]*)$"
+      },
+      "wageCentsMonth": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "contractEndsOn": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "category": {
+        "type": "string"
+      },
+      "openedOn": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "expiresOn": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "closedOn": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "closeReason": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "fee_too_low",
+              "fee_too_high",
+              "key_player",
+              "squad_minimum",
+              "squad_full",
+              "no_need",
+              "no_cash",
+              "payroll_limit",
+              "no_interest",
+              "wage",
+              "club_level",
+              "deadline",
+              "window_closed",
+              "player_gone",
+              "human_decision",
+              "completed",
+              "withdrawn"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "buyer",
+                "seller",
+                "player",
+                "system"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "offer",
+                "counter",
+                "accept",
+                "reject",
+                "withdraw",
+                "expire",
+                "cancel"
+              ]
+            },
+            "feeCents": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$"
+            },
+            "wageCentsMonth": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "fee_too_low",
+                    "fee_too_high",
+                    "key_player",
+                    "squad_minimum",
+                    "squad_full",
+                    "no_need",
+                    "no_cash",
+                    "payroll_limit",
+                    "no_interest",
+                    "wage",
+                    "club_level",
+                    "deadline",
+                    "window_closed",
+                    "player_gone",
+                    "human_decision",
+                    "completed",
+                    "withdrawn"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "day",
+            "side",
+            "kind",
+            "feeCents",
+            "wageCentsMonth",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "role",
+      "player",
+      "counterpart",
+      "state",
+      "awaiting",
+      "feeCents",
+      "wageCentsMonth",
+      "contractEndsOn",
+      "category",
+      "openedOn",
+      "expiresOn",
+      "closedOn",
+      "closeReason",
+      "history"
+    ],
+    "additionalProperties": false
+  }
+}
