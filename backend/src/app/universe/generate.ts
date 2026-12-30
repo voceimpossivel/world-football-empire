@@ -6,19 +6,22 @@ export const POSITIONS = ['GK', 'RB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 
 export type Position = (typeof POSITIONS)[number];
 export const PROFILES = ['developer', 'buyer', 'seller', 'indebted', 'investor', 'traditional', 'rebuilding', 'conservative'] as const;
 export type Profile = (typeof PROFILES)[number];
-export const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
+export const CATEGORIES = ['men_first', 'men_u20', 'men_u17', 'men_u15'] as const;
 export type Category = (typeof CATEGORIES)[number];
+/** O sub-15 é opcional: universos criados antes dele, e os de teste, não o têm. */
+export type PerCategory<T> = Record<Exclude<Category, 'men_u15'>, T> & { men_u15?: T };
 export const ATTRIBUTES = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'] as const;
 export type Attributes = Record<(typeof ATTRIBUTES)[number], number>;
 
 export interface UniverseConfig {
   countries: number; confederations: number; divisions: number; clubsPerDivision: number;
-  squads: Record<Category, number>;
+  /** Sem men_u15, nenhum clube tem sub-15, e o sub-17 recebe garotos de 15 anos. */
+  squads: PerCategory<number>;
   /** Primeiro dia do universo; o ano é a temporada. */
   startDay: string;
 }
 export const defaultUniverse: UniverseConfig = {
-  countries: 6, confederations: 2, divisions: 2, clubsPerDivision: 14, squads: { men_first: 24, men_u20: 20, men_u17: 20 }, startDay: '2027-01-10',
+  countries: 6, confederations: 2, divisions: 2, clubsPerDivision: 14, squads: { men_first: 24, men_u20: 20, men_u17: 20, men_u15: 18 }, startDay: '2027-01-10',
 };
 /** Dois países, 16 clubes e 800 atletas: para testes com banco. */
 export const smallUniverse: UniverseConfig = {
@@ -76,7 +79,11 @@ export const RULES: RuleSetPlan[] = [
   { category: 'men_first', name: 'Liga profissional', version: 1, halfSeconds: 2700, maxSubstitutions: 5, length: 105, width: 68 },
   { category: 'men_u20', name: 'Liga sub-20', version: 1, halfSeconds: 2700, maxSubstitutions: 7, length: 102, width: 66 },
   { category: 'men_u17', name: 'Liga sub-17', version: 1, halfSeconds: 2400, maxSubstitutions: 9, length: 100, width: 64 },
+  { category: 'men_u15', name: 'Liga sub-15', version: 1, halfSeconds: 2100, maxSubstitutions: 9, length: 100, width: 64 },
 ];
+/** Categorias que os clubes deste universo têm. */
+export const categoriesIn = (config: UniverseConfig): Category[] => CATEGORIES.filter((c) => config.squads[c]);
+export const rulesOf = (config: UniverseConfig): RuleSetPlan[] => RULES.filter((r) => config.squads[r.category]);
 const ORDINALS = ['Primeira', 'Segunda', 'Terceira', 'Quarta'];
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(n)));
@@ -134,7 +141,7 @@ export function wageWeight(level: number, age: number): number {
   const q = Math.max(level, 10) / 50;
   return q * q * q * q * q * (age < 21 ? .6 : age > 33 ? .85 : 1);
 }
-export const WAGE_FLOOR: Record<Category, number> = { men_first: 1500, men_u20: 700, men_u17: 300 };
+export const WAGE_FLOOR: Record<Category, number> = { men_first: 1500, men_u20: 700, men_u17: 300, men_u15: 150 };
 
 /** Um atleta com posição, idade e nível já decididos. age é a idade que completa em `year`; country é onde nasceu. */
 export function draftPlayer(r: Rng, a: { country: number; club: number; category: Category; position: Position; age: number; level: number; academy: number }, year: number, names: NamePool, used: Set<string>): Draft {
@@ -158,10 +165,10 @@ export function draftPlayer(r: Rng, a: { country: number; club: number; category
 export function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>): Draft[] {
   const base = clubLevel(club.reputation, club.profile), academy = academyBonus(club.profile);
   const abroad = origins.map((o, i) => [i, i === club.country ? 0 : o.confederation === origins[club.country]!.confederation ? 3 : 1] as const);
-  const foreignRate = category === 'men_u17' || origins.length < 2 ? 0 : category === 'men_u20' ? .03
+  const foreignRate = category === 'men_u17' || category === 'men_u15' || origins.length < 2 ? 0 : category === 'men_u20' ? .03
     : .05 + club.reputation * .001 + (club.profile === 'buyer' || club.profile === 'investor' ? .05 : 0);
   const seen = new Map<Position, number>();
-  return squadPositions(config.squads[category], category).map((position) => {
+  return squadPositions(config.squads[category]!, category).map((position) => {
     const depth = seen.get(position) ?? 0;
     seen.set(position, depth + 1);
     let age: number, level: number;
@@ -173,7 +180,7 @@ export function squad(r: Rng, club: ClubMind, category: Category, config: Univer
       if (position === 'GK') age = Math.min(39, age + r.int(0, 3));
       level = base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? (33 - age) * .8 : 0);
     } else {
-      age = category === 'men_u20' ? r.weighted([[17, 1], [18, 4], [19, 5], [20, 5]] as const) : r.weighted([[15, 3], [16, 6], [17, 8]] as const);
+      age = category === 'men_u20' ? r.weighted([[17, 1], [18, 4], [19, 5], [20, 5]] as const) : category === 'men_u15' ? r.weighted([[14, 5], [15, 6]] as const) : r.weighted(config.squads.men_u15 ? [[16, 5], [17, 6]] as const : [[15, 3], [16, 6], [17, 8]] as const);
       level = category === 'men_u20' ? base * .84 + academy - (20 - age) * 2.5 : base * .7 + academy - (17 - age) * 3;
     }
     level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 5.5;
@@ -184,7 +191,7 @@ export function squad(r: Rng, club: ClubMind, category: Category, config: Univer
 
 /** Divide a folha pelo nível de cada um e fixa os prazos. A soma acompanha a receita do clube, não o contrário. */
 export function sign(r: Rng, players: (Draft & Pick<PlayerPlan, 'origin'>)[], club: ClubMind, category: Category, year: number): PlayerPlan[] {
-  const share = category === 'men_first' ? .55 + (club.profile === 'indebted' ? .1 : club.profile === 'conservative' ? -.08 : 0) : category === 'men_u20' ? .03 : .01;
+  const share = category === 'men_first' ? .55 + (club.profile === 'indebted' ? .1 : club.profile === 'conservative' ? -.08 : 0) : category === 'men_u20' ? .03 : category === 'men_u17' ? .01 : .004;
   const floor = WAGE_FLOOR[category];
   const weights = players.map(({ level, age }) => wageWeight(level, age) * r.range(.85, 1.2));
   const total = weights.reduce((a, b) => a + b, 0);
@@ -215,12 +222,14 @@ export function profileOf(r: Rng, reputation: number, tier: number, founded: num
   ] as const);
 }
 
-export function openingEntries(r: Rng, club: ClubMind, capacity: number, payroll: bigint): ClubPlan['opening'] {
-  const debt = { developer: .15, buyer: .45, seller: .25, indebted: 1.3, investor: .1, traditional: .5, rebuilding: .6, conservative: .02 }[club.profile];
+/** Dívida usual de cada perfil, em anos de receita. */
+export const DEBT: Record<Profile, number> = { developer: .15, buyer: .45, seller: .25, indebted: 1.3, investor: .1, traditional: .5, rebuilding: .6, conservative: .02 };
+/** owed: dívida de abertura já decidida, como fração da receita; sem ela, sai do perfil e de um sorteio. */
+export function openingEntries(r: Rng, club: ClubMind, capacity: number, payroll: bigint, owed?: number): ClubPlan['opening'] {
   const months = { developer: 4, buyer: 4, seller: 5, indebted: 2, investor: 8, traditional: 3, rebuilding: 3, conservative: 7 }[club.profile];
   const reais = (n: number): bigint => BigInt(Math.round(n / 1000)) * 100_000n;
   const cash = payroll * BigInt(months) + reais(club.revenue * r.range(.02, .06));
-  const stadium = reais(capacity * r.range(900, 1800)), loans = reais(club.revenue * debt * r.range(.7, 1.3));
+  const stadium = reais(capacity * r.range(900, 1800)), loans = reais(club.revenue * (owed ?? DEBT[club.profile] * r.range(.7, 1.3)));
   // Dívida maior que os bens deixa o patrimônio negativo, isto é, a débito.
   return [{ account: 'cash', cents: cash }, { account: 'stadium', cents: stadium }, { account: 'loans', cents: -loans }, { account: 'equity', cents: loans - cash - stadium }]
     .filter((e) => e.cents !== 0n);
@@ -232,7 +241,7 @@ function check(c: UniverseConfig): void {
   };
   ok('countries', c.countries, 1, 24); ok('confederations', c.confederations, 1, c.countries);
   ok('divisions', c.divisions, 1, ORDINALS.length); ok('clubsPerDivision', c.clubsPerDivision, 2, 24);
-  for (const k of CATEGORIES) ok(`squads.${k}`, c.squads[k], 16, 40);
+  for (const k of CATEGORIES) if (k !== 'men_u15' || c.squads[k] !== undefined) ok(`squads.${k}`, c.squads[k]!, 16, 40);
   if (!/^\d{4}-\d\d-\d\d$/.test(c.startDay) || new Date(`${c.startDay}T00:00:00Z`).toJSON()?.slice(0, 10) !== c.startDay) throw new RangeError('startDay deve ser uma data AAAA-MM-DD');
   ok('ano de startDay', Number(c.startDay.slice(0, 4)), 1950, 2150);
 }
@@ -261,7 +270,7 @@ export function generateUniverse(config: UniverseConfig, seed: number | bigint |
     const name = freshWord(geo, k, k.country, places);
     return { confederation: i % config.confederations, code: shortCode(geo, name, codes), name };
   });
-  const headcount = config.divisions * config.clubsPerDivision * (config.squads.men_first + config.squads.men_u20 + config.squads.men_u17);
+  const headcount = config.divisions * config.clubsPerDivision * (config.squads.men_first + config.squads.men_u20 + config.squads.men_u17 + (config.squads.men_u15 ?? 0));
   const size = (n: number, lo: number, hi: number): number => Math.round(Math.min(hi, Math.max(lo, n)));
   const origins = cultures.map((k, i): Origin => ({
     confederation: countries[i]!.confederation, pool: namePool(root.fork(`people/${i}`), k, size(headcount / 9, 60, 200), size(headcount / 3, 150, 600)),
@@ -301,7 +310,7 @@ export function generateUniverse(config: UniverseConfig, seed: number | bigint |
         revenue: (2_000_000 + reputation * reputation * reputation * 330) * wealth * (tier === 1 ? 1 : .75) * q.range(.88, 1.14),
       };
       let payroll = 0n;
-      for (const category of CATEGORIES) {
+      for (const category of categoriesIn(config)) {
         const s = q.fork(category);
         for (const p of sign(s, squad(s, mind, category, config, year, origins, people), mind, category, year)) { players.push(p); payroll += p.contract.wageCents; }
       }
@@ -313,8 +322,8 @@ export function generateUniverse(config: UniverseConfig, seed: number | bigint |
     const division = (d: number): number[] => Array.from({ length: config.clubsPerDivision }, (_, i) => first + d * config.clubsPerDivision + i);
     for (let d = 0; d < config.divisions; d++) leagues.push({ country: ci, name: `${ORDINALS[d]} Divisão de ${country.name}`, category: 'men_first', tier: d + 1, clubs: division(d) });
     // A base de toda divisão joga; quem sobe e desce é o profissional, e ela o acompanha.
-    for (const [category, label] of [['men_u20', 'Sub-20'], ['men_u17', 'Sub-17']] as const) for (let d = 0; d < config.divisions; d++)
+    for (const [category, label] of [['men_u20', 'Sub-20'], ['men_u17', 'Sub-17'], ['men_u15', 'Sub-15']] as const) if (config.squads[category]) for (let d = 0; d < config.divisions; d++)
       leagues.push({ country: ci, name: `Liga ${label} de ${country.name}${d ? `, ${ORDINALS[d]} Divisão` : ''}`, category, tier: d + 1, clubs: division(d), slots: 0 });
   }
-  return { generator: 1, seed: canonical, config, season: String(year), confederations, countries, clubs, players, leagues, ruleSets: RULES };
+  return { generator: 1, seed: canonical, config, season: String(year), confederations, countries, clubs, players, leagues, ruleSets: rulesOf(config) };
 }

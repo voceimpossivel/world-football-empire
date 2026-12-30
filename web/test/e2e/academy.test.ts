@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { audit, toast, visible, world } from './stack.ts';
+
+const CONFIG = { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 22, men_u20: 20, men_u17: 20 } };
+
+test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenvolvimento e o que cada cargo pode', async (t) => {
+  const s = await world(t, '2027-02-04', CONFIG), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  for (const [i, role] of ['owner', 'youth_coordinator'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
+  const teamOn = (id: string) => s.one(`SELECT t.category v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE m.player_id = $1 AND m.period @> '2027-02-05'::date`, [id]);
+  const idOf = async (card: ReturnType<typeof page.locator>) => (await card.locator('h3 a').getAttribute('href'))!.split('/').at(-1)!;
+
+  const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } });
+  await page.goto(`${s.origin}/club/${club}/academy`);
+  await visible(page, '40 de 40 atletas');
+  // O número ao lado do conselho é o de quem aparece ao escolher.
+  const filter = page.getByLabel('Conselho'), choice = filter.locator('option').nth(1), [, n] = /\((\d+)\)$/.exec((await choice.textContent())!)!;
+  await filter.selectOption((await choice.getAttribute('value'))!);
+  await visible(page, `${n} de 40 atletas`);
+  await filter.selectOption('');
+  await page.locator('.prospect summary').first().click();
+  await visible(page, 'Minutos no ano');
+  const looks = await audit(page, 'base 390');
+
+  await page.getByRole('button', { name: /^Sub-20/ }).click();
+  await visible(page, '20 de 40 atletas');
+  const card = page.locator('.prospect', { hasNot: page.getByText('GOL', { exact: true }) }).first(), id = await idOf(card);
+  assert.equal(await teamOn(id), 'men_u20');
+  await card.getByRole('button', { name: /^Subir ao Principal/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Levar para o Principal' }).click();
+  await toast(page).getByText(/muda de equipe amanhã/).waitFor();
+  assert.equal(await teamOn(id), 'men_first');
+
+  // Quem sobe amanhã ainda aparece hoje; a ficha tem o caminho, a estimativa e as decisões.
+  await page.getByRole('button', { name: /^Sub-17/ }).click();
+  await page.locator('.prospect h3 a').first().click();
+  await page.getByRole('heading', { name: 'Desenvolvimento' }).waitFor();
+  await visible(page, /Faixa estimada pela comissão em/);
+  assert.equal(await page.locator('.path [aria-current] strong').textContent(), 'Sub-17');
+  await page.getByRole('heading', { name: 'Para subir ao Sub-20' }).waitFor();
+  await visible(page, 'Ninguém conhece o limite certo dele.');
+  await page.getByRole('button', { name: 'Dispensar' }).waitFor();
+  looks.push(...await audit(page, 'ficha 390'));
+
+  // O coordenador da base leva ao sub-20, não ao principal, e não mexe em contrato.
+  const youth = await s.signedIn('coach1');
+  await youth.goto(`${s.origin}/club/${club}/academy`);
+  await youth.getByRole('button', { name: /^Subir ao Sub-20/ }).first().waitFor();
+  assert.equal(await youth.getByRole('button', { name: /^Subir ao Principal/ }).count(), 0);
+  assert.equal(await youth.getByRole('heading', { name: 'Na virada do ano' }).count(), 0);
+  assert.deepEqual([...looks, ...await audit(youth, 'base 1280')], []);
+  assert.deepEqual(s.problems, []);
+});
+
+test('peneira e investimento: preço da tela é o que sai do caixa, assinatura entra na base com sub-15, limite e cargos', async (t) => {
+  const s = await world(t, '2027-02-04', { ...CONFIG, squads: { ...CONFIG.squads, men_u15: 18 } }), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  for (const [i, role] of ['owner', 'coach'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
+  const cash = () => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]);
+  const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await page.goto(`${s.origin}/club/${club}/academy`);
+  await visible(page, '58 de 58 atletas');
+  assert.deepEqual(await page.locator('.ladder strong').allTextContents(), ['Sub-15', 'Sub-17', 'Sub-20', 'Principal']);
+  await page.getByRole('button', { name: 'Peneiras' }).click();
+  const before = BigInt(await cash());
+  await page.getByLabel('Quem procurar').selectOption({ label: 'Ataque' });
+  await page.getByRole('button', { name: 'Fazer peneira' }).click();
+  const text = (await dialog.getByText(/O clube paga/).textContent())!;
+  await dialog.getByRole('button', { name: 'Fazer peneira' }).click();
+  await toast(page).getByText('Peneira feita.').waitFor();
+  assert.ok(text.includes(new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' }).format(Number(before - BigInt(await cash())) / 100)), text);
+  await visible(page, /palpites dos observadores e podem errar\. Os garotos são inventados/);
+  assert.equal(await page.locator('.prospect').count(), 12);
+  assert.equal(await page.getByRole('button', { name: 'Fazer peneira' }).count(), 0, 'a próxima só depois do prazo');
+  const looks = await audit(page, 'peneira 390'), name = (await page.locator('.prospect h3').first().textContent())!;
+  await page.getByRole('button', { name: `Assinar: ${name}` }).click();
+  await dialog.getByRole('button', { name: 'Assinar', exact: true }).click();
+  await toast(page).getByText(`${name} entra na base amanhã.`).waitFor();
+  assert.ok(['men_u15', 'men_u17'].includes(await s.one(`SELECT t.category v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE p.full_name = $1 AND m.period @> '2027-02-05'::date`, [name])));
+
+  await page.getByRole('button', { name: 'Investimento' }).click();
+  await page.getByRole('button', { name: 'Escolher: Alto' }).click();
+  await dialog.getByRole('button', { name: 'Mudar investimento' }).click();
+  await visible(page, /Passa para Alto em 1º? de mar\. de 2027/);
+  assert.equal(await s.one('SELECT level::text v FROM academy.investment WHERE club_id = $1', [club]), '4');
+  looks.push(...await audit(page, 'investimento 390'));
+
+  // O treinador vê tudo e não gasta.
+  const coach = await s.signedIn('coach1', { viewport: { width: 320, height: 700 } });
+  await coach.goto(`${s.origin}/club/${club}/academy`);
+  await visible(coach, '58 de 58 atletas');
+  looks.push(...await audit(coach, 'base 320'));
+  await coach.getByRole('button', { name: 'Investimento' }).click();
+  await visible(coach, 'Seu cargo permite ver, mas não mudar o investimento.');
+  assert.equal(await coach.getByRole('button', { name: /^Escolher/ }).count(), 0);
+  looks.push(...await audit(coach, 'investimento 320'));
+  await coach.getByRole('button', { name: 'Peneiras' }).click();
+  await visible(coach, 'Seu cargo permite ver, mas não fazer peneiras.');
+  assert.equal(await coach.getByRole('button', { name: /^(Assinar|Fazer peneira)/ }).count(), 0);
+  assert.deepEqual([...looks, ...await audit(coach, 'peneira 320')], []);
+  assert.deepEqual(s.problems, []);
+});

@@ -1,0 +1,103 @@
+/* Base e ficha de desenvolvimento. Mesmas regras de cor de style.css: só variáveis. */
+
+/* Os três degraus até o profissional: a altura é a hierarquia. */
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .375rem; align-items: end; }
+.ladder > li > :is(a, button) { position: relative; overflow: hidden; width: 100%; display: grid; align-content: end; justify-items: start; gap: 0 .5rem; padding: 1rem; text-align: left; text-decoration: none; color: var(--side-ink); background: linear-gradient(rgb(6 13 24 / .25), rgb(6 13 24 / .9) 72%), url('../art/stands.webp') 60% 42% / cover; border: max(1px, var(--border)) solid var(--side-line); border-top: .3125rem solid var(--control); border-radius: 6px 6px 0 0; }
+:root[data-contrast='high'] .ladder > li > :is(a, button) { background: var(--side); }
+.ladder [data-step='men_u15'] > * { min-height: 9rem; } .ladder [data-step='men_u17'] > * { min-height: 11rem; } .ladder [data-step='men_u20'] > * { min-height: 13.5rem; } .ladder [data-step='men_first'] > * { min-height: 16rem; border-top-color: var(--flag-a); }
+.ladder [aria-pressed='true'] { outline: 3px solid var(--flag-a); outline-offset: -3px; }
+.ladder :is(a, button):hover { border-color: var(--flag-a); }
+.ladder :focus-visible { outline: 3px solid var(--focus-side); outline-offset: -6px; }
+.ladder strong { font-size: 1.625rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; }
+.ladder span:not(.ladder-kit, .jersey) { font-size: .9375rem; font-stretch: 88%; color: var(--side-soft); }
+.ladder-kit { display: flex; } .ladder-kit .jersey { width: 5.5rem; height: 5.5rem; } .ladder-kit .jersey + .jersey { margin-left: -2rem; }
+
+.prospects { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0 2rem; }
+.prospect { display: grid; align-content: start; gap: .625rem; padding-block: 1.125rem; border-top: var(--border) solid var(--line); }
+.prospect-who { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .75rem; align-items: center; }
+.prospect-who .jersey { width: 4.5rem; height: 4.5rem; margin: -.375rem -.25rem; }
+.prospect h3 { font-size: 1.25rem; font-stretch: 85%; font-weight: 780; } .prospect h3 a { color: inherit; text-decoration: none; } .prospect h3 a:hover { text-decoration: underline; }
+.prospect-who p { color: var(--soft); font-size: .9375rem; }
+.prospect-say { font-size: .9375rem; }
+.prospect-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem .75rem; } .prospect-end .hint { flex: 1 1 7rem; }
+.prospect-end .btn { font-stretch: 88%; padding-inline: .75rem; }
+
+/* Régua do nível: cheio é hoje, listrado é a faixa estimada, o risco é a média do profissional. */
+.reach { display: grid; grid-template-columns: 1fr auto; gap: .125rem 1rem; align-items: baseline; font-variant-numeric: tabular-nums; }
+.reach strong { font-size: 1.75rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; } .reach p > span { color: var(--soft); font-size: .875rem; }
+.reach-may { text-align: right; }
+.reach-rule { grid-column: 1 / -1; position: relative; height: .875rem; border-radius: 3px; background: var(--line); }
+.reach-rule i { position: absolute; top: 0; bottom: 0; left: 0; }
+.reach-level { background: var(--pitch); border-radius: 3px 0 0 3px; }
+.reach-range { background: repeating-linear-gradient(-55deg, var(--pitch) 0 3px, transparent 3px 7px); outline: 1px solid var(--pitch); }
+.reach-rule .reach-bar { top: -.25rem; bottom: -.25rem; width: 3px; margin-left: -1.5px; background: var(--ink); outline: 1px solid var(--surface); }
+:root[data-contrast='high'] .reach-rule { background: none; outline: 1px solid var(--ink); }
+.reach-first { grid-column: 1 / -1; font-size: .875rem; color: var(--soft); } .reach-first::before { content: ''; display: inline-block; width: 3px; height: .875rem; margin-right: .5rem; vertical-align: -.125rem; background: var(--ink); }
+
+.fates { display: grid; gap: .5rem; }
+.fates summary { padding: .5rem 0; } .fates summary strong { display: inline-block; min-width: 2rem; font-size: 1.5rem; font-stretch: 76%; font-weight: 850; }
+.fates ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .5rem 1.5rem; padding: .25rem 0 .75rem; } .fates li { display: grid; } .fates a { color: inherit; font-weight: 620; }
+
+/* ----- ficha de desenvolvimento ----- */
+.path { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; }
+.path li { padding-top: .5rem; border-top: .375rem solid var(--line); color: var(--soft); font-size: .9375rem; font-stretch: 88%; }
+.path li[data-past] { border-color: var(--pitch); } .path li[aria-current] { border-color: var(--flag-a); color: var(--ink); font-weight: 760; }
+:root[data-contrast='high'] .path li[aria-current] { border-top-width: .75rem; }
+.path li > * { display: block; } .path strong { font-weight: inherit; } .path span { font-size: .8125rem; font-weight: 500; color: var(--soft); }
+.next-step .counts { grid-template-columns: 1fr; }
+.next-step, .horizon { display: grid; gap: .5rem; } .horizon { padding-left: .875rem; border-left: .375rem solid var(--pitch); } .horizon[data-room='little'] { border-color: var(--line); } .horizon h3 { font-size: 1.25rem; }
+.curve svg rect { fill: color-mix(in oklab, var(--pitch) 22%, transparent); }
+:root[data-contrast='high'] .curve svg rect { fill: none; stroke: var(--ink); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.curve-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; } .curve-key span::before { content: ''; display: inline-block; width: 1.25rem; height: .1875rem; margin-right: .5rem; vertical-align: .25rem; background: var(--pitch); } .curve-key [data-key='range']::before { height: .75rem; vertical-align: -.0625rem; background: color-mix(in oklab, var(--pitch) 22%, transparent); outline: 1px solid var(--pitch); }
+.grew { display: grid; gap: .625rem; } .grew ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .375rem 1rem; }
+.grew strong { display: inline-block; min-width: 2.25rem; font-size: 1.25rem; font-stretch: 80%; font-weight: 820; color: var(--on); font-variant-numeric: tabular-nums; } .grew [data-way='down'] strong { color: var(--danger); }
+
+@container page (max-width: 44rem) {
+  .ladder { gap: .1875rem; } .ladder > li > :is(a, button) { padding: .625rem; } .ladder strong { font-size: 1.3125rem; } .ladder span:not(.ladder-kit, .jersey) { font-size: .8125rem; font-stretch: 78%; }
+  .filters:has(~ .prospects) .field:first-child { flex-basis: 100%; } .prospect { gap: .5rem; padding-block: .875rem; }
+  .ladder-kit { margin-left: -.5rem; } .ladder-kit .jersey { width: 4.25rem; height: 4.25rem; } .ladder-kit .jersey + .jersey { margin-left: -2.125rem; }
+}
+@container page (max-width: 20rem) { .ladder, .path { grid-auto-flow: row; } .ladder [data-step] > * { min-height: 0; } .prospect-who { grid-template-columns: minmax(0, 1fr); } .reach { grid-template-columns: minmax(0, 1fr); } .reach-may { text-align: left; } }
+
+/* ----- conselho, investimento e peneiras ----- */
+.segments { display: flex; gap: .25rem; padding: .25rem; border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.segments button { flex: 1 1 0; min-width: 0; min-height: 2.75rem; padding: .375rem .5rem; border: 0; border-radius: 6px; background: none; color: var(--soft); font-stretch: 88%; font-weight: 680; }
+.segments button:hover { color: var(--ink); background: var(--raised); } .segments [aria-pressed='true'], .segments [aria-pressed='true']:hover { background: var(--pitch); color: var(--on-pitch); }
+.advice { padding: .5rem .75rem; border-left: .25rem solid var(--control); background: var(--raised); font-size: .9375rem; }
+.advice span { color: var(--soft); } .advice:is([data-action='promote'], [data-action='move_up']) { border-color: var(--on); } .advice:is([data-action='renew'], [data-action='play']) { border-color: var(--flag-a); } .advice[data-action='release'] { border-color: var(--danger); }
+.prospect-facts { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; gap: .25rem 1rem; }
+.prospect-facts dt { color: var(--soft); font-size: .8125rem; font-stretch: 85%; } .prospect-facts dd { font-weight: 680; font-variant-numeric: tabular-nums; }
+.levels { display: grid; } .levels > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; align-items: center; padding: 1rem .75rem; border-top: var(--border) solid var(--line); }
+.levels > li[data-on] { background: var(--info-ground); box-shadow: inset .25rem 0 0 var(--pitch); }
+.levels-name { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; } .levels-steps { display: flex; align-items: end; gap: 2px; height: 1.5rem; } .levels-steps i { width: .3125rem; background: var(--line); height: 20%; } .levels-steps i:nth-child(2) { height: 40%; } .levels-steps i:nth-child(3) { height: 60%; } .levels-steps i:nth-child(4) { height: 80%; } .levels-steps i:nth-child(5) { height: 100%; } .levels-steps [data-fill] { background: var(--pitch); }
+.levels > li > p { text-align: right; font-variant-numeric: tabular-nums; } .levels dl { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; } .levels dt { color: var(--soft); font-size: .8125rem; } .levels dd { font-weight: 680; } .levels .btn { justify-self: end; }
+@container page (max-width: 44rem) { .levels > li { padding-inline: .625rem; } .levels dl { grid-column: 1 / -1; } .levels .btn { grid-column: 1 / -1; justify-self: start; } }
+@container page (max-width: 20rem) { .segments { flex-direction: column; } .levels > li, .prospect-facts { grid-template-columns: minmax(0, 1fr); } .levels > li > p { text-align: left; } }
+
+/* ----- empréstimos ----- */
+.hosts { display: grid; gap: .5rem; margin: 0; padding: 0; border: 0; min-width: 0; } .hosts legend { padding: 0 0 .5rem; font-weight: 680; }
+.hosts label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: center; padding: .625rem .75rem; border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.hosts label:hover { background: var(--raised); } .hosts label:has(:checked) { border-color: var(--pitch); background: var(--info-ground); box-shadow: inset .25rem 0 0 var(--pitch); }
+.hosts label > span { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .125rem .75rem; align-items: center; } .hosts strong { font-stretch: 85%; } .hosts [data-role='starter'] { color: var(--on); } .hosts label > span > .hint { grid-column: 1 / -1; }
+.hosts input { width: 1.25rem; height: 1.25rem; accent-color: var(--pitch); }
+.loan-at { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+@container page (max-width: 30rem) { .segments:has(:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ----- comissão técnica ----- */
+.crew { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem 2rem; } .crew-job { display: grid; align-content: start; gap: .5rem; }
+.crew-job h3 { font-size: 1.25rem; font-stretch: 85%; font-weight: 780; }
+.crew-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; align-items: center; padding: .75rem; border-top: var(--border) solid var(--line); } .crew-row > div { display: grid; gap: .125rem; } .crew-row strong { font-size: 1.0625rem; }
+.crew-row[data-on] { border: 0; background: var(--info-ground); box-shadow: inset .25rem 0 0 var(--pitch); }
+.crew-level { display: flex; align-items: center; gap: .5rem; font-size: .875rem; color: var(--soft); } .crew-level .levels-steps { height: 1rem; }
+@container page (max-width: 20rem) { .crew-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* Com o sub-15 são quatro degraus: no celular cada um fica mais estreito. */
+@container page (max-width: 44rem) and (min-width: 20.01rem) { .ladder:has(> :nth-child(4)) > li > :is(a, button) { padding: .5rem .375rem; } .ladder:has(> :nth-child(4)) strong { font-size: 1.125rem; font-stretch: 72%; } .ladder:has(> :nth-child(4)) .jersey + .jersey { display: none; } }
+.own-loan { display: grid; gap: .75rem; }
+.prospect-end details { flex: 1 1 9rem; min-width: 0; } .prospect-end details[open] { flex-basis: 100%; } .prospect-end summary { padding: .5rem 0; color: var(--soft); font-size: .9375rem; } .prospect-end details[open] > :not(summary) { margin-top: .5rem; }
+.reach-may > span:only-child { font-size: .9375rem; }
+/* No celular os degraus são mais baixos: a lista de atletas começa mais perto do alto. */
+@container page (max-width: 44rem) and (min-width: 20.01rem) {
+  .ladder [data-step='men_u15'] > * { min-height: 8.25rem; } .ladder [data-step='men_u17'] > * { min-height: 9rem; } .ladder [data-step='men_u20'] > * { min-height: 10rem; } .ladder [data-step='men_first'] > * { min-height: 11.25rem; }
+  .ladder-kit .jersey { width: 2.75rem; height: 2.75rem; } .ladder-kit .jersey + .jersey { margin-left: -1.125rem; }
+}
