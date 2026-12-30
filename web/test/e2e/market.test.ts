@@ -90,6 +90,15 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await rows.first().waitFor();
   const limit = BigInt(await cash(mine)), prices = await rows.locator('.card-price strong').allTextContents();
   assert.ok(prices.length > 0 && prices.every((x) => BigInt(Math.round(whole(x) * 100)) <= limit), `${prices.join(' ')} em ${limit}`);
+  // Cada ficha diz o que o atleta responderia, com o número do servidor, e a proposta já vem com o salário que basta.
+  const notes = await rows.locator('.card-note').allTextContents();
+  assert.equal(notes.length, prices.length);
+  assert.ok(notes.every((x) => /^(Viria por|Acha o clube pequeno: só viria por) [\d.,]+ por mês\.|^Não viria/.test(x)), notes.join(' | '));
+  const willing = rows.filter({ hasText: /iria por/ }).first(), [, asked] = /por ([\d.,]+) por mês/.exec((await willing.locator('.card-note').textContent())!)!;
+  await willing.getByRole('button', { name: /^Fazer proposta/ }).click();
+  assert.equal(whole(await buyer.getByLabel('Salário por mês').inputValue()), whole(asked!));
+  looks.push(...await audit(buyer, 'proposta com o salário sugerido'));
+  await buyer.keyboard.press('Escape');
   await price.selectOption({ label: 'Qualquer' });
   // Doze por vez, para não encher a tela do celular; "Mostrar mais" traz os seguintes, sem repetir.
   const PAGE = 12, more = buyer.locator('.panel', { hasText: 'Procurar atletas' }).getByRole('button', { name: 'Mostrar mais' });

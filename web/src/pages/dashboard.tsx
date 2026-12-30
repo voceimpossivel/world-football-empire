@@ -1,8 +1,7 @@
-import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import type { ClubLook } from '../app/identity.ts';
-import { addDays, around, formOf, meanCondition, tableOf } from '../app/game.ts';
+import { addDays, around, formOf, mainLeague, meanCondition, tableOf } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName } from '../ui/club.tsx';
@@ -12,14 +11,8 @@ import type { Fixture } from './fixtures.tsx';
 
 /** O mínimo que a tela inicial e a do clube têm em comum. */
 export type DashClub = ClubLook & { id: string; currentDay: string };
-type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
 const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, NAMED = 4;
 
-/** A liga da equipe principal; sem equipe principal, a primeira liga que houver. */
-export function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
-  const leagues = list?.filter((c) => c.league) ?? [];
-  return leagues.find((c) => c.category === 'men_first') ?? leagues[0];
-}
 export const useCompetitions = (clubId: string) => useQuery('getClubCompetitions', { params: { clubId }, query: {} }, WORLD_REFRESH).data?.competitions;
 
 /** Últimos resultados da equipe, do mais antigo ao mais novo. A letra diz o mesmo que a cor. */

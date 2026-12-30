@@ -114,7 +114,7 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
 .btn.quiet { border-color: transparent; background: none; color: var(--pitch); padding-inline: .25rem; text-decoration: underline; text-underline-offset: .2em; }
 .acts .btn.quiet { min-height: 2rem; padding: .1875rem .625rem; border-color: var(--line); background: var(--raised); color: var(--ink); font-size: .9375rem; font-stretch: 85%; text-decoration: none; white-space: nowrap; }
-.acts .btn.quiet:hover { border-color: var(--ink); } .acts .actions.tight { gap: .375rem; } .deals td:nth-child(2) { white-space: nowrap; }
+.acts .btn.quiet:hover { border-color: var(--ink); } .acts .actions.tight { gap: .375rem; } .deals th[scope='row'] .hint { display: block; } .deals .with-shirt { white-space: nowrap; } .deals td.num .hint { display: block; white-space: nowrap; }
 /* Teia de atributos: o desenho do atleta de relance; os números estão na tabela ao lado. */
 .web { display: block; width: 100%; max-width: 24rem; margin: -.25rem auto 0; overflow: visible; }
 .web .ring { fill: none; stroke: var(--line); stroke-width: 1; } .web .ring:first-child { fill: var(--raised); }
@@ -375,6 +375,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 .pulse > div { display: grid; grid-template-rows: auto 1fr auto; gap: .25rem; padding: 1rem 1.25rem; background: var(--surface); }
 .pulse dt { color: var(--soft); font-size: .875rem; }
 .pulse dd:not(.hint) { align-self: center; font-size: 2.25rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pulse:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pulse a { color: inherit; text-decoration: none; } .pulse a:hover { color: var(--pitch); text-decoration: underline; }
 .form { display: flex; gap: .25rem; margin: 0; padding: 0; list-style: none; }
 .form li { display: grid; place-items: center; flex: 0 1 1.75rem; min-width: 1.25rem; height: 1.75rem; border-radius: 6px; border: 2px solid var(--control); font-size: 1rem; font-stretch: 100%; font-weight: 800; line-height: 1; }
@@ -532,6 +533,7 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .card-who h3 { font-stretch: 85%; font-weight: 780; font-size: 1.25rem; }
 .card a { color: inherit; text-decoration-color: var(--control); }
 .card a:hover { color: var(--pitch); }
+.card-note { color: var(--soft); font-size: .9375rem; text-wrap: balance; } .card-note[data-good] { color: var(--pitch); font-weight: 650; }
 .card-price { display: grid; padding-top: .75rem; border-top: var(--border) solid var(--line); }
 .card-price strong { font-size: 1.375rem; font-stretch: 82%; font-weight: 780; font-variant-numeric: tabular-nums; }
 
@@ -611,7 +613,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .league .wide, .field-map .slot-name .wide { display: none; } .league .tight, .field-map .slot-name .tight { display: inline; }
   .league.mini { font-stretch: 85%; } .league th, .league td { padding: .5rem .375rem .5rem 0; } .league tbody th { min-width: 6.5rem; } .league .num + :not(.num) { padding-left: .5rem; }
   .games li { grid-template-columns: 2.75rem auto minmax(0, 1fr) auto; gap: .5rem .625rem; }
-  .pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pulse > div { padding: .75rem .875rem; } .pulse dd:not(.hint) { font-size: 1.875rem; } .pulse > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .pulse, .pulse:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pulse > div { padding: .75rem .875rem; } .pulse dd:not(.hint) { font-size: 1.875rem; } .pulse > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Linha de tabela vira ficha; os papéis de tabela ficam escritos no HTML, que o leitor de tela continua a ler como tabela. */
   .stacked, .stacked tbody { display: block; } .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stacked tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; padding: .875rem 0; border-bottom: var(--border) solid var(--line); } .stacked tbody tr:last-child { border: 0; }
@@ -619,7 +621,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .stacked tbody td:not(.num) { padding-left: 0; } .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
   .stacked td[data-label]::before { content: attr(data-label); display: block; color: var(--soft); font-size: .8125rem; }
   .sums .figure { grid-column: 1 / -1; } .sums > div:last-child { grid-column: 1 / -1; } .sums dd:not(.hint) { font-size: 1.25rem; } .sums .figure strong { font-size: 2rem; }
-  .stacked.deals tbody tr { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: .125rem 1.25rem; padding: .625rem 0; } .deals td { font-size: .9375rem; font-stretch: 85%; } .deals td.num .hint { display: block; white-space: nowrap; } .deals td:nth-child(2) { grid-column: 1 / -1; color: var(--soft); font-size: .9375rem; } .stacked.deals td:nth-child(2)::before { display: none; }
+  .stacked.deals tbody tr { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: .125rem 1.25rem; padding: .625rem 0; } .deals td { font-size: .9375rem; font-stretch: 85%; } .deals .with-shirt { white-space: normal; }
   .eleven { padding-inline: .125rem; gap: .75rem .125rem; } .eleven a { padding-inline: .25rem; font-size: .8125rem; font-stretch: 75%; }
   .stacked.moves tbody tr { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding: .625rem 0; } .stacked.moves tbody :is(.day, .num) { grid-row: 1; color: var(--soft); font-size: .9375rem; } .stacked.moves tbody .num { color: inherit; font-weight: 640; }
   .stacked.slim tbody tr { gap: .125rem 1rem; padding: .625rem 0; } .slim .bar { display: none; } .slim td { font-size: .9375rem; } .stacked.slim td[data-label]::before { content: attr(data-label) ': '; display: inline; }
@@ -639,7 +641,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .filter-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 2.75rem; padding: .5rem .875rem; border: max(1px, var(--border)) solid var(--control); border-radius: var(--radius); background: var(--surface); color: var(--soft); font: inherit; text-align: left; cursor: pointer; } .filter-toggle strong { color: var(--ink); margin-right: .375rem; } .filter-toggle::after { content: ''; flex: none; width: .5rem; height: .5rem; margin-top: -.25rem; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); } [data-open] > .filter-toggle::after { margin-top: .25rem; transform: rotate(-135deg); }
   .filters .field { flex: 1 1 calc(50% - .5rem); } .tabs ul { flex-wrap: nowrap; overflow-x: auto; background: linear-gradient(to left, var(--ground) 40%, transparent) 100% 0 / 3rem 100% no-repeat local, linear-gradient(to left, var(--pitch), transparent) 100% 0 / 1.25rem 100% no-repeat scroll; } .tabs a { white-space: nowrap; }
 }
-@container page (max-width: 20rem) { .doors, .wall { grid-template-columns: minmax(0, 1fr); } .pulse { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters select { padding-inline: .625rem .25rem; font-stretch: 82%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); background: linear-gradient(90deg, var(--side) 3rem, var(--surface) 3rem); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; }
+@container page (max-width: 20rem) { .doors, .wall { grid-template-columns: minmax(0, 1fr); } .pulse, .pulse:has(> :nth-child(6)) { grid-template-columns: minmax(0, 1fr); } .games li { grid-template-columns: 2.75rem minmax(0, 1fr); } .games .crest { display: none; } .game-score { grid-column: 2; justify-items: start; } .filters select { padding-inline: .625rem .25rem; font-stretch: 82%; } .comps li { grid-template-columns: 3rem minmax(0, 1fr); background: linear-gradient(90deg, var(--side) 3rem, var(--surface) 3rem); padding-right: .75rem; } .comp-mark { font-size: 1.75rem; }
  .market .card { grid-template-columns: 4.25rem minmax(0, 1fr); } .market .card-top .jersey { grid-row: 1 / 4; } .market .card-who { grid-area: 1 / 2; } .market .card-price { grid-area: 3 / 2; } .market :is(.card-level, .card-price) { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 .5rem; }
  .eleven a { padding-inline: .0625rem; font-size: .75rem; font-stretch: 64%; } .timeline-x { gap: 1rem; } .timeline-x span { white-space: normal; } .timeline-x span + span { text-align: right; } .tabs a { padding-inline: .625rem; font-stretch: 80%; } .filters.rounds { flex-wrap: nowrap; } .filters.rounds .field { flex: 1 1 0; min-width: 0; } .day-games .crest { width: 1.25rem; height: 1.3125rem; } .day-games li { grid-template-columns: minmax(0, 1fr) 2.75rem minmax(0, 1fr); } .day-games a { font-stretch: 70%; }
  .next-up, .result { grid-template-columns: minmax(0, 1fr); } .hero { flex-wrap: wrap; } .clubs a { flex-direction: column; align-items: start; padding: 1rem; border-left-width: .5rem; } .stage .clubs .crest.xl { width: 4.5rem; height: 4.625rem; } }

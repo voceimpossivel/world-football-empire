@@ -17,7 +17,7 @@ type Market = Routes['getTransfers']['response'];
 type Proposal = Routes['proposeTransfer']['body'];
 type Answer = Routes['answerTransfer']['body'];
 /** O que a tela da proposta precisa saber do atleta. */
-export interface Target { id: string; name: string; club: string; guide?: string }
+export interface Target { id: string; name: string; club: string; guide?: string; /** Salário que basta para ele aceitar hoje. */ wage?: string }
 
 export const SEASONS = ['1', '2', '3', '4', '5'] as const;
 const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
@@ -35,7 +35,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [fee, setFee] = useState(target.guide ? whole(target.guide) : '');
-  const [wage, setWage] = useState('');
+  const [wage, setWage] = useState(target.wage ? whole(target.wage) : '');
   const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
   const [category, setCategory] = useState<Proposal['category']>('men_first');
   const { busy, error, run } = useAction();
@@ -50,7 +50,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
       <form className="stack" onSubmit={(e) => void send(e)}>
         <p>{t('transfers.proposeHint', { club: target.club })}</p>
         <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={setFee} />
-        <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
+        <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
         {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
         <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
@@ -130,6 +130,18 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
   );
 }
 
+type Found = Routes['getTransferTargets']['response']['players'][number];
+/** A resposta que o atleta daria hoje a este clube. É conta do servidor, a mesma de quando a proposta chega. */
+function useReply(): (p: Found) => { good: boolean; text: string } {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (p) => {
+    if (p.interest === 'no') return { good: false, text: t('transfers.reply.no') };
+    const value = i18n.price(p.guideWageCentsMonth), key = p.interest === 'likely' ? 'likely' : 'unlikely';
+    return { good: key === 'likely' && p.fitsPayroll, text: `${t(`transfers.reply.${key}`, { value })}${p.fitsPayroll ? '' : ` ${t('transfers.reply.noRoom')}`}` };
+  };
+}
+
 function Targets({ cash, clubId, universeId, canPropose, reload }: { /** Caixa do clube, se a pessoa pode ver. */ cash: string | null; clubId: string; universeId: string; canPropose: boolean; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -142,6 +154,7 @@ function Targets({ cash, clubId, universeId, canPropose, reload }: { /** Caixa d
   // Abre no que o clube pode pagar; ver todos é um toque.
   const [within, setWithin] = useState<'cash' | 'any'>(cash ? 'cash' : 'any'), maxFeeCents = within === 'cash' ? cash : null;
   const worlds = useQuery('getUniverses', {}), countries = worlds.data?.universes.find((u) => u.id === universeId)?.countries ?? [];
+  const reply = useReply();
   const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }) } });
   return (
     <Panel title={t('transfers.search')}>
@@ -156,8 +169,8 @@ function Targets({ cash, clubId, universeId, canPropose, reload }: { /** Caixa d
       </Filters>
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <p role="status">{t(maxFeeCents ? 'transfers.noneWithin' : 'transfers.noTargets')}</p> : (
         <ul className="market">{players.map((p) => (
-          <MarketCard key={p.id} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
-            action={canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button>} />
+          <MarketCard key={p.id} note={reply(p)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
+            action={canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>} />
         ))}</ul>
       ); }}</Loaded>
       <More list={list} />

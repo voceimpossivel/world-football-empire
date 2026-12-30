@@ -289,3 +289,14 @@ export function byCountry<C extends Placed>(list: readonly C[], home: string | n
   return [...groups.values()].map((of) => { const sorted = of.toSorted((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, locale)); return { country: of[0]!.country, list: sorted.filter((c) => c.region === null), regional: sorted.filter((c) => c.region !== null) }; })
     .sort((a, b) => rank(a.country) - rank(b.country) || (a.country?.name ?? '').localeCompare(b.country?.name ?? '', locale));
 }
+
+type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
+/**
+ * O campeonato com tabela que conta a história do clube hoje, na equipe principal se houver: o que está em andamento. Com mais de um, a liga nacional;
+ * com nenhum, também ela. Em fevereiro é o estadual, e não uma Série C que só começa em abril.
+ */
+export function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
+  const leagues = list?.filter((c) => c.league) ?? [], first = leagues.filter((c) => c.category === 'men_first'), all = first.length ? first : leagues;
+  const best = (l: readonly Entry[]) => l.find((c) => c.edition.competition.tier !== null) ?? l[0];
+  return best(all.filter((c) => c.edition.state === 'running')) ?? best(all);
+}
