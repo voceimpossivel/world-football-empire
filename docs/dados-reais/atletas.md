@@ -77,7 +77,7 @@ A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez 
 
 ## Títulos
 
-O campo `career.titles` traz os títulos de 627 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
+O campo `career.titles` traz os títulos de 628 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
 
 - **Clube:** Libertadores, Sul-Americana, Séries A e B, Copa do Brasil, Liga dos Campeões, Liga Europa, Liga Conferência, os campeonatos de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, e as copas dos cinco primeiros. O campeão de cada ano é cruzado com os anos do atleta no clube, os mesmos da carreira.
 - **A lista é "pelo menos estes".** Ficam de fora o ano de chegada, o de saída, o ano com outra passagem no meio, quem não jogou pelo clube, quem ainda não tinha 18 anos, e toda passagem sem data de fim quando o atleta já está em outro clube. Por isso faltam títulos conhecidos, como a Série A de 2018 do Weverton e a Libertadores de 2019 do Arrascaeta, ganhas no ano em que chegaram.
