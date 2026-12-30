@@ -1150,6 +1150,7 @@ export const es: Messages = {
   'error.idol_unavailable': 'Este ídolo no puede asumir el cargo ahora.',
   'error.tryout_not_found': 'Esta prueba o este candidato no existe.',
   'error.tryout_limit': 'El club hizo una prueba hace poco.',
+  'error.work_limit': 'El club ya tiene una obra en marcha o llegó al máximo de campos.',
   'error.tryout_closed': 'Esta prueba ya no acepta más firmas.',
   'error.loan_not_found': 'Esta cesión no existe.',
   'error.loan_refused': 'La cesión no se puede hacer ahora.',

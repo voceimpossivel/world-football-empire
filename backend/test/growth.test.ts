@@ -183,3 +183,15 @@ test('o auge do nível geral fica perto dos 26: até lá o ano comum ainda ensin
   t.diagnostic(`ganho no ano aos 20, 23, 26, 29 e 32: ${by.map((x) => x.toFixed(2)).join(', ')}`);
   assert.ok(by.every((x, i) => i === 0 || x < by[i - 1]!) && by[2]! > 0.1 && by[3]! < 0);
 });
+
+test('até os 22, jogar entre profissionais ensina mais do que contra garotos; depois é igual, e sem jogar não muda nada', () => {
+  const year = (age: number, minutes: number, senior: boolean) => mean(Array.from({ length: 300 }, (_, i) => {
+    const me = { ...drawTraits(i), seed: i, goalkeeper: false }, a: Athlete = { ...me, ceiling: drawCeiling(me, 52, age * 365.25) };
+    let v = constant(52), carry = constant(0);
+    for (let w = 0; w < 52; w++) ({ values: v, carry } = advanceWeek(a, { ...BASE, minutes, senior, ageDays: age * 365.25 + 7 * w, week: 3000 + w }, v, carry));
+    return rating(v, false) + rating(carry, false) / POINT;
+  }));
+  assert.ok(year(18, 60, true) > year(18, 60, false) + 0.1);
+  assert.equal(year(23, 60, true), year(23, 60, false));
+  assert.equal(year(18, 0, true), year(18, 0, false));
+});
