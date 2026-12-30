@@ -77,7 +77,7 @@ function Slice({ editionId, name, teamId }: { editionId: string; name: string; t
       <TableWrap><table className="league mini">
         <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['played', 'points']} /></tr></thead>
         <tbody>{around(table, (r) => r.team.teamId === teamId, 5).map((r) => (
-          <tr key={r.team.teamId} className={r.team.teamId === teamId ? 'mine' : undefined}><td className="num">{r.position ?? '–'}</td><th scope="row"><Link to={href.club(r.team.clubId)}><ClubName club={r.team} /></Link></th><td className="num">{r.played}</td><td className="num strong">{r.points}</td></tr>
+          <tr key={r.team.teamId} className={r.team.teamId === teamId ? 'mine' : undefined}><td className="num">{r.position ?? '–'}</td><th scope="row"><Link to={href.side(r.team)}><ClubName club={r.team} /></Link></th><td className="num">{r.played}</td><td className="num strong">{r.points}</td></tr>
         ))}</tbody>
       </table></TableWrap>
     </Panel>

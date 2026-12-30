@@ -1,5 +1,12 @@
 import type { Tx } from '../../platform/db.ts';
-import { rngOf } from './season-plan.ts';
+import { createGrowthProfiles } from '../../modules/academy/contract.ts';
+import { regulations } from '../../modules/competitions/contract.ts';
+import { draftPlayer, type Position } from '../universe/generate.ts';
+import { plain } from '../universe/names.ts';
+import { nationNames } from '../universe/real-guests.ts';
+import { insert, reserve } from '../universe/save.ts';
+import { tally } from './season.ts';
+import { rngOf, seedOf } from './season-plan.ts';
 import type { UniverseClock } from '../../modules/world/contract.ts';
 import { rating, SKILL_COLUMNS, type Candidate } from './lineup.ts';
 
@@ -13,6 +20,8 @@ const NOTICE = 7;
 const SQUAD: readonly (readonly [string, number, Readonly<Record<string, number>>])[] = [['GK', 3, {}], ['DEF', 9, { RB: 2, CB: 4, LB: 2 }], ['MID', 8, { DM: 2, CM: 2, AM: 1 }], ['ATT', 6, { RW: 1, LW: 1, ST: 2 }]];
 /** País com menos profissionais aptos do que isto não forma seleção: seria um time de quem sobrou. */
 export const POOL = 60;
+/** O elenco mínimo de uma seleção com jogo oficial: quem falta em cada posição é inventado. */
+const DEPTH: readonly (readonly [Position, number])[] = [['GK', 4], ['RB', 3], ['CB', 6], ['LB', 3], ['DM', 3], ['CM', 6], ['AM', 3], ['RW', 2], ['LW', 2], ['ST', 4]];
 const LINE: Record<string, string> = { GK: 'GK', RB: 'DEF', CB: 'DEF', LB: 'DEF', DM: 'MID', CM: 'MID', AM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT' };
 const level = (c: Candidate): number => rating({ ...c, condition: 1 }, c.position === 'DM' || c.position === 'AM' ? 'CM' : c.position);
 
@@ -62,18 +71,30 @@ export async function nationalDay(tx: Tx, u: UniverseClock): Promise<number> {
      FROM clubs.team t JOIN world.country k ON k.id = t.country_id WHERE t.universe_id = $1 AND t.category = 'men_first'
        AND NOT EXISTS (SELECT 1 FROM academy.call_up c WHERE c.team_id = t.id AND c.period && daterange($2::date, $3::date, '[]')) ORDER BY k.code`, [u.id, w.from, last])).rows;
   if (!teams.length) return 0;
-  const { rows } = await tx.query<Candidate & { country: string }>(
+  // Seleção com jogo oficial conta também com quem está sem clube.
+  const official = teams.filter((t) => t.games).map((t) => t.country);
+  const fetch = async (countries: readonly string[]) => (await tx.query<Candidate & { country: string }>(
     `SELECT p.country_id country, p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", false "foreign", coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
-     FROM players.player p JOIN academy.squad_member s ON s.player_id = p.id AND s.period @> $2::date JOIN clubs.team t ON t.id = s.team_id AND t.category = 'men_first' AND t.club_id IS NOT NULL
-     JOIN contracts.contract x ON x.player_id = p.id AND x.club_id = t.club_id AND x.period @> $2::date LEFT JOIN academy.condition c ON c.player_id = p.id
+     FROM players.player p LEFT JOIN academy.condition c ON c.player_id = p.id
      JOIN LATERAL (SELECT ${SKILL_COLUMNS} skills FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true
-     WHERE p.universe_id = $1 AND p.country_id = ANY($3) AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND (i.returned_on IS NULL OR i.returned_on > $2::date)) ORDER BY p.id`,
-    [u.id, u.day, teams.map((t) => t.country)]);
+     WHERE p.universe_id = $1 AND p.country_id = ANY($3) AND (EXISTS (
+         SELECT 1 FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id AND t.category = 'men_first' AND t.club_id IS NOT NULL
+         JOIN contracts.contract x ON x.player_id = s.player_id AND x.club_id = t.club_id AND x.period @> $2::date WHERE s.player_id = p.id AND s.period @> $2::date)
+       OR (p.country_id = ANY($4) AND p.gender = 'men' AND p.birth_date <= $2::date - interval '18 years' AND (p.retired_on IS NULL OR p.retired_on > $2::date)
+         AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND x.period @> $2::date))) AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND (i.returned_on IS NULL OR i.returned_on > $2::date)) ORDER BY p.id`,
+    [u.id, u.day, countries, official])).rows;
+  const rows = await fetch(teams.map((t) => t.country));
   const pools = new Map<string, Candidate[]>(teams.map((t) => [t.country, []]));
   for (const { country, ...c } of rows) pools.get(country)!.push(c);
+  const short = teams.filter((t) => t.games && pools.get(t.country)!.length < POOL).map((t) => ({ ...t, missing: DEPTH.flatMap(([p, n]) => Array<Position>(Math.max(0, n - pools.get(t.country)!.filter((c) => c.position === p).length)).fill(p)) })).filter((t) => t.missing.length);
+  if (short.length) {
+    await complete(tx, u, short);
+    for (const t of short) pools.set(t.country, []);
+    for (const { country, ...c } of await fetch(short.map((t) => t.country))) pools.get(country)!.push(c);
+  }
   const rng = rngOf(u.seed, 'nationals', w.from), called: { team: string; players: Candidate[] }[] = [], free: { team: string; power: number }[] = [];
   for (const t of teams) {
-    const pool = pools.get(t.country)!, squad = pool.length >= POOL ? callUp(pool) : null, luck = rng.u32() / 2 ** 32;
+    const pool = pools.get(t.country)!, squad = t.games || pool.length >= POOL ? callUp(pool) : null, luck = rng.u32() / 2 ** 32;
     if (!squad) { if (t.games) throw new Error(`a seleção ${t.code} tem jogo e não tem atletas em ${u.day}`); continue; }
     called.push({ team: t.id, players: squad });
     // Um pouco de sorte na ordem, para os rivais variarem de uma data para outra.
@@ -86,6 +107,24 @@ export async function nationalDay(tx: Tx, u: UniverseClock): Promise<number> {
   await tx.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, x.home, x.away, x.day FROM unnest($2::bigint[], $3::bigint[], $4::date[]) x (home, away, day)`,
     [u.id, games.map((g) => g.home), games.map((g) => g.away), games.map((g) => g.day)]);
   return games.length;
+}
+
+/** Nível de um convocado inventado: 66 no 20º do sorteio da Euro, 47 no último. Estimativa nossa. */
+const levelOf = (code: string): number => { const i = regulations.EURO_RANKING.indexOf(code); return i < 0 ? 55 : 66 - Math.max(0, i - 19) * 19 / 34; };
+/** País com poucos atletas no jogo e jogo oficial marcado: inventa quem falta, sem clube, para a seleção existir. */
+async function complete(tx: Tx, u: UniverseClock, teams: readonly { code: string; country: string; missing: readonly Position[] }[]): Promise<void> {
+  const people = (await tx.query<{ name: string; country: string }>('SELECT full_name name, country_id country FROM players.player WHERE universe_id = $1', [u.id])).rows, used = new Set(people.map((p) => plain(p.name)));
+  const drafts = teams.flatMap((t) => {
+    const r = rngOf(u.seed, 'nationals-fill', `${u.day}:${t.code}`), local = tally(people.filter((p) => p.country === t.country).map((p) => p.name));
+    const names = nationNames(t.code) ?? (local.given.length >= 20 && local.family.length >= 20 ? local : tally(people.map((p) => p.name)));
+    return t.missing.map((position) => ({ country: t.country, d: draftPlayer(r, { country: 0, club: 0, category: 'men_first', position, age: 20 + r.u32() % 12, academy: 0, level: levelOf(t.code) + 3 * r.gauss() }, Number(u.day.slice(0, 4)), names, used) }));
+  });
+  const ids = await reserve(tx, 'players.player', drafts.length);
+  await insert(tx, 'players.player', drafts.map(({ country, d }, i) => ({
+    id: ids[i], universe_id: u.id, country_id: country, full_name: d.fullName, birth_date: d.birthDate, gender: 'men', preferred_foot: d.foot, height_cm: d.heightCm, content_origin: 'procedural', position: d.position, secondary_positions: d.secondary,
+  })));
+  await insert(tx, 'players.attribute_history', drafts.map(({ d }, i) => ({ player_id: ids[i], effective_on: u.day, ...d.attributes })));
+  await createGrowthProfiles(tx, u.id, u.day, drafts.map(({ d }, i) => ({ playerId: ids[i]!, seed: seedOf(u.seed, 'growth', `${d.fullName}|${d.birthDate}`), goalkeeper: d.position === 'GK' })));
 }
 
 /** Uma seleção principal por país do universo. */

@@ -30,7 +30,7 @@ function play(reg: Regulation, entrants: Entrant[], seed: bigint, each?: (p: Pro
     each?.(p);
     // Jogo marcado nunca muda de dono nem de lugar quando chegam resultados novos.
     for (const g of p.games) { const k = `${g.round}/${g.slot}/${g.leg}`, v = JSON.stringify(g); assert.equal(known.get(k) ?? v, v); known.set(k, v); }
-    if (p.championTeamId || p.waiting) return { p, results };
+    if (p.finished || p.waiting) return { p, results };
     if (p.shootouts.length) { for (const s of p.shootouts) (results.find((r) => r.round === s.round && r.slot === s.slot && r.leg === s.leg) as { penalties?: unknown }).penalties = shootout(seed, s.round, s.slot); continue; }
     const done = new Set(results.map((r) => `${r.round}/${r.slot}/${r.leg}`)), next = p.games.filter((g) => !done.has(`${g.round}/${g.slot}/${g.leg}`));
     assert.ok(next.length, `${reg.name} parou sem campeão`);

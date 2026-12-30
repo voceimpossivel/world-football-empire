@@ -47,7 +47,7 @@ Em `backend/`, com `WFE_DATABASE_URL`:
 
 | Comando | O que faz |
 |---|---|
-| `node src/app/universe/create.ts --name X --seed N` | aplica as migrações e cria um universo com calendário, com clubes e atletas reais; `--fictional`, `--countries`, `--confederations`, `--divisions` ou `--clubs` criam um mundo inventado; aceita `--kind` (`official`, `custom`, `competitive`) |
+| `node src/app/universe/create.ts --name X --seed N` | aplica as migrações e cria um universo com calendário, com clubes e atletas reais; `--fictional`, `--countries`, `--confederations`, `--divisions` ou `--clubs` criam um mundo inventado; aceita `--kind` (`official`, `custom`, `competitive`); `--ligas todas` ou `--ligas JPN,BEL` põe no mundo real mais ligas que o padrão (`docs/dados-reais/ligas-a-mais.md`) |
 | `node src/app/world/pace.ts --universe ID` | mostra o ritmo; `--day-minutes`, `--kickoffs`, `--lineups`, `--speed` e `--starts-at` definem; `--pause` e `--resume` param e retomam |
 | `node src/app/world/run.ts --universe ID --days N` | avança o mundo; exige `WFE_MATCH_RUNNER`; `WFE_VERBOSE=1` mostra o tempo de cada dia |
 | `node src/app/universe-transfer.ts export\|import` | leva um universo inteiro para outro banco (ver DATABASE) |
