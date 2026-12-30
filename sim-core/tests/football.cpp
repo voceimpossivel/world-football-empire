@@ -683,22 +683,31 @@ static void videoReferee(int matches) {
     CHECK(a.count("goal") >= 1 && a.count("var_check") == a.count("var_decision"));
   }
   // Partidas inteiras: toda revisão se decide, e retomar no meio dela não muda nada.
-  int checks = 0, resumed = 0;
+  // "reviews", e não "checks": CHECK soma no contador de mesmo nome e inflaria este.
+  int reviews = 0, resumed = 0;
   std::array<int, 4> kinds{};
-  for (std::uint64_t seed = 1; seed <= static_cast<std::uint64_t>(matches); ++seed) {
+  // Revisão de pênalti é rara (uma em dezenas de partidas): a amostra cresce, até quatro vezes, enquanto nenhuma for retomada.
+  const auto more = [&](std::uint64_t seed) {
+    return seed <= static_cast<std::uint64_t>(matches) || (matches >= 24 && !kinds[2] && seed <= static_cast<std::uint64_t>(4 * matches));
+  };
+  for (std::uint64_t seed = 1; more(seed); ++seed) {
     MatchConfig c = MatchTest::config(seed);
     c.var = true;
     const std::array<TeamSheet, 2> sheets{squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)};
     Match m(c, sheets);
     std::vector<std::uint8_t> saved;
+    std::size_t held = 0;
     int goals = 0, open = 0;
     while (!m.finished()) {
       m.step();
-      if (saved.empty() && m.play().phase == Phase::Review && m.tick() % kDecisionPeriod == 0) saved = m.checkpoint();
+      // Guarda a primeira revisão da partida, ou a primeira de um tipo ainda não retomado.
+      if (m.play().phase == Phase::Review && m.tick() % kDecisionPeriod == 0 &&
+          (saved.empty() || (held && !kinds[static_cast<std::size_t>(m.play().review.kind)] && kinds[held])))
+        saved = m.checkpoint(), held = static_cast<std::size_t>(m.play().review.kind);
     }
     for (const Event& e : m.events()) {
       goals += e.type == "goal";
-      if (e.type == "var_check") ++open, ++checks;
+      if (e.type == "var_check") ++open, ++reviews;
       if (e.type == "var_decision") --open;
       CHECK(open == 0 || open == 1);
     }
@@ -710,8 +719,9 @@ static void videoReferee(int matches) {
     CHECK(again.hash() == m.hash());
     ++resumed;
   }
-  if (matches >= 24) CHECK(checks >= 8 && resumed >= 6 && kinds[2] > 0);
-  else if (matches) CHECK(checks > 0 && resumed > 0);
+  if (std::getenv("WFE_SHOW")) std::printf("var: %d revisões, %d retomadas, tipos %d %d %d\n", reviews, resumed, kinds[1], kinds[2], kinds[3]);
+  if (matches >= 24) CHECK(reviews >= 8 && resumed >= 6 && kinds[2] > 0);
+  else if (matches) CHECK(reviews > 0 && resumed > 0);
 }
 
 // Lei da vantagem: segue quem sofreu a falta; se perde a bola logo, o árbitro volta.
@@ -940,7 +950,7 @@ static void possession() {
   CHECK(strikers / all < 0.85);  // eram 0,90 até as regras 6: ninguém mais chegava à área
   CHECK(missed / 4 < 60);    // eram 125 nas regras 5 e 46 nas 6
   CHECK(far / 4 < 65);       // eram 115
-  CHECK(needless / 4 < 105);  // eram 171 nas mesmas contas, antes de conduzir ter custo
+  CHECK(needless / 4 < 75);  // eram 171 nas mesmas contas, antes de conduzir ter custo
   CHECK(crossings / 4 < 145);  // antes das regras 6 eram 495; nas 7, 118
   CHECK(reached / touches < 0.66);  // eram 0,75 m
   CHECK(wrong == 0 && owned / playing > 0.3 && owned / playing < 0.95);
