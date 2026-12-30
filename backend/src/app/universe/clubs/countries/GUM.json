@@ -1,6 +1,6 @@
 {
   "country": "GUM",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=241699595",
     "https://www.rsssf.org/tablesg/guam2026.html"
@@ -10,13 +10,13 @@
     {"competition": "Lagu Division", "season": 2026, "tier": 2, "entries": {"clubes": ["gum-strykers-fc-beercelona", "gum-islanders-fc", "gum-rovers-fc-ii", "gum-tumon-typhoon", "gum-dededo-sc", "gum-crushers-fc", "gum-tigers-fc"]}}
   ],
   "clubs": [
-    {"id": "gum-bank-of-guam-strykers-fc", "name": "Bank of Guam Strykers FC", "short": "BOG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "gum-bank-of-guam-strykers-fc", "name": "Bank of Guam Strykers FC", "short": "BOG", "region": null, "city": "Hagåtña", "founded": 2007, "stadium": "GFA Center Upper Field", "capacity": 1000, "colours": ["#800000", "#143264"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q28223774"},
     {"id": "gum-quality-distributors", "name": "Quality Distributors", "short": "QUA", "region": "GU", "city": "Guam", "founded": 2001, "stadium": "Guam National Training Facility", "capacity": null, "colours": ["#FFFFFF", "#00008B"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q7268731"},
     {"id": "gum-rovers-fc", "name": "Rovers FC", "short": "ROV", "region": "GU", "city": "Guam", "founded": 2009, "stadium": "Rovers Training Pitch \"The Cage\"", "capacity": null, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q17492528"},
     {"id": "gum-sidekicks-sc", "name": "Sidekicks SC", "short": "SID", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "gum-southern-cobras-sc", "name": "Southern Cobras SC", "short": "SCS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "gum-southern-heat-omega", "name": "Southern Heat Omega", "short": "SHO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
-    {"id": "gum-wings-fc", "name": "Wings FC", "short": "WIN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "gum-wings-fc", "name": "Wings FC", "short": "WIN", "region": null, "city": "Dededo", "founded": 1985, "stadium": "GFA National Training Center", "capacity": 5000, "colours": ["#E60026", "#000000"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q124077526"},
     {"id": "gum-guam-shipyard", "name": "Guam Shipyard", "short": "GUA", "region": "GU", "city": "Guam", "founded": 1993, "stadium": "Guam National Football Stadium", "capacity": 1000, "colours": ["#0059CF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 15, "wikidata": "Q1552687"},
     {"id": "gum-strykers-fc-beercelona", "name": "Strykers FC Beercelona", "short": "SFB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "gum-islanders-fc", "name": "Islanders FC", "short": "ISL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},

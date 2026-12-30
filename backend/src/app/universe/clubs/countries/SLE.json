@@ -1,6 +1,6 @@
 {
   "country": "SLE",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568374",
     "https://www.rsssf.org/tabless/sier2026.html"
@@ -24,7 +24,7 @@
     {"id": "sle-western-united-fc", "name": "Western United FC", "short": "WUF", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "sle-wilberforce-strikers-fc", "name": "Wilberforce Strikers FC", "short": "WSF", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "sle-bo-rangers-fc", "name": "Bo Rangers FC", "short": "BRF", "region": "S", "city": "Bo", "founded": 1954, "stadium": "Bo Stadium", "capacity": 4000, "colours": ["#00B293", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q3510039"},
-    {"id": "sle-kamboi-eagles-fc", "name": "Kamboi Eagles FC", "short": "KEF", "region": "E", "city": "Kenema", "founded": null, "stadium": "Kenema City Field", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "sle-kamboi-eagles-fc", "name": "Kamboi Eagles FC", "short": "KEF", "region": "E", "city": "Kenema", "founded": 1956, "stadium": "Kenema City Field", "capacity": 3000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q3489569"},
     {"id": "sle-star-sport-academy", "name": "Star Sport Academy", "short": "SSA", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
     {"id": "sle-great-scarcies-united", "name": "Great Scarcies United", "short": "GSU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "sle-marampa-stars-fc", "name": "Marampa Stars FC", "short": "MSF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
@@ -36,9 +36,9 @@
     {"id": "sle-barcelona-fc", "name": "Barcelona FC", "short": "BAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "sle-konta-united-fc", "name": "Konta United FC", "short": "KUF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "sle-sella-rangers-fc", "name": "Sella Rangers FC", "short": "SRF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
-    {"id": "sle-wellington-people-fc", "name": "Wellington People FC", "short": "WPF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-wellington-people-fc", "name": "Wellington People FC", "short": "WPF", "region": null, "city": null, "founded": null, "stadium": "Approved School Field", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q7981451"},
     {"id": "sle-luawa-fc", "name": "Luawa FC", "short": "LUA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
-    {"id": "sle-rslaf", "name": "RSLAF", "short": "RSL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-rslaf", "name": "RSLAF", "short": "RSL", "region": null, "city": "Makeni", "founded": 2000, "stadium": "Wusum Sports Stadium", "capacity": 2000, "colours": ["#008000", "#0000FF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q15627365"},
     {"id": "sle-aik-freetong", "name": "AIK Freetong", "short": "AIK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "sle-scott-fc", "name": "Scott FC", "short": "SCO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "sle-dolly-fc", "name": "Dolly FC", "short": "DOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},

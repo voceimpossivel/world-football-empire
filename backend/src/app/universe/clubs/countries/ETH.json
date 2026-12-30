@@ -1,6 +1,6 @@
 {
   "country": "ETH",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568183"
   ],
@@ -19,7 +19,7 @@
     {"id": "eth-welayta-dicha-fc", "name": "Welayta Dicha FC", "short": "WDF", "region": "SN", "city": "Sodo", "founded": 2009, "stadium": "Sodo Stadium", "capacity": 30000, "colours": ["#FFD100", "#ADFF2F"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16963584"},
     {"id": "eth-fasil-kenema-sc", "name": "Fasil Kenema SC", "short": "FKS", "region": "AM", "city": "Gondar", "founded": 1968, "stadium": "Stade Fasiledes", "capacity": 20000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q28223071"},
     {"id": "eth-welwalo-adigrat-ufc", "name": "Welwalo Adigrat UFC", "short": "WAU", "region": "TI", "city": "Adigrat", "founded": 1948, "stadium": "Wolwalo Stadium", "capacity": 10000, "colours": ["#FFD300", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q39059701"},
-    {"id": "eth-ethio-electric-sc", "name": "Ethio Electric SC", "short": "EES", "region": "AA", "city": "Adis Abeba", "founded": null, "stadium": "Mebrat Hail Stadium", "capacity": 8000, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": null},
+    {"id": "eth-ethio-electric-sc", "name": "Ethio Electric SC", "short": "EES", "region": "AA", "city": "Adis Abeba", "founded": 1960, "stadium": "Mebrat Hail Stadium", "capacity": 8000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2508811"},
     {"id": "eth-hadiya-hossana-fc", "name": "Hadiya Hossana FC", "short": "HHF", "region": "SN", "city": "Hosaena", "founded": 2006, "stadium": "Abiy Hersamo Stadium", "capacity": 5000, "colours": ["#A32638", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q28223072"},
     {"id": "eth-halaba-ketema-fc", "name": "Halaba Ketema FC", "short": "HKF", "region": null, "city": "Halaba", "founded": null, "stadium": "Halaba International Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "eth-negele-arsi-fc", "name": "Negele Arsi FC", "short": "NAF", "region": "OR", "city": "Negele Arsi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": null},

@@ -1,6 +1,6 @@
 {
   "country": "SOL",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392093828"
   ],
@@ -11,7 +11,7 @@
     {"id": "sol-central-coast", "name": "Central Coast", "short": "CEN", "region": "GU", "city": "Honiara", "founded": 2020, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": ["#D60A14", "#1450A0"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q109669872"},
     {"id": "sol-ghupo-wantoks", "name": "Ghupo Wantoks", "short": "GHU", "region": "GU", "city": "Honiara", "founded": null, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "sol-green-shield", "name": "Green Shield", "short": "GRE", "region": "GU", "city": "Honiara", "founded": null, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "sol-honiara-city", "name": "Honiara City", "short": "HON", "region": "GU", "city": "Honiara", "founded": null, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "sol-honiara-city", "name": "Honiara City", "short": "HON", "region": "GU", "city": "Honiara", "founded": null, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q133885195"},
     {"id": "sol-kossa", "name": "Kossa", "short": "KOS", "region": "GU", "city": "Honiara", "founded": null, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q1785112"},
     {"id": "sol-laugu-united", "name": "Laugu United", "short": "LAU", "region": "GU", "city": "Honiara", "founded": 1987, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3827691"},
     {"id": "sol-malaita-kingz", "name": "Malaita Kingz", "short": "MAL", "region": "GU", "city": "Honiara", "founded": 1990, "stadium": "Lawson Tama Stadium", "capacity": 20000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3843761"},

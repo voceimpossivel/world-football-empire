@@ -1,6 +1,6 @@
 {
   "country": "BEN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568097",
     "https://matinlibre.com/2026/10/06/j1-celtiis-ligue-2-saison-2026-2027-requins-fc-impitoyable-dadje-dans-de-beaux-draps-tableau-complet-des-resultats-et-du-classement/",
@@ -48,7 +48,7 @@
     {"id": "ben-requins-fc", "name": "Requins FC", "short": "REQ", "region": null, "city": "Ouidah", "founded": 1977, "stadium": "René Pleven d'Akpakpa", "capacity": 10000, "colours": ["#FFFFFF", "#D0021B"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q3143175"},
     {"id": "ben-as-okuta", "name": "AS Okuta", "short": "ASO", "region": null, "city": "Savalou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "ben-abeilles-fc", "name": "Abeilles FC", "short": "ABE", "region": null, "city": "Djougou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "ben-dadje-fc", "name": "Dadjè FC", "short": "DAD", "region": null, "city": "Aplahoué", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "ben-dadje-fc", "name": "Dadjè FC", "short": "DAD", "region": null, "city": "Aplahoué", "founded": 2012, "stadium": "Stade d'Aplahoué", "capacity": 3000, "colours": ["#6CB6E8", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q116870365"},
     {"id": "ben-cefes", "name": "CeFes", "short": "CEF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "ben-ja-misserete", "name": "JA Missérété", "short": "JAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "ben-js-ouidah", "name": "JS Ouidah", "short": "JSO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},

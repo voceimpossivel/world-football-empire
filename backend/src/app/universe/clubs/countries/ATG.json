@@ -1,6 +1,6 @@
 {
   "country": "ATG",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=241476833",
     "https://www.rsssf.org/tablesa/antig2026.html"
@@ -30,7 +30,7 @@
     {"id": "atg-willikies-fc", "name": "Willikies FC", "short": "WIL", "region": null, "city": "Willikies", "founded": null, "stadium": "Antigua Recreation Ground", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "atg-potters-tigers", "name": "Potters Tigers", "short": "POT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "atg-garden-stars", "name": "Garden Stars", "short": "GAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "atg-green-city", "name": "Green City", "short": "GRC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "atg-green-city", "name": "Green City", "short": "GRC", "region": null, "city": "Bendals", "founded": 2018, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q141302149"},
     {"id": "atg-attacking-saints", "name": "Attacking Saints", "short": "ATT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "atg-john-hughes", "name": "John Hughes", "short": "JOH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "atg-jennings-united", "name": "Jennings United", "short": "JEN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
@@ -44,7 +44,7 @@
     {"id": "atg-young-lions-fc", "name": "Young Lions FC", "short": "YLF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "atg-real-blizzard-fc", "name": "Real Blizzard FC", "short": "RBF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "atg-police", "name": "Police", "short": "POL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "atg-sea-view-farm-fc", "name": "Sea View Farm FC", "short": "SEA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "atg-sea-view-farm-fc", "name": "Sea View Farm FC", "short": "SEA", "region": null, "city": null, "founded": 1965, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q7440035"},
     {"id": "atg-west-ham-fc", "name": "West Ham FC", "short": "WHF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "atg-north-coast-fc", "name": "North Coast FC", "short": "NCF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "atg-blackburn-palace-fc", "name": "Blackburn Palace FC", "short": "BPF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
