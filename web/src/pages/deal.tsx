@@ -33,7 +33,7 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, send, extr
     <Dialog title={title} onClose={onClose}>
       <form className="stack" onSubmit={(e) => void submit(e)}>
         {answer && <Notice kind="info">
-          <p>{t('deal.refused', { reason: answer.reason ? i18n.code('deal.reason', answer.reason) : '–' })} {answer.asks ? t('deal.asks', { wage: i18n.money(answer.asks.wageCentsMonth), day: i18n.day(answer.asks.contractEndsOn) }) : t('deal.noAsks')}</p>
+          <p>{t('deal.refused', { reason: answer.reason ? i18n.code('deal.reason', answer.reason) : '–' })} {answer.asks ? t('deal.asks', { wage: i18n.price(answer.asks.wageCentsMonth), day: i18n.day(answer.asks.contractEndsOn) }) : t('deal.noAsks')}</p>
           {answer.asks && <Button onClick={() => { setExact(answer.asks!.wageCentsMonth); setWage(whole(answer.asks!.wageCentsMonth)); setSeasons(String(answer.asks!.seasons) as typeof seasons); }}>{t('deal.useAsks')}</Button>}
         </Notice>}
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />

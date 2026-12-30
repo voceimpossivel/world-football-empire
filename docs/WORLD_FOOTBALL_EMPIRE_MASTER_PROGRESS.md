@@ -48,7 +48,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 04 Persistência | eventos com efeito único, cópia e restauração conferidas, queda do banco e do servidor, retomada da partida ao vivo, universo vivido exportado e importado | cópia automática e recuperação para um instante, no ambiente publicado |
 | 05 Universo geográfico | gerador por semente: confederações, países, ligas e divisões; acesso e descenso; copa nacional | torneios entre países; federações como instituição |
 | 06 Clubes | identidade, reputação que muda com os resultados, perfil, estádio, três equipes, finanças, cargos e histórico | departamentos, estrutura do clube e outras categorias |
-| 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
+| 07 Jogadores | 13.776 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
 | 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com regulamentos reais: Brasil, dezessete estaduais, nove ligas da Conmebol, 14 da Europa, Libertadores e Sul-Americana; prazo de inscrição; suspensão por cartões em todas as competições | listas de inscritos; seleções; os demais campeonatos; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
@@ -62,7 +62,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 27 Entrosamento | nada | tudo |
 | 28 a 30 Servidor, comandos, sincronização | servidor autoritativo, ordens simultâneas, retomada e replay; jogo do calendário ao vivo | rede real, cliente 3D e pessoas |
 | 31 Gestão profissional | escalação, ordens, treino, contratos e elenco por papel; prévia da virada | uso por pessoas |
-| 32 Estrutura de base | sub-20 e sub-17 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
+| 32 Estrutura de base | sub-20, sub-17 e sub-15 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias abaixo do sub-15, reservas e telas |
 | 33 Partidas juvenis | jogadas no mesmo motor, com limite de idade | regras próprias por categoria |
 | 34 Jogos assistíveis da base | replay sem 3D | base ao vivo e em 3D |
 | 35 Treinamento 3D | plano semanal com efeito, sem 3D | sessões e exercícios |
@@ -149,7 +149,6 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Moral de cada atleta calculada pelo mundo
 - [x] Dia a dia do elenco no servidor: treino individual, risco de lesão, papel, conversas, capitão e adaptação de quem sobe
 - [x] Comissão técnica contratada, com custo e efeito
-- [x] Estatísticas e nota de cada atleta por partida e por temporada, no servidor
 - [ ] Telas do dia a dia do elenco e da comissão; mentor para garotos; entrosamento
 - [ ] Saída de bola que renda contra o jogo direto (60% contra 22%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
@@ -183,8 +182,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
-- 30/12/2026: a moral da equipe espera do favorito o que ele faz em campo; clube grande deixou de viver em baixa.
-- 30/12/2026: estatísticas e nota de cada atleta por partida e por temporada (migração 0092).
+- 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
 - 30/12/2026: estádios reais (617), com dono, formato de 113 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
@@ -206,7 +204,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: seleções principais, com convocação de 26 e amistosos nas datas FIFA (migração 0056), e nomes em português para as repescagens de Alemanha, França e Portugal (0057). A API lista seleções, convocados, jogos e quem cada clube perde. Ainda sem tela, eliminatórias ou torneios.
 - 30/12/2026: primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia no mundo real, com 110 clubes a mais (860), a partir dos placares reais de 2026/27; ligas de três e quatro turnos, grupos que continuam a tabela e disputa de vaga europeia (migração 0055). Sem queda, porque a segunda divisão desses países ainda não é jogada.
 - 30/12/2026: Coupe de France e escala única de reputação dos clubes europeus, pelo coeficiente da Uefa (871 clubes). Primeira divisão de México, Noruega, Suécia e Coreia do Sul, as primeiras ligas fora da América do Sul com temporada no ano civil (930 clubes, 43 ligas), sem queda e com janelas estimadas.
-- 30/12/2026: segunda divisão de dez países (Argentina, Uruguai, Chile, Colômbia, Equador, Peru, Paraguai, Noruega, Suécia e Coreia do Sul), com acesso, queda e, em três deles, mata-mata entre as divisões (1.349 clubes, 70 ligas).
+- 30/12/2026: segunda divisão de dez países (Argentina, Uruguai, Chile, Colômbia, Equador, Peru, Paraguai, Noruega, Suécia e Coreia do Sul), com acesso, queda e, em três deles, mata-mata entre as divisões (1.349 clubes, 72 ligas).
 - 30/12/2026: Major League Soccer nos dois formatos (1.174 clubes, 58 ligas): a temporada curta de 2027 e, a partir de julho, cinco divisões, 34 rodadas e mata-mata. Sem teto salarial nem jogadores designados, e a ordem dos classificados no mata-mata é suposição, porque a liga ainda não a publicou.
 - 30/12/2026: mais quatorze ligas, já em andamento com os placares reais até 30/12/2026: Hungria, Ucrânia, Sérvia, Romênia, Japão, Arábia Saudita, Catar, Emirados, Austrália, Egito, Marrocos, África do Sul, Tunísia e Argélia (1.144 clubes, 57 ligas). Sem queda, sem copas e sem os torneios continentais de clubes de Ásia e África. O que difere da vida real está em `simplified`, por regulamento.
 - 30/12/2026: Liga dos Campeões, Liga Europa e Liga Conferência em andamento no mundo real, com 324 placares conferidos, tabela única de 36 clubes sorteada por potes, repescagem e chave da Uefa, e 59 clubes de 32 países sem liga no jogo (750 clubes). Reabrem todo ano com vagas vindas das ligas e copas. Os clubes desses 32 países repetem a cada ano.

@@ -1,6 +1,6 @@
 # Categorias de base
 
-**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada, ligas e copas de base, investimento com efeito, peneiras, conselho da comissão sobre cada jovem e empréstimo para ganhar rodagem. **Não existe:** rede de observadores, treinadores e instalações físicas com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
+**Existe:** elencos sub-20, sub-17 e sub-15 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada, ligas e copas de base, investimento com efeito, peneiras, conselho da comissão sobre cada jovem e empréstimo para ganhar rodagem. **Não existe:** rede de observadores, treinadores e instalações físicas com efeito, sessões de treino em 3D, categorias abaixo do sub-15 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria quatro: profissional, sub-20, sub-17 e sub-15 masculinos.
 
 ## Evolução
 
@@ -29,11 +29,13 @@ A nova geração usa a média dos doze meses do ano: investir só em dezembro qu
 
 ## Peneiras
 
-O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inventados, de 14 a 16 anos no ano, com posição pedida ou de todas. Uma a cada 90 dias, nunca depois de 15 de dezembro; 21 dias para decidir; até três assinam, com contrato de três temporadas, e entram no sub-17 no dia seguinte. Quem não assina nunca vira atleta do universo.
+O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inventados, de 14 a 16 anos no ano, com posição pedida ou de todas. Uma a cada 90 dias, nunca depois de 15 de dezembro; 21 dias para decidir; até três assinam, com contrato de três temporadas, e entram no sub-15 (até 15 anos) ou no sub-17 no dia seguinte. Quem não assina nunca vira atleta do universo.
 
 - A API mostra faixas de nível e de potencial, com o erro do observador; os atributos verdadeiros ficam ocultos em `academy.tryout_candidate.draft`.
 - Nível e potencial saem na mesma escala, a da página do atleta (`rating`). O conselho compara posições diferentes, então usa `levelOf`, que desconta o que é próprio de cada uma, e leva a estimativa para essa escala.
 - Quem aparece é, em média, quatro pontos mais fraco do que a safra que o clube já acompanhava. Os três que os observadores mais gostam ficam 1,6 (nível 1), 3 (nível 2) e 5,5 pontos (nível 5) acima da safra comum.
+- Esses números valem para clubes de nível até 60. Nos mais fortes, quem bate à porta não acompanha o nível do clube (`walkIn`): sem isso, uma peneira do maior clube trazia em média 0,9 garoto já acima do meio do sub-20; agora, 0,24, como nos outros.
+- Ninguém aparece antes dos 14 anos completos, e quem tem menos de 16 recebe no máximo uma vez e meia a mediana da equipe em que entra. São regras do jogo; o texto atual da lei brasileira não foi conferido.
 - Os clubes da IA não fazem peneira.
 
 ## Conselho da comissão
@@ -42,7 +44,7 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 ## Empréstimo
 
-O clube de uma pessoa empresta um atleta de 16 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
+O clube de uma pessoa empresta um atleta de 18 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
 
 - **Quem aceita:** o clube só o recebe se ele entra no melhor time (titular) ou no segundo (rodízio), pela mesma conta que escala os clubes da IA. Goleiro, só como titular.
 - **Dinheiro:** quem recebe paga o que costuma pagar por aquele nível. O resto do salário até o fim do acordo o dono paga no dia, de uma vez.
@@ -56,7 +58,7 @@ Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco g
 
 ## Campeonatos de base
 
-Toda divisão cujos clubes têm base tem liga sub-20 e sub-17 em pontos corridos, e cada categoria tem a sua copa nacional, com todos esses clubes. No mundo real, são as bases das Séries A e B do Brasil; as Séries C e D e os clubes de fora não têm base no jogo.
+Toda divisão cujos clubes têm base tem liga sub-20, sub-17 e sub-15 em pontos corridos, e cada categoria tem a sua copa nacional, com todos esses clubes. No mundo real, são as bases das Séries A e B do Brasil; as Séries C e D e os clubes de fora não têm base no jogo.
 
 - Ninguém sobe nem cai pela tabela da base: na virada, ela vai para a divisão do profissional do clube. Se faltar vaga, porque subiu um clube sem base, as ligas se enchem de cima para baixo e ninguém fica de fora.
 - As copas de base não pagam prêmio nem mexem na reputação. O título sai na imprensa e no histórico do clube, contado à parte.
@@ -71,7 +73,16 @@ Medido em `bench/youth-lab.ts`, um país de duas divisões de oito clubes, um an
 
 O mundo real passa de 7.646 para 8.422 jogos marcados na fundação, 10% a mais, e o ano do teste, de 18 para 25 segundos.
 
-**Falta:** sub-15, regulamentos próprios da base, torneios entre países. Um universo criado antes disto ganha as copas na virada, mas não a liga de base da segunda divisão.
+**Falta:** regulamentos próprios da base, torneios entre países. Um universo criado antes disto ganha as copas na virada, mas não a liga de base da segunda divisão.
+
+## Sub-15
+
+Garotos de 14 e 15 anos, todos inventados também no mundo real, em jogos de dois tempos de 35 minutos. Quem completa 16 no ano novo sobe ao sub-17 na virada, se tem nível; a nova geração entra no sub-15, e o sub-17 só completa vagas com quem tem 16. Peneira: até 15 anos, o garoto assina no sub-15. O conselho manda subir quem tem 15 e já está acima do meio do sub-17. Ninguém do sub-15 é negociado nem emprestado.
+
+É opcional na configuração (`squads.men_u15`): um universo criado antes dele segue sem sub-15, com garotos de 14 a 16 anos no sub-17, como era.
+
+- **Custo:** o universo padrão vai de 10.752 para 13.776 atletas, o mundo real ganha 720 garotos e 768 jogos por ano, e o ano de `bench/youth-lab.ts` vai de 22 para 27 segundos.
+- **Efeito em 20 viradas** (`bench/generations-lab.ts`, três sementes, sem partidas): a média do profissional sobe 0,8 ponto, e os cinco melhores ficam em 79,2 contra 79,8. As gerações não mudam de patamar.
 
 ## Treino e condição
 

@@ -1,6 +1,6 @@
 {
   "country": "KEN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392480283",
     "https://footballkenya.org/national-super-league",
@@ -45,7 +45,7 @@
     {"id": "ken-luanda-villa", "name": "Luanda Villa", "short": "LUA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "ken-spitfire", "name": "Spitfire", "short": "SPI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "ken-kisumu-all-stars", "name": "Kisumu All Stars", "short": "KAS", "region": null, "city": "Kisumu", "founded": null, "stadium": "Moi Stadium", "capacity": null, "colours": ["#99FFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q85774627"},
-    {"id": "ken-nairobi-city-stars", "name": "Nairobi City Stars", "short": "NCS", "region": null, "city": "Nairobi", "founded": 2003, "stadium": "Hope Centre", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q3039805"},
+    {"id": "ken-nairobi-city-stars", "name": "Nairobi City Stars", "short": "NCS", "region": null, "city": "Nairobi", "founded": 2003, "stadium": "Hope Centre", "capacity": 5000, "colours": ["#1450A0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q3039805"},
     {"id": "ken-gucha-stars", "name": "Gucha Stars", "short": "GUC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null}
   ]
 }

@@ -93,8 +93,8 @@ async function rich(t: TestContext, db: Db) {
   await inTx(db, (tx) => postTransaction(tx, { clubId: game.club, worldDay: '2027-01-10', description: 'aporte', idempotencyKey: 'aporte-peneira', entries: [{ account: 'cash', cents: 10_000_000_000n }, { account: 'equity', cents: -10_000_000_000n }] }));
   const { tryout } = await holdTryout(db, home, game.club, { focus: 'any', costCents: (await clubTryouts(db, home, game.club)).costCents });
   await signCandidate(db, home, game.club, tryout.id, 1);
-  // Um garoto do sub-17 emprestado, com salário acima do que o outro clube paga: o dono cobre a diferença.
-  for (const c of (await clubContracts(db, home, game.club)).contracts.filter((x) => x.category === 'men_u17' && x.player.age >= 16 && !x.injured)) {
+  // Um atleta emprestado, com salário acima do que o outro clube paga: o dono cobre a diferença.
+  for (const c of (await clubContracts(db, home, game.club)).contracts.filter((x) => x.player.age >= 18 && !x.injured)) {
     if (!(await loanOptions(db, home, game.club, c.player.id)).clubs.length) continue;
     await db.query('UPDATE contracts.contract SET wage_cents_month = 9000000 WHERE id = $1', [c.contractId]);
     const host = (await loanOptions(db, home, game.club, c.player.id)).clubs[0]!;
