@@ -2,7 +2,9 @@ import { lot } from './draw.ts';
 
 export type Tiebreaker = 'goal_difference' | 'goals_for' | 'wins' | 'head_to_head'
   /** Confronto direto que só vale quando são exatamente dois empatados, como no Brasileirão. */
-  | 'head_to_head_pair';
+  | 'head_to_head_pair'
+  /** Gols e vitórias fora de casa. */
+  | 'away_goals' | 'away_wins';
 export interface TableRule { pointsWin: number; pointsDraw: number; tiebreakers: readonly Tiebreaker[] }
 export interface Score { homeTeamId: string; awayTeamId: string; homeScore: number; awayScore: number }
 export interface Standing {
@@ -50,7 +52,10 @@ export function rank(entries: readonly { teamId: string; seed: number }[], score
     wins: (g) => split(g, (id) => [table.get(id)!.won]),
     head_to_head: (g) => { const mini = tally(g, scores, rule, true); return split(g, (id) => totals(mini.get(id)!)); },
     head_to_head_pair: (g) => (g.length === 2 ? criterion.head_to_head(g) : [g]),
+    away_goals: (g) => split(g, (id) => [away(id, (s) => s.awayScore)]),
+    away_wins: (g) => split(g, (id) => [away(id, (s) => Number(s.awayScore > s.homeScore))]),
   };
+  const away = (id: string, of: (s: Score) => number): number => scores.reduce((n, s) => n + (s.awayTeamId === id ? of(s) : 0), 0);
   let groups = split([...table.keys()], (id) => [table.get(id)!.points]);
   for (const c of rule.tiebreakers) groups = groups.flatMap((g) => (g.length > 1 ? criterion[c](g) : [g]));
   const draw = (id: string): bigint => lot(drawSeed, seeds.get(id)!);

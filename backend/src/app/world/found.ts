@@ -7,6 +7,7 @@ import { generateUniverse, type LeaguePlan, type UniverseConfig } from '../unive
 import { realUniverse } from '../universe/real.ts';
 import { appointCoaches } from './coaches.ts';
 import { openContinental, openRecopa } from './continental.ts';
+import { openUefaSeason } from './uefa.ts';
 import { openCupSeason, openStagedSeason } from './divisions.ts';
 import { openCup } from './cup.ts';
 import { openDecider } from './europe-season.ts';
@@ -50,6 +51,11 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       const e = (await tx.query<{ season: string; rule: string }>('SELECT season, rule_set_id rule FROM competitions.edition WHERE id = $1', [l.editionId])).rows[0]!;
       await createEdition(tx, { competitionId: l.competitionId, season: e.season, ruleSetId: e.rule, tableRuleId, drawSeed: BigInt(seedOf(plan.seed, 'draw', e.season, plan.countries[u.countryIds.indexOf(l.countryId)]!.code, l.category, l.tier)), teamIds: l.teamIds });
       await scheduleEdition(tx, l.editionId, seasonWindow(e.season));
+    }
+    // Depois das ligas e antes das copas nacionais: os torneios da Uefa têm data fixa, e quem muda de dia são os outros.
+    if (plan.uefa) {
+      const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [plan.uefa.flatMap((c) => c.clubs.map((x) => u.clubIds[x]!))])).rows.map((r) => [r.club, r.id]));
+      for (const c of plan.uefa) await openUefaSeason(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, regulation: c.regulation, clubs: c.clubs.map((x) => teamOf.get(u.clubIds[x]!)!), opening: c.opening });
     }
     // Depois de todas as ligas: a copa ocupa as folgas que elas deixam.
     for (const [i, countryId] of u.countryIds.entries()) {

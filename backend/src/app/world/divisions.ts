@@ -134,14 +134,14 @@ export async function openNextDivisions(tx: Tx, n: { universeId: string; country
 const COPA = regulations.COPA_DO_BRASIL, SUPERCOPA = regulations.SUPERCOPA;
 
 /** Cria a competição, se ainda não existe. As regras de campo são as da divisão principal do país na temporada, ou na última já aberta; entre países, as da primeira liga do mundo. */
-export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: torneio entre países. */ countryId: string | null; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string; /** Só decide uma vaga: ganhar não é título. */ decider?: true }): Promise<{ editionId: string; created: boolean }> {
+export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: torneio entre países. */ countryId: string | null; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string; opening?: Opening; /** Só decide uma vaga: ganhar não é título. */ decider?: true }): Promise<{ editionId: string; created: boolean }> {
   const { rows } = await tx.query<{ id: string }>(`SELECT id FROM competitions.competition WHERE universe_id = $1 AND country_id IS NOT DISTINCT FROM $2 AND name = $3 AND category = 'men_first' AND format = 'staged'`, [c.universeId, c.countryId, c.name]);
   const competitionId = rows[0]?.id ?? (await tx.query<{ id: string }>(
     `INSERT INTO competitions.competition (universe_id, country_id, name, category, format, region, decider) VALUES ($1, $2, $3, 'men_first', 'staged', $4, $5) RETURNING id`, [c.universeId, c.countryId, c.name, c.region ?? null, c.decider ?? false])).rows[0]!.id;
   const ruleSetId = (await tx.query<{ r: string }>(
     `SELECT e.rule_set_id r FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      WHERE c.universe_id = $1 AND ($2::bigint IS NULL OR c.country_id = $2) AND c.category = 'men_first' AND c.tier = 1 AND e.season <= $3 ORDER BY e.season DESC, c.id LIMIT 1`, [c.universeId, c.countryId, c.season])).rows[0]!.r;
-  return openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools });
+  return openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools, ...(c.opening ? { opening: c.opening } : {}) });
 }
 
 /**
