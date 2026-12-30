@@ -620,7 +620,7 @@
       {"name": "Gustavo Café", "pos": "RB", "height": 175, "birth": "2003-03-17"},
       {"name": "Vogler", "pos": "RB", "yearGuess": 2005},
       {"name": "Vinícius de Paiva", "pos": "LB", "yearGuess": 1996, "height": 174},
-      {"name": "Guilherme Mantuan", "pos": "DM", "height": 178, "birth": "1997-08-02"},
+      {"name": "Guilherme Mantuan", "pos": "DM", "height": 178, "birth": "1997-08-02", "wikidata": "Q46317249"},
       {"name": "Giovane Mário", "pos": "AM", "height": 170, "birth": "1998-03-23"},
       {"name": "Hiago Monteiro", "pos": "AM", "yearGuess": 2003, "height": 163},
       {"name": "Bruno Martins", "pos": "AM", "yearGuess": 2003, "height": 171},
