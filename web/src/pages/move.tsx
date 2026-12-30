@@ -1,0 +1,44 @@
+import { useState } from 'react';
+import { useUi } from '../app/context.tsx';
+import { useAction } from '../app/data.ts';
+import { LADDER, nextStep } from '../app/academy.ts';
+import type { MyClub } from '../app/me.tsx';
+import { Button, Confirm, Select } from '../ui/kit.tsx';
+
+export interface Mover { id: string; name: string; teamId: string; category: string }
+export interface TeamRef { id: string; category: string }
+
+/** Equipes para onde o cargo deixa levar o atleta: o coordenador da base só mexe entre as de base. */
+export function targets(club: MyClub | undefined, teams: readonly TeamRef[], from: string): TeamRef[] {
+  const all = club?.permissions.includes('squad.move') ?? false, youth = club?.permissions.includes('squad.move_youth') ?? false;
+  if (!all && (!youth || from === 'men_first')) return [];
+  return LADDER.flatMap((c) => teams.filter((x) => x.category === c && c !== from && (all || c !== 'men_first')));
+}
+
+export function MoveDialog({ clubId, who, to: options, onDone, onClose }: { clubId: string; who: Mover; to: readonly TeamRef[]; onDone: () => Promise<unknown>; onClose: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [to, setTo] = useState((options.find((x) => x.category === nextStep(who.category)) ?? options[0]!).id);
+  const { busy, error, run } = useAction();
+  const confirm = async () => {
+    let lineup = false;
+    if (!(await run(async (call) => { lineup = (await call('movePlayer', { params: { clubId, playerId: who.id }, body: { fromTeamId: who.teamId, toTeamId: to } })).inSavedLineup; await onDone(); }))) return;
+    say(t(lineup ? 'contracts.movedLineup' : 'contracts.moved', { player: who.name }));
+    onClose();
+  };
+  return (
+    <Confirm title={t('contracts.moveTitle', { player: who.name })} action={t('academy.moveTo', { team: i18n.code('academy.step', options.find((x) => x.id === to)!.category) })} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
+      <p>{t('contracts.moveText')}</p>
+      {options.length > 1 && <Select label={t('transfers.team')} value={to} options={options.map((x) => [x.id, i18n.code('category', x.category)] as const)} onChange={setTo} />}
+    </Confirm>
+  );
+}
+
+/** Botão que leva ao degrau seguinte, ou a outra equipe quando não há seguinte. Sem permissão, não aparece. */
+export function MoveButton({ clubId, who, to, onDone, primary }: { clubId: string; who: Mover; to: readonly TeamRef[]; onDone: () => Promise<unknown>; primary?: boolean }) {
+  const { i18n } = useUi();
+  const [open, set] = useState(false), up = to.find((x) => x.category === nextStep(who.category));
+  if (!to.length) return null;
+  const text = up ? i18n.t('academy.promote', { team: i18n.code('academy.step', up.category) }) : i18n.t('contracts.move');
+  return <><Button kind={primary ? 'primary' : 'plain'} aria-label={`${text}: ${who.name}`} onClick={() => set(true)}>{text}</Button>{open && <MoveDialog clubId={clubId} who={who} to={to} onDone={onDone} onClose={() => set(false)} />}</>;
+}

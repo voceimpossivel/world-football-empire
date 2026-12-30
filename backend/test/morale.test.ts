@@ -11,17 +11,21 @@ import { hasVar, isNeutral, regulations, type Regulation } from '../src/modules/
 import { freshDb, seed } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
-const games = (n: number, result: PlayedGame['result'], gap: number): PlayedGame[] => Array.from({ length: n }, () => ({ result, gap, home: 0, weight: 1 }));
+const games = (n: number, diff: number, gap: number): PlayedGame[] => Array.from({ length: n }, () => ({ diff, gap, home: 0, weight: 1 }));
 
 test('moral da equipe: vale a surpresa, não o ponto ganho', () => {
-  const up = (n: number, gap: number) => teamMorale(games(n, 1, gap)), down = (n: number, gap: number) => teamMorale(games(n, 0, gap));
+  const up = (n: number, gap: number) => teamMorale(games(n, 1, gap)), down = (n: number, gap: number) => teamMorale(games(n, -1, gap));
   assert.equal(teamMorale([]), 0);
-  assert.equal(teamMorale(games(6, .5, 0)), 0);
-  assert.ok(up(6, -20) > 2 * up(6, 20) && up(6, 20) > 0, 'vencer sendo pior anima mais do que cumprir o papel');
-  assert.ok(down(6, 20) < 2 * down(6, -20) && down(6, -20) < 0, 'perder sendo melhor abate mais');
+  assert.equal(teamMorale(games(6, 0, 0)), 0);
+  assert.ok(up(6, -20) > 1.6 * up(6, 20) && up(6, 20) > 0, 'vencer sendo pior anima mais do que cumprir o papel');
+  assert.ok(down(6, 20) < 1.6 * down(6, -20) && down(6, -20) < 0, 'perder sendo melhor abate mais');
   assert.ok(up(1, 0) < up(6, 0) / 3, 'um jogo só muda pouco');
-  assert.ok(teamMorale([...games(1, 0, 0), ...games(1, 1, 0)]) < 0, 'o último jogo pesa mais');
-  assert.ok(teamMorale([{ result: 1, gap: 0, home: 0, weight: 1.5 }]) > up(1, 0));
+  assert.ok(teamMorale([...games(1, -1, 0), ...games(1, 1, 0)]) < 0, 'o último jogo pesa mais');
+  assert.ok(teamMorale([{ diff: 1, gap: 0, home: 0, weight: 1.5 }]) > up(1, 0));
+  assert.ok(teamMorale(games(6, -3, 0)) < down(6, 0) && teamMorale(games(6, 3, 0)) > up(6, 0), 'a goleada pesa mais');
+  // O caso que uma pessoa estranhou: três vitórias e um empate do favorito não somem com uma derrota por um gol na decisão.
+  const spell: PlayedGame[] = [[-1, 5, 0, 1.5], [1, 9, -1, 1], [0, 13, 1, 1], [4, 35, 1, 1], [4, 40, -1, 1]].map(([diff, gap, home, weight]) => ({ diff: diff!, gap: gap!, home: home as 0, weight: weight! }));
+  assert.ok(teamMorale(spell) > -.1, String(teamMorale(spell)));
 });
 
 test('moral do atleta: titular parado se frustra, reserva que joga se anima, novato não muda', () => {
@@ -52,7 +56,7 @@ test('no mundo: a moral entra congelada na escalação, varia entre atletas e n�
        max(abs(l.morale)) FILTER (WHERE f.world_day = (SELECT min(world_day) FROM calendar.fixture)) "first"
      FROM matches.lineup l JOIN matches.match x ON x.id = l.match_id JOIN calendar.fixture f ON f.id = x.fixture_id`);
   assert.ok(m!.n > 500 && m!.empty === 0 && m!.first === 0, 'sem jogos anteriores, todos começam no normal');
-  assert.ok(Math.abs(m!.mean) < .1 && m!.sd > .1 && m!.sd < .45 && m!.low < -.3 && m!.high > .3);
+  assert.ok(Math.abs(m!.mean) < .1 && m!.sd > .1 && m!.sd < .45 && m!.low < -.2 && m!.high > .25, JSON.stringify(m));
   const flags = (await db.query<{ adult: boolean; league: boolean; top: boolean; var: boolean }>(
     `SELECT DISTINCT k.category = 'men_first' adult, k.format = 'league' league, coalesce(k.tier, 1) = 1 top, m.var FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition k ON k.id = e.competition_id`)).rows;

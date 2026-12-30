@@ -285,17 +285,29 @@ No ano 50, três dos 24 clubes de cada mundo guardavam de 36% a 55% de todo o ca
 1. **A IA nunca investia na base**, por mais dinheiro que tivesse: ficava sempre no nível usual.
 2. **A folha pretendida só seguia a reputação.** A cota igual da TV não segue: um clube de reputação 5 recebia cerca de 18 milhões por ano, pagava 6 em salários e guardava o resto.
 
-Mesmas sementes e mesmo laboratório, médias do período; "Depois" vai até 2062:
+Mesmas sementes e mesmo laboratório, médias do período:
 
 | Período | Caixa, sobre a receita: antes → depois | Folha, sobre a receita | Clubes no vermelho | Transferências por ano |
 |---|---|---|---|---|
 | 2028 a 2036 | 41% → 32% | 69% → 67% | 1,9 → 1,8 | 11 → 8 |
 | 2037 a 2046 | 55% → 40% | 74% → 73% | 0,4 → 0,6 | 13 → 10 |
 | 2047 a 2056 | 60% → 40% | 76% → 73% | 0,7 → 0,8 | 13 → 9 |
-| 2057 a 2062 | 62% → 43% | 76% → 71% | 0,8 → 0,4 | 11 → 9 |
+| 2057 a 2066 | 62% → 41% | 76% → 73% | 0,8 → 0,7 | 11 → 8 |
 
-Só com o investimento na base, o período de 2047 a 2056 ficava em 49%. No fim, os três mais ricos guardam de 26% a 36%. O nível médio de todas as categorias sobe
-meio ponto (49,5 para 50,1). **Efeito ruim:** há menos compras ainda. **Em aberto:** as poucas transferências e a aproximação entre modestos e fortes.
+Só com o investimento na base, o período de 2047 a 2056 ficava em 49%. No fim, os três mais ricos guardam de 31% a 42%. O nível médio de todas as categorias sobe
+meio ponto (49,5 para 50,1). **Efeito ruim:** há menos compras ainda. **Em aberto:** a aproximação entre modestos e fortes.
+
+### Procura por reforços
+Em um mundo de 42 anos, com a janela aberta, 16 dos 24 clubes não podiam comprar ninguém: 10 por falta de caixa, 6 por folha cheia. Os 8 que podiam tinham
+de 75 a 403 atletas que os melhorariam, mas 7 eram conservadores ou endividados, que só procuravam alguém em 5% dos dias de janela. Agora os perfis mais calmos procuram em 12% a 20%
+dos dias (`STYLE`, em `market-rules.ts`); comprador e investidor não mudaram. Mesmas três sementes, sobre a correção do caixa:
+
+| Período | Transferências por ano | Caixa, sobre a receita | Clubes no vermelho | Bons atletas parados |
+|---|---|---|---|---|
+| 2028 a 2036 | 8 → 13 | 32% → 25% | 1,8 → 1,9 | 2,1 → 1,2 |
+| 2037 a 2046 | 10 → 15 | 40% → 35% | 0,6 → 0,7 | 0,3 → 0,5 |
+
+São 24 clubes: cada um passa de uma compra a cada dois ou três anos para duas a cada três. Ainda é menos do que na vida real.
 
 ## Séries A a D no primeiro ano
 
