@@ -99,7 +99,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
     crowds.push({ matchId: g.matchId, capacity: moved?.capacity ?? home.capacity, spectators });
     const gate = BigInt(spectators) * BigInt(ticketPrice(home, g.friendly)) * 100n;
     if (gate > 0n) postings.push({
-      clubId: home.id, worldDay: day, description: `Bilheteria: ${spectators} pagantes contra ${away.name}`, idempotencyKey: `gate:${g.matchId}`,
+      clubId: home.id, worldDay: day, description: `Bilheteria: ${spectators.toLocaleString('pt-BR')} pagantes contra ${away.name}`, idempotencyKey: `gate:${g.matchId}`,
       entries: [{ account: 'cash', cents: gate }, { account: 'tickets', cents: -gate }],
     });
     // O aluguel sai da bilheteria do próprio jogo, e por isso o caixa sempre dá. O que vai para dono que não é clube deixa o jogo.
@@ -208,7 +208,7 @@ async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<st
   const { rows } = await tx.query<{ e: string; k: string; name: string; n: number; regulation: Regulation | null; reached: number; teams: string[] }>(
     `WITH cup AS (SELECT e.id, e.season || ':' || c.name k, c.name, e.entrants n, g.body regulation, e.champion_team_id champion FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
        LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
-       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND c.format <> 'league' AND e.entrants IS NOT NULL)
+       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND NOT c.decider AND c.format <> 'league' AND e.entrants IS NOT NULL)
      SELECT cup.id e, k, name, n, regulation::text::jsonb regulation, t.round reached, array_agg(x.team::text ORDER BY x.team) teams FROM cup JOIN competitions.tie t ON t.edition_id = cup.id CROSS JOIN LATERAL (VALUES (t.home_team_id), (t.away_team_id)) x(team)
        WHERE t.round > 1 GROUP BY 1, 2, 3, 4, 5, 6
      UNION ALL SELECT id, k, name, n, regulation::text::jsonb, 0, ARRAY[champion::text] FROM cup WHERE champion IS NOT NULL ORDER BY 1, 6`, [universeId, [String(year - 1), String(year)]]);

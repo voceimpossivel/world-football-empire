@@ -114,7 +114,7 @@ export function createApi(deps: Deps): Server {
   const { db } = deps;
   const logError = deps.logError ?? ((id, e) => console.error(id, e));
   const loginLimit = deps.loginLimit ?? new RateLimiter(10, 10 / 60);
-  const userLimit = deps.userLimit ?? new RateLimiter(60, 10);
+  const userLimit = deps.userLimit ?? new RateLimiter(120, 10);
   const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
   const peopleLimit = deps.peopleLimit ?? new RateLimiter(20, 20 / 60);
@@ -145,6 +145,7 @@ export function createApi(deps: Deps): Server {
       return reads.fixtures(db, auth.userId, params.clubId, { ...q, after: day && id ? { day, id } : undefined });
     },
     getClubFinance: async ({ auth, params, query }) => await reads.finance(db, auth.userId, params.clubId, query.cursor, query.limit) as Out<Routes['getClubFinance']['response']>,
+    getSuggestedLineup: ({ auth, params }) => management.suggestedLineup(db, auth.userId, params.teamId),
     getLineup: ({ auth, params }) => management.getLineup(db, auth.userId, params.teamId),
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),

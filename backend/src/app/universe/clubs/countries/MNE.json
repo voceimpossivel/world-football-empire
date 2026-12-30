@@ -27,7 +27,7 @@
     {"id": "mne-iskra", "name": "Iskra", "short": "ISK", "region": "07", "city": "Danilovgrad", "founded": 1919, "stadium": "Braća Velašević Stadium", "capacity": 2500, "colours": ["#DD0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q5426167"},
     {"id": "mne-kom", "name": "Kom", "short": "KOM", "region": "16", "city": "Podgorica", "founded": 1935, "stadium": "Stadion Zlatica", "capacity": 1200, "colours": ["#3366CC", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q597537"},
     {"id": "mne-lovcen", "name": "Lovćen", "short": "LOV", "region": "CG", "city": "Cetinje", "founded": 1913, "stadium": "Stadion Sveti Petar Cetinjski", "capacity": null, "colours": ["#DD0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q920332"},
-    {"id": "mne-podgorica", "name": "Podgorica", "short": "POD", "region": "16", "city": "Podgorica", "founded": 1970, "stadium": "DG Arena", "capacity": 4000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q20949669"},
+    {"id": "mne-podgorica", "name": "Podgorica", "short": "POD", "region": "16", "city": "Podgorica", "founded": 1970, "stadium": "DG Arena", "capacity": 3791, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q20949669"},
     {"id": "mne-rudar", "name": "Rudar", "short": "RUD", "region": "14", "city": "Pljevlja", "founded": 1920, "stadium": "Stadion pod Golubinjom", "capacity": null, "colours": ["#00008B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q850258"}
   ]
 }

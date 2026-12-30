@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { limitForeigners, type Candidate } from '../src/app/world/lineup.ts';
-import { chosenLineups, getLineup } from '../src/app/management.ts';
+import { chosenLineups, getLineup, suggestedLineup } from '../src/app/management.ts';
 import { squad } from '../src/app/reads.ts';
-import { Lineup, Squad } from '../src/api/v1.ts';
+import { Lineup, Squad, SuggestedLineup } from '../src/api/v1.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { cardsOn, processCards, suspendedNext } from '../src/modules/discipline/contract.ts';
@@ -44,7 +44,7 @@ const groupBy = <T,>(l: readonly T[], key: (x: T) => string): Map<string, T[]> =
 interface Row { edition: string; day: string; match: string; club: string }
 test('meia temporada: quem devia estar fora ficou, e só pelo tempo certo', async (t) => {
   fakeEngine(t, { cards: true });
-  const db = await freshDb(t), u = await foundUniverse(db, TINY, 9), id = u.universeId;
+  const db = await freshDb(t), u = await foundUniverse(db, TINY, 2), id = u.universeId;
   await runTo(db, id, '2027-07-01');
   const games = (await db.query<Row>(`SELECT f.edition_id edition, f.world_day::text "day", m.id "match", t.club_id club FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
     JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE f.edition_id IS NOT NULL ORDER BY f.world_day, m.id`)).rows;
@@ -93,6 +93,8 @@ test('meia temporada: quem devia estar fora ficou, e só pelo tempo certo', asyn
   const view = Squad.parse(await squad(db, owner, team)), him = view.players.find((p) => p.id === player)!;
   assert.ok(him.cards.some((c) => c.suspended.length > 0));
   assert.ok((await cardsOn(db, [player])).get(player)!.some((c) => c.suspended.length > 0));
+  const hint = SuggestedLineup.parse(await suggestedLineup(db, owner, team)), named = [...hint.starters, ...hint.bench].map((p) => p.playerId);
+  assert.deepEqual([hint.starters.length, new Set(named).size, named.includes(player)], [11, named.length, false], 'a sugestão deixa o suspenso de fora');
   const rest = view.players.filter((p) => p.id !== player), keeper = him.position === 'GK' ? him : rest.find((p) => p.position === 'GK')!;
   const ids = [keeper, ...(keeper === him ? [] : [him]), ...rest.filter((p) => p.position !== 'GK')].slice(0, 11).map((p) => p.id), slot = ids.indexOf(player);
   await inTx(db, (tx) => savePreferred(tx, { teamId: team, universeId: id, version: 0, playerIds: ids, orders: { formation: null, line: null, width: null, intensity: null }, userId: owner }));

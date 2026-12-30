@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Verificação completa; com "servidor" ou "interface", só essa parte. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
+# Verificação completa; com "servidor" ou "interface", só essa parte; "servidor 1/2" e "servidor 2/2" dividem os arquivos de teste entre duas máquinas. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=${1:-tudo}
+part=${1:-tudo}; shard=${2:-}
 case "$part" in tudo|servidor|interface) ;; *) echo "parte desconhecida: $part" >&2; exit 2 ;; esac
 runner=
 if [ "$part" != interface ]; then
-pids=()
-for cxx in g++ clang++; do
+pids=(); compilers="g++ clang++"
+case "$shard" in ""|1/*) ;; *) compilers=clang++ ;; esac # a primeira parte já confere o núcleo com os dois
+for cxx in $compilers; do
   command -v "$cxx" >/dev/null || { echo "AVISO: $cxx ausente, pulado"; continue; }
   (
     cmake -S sim-core -B "build-$cxx" -DCMAKE_CXX_COMPILER="$cxx" >/dev/null
@@ -36,7 +37,7 @@ cd backend
 export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
 [ -d node_modules ] || npm ci
 npm run -s typecheck & types=$!
-echo "== backend"; npm test -s && rc=0 || rc=$?
+echo "== backend"; node --test --test-concurrency=4 ${shard:+--test-shard="$shard"} test/*.test.ts && rc=0 || rc=$?
 echo "== tipos"; wait "$types"
 [ "$rc" = 0 ] || exit "$rc"
 cd ..

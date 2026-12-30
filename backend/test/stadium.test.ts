@@ -25,7 +25,7 @@ test('cadastro: ids e casas sem repetição, dono coerente com o vínculo e nada
   for (const s of stadiums) {
     assert.match(s.id, /^[a-z]{3}(-[a-z0-9]+)+$/);
     assert.ok(s.capacity >= 500 && s.capacity <= 90_000 && s.name === s.name.trim(), s.id);
-    assert.ok(s.source === null || /^https:\/\/(pt|es)\.wikipedia\.org\/|^https:\/\/www\.wikidata\.org\//.test(s.source), s.id);
+    assert.ok(s.source === null || /^https:\/\/(pt|es|en)\.wikipedia\.org\/|^https:\/\/www\.wikidata\.org\//.test(s.source), s.id);
     assert.ok(s.people === null || s.people > 1000, s.id);
     if (s.plan) assert.ok(s.source, `${s.id}: formato sem fonte`);
   }
@@ -36,7 +36,7 @@ test('cadastro: ids e casas sem repetição, dono coerente com o vínculo e nada
     assert.equal(h.tenure === 'owner', s.owner?.kind === 'club' && s.owner.name.replace(/ \([A-Z]{3}\)$/, '') === h.name, h.club);
     assert.equal(homeOf(h.country, h.name)?.club, h.club);
   }
-  const ids = new Set(['BRA', 'ARG', 'URU', 'CHI', 'COL', 'ECU', 'PER', 'PAR', 'BOL', 'VEN'].flatMap((c) => catalog(c).clubs.map((x) => x.id)));
+  const ids = new Set(['BRA', 'ARG', 'URU', 'CHI', 'COL', 'ECU', 'PER', 'PAR', 'BOL', 'VEN', 'ENG', 'ESP', 'ITA', 'GER', 'FRA', 'POR', 'NED'].flatMap((c) => catalog(c).clubs.map((x) => x.id)));
   assert.deepEqual(homes.filter((h) => !ids.has(h.club)).map((h) => h.club), []);
   const who = (id: string) => homes.filter((h) => h.stadium === id).map((h) => `${h.name}:${h.tenure}`).sort();
   assert.deepEqual(who('bra-maracana'), ['Flamengo:concession', 'Fluminense:concession']);

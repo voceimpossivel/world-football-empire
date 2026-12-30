@@ -6,11 +6,11 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 
 | Dado | Quantos | Fonte |
 |---|---|---|
-| Estádios | 368 | Wikidata e Wikipédia; `source` guarda o endereço. 57 estão sem fonte própria: valem os dados do catálogo de clubes |
-| Clubes com casa | 388 | 115 donos, 110 administram estádio de outro dono, 163 jogam de aluguel |
-| Dono conhecido | 278 | 155 públicos, 116 de clube, 7 particulares. Os outros 90 aparecem como "não confirmado" |
-| Formato (`plan`) | 55 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
-| População da cidade | 336 | Wikidata; serve para estimar quantos shows a cidade recebe |
+| Estádios | 617, 249 deles de clubes das duas primeiras divisões de sete países da Europa | Wikidata e Wikipédia; `source` guarda o endereço. 59 estão sem fonte própria: valem os dados do catálogo de clubes |
+| Clubes com casa | 642 | 214 donos, 174 administram estádio de outro dono, 254 jogam de aluguel |
+| Dono conhecido | 510 | 269 públicos, 215 de clube, 26 particulares. Os outros 107 aparecem como "não confirmado" |
+| Formato (`plan`) | 113 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
+| População da cidade | 584 | Wikidata; serve para estimar quantos shows a cidade recebe |
 
 Não há foto, escudo nem marca de patrocinador. Quando o texto e a foto divergem, vale o texto, menos na ponta aberta da Fonte Nova, que a foto mostra. Foto de baixa certeza não entrou.
 
@@ -32,9 +32,10 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 
 ## Limites conhecidos
 
-- 313 estádios sem formato. O desenho dos outros é simplificado, e em 30 deles o contorno não foi confirmado, então a tela não desenha.
+- 504 estádios sem formato, entre eles todos os europeus. Dos 113 com formato, 25 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
 - Os contratos entre clubes e donos mudam; os daqui são os da data em `readOn`.
 - Capacidade: vale a do catálogo de clubes; quando ela e o artigo do estádio divergem, vale o artigo. Pode diferir do laudo do ano.
 - Sem casa, porque nenhuma fonte lida diz o estádio: 5 clubes: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC e Urumajó.
 - Nos estádios sem dono confirmado, a relação do clube com a casa é suposição.
+- Europa: nome e capacidade do catálogo de 30/12/2026, inclusive casas provisórias (Betis em La Cartuja, Rayo Vallecano em Butarque). Dono e administrador vêm da Wikipédia em inglês. Quando a página não cita o clube como administrador, ele entra como inquilino, o que pode subestimar concessões. Quatro estádios em cidades vizinhas usam a população da cidade principal (Lyon, Lille, Nancy, Brighton).
 - Ainda não há desgaste do gramado, obras nem notícia de show.

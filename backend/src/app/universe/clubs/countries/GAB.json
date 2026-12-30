@@ -2,10 +2,12 @@
   "country": "GAB",
   "readOn": "2026-12-29",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242616437"
+    "https://fr.wikipedia.org/w/index.php?oldid=242616437",
+    "https://www.rsssf.org/tablesg/gab2026.html"
   ],
   "competitions": [
-    {"competition": "National Foot 1", "season": 2027, "tier": 1, "entries": {"clubes": ["gab-fc-105-libreville", "gab-as-mangasport", "gab-ass-mandji", "gab-cercle-mberi-sportif", "gab-cf-mounana", "gab-missile-fc", "gab-us-bitam", "gab-vautour-club", "gab-lambarene-ac", "gab-ogooue-fc", "gab-stade-migoveen", "gab-lozo-sport", "gab-oyem-ac", "gab-us-oyem"]}}
+    {"competition": "National Foot 1", "season": 2027, "tier": 1, "entries": {"clubes": ["gab-fc-105-libreville", "gab-as-mangasport", "gab-ass-mandji", "gab-cercle-mberi-sportif", "gab-cf-mounana", "gab-missile-fc", "gab-us-bitam", "gab-vautour-club", "gab-lambarene-ac", "gab-ogooue-fc", "gab-stade-migoveen", "gab-lozo-sport", "gab-oyem-ac", "gab-us-oyem"]}},
+    {"competition": "National Foot 2", "season": 2026, "tier": 2, "entries": {"clubes": ["gab-cf-mounana", "gab-missile-fc", "gab-african-stars-united", "gab-littoral", "gab-mouila-af", "gab-la-corniche-afc", "gab-o-mbilia-nzami", "gab-moulili"]}}
   ],
   "clubs": [
     {"id": "gab-fc-105-libreville", "name": "FC 105 Libreville", "short": "FCL", "region": "1", "city": "Libreville", "founded": 1975, "stadium": "Stade Omar-Bongo", "capacity": 40000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2229763"},
@@ -21,6 +23,12 @@
     {"id": "gab-stade-migoveen", "name": "Stade Migovéen", "short": "STA", "region": "3", "city": "Lambaréné", "founded": null, "stadium": "Stade Jean Koumou", "capacity": 600, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q16850778"},
     {"id": "gab-lozo-sport", "name": "Lozo Sport", "short": "LOZ", "region": "7", "city": "Lastoursville", "founded": null, "stadium": "Stade Mbéba", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q65075417"},
     {"id": "gab-oyem-ac", "name": "Oyem AC", "short": "OYE", "region": "9", "city": "Oyem", "founded": 2014, "stadium": "Stade d'Akouakam", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q65075436"},
-    {"id": "gab-us-oyem", "name": "US Oyem", "short": "USO", "region": "9", "city": "Oyem", "founded": 2002, "stadium": "Stade d'Akouakam", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1849567"}
+    {"id": "gab-us-oyem", "name": "US Oyem", "short": "USO", "region": "9", "city": "Oyem", "founded": 2002, "stadium": "Stade d'Akouakam", "capacity": 4000, "colours": null, "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1849567"},
+    {"id": "gab-african-stars-united", "name": "African Stars United", "short": "ASU", "region": null, "city": "Gamba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "gab-littoral", "name": "Littoral", "short": "LIT", "region": null, "city": "Libreville", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "gab-mouila-af", "name": "Mouila AF", "short": "MOU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "gab-la-corniche-afc", "name": "La Corniche AFC", "short": "LCA", "region": null, "city": "Oyem", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "gab-o-mbilia-nzami", "name": "O'Mbilia Nzami", "short": "OMN", "region": null, "city": "Libreville", "founded": null, "stadium": "Stade Augustin Monédan de Sibang", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q5310074"},
+    {"id": "gab-moulili", "name": "Moulili", "short": "MOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null}
   ]
 }

@@ -4,12 +4,14 @@
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393752311",
     "https://en.wikipedia.org/w/index.php?oldid=1391307217",
-    "https://en.wikipedia.org/w/index.php?oldid=1391309652"
+    "https://en.wikipedia.org/w/index.php?oldid=1391309652",
+    "https://en.wikipedia.org/w/index.php?oldid=1369443903"
   ],
   "competitions": [
     {"competition": "Premijer Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["bih-borac", "bih-sarajevo", "bih-celik", "bih-zeljeznicar", "bih-siroki-brijeg", "bih-velez", "bih-zrinjski", "bih-radnik", "bih-bsk", "bih-sloga"]}},
-    {"competition": "Primeira Liga da Federação", "season": 2026, "tier": 2, "entries": {"clubes": ["bih-celik", "bih-buducnost", "bih-jedinstvo", "bih-sloboda", "bih-tosk", "bih-tuzla-city", "bih-igman", "bih-bratstvo", "bih-gosk", "bih-travnik", "bih-vitez", "bih-tomislav", "bih-radnik-hadzici", "bih-stupcanica"]}},
-    {"competition": "Primeira Liga da República Sérvia", "season": 2026, "tier": 2, "entries": {"clubes": ["bih-bsk", "bih-leotar", "bih-famos", "bih-kozara", "bih-laktasi", "bih-omarska", "bih-romanija", "bih-slavija", "bih-drina", "bih-sutjeska", "bih-zvijezda-09", "bih-velez-nevesinje", "bih-vlasenica"]}}
+    {"competition": "Primeira Liga da Federação", "season": 2026, "entries": {"clubes": ["bih-celik", "bih-buducnost", "bih-jedinstvo", "bih-sloboda", "bih-tosk", "bih-tuzla-city", "bih-igman", "bih-bratstvo", "bih-gosk", "bih-travnik", "bih-vitez", "bih-tomislav", "bih-radnik-hadzici", "bih-stupcanica"]}},
+    {"competition": "Primeira Liga da República Sérvia", "season": 2026, "tier": 2, "entries": {"clubes": ["bih-bsk", "bih-leotar", "bih-famos", "bih-kozara", "bih-laktasi", "bih-omarska", "bih-romanija", "bih-slavija", "bih-drina", "bih-sutjeska", "bih-zvijezda-09", "bih-velez-nevesinje", "bih-vlasenica"]}},
+    {"competition": "Primeira Liga da Federação", "season": 2027, "tier": 2, "entries": {"clubes": ["bih-bratstvo", "bih-buducnost", "bih-capljina", "bih-gosk", "bih-igman", "bih-jedinstvo", "bih-posusje", "bih-radnik-hadzici", "bih-rudar", "bih-sloboda", "bih-stupcanica", "bih-tomislav", "bih-tosk", "bih-travnik", "bih-vitez", "bih-zvijezda"]}}
   ],
   "clubs": [
     {"id": "bih-borac", "name": "Borac", "short": "BOR", "region": "SRP", "city": "Banja Luka", "founded": 1926, "stadium": "Banja Luka City Stadium", "capacity": 10030, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q128897"},
@@ -46,6 +48,10 @@
     {"id": "bih-velez-nevesinje", "name": "Velež (Nevesinje)", "short": "VEN", "region": "SRP", "city": "Nevesinje", "founded": 1932, "stadium": "Gradski Stadion Nevesinje", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q3510737"},
     {"id": "bih-radnik-hadzici", "name": "Radnik (Hadžići)", "short": "RAH", "region": "BIH", "city": "Hadžići", "founded": 1948, "stadium": "Gradski Stadion, Hadžići", "capacity": 500, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q11229612"},
     {"id": "bih-stupcanica", "name": "Stupčanica", "short": "STU", "region": "BIH", "city": "Olovo", "founded": 1928, "stadium": "Danac Stadium", "capacity": 1500, "colours": ["#E4D00A", "#000000"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q12637860"},
-    {"id": "bih-vlasenica", "name": "Vlasenica", "short": "VLA", "region": "SRP", "city": "Vlasenica", "founded": 1945, "stadium": "Gradski Stadion", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q12760447"}
+    {"id": "bih-vlasenica", "name": "Vlasenica", "short": "VLA", "region": "SRP", "city": "Vlasenica", "founded": 1945, "stadium": "Gradski Stadion", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q12760447"},
+    {"id": "bih-capljina", "name": "Čapljina", "short": "CAP", "region": null, "city": "Čapljina", "founded": 1993, "stadium": "Bjelave Stadium", "capacity": 1000, "colours": ["#2662BC", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q1565726"},
+    {"id": "bih-posusje", "name": "Posušje", "short": "POS", "region": null, "city": "Posušje", "founded": 1950, "stadium": "Mokri Dolac Stadium", "capacity": 5040, "colours": ["#87CEFA", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q1638971"},
+    {"id": "bih-rudar", "name": "Rudar", "short": "RUD", "region": null, "city": "Kakanj", "founded": 1920, "stadium": "Stadion Rudara", "capacity": 5000, "colours": ["#33CC33", "#000000"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q1389057"},
+    {"id": "bih-zvijezda", "name": "Zvijezda", "short": "ZVJ", "region": null, "city": "Gradačac", "founded": 1922, "stadium": "Stadion Banja Ilidža", "capacity": 5000, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 31, "wikidata": "Q1353948"}
   ]
 }

@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { recordResult, regulations, remainingRounds, singleTurn, type GameResult } from '../src/modules/competitions/contract.ts';
+import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
+import { windowOf } from '../src/app/world/divisions.ts';
+import { editionStandings } from '../src/app/reads.ts';
+import { entrants } from '../src/app/universe/clubs/index.ts';
+import { EUROPE, resultsOf } from '../src/app/universe/real-europe.ts';
+import { inTx } from '../src/platform/db.ts';
+import { freshDb } from './support.ts';
+
+const leagues = EUROPE.flatMap((e) => [e.first, e.second].map((r) => ({ code: e.code, r })));
+const size = (r: regulations.Published): number => Object.values(r.pools).reduce((a, b) => a + b, 0);
+
+test('placares de 2026–27: só clubes da divisão, sem jogo repetido, e o que falta cabe no menor número de rodadas', () => {
+  for (const { code, r } of leagues) {
+    const file = resultsOf(code), c = file.competitions.find((x) => x.competition === r.name), ids = entrants(code, r.name, 2027).map((x) => x.id), n = ids.length;
+    assert.ok(file.sources.length && file.sources.every((s) => s.startsWith('https://')), code);
+    // A segunda de Portugal entra sem placares: as fontes não fecham entre si.
+    if (r.name === 'Liga Portugal 2') { assert.equal(c, undefined); continue; }
+    const at = (id: string): number => { const i = ids.indexOf(id); assert.ok(i >= 0, `${id} fora de ${r.name}`); return i + 1; };
+    const played = c!.results.map(([h, a, x, y]) => [at(h), at(a), x, y] as const), rounds = remainingRounds(n, played, 7n);
+    assert.ok(played.every(([h, a, x, y]) => h !== a && x >= 0 && x < 12 && y >= 0 && y < 12), r.name);
+    const all = [...played, ...rounds.flat()].map(([h, a]) => `${h}/${a}`), left = ids.map((_, i) => rounds.flat(2).filter((t) => t === i + 1).length);
+    assert.deepEqual([all.length, new Set(all).size], [n * (n - 1), n * (n - 1)], r.name);
+    assert.ok(rounds.every((x) => new Set(x.flat()).size === x.length * 2), r.name);
+    assert.equal(rounds.length, Math.max(...left, Math.ceil(rounds.flat().length / (n / 2))), r.name);
+    for (const [id, points] of c!.deductions ?? []) assert.ok(at(id) && points > 0);
+  }
+  const one = singleTurn(18, 7n);
+  assert.deepEqual([one.length, new Set(one.flat().map(([h, a]) => [h, a].sort((x, y) => x - y).join('/'))).size], [17, 153]);
+  assert.equal(remainingRounds(4, [1, 2, 3, 4].flatMap((h) => [1, 2, 3, 4].flatMap((a) => (a === h ? [] : [[h, a, 0, 0] as const]))), 1n).length, 0);
+});
+
+test('datas da Europa: de agosto a junho, no mesmo dia da semana em outro ano, com três dias entre rodadas e nada em data FIFA', () => {
+  for (const r of [...leagues.map((l) => l.r), ...EUROPE.flatMap((e) => (e.playoff ? [e.playoff.regulation] : []))]) for (const y of [2027, 2028, 2035]) {
+    const w = windowOf(r, String(y)), days = Object.values(w.stages!).flat();
+    assert.ok(days.every((d) => d >= `${y - 1}-08-01` && d <= `${y}-06-30`), `${r.name} ${y}`);
+    for (const [i, d] of days.entries()) if (i) assert.ok(Date.parse(d) - Date.parse(days[i - 1]!) >= 3 * 86_400_000, `${r.name}: ${d}`);
+    if (y === 2027 && size(r) > 4) for (const d of [...w.stages!['liga']!, ...windowOf(r, '2027', 19).stages!['liga']!])
+      assert.ok(![['2026-09-21', '2026-10-06'], ['2026-11-09', '2026-11-17'], ['2027-03-22', '2027-03-30']].some(([a, b]) => d >= a! && d <= b!), `${r.name}: ${d}`);
+  }
+  const premier = windowOf(EUROPE[0]!.first, '2027', 21).stages!['liga']!;
+  assert.deepEqual([premier.length, premier[0], premier.at(-1)], [21, '2027-01-10', '2027-05-30']);
+});
+
+test('Europa no mundo real: começa no meio da temporada, termina com acesso, queda e mata-mata, e reabre em junho', async (t) => {
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Mundo' });
+  // A tabela do primeiro dia é a real de 30/12/2026, com a punição de pontos.
+  const edition = async (name: string, season = '2027') => (await db.query<{ id: string }>(`SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = $1 AND e.season = $2`, [name, season])).rows[0]!.id;
+  const real = resultsOf('ENG').competitions.find((c) => c.competition === 'EFL Championship')!, table = (await editionStandings(db, u.universeId, await edition('EFL Championship'))).stages![0]!.groups[0]!;
+  const points = (id: string): number => real.results.reduce((n, [h, a, x, y]) => n + (h === id ? (x > y ? 3 : x === y ? 1 : 0) : a === id ? (y > x ? 3 : x === y ? 1 : 0) : 0), 0) - (real.deductions?.find(([c]) => c === id)?.[1] ?? 0);
+  assert.ok(table.every((r) => r.played === 24));
+  assert.deepEqual(new Map(table.map((r) => [r.team.name, r.points])), new Map([...table].map((r) => [r.team.name, points(entrants('ENG', 'EFL Championship', 2027).find((c) => c.name === r.team.name)!.id)])));
+
+  await inTx(db, async (tx) => {
+    const ask = `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
+      JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) ORDER BY f.world_day, f.id`;
+    const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(ask, [EUROPE.map((e) => e.code)])).rows;
+    for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
+      queue.push(...o.games.map((x) => ({ editionId: o.editionId, round: x.round, slot: x.slot, attempt: x.attempt, homeTeamId: x.homeTeamId, awayTeamId: x.awayTeamId })));
+  });
+  const open = async (day: string) => inTx(db, (tx) => openEuropeanSeasons(tx, { id: u.universeId, seed: '7', day }));
+  assert.equal(await open('2027-06-20'), 0);
+  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [18, 0]);
+  const members = async (name: string, season: string) => (await db.query<{ id: string }>('SELECT team_id id FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [await edition(name, season)])).rows.map((r) => r.id);
+  for (const e of EUROPE) {
+    const was = [await members(e.titles[0], '2027'), await members(e.titles[1], '2027')], now = [await members(e.titles[0], '2028'), await members(e.titles[1], '2028')];
+    assert.deepEqual([...now[0]!, ...now[1]!].sort(), [...was[0]!, ...was[1]!].sort(), `${e.code}: os mesmos clubes`);
+    const up = now[0]!.filter((x) => !was[0]!.includes(x)), outcome = (await db.query<{ t: string }>(`SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 AND outcome = 'promoted'`, [await edition(e.titles[1])])).rows.map((r) => r.t);
+    const winner = e.playoff && (await db.query<{ t: string; pool: string }>('SELECT e.champion_team_id t, n.pool FROM competitions.edition e JOIN competitions.entry n ON n.edition_id = e.id AND n.team_id = e.champion_team_id WHERE e.id = $1', [await edition(e.playoff.regulation.name)])).rows[0]!;
+    assert.deepEqual(up.sort(), [...outcome, ...(winner?.pool === 'segunda' ? [winner.t] : [])].sort(), e.code);
+    // Equipe B não sobe.
+    const reserves = entrants(e.code, e.second.name, 2027).filter((c) => 'reserve' in c && c.reserve).map((c) => c.name);
+    assert.equal((await db.query('SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1) AND c.name = ANY($2)', [now[0], reserves])).rowCount, 0, e.code);
+  }
+  const next = (await db.query<{ a: string; b: string }>(`SELECT min(f.world_day)::text a, max(f.world_day)::text b FROM calendar.fixture f WHERE f.edition_id = $1`, [await edition('Premier League', '2028')])).rows[0]!;
+  assert.ok(next.a >= '2027-08-15' && next.a <= '2027-08-31' && next.b >= '2028-05-20' && next.b <= '2028-06-05', JSON.stringify(next));
+  // O mata-mata entre divisões não é título de ninguém.
+  assert.equal((await db.query('SELECT 1 FROM competitions.competition WHERE decider')).rowCount, 4);
+});

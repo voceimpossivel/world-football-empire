@@ -1,8 +1,9 @@
 import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { createRegulation, createStagedEdition, regulations } from '../../modules/competitions/contract.ts';
+import { createRegulation, createStagedEdition, regulations, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts';
 import { CONMEBOL_DATES } from './continental-dates.ts';
+import { europeanDates } from './europe-dates.ts';
 
 type Published = regulations.Published;
 const DAY = 86_400_000, time = (iso: string): number => Date.parse(`${iso}T00:00:00Z`), iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
@@ -73,24 +74,24 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   ...STATE_DATES, ...CONMEBOL_DATES,
 };
 
-/** As mesmas semanas em outro ano, no mesmo dia da semana. */
-export function windowOf(reg: Published, season: string): Window {
-  const dates = DATES[reg.name];
+/** As mesmas semanas em outro ano, no mesmo dia da semana. remaining: rodadas que faltam de um campeonato já em andamento. */
+export function windowOf(reg: Published, season: string, remaining?: number): Window {
+  const clubs = Object.values(reg.pools).reduce((a, b) => a + b, 0), europe = europeanDates(reg.name, clubs, remaining), dates = DATES[reg.name] ?? (europe && (() => europe));
   if (!dates) throw new Error(`${reg.name}: sem calendário`);
   const shift = Math.round((time(`${season}-01-01`) - time('2027-01-01')) / (7 * DAY)) * 7 * DAY;
   const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();
   return { from: all[0]!, to: all.at(-1)!, minRestDays: 3, stages };
 }
 
-export interface StagedSeason { competitionId: string; season: string; ruleSetId: string; regulation: Published; drawSeed: bigint; /** Equipes de cada caminho de entrada, da mais forte à mais fraca. */ pools: Readonly<Record<string, readonly string[]>> }
+export interface StagedSeason { competitionId: string; season: string; ruleSetId: string; regulation: Published; drawSeed: bigint; /** Equipes de cada caminho de entrada, da mais forte à mais fraca. */ pools: Readonly<Record<string, readonly string[]>>; /** Placares anteriores à fundação e o que falta jogar. */ opening?: Opening }
 /** Inscreve, sorteia e marca um campeonato nacional disputado em fases. */
 export async function openStagedSeason(tx: Tx, d: StagedSeason): Promise<{ editionId: string; created: boolean }> {
   const regulationId = await createRegulation(tx, d.regulation);
   const teams = Object.values(d.pools).flat(), { rows } = await tx.query<{ teamId: string; country: string; region: string | null }>(
     `SELECT t.id "teamId", k.code country, c.region FROM unnest($1::bigint[]) WITH ORDINALITY x(id, n) JOIN clubs.team t ON t.id = x.id JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id ORDER BY x.n`, [teams]);
   const placeOf = new Map(rows.map((r) => [r.teamId, r]));
-  const made = await createStagedEdition(tx, { competitionId: d.competitionId, season: d.season, ruleSetId: d.ruleSetId, regulationId, drawSeed: d.drawSeed, pools: Object.fromEntries(Object.entries(d.pools).map(([k, ids]) => [k, ids.map((t) => placeOf.get(t)!)])) });
-  await scheduleEdition(tx, made.editionId, windowOf(d.regulation, d.season));
+  const made = await createStagedEdition(tx, { competitionId: d.competitionId, season: d.season, ruleSetId: d.ruleSetId, regulationId, drawSeed: d.drawSeed, pools: Object.fromEntries(Object.entries(d.pools).map(([k, ids]) => [k, ids.map((t) => placeOf.get(t)!)])), ...(d.opening ? { opening: d.opening } : {}) });
+  await scheduleEdition(tx, made.editionId, windowOf(d.regulation, d.season, d.opening?.rounds.length));
   return made;
 }
 
@@ -133,10 +134,10 @@ export async function openNextDivisions(tx: Tx, n: { universeId: string; country
 const COPA = regulations.COPA_DO_BRASIL, SUPERCOPA = regulations.SUPERCOPA;
 
 /** Cria a competição, se ainda não existe. As regras de campo são as da divisão principal do país na temporada, ou na última já aberta; entre países, as da primeira liga do mundo. */
-export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: torneio entre países. */ countryId: string | null; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string }): Promise<{ editionId: string; created: boolean }> {
+export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: torneio entre países. */ countryId: string | null; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string; /** Só decide uma vaga: ganhar não é título. */ decider?: true }): Promise<{ editionId: string; created: boolean }> {
   const { rows } = await tx.query<{ id: string }>(`SELECT id FROM competitions.competition WHERE universe_id = $1 AND country_id IS NOT DISTINCT FROM $2 AND name = $3 AND category = 'men_first' AND format = 'staged'`, [c.universeId, c.countryId, c.name]);
   const competitionId = rows[0]?.id ?? (await tx.query<{ id: string }>(
-    `INSERT INTO competitions.competition (universe_id, country_id, name, category, format, region) VALUES ($1, $2, $3, 'men_first', 'staged', $4) RETURNING id`, [c.universeId, c.countryId, c.name, c.region ?? null])).rows[0]!.id;
+    `INSERT INTO competitions.competition (universe_id, country_id, name, category, format, region, decider) VALUES ($1, $2, $3, 'men_first', 'staged', $4, $5) RETURNING id`, [c.universeId, c.countryId, c.name, c.region ?? null, c.decider ?? false])).rows[0]!.id;
   const ruleSetId = (await tx.query<{ r: string }>(
     `SELECT e.rule_set_id r FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      WHERE c.universe_id = $1 AND ($2::bigint IS NULL OR c.country_id = $2) AND c.category = 'men_first' AND c.tier = 1 AND e.season <= $3 ORDER BY e.season DESC, c.id LIMIT 1`, [c.universeId, c.countryId, c.season])).rows[0]!.r;

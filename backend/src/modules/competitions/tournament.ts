@@ -10,7 +10,7 @@ export type Source =
   | { pool: string }
   | { stage: string; take: 'winners' | 'losers' }
   /** Colocações de todos os grupos, inclusive. best: só os n melhores entre os grupos. */
-  | { stage: string; from: number; to: number; best?: number }
+  | { stage: string; from: number; to: number; best?: number; /** Quem entrou por este caminho não conta na colocação: a equipe B não sobe, e a vaga passa ao seguinte. */ except?: string }
   /** Os n de pior campanha entre essas colocações, qualquer que seja o grupo. */
   | { stage: string; from: number; to: number; worst: number }
   /** Colocações da tabela anual, que soma os turnos em `Regulation.annual`. */
@@ -50,6 +50,8 @@ export interface KnockoutStage {
    */
   pairing: 'open' | 'seeded' | 'ranked' | 'bracket' | 'national' | 'inside';
   avoid?: 'country' | 'region' | 'group';
+  /** Empate no último jogo leva à prorrogação antes dos pênaltis. */
+  extraTime?: true;
   /** Inscritos por este caminho não se enfrentam. */
   apart?: string;
   /** Decisão de duas vagas que o mesmo clube pode ganhar: se ganha as duas, passa sem jogar. */
@@ -116,9 +118,28 @@ export function hasVar(r: Regulation | null, stage: string | null, c: { category
   const at = (k: string | null | undefined): number => r.stages.findIndex((s) => s.key === k), from = at(r.conduct?.varFrom);
   return from >= 0 && at(stage) >= from;
 }
+/** O que o motor joga se o confronto acabar empatado neste jogo. Só no último jogo dele, e só onde o regulamento manda aos pênaltis sem outro critério antes. */
+export function deciderOf(r: Regulation | null, stage: string | null, leg: number, format: string | null): { extraTime: boolean; shootout: boolean } {
+  // Copa sem regulamento próprio: jogo único, direto aos pênaltis.
+  if (!r) return { extraTime: false, shootout: format === 'cup' };
+  const s = r.stages.find((x) => x.key === stage), last = s?.kind === 'knockout' && leg === s.legs && s.tie[0] === 'penalties';
+  return { extraTime: last && s.extraTime === true, shootout: last };
+}
 export const isNeutral = (r: Regulation | null, stage: string | null): boolean => r?.stages.find((s) => s.key === stage)?.neutral === true;
 /** seed: força dentro do torneio, 1 é a maior. */
 export interface Entrant { teamId: string; pool: string; seed: number; country: string; region?: string | null }
+/**
+ * Campeonato que o mundo pega no meio: o que já foi jogado antes da fundação e a tabela do que falta. Clubes pela força (seed) no torneio.
+ * Só vale para a primeira fase, de um grupo só.
+ */
+export interface Opening {
+  /** Mandante, visitante e gols de cada um. */
+  played: readonly (readonly [number, number, number, number])[];
+  /** Mandante e visitante de cada jogo que falta, por rodada. */
+  rounds: readonly (readonly (readonly [number, number])[])[];
+  /** Pontos perdidos por punição. */
+  deductions?: readonly (readonly [number, number])[];
+}
 /** round conta ao longo do torneio inteiro; leg é 2 só no jogo de volta. */
 export interface StageGame { stage: string; round: number; slot: number; leg: 1 | 2; homeTeamId: string; awayTeamId: string }
 export interface StageResult { round: number; slot: number; leg: 1 | 2; homeScore: number; awayScore: number; /** Gols de mandante e visitante na disputa. */ penalties?: readonly [number, number] }
@@ -156,6 +177,7 @@ export function sourceSize(reg: Regulation, size: ReadonlyMap<string, number>, s
   if (!from || n === undefined) return fail(`fase ${s.stage} não vem antes`);
   if ('take' in s) return from.kind === 'knockout' && !(from.once && s.take === 'losers') ? n / 2 : fail(`${s.stage} não é mata-mata`);
   if (from.kind !== 'groups' || s.from < 1 || s.to < s.from || s.to > n / tablesOf(from)) return fail(`colocação inválida em ${s.stage}`);
+  if ('except' in s && s.except !== undefined && !(tablesOf(from) === 1 && from.from.some((x) => 'pool' in x && x.pool === s.except) && s.to <= n - reg.pools[s.except]!)) return fail(`caminho ${s.except} não pode ficar de fora em ${s.stage}`);
   const all = (s.to - s.from + 1) * tablesOf(from), cut = 'worst' in s ? s.worst : s.best;
   return cut === undefined ? all : cut <= all ? cut : fail(`vagas demais em ${s.stage}`);
 }
@@ -223,8 +245,9 @@ export function stageSizes(reg: Regulation): Map<string, number> {
 }
 
 /** Datas de que a fase precisa: as rodadas do grupo, ou a ida e a volta. */
-export const datesOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? s.legs : roundsOf(s, teams));
-export const roundsOf = (s: Stage, teams: number): number => (s.kind === 'knockout' ? 1 : s.meet ? tableOf(s, teams)!.length : s.rounds ? s.rounds[1] - s.rounds[0] + 1 : roundRobin(teams / s.groups) * s.legs);
+export const datesOf = (s: Stage, teams: number, opening: Opening | null = null): number => (s.kind === 'knockout' ? s.legs : roundsOf(s, teams, opening));
+/** opening: só na primeira fase de um campeonato pego no meio, que tem as rodadas que faltam. */
+export const roundsOf = (s: Stage, teams: number, opening: Opening | null = null): number => (s.kind === 'knockout' ? 1 : opening ? opening.rounds.length : s.meet ? tableOf(s, teams)!.length : s.rounds ? s.rounds[1] - s.rounds[0] + 1 : roundRobin(teams / s.groups) * s.legs);
 /** Primeira rodada de cada fase do caminho do título, na conta do torneio inteiro. Fases paralelas ficam de fora. */
 export function titlePath(reg: Regulation): number[] {
   const sizes = stageSizes(reg), out: number[] = [];
@@ -325,7 +348,7 @@ function drawOpen(teams: readonly string[], clash: (x: string, y: string) => boo
   return go(teams) ?? Array.from({ length: teams.length / 2 }, (_, i) => [teams[2 * i]!, teams[2 * i + 1]!]);
 }
 
-export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed: bigint, results: readonly StageResult[]): Progress {
+export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed: bigint, results: readonly StageResult[], opening: Opening | null = null): Progress {
   const sizes = stageSizes(reg), who = new Map(entrants.map((e) => [e.teamId, e])), score = new Map(results.map((r) => [key(r), r]));
   if (who.size !== entrants.length || new Set(entrants.map((e) => e.seed)).size !== entrants.length) throw new RangeError(`${reg.name}: inscrição repetida`);
   const out: Progress = { annual: null, stages: [], games: [], shootouts: [], waiting: null, championTeamId: null, awards: {} };
@@ -343,7 +366,8 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
     const st = state.get(s.stage)!;
     if (st.walkover) return [st.walkover];
     if ('take' in s) return st.ties.map((t) => (s.take === 'winners' ? t.winnerTeamId! : t.winnerTeamId === t.homeTeamId ? t.awayTeamId : t.homeTeamId));
-    const rows = st.groups.flatMap((g) => g.filter((r) => r.position >= s.from && r.position <= s.to).map((r) => r.teamId));
+    const skip = 'except' in s ? s.except : undefined;
+    const rows = st.groups.flatMap((g) => (skip === undefined ? g : g.filter((r) => who.get(r.teamId)!.pool !== skip)).slice(s.from - 1, s.to).map((r) => r.teamId));
     // O pior no geral não olha a colocação: um quinto lugar pode ter campanha pior que o sexto do outro grupo.
     if ('worst' in s) return rows.sort((a, b) => { const [x, y] = [merit.get(a)!, merit.get(b)!]; for (let i = 2; i < x.length; i++) if (x[i] !== y[i]) return y[i]! - x[i]!; return 0; }).slice(0, s.worst);
     return s.best === undefined ? rows : rows.sort(better).slice(0, s.best);
@@ -366,7 +390,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
       const of = (t: string): string | null | undefined => (stage.avoid === 'group' ? groupOf.get(t) : who.get(t)![stage.avoid as 'country' | 'region']);
       return of(a) != null && of(a) === of(b);
     };
-    const st: StageState = { key: stage.key, kind: stage.kind, firstRound: round, rounds: roundsOf(stage, teams.length), done: true, groups: [], ties: [] };
+    const st: StageState = { key: stage.key, kind: stage.kind, firstRound: round, rounds: roundsOf(stage, teams.length, n === 0 ? opening : null), done: true, groups: [], ties: [] };
     out.stages.push(st); state.set(stage.key, st);
 
     if (stage.kind === 'groups') {
@@ -377,7 +401,16 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
       const base = stage.like ? tables.get(stage.like)! : null;
       const groups = base ? base.map((all) => [...new Set(all.slice(0, 2).flat().flatMap((g) => [g.home, g.away]))]) : near ? Array.from({ length: stage.groups }, (_, g) => byPlace.slice(g * size, (g + 1) * size)) : drawGroups(ranked, stage.groups, seed, room);
       if (base && teams.some((t) => !groups.some((g) => g.includes(t)))) throw new RangeError(`${reg.name}: ${stage.key} não tem os clubes de ${stage.like}`);
-      if (stage.meet) {
+      if (n === 0 && opening) {
+        const by = new Map(entrants.map((e) => [e.seed, e.teamId])), team = (s: number): string => by.get(s)!;
+        const scores: Score[] = opening.played.map(([h, a, x, y]) => ({ homeTeamId: team(h), awayTeamId: team(a), homeScore: x, awayScore: y }));
+        for (const [r, games] of opening.rounds.entries()) for (const [i, [h, a]] of games.entries()) {
+          const game: StageGame = { stage: stage.key, round: round + r, slot: i + 1, leg: 1, homeTeamId: team(h), awayTeamId: team(a) }, x = score.get(key(game));
+          out.games.push(game);
+          if (x) scores.push({ homeTeamId: game.homeTeamId, awayTeamId: game.awayTeamId, homeScore: x.homeScore, awayScore: x.awayScore }); else st.done = false;
+        }
+        st.groups.push(rank(teams.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), scores, stage.table, seed, new Map(opening.deductions?.map(([s, points]) => [team(s), points]))));
+      } else if (stage.meet) {
         const scores = [];
         for (const [r, games] of drawTable(stage, stage.meet === 'outside' ? groups : Array.from({ length: stage.groups }, (_, g) => ranked.slice(g * size, (g + 1) * size)), seed).entries()) for (const [i, p] of games.entries()) {
           const game: StageGame = { stage: stage.key, round: round + r, slot: i + 1, leg: 1, homeTeamId: p.home, awayTeamId: p.away }, x = score.get(key(game));
@@ -476,7 +509,7 @@ function national(teams: readonly string[], country: (t: string) => string, name
 }
 
 /**
- * Disputa de pênaltis provisória, enquanto o motor não joga a dele: cinco cobranças e depois alternadas, com a mesma chance para os dois lados.
+ * Disputa de pênaltis sorteada, só para a partida que o motor não decidiu (regras antigas, ou ida que ainda não tinha placar): cinco cobranças e depois alternadas, com a mesma chance para os dois lados.
  * Não usa atributos dos atletas e não deve ser mostrada como se usasse.
  */
 export function shootout(seed: bigint, round: number, slot: number): [number, number] {

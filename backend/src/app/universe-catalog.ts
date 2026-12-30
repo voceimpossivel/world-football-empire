@@ -35,6 +35,7 @@ const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { ins
   'competitions.regulation.body': 'plain', // regras; clubes e datas ficam na edição
   'infrastructure.show.answer_by': 'plain', // uma data
   'infrastructure.stadium.plan': 'plain', // medidas do desenho
+  'competitions.edition.opening': 'plain', // placares por força no torneio, não por id
   'press.news.params': 'plain', // só nomes e números; os ids da notícia estão nas colunas
   'staff.match_plan.reasons': 'plain', // só códigos e números; os índices são do elenco da própria partida
   'world.season_turn.summary': { inside: { list: 'held', field: 'countryId', ref: 'world.country' } },

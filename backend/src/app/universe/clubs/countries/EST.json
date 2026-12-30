@@ -3,11 +3,13 @@
   "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392878016",
-    "https://en.wikipedia.org/w/index.php?oldid=1391308831"
+    "https://en.wikipedia.org/w/index.php?oldid=1391308831",
+    "https://en.wikipedia.org/w/index.php?oldid=1393902064"
   ],
   "competitions": [
     {"competition": "Meistriliiga", "season": 2026, "tier": 1, "entries": {"clubes": ["est-fci-levadia", "est-flora", "est-harju", "est-kuressaare", "est-narva-trans", "est-nomme-kalju", "est-nomme-united", "est-paide-linnameeskond", "est-tammeka", "est-vaprus"]}},
-    {"competition": "Esiliiga", "season": 2026, "tier": 2, "entries": {"clubes": ["est-elva", "est-maardu-linnameeskond", "est-tallinn", "est-tallinna-kalev", "est-viimsi", "est-welco", "est-fci-levadia-u21", "est-flora-u21", "est-nomme-kalju-u21", "est-nomme-united-u21"]}}
+    {"competition": "Esiliiga", "season": 2026, "tier": 2, "entries": {"clubes": ["est-elva", "est-maardu-linnameeskond", "est-tallinn", "est-tallinna-kalev", "est-viimsi", "est-welco", "est-fci-levadia-u21", "est-flora-u21", "est-nomme-kalju-u21", "est-nomme-united-u21"]}},
+    {"competition": "Esiliiga B", "season": 2026, "tier": 3, "entries": {"clubes": ["est-fci-levadia-u19", "est-legion", "est-narva-trans-u21", "est-phoenix", "est-tabasalu", "est-tallinna-kalev-u21", "est-tammeka-u21", "est-tartu-kalev", "est-tulevik", "est-vaprus-u21"]}}
   ],
   "clubs": [
     {"id": "est-fci-levadia", "name": "FCI Levadia", "short": "FCI", "region": "37", "city": "Tallinn", "founded": 1998, "stadium": "A. Le Coq Arena", "capacity": 14336, "colours": ["#008100", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q210849"},
@@ -29,6 +31,16 @@
     {"id": "est-fci-levadia-u21", "name": "FCI Levadia U21", "short": "FLU", "region": "37", "city": "Tallinn", "founded": null, "stadium": "Maarjamäe Stadium", "capacity": null, "colours": ["#008100", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
     {"id": "est-flora-u21", "name": "Flora U21", "short": "FLR", "region": "37", "city": "Tallinn", "founded": 2006, "stadium": "Lilleküla Training Ground I", "capacity": 150, "colours": ["#009933", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q5424928", "reserve": true},
     {"id": "est-nomme-kalju-u21", "name": "Nõmme Kalju U21", "short": "NKU", "region": "37", "city": "Tallinn", "founded": 2003, "stadium": "Hiiu Stadium", "capacity": 570, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q12371238", "reserve": true},
-    {"id": "est-nomme-united-u21", "name": "Nõmme United U21", "short": "NUU", "region": null, "city": "Tallinn", "founded": null, "stadium": "Männiku Stadium", "capacity": 500, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true}
+    {"id": "est-nomme-united-u21", "name": "Nõmme United U21", "short": "NUU", "region": null, "city": "Tallinn", "founded": null, "stadium": "Männiku Stadium", "capacity": 500, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "est-fci-levadia-u19", "name": "FCI Levadia U19", "short": "FCL", "region": null, "city": "Tallinn", "founded": null, "stadium": "Maarjamäe Artificial Turf", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "est-legion", "name": "Legion", "short": "LEG", "region": null, "city": "Tallinn", "founded": 1921, "stadium": "Wismari Stadium", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q931955"},
+    {"id": "est-narva-trans-u21", "name": "Narva Trans U21", "short": "NTU", "region": null, "city": "Narva", "founded": null, "stadium": "Narva Kalev-Fama Stadium", "capacity": 1000, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "est-phoenix", "name": "Phoenix", "short": "PHO", "region": null, "city": "Jõhvi", "founded": 2011, "stadium": "Heino Lipp Stadium", "capacity": 808, "colours": ["#FF6600", "#000000"], "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q1130897"},
+    {"id": "est-tabasalu", "name": "Tabasalu", "short": "TAB", "region": null, "city": "Tabasalu", "founded": 2012, "stadium": "Tabasalu Arena", "capacity": 1630, "colours": ["#2E64FE", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q25512183"},
+    {"id": "est-tallinna-kalev-u21", "name": "Tallinna Kalev U21", "short": "TKU", "region": null, "city": "Jüri", "founded": 2004, "stadium": "Jüri Stadium", "capacity": null, "colours": ["#CCCCCC", "#000000"], "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q16412528", "reserve": true},
+    {"id": "est-tammeka-u21", "name": "Tammeka U21", "short": "TAU", "region": null, "city": "Tartu", "founded": 2006, "stadium": "Tartu Coop Stadium", "capacity": 504, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q6108401", "reserve": true},
+    {"id": "est-tartu-kalev", "name": "Tartu Kalev", "short": "TAR", "region": null, "city": "Ülenurme", "founded": 2018, "stadium": "Ülenurme Stadium", "capacity": 312, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q123907721"},
+    {"id": "est-tulevik", "name": "Tulevik", "short": "TUL", "region": null, "city": "Viljandi", "founded": 1912, "stadium": "Viljandi Linnastaadion", "capacity": 1068, "colours": ["#FFDD00", "#000000"], "tier": 3, "ranking": null, "reputation": 19, "wikidata": "Q669543"},
+    {"id": "est-vaprus-u21", "name": "Vaprus U21", "short": "VAU", "region": null, "city": "Pärnu", "founded": null, "stadium": "Pärnu Rannastaadion", "capacity": 1501, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true}
   ]
 }
