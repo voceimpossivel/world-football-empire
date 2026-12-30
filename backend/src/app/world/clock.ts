@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
-import { closeEdition, conductOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
+import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
 import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
@@ -110,13 +110,14 @@ async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, n
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
-  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null }>(
-    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, g.body regulation, ht.category, k.format, k.tier,
+  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null }>(
+    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, f.attempt leg, o.home_score "firstHome", o.away_score "firstAway", g.body regulation, ht.category, k.format, k.tier,
        ARRAY[f.world_day::text, h.name, ht.category, a.name, at.category] key
      FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id JOIN clubs.club h ON h.id = ht.club_id
      JOIN clubs.team at ON at.id = f.away_team_id JOIN clubs.club a ON a.id = at.club_id
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.rule_set r ON r.id = e.rule_set_id
      LEFT JOIN competitions.regulation g ON g.id = e.regulation_id LEFT JOIN competitions.competition k ON k.id = e.competition_id
+     LEFT JOIN competitions.result o ON f.attempt = 2 AND (o.edition_id, o.round, o.slot, o.attempt) = (f.edition_id, f.round, f.slot, 1)
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
@@ -144,9 +145,12 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
     const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, conduct = conductOf(f.regulation), sides = [await side(f.home, f.away, true, rules, conduct), await side(f.away, f.home, false, rules, conduct)] as const;
     for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
+    // No jogo de volta, a soma começa com a ida, em que o mando era do outro. Copa sem regulamento não tem ida: o segundo jogo é desempate.
+    const decider = deciderOf(f.regulation, f.stage, f.leg, f.format), second = f.regulation !== null && f.leg === 2;
+    const knockout = !decider.shootout || (second && f.firstHome === null) ? {} : { ...decider, ...(second ? { aggregate: [f.firstAway!, f.firstHome!] as [number, number] } : {}) };
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
     matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, crowd: isNeutral(f.regulation, f.stage) ? 0 : HOME_CROWD,
-      var: hasVar(f.regulation, f.stage, f.format === null ? null : { category: f.category, format: f.format, tier: f.tier }), lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders] });
+      var: hasVar(f.regulation, f.stage, f.format === null ? null : { category: f.category, format: f.format, tier: f.tier }), lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders], ...knockout });
   }
   const ids = await createMatches(tx, matches);
   await recordPlans(tx, plans.map(({ fixtureId, ...p }) => ({ ...p, matchId: ids.get(fixtureId)! })));

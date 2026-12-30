@@ -121,12 +121,12 @@ export async function recordStaged(tx: Tx, e: EditionRow, r: GameResult): Promis
   if (!game || game.homeTeamId !== r.homeTeamId || game.awayTeamId !== r.awayTeamId) return [];
   const result: StageResult = { round: r.round, slot: r.slot, leg: r.attempt, homeScore: r.homeScore, awayScore: r.awayScore };
   let after = run({ ...s, results: [...s.results, result] });
-  // Empate que o regulamento leva aos pênaltis: a disputa é decidida aqui até o motor jogar a dele.
+  // Empate que o regulamento leva aos pênaltis: vale a disputa que o motor jogou; sem ela, um sorteio.
   const tied = after.shootouts.find((x) => x.round === r.round && x.slot === r.slot);
   if (tied) {
     // O jogo decisivo pode chegar antes da ida, se ela foi adiada: a disputa pertence sempre ao último jogo do confronto.
     if (tied.leg !== r.attempt) throw new Error(`edition ${e.id}: second leg ${r.round}/${r.slot} completed before the first`);
-    result.penalties = shootout(s.seed, r.round, r.slot);
+    result.penalties = r.penalties ?? shootout(s.seed, r.round, r.slot);
     after = run({ ...s, results: [...s.results, result] });
   }
   await tx.query(`INSERT INTO competitions.result (edition_id, round, slot, attempt, home_team_id, away_team_id, home_score, away_score, stage, home_penalties, away_penalties)

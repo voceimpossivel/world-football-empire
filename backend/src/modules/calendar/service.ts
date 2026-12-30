@@ -131,6 +131,7 @@ async function place(tx: Tx, universeId: string, editionId: string, phase: 'leag
  */
 export async function onMatchCompleted(tx: Tx, e: StoredEvent): Promise<void> {
   const score = e.data['score'] as [number, number] | null | undefined;
+  const penalties = e.data['penalties'] as [number, number] | undefined;
   if (!score) return; // o motor não produziu placar: a partida não conta
   const f = (await tx.query<{ universe_id: string; edition_id: string } & Game>(
     `SELECT universe_id, edition_id, round, slot, attempt, home_team_id "homeTeamId", away_team_id "awayTeamId", stage
@@ -138,7 +139,7 @@ export async function onMatchCompleted(tx: Tx, e: StoredEvent): Promise<void> {
   if (!f) return; // amistoso
   await lockCalendar(tx, f.universe_id);
   const { round, slot, attempt, homeTeamId, awayTeamId } = f;
-  const opened = await recordResult(tx, { editionId: f.edition_id, round, slot, attempt, homeTeamId, awayTeamId, homeScore: score[0], awayScore: score[1] });
+  const opened = await recordResult(tx, { editionId: f.edition_id, round, slot, attempt, homeTeamId, awayTeamId, homeScore: score[0], awayScore: score[1], ...(penalties ? { penalties } : {}) });
   if (f.stage !== null) {
     for (const o of opened) {
       // Depois de hoje e do último jogo já disputado; a vaga que veio de outro torneio pode estar esperando há meses.
