@@ -107,6 +107,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Escalação, reservas e ordens iniciais, com conflito de versão e motivo da recusa em cada vaga
 - [x] Plano de treino da próxima semana e condição física
 - [x] Jogos por mês, súmula com lances e números, competições e classificação; partida sem placar aparece como sem placar
+- [x] Na API: todos os campeonatos do universo com o último campeão, jogos de qualquer rodada e, por edição, artilheiros, cartões e jogos sem sofrer gol; a artilharia diz quantos gols ficaram sem autor na súmula
 - [x] Partida ao vivo: placar, minuto e lances pela transmissão do servidor, com retomada depois de queda
 - [x] Ordens durante a partida: formação, defesa, largura, intensidade e substituição, para quem tem o cargo
 - [x] Finanças pelo razão do clube, com o caixa ao longo do tempo
