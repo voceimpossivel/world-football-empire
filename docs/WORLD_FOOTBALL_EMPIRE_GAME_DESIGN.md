@@ -12,7 +12,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 930 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol, 505 da Europa, 18 do México e 14 da Coreia do Sul. Na Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia, no formato de cada uma, 26 clubes de divisões mais baixas e 27 de outros 22 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 1.791 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 930 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol, 505 da Europa, 18 do México e 14 da Coreia do Sul. Na Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia, no formato de cada uma, 26 clubes de divisões mais baixas e 27 de outros 22 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 2.000 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada vai aos pênaltis na própria partida. O jogo extra com mando invertido, e o sorteio se empatar de novo, só valem se a partida não jogou a disputa.
@@ -94,7 +94,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 |---|---|
 | Proprietário | tudo no clube, inclusive cargos e transferir a propriedade |
 | Treinador | ver elenco, escalar, treinar e comandar a partida, em todas as categorias |
-| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes; investir na base e fazer peneiras |
+| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres, emprestar e mover entre equipes; investir na base e fazer peneiras |
 | Diretor financeiro | finanças; vê contratos e negociações; investir na base |
 | Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas; fazer peneiras |
 

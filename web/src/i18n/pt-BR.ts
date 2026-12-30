@@ -1088,6 +1088,8 @@ export const ptBR = {
   'error.tryout_not_found': 'Esta peneira ou este candidato não existe.',
   'error.tryout_limit': 'O clube fez uma peneira há pouco tempo.',
   'error.tryout_closed': 'Esta peneira já não aceita mais assinaturas.',
+  'error.loan_not_found': 'Este empréstimo não existe.',
+  'error.loan_refused': 'O empréstimo não pode ser feito agora.',
   'section.history': 'História',
   'history.about': 'O clube',
   'history.founded': 'Fundação',

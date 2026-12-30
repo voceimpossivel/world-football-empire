@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { clubNegotiations, negotiation } from './read.ts';
 
-/** Só compra e venda definitivas, à vista. Empréstimo, cláusula, agente e parcela não existem aqui. */
+/** Só compra e venda definitivas, à vista. Empréstimo fica em loan.ts; cláusula, agente e parcela não existem. */
 export type Side = 'buyer' | 'seller' | 'player' | 'system';
 export type Control = 'human' | 'ai';
 export interface Terms { feeCents: bigint; wageCentsMonth: bigint; /** Fim, exclusivo. */ contractUntil: string }
