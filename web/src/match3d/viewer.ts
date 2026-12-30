@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { holder, keeperNear, Lean, reaches } from './touch.ts';
+import { asides, holder, keeperNear, Lean, reaches, runup } from './touch.ts';
 import { SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
@@ -26,7 +26,7 @@ import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, g
 import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
 import { grass, tufts } from './turf.ts';
 
-export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
+export const CAMERAS = ['tv', 'near', 'tactical', 'goal', 'air'] as const;
 export type CameraMode = (typeof CAMERAS)[number];
 export interface Entrant { rosterIndex: number; playerId: string; name: string; heightCm?: number }
 export interface ViewerSide extends ClubLook { lineup: readonly Entrant[] }
@@ -63,6 +63,11 @@ const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
 
 /** Leva `at` até `to` como uma mola amortecida, que chega sem passar do ponto. */
 const PULL = new Vector3();
+/** Alguém em pé em (x, z) fica na frente da bola, vista de `eye`? */
+export const blocks = (eye: { x: number; z: number }, ball: { x: number; z: number }, x: number, z: number): boolean => {
+  const ax = ball.x - eye.x, az = ball.z - eye.z, l = Math.hypot(ax, az) || 1, along = ((x - eye.x) * ax + (z - eye.z) * az) / (l * l);
+  return along > -0.1 && along < 0.9 && Math.abs((x - eye.x) * az - (z - eye.z) * ax) / l < 0.8;
+};
 function ease(at: Vector3, speed: Vector3, to: Vector3, w: number, dt: number): void {
   const fade = Math.exp(-w * dt), off = at.sub(to);
   PULL.copy(off).multiplyScalar(w).add(speed);
@@ -159,6 +164,8 @@ export class Viewer {
   /** O alto das arquibancadas, em volta: decide se a cidade aparece. */
   readonly #rim: readonly Vector3[];
   #town: Group | null = null;
+  /** Volta da câmera aérea, em radianos. */
+  #orbit = 0;
   readonly #stands: Group;
   readonly #rough: Texture;
   readonly #small: Record<(typeof LATER)[number], Texture>;
@@ -449,7 +456,7 @@ export class Viewer {
     const m = this.#now, b = m.ball, again = this.#hold?.again ?? null, still = (this.#hold !== null && (again === null || again >= this.#hold.tick - FRAME)) || this.#still !== null, acts = this.#actions.read(m, again !== null ? 1 : Math.min(4, Math.max(1, this.speed / 1.5)), again === null ? this.#hold : null);
     this.#gauge();
     const inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
-    const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick);
+    const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick), apart = near && asides(this.track, m, near), taker = near && runup(this.track, m);
     const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
       const man = this.#men[i]!, r = this.#revel?.get(i), on = this.live || this.playing;
@@ -457,9 +464,9 @@ export class Viewer {
       man.figure.root.visible = p.on;
       if (!p.on) return;
       const lean = man.lean;
-      if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game);
+      if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : apart!.get(i), taker?.player === i ? taker : undefined);
       const { x: dx, y: dy } = lean, step = near && !r;
-      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
     });
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
@@ -563,7 +570,7 @@ export class Viewer {
     const p = this.#now.players[this.#carrier], el = this.#label, home = this.#carrier < 11, name = p && this.#sides[home ? 0 : 1].lineup.find((e) => e.rosterIndex === p.roster)?.name;
     if (!p?.on || !name) { el.hidden = true; return; }
     const at = new Vector3(p.x, 2.15, -p.y).project(this.#view);
-    el.hidden = at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
+    el.hidden = this.camera === 'air' || at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
     if (el.textContent !== name) el.textContent = name;
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement;
     el.style.transform = `translate(${(((at.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - at.y) / 2) * h).toFixed(1)}px) translate(-50%, -100%)`;
@@ -579,6 +586,11 @@ export class Viewer {
       case 'near': eye.set(x * 0.97, 4.4, Math.min(W + 7, z + 19)); look.set(x, 1.1, z); wide = 15; break;
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
+      // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
+      case 'air': {
+        const far = Math.max(...this.#rim.map((p) => Math.hypot(p.x, p.z))), top = Math.max(...this.#rim.map((p) => p.y)), a = 0.9 + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : this.#orbit += dt * 0.035), r = (far * 2.1) / Math.max(0.55, Math.min(1, v.aspect / 1.6));
+        eye.set(Math.sin(a) * r, top + r * 0.52, Math.cos(a) * r); look.set(0, top * 0.25, 0); wide = far * 2.5; break;
+      }
     }
     if (this.#hold?.again) { const s = b.x > 0 ? 1 : -1; eye.set(s * (L + 8.5), 4.4, z * 0.3 + 3.5); look.set(s * Math.min(Math.abs(b.x) - 1, L - 5), 0.9, -b.y * 0.8); wide = 24; }
     // Disputa de pênaltis: por trás de quem cobra. O motor a joga sempre no gol do lado positivo.
@@ -609,6 +621,8 @@ export class Viewer {
     }
     this.#cut = false;
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld(); this.#hide();
+    // Câmera próxima: juiz entre a lente e a bola não é desenhado, como quem sai da frente do câmera.
+    this.#officials.men.forEach((o, i) => { this.#judges[i]!.figure.root.visible = !(this.camera === 'near' && blocks(v.position, this.#ball.position, o.x, -o.y)); });
     // A sombra acompanha a jogada em passos inteiros, para a borda não tremer.
     const sx = Math.round(limit(this.#look.x, L - 20) / 4) * 4, sz = Math.round((this.#look.z * 0.6) / 4) * 4;
     this.#sun.target.position.set(sx, 0, sz); this.#sun.position.copy(MOODS[this.#mood].from).multiplyScalar(90).add(this.#sun.target.position);

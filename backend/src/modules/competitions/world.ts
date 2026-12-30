@@ -9,6 +9,8 @@ import type { Conduct, Source, Stage } from './tournament.ts';
  */
 export interface CalendarLeague {
   code: string; league: Published;
+  /** Nome e ano da lista no catálogo de clubes, quando não são o nome do regulamento e 2027. */
+  list?: string; listSeason?: number;
   /** A segunda divisão, com o nome da lista no catálogo de clubes, e o mata-mata entre as duas. */
   second?: { list: string; league: Published }; playoff?: PlayOff;
 }
@@ -19,9 +21,9 @@ const BOTTOM = 'ninguém é rebaixado: a terceira divisão do país ainda não �
 const CARDS = 'cinco amarelos para suspensão e o tamanho do banco não foram conferidos na regra do país', WINDOWS = 'as datas das janelas de transferência são estimadas', LIST = 'o limite de estrangeiros e o prazo de inscrição não são aplicados';
 const TIES = 'a ordem dos critérios de desempate não foi conferida em fonte: saldo, gols feitos e confronto direto';
 const VAR: Conduct = { yellows: 5, bench: 9, varFrom: 'liga' };
-const single = (name: string, clubes: number, legs: 2 | 3, rule: TableRule, conduct: Conduct, sources: string[], simplified: string[], awards: Readonly<Record<string, readonly Source[]>>, playoff: readonly Stage[] = []): Published => ({
+const single = (name: string, clubes: number, legs: 2 | 3 | 4, rule: TableRule, conduct: Conduct, sources: string[], simplified: string[], awards: Readonly<Record<string, readonly Source[]>>, playoff: readonly Stage[] = [], more: Partial<Published> = {}): Published => ({
   name, version: 2027, pools: { clubes }, conduct, stages: [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs, table: rule }, ...playoff], champion: at('liga', 1), awards, sources,
-  simplified: [...simplified, CARDS, WINDOWS, LIST],
+  simplified: [...simplified, CARDS, WINDOWS, LIST], ...more,
 });
 /** Mata-mata com prorrogação e pênaltis. A volta, ou o jogo único, é na casa de quem fez melhor campanha. */
 const tie = (key: string, from: readonly Source[], legs: 1 | 2): Stage => ({ key, kind: 'knockout', from, legs, tie: ['penalties'], extraTime: true, pairing: 'ranked', host: 'merit' });
@@ -47,6 +49,17 @@ const MEXICO: Published = {
     'https://www.record.com.mx/historia/liga-mx-confirma-cambio-de-formato-en-sistema-de-competencia-2026042322235638633'],
   simplified: ['o campeão registrado do ano é o do segundo semestre; o do primeiro fica como vaga "primeiro_semestre", embora os dois títulos valham igual na vida real', 'fair play e cociente não entram no desempate: depois dos gols fora vem o sorteio',
     'as datas do Apertura 2027 são estimadas', 'não há rebaixamento, como na vida real', CARDS, WINDOWS, LIST],
+};
+
+/** A Liga de Expansión: um turno só em cada semestre, e a mesma liguilla de oito. Não dá acesso à Liga MX. */
+const EXPANSION: Published = {
+  name: 'Liga de Expansión MX', version: 2027, pools: { clubes: 16 }, conduct: { yellows: 5, bench: 9 },
+  stages: [{ key: 'clausura', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs: 2, table: LIGA_MX, rounds: [1, 15] }, ...liguilla('clausura'),
+    { key: 'apertura', kind: 'groups', from: [at('clausura', 1, 16)], groups: 1, legs: 2, table: LIGA_MX, like: 'clausura', rounds: [16, 30] }, ...liguilla('apertura')],
+  champion: winners('apertura_final'), awards: { primeiro_semestre: [winners('clausura_final')] },
+  sources: ['https://www.contramuro.com/listo-el-calendario-del-torneo-clausura-2027-de-liga-expansion/', 'https://balonlatino.net/liga-de-expansion-clausura-2027-calendario/', 'https://en.wikipedia.org/wiki/2026%E2%80%9327_Liga_de_Expansi%C3%B3n_MX_season'],
+  simplified: ['o campeão registrado do ano é o do segundo semestre; o do primeiro fica como vaga "primeiro_semestre"', 'o Campeón de Campeones, entre os vencedores dos dois torneios, não é jogado', 'quem recebe quem na fase regular é sorteado, e não o da tabela publicada',
+    'o desempate da liguilla é o da Liga MX, sem conferência em fonte', 'as datas do Apertura 2027 são estimadas', 'não há acesso nem rebaixamento, como na vida real', 'sem árbitro de vídeo, o que não foi conferido em fonte', CARDS, WINDOWS, LIST],
 };
 
 /**
@@ -87,8 +100,17 @@ const KVAL = ['https://hurbra.se/kval-till-allsvenskan/', 'https://news.bet365.c
 const KLEAGUE = ['https://www.mt.co.kr/sports/2026/02/16/2026020922102565073', 'https://isplus.com/article/view/isp202612150104', 'https://www.wikitree.co.kr/articles/1182889'];
 const KOREAN_GUESS = 'o acesso e a queda ao fim de 2027 ainda não foram publicados: o jogo usa parte da regra de 2025, em que o último caía, o campeão subia e o vice da segunda jogava contra o penúltimo da primeira. A outra repescagem daquele ano não é jogada';
 
+const DIRECT = table('head_to_head', 'goal_difference', 'goals_for');
+const ALONE = 'ninguém é rebaixado: a segunda divisão do país ainda não é jogada, e o mata-mata de permanência também não', RULES_26 = 'o regulamento de 2027 não foi lido: formato e desempates são os de 2026';
+const DATES_26 = 'as datas de 2027 não foram achadas: são estimadas pelas de 2026', MIDDLE = 'começo e fim são os anunciados; as rodadas do meio são estimadas, aos domingos e em algumas quartas', VIDEO = 'o uso do árbitro de vídeo não foi conferido em fonte: o jogo não o usa';
+const past = (page: string): string => `https://en.wikipedia.org/wiki/2026_${page}`;
+/** Grupo por colocação que continua a classificação da fase regular. */
+const split = (key: string, from: number, to: number, legs: 1 | 2, beside = false): Stage =>
+  ({ key, kind: 'groups', from: [at('liga', from, to)], groups: 1, legs, table: NORDIC, carry: { stages: ['liga'] }, ...(beside ? { beside: true as const } : {}) });
+const HALVES: Partial<Published> = { champion: at('titulo', 1), order: [at('titulo', 1, 6), at('permanencia', 1, 6)] };
+
 export const WORLD_CALENDAR: readonly CalendarLeague[] = [
-  { code: 'MEX', league: MEXICO },
+  { code: 'MEX', league: MEXICO, second: { list: 'Liga de Expansión MX', league: EXPANSION } },
   {
     code: 'NOR', league: single('Eliteserien', 16, 2, NORDIC, VAR, ['https://www.eliteserien.no/nyheter/slik-spilles-2027-sesongen', ...OBOS], [TIES], FALL),
     // Do terceiro ao sexto, em jogo único e em escada: 5º x 6º, o 4º espera quem passar e o 3º espera o seguinte.
@@ -114,4 +136,18 @@ export const WORLD_CALENDAR: readonly CalendarLeague[] = [
       ['dois turnos, como em 2026: o número de rodadas de 2027 com 15 clubes não foi achado', 'as datas são estimadas', KOREAN_GUESS, BOTTOM], { promoted: [at('liga', 1)], acesso_playoff: [at('liga', 2)] }) },
     playoff: decider('Repescagem da K League 1', 'primeira', { ...VAR, varFrom: 'final' }, ['https://www.mt.co.kr/sports/2026/01/17/2026011620035267314'], ['a volta na casa do clube da primeira não foi conferida', KOREAN_GUESS]),
   },
+  // Só a primeira divisão.
+  { code: 'CHN', list: 'Super League', league: single('Super League da China', 16, 2, DIRECT, VAR, ['https://finance.sina.cn/2026-11-06/detail-inixuyxa5604323.d.html', past('Chinese_Super_League')], [MIDDLE, 'o desempate é o de 2026', 'a fonte não confirma o árbitro de vídeo, que o jogo usa', ALONE], {}) },
+  { code: 'IRL', list: 'Premier Division', league: single('Premier Division da Irlanda', 10, 4, NORDIC, NO_VAR, ['https://www.leagueofireland.ie/news/2027-league-ireland-fixtures-out-now/', past('League_of_Ireland_Premier_Division')], [MIDDLE, 'na vida real joga-se às sextas-feiras', RULES_26, VIDEO, ALONE], {}) },
+  { code: 'KAZ', list: 'Premier Liga', league: single('Premier Liga do Cazaquistão', 16, 2, table('goal_difference', 'wins', 'goals_for', 'head_to_head'), NO_VAR, ['https://www.sports.kz/news/opublikovan-kalendar-matchey-kpl-2027', past('Kazakhstan_Premier_League')], [MIDDLE, 'o calendário publicado ainda é preliminar', 'o desempate é o de 2026', VIDEO, ALONE], {}) },
+  { code: 'FIN', league: single('Veikkausliiga', 12, 2, NORDIC, NO_VAR, ['https://www.veikkausliiga.com/uutiset/2026/12/15/jalkapalloliigan-uusi-aikakausi-alkaa-2-huhtikuuta-tassa-on-kauden-2027-otteluohjelma', past('Veikkausliiga')],
+    ['só o começo foi anunciado; as outras datas são estimadas', RULES_26, VIDEO, ALONE], {}, [split('titulo', 1, 6, 2, true), split('permanencia', 7, 12, 1)], HALVES) },
+  { code: 'ISL', league: single('Besta deild', 12, 2, NORDIC, NO_VAR, [past('Besta_deild_karla')], [DATES_26, RULES_26, VIDEO, ALONE], {}, [split('titulo', 1, 6, 1, true), split('permanencia', 7, 12, 1)], HALVES) },
+  { code: 'EST', league: single('Meistriliiga', 10, 4, DIRECT, NO_VAR, [past('Meistriliiga'), 'https://www.jalgpall.ee/docs/2027%20EMV%20p%F5hiprotsessi%20ajakava.pdf'], ['a federação só confirma os clubes em fevereiro de 2027, depois das licenças', DATES_26, RULES_26, VIDEO, ALONE], {}) },
+  { code: 'LVA', league: single('Virslīga', 10, 4, DIRECT, NO_VAR, [past('Latvian_Higher_League'), 'https://sportacentrs.com/futbols/virsliga/18122025-lff_samazina_legionaru_maksu_un_10_komand'], [DATES_26, RULES_26, VIDEO, ALONE], {}) },
+  { code: 'GEO', league: single('Erovnuli Liga', 10, 4, DIRECT, NO_VAR, [past('Erovnuli_Liga')], [DATES_26, RULES_26, VIDEO, ALONE], {}) },
+  { code: 'BLR', list: 'Premier Liga', league: single('Premier Liga de Belarus', 16, 2, DIRECT, NO_VAR, ['https://football.by/news/227849', past('Belarusian_Premier_League')], ['a lista de clubes de 2027 ainda depende das licenças', DATES_26, RULES_26, VIDEO, ALONE], {}) },
+  { code: 'FRO', list: 'Premier Liga', league: single('Premier Liga das Ilhas Faroé', 10, 3, NORDIC, NO_VAR, [past('Faroe_Islands_Premier_League'), 'https://www.rsssf.org/tablesf/far2026.html'], [DATES_26, RULES_26, VIDEO, ALONE], {}) },
+  { code: 'CAN', listSeason: 2026, league: single('Canadian Premier League', 8, 4, table('wins', 'head_to_head', 'goal_difference', 'goals_for'), NO_VAR, [past('Canadian_Premier_League_season')],
+    ['os oito clubes são os de 2026: a lista de 2027 não foi achada', 'quem enfrenta quem na semifinal é suposição', DATES_26, RULES_26, VIDEO, 'ninguém é rebaixado, como na vida real'], {}, [tie('semifinal', [at('liga', 1, 4)], 2), tie('final', [winners('semifinal')], 1)], { champion: winners('final') }) },
 ];

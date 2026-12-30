@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.9.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.10.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 7 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -119,9 +119,46 @@ O quadro diz quem é o dono, quem tocou por último e quando: a tela não precis
 - **Último homem.** Segura o bote perto da própria área, porque ali a falta é vermelho.
 - **Quadro.** Mais 3 bytes dizem quem está no chão.
 
-**O que não funcionou.** Os atacantes ainda finalizam demais: no 4-3-3, um só fica com cerca de 60%. Nove ajustes foram medidos (apoio na entrada da área, bloqueio e pressão mais temidos, marcação mais justa, passe menos para quem está marcado) e nenhum mudou essa divisão. A causa parece ser a forma do time: o homem mais avançado é o alvo de quase todo passe bom.
+**Gols mais espalhados e zagueiro mais seguro (regras 8).** A causa da concentração foi achada olhando onde cada um está e recebe a bola: os laterais ficavam a 30 m da jogada, o centroavante chutava de costas para o gol sem perder nada, e o zagueiro que conduzia na própria área perdia a bola para ele. Mesma medida nas duas versões; as três primeiras linhas são de 40 partidas no 4-3-3, as outras de 80 partidas entre elencos iguais:
 
-**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 28% (200 partidas, regras 7). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
+| Medida, por partida | Regras 7 | Regras 8 |
+|---|---|---|
+| Finalizações do centroavante, elencos iguais | 7,2 (55% do time) | 6,1 (40%) |
+| Finalizações do centroavante, elenco muito melhor | 13,5 (54%) | 7,8 (32%) |
+| Gols do centroavante, elenco muito melhor | 2,3 | 1,07 |
+| Gols com assistência, elencos iguais | 46% | 61% (160 partidas) |
+| Assistências do goleiro | 3% a 5% do total; 13% no teste geral | nenhuma em 160 partidas |
+| Idas ao chão | 93 | 26 |
+| Interceptações, os dois times | 137 | 14 |
+
+**A bola no pé (regras 8).** Os defeitos que a pessoa viu na partida, contados pelo medidor da tela 3D em três partidas, por 90 minutos:
+
+| Defeito | Regras 7 | Regras 8 | Limite no teste do motor |
+|---|---|---|---|
+| Condução de 4 toques ou mais que não sai do lugar | 58 | 39 | 60 |
+| ... sem rival a menos de 3 m | 9 | 21 | |
+| Bola a mais de 1,8 m de quem conduz | 40 | 16 | 41 |
+| Bola rasteira a até 1,2 m de um rival, sem corte | 56 | 37 | 57 |
+
+A mesma conta existe em `sim-core/tests/possession.hpp`, e o teste `possessionLimits` barra a regra que passar dos limites em 8 partidas. Em 32 partidas ela dá 49, 18 e 44 (62, 41 e 63 nas regras 7, em 16). Em outras contas, por jogo, em 16 partidas: condução arriscada com passe seguro à mão, 60 e 52; bola que atravessa o corpo de quem a tem, 118 e 119.
+
+- **Virar custa.** Uma versão anterior das regras 8 tinha 147 conduções paradas por jogo: mudar de rumo não custava nada, e quem conduzia ia e voltava no mesmo lugar.
+- **Risco.** Driblar com risco custa conforme o risco. Com rival perto, o toque encurta.
+- **Passe através do corpo.** Tocar para trás com a bola à frente do pé pede um toque antes, e por isso vale um pouco menos.
+- **Domínio.** O domínio errado escapa no máximo a 2 m/s.
+
+**Falta:** as conduções paradas sem rival perto ainda são o dobro das regras 7.
+
+- **Corpo.** Quem corre está virado para onde corre; quem espera a bola, para ela. De costas para o gol, a finalização vale menos para quem escolhe e sai pior para quem executa.
+- **Laterais.** O do lado da bola sobe para dar apoio, 9 m atrás dela; o do outro lado fecha a sobra.
+- **Marcação.** O passe para quem está marcado vale menos, e perto do próprio gol o marcador corre mais para encostar.
+- **Condução.** Quem conduz olha onde o rival estará no próximo toque, não se demora na própria área, e a bola que ele adiantou é dele: o goleiro não a disputa.
+- **Desarme.** Bote de pé sem falta não derruba mais ninguém; carrinho, só em velocidade ou esticado. Interceptação só conta em passe forte cortado, e o desvio de raspão do rival não apaga a assistência.
+- **Barreira.** De 2 a 5 homens, ombro a ombro, conforme a distância e o ângulo. Quem está no chão ocupa 1 m.
+- **Chutão do goleiro.** A defesa recua quando o goleiro rival tem a bola na mão. Antes esperava no meio-campo e o chutão a pegava de costas.
+- **Escanteio.** O defensor apertado perto da própria linha de fundo manda a bola para fora.
+
+**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 45% dos jogos e perderia 25% (200 partidas, numa versão anterior das regras 8; nas regras 7, 43% e 28%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 
 - **Quinta calibração:** o chutão só sai no próprio campo e em apuro, a perda da bola pesa mais, finalizar pressionado erra mais e um segundo homem cobre perto da área.
 - **Sexta calibração:** o lançamento era quase tão seguro quanto o passe curto. Agora tem o dobro do erro do passe rasteiro e é mais difícil de dominar. O rival passou a alcançar a bola rasteira a 0,50 m do corpo; as regras 6 voltaram a 0,85 m, com o passe mais certeiro.
@@ -130,27 +167,27 @@ Não existe ordem de treinador que peça esse jogo, mas isso precisa ser resolvi
 
 ## Comparação com o futebol real
 
-Turno e returno da Série A com os elencos, o cansaço, a moral e a torcida guardados do mundo, regras 7: média de duas temporadas de 380 partidas (`backend/bench/season-lab.ts`). As linhas com * são das regras 7, em 200 partidas entre elencos fictícios iguais (`wfe_lab`).
+Turno e returno da Série A com os elencos, o cansaço, a moral e a torcida guardados do mundo, regras 8: média de duas temporadas de 380 partidas (`backend/bench/season-lab.ts`). As linhas com * são das regras 8, em 80 a 120 partidas; as com †, das regras 7, em 200 partidas, entre elencos fictícios iguais (`wfe_lab`).
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,67 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 40%, 23%, 37% | sem fonte conferida | |
-| Finalizações | 26,4 | cerca de 25 | sem fonte conferida |
-| No alvo | 36% * | cerca de um terço | sem fonte conferida |
-| Passes | 1.066 * | 849 a 941 | [2] |
-| Acerto de passe | 69% * | 78% a 85% | sem fonte conferida |
-| Faltas | 22,4 * | 25,9 na La Liga | [1] |
-| Amarelos | 3,8 * | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,19 | menos | sem fonte conferida |
-| Escanteios | 10,2 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 2,7 | 3 a 4 | sem fonte conferida |
-| Bola em jogo | 54,4 min * | cerca de 55 min | [1] |
-| Distância por jogador de linha | 10,2 km * | 9,6 a 10,3 km | [4] |
+| Gols | 2,65 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 44%, 24%, 33% | sem fonte conferida | |
+| Finalizações | 27,1 | cerca de 25 | sem fonte conferida |
+| No alvo | 36% † | cerca de um terço | sem fonte conferida |
+| Passes | 1.262 * | 849 a 941 | [2] |
+| Acerto de passe | 71% * | 78% a 85% | sem fonte conferida |
+| Faltas | 10,4 * | 25,9 na La Liga | [1] |
+| Amarelos | 2,6 * | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,25 | menos | sem fonte conferida |
+| Escanteios | 11,5 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 3,9 | 3 a 4 | sem fonte conferida |
+| Bola em jogo | 54,4 min † | cerca de 55 min | [1] |
+| Distância por jogador de linha | 10,2 km † | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
-**Fora do real, a corrigir:** impedimentos ainda de menos, laterais ainda de mais (45 por jogo entre iguais), gols concentrados nos atacantes, poucas assistências (cerca de metade dos gols), passes errados demais e chutes para fora demais, carrinhos demais (perto de 100 por jogo), poucos cabeceios. Nas Séries B e D saem 2,2 a 2,3 gols por jogo. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
+**Fora do real, a corrigir:** o centroavante ainda finaliza demais (de 6 a 8 por jogo; o real de um artilheiro fica perto de 4); o melhor artilheiro fez 25 e 27 gols nas duas temporadas; faltas bem de menos, porque o rival chega menos perto de quem conduz, e amarelos de menos; passes errados demais e passes demais; bola pouco tempo no pé de alguém (perto de 33% do tempo em jogo). Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
 
 ## O nível dos elencos e a diferença entre eles
 
@@ -174,7 +211,7 @@ Outro turno e returno, com outro universo e já com o main de 29/12, deu 2,72 go
 
 Sem as ordens dos treinadores saem menos gols que no mundo. Ainda há alguma subida com o nível.
 
-**Quanto o favorito vence.** Chegam ao campo 88% da diferença entre os elencos (75% nas regras 6, 55% nas 5). Duas temporadas guardadas das Séries A, B e D, 1.560 partidas; força é a média dos atributos dos onze titulares, de 0 a 100:
+**Quanto o favorito vence.** Chegam ao campo 66% da diferença entre os elencos (88% nas regras 7, 75% nas 6, 55% nas 5): com a bola mais colada ao pé, o melhor passou a render mais, e 88% faria o favorito vencer demais. Nas regras 8 o saldo por ponto de força ficou em 0,109 e 0,113. Duas temporadas guardadas das Séries A, B e D, 1.560 partidas; força é a média dos atributos dos onze titulares, de 0 a 100:
 
 | Força a mais (regras 7) | Partidas | Vence | Perde |
 |---|---|---|---|
@@ -323,14 +360,28 @@ Nenhuma vence as outras duas.
 
 **Estilos dos treinadores da IA** em 2.600 partidas com estilos sorteados (`backend/bench/coach-lab.ts`), em pontos por jogo descontados mando e força:
 
-| Estilo | Regras 5, antes do ajuste | Regras 6 | Regras 7 | IC95 |
-|---|---|---|---|---|
-| Equilibrado | +0,19 | +0,03 | +0,07 | 0,01 a 0,14 |
-| Posse | -0,13 | -0,03 | 0,00 | -0,06 a 0,07 |
-| Pressão | -0,02 | -0,02 | -0,10 | -0,17 a -0,03 |
-| Contra-ataque | +0,03 | +0,06 | +0,05 | -0,01 a 0,12 |
-| Pelos lados | -0,08 | -0,04 | -0,03 | -0,10 a 0,03 |
+| Estilo | Regras 5, antes do ajuste | Regras 6 | Regras 7 | Regras 8, versão anterior (1.200 partidas) | IC95 |
+|---|---|---|---|---|---|
+| Equilibrado | +0,19 | +0,03 | +0,07 | +0,04 | -0,06 a 0,13 |
+| Posse | -0,13 | -0,03 | 0,00 | +0,03 | -0,07 a 0,13 |
+| Pressão | -0,02 | -0,02 | -0,10 | -0,08 | -0,17 a 0,02 |
+| Contra-ataque | +0,03 | +0,06 | +0,05 | +0,07 | -0,03 a 0,17 |
+| Pelos lados | -0,08 | -0,04 | -0,03 | -0,06 | -0,15 a 0,03 |
 
-Nas regras 7 a pressão ficou um pouco abaixo, cerca de quatro pontos em 38 rodadas. Vale rever na próxima calibração.
+Nas regras 7 a pressão ficou um pouco abaixo, cerca de quatro pontos em 38 rodadas. Nas regras 8 nenhum estilo se separa do acaso, mas a pressão continua a mais baixa.
 
 O que desequilibrava eram a linha e a intensidade, não a formação: linha baixa e estreita rendia demais, parte da fraqueza do jogo direto. O 4-4-2 segue um pouco acima dos outros.
+
+**Titulares poupados nos estaduais.** Na fase de grupos ou de liga de um estadual, contra clube com 20 ou mais pontos de reputação a menos, o treinador da
+IA poupa de 1 a 6 titulares: primeiro os mais cansados e, entre iguais, os melhores. O goleiro joga, e o time que sobra rende ao menos 90% do titular. O
+motivo fica no plano da partida (`rest`). Clube de pessoa não muda. 860 partidas de cada lado (`backend/bench/state-lab.ts`), com os elencos reais de um
+mundo em fevereiro de 2027, todos descansados:
+
+| SP, RJ, MG e RS | Sempre titulares | Poupando |
+|---|---|---|
+| Gols por jogo | 2,86 | 2,71 |
+| Goleadas por 5 ou mais | 5,7% | 3,6% |
+| Favorito vence, com 20 ou mais de diferença | 70% | 63% |
+
+Ainda sobram goleadas: os menores clubes desses estados têm no catálogo a reputação mínima, 21. A moral conta minutos: pela fórmula, quem joga metade do
+que espera perde cerca de 0,15 numa escala de -1 a 1. Isso é conta, não medida.

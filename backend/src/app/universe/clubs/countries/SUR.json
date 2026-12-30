@@ -1,11 +1,14 @@
 {
   "country": "SUR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391305570"
+    "https://en.wikipedia.org/w/index.php?oldid=1391305570",
+    "https://www.rsssf.org/tabless/suri2026.html"
   ],
   "competitions": [
-    {"competition": "Major League", "season": 2025, "tier": 1, "entries": {"clubes": ["sur-inter-moengotapoe", "sur-notch", "sur-broki", "sur-flora", "sur-leo-victor", "sur-pvv", "sur-robinhood", "sur-transvaal", "sur-inter-wanica", "sur-voorwaarts"]}}
+    {"competition": "Major League", "season": 2026, "tier": 1, "entries": {"clubes": ["sur-robinhood", "sur-leo-victor", "sur-inter-moengotapoe", "sur-voorwaarts", "sur-transvaal", "sur-broki", "sur-notch", "sur-flora", "sur-inter-wanica"]}},
+    {"competition": "Eerste Divisie", "season": 2026, "tier": 2, "entries": {"clubes": ["sur-coronieboys", "sur-fc-leiding", "sur-inter-sunny-point", "sur-slee-junior", "sur-sea-boys", "sur-marcon", "sur-tahitie", "sur-hindboys"]}},
+    {"competition": "Major League", "season": 2025, "entries": {"clubes": ["sur-inter-moengotapoe", "sur-notch", "sur-broki", "sur-flora", "sur-leo-victor", "sur-pvv", "sur-robinhood", "sur-transvaal", "sur-inter-wanica", "sur-voorwaarts"]}}
   ],
   "clubs": [
     {"id": "sur-inter-moengotapoe", "name": "Inter Moengotapoe", "short": "INT", "region": "MA", "city": "Moengo", "founded": 1992, "stadium": "Ronnie Brunswijkstadion", "capacity": 5000, "colours": ["#FD0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q1665830"},
@@ -13,10 +16,18 @@
     {"id": "sur-broki", "name": "Broki", "short": "BRO", "region": "PM", "city": "Paramaribo", "founded": null, "stadium": "Zichem Sportcentrum", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q105703914"},
     {"id": "sur-flora", "name": "Flora", "short": "FLO", "region": "PM", "city": "Paramaribo", "founded": 2008, "stadium": "Dr. Ir. Franklin Essed Stadion", "capacity": 3500, "colours": ["#FFFFFF", "#007733"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q79347407"},
     {"id": "sur-leo-victor", "name": "Leo Victor", "short": "LEO", "region": "PM", "city": "Paramaribo", "founded": 1934, "stadium": "Dr. Ir. Franklin Essed Stadion", "capacity": 3500, "colours": ["#FF6000", "#FF4400"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q786700"},
-    {"id": "sur-pvv", "name": "PVV", "short": "PVV", "region": "PM", "city": "Paramaribo", "founded": 1924, "stadium": "Zichem Sportcentrum", "capacity": 3000, "colours": ["#FFFFFF", "#6EB9E9"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q1883033"},
+    {"id": "sur-pvv", "name": "PVV", "short": "PVV", "region": "PM", "city": "Paramaribo", "founded": 1924, "stadium": "Zichem Sportcentrum", "capacity": 3000, "colours": ["#FFFFFF", "#6EB9E9"], "tier": null, "ranking": null, "reputation": 24, "wikidata": "Q1883033"},
     {"id": "sur-robinhood", "name": "Robinhood", "short": "ROB", "region": "PM", "city": "Paramaribo", "founded": 1945, "stadium": "Dr. Ir. Franklin Essed Stadion", "capacity": 3500, "colours": ["#006600", "#FF0000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q1851001"},
     {"id": "sur-transvaal", "name": "Transvaal", "short": "TRA", "region": "PM", "city": "Paramaribo", "founded": 1921, "stadium": "Dr. Ir. Franklin Essed Stadion", "capacity": 3500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q1851944"},
     {"id": "sur-inter-wanica", "name": "Inter Wanica", "short": "INW", "region": "CM", "city": "Meerzorg", "founded": 1942, "stadium": "Meerzorg Stadion", "capacity": 1300, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q21071095"},
-    {"id": "sur-voorwaarts", "name": "Voorwaarts", "short": "VOO", "region": "PM", "city": "Paramaribo", "founded": 1919, "stadium": "Voorwaartsveld", "capacity": 1500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q1976079"}
+    {"id": "sur-voorwaarts", "name": "Voorwaarts", "short": "VOO", "region": "PM", "city": "Paramaribo", "founded": 1919, "stadium": "Voorwaartsveld", "capacity": 1500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q1976079"},
+    {"id": "sur-coronieboys", "name": "Coronieboys", "short": "COR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sur-fc-leiding", "name": "FC Leiding", "short": "FCL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sur-inter-sunny-point", "name": "Inter Sunny Point", "short": "ISP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sur-slee-junior", "name": "Slee Junior", "short": "SLE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sur-sea-boys", "name": "Sea Boys", "short": "SEA", "region": null, "city": "Lelydorp", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sur-marcon", "name": "Marcon", "short": "MAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sur-tahitie", "name": "Tahitie", "short": "TAH", "region": null, "city": "Brokopondo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "sur-hindboys", "name": "Hindboys", "short": "HIN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 19, "wikidata": null}
   ]
 }

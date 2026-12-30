@@ -6,11 +6,28 @@ import { EUROPE } from './europe.ts';
 import { AUTUMN_SINGLE, EUROPE_SINGLE, WORLD_AUTUMN } from './europe-single.ts';
 import { EUROPE_CUPS } from './europe-cups.ts';
 import { UEFA } from './uefa.ts';
+import { CONCACAF_CHAMPIONS } from './concacaf.ts';
+import { AFC_2027, AFC_CHAMPIONS, AFC_TWO, AFC_TWO_2027 } from './afc.ts';
+import { CAF_2027, CAF_CHAMPIONS, CAF_CUP, CAF_CUP_2027 } from './caf.ts';
+import { INTERCONTINENTAL_2027, INTERCONTINENTAL_2028 } from './intercontinental.ts';
+import { NATIONS } from './nations.ts';
+import { EURO_FINALS } from './euro.ts';
 import { MLS_FULL, MLS_REGIONS, MLS_SPRINT, WORLD_CALENDAR } from './world.ts';
 
 export { MLS_FULL, MLS_REGIONS, MLS_SPRINT, AUTUMN_SINGLE, EUROPE, EUROPE_CUPS, EUROPE_SINGLE, WORLD_AUTUMN, SOUTH_AMERICA, STATES, UEFA, WORLD_CALENDAR };
+export { CONCACAF_CHAMPIONS, CONCACAF_HEADS } from './concacaf.ts';
+export { AFC_2027, AFC_CHAMPIONS, AFC_COLUMNS, AFC_TWO, AFC_TWO_2027 } from './afc.ts';
+export { CAF_2027, CAF_CHAMPIONS, CAF_CUP, CAF_CUP_2027 } from './caf.ts';
+export { intercontinentalOf, OCEANIA } from './intercontinental.ts';
+export { AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING } from './nations-africa.ts';
+export { CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS } from './nations-concacaf.ts';
+export { ASIA_CUP, ASIA_GROUPS, ASIA_RANKING } from './nations-asia.ts';
+export { AFRICA_NEXT, ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES } from './nations-world.ts';
+export { EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, LATE_ENTRIES, LEAGUE_WINNERS, NATION_DATES, NATIONS, NATIONS_LEAGUE, QUARTERS } from './nations.ts';
+export { EURO, EURO_HEADS, EURO_HOSTS, EURO_PLAYOFFS_2, EURO_PLAYOFFS_3, EURO_PLAYOFFS_4 } from './euro.ts';
 export type { EuropeanCup } from './europe-cups.ts';
-export type { EuropeanCountry } from './europe.ts';
+export type { EuropeanCountry, PlayOff } from './europe.ts';
+export type { EuropeanLeague } from './europe-single.ts';
 export type { CalendarLeague } from './world.ts';
 
 /** Regulamento de um campeonato real, com a origem de cada regra e o que o jogo ainda simplifica. */
@@ -113,7 +130,7 @@ export const LIBERTADORES: Published = {
   ],
   conduct: { ...CONMEBOL_CARDS, varFrom: 'fase1' },
   registration: { until: { stage: 'semifinal' } },
-  champion: winners('final'), awards: { sudamericana_grupos: [{ stage: 'fase3', take: 'losers' }], sudamericana_playoff: [at('grupos', 3)] },
+  champion: winners('final'), awards: { sudamericana_grupos: [{ stage: 'fase3', take: 'losers' }], sudamericana_playoff: [at('grupos', 3)], intercontinental: [winners('final')] },
   sources: ['https://libero.pe/futbol-internacional/2022/10/11/conmebol-confirmo-var-se-usara-fase-1-copa-libertadores-sudamericana-recopa-83665', 'https://en.wikipedia.org/wiki/2027_Copa_Libertadores', 'https://en.wikipedia.org/wiki/2026_Copa_Libertadores', 'http://www.eldestapeweb.com/centroatras/futbol/16-cambios-conmebol-reglamento-copa-libertadores-2027-20261217144718'],
   simplified: ['antes da semifinal, as trocas na lista não têm limite: no regulamento são sete nas oitavas e quatro nas quartas', 'não foi achado o limite de clubes por atleta', CONMEBOL_GAP, 'quem vem da fase 3 também evita rival do mesmo país nos grupos, quando dá; no regulamento pode cair com ele'],
 };
@@ -181,4 +198,4 @@ export const WORLD_CUP: Published = {
   conduct: { yellows: 2, clearBefore: ['fase32', 'semifinal'], bench: 15, varFrom: 'grupos' },
   champion: winners('final'), sources: ['https://www.mlssoccer.com/news/2026-fifa-world-cup-tiebreakers-how-can-teams-advance', 'https://www.mlssoccer.com/news/2026-fifa-world-cup-yellow-card-and-suspension-rules'], simplified: WORLD48_GAPS,
 };
-export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...x.cups]), ...WORLD_CALENDAR.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...(x.playoff ? [x.playoff.regulation] : [])]), ...AUTUMN_SINGLE.map((c) => c.first), MLS_FULL, ...EUROPE.flatMap((c) => [c.first, c.second, ...(c.playoff ? [c.playoff.regulation] : [])]), ...EUROPE_CUPS.flatMap((c) => [c.now, c.next]), ...UEFA];
+export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, CONCACAF_CHAMPIONS, AFC_2027, AFC_CHAMPIONS, AFC_TWO_2027, AFC_TWO, CAF_2027, CAF_CHAMPIONS, CAF_CUP_2027, CAF_CUP, INTERCONTINENTAL_2027, INTERCONTINENTAL_2028, WORLD_CUP, ...NATIONS, ...EURO_FINALS, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...x.cups]), ...WORLD_CALENDAR.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...(x.playoff ? [x.playoff.regulation] : [])]), ...AUTUMN_SINGLE.flatMap((c) => [c.first, ...(c.second ? [c.second.league] : []), ...(c.playoffs ?? []).map((p) => p.regulation)]), MLS_FULL, ...EUROPE.flatMap((c) => [c.first, c.second, ...(c.playoff ? [c.playoff.regulation] : [])]), ...EUROPE_CUPS.flatMap((c) => [c.now, c.next]), ...UEFA];

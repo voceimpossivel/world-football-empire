@@ -1,8 +1,9 @@
 import type { Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
-import { ATTRIBUTES } from '../../modules/players/contract.ts';
+import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
 import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
 import { movePlayer } from '../../modules/academy/contract.ts';
+import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
   advance, countryWindows, currentWindow, dealsBetween, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
@@ -73,7 +74,7 @@ export async function freePlayers(tx: Tx, universeId: string, day: string, only:
        EXISTS (SELECT 1 FROM contracts.release r WHERE r.player_id = p.id AND r.released_on >= date_trunc('year', $2::date)::date) released, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
      FROM players.player p JOIN world.country k ON k.id = p.country_id
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
-     WHERE p.universe_id = $1 AND p.gender = 'men' AND (p.retired_on IS NULL OR p.retired_on > $2::date + 1) AND ($3::text IS NULL OR p.position = $3) AND ($4::bigint IS NULL OR p.id = $4)
+     WHERE p.universe_id = $1 AND p.gender = 'men' AND NOT p.outside AND (p.retired_on IS NULL OR p.retired_on > $2::date + 1) AND ($3::text IS NULL OR p.position = $3) AND ($4::bigint IS NULL OR p.id = $4)
        AND NOT EXISTS (SELECT 1 FROM contracts.contract c WHERE c.player_id = p.id AND upper(c.period) > $2::date + 1)
        AND NOT EXISTS (SELECT 1 FROM academy.squad_member s WHERE s.player_id = p.id AND (upper_inf(s.period) OR upper(s.period) > $2::date + 1))`, [universeId, day, only.position ?? null, only.playerId ?? null]);
   const year = Number(day.slice(0, 4));
@@ -325,4 +326,13 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
     else if (n.expiresOn <= u.day || closesOn <= u.day) { await advance(tx, n, u.day, { kind: 'expire', side: 'system', reason: closesOn <= u.day ? 'window_closed' : 'deadline' }); out.expired++; }
   }
   return out;
+}
+
+export interface MarketProfile { secondaryPositions: string[]; preferredFoot: 'left' | 'right' | 'both'; heightCm: number; year: { matches: number; goals: number; assists: number } }
+/** O que as listas do mercado mostram além do nível: posições, pé, altura e os jogos por clube no ano, até hoje. */
+export async function profilesOf(tx: Tx, ids: readonly string[], day: string): Promise<Map<string, MarketProfile>> {
+  const done = await clubTotals(tx, ids, `${day.slice(0, 4)}-01-01`, day);
+  return new Map((await playersOn(tx, [...ids], day)).map((c) => [c.id, {
+    secondaryPositions: c.secondaryPositions, preferredFoot: c.preferredFoot as MarketProfile['preferredFoot'], heightCm: c.heightCm, year: done.get(c.id) ?? { matches: 0, goals: 0, assists: 0 },
+  }]));
 }

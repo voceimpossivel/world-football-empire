@@ -10,12 +10,12 @@ import { preferredLineups } from '../modules/matches/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { currentWindow } from '../modules/transfers/contract.ts';
+import { currentWindow, hostedBy } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
 import { candidates } from './world/lineup.ts';
 import { moraleOn } from './world/morale.ts';
-import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, wageCeiling } from './world/market.ts';
+import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, profilesOf, wageCeiling } from './world/market.ts';
 import { answerDeal, DEALS, limit, MARKET, observe, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason } from './world/season-plan.ts';
 import { load } from './world/season.ts';
@@ -193,12 +193,12 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     const guide = Math.round(usualWage(squad, 'men_first', sum / 2, p.seasonAge) / 1e4) * 1e4;
     return guide > (f.maxWageCentsMonth ?? Infinity) ? [] : [{ p, low, high, sum, guide }];
   }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
-  const page = found.slice(0, f.limit), last = page.at(-1);
+  const page = found.slice(0, f.limit), last = page.at(-1), profiles = await profilesOf(tx, page.map((x) => x.p.id), day);
   return {
     currentDay: day, window: await currentWindow(tx, c.universeId, day, clubId), canSign: can.includes('contracts.manage') && !club.recovering,
     players: page.map(({ p, low, high, guide }) => ({
       id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
-      guideWageCentsMonth: String(guide),
+      guideWageCentsMonth: String(guide), ...profiles.get(p.id)!,
     })),
     nextCursor: found.length > page.length ? `${last!.sum}_${last!.p.id}` : null,
   };
@@ -268,15 +268,16 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const me = await reader(tx, userId, clubId), deals = await clubDeals(tx, clubId, me.tomorrow), ids = deals.map((x) => x.playerId);
   const people = new Map((await playersOn(tx, ids, me.day)).map((p) => [p.id, p])), hurt = await injuriesOn(tx, ids, me.tomorrow), offers = await offersOf(tx, clubId, ids, me.day);
   const category = new Map((await marketPlayers(tx, me.universeId, me.day, null, clubId)).map((p) => [p.id, p.category]));
+  const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
   const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
   return {
     currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(await payrollCeiling(tx, clubId)), debtAgreement: recovering,
     contracts: deals.map((x) => {
-      const p = people.get(x.playerId)!, injured = hurt.has(x.playerId), started = x.startsOn <= me.day;
+      const p = people.get(x.playerId)!, injured = hurt.has(x.playerId), started = x.startsOn <= me.day, loanedFrom = owners.get(guests.get(x.playerId) ?? '') ?? null;
       return {
-        contractId: x.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: category.get(x.playerId) ?? null, startsOn: x.startsOn, endsOn: shift(x.until, -1), wageCentsMonth: x.wageCentsMonth,
-        endsThisSeason: x.until <= `${me.year + 1}-01-01`, injured, severanceCents: started ? String(cost(me, x, injured)) : null,
-        offersLeft: DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
+        contractId: x.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: category.get(x.playerId) ?? (loanedFrom && 'men_first' as const), loanedFrom, startsOn: x.startsOn, endsOn: shift(x.until, -1), wageCentsMonth: x.wageCentsMonth,
+        endsThisSeason: x.until <= `${me.year + 1}-01-01`, injured, severanceCents: started && !loanedFrom ? String(cost(me, x, injured)) : null,
+        offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };
     }),
   };

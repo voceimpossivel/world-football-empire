@@ -4,16 +4,18 @@ export type Section = (typeof SECTIONS)[number];
 export type TeamSection = 'squad' | 'lineup' | 'daily' | 'training';
 /** O que a página de um campeonato mostra. */
 export type EditionView = 'table' | 'games' | 'leaders';
-export type Page = { page: 'home' } | { page: 'universes' } | { page: 'championships' } | { page: 'nations' } | { page: 'nation'; teamId: string } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' } | { page: 'operations' } | { page: 'operationsAudit' } | { page: 'operationsMatch'; matchId: string }
+export type Page = { page: 'home' } | { page: 'universes' } | { page: 'championships' } | { page: 'nations' } | { page: 'nation'; teamId: string } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' } | { page: 'operations' } | { page: 'operationsWorlds' } | { page: 'operationsAudit' } | { page: 'operationsMatch'; matchId: string }
   | { page: 'club'; clubId: string; section: Section; teamId: string | null }
   | { page: 'player'; playerId: string } | { page: 'edition'; editionId: string; view: EditionView } | { page: 'match'; matchId: string };
 
 export const href = {
   home: () => '/', universes: () => '/universes', championships: () => '/championships', nations: () => '/nations', nation: (teamId: string) => `/nation/${teamId}`, account: () => '/account', preferences: () => '/preferences',
+  /** A página do clube ou, numa seleção, a dela. */
+  side: (x: { teamId: string; clubId: string | null }): string => (x.clubId === null ? `/nation/${x.teamId}` : `/club/${x.clubId}`),
   club: (id: string, section: Section = 'overview') => (section === 'overview' ? `/club/${id}` : `/club/${id}/${section}`),
   team: (clubId: string, section: TeamSection, teamId: string) => `/club/${clubId}/${section}/${teamId}`,
   player: (id: string) => `/player/${id}`, edition: (id: string, view: EditionView = 'table') => (view === 'table' ? `/edition/${id}` : `/edition/${id}/${view}`), match: (id: string) => `/match/${id}`,
-  operations: () => '/operations', operationsAudit: () => '/operations/audit', operationsMatch: (id: string) => `/operations/match/${id}`,
+  operations: () => '/operations', operationsWorlds: () => '/operations/worlds', operationsAudit: () => '/operations/audit', operationsMatch: (id: string) => `/operations/match/${id}`,
 };
 
 const ID = '([1-9]\\d{0,17})';
@@ -33,6 +35,7 @@ export function matchPath(path: string): Page {
   if (p === '/account') return { page: 'account' };
   if (p === '/preferences') return { page: 'preferences' };
   if (p === '/operations') return { page: 'operations' };
+  if (p === '/operations/worlds') return { page: 'operationsWorlds' };
   if (p === '/operations/audit') return { page: 'operationsAudit' };
   const watched = OPERATIONS_MATCH.exec(p);
   if (watched) return { page: 'operationsMatch', matchId: watched[1]! };

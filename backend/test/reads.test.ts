@@ -174,7 +174,9 @@ test('partida: escalações para os dois lados, ordens táticas só do próprio'
   assert.deepEqual(mine.filter(play), theirs.filter(play), 'os lances são os mesmos para os dois');
   const goals = (side: string) => mine.filter(([k, who]: string[]) => k === 'goal' && who === side).length;
   const m = (await get(path, 'rival')).body;
-  assert.deepEqual([m['status'], m['score'], m['home'].clubId, m['away'].name, m['finalTick']], ['completed', { home: goals('home'), away: goals('away') }, s.clubs[0], 'Porto Bravo', 6000]);
+  // Dois tempos de 3.000 tiques, mais os acréscimos que o árbitro anunciou.
+  const added = m['events'].filter((e: { type: string }) => e.type === 'stoppage_time').reduce((n: number, e: { detail: string }) => n + 50 * Number(/seconds=(\d+)/.exec(e.detail)![1]), 0);
+  assert.deepEqual([m['status'], m['score'], m['home'].clubId, m['away'].name, m['finalTick']], ['completed', { home: goals('home'), away: goals('away') }, s.clubs[0], 'Porto Bravo', 6000 + added]);
   assert.deepEqual(m['home'].lineup.map((p: { playerId: string }) => p.playerId), s.squads[0]);
   assert.deepEqual(m['away'].lineup[3], { rosterIndex: 3, playerId: s.squads[1]![3], name: 'Jogador 1-3', heightCm: 178 });
   await denied(path, 'nobody', 403, 'forbidden');

@@ -475,6 +475,34 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "titles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "team": {
+                      "type": "string"
+                    },
+                    "years": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "team",
+                    "years"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -483,7 +511,8 @@
               "clubs",
               "national",
               "lastSeason",
-              "honours"
+              "honours",
+              "titles"
             ],
             "additionalProperties": false
           },

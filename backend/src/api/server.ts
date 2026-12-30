@@ -25,6 +25,7 @@ import * as posts from '../app/posts.ts';
 import * as stadium from '../app/stadium.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
+import { requestWorld, worldRequests } from '../app/universe/requests.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 export interface Deps {
@@ -173,6 +174,7 @@ export function createApi(deps: Deps): Server {
     getClubStadium: ({ auth, params }) => stadium.clubStadium(db, auth.userId, params.clubId),
     answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
     chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
+    startWork: ({ auth, params, body }) => stadium.orderWork(db, auth.userId, params.clubId, body),
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
     putAcademyInvestment: ({ auth, params, body }) => academy.setAcademyInvestment(db, auth.userId, params.clubId, body),
     buildPitch: ({ auth, params, body }) => academy.buildPitch(db, auth.userId, params.clubId, body),
@@ -221,8 +223,8 @@ export function createApi(deps: Deps): Server {
     proposeTransfer: async ({ auth, params, body }) => await transfers.proposeTransfer(db, auth.userId, params.clubId, body) as Out<Routes['proposeTransfer']['response']>,
     answerTransfer: async ({ auth, params, body }) => await transfers.answerTransfer(db, auth.userId, params.clubId, params.negotiationId, body) as Out<Routes['answerTransfer']['response']>,
     getTransferTargets: ({ auth, params, query: { cursor, ...q } }) => {
-      const [sum, id] = cursor?.split('_') ?? [];
-      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
+      const [rank, sum, id] = cursor?.split('_') ?? [];
+      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
     },
     getUniverseNews: ({ auth, params, query }) => reads.news(db, auth.userId, { universeId: params.universeId }, query),
     getClubNews: ({ auth, params, query }) => reads.news(db, auth.userId, { clubId: params.clubId }, query),
@@ -236,6 +238,8 @@ export function createApi(deps: Deps): Server {
       server: { name: SERVER_NAME, uptimeSeconds: Math.floor(process.uptime()), memoryMb: Math.round(process.memoryUsage.rss() / 2 ** 20), liveMatches: deps.live.running.size, watchers: deps.live.watchers(), lagSeconds: deps.live.lagSeconds() },
     }),
     getOperationsMatch: async ({ auth, params }) => { const r = await investigate(db, auth.userId, params.matchId); return wire({ ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }); },
+    getWorldRequests: async ({ auth }) => { const r = await worldRequests(db, auth.userId); return wire({ ...r, options: [...r.options] }); },
+    requestWorld: async ({ auth, body }) => wire(await requestWorld(db, auth.userId, body)),
     getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
     getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
     getReplayFrames: ({ auth, params }) => replays.frames(params.matchId, auth.userId, Number(params.fromTick), Number(params.toTick)),

@@ -57,6 +57,7 @@ test('carga, risco e adaptação: descanso recupera, treino extra cansa, volta r
   assert.deepEqual(at(25, 4000, 3), { level: 'very_high', reasons: ['recent_return', 'tired'] });
   assert.ok(at(25, 3500).level !== 'low' && at(36, 600).reasons.includes('age'));
   assert.deepEqual([settled(0, 0), settled(90, 0), settled(90, 675), settled(180, 0), settled(10, 5000)], [0, .5, 1, 1, 1]);
+  assert.deepEqual([settled(0, 0, 'signing'), settled(45, 0, 'signing'), settled(45, 450, 'signing')], [0, .5, 1]);
   const kid = { playerId: '1', position: 'ST', secondary: [], heightCm: 180, foreign: false, condition: 1, skills: { passing: 50, finishing: 50, composure: 50, positioning: 50 } } as unknown as Candidate;
   assert.ok(toEngine(kid, 0, 0).skills.passing < toEngine(kid).skills.passing && toEngine(kid, 0, 0).skills.finishing === toEngine(kid).skills.finishing);
 });
@@ -154,7 +155,7 @@ test('quem sobe da base aparece em adaptação; quem já era do profissional, n�
   await inTx(db, (tx) => movePlayer(tx, { universeId: universe, playerId: kid!.id, teamId: team, on: '2027-06-03' }));
   await runTo(db, universe, '2027-06-12');
   const p = (await squadLife(db, user, team)).players.find((x) => x.playerId === kid!.id)!;
-  assert.ok(p.settling!.since === '2027-06-03' && p.settling!.percent >= 5 && p.settling!.percent < 40, JSON.stringify(p.settling));
+  assert.ok(p.settling!.since === '2027-06-03' && p.settling!.kind === 'academy' && p.settling!.percent >= 5 && p.settling!.percent < 40, JSON.stringify(p.settling));
 });
 
 test('mentor: só um veterano com liderança, livre, para um garoto; ajuda na adaptação e na evolução, e acaba quando ele deixa a equipe', async (t) => {
@@ -190,4 +191,16 @@ test('mentor: só um veterano com liderança, livre, para um garoto; ajuda na ad
   await db.query(`UPDATE academy.squad_member SET period = daterange(lower(period), '2027-06-20') WHERE player_id = $1 AND upper_inf(period)`, [guide.playerId]);
   assert.equal((await mentorsOf(db, [team], '2027-06-20')).length, 0);
   assert.equal((await lastMentors(db, team, '2027-06-20')).size, 0); // e a escolha volta a ser livre
+});
+
+test('contrato perto do fim aparece no dia a dia, e some para quem renova', async (t) => {
+  const { db, user, team, club } = await manager(t), day = (await squadLife(db, user, team)).currentDay;
+  const [a, b] = (await squadLife(db, user, team)).players, end = (id: string, days: number) => db.query(`UPDATE contracts.contract SET period = daterange(lower(period), $3::date + $4::int) WHERE player_id = $1 AND club_id = $2 AND period @> $3::date`, [id, club, day, days]);
+  await end(a!.playerId, 184);
+  await end(b!.playerId, 185);
+  const seen = async (id: string) => SquadLife.parse(await squadLife(db, user, team)).players.find((p) => p.playerId === id)!.contractEnding;
+  assert.ok(await seen(a!.playerId) !== null, 'faltam 183 dias');
+  assert.equal(await seen(b!.playerId), null, 'faltam 184 dias');
+  await end(a!.playerId, 900);
+  assert.equal(await seen(a!.playerId), null);
 });

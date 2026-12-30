@@ -27,9 +27,18 @@ test('seleções: a lista, os convocados e os amistosos, e o clube avisado de qu
   const nations = page.locator('.nations a');
   await nations.nth(3).waitFor();
   assert.equal(await nations.count(), 4);
+  const search = page.getByLabel('Procurar país');
+  await search.fill('xyz');
+  await visible(page, 'Nenhum país com esse nome.');
+  await search.fill(called.country.toUpperCase());
+  assert.deepEqual(await nations.locator('span:last-child').allTextContents(), [called.country]);
   await nations.filter({ hasText: called.country }).click();
   await page.getByRole('heading', { level: 1, name: called.country }).waitFor();
   assert.equal(await page.locator('.called li').count(), 26);
+  // Com os de março já chamados, a próxima data é a seguinte.
+  const next = await page.locator('.bio dd').allTextContents();
+  assert.equal(next.length, 2);
+  assert.doesNotMatch(next.join(), /mar\. de 2027/);
   await visible(page, 'de 22 de mar. de 2027 a 30 de mar. de 2027');
   assert.equal(await page.getByText('A jogar').count(), 2);
 
@@ -37,6 +46,11 @@ test('seleções: a lista, os convocados e os amistosos, e o clube avisado de qu
   const coach = await s.one(`SELECT user_id v FROM identity.external_identity WHERE subject = 'coach0'`);
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [called.club]);
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1, $2, 'owner')`, [coach, called.club]);
+  // O país do clube vem antes da lista.
+  await page.goto(`${s.origin}/nations`);
+  await page.getByLabel('Universo').selectOption({ label: 'Mundo de teste' });
+  const home = await s.one(`SELECT k.name v FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.id = $1`, [called.club]);
+  await page.locator('.panel', { hasText: 'A sua seleção' }).getByRole('link', { name: home }).waitFor();
   await page.goto(`${s.origin}/club/${called.club}/squad`);
   const away = page.locator('.away');
   await away.getByRole('link', { name: called.name }).waitFor();
@@ -48,6 +62,7 @@ test('seleções: a lista, os convocados e os amistosos, e o clube avisado de qu
   await page.reload();
   await away.getByRole('link', { name: called.name }).waitFor();
   assert.ok(await page.locator('option', { hasText: 'na seleção' }).count() > 0);
+  assert.equal(await page.getByRole('button', { name: 'Limpar o campo' }).count(), 0, 'com o elenco curto pela convocação, a comissão não tem onze: o campo abre vazio');
   await page.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   const seated = await page.locator('.field-map select, .bench select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
   assert.ok(seated.some(Boolean) && !seated.includes(called.player), 'completar não chama quem está fora');

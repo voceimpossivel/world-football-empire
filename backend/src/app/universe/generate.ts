@@ -54,6 +54,7 @@ export interface ClubPlan {
 export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean; /** Item da Wikidata que confirma quem é. */ wikidata?: string }
 export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number; /** Divisão disputada em fases, com regulamento próprio. */ regulation?: regulations.Published; /** Campeonato já em andamento: placares e pontos perdidos, por clube. Sem placares, só o segundo turno é jogado, do zero. Quem não entra por "clubes" vem no fim da lista. */ underway?: { played: [number, number, number, number][]; deductions: [number, number][] } }
 export interface RuleSetPlan { category: Category; name: string; version: number; halfSeconds: number; maxSubstitutions: number; length: number; width: number }
+interface Regions { oeste: number[]; leste: number[] }
 export interface UniversePlan {
   generator: 1; seed: string; config: UniverseConfig; season: string;
   confederations: { name: string }[];
@@ -70,6 +71,12 @@ export interface UniversePlan {
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
   /** Torneios da Uefa já em andamento, do mais importante ao menos importante. Os placares e jogos citam cada clube pela posição na lista, a partir de 1. */
+  /** Na ordem do sorteio. */
+  concacaf?: { fase1: number[]; oitavas: number[] };
+  /** Na ordem da tabela de cada região. */
+  afc?: { elite: Regions; dois: Regions };
+  /** Grupo a grupo, na ordem da tabela. */
+  caf?: { campeoes: number[]; confederacao: number[] };
   uefa?: { regulation: regulations.Published; clubs: number[]; opening: Opening }[];
   /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
   recopa?: [number, number];
@@ -136,6 +143,9 @@ export interface ClubMind { index: number; country: number; profile: Profile; re
 interface Origin { pool: NamePool; confederation: number }
 export type Draft = Omit<PlayerPlan, 'contract'> & { level: number; age: number };
 
+/** Entre milhares de inventados num mundo com clubes reais, sempre sai algum sorteio extremo; com este teto, nenhum chega ao nível dos melhores do mundo. */
+export const LUCK = 1.4;
+
 /** Nível médio que um clube costuma reunir no profissional, e o ganho de quem forma melhor na base. */
 export const clubLevel = (reputation: number, profile: Profile): number => 40 + reputation * .36 + (profile === 'rebuilding' ? -2 : 0);
 export const academyBonus = (profile: Profile): number => (profile === 'developer' ? 4 : profile === 'seller' ? 2 : 0);
@@ -190,7 +200,8 @@ export function squad(r: Rng, club: ClubMind, category: Category, config: Univer
       age = category === 'men_u20' ? r.weighted([[17, 1], [18, 4], [19, 5], [20, 5]] as const) : category === 'men_u15' ? 15 : r.weighted(config.squads.men_u15 ? [[16, 5], [17, 6]] as const : [[15, 3], [16, 6], [17, 8]] as const);
       level = category === 'men_u20' ? base * .84 + academy - (20 - age) * 2.5 : base * .7 + academy - (17 - age) * 3;
     }
-    level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * spread;
+    const luck = r.gauss();
+    level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + (known ? clamp(luck, -LUCK, LUCK) : luck) * spread;
     const country = age >= 18 && r.chance(foreignRate) ? r.weighted(abroad) : club.country;
     return draftPlayer(r, { country, club: club.index, category, position, age, level, academy, ...(known ? { known } : {}) }, year, origins[country]!.pool, usedNames);
   });

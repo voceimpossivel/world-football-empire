@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { Rng } from '../src/app/universe/rng.ts';
-import { POSITIONS, PROFILES, smallUniverse, squadPositions, type Profile } from '../src/app/universe/generate.ts';
+import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, shelve, wageRoom, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, shelve, wageRoom, value, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
@@ -30,7 +30,7 @@ const allCash = (db: Db, u: string): Promise<string> => one(db, `SELECT sum(a.ba
 const give = (db: Db, club: string, day: string, cents: bigint, key: string) => inTx(db, (tx) => postTransaction(tx, { clubId: club, worldDay: day, description: key, idempotencyKey: key, entries: [{ account: 'cash', cents }, { account: 'equity', cents: -cents }] }));
 
 test('uma janela inteira entre clubes da IA: o dinheiro só troca de mãos, e fora dela nada acontece', async (t) => {
-  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...CONFIG, clubsPerDivision: 6 }, 13);
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...CONFIG, clubsPerDivision: 6 }, 15);
   const before = await allCash(db, u), clubs = (await db.query<{ id: string }>('SELECT id FROM clubs.club ORDER BY id')).rows.map((r) => r.id);
   const each = new Map(await Promise.all(clubs.map(async (c) => [c, BigInt(await cash(db, c))] as const)));
   await liveTo(db, u, '2027-02-01');
@@ -135,7 +135,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
   });
 
   await t.test('o atleta recusa salário baixo: nada muda, e só o comprador sabe quanto ele queria', async () => {
-    const p = of(theirs)[1]!, total = await allCash(db, u);
+    const p = [...of(theirs)].sort((a, b) => a.level - b.level)[1]!, total = await allCash(db, u);
     const n = await proposeTransfer(db, user, mine, offer(p, { wageCentsMonth: '100000', feeCents: String(feeRange(m.rate, m.seed, p, m.year, 'human').max) }));
     const r = await answerTransfer(db, other, theirs, n.id, { version: 1, action: 'accept' });
     assert.deepEqual([r.state, r.closeReason, r.history.at(-1)!.wageCentsMonth], ['rejected', 'wage', null]);
@@ -203,7 +203,13 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(ids.length > 14);
     assert.deepEqual(paged, ids);
     const p = full['players'][0], real = now.players.get(p.id)!, seen = observe(now.seed, now.clubs.get(mine)!, real, 2027);
-    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'guideFeeCents', 'id', 'level', 'name', 'position']);
+    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'year']);
+    // Pé, altura, posições e jogos do ano são os da página do atleta.
+    for (const y of full['players'].slice(0, 3)) {
+      const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
+      assert.deepEqual([y.preferredFoot, y.heightCm, y.secondaryPositions], [card['preferredFoot'], card['heightCm'], card['secondaryPositions']]);
+      assert.deepEqual(y.year, { matches: total?.matches ?? 0, goals: total?.goals ?? 0, assists: total?.assists ?? 0 });
+    }
     assert.deepEqual(p.level, { low: seen.low, high: seen.high });
     const theirsView = (await get('position=ST&limit=100', 'rival', theirs)).body['players'];
     assert.ok(theirsView.some((q: { id: string; level: unknown }) => { const mineView = full['players'].find((y: { id: string }) => y.id === q.id); return mineView && JSON.stringify(mineView.level) !== JSON.stringify(q.level); }), 'cada clube enxerga do seu jeito');
@@ -214,8 +220,20 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(cheap.length && cheap.length < ids.length);
     const head = (await get(`position=ST&limit=3&maxFeeCents=${cap}`)).body, two = (await get(`position=ST&limit=100&maxFeeCents=${cap}&cursor=${head['nextCursor']}`)).body;
     assert.deepEqual([...head['players'], ...two['players']], cheap);
+    // Salário e interesse: o que a lista diz é o que o atleta responde, e quem viria e cabe na folha vem antes.
+    type Row = { id: string; level: { low: number; high: number }; guideWageCentsMonth: string; interest: string; fitsPayroll: boolean };
+    const rows = full['players'] as Row[], squadOf = (c: string) => [...now.players.values()].filter((y) => y.clubId === c), wage = (y: Row) => Number(y.guideWageCentsMonth);
+    for (const y of rows) {
+      const q = now.players.get(y.id)!, answer = (w: number) => answerPlayer(now.seed, 2027, q, now.clubs.get(q.clubId)!, squadOf(q.clubId), now.clubs.get(mine)!, w);
+      assert.ok(answer(wage(y)).ok && !answer(Math.floor(wage(y) * .9)).ok, `${q.name}: ${y.guideWageCentsMonth}`);
+      if (y.interest !== 'no') { const a = answer(0); assert.equal(y.interest, !a.ok && a.reason === 'club_level' ? 'unlikely' : 'likely', q.name); }
+    }
+    const rank = (y: Row) => (y.interest === 'likely' && y.fitsPayroll ? 0 : 1), sum = (y: Row) => y.level.low + y.level.high;
+    assert.ok(rows.every((y, i) => !i || rank(rows[i - 1]!) < rank(y) || (rank(rows[i - 1]!) === rank(y) && sum(rows[i - 1]!) >= sum(y))));
+    const top = rows.map(wage).sort((a, b) => a - b)[rows.length >> 1]!;
+    assert.deepEqual((await get(`position=ST&limit=100&maxWageCentsMonth=${top}`)).body['players'], rows.filter((y) => wage(y) <= top));
     for (const [who, club] of [['rival', mine], ['stranger', mine]] as const) assert.equal((await get('position=ST', who, club)).body['code'], 'forbidden');
-    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=1']) assert.equal((await get(q)).status, 400, q);
+    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=0', 'position=ST&cursor=2_90_1']) assert.equal((await get(q)).status, 400, q);
     assert.equal((await x.call('GET', `/v1/clubs/${mine}/transfers`, { token: tokens.stranger })).body['code'], 'forbidden');
     const listed = (await x.call('GET', `/v1/clubs/${mine}/transfers?state=closed&limit=2`, { token: tokens.owner })).body;
     assert.deepEqual([listed['negotiations'].length, listed['window'], listed['canNegotiate'], listed['nextCursor'] !== null], [2, { code: 'preseason', opensOn: '2027-01-05', closesOn: '2027-01-31', open: true }, true, true]);
@@ -345,8 +363,9 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
     looked += within.size; all += others.length;
   }
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
-  // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos.
-  assert.equal(sum.digest('hex'), '41298b55640705632d24a1079ec1ca82');
+  // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
+  // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce.
+  assert.equal(sum.digest('hex'), '8b6913686ee1265ea33977d3ef1cc1e8');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
@@ -378,17 +397,39 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   const ask = price(star), seller = { ...s, squad };
   assert.deepEqual([answerOffer(seller, star, ask, false).kind, answerOffer(seller, star, Math.round(.7 * ask), false).kind, answerOffer(seller, star, Math.round(.3 * ask), false).kind, answerOffer(seller, star, Math.round(.7 * ask), true).kind], ['accept', 'counter', 'reject', 'reject']);
   // Quem deve não compra; quem não tem espaço na folha também não.
-  for (const m of [{ ...money, payables: 1 }, { ...money, suggested: money.payroll }, { ...money, cash: 0 }]) assert.equal(appraiser({ ...base, money: m, club: club('buyer') })(young, rival), null);
+  for (const m of [{ ...money, payables: 1 }, { ...money, suggested: .8 * money.payroll }, { ...money, cash: 0 }]) assert.equal(appraiser({ ...base, money: m, club: club('buyer') })(young, rival), null);
   // Empréstimo em dia só encolhe a compra: metade do caixa em dívida ainda deixa comprar, e dívida muito acima dele não.
-  const buys = (loans: number) => purse({ ...base, squad, money: { ...money, loans }, club: club('buyer') });
-  assert.ok(buys(0) > buys(1.2 * money.cash) && buys(1.2 * money.cash) > 0 && buys(4 * money.cash) === 0);
+  const buys = (loans: number) => purse({ ...base, squad, money: { ...money, loans, suggested: 2e9 }, club: club('buyer') });
+  assert.ok(buys(0) > buys(1.2 * money.cash) && buys(1.2 * money.cash) > 0 && buys(9 * money.cash) === 0);
   // Folha: o reforço conta só pela diferença para quem ele substitui, e o segundo da janela só entra com folga de verdade.
   const lean = { ...base, club: club('buyer'), money: { ...money, suggested: money.payroll } }, last = squad.filter((p) => p.position === 'ST').sort((a, b) => a.level - b.level)[0]!;
-  assert.equal(wageRoom(lean, 'ST'), .95 * money.payroll - money.payroll + last.wage);
+  assert.equal(wageRoom({ ...lean, money: { ...lean.money, cash: 3 * money.payroll } }, 'ST'), .95 * money.payroll - money.payroll + last.wage);
+  assert.equal(wageRoom(lean, 'ST'), MARKET.stretch * money.payroll - money.payroll + last.wage, 'com muito caixa, a primeira contratação pode esticar a folha');
   assert.ok(wageRoom({ ...lean, squad: [...squad, man('novo', 'Clube', { position: 'GK', moved: true })] }, 'ST') < 0);
   // O atleta: descer de nível custa mais do que subir.
   const need = (reputation: number) => { const r = answerPlayer('1', 2027, star, club('buyer', 'Clube', 60), squad, club('buyer', 'Destino', reputation), 1); assert.ok(!r.ok); return r.minimum; };
   assert.ok(need(85) < need(60) && need(60) < need(35));
+  // Descer demais pede um salário fora do comum, e deixar o país pesa como descer mais; voltar para casa não pesa. Veterano aceita um pouco mais, não tudo.
+  const goes = (reputation: number, over: { country?: string; confederation?: string } = {}, age = 26, country = '1', level = 40) => {
+    const p = man('x', 'Clube', { country, age, seasonAge: age, level }), r = answerPlayer('1', 2027, p, club('buyer', 'Clube', 60), [p], { ...club('buyer', 'Destino', reputation), ...over }, 1);
+    assert.ok(!r.ok); return r.reason === 'wage';
+  };
+  const near = { country: '2' }, overseas = { country: '3', confederation: '2' };
+  assert.deepEqual([[31, {}], [29, {}], [39, near], [41, near], [49, overseas], [51, overseas]].map(([r, c]) => goes(r as number, c as object)), [true, false, false, true, false, true]);
+  assert.deepEqual([goes(31, overseas, 26, '3'), goes(21, {}, 33), goes(19, {}, 33), goes(39, overseas, 33), goes(41, overseas, 33)], [true, true, false, false, true]);
+  // Quem sobraria no clube novo desce bem menos: no auge quase nada, veterano um pouco.
+  assert.deepEqual([goes(53, {}, 26, '1', 90), goes(51, {}, 26, '1', 90), goes(45, {}, 33, '1', 90), goes(30, {}, 33, '1', 90)], [true, false, true, false]);
+  // O preço cresce mais depressa que o salário: perto da média custa o de sempre, e um craque custa vários anos do que ganha.
+  const years = (level: number) => value(1, level, 25, 'ST') / (12 * wageWeight(level, 25));
+  assert.ok(years(85) > 4 * years(60) && years(50) < .5 * years(60), `${years(50)} ${years(60)} ${years(85)}`);
+  assert.ok(value(1, 82, 33, 'ST') < .2 * value(1, 82, 26, 'ST'), 'veterano craque custa pouco');
+  // Orçamento do ano: caixa preso a dívida e folha ainda paga uma contratação por janela; a segunda, só com o que sobra. Ninguém gasta quase um ano de folha num atleta.
+  const big = { ...base, club: club('buyer'), money: { cash: 6 * money.payroll, loans: 10 * money.payroll, payables: 0, payroll: money.payroll, suggested: money.payroll } };
+  assert.ok(purse(big) > money.payroll && purse({ ...big, squad: [...squad, man('novo', 'Clube', { moved: true })] }) < .5 * purse(big));
+  assert.equal(purse({ ...big, money: { ...money, cash: 1e15 } }), MARKET.dearest * (12 * money.suggested));
+  // Entre dois do mesmo nível, interessa mais quem ainda poderá ser vendido.
+  const wants = (seasonAge: number) => appraiser({ ...base, club: club('traditional') })(man('igual', 'Rival', { level: 66, age: seasonAge, seasonAge }), rival)!;
+  assert.ok(wants(26).score > wants(31).score);
   // A estimativa erra, é estável e nunca lê o potencial.
   const seen = observe('1', rival, young, 2027);
   assert.notEqual(seen.level, young.level);

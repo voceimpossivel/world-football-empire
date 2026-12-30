@@ -1,6 +1,7 @@
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { useUi } from '../app/context.tsx';
 import { contrast, crestOf, identityOf, lineOf, type ClubLook, type Identity } from '../app/identity.ts';
+import { kitsFor } from '../match3d/kit.ts';
 
 const OUTLINE: Record<Identity['shape'], string> = {
   shield: 'M6 6H58V34C58 50 46 58 32 63 18 58 6 50 6 34Z', round: 'M32 3A29 29 0 1 1 31.990 3Z', pointed: 'M32 2 58 11V36C58 48 47 56 32 63 17 56 6 48 6 36V11Z',
@@ -29,6 +30,8 @@ export const duel = (home: ClubLook, away: ClubLook): object => ({ '--a': glow(h
 /** Sempre decorativo: o nome do clube está escrito ao lado. */
 export function Crest({ club, size = 'm' }: { club: ClubLook; size?: 's' | 'm' | 'l' | 'xl' }) {
   const id = useId(), { main, second, ink, pattern, shape, initials } = identityOf(club), official = crestOf(club.name);
+  // O escudo das federações não está no jogo, e não se inventa um: vale o código do país.
+  if (club.clubId === null) return <span className="country-code" aria-hidden="true">{club.shortName}</span>;
   if (official) return <img className={`crest ${size}`} src={official} alt="" />;
   return (
     <svg className={`crest ${size}`} viewBox="0 0 64 66" aria-hidden="true">
@@ -41,10 +44,10 @@ export function Crest({ club, size = 'm' }: { club: ClubLook; size?: 's' | 'm' |
   );
 }
 
-/** Camisa do clube; a do goleiro inverte as cores. Sem número: o jogo ainda não tem numeração. */
+/** Camisa do clube, enquanto a de 3D não chega; a do goleiro tem a mesma cor que ela terá. Sem número: o jogo ainda não tem numeração. */
 export function Shirt({ club, keeper }: { club: ClubLook; keeper?: boolean }) {
   const id = useId(), { main, second, pattern } = identityOf(club);
-  const [body, trim] = keeper ? [second, main] : [main, second];
+  const [body, trim] = keeper ? (({ homeKeeper: k }) => [k.shirt, k.trim])(kitsFor(club, { name: '' })) : [main, second];
   const cut = 'M20 4 8 9 1 24 12 30 15 26V60H49V26L52 30 63 24 56 9 44 4C41 10 23 10 20 4Z';
   return (
     <svg className="shirt" viewBox="0 0 64 64" aria-hidden="true">

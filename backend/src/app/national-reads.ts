@@ -2,6 +2,7 @@ import type { Db } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
+import { NATIONAL_CUPS, nextWindow } from './world/nationals.ts';
 
 export interface CountryRef { id: string; code: string; name: string }
 const COUNTRY = (k: string): string => `json_build_object('id', ${k}.id::text, 'code', ${k}.code, 'name', ${k}.name)`;
@@ -16,8 +17,8 @@ export const nationalTeams = (db: Db, userId: string, universeId: string) => sna
 
 /** A convocação mais nova, com o clube de hoje de cada um, e os jogos: os próximos e os últimos, do mais novo ao mais antigo. */
 export const nationalTeam = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
-  const t = (await tx.query<{ teamId: string; universeId: string; country: CountryRef }>(
-    `SELECT t.id "teamId", t.universe_id "universeId", ${COUNTRY('k')} country FROM clubs.team t JOIN world.country k ON k.id = t.country_id WHERE t.id = $1`, [teamId])).rows[0];
+  const t = (await tx.query<{ teamId: string; universeId: string; country: CountryRef; today: string }>(
+    `SELECT t.id "teamId", t.universe_id "universeId", ${COUNTRY('k')} country, u.current_day::text today FROM clubs.team t JOIN world.country k ON k.id = t.country_id JOIN world.universe u ON u.id = t.universe_id WHERE t.id = $1`, [teamId])).rows[0];
   if (!t) throw new AppError('team_not_found');
   await mustSee(tx, userId, t.universeId, 'team_not_found');
   const players = (await tx.query<{ from: string; to: string; playerId: string; name: string; position: string; club: { id: string; name: string } | null }>(
@@ -32,8 +33,10 @@ export const nationalTeam = (db: Db, userId: string, teamId: string) => snapshot
      FROM calendar.fixture f JOIN clubs.team h ON h.id = f.home_team_id JOIN world.country hk ON hk.id = h.country_id JOIN clubs.team a ON a.id = f.away_team_id JOIN world.country ak ON ak.id = a.country_id
      LEFT JOIN matches.match m ON m.fixture_id = f.id WHERE f.id IN (SELECT id FROM calendar.fixture WHERE home_team_id = $1 UNION ALL SELECT id FROM calendar.fixture WHERE away_team_id = $1)
      ORDER BY f.world_day DESC, f.id DESC LIMIT 40`, [teamId])).rows;
+  const cups = new Set((await tx.query<{ name: string }>(
+    `SELECT c.name FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE n.team_id = $1 AND e.season = left($2, 4)`, [teamId, t.today])).rows.map((r) => r.name));
   return {
-    teamId: t.teamId, country: t.country, fixtures,
+    teamId: t.teamId, country: t.country, fixtures, nextWindow: nextWindow(t.today, players[0]?.from ?? null, NATIONAL_CUPS.filter((c) => cups.has(c.name))),
     callUp: players[0] ? { from: players[0].from, to: players[0].to, players: players.map(({ from: _, to: __, ...p }) => p) } : null,
   };
 });

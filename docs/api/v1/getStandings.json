@@ -158,8 +158,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -387,8 +394,15 @@
                               "pattern": "^[1-9][0-9]{0,17}$"
                             },
                             "clubId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]{0,17}$"
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[1-9][0-9]{0,17}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "name": {
                               "type": "string"
@@ -596,8 +610,15 @@
                           "pattern": "^[1-9][0-9]{0,17}$"
                         },
                         "clubId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]{0,17}$"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "name": {
                           "type": "string"
@@ -801,8 +822,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -848,8 +876,15 @@
                           "pattern": "^[1-9][0-9]{0,17}$"
                         },
                         "clubId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]{0,17}$"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "name": {
                           "type": "string"

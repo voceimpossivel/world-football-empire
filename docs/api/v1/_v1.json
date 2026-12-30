@@ -101,6 +101,10 @@
       "status": 409,
       "retry": false
     },
+    "world_being_created": {
+      "status": 409,
+      "retry": false
+    },
     "club_taken": {
       "status": 409,
       "retry": false
@@ -218,6 +222,10 @@
       "retry": false
     },
     "venue_unavailable": {
+      "status": 409,
+      "retry": false
+    },
+    "work_unavailable": {
       "status": 409,
       "retry": false
     },

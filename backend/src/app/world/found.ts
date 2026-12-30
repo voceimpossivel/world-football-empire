@@ -1,17 +1,22 @@
 import { inTx, type Db } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { createEdition, createTableRule, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
+import { createEdition, createTableRule, markUnderway, regulations, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
 import { generateUniverse, type Category, type LeaguePlan, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
+import type { ExtraLeagues } from '../universe/leagues.ts';
 import { appointCoaches } from './coaches.ts';
+import { openAfc } from './afc.ts';
+import { openCaf } from './caf.ts';
+import { openConcacaf } from './concacaf.ts';
 import { openContinental, openRecopa } from './continental.ts';
 import { openUefaSeason } from './uefa.ts';
 import { openCupSeason, openDecider, openStagedSeason } from './divisions.ts';
 import { openCup, YOUTH } from './cup.ts';
 import { measureMarkets } from './finance.ts';
 import { createNationalTeams } from './nationals.ts';
+import { openNations } from './nations.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
 /** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. */
@@ -24,8 +29,8 @@ function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway
 export const seasonWindow = (year: number | string) => ({ from: `${year}-02-01`, to: `${year}-11-30` });
 
 /** 'real': clubes e atletas verdadeiros; uma configuração: mundo inventado. Cria um universo pronto para andar: gravado, com inscrições, calendário e ritmo de evolução de cada atleta. */
-export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed: number | bigint | string, as: { name?: string; kind?: 'official' | 'custom' | 'competitive' } = {}): Promise<SavedUniverse> {
-  const plan = world === 'real' ? realUniverse(seed) : generateUniverse(world, seed), { config } = plan;
+export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed: number | bigint | string, as: { name?: string; kind?: 'official' | 'custom' | 'competitive'; /** Ligas além do padrão, só no mundo real. */ leagues?: ExtraLeagues } = {}): Promise<SavedUniverse> {
+  const plan = world === 'real' ? realUniverse(seed, as.leagues) : generateUniverse(world, seed), { config } = plan;
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);
@@ -57,6 +62,21 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [plan.uefa.flatMap((c) => c.clubs.map((x) => u.clubIds[x]!))])).rows.map((r) => [r.club, r.id]));
       for (const c of plan.uefa) await openUefaSeason(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, regulation: c.regulation, clubs: c.clubs.map((x) => teamOf.get(u.clubIds[x]!)!), opening: c.opening });
     }
+    if (plan.concacaf) {
+      const { fase1, oitavas } = plan.concacaf, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[...fase1, ...oitavas].map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
+      const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!);
+      await openConcacaf(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: { fase1: teams(fase1), oitavas: teams(oitavas) } });
+    }
+    if (plan.afc) {
+      const { elite, dois } = plan.afc, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[elite, dois].flatMap((x) => [...x.oeste, ...x.leste]).map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
+      const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!), sides = (x: typeof elite) => ({ oeste: teams(x.oeste), leste: teams(x.leste) });
+      await openAfc(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, elite: sides(elite), dois: sides(dois) });
+    }
+    if (plan.caf) {
+      const { campeoes, confederacao } = plan.caf, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[...campeoes, ...confederacao].map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
+      const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!);
+      await openCaf(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, champions: teams(campeoes), cup: teams(confederacao) });
+    }
     // Depois de todas as ligas: a copa ocupa as folgas que elas deixam.
     for (const [i, countryId] of u.countryIds.entries()) {
       const cups = (plan.cups ?? []).filter((c) => c.country === i), code = plan.countries[i]!.code;
@@ -65,10 +85,14 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       if (cups.length) {
         const wanted = [...new Set(cups.flatMap((c) => Object.values(c.pools).flat()))].map((c) => u.clubIds[c]!);
         const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
-        for (const c of cups) await openCupSeason(tx, {
-          universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, ...(c.region ? { region: c.region } : {}), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
-          pools: Object.fromEntries(Object.entries(c.pools).map(([k, list]) => [k, list.map((x) => teamOf.get(u.clubIds[x]!)!)])),
-        });
+        for (const c of cups) {
+          const { editionId } = await openCupSeason(tx, {
+            universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, ...(c.region ? { region: c.region } : {}), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
+            pools: Object.fromEntries(Object.entries(c.pools).map(([k, list]) => [k, list.map((x) => teamOf.get(u.clubIds[x]!)!)])),
+          });
+          // As copas da Europa começaram em agosto ou setembro.
+          if (regulations.EUROPE_CUPS.some((e) => e.now.name === c.name)) await markUnderway(tx, editionId);
+        }
       }
       if (plan.cups) await openDecider(tx, { universeId: u.universeId, countryId, code, seed: plan.seed }, plan.season);
       // No mundo real, país sem copa própria escrita fica sem copa: não se inventa uma.
@@ -80,7 +104,10 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
       await openContinental(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: Object.fromEntries(plan.continental.map((c) => [c.name, Object.fromEntries(Object.entries(c.pools).map(([k, l]) => [k, l.map((x) => teamOf.get(u.clubIds[x]!)!)]))])) });
     }
-    if (world === 'real') await createNationalTeams(tx, u.universeId);
+    if (world === 'real') {
+      await createNationalTeams(tx, u.universeId);
+      await openNations(tx, { universeId: u.universeId, seed: plan.seed });
+    }
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
     return u;

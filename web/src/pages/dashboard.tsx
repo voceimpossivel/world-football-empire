@@ -2,7 +2,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import type { ClubLook } from '../app/identity.ts';
-import { addDays, around, formOf, meanCondition, tableOf } from '../app/game.ts';
+import { addDays, around, formOf, mainLeague, meanCondition, tableOf } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName } from '../ui/club.tsx';
@@ -11,19 +11,13 @@ import { Morale, moraleBand } from '../ui/morale.tsx';
 import type { Fixture } from './fixtures.tsx';
 
 /** O mínimo que a tela inicial e a do clube têm em comum. */
-export type DashClub = ClubLook & { id: string; currentDay: string };
-type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
+export type DashClub = ClubLook & { id: string; universeId: string; currentDay: string };
 const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, NAMED = 4;
 
-/** A liga da equipe principal; sem equipe principal, a primeira liga que houver. */
-export function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
-  const leagues = list?.filter((c) => c.league) ?? [];
-  return leagues.find((c) => c.category === 'men_first') ?? leagues[0];
-}
 export const useCompetitions = (clubId: string) => useQuery('getClubCompetitions', { params: { clubId }, query: {} }, WORLD_REFRESH).data?.competitions;
 
 /** Últimos resultados da equipe, do mais antigo ao mais novo. A letra diz o mesmo que a cor. */
-function Form({ fixtures }: { fixtures: Fixture[] }) {
+export function Form({ fixtures }: { fixtures: Fixture[] }) {
   const { i18n: { t } } = useUi();
   return <ol className="form">{fixtures.map((f) => { const is = formOf(f)!, s = f.match!.score!; return (
     <li key={f.id} data-is={is} title={`${t(`fixtures.${is}`)}, ${f.opponent.name}, ${s.home}–${s.away}`}><span aria-hidden="true">{t(`form.${is}`)}</span><span className="sr">{t(`fixtures.${is}`)}, {f.opponent.name}, {s.home}–{s.away}</span></li>
@@ -84,7 +78,7 @@ function Slice({ editionId, name, teamId }: { editionId: string; name: string; t
       <TableWrap><table className="league mini">
         <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['played', 'points']} /></tr></thead>
         <tbody>{around(table, (r) => r.team.teamId === teamId, 5).map((r) => (
-          <tr key={r.team.teamId} className={r.team.teamId === teamId ? 'mine' : undefined}><td className="num">{r.position ?? '–'}</td><th scope="row"><Link to={href.club(r.team.clubId)}><ClubName club={r.team} /></Link></th><td className="num">{r.played}</td><td className="num strong">{r.points}</td></tr>
+          <tr key={r.team.teamId} className={r.team.teamId === teamId ? 'mine' : undefined}><td className="num">{r.position ?? '–'}</td><th scope="row"><Link to={href.side(r.team)}><ClubName club={r.team} /></Link></th><td className="num">{r.played}</td><td className="num strong">{r.points}</td></tr>
         ))}</tbody>
       </table></TableWrap>
     </Panel>
@@ -103,14 +97,17 @@ export function EndingContracts({ club }: { club: DashClub }) {
   return <Notice kind="info"><p>{t('dash.ending', { club: club.name, day: day(d.turnsOn), names: names(more ? [...shown, t('dash.more', { n: more })] : shown) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p></Notice>;
 }
 
-/** As últimas notícias do clube. Sem nenhuma, o quadro não aparece. */
-/** Entre as notícias recentes, as de maior peso primeiro: título antes de atleta fora dos relacionados. */
+type Story = Routes['getClubNews']['response']['news'][number];
+/** Entre as notícias recentes, as de maior peso primeiro: título antes de atleta fora dos relacionados. Clube que ainda não virou notícia vê as do mundo. */
 export function Headlines({ club }: { club: DashClub }) {
   const { i18n: { t, locale, day } } = useUi();
-  const news = useQuery('getClubNews', { params: { clubId: club.id }, query: { locale, limit: String(NEWS * 4) } }, WORLD_REFRESH).data?.news.toSorted((a, b) => b.importance - a.importance).slice(0, NEWS);
+  const query = { locale, limit: String(NEWS * 4) }, best = (l: Story[] | undefined) => l?.toSorted((a, b) => b.importance - a.importance).slice(0, NEWS);
+  const own = best(useQuery('getClubNews', { params: { clubId: club.id }, query }, WORLD_REFRESH).data?.news), world = best(useQuery('getUniverseNews', { params: { universeId: club.universeId }, query }, WORLD_REFRESH).data?.news);
+  if (!own) return null;
+  const news = own.length ? own : world;
   if (!news?.length) return null;
   return (
-    <Panel title={t('section.news')} aside={<Link to={href.club(club.id, 'news')}>{t('dash.allNews')}</Link>}>
+    <Panel title={t(own.length ? 'section.news' : 'news.fromWorld')} aside={<Link to={href.club(club.id, 'news')}>{t('dash.allNews')}</Link>}>
       <ul className="headlines">{news.map((n) => <li key={n.id}><strong>{n.headline}</strong><span className="hint">{day(n.day)}</span><p>{n.body}</p></li>)}</ul>
     </Panel>
   );

@@ -1,4 +1,5 @@
 import type { NamePool } from './names.ts';
+import { NATION_NAMES } from './nation-names.ts';
 import { DUTCH, ENGLISH, FRENCH, GERMAN, ITALIAN } from './real-europe.ts';
 import { SPANISH } from './real-neighbours.ts';
 
@@ -37,13 +38,32 @@ const LITHUANIAN = pool(`Lukas Mantas Tomas Domantas Paulius Karolis Justas Roka
 
 /** País dos convidados: o jogo ainda não disputa a liga dele. wealth: como em real-europe.ts, estimativa nossa. */
 export interface GuestCountry { name: string; wealth: number; names: NamePool }
+const RUSSIAN = pool(`Aleksandr Aleksey Andrey Anton Artyom Bogdan Daniil Denis Dmitri Yegor Yevgeni Georgi Gleb Ivan Igor Ilya Kirill Konstantin Maksim Matvei Mikhail Nikita Nikolai Oleg Pavel Roman Ruslan Sergei Stanislav Stepan Timofei Vadim Viktor Vladimir Vladislav Yaroslav Yuri`,
+  `Ivanov Smirnov Kuznetsov Popov Vasilyev Petrov Sokolov Mikhailov Novikov Fyodorov Morozov Volkov Alekseyev Lebedev Semyonov Yegorov Pavlov Kozlov Stepanov Nikolayev Orlov Andreyev Makarov Nikitin Zakharov Zaytsev Solovyov Borisov Yakovlev Grigoryev Romanov Vorobyov Sergeyev Kuzmin Frolov Aleksandrov Dmitriyev Korolyov Gusev Kiselyov Ilyin Maksimov Polyakov Sorokin Vinogradov Kovalyov Belov Medvedev Antonov Tarasov`);
+const ESTONIAN = pool(`Rasmus Markus Martin Kristjan Karl Siim Taavi Tanel Mart Mihkel Henri Kevin Sander Robert Artur Oliver Joosep Rauno Margus Raimo Priit Indrek Ats Karel Ott`, `Tamm Saar Sepp Mägi Kask Kukk Rebane Ilves Pärn Koppel Luik Oja Raudsepp Kuusk Karu Kütt Vaher Põder Lepik Mets Laas Kivi Allik Teder Uibo Sild Parts Õunapuu Kallas Jõgi`);
+const ICELANDIC = pool(`Jón Sigurður Guðmundur Gunnar Ólafur Einar Kristján Magnús Stefán Jóhann Björn Árni Bjarni Helgi Arnar Ragnar Halldór Aron Birkir Viðar Hörður Kári Atli Davíð Emil Óskar Tryggvi`, `Jónsson Sigurðsson Guðmundsson Gunnarsson Ólafsson Einarsson Kristjánsson Magnússon Stefánsson Jóhannsson Björnsson Árnason Bjarnason Helgason Arnarson Ragnarsson Halldórsson Aronsson Hauksson Þórsson Pálsson Pétursson Karlsson Sveinsson Haraldsson`);
+const BELARUSIAN = pool(`Aleksandr Aliaksei Andrei Anton Artyom Dzmitry Yahor Ihar Ilya Ivan Kiryl Maksim Mikita Mikhail Pavel Raman Ruslan Siarhei Stanislau Uladzimir Viktar Vitali Vadzim Yauhen Yury`, `Ivanou Kavaliou Kazlou Novik Marozau Zhuk Karpovich Klimovich Kavalchuk Savitski Bondar Sidarenka Hancharou Litvin Lukashevich Makarevich Panasiuk Rudak Shynkarou Tsimoshyn Vaitsiakhovich Yurchanka Zaitsau Dubouski Stankevich Barysevich Hurynovich Kisialiou`);
+const FAROESE = pool(`${NORDIC_GIVEN} Jógvan Bárður Hákun Tróndur Heðin Rógvi Sørin Pætur Hanus`, `Joensen Hansen Jacobsen Olsen Petersen Poulsen Johannesen Thomsen Nielsen Johansen Rasmussen Simonsen Djurhuus Mortensen Danielsen Justinussen Mikkelsen Samuelsen Davidsen Vatnhamar Zachariasen Egilsson Benjaminsen Edmundsson`);
+const IRISH = pool(`Seán Conor Patrick Aaron Liam Cian Jack Darragh Oisín Eoin Ronan Declan Shane Kevin Gary Dylan Adam Luke Rory Stephen Killian Brendan Niall Barry Colm`, `Murphy Kelly Byrne Ryan O’Brien Walsh O’Sullivan O’Connor Doyle McCarthy Gallagher Doherty Kennedy Lynch Murray Quinn Moore McLoughlin Carroll Connolly Daly Farrell Nolan Brennan Burke Kavanagh Power Whelan Duffy Hogan`);
 export const GUESTS: Readonly<Record<string, GuestCountry>> = {
   ALB: { name: 'Albânia', wealth: .3, names: ALBANIAN }, AND: { name: 'Andorra', wealth: .3, names: SPANISH }, ARM: { name: 'Armênia', wealth: .3, names: ARMENIAN }, AUT: { name: 'Áustria', wealth: .9, names: GERMAN },
   AZE: { name: 'Azerbaijão', wealth: .5, names: AZERI }, BEL: { name: 'Bélgica', wealth: 1, names: both(DUTCH, FRENCH) }, BIH: { name: 'Bósnia e Herzegovina', wealth: .3, names: SOUTH_SLAVIC }, BUL: { name: 'Bulgária', wealth: .4, names: BULGARIAN },
   CRO: { name: 'Croácia', wealth: .6, names: SOUTH_SLAVIC }, CYP: { name: 'Chipre', wealth: .5, names: GREEK }, CZE: { name: 'Tchéquia', wealth: .7, names: CZECH }, DEN: { name: 'Dinamarca', wealth: .8, names: DANISH },
+  BLR: { name: 'Belarus', wealth: .3, names: BELARUSIAN }, EST: { name: 'Estônia', wealth: .25, names: ESTONIAN }, FRO: { name: 'Ilhas Faroé', wealth: .2, names: FAROESE }, IRL: { name: 'Irlanda', wealth: .4, names: IRISH }, ISL: { name: 'Islândia', wealth: .3, names: ICELANDIC },
   FIN: { name: 'Finlândia', wealth: .4, names: FINNISH }, GEO: { name: 'Geórgia', wealth: .3, names: GEORGIAN }, GIB: { name: 'Gibraltar', wealth: .3, names: both(ENGLISH, SPANISH) }, GRE: { name: 'Grécia', wealth: .8, names: GREEK },
   HUN: { name: 'Hungria', wealth: .6, names: HUNGARIAN }, ISR: { name: 'Israel', wealth: .6, names: HEBREW }, KAZ: { name: 'Cazaquistão', wealth: .5, names: KAZAKH }, LTU: { name: 'Lituânia', wealth: .3, names: LITHUANIAN },
-  LVA: { name: 'Letônia', wealth: .3, names: LATVIAN }, NOR: { name: 'Noruega', wealth: .7, names: NORWEGIAN }, POL: { name: 'Polônia', wealth: .8, names: POLISH }, ROU: { name: 'Romênia', wealth: .5, names: ROMANIAN },
+  LVA: { name: 'Letônia', wealth: .3, names: LATVIAN }, NOR: { name: 'Noruega', wealth: .7, names: NORWEGIAN }, POL: { name: 'Polônia', wealth: .8, names: POLISH }, ROU: { name: 'Romênia', wealth: .5, names: ROMANIAN }, RUS: { name: 'Rússia', wealth: 1.1, names: RUSSIAN },
   SCO: { name: 'Escócia', wealth: 1, names: ENGLISH }, SRB: { name: 'Sérvia', wealth: .5, names: SOUTH_SLAVIC }, SUI: { name: 'Suíça', wealth: .9, names: both(GERMAN, FRENCH, ITALIAN) }, SVK: { name: 'Eslováquia', wealth: .5, names: SLOVAK },
   SVN: { name: 'Eslovênia', wealth: .4, names: SLOVENE }, SWE: { name: 'Suécia', wealth: .7, names: SWEDISH }, TUR: { name: 'Turquia', wealth: 1.2, names: TURKISH }, UKR: { name: 'Ucrânia', wealth: .6, names: UKRAINIAN },
 };
+
+const MOLDOVAN = both(ROMANIAN, pool(`Artur Vadim Veaceslav Serghei Igor Victor`, `Rusu Ceban Cebotari Munteanu Ciobanu Rotaru Lungu Cojocaru`));
+const MALTESE = pool(`Joseph Matthew Luke Andrew Ryan Jake Paul Zach Kurt Steve Mark Neil Clayton Ian Karl Jean Nicholas Gabriel Daniel Owen`, `Borg Camilleri Vella Farrugia Zammit Galea Micallef Grech Attard Spiteri Azzopardi Mifsud Caruana Muscat Agius Pace Schembri Abela Sammut Fenech`);
+
+/** Países que só têm seleção no jogo: nenhum clube deles joga ainda. */
+export const NATION_ONLY = { LIE: 'Liechtenstein', SMR: 'San Marino', MLT: 'Malta', MDA: 'Moldávia' } as const;
+const SMALL: Readonly<Record<string, NamePool>> = {
+  LIE: GERMAN, SMR: ITALIAN, MLT: MALTESE, MDA: MOLDOVAN, NIR: ENGLISH, WAL: ENGLISH, MKD: SOUTH_SLAVIC, MNE: SOUTH_SLAVIC, KVX: ALBANIAN, LUX: both(FRENCH, GERMAN),
+};
+/** Nomes para completar a seleção de um país com poucos atletas no jogo. Nulo: país sem lista. */
+export const nationNames = (code: string): NamePool | null => SMALL[code] ?? GUESTS[code]?.names ?? NATION_NAMES[code] ?? null;

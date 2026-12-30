@@ -14,9 +14,11 @@ Notas desta frente ficam aqui, para não disputar os documentos comuns.
 - **Teto.** Papel, conversas e braçadeira, juntos, mexem no máximo 0,25 na moral, de -1 a 1. Conversar não substitui jogar bem.
 - **Consequências.** A moral vai a campo, muda a evolução da semana em até 10% e pesa no salário pedido na renovação.
 - **Adaptação.** Quem sobe da base com até 21 anos passa e se posiciona pior no começo, até 6%. O efeito some em 180 dias ou 1.350 minutos.
+- **Entrosamento.** Quem chega de outro clube, comprado, livre ou emprestado, perde até 3% em passe, colocação e calma; some em 90 dias ou 900 minutos em campo. Quem já foi do clube no último ano não passa por isso. Vale também para os clubes do computador. Em três mundos e uma temporada com o motor real de regras 6, gols, mando, lesões e moral ficaram dentro do acaso.
 - **Mentor** (`PUT /v1/teams/{teamId}/players/{playerId}/mentor`). Um atleta de 26 anos ou mais, com liderança de pelo menos 0,55, cuida de um garoto que faz até 21 anos na temporada. Cada dia com ele vale um dia e meio na adaptação ao profissional, e a evolução da semana fica 3% maior depois de sete dias. Cada mentor cuida de um só, com no máximo três por equipe; trocar pede 30 dias desde a última escolha, mesmo depois de encerrar; encerrar pode a qualquer hora. Acaba sozinho quando um dos dois deixa a equipe. O ganho na evolução é pequeno, por conta e não por medida: cerca de 0,04 ponto em um ano para quem subiria 1,26 aos 19.
 - **Comissão técnica** (`GET /v1/clubs/{clubId}/crew`). Quem gere cargos contrata, por mês, um preparador físico (1 a 3 pontos a mais de recuperação por noite, de meio em meio conforme o nível, em todas as equipes), um fisioterapeuta (4% a 20% menos tempo fora e menos recaída) e um auxiliar (evolução do profissional 1% a 5% melhor). São pessoas inventadas, de nível 1 a 5, com três candidatos por função a cada mês; clube de mais nome atrai gente melhor.
 - **Estatísticas do atleta** (`GET /v1/players/{playerId}/stats` e `GET /v1/teams/{teamId}/stats`). O motor conta por atleta e o servidor guarda por partida: minutos, gols, assistências, chutes, passes, desarmes, interceptações, faltas, defesas, gols sofridos com ele em campo, distância e cartões. A nota vai de 0 a 10, parte de 6,55 e só existe a partir de 10 minutos; compara o volume com o normal da função. Em 120 partidas do motor com elencos reais, a média ficou perto de 6,7, quem marca perto de 8 e o melhor em campo perto de 8,4. Partidas anteriores à migração 0092 têm só o que a súmula diz: o resto vem nulo, nunca zero. Tudo é público para quem enxerga o universo.
+- **Avisos.** A escalação lista, entre os titulares escolhidos, quem corre risco alto de lesão e quem ainda se adapta ou se entrosa. O dia a dia avisa quando o contrato do atleta acaba em até 183 dias (`contractEnding`); o aviso some quando ele renova.
 - **Clubes de IA** não contratam comissão, não conversam, não combinam papéis nem escolhem mentor; o capitão é o atleta mais indicado.
 
 **Medido** com o motor real, só com clubes de IA (`backend/bench/squad-lab.ts`): três mundos, as mesmas sementes, a segunda temporada, 597 jogos adultos.
@@ -32,6 +34,14 @@ Notas desta frente ficam aqui, para não disputar os documentos comuns.
 As diferenças de lesões, gols e mando cabem no acaso desta amostra.
 
 **Uma pessoa cuidando do elenco** contra a mesma pessoa parada (`backend/bench/manage-lab.ts`): em 1.194 jogos, nenhum ganho claro de pontos (-0,09 por jogo, erro de 0,06), e com comissão também não (-0,05, erro de 0,06). A comissão reduziu os dias de lesão de 632 para 535 e melhorou a evolução. Prometer papel de peça-chave a muitos piora a moral. É o ponto mais fraco desta parte do jogo.
+
+**Quanto cada alavanca vale em campo**, com o motor de regras 7: os 380 jogos guardados da Série A, repetidos com a mesma semente e a vantagem só num dos lados (760 pares). Nenhuma diferença de pontos passa de duas vezes o erro, então isto mostra só a ordem de grandeza.
+
+| Todo o elenco com | Pontos por jogo | Saldo por jogo |
+|---|---|---|
+| +0,2 de moral | 0,05 (erro 0,06) | 0,09 (erro 0,09) |
+| +5 pontos de condição | 0,02 (erro 0,06) | 0,04 (erro 0,08) |
+| +2 pontos em todos os atributos | 0,10 (erro 0,06) | 0,17 (erro 0,09) |
 
 **Lesões contra a vida real.** Três mundos, um ano, todas as categorias, com o motor de regras 6 (30/12/2026). As taxas do modelo continuam suposições; a comparação diz onde ele se afasta. Nada foi mudado: em jogo há lesões demais, fora dele os desfalques são menos do que no real, e baixar só a primeira pioraria a segunda.
 

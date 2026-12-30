@@ -131,15 +131,15 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
             </div>
             {!shown.length ? <Empty title={t('contracts.none')}><p>{t('contracts.noneHint')}</p></Empty> : (
               <TableWrap><table className="stacked deals" role="table">
-                <thead role="rowgroup"><tr role="row"><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('contracts.until')}</th><th scope="col" className="num">{t('transfers.wage')}</th>{acts && <th scope="col">{t('members.action')}</th>}</tr></thead>
+                <thead role="rowgroup"><tr role="row"><th scope="col">{t('squad.name')}</th><th scope="col" className="num">{t('squad.age')}</th><th scope="col">{t('contracts.until')}</th><th scope="col" className="num">{t('transfers.wage')}</th>{acts && <th scope="col">{t('members.action')}</th>}</tr></thead>
                 <tbody role="rowgroup">{shown.map((c) => {
                   const started = c.startsOn <= d.currentDay;
                   return (
                     <tr key={c.contractId} role="row">
-                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.injured && `, ${t('injury.injured')}`}</span></th>
-                      <td role="cell" data-label={t('club.team')}>{c.category ? i18n.code('category', c.category) : '–'}</td><td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
+                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.category && `, ${i18n.code('category', c.category)}`}{c.injured && `, ${t('injury.injured')}`}{c.loanedFrom && `, ${t('contracts.loanedFrom', { club: c.loanedFrom.name })}`}</span></th>
+                      <td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
                       <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}{Number(d.wagesCentsMonth) > 0 && <span className="hint"> {t('contracts.share', { n: i18n.percent(Number(c.wageCentsMonth) / Number(d.wagesCentsMonth)) })}</span>}</td>
-                      {acts && <td role="cell" className="acts"><div className="actions tight">{d.canManage && started && act('renew', c)}{d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</div></td>}
+                      {acts && <td role="cell" className="acts"><div className="actions tight">{!c.loanedFrom && <>{d.canManage && started && act('renew', c)}{d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</>}</div></td>}
                     </tr>
                   );
                 })}</tbody>

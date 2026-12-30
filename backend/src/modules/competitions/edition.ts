@@ -25,15 +25,17 @@ export async function edition(tx: Tx, id: string, lock = false): Promise<Edition
 export const entries = async (tx: Tx, editionId: string): Promise<{ teamId: string; seed: number }[]> =>
   (await tx.query<{ teamId: string; seed: number }>('SELECT team_id "teamId", seed FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [editionId])).rows;
 
-export async function finish(tx: Tx, e: EditionRow, champion: string): Promise<void> {
+export async function finish(tx: Tx, e: EditionRow, champion: string | null): Promise<void> {
   await tx.query(`UPDATE competitions.edition SET state = 'finished', champion_team_id = $2 WHERE id = $1`, [e.id, champion]);
+  if (champion === null) return; // só distribuiu vagas
   await publish(tx, {
     type: 'competitions.title_won', version: 1, source: 'competitions', universeId: e.universe_id, dedupeKey: `title-won:${e.id}`,
     data: { editionId: e.id, competitionId: e.competition_id, season: e.season, teamId: champion, clubId: await clubOf(tx, champion) },
   });
 }
 
-export const clubOf = async (tx: Tx, teamId: string): Promise<string> => (await tx.query<{ c: string }>('SELECT club_id c FROM clubs.team WHERE id = $1', [teamId])).rows[0]!.c;
+/** Nulo: a equipe é uma seleção. */
+export const clubOf = async (tx: Tx, teamId: string): Promise<string | null> => (await tx.query<{ c: string | null }>('SELECT club_id c FROM clubs.team WHERE id = $1', [teamId])).rows[0]!.c;
 
 /** Divisões vizinhas da mesma temporada, país e categoria. As vagas só existem em liga de pontos corridos: em torneio em fases, estão no regulamento. */
 export async function neighbours(tx: Tx, e: Pick<EditionRow, 'universe_id' | 'country_id' | 'category' | 'tier' | 'season'>) {
