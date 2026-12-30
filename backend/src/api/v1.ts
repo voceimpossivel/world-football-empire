@@ -527,6 +527,8 @@ export const ClubContracts = z.strictObject({
   contracts: z.array(z.strictObject({
     contractId: id, player: athlete, category: category.nullable(), startsOn: day, endsOn: day, wageCentsMonth: cents, endsThisSeason: z.boolean(), injured: z.boolean(),
     severanceCents: cents.nullable(), offersLeft: z.int().min(0),
+    // Dono do atleta, se ele está aqui emprestado: quem o recebe não renova, dispensa, muda de equipe nem empresta.
+    loanedFrom: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }).nullable(),
   })),
 });
 /** O que a virada faria com o elenco de hoje. Quem não aparece em players segue como está. missing: quantos atletas o jogo ainda traria para a equipe poder jogar. */
