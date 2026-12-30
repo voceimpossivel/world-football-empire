@@ -531,7 +531,7 @@ test('estádio: lado sem número de anéis acompanha os outros, e canto aberto n
 });
 
 test('quem protege a bola abre o braço para o lado do rival e abaixa o corpo', () => {
-  const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), player = readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+  const player = readPlayer(file('player.bin'));
   const pose = (guard: { x: number; y: number; w: number } | null) => { const m = new Motion(player); for (let i = 0; i < 40; i++) m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0, by: -1, keeper: false, action: null, aim: null, px: 0, py: 0, guard }); return m; };
   const free = pose(null), left = pose({ x: 1, y: 0, w: 1 }), right = pose({ x: -1, y: 0, w: 1 }), arm = (m: Motion, n: string) => { const i = player.bones.findIndex((b) => b.name === n) * 4; return [...m.quat.slice(i, i + 4)]; };
   const moved = (m: Motion, n: string) => 1 - Math.abs(arm(m, n).reduce((t, x, k) => t + x * arm(free, n)[k]!, 0));
@@ -541,7 +541,7 @@ test('quem protege a bola abre o braço para o lado do rival e abaixa o corpo', 
 });
 
 test('giro parado: os pés pisam de novo em vez de escorregar, um de cada vez', () => {
-  const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), m = new Motion(readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)));
+  const m = new Motion(readPlayer(file('player.bin')));
   const spot = (n: 'L' | 'R') => { const a = m.ankles()[n], h = m.heading; return { x: a[2] * Math.sin(h) + a[0] * Math.cos(h), y: -a[2] * Math.cos(h) + a[0] * Math.sin(h), z: a[1] }; };
   let was = { L: spot('L'), R: spot('R') }, slid = 0, lifted = 0, both = 0;
   for (let i = 0; i < 240; i++) {
@@ -552,7 +552,7 @@ test('giro parado: os pés pisam de novo em vez de escorregar, um de cada vez', 
   assert.ok(lifted > 8, `os pés saíram do chão em ${lifted} quadros`); assert.equal(both, 0); assert.ok(slid < 0.45, `escorregou ${slid.toFixed(2)} m`);
 });
 
-const dummy = () => { const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)); return new Motion(readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))); };
+const dummy = () => { return new Motion(readPlayer(file('player.bin'))); };
 test('domínio na coxa: o joelho sobe até a bola e a outra perna fica no chão', () => {
   const m = dummy(), step = (w: number) => m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0.1, by: -0.35, keeper: false, action: null, aim: null, px: 0, py: 0, foot: { x: 0.1, y: -0.35, z: 0.9, w, key: 1, thigh: true } });
   for (let i = 0; i < 40; i++) step(Math.min(1, i / 10));
@@ -625,7 +625,7 @@ test('carrinho e queda: o motor diz quem está no chão, e o corpo fica no grama
   const track = new Track(); track.add(bytes, n); assert.ok(track.told);
   const d = track.downs(60); assert.deepEqual(d.map((x) => [x.player, x.from, x.to, x.slide]), [[14, 40, 68, true], [3, 44, null, false]]);
   assert.equal(track.downs(20).length, 0); assert.equal(track.downs(80).find((x) => x.player === 3)!.to, 94);
-  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), m = new Motion(readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))); let low = 9;
+  const m = new Motion(readPlayer(file('player.bin'))); let low = 9;
   for (let t = -0.4; t < 1.8; t += 0.02) {
     m.step({ dt: 0.02, game: 0.02, vx: 1, vy: 0, bx: 1, by: 0, keeper: false, action: { kind: 'slide', at: t, long: 0.56, left: true }, aim: { x: 1, y: 0 } });
     const hip = m.joint('hips')[1]; low = Math.min(low, hip); if (t > -0.1) assert.ok(Math.abs(m.lowest()) < 0.05, `${t.toFixed(2)}: ${m.lowest()}`);
@@ -634,7 +634,7 @@ test('carrinho e queda: o motor diz quem está no chão, e o corpo fica no grama
 });
 
 test('goleiro atento: com a bola perto ele se abaixa de luvas à frente, com os pés no gramado; longe, relaxa', () => {
-  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const a = readPlayer(file('player.bin'));
   const at = (bx: number) => { const m = new Motion(a); for (let i = 0; i < 100; i++) m.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx, by: 0, keeper: true, action: null, aim: null }); return m; };
   const near = at(12), far = at(60);
   assert.ok(near.joint('hips')[1] < far.joint('hips')[1] - 0.04, 'quadril mais baixo'); assert.ok(near.joint('handL')[2] > far.joint('handL')[2] + 0.2, 'luvas à frente');
@@ -648,7 +648,7 @@ test('barreira: quem está ombro a ombro à distância da regra junta as mãos e
   [14, 15, 16].forEach((i, k) => Object.assign(m.players[i]!, { x: 29.5, y: (k - 1) * 0.7 }));
   Object.assign(m.players[17]!, { x: 20, y: 9.5 }); // à mesma distância, sozinho
   assert.deepEqual(wallOf(m), [14, 15, 16]);
-  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const a = readPlayer(file('player.bin'));
   const at = (id: string, wall: number) => { const x = new Motion(a); x.manner = mannerOf(id); for (let i = 0; i < 60; i++) x.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx: 9.5, by: 0, keeper: false, action: null, aim: null, wall }); return x; };
   const peaks = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => {
     const wait = at(id, -9), hands = wait.joint('handL'), other = wait.joint('handR');
