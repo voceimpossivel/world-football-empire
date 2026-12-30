@@ -381,14 +381,17 @@ jogo, caso da seção seguinte. As Séries A e B ficaram de fora aqui; estão na
 ### Dívida das Séries A e B
 
 A dívida de abertura vinha de um sorteio por mundo sobre o perfil: um clube endividado abria devendo de 0,9 a 1,7 ano de receita, acima do que o jogo
-empresta (0,6). Agora `openingDebt` parte da dívida publicada de 36 dos 40 clubes (fonte em `docs/dados-reais/atletas.md`). A proporção entre eles é a
-publicada; o tamanho é do jogo: dois anos de receita ou mais viram meio ano, porque aqui não há os acordos de décadas que sustentam a dívida real.
+empresta (0,6). Agora `openingDebt` usa seis faixas, iguais em todos os mundos, que seguem a ordem noticiada das dívidas (fontes em
+`docs/dados-reais/atletas.md`). O tamanho é do jogo: aqui não há os acordos de décadas que sustentam a dívida real.
 
-| Clube | Dívida de abertura, em anos de receita |
+| Clubes | Dívida de abertura, em anos de receita |
 |---|---|
 | Atlético Mineiro, Botafogo, Corinthians, São Paulo | 0,50 (teto) |
-| Internacional, Santos, Vasco da Gama | 0,45, 0,42 e 0,39 |
-| Palmeiras, Flamengo, Bahia, Mirassol | 0,31, 0,24, 0,12 e 0,01 |
+| Internacional, Santos, Vasco da Gama | 0,40 |
+| Cruzeiro, Fluminense, Grêmio, Náutico, Palmeiras, Red Bull Bragantino, Sport | 0,30 |
+| Flamengo, Vitória | 0,20 |
+| Doze clubes, como Bahia e Fortaleza | 0,10 |
+| Oito clubes, como Mirassol e Juventude | 0,02 |
 
 Doze fechamentos de mês sem partidas, sementes 7 e 8. Clubes das Séries A e B em aperto no fim: 7 e 7 antes, 2 e 2 depois (Botafogo e Internacional, que
 caíram para a Série B com dívida de Série A). Sem bilheteria nem prêmios, o aperto é maior do que num ano jogado: serve para comparar, não para prever.
