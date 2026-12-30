@@ -105,6 +105,20 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   assert.ok(['men_u15', 'men_u17'].includes(await s.one(`SELECT t.category v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE p.full_name = $1 AND m.period @> '2027-02-05'::date`, [name])));
 
   await page.getByRole('button', { name: 'Investimento' }).click();
+  // Centro de treinamento: o que é suposto aparece como suposto, e a obra custa o que o diálogo diz.
+  await visible(page, 'O número de campos é suposto pelo jogo: não achamos uma fonte.');
+  const pitches = Number(await page.locator('.ground dd').first().textContent());
+  assert.equal(await page.locator('.ground-plan svg').count(), pitches);
+  looks.push(...await audit(page, 'centro 390'));
+  await page.getByRole('button', { name: 'Construir campo' }).click();
+  const had = BigInt(await cash()), price = (await dialog.getByText(/O clube paga/).textContent())!;
+  await dialog.getByRole('button', { name: 'Construir campo' }).click();
+  await toast(page).getByText('Obra encomendada.').waitFor();
+  assert.ok(price.includes(new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' }).format(Number(had - BigInt(await cash())) / 100)), price);
+  await visible(page, /Um campo em obra, pronto em/);
+  assert.equal(await page.locator('.ground-plan svg').count(), pitches + 1);
+  assert.equal(await page.getByRole('button', { name: 'Construir campo' }).count(), 0, 'uma obra de cada vez');
+  assert.equal(await s.one('SELECT count(*)::text v FROM academy.pitch_work WHERE club_id = $1', [club]), '1');
   await page.getByRole('button', { name: 'Escolher: Alto' }).click();
   await dialog.getByRole('button', { name: 'Mudar investimento' }).click();
   await visible(page, /Passa para Alto em 1º? de mar\. de 2027/);
@@ -118,6 +132,7 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   looks.push(...await audit(coach, 'base 320'));
   await coach.getByRole('button', { name: 'Investimento' }).click();
   await visible(coach, 'Seu cargo permite ver, mas não mudar o investimento.');
+  assert.equal(await coach.getByRole('button', { name: 'Construir campo' }).count(), 0);
   assert.equal(await coach.getByRole('button', { name: /^Escolher/ }).count(), 0);
   looks.push(...await audit(coach, 'investimento 320'));
   await coach.getByRole('button', { name: 'Peneiras' }).click();
