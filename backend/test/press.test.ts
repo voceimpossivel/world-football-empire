@@ -109,6 +109,9 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     same(['win_streak', 'loss_streak', 'unbeaten_run'], runs, (n) => [n.code, ...key(n), n.params['count'], n.params['goalsFor'], n.params['goalsAgainst']]);
     same('youth_debut', debuts, (n) => [...key(n), n.player, n.params['age']]);
     same('absence', absent, (n) => [...key(n), n.player, n.params['count']]);
+    const away = (await db.query<{ c: Code; m: string; h: string; s: string }>(`SELECT CASE v.reason WHEN 'show' THEN 'moved_by_show' ELSE 'moved_match' END c, m.id m, f.home_team_id h, s.name s FROM infrastructure.venue v JOIN calendar.fixture f ON f.id = v.fixture_id
+      JOIN matches.match m ON m.fixture_id = f.id JOIN infrastructure.stadium s ON s.id = v.stadium_id WHERE f.universe_id = $1 AND f.category = 'men_first' AND f.edition_id IS NOT NULL AND m.status = 'completed' AND v.reason IN ('show', 'chosen', 'demand')`, [u])).rows;
+    same(['moved_by_show', 'moved_match'], away.map((x) => [x.c, x.m, clubOf.get(x.h), x.s]), (n) => [n.code, n.match, n.club, n.params['stadium']]);
     assert.ok(big.length && debuts.length && absent.length, JSON.stringify([big.length, debuts.length, absent.length]));
     // A notícia não separa lesionado de preterido: se só saísse para lesionado, publicá-la já contaria a lesão.
     assert.ok(of('absence').some((n) => n.player === dropped), 'preterido sem lesão também é notícia');
