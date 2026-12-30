@@ -211,7 +211,7 @@
       {"name": "Thallyson", "pos": "MF", "birth": "1996-03-24", "wikidata": "Q50365608", "height": 181},
       {"name": "Leandro Nink", "pos": "GK", "birth": "2004-11-14", "wikidata": "Q130382293"},
       {"name": "Mauro Martín", "pos": "CB", "country": "URU", "yearGuess": 1999},
-      {"name": "Nicholas", "pos": "AM", "yearGuess": 2000},
+      {"name": "Nicholas", "pos": "AM", "birth": "2000-06-02"},
       {"name": "Andrey Quintino", "pos": "FW", "birth": "2002-08-05"},
       {"name": "Mateus Sales", "pos": "GK", "yearGuess": 2003},
       {"name": "França", "pos": "LB", "yearGuess": 1999},
@@ -225,7 +225,7 @@
       {"name": "Camacho", "pos": "DM", "birth": "1990-03-02", "wikidata": "Q5615958", "height": 181},
       {"name": "Wallyson", "pos": "FW", "birth": "1988-10-17", "wikidata": "Q2005429", "height": 179},
       {"name": "Wallace", "pos": "GK", "birth": "1995-11-11"},
-      {"name": "Pedro Costa", "pos": "RB", "yearGuess": 1993},
+      {"name": "Pedro Costa", "pos": "RB", "birth": "1993-08-17"},
       {"name": "Rian", "pos": "RB", "yearGuess": 2004},
       {"name": "Fabão", "pos": "CB", "yearGuess": 1999},
       {"name": "Darlan Santos", "pos": "CB", "yearGuess": 2001},
@@ -281,7 +281,7 @@
       {"name": "Gui Campana", "pos": "AM", "birth": "1995-11-13"},
       {"name": "Mauri", "pos": "AM", "birth": "1993-03-06"},
       {"name": "Jupi", "pos": "FW", "yearGuess": 2003},
-      {"name": "Nuno", "pos": "CB", "yearGuess": 1998}
+      {"name": "Nuno", "pos": "CB", "birth": "1998-05-18"}
     ]},
     {"id": "bra-portuguesa", "squadAsOf": "2026-12-27", "source": "https://en.wikipedia.org/wiki/Associação_Portuguesa_de_Desportos", "players": [
       {"name": "Ricardo Friedrich", "pos": "GK", "birth": "1993-02-18", "wikidata": "Q20379238", "height": 188},
@@ -462,7 +462,7 @@
       {"name": "João Vitor", "pos": "LB", "yearGuess": 1999},
       {"name": "Cauan Caruso", "pos": "RB", "yearGuess": 2004},
       {"name": "Claudevan", "pos": "DM", "yearGuess": 1997},
-      {"name": "Jalysson Gabriell", "pos": "DM", "yearGuess": 2001},
+      {"name": "Jalysson Gabriell", "pos": "DM", "birth": "2001-07-16"},
       {"name": "Vitorio Poletto", "pos": "DM", "yearGuess": 2003},
       {"name": "Samuel Santos", "pos": "MF", "yearGuess": 2001},
       {"name": "Pinote", "pos": "FW", "yearGuess": 2000},
