@@ -2049,6 +2049,8 @@ export const en: Messages = {
   'career.clean': 'clean sheets',
   'career.loan': 'on loan',
   'career.all': 'Show all {n} clubs',
+  'career.titles': 'Trophies',
+  'career.titlesHint': 'At least these: the years of joining and leaving the club are not counted.',
   'career.national': 'National team',
   'career.honours': 'Individual awards',
   'career.hint': 'Real data read on {day}. Matches and goals per club are league only, and the source is often behind.',

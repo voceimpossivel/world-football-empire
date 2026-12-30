@@ -29,6 +29,12 @@ export function RealCareer({ career: c, clubId, keeper }: { career: Career; club
           {last.cleanSheets !== null && <div><dt>{t('career.brazil26')}</dt><dd>{i18n.number(last.cleanSheets)}</dd><dd className="hint">{t('career.clean')}</dd></div>}
         </dl>
       )}
+      {c.titles.length > 0 && <section className="titles"><h3>{t('career.titles')}</h3><ul>{c.titles.map((x) => (
+        <li key={`${x.name}|${x.team}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h4v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A6 6 0 0 1 7.6 13 5 5 0 0 1 3 8V5h4Zm0 4H5v1a3 3 0 0 0 2 2.8Zm10 0v3.8A3 3 0 0 0 19 8V7Z" /></svg>
+          <span><strong>{x.name}</strong><span className="hint">{x.team}</span></span><span className="title-years">{x.years.join(' · ')}</span>
+        </li>
+      ))}</ul><p className="hint">{t('career.titlesHint')}</p></section>}
       {clubs.length > 0 && <>
         <ol className="spells">{clubs.slice(0, all ? undefined : SHORT).map((x, i) => {
           const here = i === 0 && x.clubId !== null && x.clubId === clubId;

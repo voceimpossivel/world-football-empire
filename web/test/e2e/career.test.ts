@@ -17,13 +17,15 @@ test('carreira real: aparece com as lacunas à vista, e nunca em atleta inventad
   await page.route('**/v1/players/*', async (r) => {
     const got = await r.fetch(), body = await got.json();
     await r.fulfill({ response: got, json: { ...body, position, career: { readOn: '2026-12-30', source: 'https://www.wikidata.org/wiki/Q1', clubs: [spell('Clube Um', 2001, 2001, 0), spell('Clube Dois', null, null, null), spell('Clube Três', 2005, null, 7), spell('Clube Atual', 2026, null, 3, body.club.id)],
-      national: [{ country: 'ENG', level: 'U20', from: 2003, to: 2004, matches: 2, goals: null }], lastSeason: { leagues: [], assists: 4, cleanSheets: null }, honours: [{ name: 'Bola de Prata', years: [2022, 2024] }] } } });
+      national: [{ country: 'ENG', level: 'U20', from: 2003, to: 2004, matches: 2, goals: null }], lastSeason: { leagues: [], assists: 4, cleanSheets: null }, titles: [{ name: 'Libertadores', team: 'Clube Atual', years: [2020, 2021] }], honours: [{ name: 'Bola de Prata', years: [2022, 2024] }] } } });
   });
   await page.reload();
   await visible(page, 'Carreira antes do jogo');
   const clubs = (await page.locator('.spells').first().locator('li').allTextContents()).map((x) => x.replaceAll('\u00a0', ' '));
   assert.deepEqual(clubs, ['desde 2026, atualClube AtualBrasil, jogos: 3, gols: 3', 'chegou em 2005Clube TrêsBrasil, jogos: 7, gols: 7', 'sem dataClube DoisBrasil', '2001Clube UmBrasil, jogos: 0, gols: 0']);
   await visible(page, /Onde não aparecem jogos, a fonte não informa/);
+  assert.deepEqual(await page.locator('.titles li').allTextContents(), ['LibertadoresClube Atual2020 · 2021']);
+  await visible(page, /Pelo menos estes/);
   await visible(page, 'Inglaterra, sub-20'); await visible(page, '2022 e 2024');
   assert.deepEqual(await audit(page, 'carreira 320'), []);
   // Goleiro sem gol não precisa ler "gols: 0"; o gol que ele fez continua à vista.

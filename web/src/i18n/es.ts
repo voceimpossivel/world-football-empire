@@ -2049,6 +2049,8 @@ export const es: Messages = {
   'career.clean': 'partidos sin recibir gol',
   'career.loan': 'cedido',
   'career.all': 'Mostrar los {n} clubes',
+  'career.titles': 'Títulos',
+  'career.titlesHint': 'Al menos estos: el año en que llegó o salió del club no se cuenta.',
   'career.national': 'Selección',
   'career.honours': 'Premios individuales',
   'career.hint': 'Datos reales leídos el {day}. Los partidos y goles por club son de liga, y la fuente suele ir atrasada.',

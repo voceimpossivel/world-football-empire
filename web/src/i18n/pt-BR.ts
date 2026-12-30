@@ -2048,6 +2048,8 @@ export const ptBR = {
   'career.clean': 'jogos sem sofrer gol',
   'career.loan': 'emprestado',
   'career.all': 'Mostrar os {n} clubes',
+  'career.titles': 'Títulos',
+  'career.titlesHint': 'Pelo menos estes: o ano em que ele chegou ou saiu do clube não entra na conta.',
   'career.national': 'Seleção',
   'career.honours': 'Prêmios individuais',
   'career.hint': 'Dados reais lidos em {day}. Os jogos e gols por clube são de liga, e a fonte costuma estar atrasada.',
