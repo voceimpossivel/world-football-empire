@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**9716 clubes em 203 países e 477 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**9736 clubes em 203 países e 477 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -48,7 +48,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Catar (`QAT`) | 19 | 100 | 100 | 100 | 94 | 94 | Stars League (12); Second Division (8, 2026) |
 | Cazaquistão (`KAZ`) | 27 | 92 | 70 | 100 | 85 | 70 | Premier Liga (16, 2026); First League (14, 2025) |
 | Chade (`CHA`) | 12 | 16 | 16 | 100 | 16 | 16 | Ligue 1 (12) |
-| Chile (`CHI`) | 44 | 100 | 97 | 100 | 100 | 97 | Liga de Primera (16); Liga de Ascenso (16, 2026); Segunda División (14, 2026) |
+| Chile (`CHI`) | 46 | 100 | 97 | 100 | 100 | 93 | Liga de Primera (16); Liga de Ascenso (16); Segunda División (14, 2026) |
 | China (`CHN`) | 56 | 100 | 100 | 100 | 87 | 82 | Super League (16, 2026); League One (16, 2026); League Two (24, 2026) |
 | Chipre (`CYP`) | 27 | 100 | 100 | 100 | 100 | 81 | Primeira Divisão (14); Segunda Divisão (16, 2026) |
 | Colômbia (`COL`) | 36 | 100 | 97 | 100 | 100 | 100 | Liga DIMAYOR (20); Torneo DIMAYOR (16) |
@@ -66,7 +66,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Egito (`EGY`) | 35 | 100 | 100 | 100 | 85 | 77 | Premier League (20); Second Division A (20, 2026) |
 | El Salvador (`SLV`) | 25 | 100 | 52 | 76 | 92 | 92 | Primera División (12); Segunda División (15, 2026) |
 | Emirados Árabes (`UAE`) | 27 | 92 | 88 | 88 | 92 | 92 | Pro League (14); First Division League (15, 2026) |
-| Equador (`ECU`) | 24 | 100 | 100 | 100 | 87 | 87 | LigaPro Serie A (16); LigaPro Serie B (12, 2025) |
+| Equador (`ECU`) | 32 | 100 | 100 | 100 | 78 | 65 | LigaPro Serie A (16); LigaPro Serie B (12) |
 | Escócia (`SCO`) | 93 | 100 | 100 | 100 | 97 | 93 | Premiership (12); Championship (10); League One (10); League Two (10); Lowland League East (16); Lowland League West (17); Highland League (18) |
 | Eslováquia (`SVK`) | 56 | 78 | 78 | 75 | 85 | 64 | Primeira Liga (12); 2. Liga (16); 3. Liga (28) |
 | Eslovênia (`SVN`) | 24 | 100 | 91 | 100 | 100 | 100 | PrvaLiga (10); Segunda Liga (16, 2026) |
@@ -156,7 +156,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Palestina (`PLE`) | 48 | 20 | 16 | 20 | 22 | 16 | Liga da Cisjordânia (12, 2023); Liga da Faixa de Gaza (12, 2023); Primeira Divisão da Cisjordânia (12, 2023); Primeira Divisão da Faixa de Gaza (12, 2023) |
 | Panamá (`PAN`) | 33 | 100 | 100 | 100 | 51 | 45 | Liga Panameña de Fútbol (12, 2026); Liga Prom (21, 2026) |
 | Papua-Nova Guiné (`PNG`) | 12 | 16 | 16 | 91 | 25 | 16 | Premier Soccer League (12, 2026) |
-| Paraguai (`PAR`) | 26 | 100 | 100 | 100 | 96 | 96 | Copa de Primera (12); División Intermedia (16, 2026) |
+| Paraguai (`PAR`) | 31 | 96 | 93 | 100 | 96 | 80 | Copa de Primera (12); División Intermedia (16) |
 | Peru (`PER`) | 72 | 100 | 94 | 100 | 73 | 81 | Liga 1 (18); Liga 2 (18); Liga 3 (37, 2026) |
 | Polônia (`POL`) | 126 | 82 | 65 | 61 | 78 | 65 | Ekstraklasa (18); I liga (18); II liga (18); III liga (72) |
 | Porto Rico (`PUR`) | 8 | 50 | 50 | 100 | 50 | 50 | Liga Puerto Rico (8, 2025) |
@@ -203,7 +203,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Turquia (`TUR`) | 76 | 82 | 82 | 82 | 84 | 82 | Süper Lig (18); 1. Lig (20); 2. Lig (38) |
 | Ucrânia (`UKR`) | 50 | 100 | 72 | 94 | 90 | 82 | Premier Liga (16); Primeira Liga (16); Segunda Liga (18) |
 | Uganda (`UGA`) | 31 | 64 | 58 | 67 | 58 | 48 | Premier League (18); Big League (13) |
-| Uruguai (`URU`) | 27 | 100 | 100 | 100 | 100 | 100 | Liga AUF (16); Segunda División (14, 2026) |
+| Uruguai (`URU`) | 32 | 96 | 96 | 100 | 100 | 84 | Liga AUF (16); Segunda División (14) |
 | Uzbequistão (`UZB`) | 30 | 96 | 53 | 100 | 83 | 63 | Superliga (16, 2026); Pro Liga (14, 2026) |
 | Vanuatu (`VAN`) | 24 | 50 | 50 | 50 | 25 | 25 | PVFA Super League (6, 2026); PVFA Premia Divisen (6, 2026); PVFA League 1 (12, 2026) |
 | Venezuela (`VEN`) | 29 | 100 | 100 | 100 | 79 | 79 | Liga FUTVE (14); Liga FUTVE 2 (17, 2026) |
@@ -294,8 +294,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - A reputação da primeira divisão de dez países da Europa (Inglaterra, Espanha, Itália, Alemanha, França, Portugal, Holanda, Bélgica, Turquia e Escócia) é **estimada** com a posição nas ligas de 2025/26 (peso 0,6) e 2024/25 (peso 0,4). O coeficiente da Uefa é o piso de quem está entre os primeiros dele, e nenhum clube que joga na Uefa em 2026/27 foi baixado. Quem subiu de divisão fica na parte de baixo. O peso de cada parte é escolha do projeto.
 - A reputação da primeira divisão de 13 países de fora da Europa (Egito, Marrocos, Tunísia, Argélia, África do Sul, Japão, Coreia do Sul, Arábia Saudita, Catar, Emirados, Austrália, México e Estados Unidos) é **estimada** com a posição nas duas últimas ligas terminadas. A África soma o ranking de clubes de cinco anos da CAF para 2026/27, e a América do Norte, os dez primeiros da Concacaf em 20/12/2026. A AFC só publica ranking por país: na Ásia entram as campanhas na Champions League Elite desde 2024/25 e os títulos da Champions League Two. O peso de cada parte é escolha do projeto.
 - Uniforme branco com desenho por cima não prova a cor: nesses clubes novos a cor ficou nula.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.779 clubes sem estádio, 2.829 sem capacidade, 2.397 sem fundação, 2.953 sem cores, 1.445 sem cidade e 4.011 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
-- 430 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.781 clubes sem estádio, 2.832 sem capacidade, 2.401 sem fundação, 2.973 sem cores, 1.445 sem cidade e 4.031 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
+- 433 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
 - Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: **a da Série B do Equador é a de 2025** (`season` 2025), a mais nova achada. A segunda divisão ainda falta em cerca de 80 países, como Bolívia, Guatemala, Quênia e Costa do Marfim.
 - No quinto lote (11 países e dez divisões de acesso do Brasil), as listas do Cazaquistão e do Nepal são de 2025. Na Austrália só entraram as ligas de Nova Gales do Sul e de Victoria. A lista do Panamá não traz data e foi lida como a de 2026; a da Costa Rica é a do Apertura 2025. Nelas, cinco nomes que já estavam na primeira divisão da mesma temporada ficaram de fora: Unión Coclé, Universidad Latina e Veraguas United, no Panamá, Guadalupe e Liberia, na Costa Rica.
