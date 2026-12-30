@@ -105,6 +105,11 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   // A proposta já vem com o salário que basta, e a ficha diz quanto do clube ele leva.
   const willing = rows.filter({ hasText: /iria por/ }).first(), [, asked] = /por ([\d.,]+) por mês/.exec((await willing.locator('.card-note').textContent())!)!;
   await willing.getByText(/^\d+% do caixa$/).waitFor();
+  // O que o distingue dos outros da mesma faixa: pé e altura do banco, e o ano dele.
+  const id = (await willing.locator('h3 a').getAttribute('href'))!.split('/').pop();
+  const body = await s.one(`SELECT (CASE preferred_foot WHEN 'left' THEN 'Canhoto' WHEN 'right' THEN 'Destro' ELSE 'Ambidestro' END) || ', ' || height_cm || ' cm' v FROM players.player WHERE id = $1`, [id]);
+  await willing.getByText(body, { exact: true }).waitFor();
+  assert.equal(await willing.locator('.card-year').or(willing.getByText('Ainda não jogou neste ano.')).count(), 1);
   assert.match((await willing.locator('.card-note').textContent())!, /É \d+% da folha\./);
   await willing.getByRole('button', { name: /^Fazer proposta/ }).click();
   assert.equal(whole(await buyer.getByLabel('Salário por mês').inputValue()), whole(asked!));

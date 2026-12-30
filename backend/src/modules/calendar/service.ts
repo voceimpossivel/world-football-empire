@@ -74,7 +74,7 @@ interface Placing { first: number; last: number; rest: number; target: (round: n
 /**
  * Copa nacional e torneio continental têm preferência: o jogo da liga ou da primeira fase do estadual que cairia junto é adiado, como fazem as
  * federações. O mata-mata do estadual só tem preferência sobre a liga. Só muda jogo depois de hoje (a partida só é criada no próprio dia).
- * O da liga só vai para depois, até o fim dela; o do estadual pode ser antecipado, e não passa de três dias depois da última data da fase.
+ * O jogo vai para o primeiro dia livre depois do seu; sem nenhum até o fim da liga, ou até três dias depois da última data da fase do estadual, é antecipado.
  * Sem data livre, fica onde está, e a copa procura outro dia.
  */
 async function postponeLeague(tx: Tx, universeId: string, editionId: string, knockout: boolean, games: readonly { teams: readonly string[]; day: number }[], rest: number): Promise<void> {
@@ -101,7 +101,7 @@ async function postponeLeague(tx: Tx, universeId: string, editionId: string, kno
   for (const [team, days] of wanted) for (const f of await agenda([team])) {
     if (f.last === null || far(f.day, days, rest)) continue;
     const taken = [...(await agenda(f.teams)).filter((o) => o.id !== f.id).map((o) => o.day), ...f.teams.flatMap((t) => wanted.get(t) ?? [])];
-    const to = nearestFree(f.day, f.national ? f.day : now + 1, f.last, (d) => far(d, taken, Math.max(rest, f.rest)));
+    const to = nearestFree(f.day, now + 1, f.last, (d) => far(d, taken, Math.max(rest, f.rest)));
     if (to !== null) await tx.query('UPDATE calendar.fixture SET world_day = $2 WHERE id = $1', [f.id, toIso(to)]);
   }
 }
