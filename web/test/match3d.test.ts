@@ -286,7 +286,8 @@ test('uniformes: os dois times e os goleiros nunca se confundem', () => {
   // O visitante só larga a cor dele quando confunde: Palmeiras de verde contra listras brancas e pretas, e de branco contra outro verde.
   const club = (name: string, main: string, second: string) => ({ name, colours: { main, second } }), palmeiras = club('Palmeiras', '#006437', '#FFFFFF');
   for (const h of [club('Santos', '#FFFFFF', '#111111'), club('Corinthians', '#111111', '#FFFFFF'), club('Flamengo', '#C8102E', '#111111')]) assert.equal(kitsFor(h, palmeiras).away.shirt, '#006437', h.name);
-  assert.equal(kitsFor(club('Coritiba', '#00693E', '#FFFFFF'), { ...palmeiras, name: 'Palmeiras' }).away.shirt.toLowerCase().slice(0, 2), '#f');
+  assert.equal(kitsFor(club('Goiás', '#00693E', '#FFFFFF'), palmeiras).away.shirt.toLowerCase().slice(0, 2), '#f');
+  assert.equal(kitsFor(club('Coritiba', '#00693E', '#FFFFFF'), palmeiras).home.shirt, '#FFFFFF', 'branca com faixas verdes');
 });
 
 test('estádio: a torcida fica fora do gramado, sob a mesma cobertura que faz a sombra, com ala visitante', () => {
@@ -691,8 +692,17 @@ test('estádio oval com cobertura só nos lados: ela segue pela curva até o mei
 
 test('fora de jogo, a camisa do clube nunca perde o desenho, e a do goleiro se distingue dela', () => {
   for (let i = 0; i < 400; i++) {
-    const c = { name: `Clube ${i}` }, own = identityOf(c), k = kitOf(c);
+    const c = { name: `Clube ${i}` }, own = identityOf(c).wear, k = kitOf(c);
     assert.deepEqual([k.home.shirt, k.home.trim, PATTERNS[k.home.pattern]], [own.main, own.second, own.pattern], c.name);
     assert.ok(apart(k.keeper.shirt, own.main) > 150, `${c.name}: ${k.keeper.shirt} e ${own.main}`);
   }
+});
+
+test('clube com cores conhecidas veste o desenho tradicional ou camisa lisa, nunca um sorteio', () => {
+  const worn = (name: string, main: string, second: string) => { const { shirt, pattern } = kitOf({ name, colours: { main, second } }).home; return [shirt, PATTERNS[pattern]]; };
+  assert.deepEqual(worn('Flamengo', '#C8102E', '#111111'), ['#C8102E', 'hoops']);
+  assert.deepEqual(worn('Vasco da Gama', '#111111', '#FFFFFF'), ['#111111', 'sash']);
+  assert.deepEqual(worn('Corinthians', '#111111', '#FFFFFF'), ['#FFFFFF', 'plain']);
+  assert.deepEqual(worn('Palmeiras', '#006437', '#FFFFFF'), ['#006437', 'plain']);
+  for (let i = 0; i < 100; i++) assert.equal(worn(`Clube ${i}`, '#0b3d91', '#ffffff')[1], 'plain');
 });

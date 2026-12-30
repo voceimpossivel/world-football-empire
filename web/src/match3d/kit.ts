@@ -1,6 +1,7 @@
 /** Cores com que cada time entra em campo. Saem da identidade do clube; nada de uniforme oficial. */
-import { PATTERNS, identityOf, type ClubLook, type Identity } from '../app/identity.ts';
+import { PATTERNS, identityOf, type ClubLook, type Identity as Club } from '../app/identity.ts';
 
+type Identity = Club['wear'];
 export interface Kit { shirt: string; trim: string; ink: string; /** Contorno do nome. */ edge: string; pattern: number; shorts: string; socks: string }
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** Diferença que o olho percebe, de 0 a uns 765; pesa mais o verde, como o olho. */
@@ -35,13 +36,13 @@ const first = (i: Identity): Kit => ({ shirt: i.main, trim: i.second, ...letteri
 
 /** Camisa de um clube sozinho, fora de jogo: sem adversário, nada a faz trocar de desenho. */
 export function kitOf(club: ClubLook): { home: Kit; keeper: Kit } {
-  const home = first(identityOf(club)), clear = (c: string) => Math.min(apart(c, seen(home)), apart(c, GRASS));
+  const home = first(identityOf(club).wear), clear = (c: string) => Math.min(apart(c, seen(home)), apart(c, GRASS));
   return { home, keeper: plain(KEEPERS.reduce((x, y) => (clear(y) > clear(x) ? y : x)), DARK) };
 }
 
 /** O mandante joga com a cor principal. O visitante só troca se de longe os dois se confundem, e a primeira opção é a segunda cor do próprio clube. Goleiros não repetem cor nenhuma. */
 export function kitsFor(home: ClubLook, away: ClubLook): { home: Kit; away: Kit; homeKeeper: Kit; awayKeeper: Kit; referee: Kit } {
-  const own = identityOf(home), v = identityOf(away),
+  const own = identityOf(home).wear, v = identityOf(away).wear,
     smooth = (i: Identity): Kit => ({ ...plain(i.main, i.second), shorts: i.second }),
     
     // Contra camisa de desenho, a segunda cor dela também conta, com folga menor: branco liso some diante de listras brancas.

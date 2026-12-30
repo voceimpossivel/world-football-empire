@@ -61,7 +61,7 @@ function Back({ kind }: { kind: Identity['pattern'] }) {
 
 /** Camisa do clube de costas, enquanto a de 3D não chega: mesmo corte, mesmo desenho e a mesma cor de goleiro, para a troca não chamar atenção. Sem número: o jogo ainda não tem numeração. */
 export function Shirt({ club, keeper }: { club: ClubLook; keeper?: boolean }) {
-  const id = useId(), { pattern } = identityOf(club), kits = kitOf(club), { shirt, trim } = keeper ? kits.keeper : kits.home, drawn = !keeper && pattern !== 'plain';
+  const id = useId(), { pattern } = identityOf(club).wear, kits = kitOf(club), { shirt, trim } = keeper ? kits.keeper : kits.home, drawn = !keeper && pattern !== 'plain';
   return (
     <svg className="shirt" viewBox="0 0 64 64" aria-hidden="true">
       <clipPath id={id}><path d={CUT} /></clipPath>
