@@ -407,7 +407,7 @@ export const es: Messages = {
   'pitch.speed': 'Velocidad',
   'pitch.times': '{n}x',
   'pitch.goalAt': 'Gol, {n}’ ({club})',
-  'prefs.pitch': 'Mostrar el campo en 3D en los partidos en vivo',
+  'prefs.pitch': 'Mostrar en 3D el campo de los partidos y a los jugadores',
   'prefs.pitchHint': 'Apágalo en dispositivos lentos o para ahorrar batería.',
   'event.match_started': 'Inicio del partido',
   'event.goal': 'Gol',
@@ -1340,4 +1340,7 @@ export const es: Messages = {
   'lineup.suggestHint': 'El cuerpo técnico elige titulares y suplentes disponibles para el próximo partido. Nada vale hasta que guardes.',
   'lineup.noSuggestion': 'No hay once jugadores disponibles para el próximo partido.',
   'match.inKicks': '({home}–{away} en los penaltis)',
+  'athlete.turn': '{name} en 3D. Usa las flechas para girar.',
+  'athlete.known': 'Aspecto aproximado, hecho a partir de fotos de uso libre.',
+  'athlete.invented': 'Aspecto inventado: no tenemos foto de uso libre de este jugador.',
 };

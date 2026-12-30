@@ -26,15 +26,15 @@ export const FORMATION_SLOTS: Record<Formation, readonly string[]> = {
   '3-5-2': ['GK', 'RB', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
 };
 export const slotsOf = (f: Formation | null): readonly string[] => FORMATION_SLOTS[f ?? '4-4-2'];
-/** Onde cada vaga fica no campo deitado (x, y) e no campo em pé do celular (across, up), em frações da área livre. */
-export interface Spot { x: number; y: number; across: number; up: number }
-/** No campo em pé não cabem as distâncias reais: cada linha da formação divide a largura por igual, na mesma ordem de um lado ao outro. */
+/** Onde cada vaga fica no campo visto de trás do gol: `across` da esquerda para a direita, `up` do nosso gol para o ataque, em frações da área livre. */
+export interface Spot { across: number; up: number }
+/** Os cartões não cabem nas distâncias reais: cada linha da formação divide a largura por igual, na mesma ordem de um lado ao outro. */
 export function spotsOf(f: Formation | null): Spot[] {
   const name = f ?? '4-4-2', at = FORMATIONS[name], lines = [1, ...name.split('-').map(Number)], spots: Spot[] = [];
   const back = at.map(([x, y], i) => ({ x, y, i })).sort((a, b) => a.x - b.x);
   lines.forEach((size, line) => {
     const row = back.splice(0, size), mean = row.reduce((n, p) => n + p.x, 0) / size;
-    for (const { x, y, i } of row) spots[i] = { x, y, across: 1 - (row.filter((p) => p.y < y).length + .5) / size, up: line / (lines.length - 1) + (x - mean) * .8 };
+    for (const { x, y, i } of row) spots[i] = { across: 1 - (row.filter((p) => p.y < y).length + .5) / size, up: line / (lines.length - 1) + (x - mean) * .8 };
   });
   return spots;
 }

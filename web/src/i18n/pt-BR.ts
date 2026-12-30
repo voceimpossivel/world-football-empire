@@ -406,7 +406,7 @@ export const ptBR = {
   'pitch.speed': 'Velocidade',
   'pitch.times': '{n}x',
   'pitch.goalAt': 'Gol, {n}’ ({club})',
-  'prefs.pitch': 'Mostrar o campo em 3D nas partidas ao vivo',
+  'prefs.pitch': 'Mostrar em 3D o campo das partidas e os atletas',
   'prefs.pitchHint': 'Desligue em aparelhos lentos ou para gastar menos bateria.',
   'event.match_started': 'Início de jogo',
   'event.goal': 'Gol',
@@ -1339,6 +1339,9 @@ export const ptBR = {
   'lineup.suggestHint': 'A comissão escolhe titulares e reservas aptos para o próximo jogo. Nada vale até você salvar.',
   'lineup.noSuggestion': 'Não há onze atletas aptos para o próximo jogo.',
   'match.inKicks': '({home}–{away} nos pênaltis)',
+  'athlete.turn': '{name} em 3D. Use as setas para girar.',
+  'athlete.known': 'Aparência aproximada, feita a partir de fotos de uso livre.',
+  'athlete.invented': 'Aparência inventada: não temos foto de uso livre deste jogador.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

@@ -405,7 +405,7 @@ export class Figure {
 }
 
 /** O que vai nas costas de cada um. O número é o da escalação, de 1 em diante: o jogo não guarda o número real de ninguém. */
-export interface Back { name: string; number: number }
+export interface Back { name: string; /** Nulo fora da partida: o número real não existe no jogo. */ number: number | null }
 /** Nomes e números em uma textura só, cinco por linha. */
 export function nameSheet(backs: readonly Back[]): { texture: CanvasTexture; cell: (i: number) => [number, number, number, number] } {
   const cols = 5, rows = Math.max(1, Math.ceil(backs.length / cols)), canvas = document.createElement('canvas'), w = 320, h = 293;
@@ -414,7 +414,7 @@ export function nameSheet(backs: readonly Back[]): { texture: CanvasTexture; cel
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineJoin = 'round';
   backs.forEach((b, i) => {
     const x = (i % cols) * w + w / 2, y = Math.floor(i / cols) * h, put = (text: string, at: number, size: number, line: number) => { c.font = `800 ${size}px 'Archivo Variable', system-ui, sans-serif`; c.lineWidth = line; c.strokeText(text, x, at, w - 24); c.fillText(text, x, at, w - 24); };
-    put(b.name.toUpperCase(), y + 38, 50, 8); put(`${b.number}`, y + 190, 216, 14);
+    put(b.name.toUpperCase(), y + 38, 50, 8); if (b.number !== null) put(`${b.number}`, y + 190, 216, 14);
   });
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace; texture.anisotropy = 4;

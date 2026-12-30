@@ -407,7 +407,7 @@ export const en: Messages = {
   'pitch.speed': 'Speed',
   'pitch.times': '{n}x',
   'pitch.goalAt': 'Goal, {n}’ ({club})',
-  'prefs.pitch': 'Show the 3D pitch in live matches',
+  'prefs.pitch': 'Show the match pitch and the players in 3D',
   'prefs.pitchHint': 'Turn it off on slow devices or to save battery.',
   'event.match_started': 'Kick-off',
   'event.goal': 'Goal',
@@ -1340,4 +1340,7 @@ export const en: Messages = {
   'lineup.suggestHint': 'The staff pick starters and substitutes available for the next match. Nothing counts until you save.',
   'lineup.noSuggestion': 'There are not eleven players available for the next match.',
   'match.inKicks': '({home}–{away} on penalties)',
+  'athlete.turn': '{name} in 3D. Use the arrow keys to turn.',
+  'athlete.known': 'Approximate looks, based on freely licensed photos.',
+  'athlete.invented': 'Invented looks: we have no freely licensed photo of this player.',
 };
