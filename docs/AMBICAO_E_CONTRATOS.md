@@ -1,0 +1,54 @@
+# Ambição do atleta e fim de contrato
+
+Regras em `backend/src/app/world/ambition.ts` (puras) e `backend/src/app/world/pre-contracts.ts` (a semana do mundo). Migração 0110. Os números são suposições nossas, ajustadas em mundos simulados; nenhum vem de estudo.
+
+## O que cada atleta quer
+
+- **O clube que ele merece.** Cada nível corresponde a uma reputação: a do clube em que um atleta assim é o terceiro melhor do elenco, medida no mundo real do primeiro dia. Nível 75 merece um clube de reputação 80; nível 82, um de 90.
+- **Craque não desce.** Dos 18 aos 31 anos (goleiro, até 34), ele recusa por qualquer salário um clube mais de 12 pontos abaixo do que merece. Para voltar ao próprio país, a folga sobe para 22. Trocar por um clube até 4 pontos menor que o atual não conta como descer. Veterano e garoto continuam nas regras de [MERCADO.md](MERCADO.md).
+- **Renovar.** Se o próprio clube ficou pequeno para ele, o atleta se nega a renovar. Cada um tem a sua paciência, de 4 a 16 pontos, sorteada pela semente do mundo a cada ano, e a moral a aumenta ou diminui em até 8. Com moral muito baixa (−0,45 ou menos), seis em cada dez se negam mesmo sem ambição.
+
+## Pré-contrato
+
+- De 1 de julho a 10 de dezembro, um clube pode procurar quem tem contrato só até o fim do ano, completa 20 anos ou mais e já fez 18.
+- Se a proposta agrada, o atleta pensa por pelo menos 14 dias e decide na segunda-feira seguinte. Nesse prazo o clube atual pode renovar, mas precisa cobrir o salário de fora, e pode ouvir um não.
+- Quem assina joga até o fim do ano onde está e chega ao clube novo na virada, sem valor de transferência. O contrato novo é um contrato comum; `transfers.pre_contract` guarda de onde ele veio.
+- O que pesa: salário, tamanho do clube, estar no banco, moral e temperamento.
+- Clube da IA contrata até 2 e perde até 3 por ano desse modo. O limite de perda não vale para o clube de uma pessoa.
+- A pessoa vê em Contratos quem a procura, quem não quer renovar e por quê; em Transferências, quem pode contratar.
+- Na virada, atleta de clube da IA que não quer ficar vai ao mercado de livres. Se ninguém o contrata, sete em cada dez voltam atrás.
+
+O prazo de seis meses segue o costume do futebol. Não confirmamos o texto do regulamento da FIFA em fonte oficial.
+
+## Medidas de 30/12/2026
+
+Mundo real padrão, semente 7, de 1 de agosto de 2027 à virada, sem jogos (`node bench/window-lab.ts --seed=7 --year --from=2027-08-01`):
+
+| Medida | Valor |
+|---|---|
+| Procuras | 1.120 |
+| Pré-contratos assinados | 462 |
+| Ouviram e ficaram | 569 |
+| Assinaram com clube maior em 3 pontos ou mais | 307 (66%) |
+| Assinaram com clube menor em 3 a 9 pontos | 22 (5%); nenhum desceu 10 ou mais |
+| Negaram-se a renovar e saíram na virada | 62, todos com clube novo |
+| Transferências pagas na janela | 774, com 32 descidas de 15 pontos ou mais (4%) |
+
+É uma execução só, de um semestre, e sem o efeito de jogos na moral.
+
+Seis temporadas em dois mundos pequenos (16 clubes, sementes 1 e 2, placares do motor simplificado, `bench/seasons.ts`), antes e depois desta mudança:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Gols por jogo, média das seis temporadas | 2,49 | 2,47 |
+| Atletas de nível 75 ou mais no sexto ano | 18 e 18 | 18 e 17 |
+| Clubes no vermelho no sexto ano | 1 e 0 | 0 e 0 |
+| Transferências pagas do segundo ao sexto ano, nos dois mundos | 89 | 41 |
+| Atletas que trocaram de clube, de 2027 a março de 2029, nos dois mundos | 439 | 457 |
+
+As vendas pagas caem pela metade, mas o total de trocas não: em 2028 nenhum atleta recusou proposta nesses mundos, e os clubes fizeram menos ofertas (de 27 para 10). A leitura é que eles já se reforçam de graça na virada. São mundos pequenos, com poucos destinos para um craque; falta repetir várias temporadas no mundo inteiro.
+
+## O que ainda falta
+
+- Insatisfação que cresce com as semanas, pedido para sair e desentendimentos: próxima etapa.
+- O atleta não olha idioma, família nem adaptação.
