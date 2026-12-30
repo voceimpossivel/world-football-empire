@@ -9,6 +9,7 @@
 namespace wfe {
 
 constexpr double kCarryCost = 0.0015, kTurnCost = 0.004;  // em gols: conduzir sem ganhar nada vale menos que passar
+constexpr double kScramble = 0.0;  // em gols: o que vale a bola disputada na área em um escanteio
 constexpr double kWary = 0.05;  // s de folga a mais que ele quer no passe: o rival estica a perna
 constexpr double kMomentum = 0.3;
 
@@ -221,7 +222,9 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
         const double ok = passSafety(t, i, j, abs, 0, true, difficulty);
         // Pelo alto o companheiro recebe pior, e na área costuma sobrar a cabeçada.
         const double received = gain > 0.12 ? 0.6 * gain : 0.9 * gain;
-        offer({Option::Loft, ok * received + (1 - ok) * loss, abs, 0, j, ok, received, loss});
+        // No escanteio, a bola disputada na área ainda sobra para alguém; o toque curto não.
+        const double scramble = kind == Restart::Corner && restart && to.x > halfL() - 13.0 && std::fabs(to.y) < 10.0 ? kScramble : 0.0;
+        offer({Option::Loft, ok * received + (1 - ok) * loss + scramble, abs, 0, j, ok, received + scramble, loss + scramble});
       }
     }
   }

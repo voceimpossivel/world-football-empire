@@ -17,6 +17,7 @@ constexpr Slot kFormations[3][kOnPitch] = {
 };
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
 constexpr double kBoards = 5.0;     // m, da linha às placas
+constexpr double kRunFrom = 12.0, kRunShare = 0.0;  // m além do meio, e quanto da corrida à área ele faz
 constexpr double kReflex = 12;       // tiques
 constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la
 constexpr double kTempt = 0.06;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
@@ -187,6 +188,32 @@ void Match::tryTackles(int t) {
   }
 }
 
+// Bola perto da área rival: o homem do lado oposto fecha no segundo pau e um dos meias chega de trás.
+// Os outros meias e os laterais ficam, para o time não se abrir ao contra-ataque.
+Vec3 Match::boxRun(int team, int slot, Vec3 base) const {
+  const Vec3 ball = own(team, ball_.pos);
+  const double go = clamp((ball.x - kRunFrom) / 14.0, 0, 1) * kRunShare;
+  if (go <= 0) return base;
+  const int f = static_cast<int>(tactics_[team].formation);
+  const Slot s = kFormations[f][slot];
+  if (s.x < 0.37 || s.x > 0.62) return base;
+  Vec3 to = base;
+  if (std::fabs(s.y) > 0.3) {
+    if (ball.y * s.y > 0 && std::fabs(ball.y) > 9.0) return base;  // o do lado da bola dá largura
+    to = {std::min(ball.x + 9.0, halfL() - 7.5), s.y > 0 ? 6.5 : -6.5, 0};
+  } else {
+    // Chega o meia mais longe da bola; no empate, o de número menor.
+    for (int j = 1; j < kOnPitch; ++j) {
+      const Slot o = kFormations[f][j];
+      if (j == slot || !field_[team][j].active || o.x < 0.37 || o.x > 0.62 || std::fabs(o.y) > 0.3) continue;
+      const double mine = ball.y > 0 ? -s.y : s.y, his = ball.y > 0 ? -o.y : o.y;
+      if (his > mine || (his == mine && j < slot)) return base;
+    }
+    to = {std::min(ball.x + 3.0, halfL() - 14.0), s.y > 0 ? 3.0 : -3.0, 0};
+  }
+  return base + (to - base) * go;
+}
+
 void Match::attackShape(int t) {
   const double line = offsideLine(t);
   const Vec3 ball = own(t, ball_.pos);
@@ -195,7 +222,7 @@ void Match::attackShape(int t) {
     if ((tick_ / kDecisionPeriod + i) % 3 != 0) continue;  // reavalia a cada 300 ms
     const Runner& r = field_[t][i];
     const PlayerSpec& p = spec(t, i);
-    const Vec3 base = anchor(t, i, true);
+    const Vec3 base = boxRun(t, i, anchor(t, i, true));
     // Quem segura a linha às vezes erra o tempo, e o erro dura a corrida inteira: um por atleta a cada 4 s,
     // tirado da semente e do momento para não ser mais um campo de estado.
     Rng timing(cfg_.seed ^ (static_cast<std::uint64_t>(tick_ / 200) * 64 + static_cast<std::uint64_t>(t * kOnPitch + i)) * 0x9e3779b97f4a7c15ULL);
