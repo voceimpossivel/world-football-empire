@@ -16,7 +16,7 @@ Os números do modelo são suposições de projeto. O teste `growth.test.ts` sim
 ## Treino e condição
 
 - Cada equipe tem um plano semanal: foco (equilibrado, físico, técnico, tático ou goleiros) e intensidade de 0 a 100. Mudança vale a partir da semana seguinte.
-- O cansaço sobe com jogo e treino e baixa toda noite. Atleta cansado perde posição na escalação da IA e entra em campo com menos fôlego.
+- O cansaço sobe com jogo e treino e baixa toda noite, de 18% a 34%: mais fôlego recupera antes, e a idade pesa a partir dos 28. Quem só treina em intensidade 50 fica perto de 94%; depois de 90 minutos, um atleta comum volta a uns 90% em uma semana. Os valores são **supostos**. Atleta cansado perde posição na escalação da IA e entra em campo com menos fôlego.
 
 ## Lesões
 
@@ -25,7 +25,7 @@ O mundo decide, pela carga real do dia; o motor de partidas não simula lesão. 
 - Oito tipos e quatro gravidades, de 2 a 260 dias. O risco cresce com carga, cansaço, idade e lesões anteriores.
 - A data real de volta (`heals_on`) fica oculta. O clube vê uma previsão, que pode errar.
 - Lesionado não treina, perde ritmo e o banco recusa sua escalação. Machucou depois de o treinador escalar: entra um substituto.
-- **Falta de atletas:** com menos de 14 disponíveis, a equipe chama gente de outras categorias só para aquele dia; com menos de 11, inscreve garotos novos. Assim o mundo nunca para.
+- **Falta de atletas:** com menos de 14 disponíveis, a equipe chama gente de outras categorias só para aquele dia; com menos de 11, inscreve garotos novos. Com vaga no banco, sobem garotos da base, que só cede quem sobra (time e sete reservas) se também joga no dia. Assim o mundo nunca para.
 - **Medido em universos gerados** (`node src/app/world/injury-lab.ts --universe <id>`): 26 a 31 lesões por 1.000 h de jogo, 3,4 a 3,8 por 1.000 h de treino e 5% a 7% do elenco fora. As taxas são **supostas**, ordens de grandeza plausíveis sem estudo citado. A medida confirma a calibração, não o realismo.
 
 ## Virada de temporada

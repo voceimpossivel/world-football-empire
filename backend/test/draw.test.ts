@@ -90,6 +90,18 @@ test('datas: limite exato da janela, jogos separados quando a rodada não cabe e
   assert.deepEqual(split, [[0, 1]]);
 });
 
+test('datas: um clube ocupado só tira o próprio jogo da data-base, e as rodadas seguintes ficam', () => {
+  const rounds = doubleRoundRobin(ids(4)).map((g) => g.map((x) => [x.home, x.away] as const)), targets = [0, 4, 8, 12, 16, 20];
+  const slate = { rounds, busy: new Map([['t1', [4, 8]]]), first: 0, last: 30, targets, rest: 3, drift: 1, postpone: true };
+  const days = placeRounds(slate)!, moved = days.flatMap((r, i) => r.flatMap((d, k) => (d === targets[i] ? [] : [{ teams: rounds[i]![k]!, d }])));
+  assert.equal(moved.length, 2);
+  assert.ok(moved.every((m) => m.teams.includes('t1') && m.d > 20));
+  // Sem lugar depois, o jogo é antecipado; sem lugar nenhum, a recusa é do conjunto.
+  const one = { rounds: [[['a', 'b'] as const]], first: 0, targets: [6], rest: 3, drift: 1, postpone: true };
+  assert.deepEqual(placeRounds({ ...one, last: 9, busy: new Map([['a', [7]]]) }), [[4]]);
+  assert.equal(placeRounds({ ...one, last: 8, first: 5, busy: new Map([['a', [7]]]) }), null);
+});
+
 const g = (h: string, a: string, hs: number, as: number): Score => ({ homeTeamId: h, awayTeamId: a, homeScore: hs, awayScore: as });
 const order = (teams: string[], scores: Score[], tiebreakers: Tiebreaker[], seed = 1n) =>
   rank(teams.map((teamId, i) => ({ teamId, seed: i + 1 })), scores, { pointsWin: 3, pointsDraw: 1, tiebreakers }, seed);

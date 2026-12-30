@@ -14,6 +14,8 @@ export interface Slate {
   rest: number;
   /** Quanto uma rodada inteira pode se afastar do dia ideal antes de cada jogo passar a procurar o seu. Sem o campo, não há limite. */
   drift?: number;
+  /** Jogo sem lugar na data-base é adiado sozinho, mesmo para depois das rodadas seguintes. Não serve para ida e volta, que têm ordem. */
+  postpone?: boolean;
 }
 
 /** Dia de cada jogo, ou null se a janela não comporta. */
@@ -21,6 +23,8 @@ export function placeRounds(s: Slate): number[][] | null {
   const whole = wholeRounds(s), { drift } = s;
   // Um só clube ocupado não deve tirar a rodada de todos da data-base.
   if (whole && (drift === undefined || whole.every((r, i) => r.every((d) => Math.abs(d - Math.max(s.first, s.targets[i]!)) <= drift)))) return whole;
+  const postponed = drift !== undefined && s.postpone ? postponing(s) : null;
+  if (postponed) return postponed;
   return (whole && gameByGame(s, true)) ?? whole ?? gameByGame(s, true) ?? gameByGame(s, false);
 }
 
@@ -51,6 +55,32 @@ function wholeRounds({ rounds, busy, first, last, targets, rest }: Slate): numbe
     d = at - rest;
   }
   return rounds.map((r, i) => r.map(() => days[i]!));
+}
+
+/** Primeiro dia livre a partir do ideal; sem nenhum, o último livre antes dele. */
+export function nearestFree(from: number, first: number, last: number, free: (day: number) => boolean): number | null {
+  for (let d = Math.max(from, first); d <= last; d++) if (free(d)) return d;
+  for (let d = Math.min(from - 1, last); d >= first; d--) if (free(d)) return d;
+  return null;
+}
+
+/** Todo jogo que cabe na data-base fica nela; só os outros são remarcados, para que um adiamento não empurre a tabela inteira. */
+function postponing({ rounds, busy, first, last, targets, rest }: Slate): number[][] | null {
+  const taken = new Map<string, number[]>([...busy].map(([t, d]) => [t, [...d]]));
+  const free = (teams: readonly string[]) => (d: number): boolean => teams.every((t) => (taken.get(t) ?? []).every((b) => Math.abs(b - d) >= rest));
+  const out = rounds.map((r) => r.map(() => -1));
+  const put = (i: number, g: number, day: number): void => { out[i]![g] = day; for (const t of rounds[i]![g]!) taken.set(t, [...(taken.get(t) ?? []), day]); };
+  for (const [i, round] of rounds.entries()) for (const [g, teams] of round.entries()) {
+    const day = Math.max(first, targets[i]!);
+    if (day <= last && free(teams)(day)) put(i, g, day);
+  }
+  for (const [i, round] of rounds.entries()) for (const [g, teams] of round.entries()) {
+    if (out[i]![g]! >= 0) continue;
+    const day = nearestFree(targets[i]!, first, last, free(teams));
+    if (day === null) return null;
+    put(i, g, day);
+  }
+  return out;
 }
 
 /** Sem dia comum para a rodada, cada jogo procura o seu, sem inverter a ordem das rodadas de uma equipe. */

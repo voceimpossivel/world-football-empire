@@ -3,7 +3,7 @@ import { seedOf } from '../../platform/seed.ts';
 import { linkAward, regulations } from '../../modules/competitions/contract.ts';
 import { openCupSeason, type StagedSeason } from './divisions.ts';
 
-const { LIBERTADORES, SUDAMERICANA } = regulations;
+const { LIBERTADORES, SUDAMERICANA, RECOPA } = regulations;
 /** Vagas de cada país. Os campeões das duas copas entram a mais, direto nos grupos da Libertadores. */
 const PLACES: Readonly<Record<string, { libertadores: { grupos: number; fase2: number; fase1: number }; sudamericana: { grupos: number; fase1: number } }>> = {
   BRA: { libertadores: { grupos: 5, fase2: 2, fase1: 0 }, sudamericana: { grupos: 6, fase1: 0 } }, ARG: { libertadores: { grupos: 5, fase2: 1, fase1: 0 }, sudamericana: { grupos: 6, fase1: 0 } },
@@ -12,9 +12,24 @@ const PLACES: Readonly<Record<string, { libertadores: { grupos: number; fase2: n
 };
 
 type Pools = StagedSeason['pools'];
+interface Season { universeId: string; season: string; seed: string }
+const openOne = (tx: Tx, s: Season, r: regulations.Published, pools: Pools) => openCupSeason(tx, { universeId: s.universeId, countryId: null, name: r.name, season: s.season, regulation: r, pools, drawSeed: BigInt(seedOf(s.seed, 'competitions', `CONMEBOL:${r.name}:${s.season}`)) });
+
+/** A Recopa: o campeão da Libertadores e o da Sul-Americana, nessa ordem. Chamar antes de marcar as ligas: a data dela é fixa, e são os jogos do país que mudam de dia. */
+export const openRecopa = async (tx: Tx, s: Season & { champions: readonly [string, string] }): Promise<number> => Number((await openOne(tx, s, RECOPA, { campeoes: s.champions })).created);
+
+/** A Recopa da temporada seguinte. Sem os dois campeões do ano, não há. */
+export async function openNextRecopa(tx: Tx, n: { universeId: string; season: string; nextSeason: string; seed: string }): Promise<number> {
+  const { rows } = await tx.query<{ name: string; champion: string }>(
+    `SELECT c.name, e.champion_team_id::text champion FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $2
+     WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = ANY($3) AND e.champion_team_id IS NOT NULL`, [n.universeId, n.season, [LIBERTADORES.name, SUDAMERICANA.name]]);
+  const [a, b] = [LIBERTADORES, SUDAMERICANA].map((r) => rows.find((x) => x.name === r.name)?.champion);
+  return a && b ? openRecopa(tx, { universeId: n.universeId, season: n.nextSeason, seed: n.seed, champions: [a, b] }) : 0;
+}
+
 /** Cria a Libertadores e a Sul-Americana de uma temporada e liga uma à outra: quem cai na fase 3 ou fica em terceiro no grupo segue na segunda. */
-export async function openContinental(tx: Tx, c: { universeId: string; season: string; seed: string; /** Pelo nome do torneio. */ pools: Readonly<Record<string, Pools>> }): Promise<number> {
-  const open = (r: regulations.Published) => openCupSeason(tx, { universeId: c.universeId, countryId: null, name: r.name, season: c.season, regulation: r, pools: c.pools[r.name]!, drawSeed: BigInt(seedOf(c.seed, 'competitions', `CONMEBOL:${r.name}:${c.season}`)) });
+export async function openContinental(tx: Tx, c: Season & { /** Pelo nome do torneio. */ pools: Readonly<Record<string, Pools>> }): Promise<number> {
+  const open = (r: regulations.Published) => openOne(tx, c, r, c.pools[r.name]!);
   const first = await open(LIBERTADORES), second = await open(SUDAMERICANA);
   if (!first.created) return 0;
   await linkAward(tx, first.editionId, 'sudamericana_grupos', second.editionId, 'libertadores_fase3');

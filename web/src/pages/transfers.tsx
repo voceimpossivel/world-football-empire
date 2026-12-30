@@ -174,9 +174,10 @@ export function TransfersSection({ clubId, universeId }: { clubId: string; unive
   const reload = async () => { await Promise.all([open.first.reload(), closed.first.reload()]); };
   return (
     <Loaded query={open.first}>{(market) => {
+      // Conversa aberta segue a janela de quem compra, que pode ser de outro país: só propor depende da janela daqui.
       const canAct = market.canNegotiate && (market.window?.open ?? false), all = open.pages.flatMap((p) => p.negotiations);
       const waiting = all.filter(mine), others = all.filter((n) => !mine(n)), past = closed.pages.flatMap((p) => p.negotiations);
-      const list = (l: Negotiation[]) => <ul className="offers">{l.map((n) => <Offer key={n.id} clubId={clubId} n={n} canAct={canAct} reload={reload} />)}</ul>;
+      const list = (l: Negotiation[]) => <ul className="offers">{l.map((n) => <Offer key={n.id} clubId={clubId} n={n} canAct={market.canNegotiate} reload={reload} />)}</ul>;
       return (
         <div className="stack">
           <Window market={market} />
