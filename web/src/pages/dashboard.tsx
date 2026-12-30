@@ -16,7 +16,7 @@ const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, NAMED = 4;
 export const useCompetitions = (clubId: string) => useQuery('getClubCompetitions', { params: { clubId }, query: {} }, WORLD_REFRESH).data?.competitions;
 
 /** Últimos resultados da equipe, do mais antigo ao mais novo. A letra diz o mesmo que a cor. */
-function Form({ fixtures }: { fixtures: Fixture[] }) {
+export function Form({ fixtures }: { fixtures: Fixture[] }) {
   const { i18n: { t } } = useUi();
   return <ol className="form">{fixtures.map((f) => { const is = formOf(f)!, s = f.match!.score!; return (
     <li key={f.id} data-is={is} title={`${t(`fixtures.${is}`)}, ${f.opponent.name}, ${s.home}–${s.away}`}><span aria-hidden="true">{t(`form.${is}`)}</span><span className="sr">{t(`fixtures.${is}`)}, {f.opponent.name}, {s.home}–{s.away}</span></li>
