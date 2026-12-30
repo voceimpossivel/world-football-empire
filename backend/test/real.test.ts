@@ -18,6 +18,24 @@ import { fakeEngine, runTo } from './world-support.ts';
 const plan = realUniverse(7);
 const pros = (i: number, p = plan) => p.players.filter((x) => x.club === i && x.category === 'men_first');
 
+test('finanças de abertura: o clube do catálogo abre todo mundo com o mesmo perfil e a mesma dívida, dentro do teto', () => {
+  const other = realUniverse(8), revenue = (c: typeof plan.clubs[number]) => 2_000_000 + c.reputation ** 3 * 330;
+  const loans = (c: typeof plan.clubs[number]) => -Number(c.opening.find((e) => e.account === 'loans')?.cents ?? 0) / 100;
+  const abroad = plan.clubs.map((c, i) => [c, other.clubs[i]!] as const).filter(([c]) => c.country !== plan.clubs[0]!.country);
+  assert.ok(abroad.length > 500);
+  for (const [a, b] of abroad) {
+    assert.deepEqual([a.name, a.profile], [b.name, b.profile]);
+    // Só a receita de cada mundo oscila, 5% para cada lado; mil reais são o arredondamento.
+    assert.ok(Math.abs(loans(a) - loans(b)) <= loans(a) * .11 + 2000, `${a.name}: ${loans(a)} e ${loans(b)}`);
+  }
+  const code = (c: typeof plan.clubs[number]) => plan.countries[c.country]!.code, wealth = (country: string) => Math.max(...abroad.filter(([c]) => code(c) === country).map(([c]) => loans(c) / revenue(c)));
+  for (const [country, names] of [['ENG', ['Everton', 'Tottenham Hotspur', 'Manchester United', 'Liverpool']], ['ESP', ['Real Madrid', 'Barcelona']]] as const)
+    for (const name of names) {
+      const c = plan.clubs.find((x) => x.name === name && code(x) === country)!;
+      assert.ok(loans(c) / revenue(c) > .75 * wealth(country), `${name} é dos mais endividados`);
+    }
+});
+
 test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valor impossível', () => {
   assert.deepEqual([1, 2].map((t) => REAL.clubs.filter((c) => c.tier === t).length), [20, 20]);
   for (const key of ['name', 'short'] as const) assert.equal(new Set(REAL.clubs.map((c) => plain(c[key]))).size, 40, key);
