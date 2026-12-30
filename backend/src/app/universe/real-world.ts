@@ -76,7 +76,7 @@ const INDONESIAN: NamePool = {
 interface About { name: string; confederation: string; title: string; /** Da segunda divisão. */ second?: string; wealth: number; names: NamePool; foreign: readonly string[] }
 const europe = (code: string, title: string, second?: string, foreign = ['DEN', 'NED', 'ENG', 'BRA']): About => ({ ...GUESTS[code]!, confederation: 'Europa', title, ...(second ? { second } : {}), foreign });
 const ABOUT: Readonly<Record<string, About>> = {
-  MEX: { name: 'México', confederation: 'América do Norte e Central', title: 'Liga MX', wealth: .9, names: SPANISH, foreign: ['ARG', 'COL', 'URU', 'BRA'] },
+  MEX: { name: 'México', confederation: 'América do Norte e Central', title: 'Liga MX', second: 'Liga de Expansión MX', wealth: .9, names: SPANISH, foreign: ['ARG', 'COL', 'URU', 'BRA'] },
   NOR: europe('NOR', 'Eliteserien da Noruega', 'OBOS-ligaen da Noruega'), SWE: europe('SWE', 'Allsvenskan da Suécia', 'Superettan da Suécia'),
   USA: { name: 'Estados Unidos', confederation: 'América do Norte e Central', title: 'Major League Soccer', wealth: 1.3, names: ENGLISH, foreign: ['BRA', 'ARG', 'MEX', 'ENG'] },
   KOR: { name: 'Coreia do Sul', confederation: 'Ásia', title: 'K League 1 da Coreia do Sul', second: 'K League 2 da Coreia do Sul', wealth: .5, names: KOREAN, foreign: ['BRA', 'CRO', 'COL'] },

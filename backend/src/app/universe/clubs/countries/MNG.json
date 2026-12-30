@@ -1,6 +1,6 @@
 {
   "country": "MNG",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391307883",
     "https://www.rsssf.org/tablesm/mong2026.html"
@@ -15,10 +15,10 @@
     {"id": "mng-erchim", "name": "Erchim", "short": "ERC", "region": "1", "city": "Ulaanbaatar", "founded": 1994, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FFDD00", "#0000FF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q494422"},
     {"id": "mng-hunters-mongolia", "name": "Hunters Mongolia", "short": "HUN", "region": "1", "city": "Ulaanbaatar", "founded": null, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FFFFFF", "#0018A8"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q129260987"},
     {"id": "mng-khovdyn-khuleguud", "name": "Khovdyn Khuleguud", "short": "KHO", "region": "043", "city": "Khovd", "founded": 2018, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#0000CD", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q106854795"},
-    {"id": "mng-sp-falcons", "name": "SP Falcons", "short": "SPF", "region": "1", "city": "Ulaanbaatar", "founded": 2003, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q44879"},
+    {"id": "mng-sp-falcons", "name": "SP Falcons", "short": "SPF", "region": "1", "city": "Ulaanbaatar", "founded": 2003, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FFFFFF", "#F47A1F"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q44879"},
     {"id": "mng-tuv-azarganuud", "name": "Tuv Azarganuud", "short": "TUV", "region": "047", "city": "Zuunmod", "founded": 2018, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#ED1B24", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q106854797"},
-    {"id": "mng-ulaanbaatar", "name": "Ulaanbaatar", "short": "ULA", "region": "1", "city": "Ulaanbaatar", "founded": 2010, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q5425212"},
-    {"id": "mng-khangarid", "name": "Khangarid", "short": "KHA", "region": "035", "city": "Erdenet", "founded": 1996, "stadium": "Erdenet Stadium", "capacity": 3000, "colours": ["#50D050", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q23924"},
+    {"id": "mng-ulaanbaatar", "name": "Ulaanbaatar", "short": "ULA", "region": "1", "city": "Ulaanbaatar", "founded": 2010, "stadium": "MFF Football Centre", "capacity": 5000, "colours": ["#FF0000", "#1450A0"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q5425212"},
+    {"id": "mng-khangarid", "name": "Khangarid", "short": "KHA", "region": "035", "city": "Erdenet", "founded": 1996, "stadium": "Erdenet Stadium", "capacity": 3000, "colours": ["#50D050", "#1450A0"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q23924"},
     {"id": "mng-ward-fc", "name": "Ward FC", "short": "WAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "mng-deren-2", "name": "Deren-2", "short": "DEE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
     {"id": "mng-bavarians-fc", "name": "Bavarians FC", "short": "BAV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},

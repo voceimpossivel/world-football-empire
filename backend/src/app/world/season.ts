@@ -7,6 +7,7 @@ import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
+import { openNextConcacaf } from './concacaf.ts';
 import { openNextContinental, openNextRecopa } from './continental.ts';
 import { openNextCups, openNextDivisions } from './divisions.ts';
 import { openCup, YOUTH } from './cup.ts';
@@ -129,7 +130,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      FROM players.player p JOIN world.country k ON k.id = p.country_id
      LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= $2::date ORDER BY x.effective_on DESC LIMIT 1) h ON true
      LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= ($2::date - interval '1 year')::date ORDER BY x.effective_on DESC LIMIT 1) o ON true
-     WHERE p.universe_id = $1 AND p.gender = 'men' AND (p.retired_on IS NULL OR p.retired_on > $3::date)
+     WHERE p.universe_id = $1 AND p.gender = 'men' AND NOT p.outside AND (p.retired_on IS NULL OR p.retired_on > $3::date)
        AND ${mine('p.id')} ORDER BY p.id`, [universeId, day, next, only]);
   const estimates = new Map((await tx.query<{ player_id: string; club_id: string; mid: number }>(
     `SELECT DISTINCT ON (e.player_id, e.club_id) e.player_id, e.club_id, ((e.low + e.high) / 2.0)::float8 mid FROM academy.potential_estimate e JOIN players.player p ON p.id = e.player_id
@@ -181,6 +182,8 @@ async function store(tx: Tx, universeId: string, season: number, next: string, p
   const teams = new Map((await tx.query<{ id: string; key: string }>(`SELECT id, club_id || '/' || category "key" FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL`, [universeId])).rows.map((t) => [t.key, t.id]));
   const { outcomes, newborns } = plan, day = `${season}-12-31`, nextYear = season + 1;
   await tx.query('UPDATE players.player SET retired_on = $2 WHERE id = ANY($1::bigint[])', [outcomes.filter((o) => o.retired).map((o) => o.athlete.id), next]);
+  // Quem joga fora do jogo só para pela idade: a seleção cria outro quando precisar.
+  await tx.query(`UPDATE players.player SET retired_on = $2 WHERE universe_id = $1 AND outside AND retired_on IS NULL AND $3::int - extract(year FROM birth_date) > CASE position WHEN 'GK' THEN 38 ELSE 35 END`, [universeId, next, nextYear]);
   // O adolescente cresce até a altura adulta; o gerador já desconta o que falta em cada idade.
   await tx.query(
     `UPDATE players.player SET height_cm = least(206, height_cm + CASE $2::int - extract(year FROM birth_date) WHEN 15 THEN 3 WHEN 16 THEN 3 WHEN 17 THEN 2 ELSE 1 END)
@@ -308,6 +311,7 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
     if (await openCup(tx, { universeId, countryId: g.country, season: nextSeason, teamIds, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:cup:${nextSeason}`)) })) editions++;
   }
   editions += await openNextContinental(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
+  editions += await openNextConcacaf(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
   await insert(tx, 'competitions.season_hold', held.map((h) => ({
     universe_id: universeId, country_id: h.countryId, category: h.category, season: nextSeason, waiting_season: h.waitingSeason, reason: 'unfinished_editions',
     open_editions: h.openEditions, held_on: day,

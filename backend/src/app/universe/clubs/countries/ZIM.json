@@ -1,6 +1,6 @@
 {
   "country": "ZIM",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391308962",
     "https://www.zimfootballdata.com/tournament_stats.php?t=uftn0010",
@@ -30,7 +30,7 @@
     {"id": "zim-telone", "name": "TelOne", "short": "TEL", "region": null, "city": null, "founded": 2016, "stadium": "Bata Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q134413040"},
     {"id": "zim-triangle-united", "name": "Triangle United", "short": "TRI", "region": "MV", "city": "Triangle", "founded": 1972, "stadium": "Gibbo Stadium", "capacity": 3000, "colours": ["#348153", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q16852735"},
     {"id": "zim-ngezi-platinum-stars", "name": "Ngezi Platinum Stars", "short": "NPS", "region": null, "city": "Ngezi", "founded": 2001, "stadium": "Baobab Stadium", "capacity": 2000, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q29597675"},
-    {"id": "zim-black-rhinos", "name": "Black Rhinos", "short": "BLA", "region": null, "city": "Harare", "founded": 1984, "stadium": "Morris Depot Police Camp", "capacity": 5000, "colours": ["#00AAFF", "#0000FF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q2905454"},
+    {"id": "zim-black-rhinos", "name": "Black Rhinos", "short": "BLA", "region": null, "city": "Harare", "founded": 1984, "stadium": "Morris Depot Police Camp", "capacity": 5000, "colours": ["#00AAFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q2905454"},
     {"id": "zim-harare-city", "name": "Harare City", "short": "HAC", "region": null, "city": "Harare", "founded": 1989, "stadium": "Rufaro Stadium", "capacity": 60000, "colours": ["#FFBF00", "#0000FF"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q16840486"},
     {"id": "zim-ngezi-stars-u19", "name": "Ngezi Stars U19", "short": "NSU", "region": null, "city": "Ngezi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
     {"id": "zim-golden-eagles", "name": "Golden Eagles", "short": "GOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
@@ -60,7 +60,7 @@
     {"id": "zim-mutare-city-rovers", "name": "Mutare City Rovers", "short": "MCR", "region": null, "city": "Mutare", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-buffaloes", "name": "Buffaloes", "short": "BUF", "region": null, "city": "Mutare", "founded": null, "stadium": "Sakubva Stadium", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q16837074"},
     {"id": "zim-destiney-stars", "name": "Destiney Stars", "short": "DES", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
-    {"id": "zim-manica-diamonds-u19", "name": "Manica Diamonds U19", "short": "MDU", "region": null, "city": "Mutare", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
+    {"id": "zim-manica-diamonds-u19", "name": "Manica Diamonds U19", "short": "MDU", "region": null, "city": "Mutare", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFD700", "#009900"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
     {"id": "zim-fc-wangu-mazodze", "name": "FC Wangu Mazodze", "short": "FWM", "region": null, "city": "Masvingo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-grand-legacy", "name": "Grand Legacy", "short": "GRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
     {"id": "zim-bikita-minerals", "name": "Bikita Minerals", "short": "BIM", "region": null, "city": "Bikita", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},

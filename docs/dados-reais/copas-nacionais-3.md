@@ -25,6 +25,6 @@ Entram no mundo, sem divisão, 69 clubes de séries mais baixas que ainda estava
 - **Rússia:** quem perde no caminho da liga cai para o das regiões, como nas edições anteriores; não foi conferido nesta. De 2028 em diante é um mata-mata simples.
 - **Regras não conferidas em fonte:** cartões que suspendem e número de reservas, em todas; a fase em que o árbitro de vídeo começa, em todas que o têm; a prorrogação, em oito das dez (menos Chipre e Egito). Egito e Argélia não têm árbitro de vídeo na copa; na Argélia isso é suposição.
 - **Mando:** em Chipre segue a ordem da fonte, que não diz quem recebe.
-- **De 2028 em diante** só jogam os clubes que existem no jogo, com menos fases que na vida real.
+- **De 2028 em diante** só jogam os clubes que existem no jogo, com menos fases que na vida real. Na Rússia e na Bulgária entram também os da segunda divisão (35 e 30 clubes); num mundo criado antes de ela existir no jogo, a copa segue com os 20 e os 14 de antes.
 - **Japão** ficou de fora: a final da Copa do Imperador é em 1º de janeiro, antes de o mundo começar.
 - Um mundo criado antes disto continua sem essas copas.

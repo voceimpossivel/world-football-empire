@@ -1,6 +1,6 @@
 {
   "country": "NCL",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://www.rsssf.org/tablesn/newcal2026.html"
   ],
@@ -13,7 +13,7 @@
     {"competition": "Promotion d'Honneur Ouvéa", "season": 2026, "tier": 2, "entries": {"clubes": ["ncl-inter-bounatcha", "ncl-as-perruche", "ncl-waguelilo-kapital", "ncl-as-weneky", "ncl-ass-etoile-de-banoutr"]}}
   ],
   "clubs": [
-    {"id": "ncl-as-magenta", "name": "AS Magenta", "short": "ASM", "region": null, "city": "Nouméa", "founded": 1966, "stadium": "Stade Numa-Daly Magenta", "capacity": 10000, "colours": ["#1D2951", "#FAFA37"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q298346"},
+    {"id": "ncl-as-magenta", "name": "AS Magenta", "short": "ASM", "region": null, "city": "Nouméa", "founded": 1966, "stadium": "Stade Numa-Daly Magenta", "capacity": 10000, "colours": ["#FAFA37", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q298346"},
     {"id": "ncl-tiga-sports", "name": "Tiga Sports", "short": "TIG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "ncl-asc-gaica", "name": "ASC Gaïca", "short": "ASC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "ncl-as-lossi", "name": "AS Lössi", "short": "ASL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": null},
