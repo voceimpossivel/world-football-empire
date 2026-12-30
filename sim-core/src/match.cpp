@@ -76,6 +76,7 @@ constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equip
 // O elenco vale o que vale contra quem está do outro lado: só parte da distância até o nível de uma primeira divisão chega ao campo.
 // Sem isto a Série A com elencos reais saía com 4,8 gols por jogo; bench/league-lab.ts mede.
 constexpr double kTop = 0.70, kGap = 0.75;        // nível de uma primeira divisão e quanto da diferença conta
+constexpr double kCraft = 0.4;                    // quanto da distância até esse nível a técnica recupera
 constexpr double kField = 0.57, kKeeper = 0.93;   // o que esse nível vale em campo e no gol
 // Finalizar e defender o gol são ofício de um só: a diferença conta mais que a dos outros atributos.
 constexpr double kSpecial = 0.15, kStriker = 0.76;
@@ -164,16 +165,19 @@ void Match::updateLive() {
       PlayerSpec& p = live_[t][i];
       p = b;
       const auto shift = [](double v, double by) { return clamp(kField + kGap * (v - kTop) + by, 0.0, 1.0); };
+      // Abaixo da primeira divisão, a técnica e a calma caem menos que a leitura, a marcação e o goleiro:
+      // assim o jogo fraco tem mais erro defensivo, e não só menos chances.
+      const auto craft = [](double v) { return v + kCraft * std::max(0.0, kTop - v); };
       p.maxSpeed = kPace + kFast * (b.maxSpeed - kPace);
       p.accel = kBurst + kFast * (b.accel - kBurst);
-      p.strength = shift(b.strength, 0);
-      p.passing = shift(b.passing, hand);
-      p.dribbling = shift(b.dribbling, hand);
+      p.strength = shift(craft(b.strength), 0);
+      p.passing = shift(craft(b.passing), hand);
+      p.dribbling = shift(craft(b.dribbling), hand);
       p.finishing = shift(b.finishing, hand + kSpecial * (b.finishing - kStriker));
       p.tackling = shift(b.tackling, hand);
       p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField + kSpecial * (b.goalkeeping - kTop)) : b.goalkeeping;
       p.positioning = shift(b.positioning, day_[t][i] + head - ease);
-      p.composure = shift(b.composure, day_[t][i] + 1.6 * head);
+      p.composure = shift(craft(b.composure), day_[t][i] + 1.6 * head);
       p.stamina = shift(b.stamina, head);
     }
   }
@@ -840,6 +844,11 @@ std::vector<std::uint8_t> Match::snapshot() const {
   o.push_back(still ? seat(play_.team, play_.taker) : play_.phase == Phase::Play && ballControlled() ? seat(play_.lastTeam, play_.lastPlayer) : seat(-1, -1));
   o.push_back(seat(play_.lastTeam, play_.lastPlayer));
   o.push_back(static_cast<std::uint8_t>(play_.lastTick));
+  // Quem está no chão: carrinho, falta sofrida, defesa ou pancada.
+  std::uint32_t down = 0;
+  for (int t = 0; t < 2; ++t)
+    for (int i = 0; i < kOnPitch; ++i) down |= static_cast<std::uint32_t>(field_[t][i].active && tick_ < field_[t][i].downUntil) << (t * kOnPitch + i);
+  for (int i = 0; i < 3; ++i) o.push_back(static_cast<std::uint8_t>(down >> (8 * i)));
   return o;
 }
 

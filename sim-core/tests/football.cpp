@@ -841,6 +841,8 @@ static void nearTheLine() {
 static void possession() {
   // Quatro partidas, tique por tique: a bola não atravessa quem a tem, o toque sai do pé e o quadro diz quem é o dono.
   double crossings = 0, touches = 0, reached = 0, owned = 0, wrong = 0, playing = 0;
+  double all = 0, strikers = 0;  // finalizações do time e dos dois atacantes
+  double fallen = 0;  // tiques de alguém no chão
   double missed = 0, far = 0, needless = 0;  // passe na frente do rival sem corte, bola longe do pé, condução arriscada com passe seguro
   for (std::uint64_t seed = 1; seed <= 4; ++seed) {
     Match m(MatchTest::config(seed * 77), {squad(seed * 2, 0.68), squad(seed * 2 + 1, 0.68)});
@@ -886,18 +888,24 @@ static void possession() {
       inside = in;
       if (p.lastTick != last) ++touches, reached += lengthXY(was - r.pos);
       const std::vector<std::uint8_t> frame = m.snapshot();
-      const std::size_t n = frame.size();
+      const std::size_t n = frame.size() - 3;  // os 3 últimos dizem quem está no chão
+      const std::uint32_t down = frame[n] | frame[n + 1] << 8 | frame[n + 2] << 16;
+      for (int k = 0; k < 2 * kOnPitch; ++k) fallen += (down >> k & 1) != 0, wrong += (down >> k & 1) != (m.player(k / kOnPitch, k % kOnPitch).active && m.tick() < m.player(k / kOnPitch, k % kOnPitch).downUntil);
       if (frame[n - 3] == 255) continue;
       ++owned;
       wrong += frame[n - 3] != p.lastTeam * kOnPitch + p.lastPlayer || frame[n - 2] != frame[n - 3] || gap > 1.61 || frame[n - 1] != static_cast<std::uint8_t>(p.lastTick);
     }
+    for (int t = 0; t < 2; ++t)
+      for (int i = 0; i < kOnPitch; ++i) all += m.stats(t)[static_cast<std::size_t>(i)].shots, strikers += i >= 9 ? m.stats(t)[static_cast<std::size_t>(i)].shots : 0;
     for (const Decision& d : log) {
       if (std::string(d.done) != "carry" || d.options[static_cast<std::size_t>(d.chosen)].ok >= 0.75) continue;
       needless += std::any_of(d.options.begin(), d.options.end(), [](const Alternative& a) { return std::string(a.kind) == "pass" && a.ok > 0.75; });
     }
   }
-  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f\n", crossings / 4, reached / touches, owned / playing), std::printf("defeitos: %.1f %.1f %.1f\n", missed / 4, far / 4, needless / 4);
-  CHECK(missed / 4 < 80);    // eram 125
+  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f\n", crossings / 4, reached / touches, owned / playing), std::printf("defeitos: %.1f %.1f %.1f\n", missed / 4, far / 4, needless / 4), std::printf("atacantes: %.2f de %.0f\n", strikers / all, all);
+  CHECK(fallen > 0);
+  CHECK(strikers / all < 0.85);  // eram 0,90 até as regras 6: ninguém mais chegava à área
+  CHECK(missed / 4 < 60);    // eram 125 nas regras 5 e 46 nas 6
   CHECK(far / 4 < 65);       // eram 115
   CHECK(needless / 4 < 105);  // eram 171 nas mesmas contas, antes de conduzir ter custo
   CHECK(crossings / 4 < 160);  // antes das regras 6 eram 495
