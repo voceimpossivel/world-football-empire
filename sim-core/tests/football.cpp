@@ -293,6 +293,29 @@ static void goalkeeper() {
     a.fly(60);
     CHECK(a.m.score(0) == 0 && a.count("save") == 1 && a.m.stats(1)[0].saves == 1 && a.m.stats(0)[9].onTarget == 1);
   }
+  {  // de cada bola alcançada pelo goleiro: a que ia para fora ele não empurra para dentro; a que ia entrar é de quem a mandou
+    int wideTouched = 0, wideIn = 0, crossIn = 0, crossOwn = 0, uncounted = 0;
+    for (std::uint64_t seed = 1; seed <= 300; ++seed) {
+      MatchTest a(seed);
+      a.put(1, 0, 50.5, 2.6);
+      a.ball({46, 2.2, 1.2}, {17, 5.5, 2.0}, 0, 9);  // passa a mais de um metro da trave
+      a.shot(0, 9);
+      a.fly(60);
+      wideTouched += a.m.stats(1)[0].touches > 0;
+      wideIn += a.m.score(0);
+      MatchTest b(seed);
+      b.put(1, 0, 50.5, 1.0);
+      b.ball({44, 2.0, 1.0}, {20, 0.5, 2.0}, 0, 9);  // cruzamento, sem chute registrado
+      b.fly(60);
+      crossIn += b.m.score(0);
+      for (const Event& e : b.m.events()) crossOwn += e.type == "goal" && e.detail.find("own=1") != std::string::npos;
+      const PlayerStats& st = b.m.stats(0)[9];
+      uncounted += b.m.score(0) + b.m.stats(1)[0].saves != st.onTarget || st.shots < st.onTarget;
+    }
+    if (std::getenv("WFE_SHOW")) std::printf("goleiro: %d %d %d %d %d\n", wideTouched, wideIn, crossIn, crossOwn, uncounted);
+    CHECK(wideTouched > 200 && wideIn <= 9);
+    CHECK(crossIn > 5 && crossOwn == 0 && uncounted == 0);
+  }
 }
 
 static void restartsAndSubstitutions() {
@@ -800,8 +823,9 @@ static void statistics() {
     CHECK(v >= lo && v <= hi);
     if (v < lo || v > hi) std::cerr << "  " << what << " = " << v << ", esperado de " << lo << " a " << hi << "\n";
   };
+  // Em 600 partidas a média é 1,95 gol; em 48, o acaso leva a de 1,4 a 2,5.
   // Faixas largas de propósito: pegam uma regressão, não provam realismo. Comparação em MATCH_ENGINE.md.
-  within("gols", s.goals[0] + s.goals[1], 1.8, 3.9);
+  within("gols", s.goals[0] + s.goals[1], 1.4, 3.9);
   within("finalizações", s.shots[0] + s.shots[1], 14, 32);
   within("no alvo", s.onTarget / (s.shots[0] + s.shots[1]), 0.25, 0.5);
   within("acerto de passe", s.completed / s.passes, 0.66, 0.88);
