@@ -504,7 +504,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
   .field-map .slot { position: absolute; width: 20%; min-width: 3.25rem; left: calc(50% + (var(--across) - .5) * 200% * (var(--near) - (var(--near) - var(--far)) * var(--up))); bottom: calc(var(--foot) + var(--up) * var(--reach)); transform: translateX(-50%); transition: left .35s ease-out, bottom .35s ease-out; }
 }
 @container (min-width: 15rem) and (max-width: 51.99rem) {
-  .field-map .slot-card { padding-inline: 0; } .field-map .slot-name { padding-inline: .25rem; font-size: .8125rem; font-stretch: 75%; } .field-map .slot-meta { padding-inline: .125rem; font-size: .75rem; font-stretch: 75%; gap: .1875rem; white-space: nowrap; } .field-map .slot-off { display: none; } .field-map .pos { padding-inline: .25rem; }
+  .field-map .slot-card { padding-inline: 0; } .field-map .slot-name { padding-inline: .25rem; font-size: .8125rem; font-stretch: 75%; } .field-map .slot-meta { padding-inline: .125rem; font-size: .75rem; font-stretch: 75%; gap: .1875rem; white-space: nowrap; } .field-map .slot-off { display: none; } .field-map .slot-meta .morale { position: absolute; top: .125rem; right: calc(50% - 2.125rem); } .field-map .pos { padding-inline: .25rem; }
 }
 @container (min-width: 52rem) {
   .field-map { --near: .43; --far: .29; --foot: 3%; --reach: 69%; width: auto; max-width: none; height: 48rem; margin-inline: 0; background-image: url('../art/pitch.webp'); }
@@ -629,7 +629,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .hero, .hero.small { padding: 1rem 1.75rem 1rem 1rem; gap: 1rem; min-height: 0; } .hero-stripes { width: 1.25rem; inset: 0 -.25rem 0 auto; transform: none; background: linear-gradient(90deg, var(--second) 30%, var(--main) 30%); }
   .hero::before { background: linear-gradient(rgb(6 13 24 / .78), rgb(6 13 24 / .78)), url('../art/stands.webp') 60% 42% / cover; }
   .hero:has(> .stand) { flex-direction: column; align-items: stretch; min-height: 0; gap: .5rem; padding-bottom: 1.25rem; } .hero:has(> .stand)::before { background: linear-gradient(transparent 30%, rgb(6 13 24 / .92) 74%), url('../art/stands.webp') 60% 42% / cover; }
-  .hero > .stand { width: 100%; height: 24rem; margin: 0; } .hero > .stand + div { order: 1; } .stand figcaption { padding-inline: 1rem; }
+  .hero > .stand { width: 100%; height: 24rem; margin: 0; } .hero > .stand + div { order: 1; } .stand figcaption { justify-self: center; max-width: 18rem; padding: .25rem .625rem; border-radius: 6px; background: rgb(6 13 24 / .82); color: var(--side-ink); }
   .hero > .crest.xl { width: 4.5rem; height: 4.625rem; } .hero > .crest.l { width: 3rem; height: 3.125rem; } .hero > .shirt { width: 5rem; height: 5rem; }
   .next-up, .result { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem .5rem; padding: 1.25rem .5rem; } .next-up > p, .result > p { font-size: 1.125rem; font-stretch: 75%; } .next-up .middle { font-size: .875rem; } .next-up .middle p:nth-child(3) { font-size: 1.125rem; font-stretch: 85%; }
   .next-up .crest, .result .crest { width: 4rem; height: 4.125rem; } .result .big { font-size: 3rem; padding-inline: .75rem; }
@@ -678,7 +678,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .tabbar { display: block; position: sticky; z-index: 3; bottom: 0; background: var(--side); border-top: max(1px, var(--border)) solid var(--side-line); padding-bottom: env(safe-area-inset-bottom); }
   .tabbar ul { display: flex; } .tabbar li { flex: 1 1 0; min-width: 0; }
   .tabbar a { display: grid; justify-items: center; gap: .125rem; padding: .5rem .125rem .4375rem; color: var(--side-soft); font-size: min(.75rem, 14px); font-stretch: 78%; font-weight: 620; text-decoration: none; border-top: 3px solid transparent; }
-  @media (max-width: 22rem) { .tabbar a { padding-inline: 0; font-stretch: 64%; } .side-top .brand { gap: .5rem; font-size: .9375rem; font-stretch: 90%; } }
+  @media (max-width: 22rem) { .tabbar a { padding-inline: 0; font-stretch: 64%; } } @media (max-width: 24rem) { .side-top .brand { gap: .5rem; font-size: .9375rem; font-stretch: 90%; } }
   .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* O aviso fica acima dos atalhos, sem cobrir nenhum. */
   .toast { left: 1rem; bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
