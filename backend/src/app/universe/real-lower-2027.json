@@ -49,7 +49,8 @@
       {"name": "Wenderson", "pos": "MF", "birth": "1999-04-27", "wikidata": "Q109440433", "height": 174},
       {"name": "Zé Breno", "pos": "DM", "yearGuess": 2004},
       {"name": "Nathan Pescador", "pos": "AM", "birth": "1996-03-13"},
-      {"name": "Hudson", "pos": "DM", "birth": "2001-01-14"}
+      {"name": "Hudson", "pos": "DM", "birth": "2001-01-14"},
+      {"name": "Kayon", "pos": "FW", "yearGuess": 2004}
     ]},
     {"id": "bra-ponte-preta", "squadAsOf": "2026-12-04", "source": "https://en.wikipedia.org/wiki/Associação_Atlética_Ponte_Preta", "players": [
       {"name": "Guilherme Viana", "pos": "GK", "seenPro": "2024-11-29"},
@@ -66,7 +67,6 @@
       {"name": "Wallace", "pos": "DF", "birth": "1987-12-26", "wikidata": "Q1190633", "height": 183},
       {"name": "Rafael Monteiro", "pos": "DF", "birth": "2004-02-14"},
       {"name": "Vitinho Mota", "pos": "FW", "birth": "2003-07-27", "wikidata": "Q131339282"},
-      {"name": "Lucas Marques", "pos": "MF", "birth": "1995-05-24", "wikidata": "Q29277369", "height": 176},
       {"name": "Pablo Dyego", "pos": "FW", "birth": "1994-03-08", "wikidata": "Q15831134", "height": 180},
       {"name": "Zanella", "pos": "GK", "birth": "2004-05-12"},
       {"name": "André Dhominique", "pos": "DF", "birth": "2003-10-07", "wikidata": "Q111205200"},
@@ -164,7 +164,8 @@
       {"name": "Rildo", "pos": "FW", "birth": "2000-01-21", "wikidata": "Q98099045", "height": 178},
       {"name": "Gustavo Fagundes", "pos": "CB", "yearGuess": 2001},
       {"name": "Igor Pereira", "pos": "DM", "yearGuess": 2001},
-      {"name": "Kewen", "pos": "FW", "birth": "2005-01-07"}
+      {"name": "Kewen", "pos": "FW", "birth": "2005-01-07"},
+      {"name": "Fabrício Dias", "pos": "DM", "yearGuess": 2005}
     ]},
     {"id": "bra-ypiranga-de-erechim", "squadAsOf": "2026-12-28", "source": "https://www.peleiafc.com/post/gauch%C3%A3o-2027-brasil-guarany-s%C3%A3o-luiz-e-ypiranga-come%C3%A7am-suas-pr%C3%A9-temporadas-saiba-os-elencos-de", "players": [
       {"name": "Edu Araújo", "pos": "GK", "birth": "2002-02-09"},
@@ -480,7 +481,8 @@
       {"name": "Carlos Coppetti", "pos": "DM", "birth": "1994-07-08"},
       {"name": "Henrique", "pos": "AM", "yearGuess": 2005},
       {"name": "Augusto Galvan", "pos": "AM", "birth": "1999-03-25"},
-      {"name": "Dudu Figueiredo", "pos": "AM", "birth": "1991-05-12"}
+      {"name": "Dudu Figueiredo", "pos": "AM", "birth": "1991-05-12"},
+      {"name": "Rafinha", "pos": "LB", "yearGuess": 2006}
     ]},
     {"id": "bra-manaus", "squadAsOf": "2026-12-04", "source": "https://eusoumanausfc.com.br/", "players": [
       {"name": "Digão", "pos": "GK", "yearGuess": 1998, "height": 197},
@@ -553,7 +555,8 @@
       {"name": "Georgemy", "pos": "GK", "birth": "1995-08-15"},
       {"name": "Douglas Silva", "pos": "RB", "birth": "1999-08-25"},
       {"name": "Kayllan", "pos": "DM", "birth": "2001-06-15"},
-      {"name": "Alason Carioca", "pos": "FW", "yearGuess": 1999}
+      {"name": "Alason Carioca", "pos": "FW", "yearGuess": 1999},
+      {"name": "Gustavinho", "pos": "AM", "birth": "2001-10-29", "height": 174}
     ]},
     {"id": "bra-anapolis", "squadAsOf": "2026-12-29", "source": "https://esportegoiano.com.br/", "players": [
       {"name": "Iago Hass", "pos": "GK", "yearGuess": 1995},
@@ -832,7 +835,8 @@
       {"name": "Josiel", "pos": "FW", "birth": "1999-03-13"},
       {"name": "Adílio Santos", "pos": "FW", "birth": "1993-07-05"},
       {"name": "Gustavo Ermel", "pos": "FW", "birth": "1995-03-29"},
-      {"name": "Luis Olmedo", "pos": "FW", "country": "ARG", "birth": "2000-04-14"}
+      {"name": "Luis Olmedo", "pos": "FW", "country": "ARG", "birth": "2000-04-14"},
+      {"name": "Romarinho", "pos": "FW", "birth": "1994-03-01", "height": 168}
     ]},
     {"id": "bra-campinense", "squadAsOf": "2026-12-27", "source": "https://jornalopiniao.net/", "players": [
       {"name": "Oliveira", "pos": "GK", "yearGuess": 1993},
@@ -935,7 +939,8 @@
       {"name": "Kauã Davi", "pos": "RB", "yearGuess": 2004},
       {"name": "Rafinha", "pos": "LB", "yearGuess": 2004},
       {"name": "Bernardo Jacob", "pos": "DM", "yearGuess": 2006},
-      {"name": "Lucas Daros", "pos": "MF", "yearGuess": 2003}
+      {"name": "Lucas Daros", "pos": "MF", "yearGuess": 2003},
+      {"name": "Charles Raphael", "pos": "MF", "birth": "1995-04-10"}
     ]},
     {"id": "bra-ceilandia", "squadAsOf": "2026-12-14", "source": "https://www.esportesbrasilia.com.br/", "players": [
       {"name": "Lucas Barboza", "pos": "CB", "yearGuess": 1996, "height": 185},

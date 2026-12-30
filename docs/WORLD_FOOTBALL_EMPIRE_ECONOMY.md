@@ -335,6 +335,14 @@ Com as sete copas nacionais (691 clubes, mesma semente, até o fim de 2027), 22 
 
 Com os três torneios da Uefa (750 clubes, mesma semente e motor, até o fim de 2027), 28 dos 59 clubes que só jogam a Uefa terminaram em aperto: sem liga, eles recebem de agosto a maio e pagam o ano inteiro. Todos os torneios acabaram, e nenhum clube jogou com menos de três dias de descanso. Os campeões saem de placares sorteados e não dizem nada sobre a força de ninguém.
 
+Com mais dez ligas da Europa (860 clubes, semente 7, motor de teste, até 05/01/2028), 7 dos 142 clubes delas terminaram 2027 em aperto. Todos os campeonatos de 2027 acabaram, os seguintes abriram, e nenhum clube jogou com menos de três dias de descanso. A Copa do Brasil segue com jogos até 20 dias longe da data-base.
+
+Com México, Noruega, Suécia e Coreia do Sul (930 clubes, semente 7, motor de teste, até 05/01/2028), 2 dos 64 clubes delas terminaram 2027 em aperto, os dois da Noruega. Todos os campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. Um ano e uma semente não dizem nada sobre o longo prazo.
+
+Com as 14 ligas da Europa do Leste, da Ásia, da Austrália e da África (1.144 clubes, semente 7, motor de teste, até 05/01/2028), 22 dos 218 clubes delas terminaram 2027 em aperto, três em cada uma destas: Arábia Saudita, Emirados e África do Sul. Entre os brasileiros sem divisão, são 30 de 75. Os 79 campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. A maior distância entre a data-base e o jogo foi de 14 dias, na final da Liga Europa.
+
+Com a Major League Soccer e as seleções (1.174 clubes, mesma semente e motor, até 05/01/2028), 2 ou 3 dos 30 clubes da liga terminaram em aperto, conforme a data da medida, e 30 dos 75 brasileiros sem divisão. Os campeonatos de 2027 acabaram, nenhum clube jogou com menos de três dias de descanso, e o maior atraso, de 14 dias, continua na 3ª e na 4ª fase da Copa do Brasil. É uma simulação só, com placar sorteado.
+
 ### Abertura do mundo real: o mesmo clube, a mesma situação
 
 O perfil financeiro dos clubes do catálogo (todos menos os das Séries A e B) era sorteado a cada mundo, e a dívida saía dele. O Bayern abria um mundo

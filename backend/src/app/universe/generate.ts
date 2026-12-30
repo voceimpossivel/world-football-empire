@@ -115,17 +115,20 @@ export function squadPositions(size: number, category: Category): Position[] {
   return Array.from({ length: size }, (_, i) => (i < keepers ? 'GK' : OUTFIELD[(i - keepers) % OUTFIELD.length]!));
 }
 
-function attributes(r: Rng, p: Position, level: number, age: number, height: number): Attributes {
+/** De um atleta real de que se sabe algo: quanto do sorteio fica (1 é tudo) e quanto da perda física da idade vale. */
+export interface Known { noise: number; wear: number }
+
+function attributes(r: Rng, p: Position, level: number, age: number, height: number, { noise, wear }: Known = { noise: 1, wear: 1 }): Attributes {
   // Dois eixos de estilo dão perfis diferentes a atletas do mesmo nível e posição.
-  const physical = r.gauss() * 3.5, technical = r.gauss() * 3.5, tall = height - HEIGHT[p][0];
-  const slow = Math.max(0, age - 29), young = Math.max(0, 20 - age), wise = Math.min(5, (age - 25) * .7);
+  const physical = r.gauss() * 3.5 * noise, technical = r.gauss() * 3.5 * noise, tall = height - HEIGHT[p][0];
+  const slow = Math.max(0, age - 29) * wear, young = Math.max(0, 20 - age), wise = Math.min(5, (age - 25) * .7);
   const adjust = [
     physical - slow * 1.3, physical - slow * 1.4 - tall * .25, physical - slow * .8 - young, -physical * .5 + tall * .5 - young * 1.5,
     technical, technical - slow * .4, technical * .5, -technical * .5, wise, 0, wise,
   ];
   const out = {} as Attributes;
   for (const [i, a] of ATTRIBUTES.entries())
-    out[a] = a === 'goalkeeping' && p !== 'GK' ? r.int(3, 18) : clamp(level + SHAPE[p][i]! + adjust[i]! + r.gauss() * 3.2, 1, 99);
+    out[a] = a === 'goalkeeping' && p !== 'GK' ? r.int(3, 18) : clamp(level + SHAPE[p][i]! + adjust[i]! + r.gauss() * 3.2 * noise, 1, 99);
   return out;
 }
 
@@ -148,9 +151,9 @@ export const STIPEND = 1.5;
 export const TRAINEE = 16;
 
 /** Um atleta com posição, idade e nível já decididos. age é a idade que completa em `year`; country é onde nasceu. */
-export function draftPlayer(r: Rng, a: { country: number; club: number; category: Category; position: Position; age: number; level: number; academy: number }, year: number, names: NamePool, used: Set<string>): Draft {
+export function draftPlayer(r: Rng, a: { country: number; club: number; category: Category; position: Position; age: number; level: number; academy: number; /** Altura verdadeira, em vez da sorteada. */ height?: number; known?: Known }, year: number, names: NamePool, used: Set<string>): Draft {
   const { position, age, level } = a, [mean, deviation] = HEIGHT[position];
-  const heightCm = clamp(mean + r.gauss() * deviation - (age < 18 ? [9, 6, 3, 1][age - 14]! : 0), position === 'GK' ? 178 : 160, 206);
+  const drawn = clamp(mean + r.gauss() * deviation - (age < 18 ? [9, 6, 3, 1][age - 14]! : 0), position === 'GK' ? 178 : 160, 206), heightCm = a.height ?? drawn;
   const near = NEAR[position];
   const secondary = r.shuffle(near).slice(0, near.length ? r.weighted([[0, 45], [1, 38], [2, 17]] as const) : 0);
   const lefty = position === 'LB' || position === 'LW' ? .72 : position === 'RB' || position === 'RW' ? .08 : .22;
@@ -161,12 +164,12 @@ export function draftPlayer(r: Rng, a: { country: number; club: number; category
   return {
     country: a.country, club: a.club, category: a.category, fullName: personName(r, names, used),
     birthDate: iso(year - age, r.int(1, 365)), foot: r.chance(.06) ? 'both' : r.chance(lefty) ? 'left' : 'right', heightCm, position, secondary,
-    attributes: attributes(r, position, level, age, heightCm), level, age,
+    attributes: attributes(r, position, level, age, heightCm, a.known), level, age,
     ...(a.category === 'men_first' ? {} : { estimate: { low, high: clamp(centre + spread, low + 1, 99), confidence: clamp((.85 - spread * .035) * 100, 10, 90) / 100 } }),
   };
 }
 
-export function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>): Draft[] {
+export function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>, /** Quanto os atletas do elenco se afastam do nível do clube, e o sorteio de cada um. */ spread = 5.5, known?: Known): Draft[] {
   const base = clubLevel(club.reputation, club.profile), academy = academyBonus(club.profile);
   const abroad = origins.map((o, i) => [i, i === club.country ? 0 : o.confederation === origins[club.country]!.confederation ? 3 : 1] as const);
   const foreignRate = category === 'men_u17' || category === 'men_u15' || origins.length < 2 ? 0 : category === 'men_u20' ? .03
@@ -187,9 +190,9 @@ export function squad(r: Rng, club: ClubMind, category: Category, config: Univer
       age = category === 'men_u20' ? r.weighted([[17, 1], [18, 4], [19, 5], [20, 5]] as const) : category === 'men_u15' ? 15 : r.weighted(config.squads.men_u15 ? [[16, 5], [17, 6]] as const : [[15, 3], [16, 6], [17, 8]] as const);
       level = category === 'men_u20' ? base * .84 + academy - (20 - age) * 2.5 : base * .7 + academy - (17 - age) * 3;
     }
-    level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 5.5;
+    level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * spread;
     const country = age >= 18 && r.chance(foreignRate) ? r.weighted(abroad) : club.country;
-    return draftPlayer(r, { country, club: club.index, category, position, age, level, academy }, year, origins[country]!.pool, usedNames);
+    return draftPlayer(r, { country, club: club.index, category, position, age, level, academy, ...(known ? { known } : {}) }, year, origins[country]!.pool, usedNames);
   });
 }
 
