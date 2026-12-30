@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**10938 clubes em 203 países e 520 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**10946 clubes em 203 países e 520 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Anguila (`AIA`) | 10 | 10 | 10 | 20 | 0 | 0 | AFA Football League (10, 2026) |
 | Antígua e Barbuda (`ATG`) | 48 | 33 | 12 | 33 | 27 | 25 | Premier Division (12, 2026); First Division (14, 2026); Second Division (20, 2026) |
 | Arábia Saudita (`KSA`) | 68 | 98 | 45 | 100 | 98 | 66 | Pro League (18); First Division League (18); Second Division League (32, 2026) |
-| Argélia (`ALG`) | 144 | 56 | 52 | 56 | 56 | 56 | Ligue 1 (16); Ligue 2 (32); Inter-Régions (96) |
+| Argélia (`ALG`) | 148 | 56 | 51 | 57 | 55 | 54 | Ligue 1 (16); Ligue 2 (32); Inter-Régions (96) |
 | Argentina (`ARG`) | 101 | 100 | 85 | 100 | 93 | 88 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
 | Armênia (`ARM`) | 24 | 100 | 100 | 100 | 66 | 54 | Premier Liga (12); First League (13, 2026) |
 | Aruba (`ARU`) | 11 | 72 | 72 | 100 | 72 | 72 | Division di Honor (11) |
@@ -69,7 +69,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Equador (`ECU`) | 32 | 100 | 100 | 100 | 84 | 84 | LigaPro Serie A (16); LigaPro Serie B (12) |
 | Escócia (`SCO`) | 93 | 100 | 100 | 100 | 97 | 93 | Premiership (12); Championship (10); League One (10); League Two (10); Lowland League East (16); Lowland League West (17); Highland League (18) |
 | Eslováquia (`SVK`) | 56 | 78 | 78 | 75 | 85 | 64 | Primeira Liga (12); 2. Liga (16); 3. Liga (28) |
-| Eslovênia (`SVN`) | 52 | 53 | 48 | 100 | 73 | 46 | PrvaLiga (10); Segunda Liga (16, 2026); 3. SNL (28) |
+| Eslovênia (`SVN`) | 55 | 56 | 49 | 100 | 72 | 45 | PrvaLiga (10); Segunda Liga (16); 3. SNL (28) |
 | Espanha (`ESP`) | 496 | 100 | 78 | 100 | 97 | 95 | La Liga (20); Segunda División (22); Primera Federación (40); Segunda Federación (90); Tercera Federación (324) |
 | Essuatíni (`SWZ`) | 98 | 10 | 9 | 16 | 9 | 8 | Premier League (16); First Division (16, 2026); Super Leagues regionais (68, 2026) |
 | Estados Unidos (`USA`) | 260 | 100 | 55 | 99 | 100 | 73 | Major League Soccer (30); USL Championship (25, 2026); USL League One (17, 2026); MLS Next Pro (30, 2026); USL League Two (158, 2026) |
@@ -168,7 +168,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | República Dominicana (`DOM`) | 10 | 100 | 100 | 100 | 100 | 100 | Liga Dominicana (10, 2026) |
 | Romênia (`ROU`) | 142 | 73 | 73 | 64 | 73 | 69 | Liga I (16); Liga II (22); Liga III (104) |
 | Ruanda (`RWA`) | 32 | 59 | 59 | 68 | 31 | 34 | Premier League (16); Second Division (16) |
-| Rússia (`RUS`) | 51 | 94 | 94 | 90 | 94 | 90 | Premier Liga (16); Primeira Liga (18); Segunda Liga, Divisão A (17) |
+| Rússia (`RUS`) | 52 | 94 | 94 | 90 | 94 | 88 | Premier Liga (16); Primeira Liga (18); Segunda Liga, Divisão A (17) |
 | Samoa (`SAM`) | 10 | 40 | 40 | 40 | 40 | 30 | Upolu Premier League (10, 2026) |
 | San Marino (`SMR`) | 16 | 93 | 93 | 100 | 93 | 93 | Campeonato (16, 2026) |
 | Santa Lúcia (`LCA`) | 19 | 0 | 0 | 0 | 0 | 0 | Semi-Professional League, primeira divisão (10, 2025); Semi-Professional League, segunda divisão (9, 2025) |
@@ -317,6 +317,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - No lote seguinte, as divisões de baixo de 16 países (Antígua e Barbuda, Azerbaijão, Benim, Botsuana, Burkina Faso, Burundi, Essuatíni, Guam, Libéria, Maurício, Moldávia, Senegal, Serra Leoa, Seicheles, Tanzânia e Uganda) são as classificações de 2025/26 da RSSSF, com o nome do clube e, às vezes, a cidade: **nenhum desses clubes tem estádio, fundação ou cores próprias**. Falta a zona norte de Shiselweni, em Essuatíni. Em Uganda, a região de Kampala traz só o grupo final, de seis clubes, e o Young Elephant FC do Norte ficou de fora, por não dar para saber se é o clube da segunda divisão. Em Maurício ficaram de fora as seleções de formação que jogam como convidadas.
 - A terceira divisão do Quênia (63 clubes) e as 19 ligas regionais de Botsuana também são de 2025/26, da RSSSF, só com nome e, às vezes, cidade. Em duas das quatro zonas do Quênia a própria fonte não sabe se todos os jogos aconteceram. O campeão de Kweneng, Thamaga Shooting Stars, fica só na First Division, onde consta na mesma temporada com a vaga comprada de outro clube.
 - Em Cabo Verde entraram os campeonatos regionais de 2025/26, das ilhas (RSSSF): 11 na primeira divisão e cinco na segunda, 104 clubes novos, só com o nome. O Campeonato Nacional reúne os campeões das ilhas na mesma temporada, por isso 12 clubes aparecem no nacional e no regional. Nomes que se repetem entre ilhas, como Académica e Sporting, levam aqui a ilha ou a cidade para não se confundirem.
+- Seis clubes entraram por estarem nas copas nacionais de 2026–27: Brežice (Eslovênia), OR Mers El Hadjadj, Amel Cheikh Laifa, IR Ngaous e KRBH Yellel (Argélia) e Volna (Rússia). Os cinco últimos jogam divisões que o catálogo não lista (regionais da Argélia e Divisão B da Segunda Liga russa): têm `tier`, mas só aparecem na lista da copa (`Copa da Argélia`, fase de 64; `Copa da Rússia`, oitavas), que não tem `tier`. A sede do Amel Cheikh Laifa não foi achada. A reputação deles é estimativa.
+- A Segunda Liga da Eslovênia já é a de 2026–27, conferida em duas fontes. O Gorica, sem licença, saiu da lista e segue com `tier` 4: a imprensa diz que o time adulto continua como amador, e a Wikipédia, que o clube foi dissolvido.
 
 ## Acrescentar um país
 

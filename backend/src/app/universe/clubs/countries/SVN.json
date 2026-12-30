@@ -5,11 +5,14 @@
     "https://en.wikipedia.org/w/index.php?oldid=1393508126",
     "https://en.wikipedia.org/w/index.php?oldid=1391308483",
     "https://slff.eu/table?t=snl3-zahod",
-    "https://top-nogomet.si/lestvice/3-snl-vzhod/"
+    "https://top-nogomet.si/lestvice/3-snl-vzhod/",
+    "https://en.wikipedia.org/wiki/Slovenian_Second_League",
+    "https://ndbilje.si/novice/clani/2026/zakljucen-jesenski-del-2-snl-2026-27/"
   ],
   "competitions": [
     {"competition": "PrvaLiga", "season": 2027, "tier": 1, "entries": {"clubes": ["svn-celje", "svn-bravo", "svn-olimpija-ljubljana", "svn-maribor", "svn-mura", "svn-koper", "svn-radomlje", "svn-nafta-1903", "svn-aluminij", "svn-brinje-grosuplje"]}},
-    {"competition": "Segunda Liga", "season": 2026, "tier": 2, "entries": {"clubes": ["svn-nafta-1903", "svn-brinje-grosuplje", "svn-dravinja", "svn-jesenice", "svn-slovan", "svn-gorica", "svn-rudar-velenje", "svn-triglav-kranj", "svn-beltinci", "svn-bilje", "svn-bistrica", "svn-ilirija-1911", "svn-jadran-dekani", "svn-krka", "svn-krsko-posavje", "svn-tabor-sezana"]}},
+    {"competition": "Segunda Liga", "season": 2027, "tier": 2, "entries": {"clubes": ["svn-tabor-sezana", "svn-triglav-kranj", "svn-beltinci", "svn-bistrica", "svn-ilirija-1911", "svn-slovan", "svn-bilje", "svn-rudar-velenje", "svn-jadran-dekani", "svn-jesenice", "svn-primorje", "svn-dravinja", "svn-krka", "svn-vrhnika", "svn-krsko-posavje", "svn-brezice"]}},
+    {"competition": "Segunda Liga", "season": 2026, "entries": {"clubes": ["svn-nafta-1903", "svn-brinje-grosuplje", "svn-dravinja", "svn-jesenice", "svn-slovan", "svn-gorica", "svn-rudar-velenje", "svn-triglav-kranj", "svn-beltinci", "svn-bilje", "svn-bistrica", "svn-ilirija-1911", "svn-jadran-dekani", "svn-krka", "svn-krsko-posavje", "svn-tabor-sezana"]}},
     {"competition": "3. SNL", "season": 2027, "tier": 3, "entries": {"oeste": ["svn-izola", "svn-dob", "svn-idrija", "svn-litija", "svn-tolmin", "svn-sencur", "svn-skofja-loka", "svn-rudar-trbovlje", "svn-adria", "svn-ib-1975", "svn-ziri", "svn-vipava", "svn-lesce", "svn-svoboda"], "leste": ["svn-odranci", "svn-ormoz", "svn-podvinci", "svn-fuzinar", "svn-videm", "svn-smartno-1928", "svn-race", "svn-carda", "svn-korotan", "svn-hajdina", "svn-dobrovce", "svn-sampion", "svn-ljutomer", "svn-limbus-pekre"]}}
   ],
   "clubs": [
@@ -26,7 +29,7 @@
     {"id": "svn-dravinja", "name": "Dravinja", "short": "DRA", "region": "114", "city": "Slovenske Konjice", "founded": 1934, "stadium": "Dobrava Stadium", "capacity": null, "colours": ["#009E60", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q6953364"},
     {"id": "svn-jesenice", "name": "Jesenice", "short": "JES", "region": "041", "city": "Jesenice", "founded": 1912, "stadium": "Podmežakla Sports Park", "capacity": null, "colours": ["#D80000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q12666209"},
     {"id": "svn-slovan", "name": "Slovan", "short": "SLO", "region": "061", "city": "Ljubljana", "founded": 1913, "stadium": "Kodeljevo Sports Park", "capacity": 1500, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q2561121"},
-    {"id": "svn-gorica", "name": "Gorica", "short": "GOR", "region": "084", "city": "Nova Gorica", "founded": 1947, "stadium": "Nova Gorica Sports Park", "capacity": 3100, "colours": ["#1D68C5", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q637514"},
+    {"id": "svn-gorica", "name": "Gorica", "short": "GOR", "region": "084", "city": "Nova Gorica", "founded": 1947, "stadium": "Nova Gorica Sports Park", "capacity": 3100, "colours": ["#1D68C5", "#FFFFFF"], "tier": 4, "ranking": null, "reputation": 28, "wikidata": "Q637514"},
     {"id": "svn-rudar-velenje", "name": "Rudar Velenje", "short": "RUD", "region": "133", "city": "Velenje", "founded": 1948, "stadium": "Ob Jezeru City Stadium", "capacity": 1864, "colours": ["#000000", "#121116"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q44300"},
     {"id": "svn-triglav-kranj", "name": "Triglav Kranj", "short": "TRI", "region": "052", "city": "Kranj", "founded": 1920, "stadium": "Stanko Mlakar Stadium", "capacity": 2060, "colours": ["#601F24", "#600020"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q44308"},
     {"id": "svn-beltinci", "name": "Beltinci", "short": "BEL", "region": "002", "city": "Beltinci", "founded": 2006, "stadium": "Beltinci Sports Park", "capacity": 1346, "colours": ["#FAE33C", "#3364FF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q4863637"},
@@ -64,6 +67,9 @@
     {"id": "svn-dobrovce", "name": "Dobrovce", "short": "DOR", "region": null, "city": "Dobrovce", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "svn-sampion", "name": "Šampion", "short": "SAM", "region": "011", "city": "Celje", "founded": 1999, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q6954619"},
     {"id": "svn-ljutomer", "name": "Ljutomer", "short": "LJU", "region": null, "city": "Ljutomer", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "svn-limbus-pekre", "name": "Limbuš-Pekre", "short": "LIM", "region": "070", "city": "Maribor", "founded": 1973, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q16843469"}
+    {"id": "svn-limbus-pekre", "name": "Limbuš-Pekre", "short": "LIM", "region": "070", "city": "Maribor", "founded": 1973, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 22, "wikidata": "Q16843469"},
+    {"id": "svn-brezice", "name": "Brežice 1919", "short": "BRE", "region": null, "city": "Brežice", "founded": 1919, "stadium": "Brežice Stadium", "capacity": 507, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": null},
+    {"id": "svn-primorje", "name": "Primorje", "short": "PRI", "region": null, "city": "Ajdovščina", "founded": 2011, "stadium": "Ajdovščina City Stadium", "capacity": 1630, "colours": ["#D0021B", "#111111"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": null},
+    {"id": "svn-vrhnika", "name": "Vrhnika", "short": "VRH", "region": null, "city": "Vrhnika", "founded": null, "stadium": "Športni park Vrhnika", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": null}
   ]
 }
