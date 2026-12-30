@@ -331,6 +331,16 @@ export const EditionLeaders = z.strictObject({
   matches: count, goals: count, goalsWithoutAuthor: count, scorers: z.array(z.strictObject({ ...leader, goals: count })), cards: z.array(z.strictObject({ ...leader, yellows: count, reds: count })),
   cleanSheets: z.array(z.strictObject({ team: teamLabel, matches: count, cleanSheets: count })),
 });
+export const NationalTeams = z.strictObject({ teams: z.array(z.strictObject({ teamId: id, country })) });
+export const NationalTeam = z.strictObject({
+  teamId: id, country,
+  /** A convocação mais nova: pode ser de uma data FIFA que ainda vem, está em curso ou já passou. Nula se o país nunca convocou. club é o de hoje. */
+  callUp: z.strictObject({ from: day, to: day, players: z.array(z.strictObject({ playerId: id, name: z.string(), position: z.string(), club: z.strictObject({ id, name: z.string() }).nullable() })) }).nullable(),
+  /** Até 40, do mais novo ao mais antigo, com os que ainda vão acontecer. */
+  fixtures: z.array(z.strictObject({ id, day, home: z.strictObject({ teamId: id, country }), away: z.strictObject({ teamId: id, country }), status: matchStatus.nullable(), score })),
+});
+/** Quem está fora do clube, ou vai estar, de from a to, inclusive. */
+export const ClubCallUps = z.strictObject({ callUps: z.array(z.strictObject({ playerId: id, name: z.string(), teamId: id, country, from: day, to: day })) });
 export const Player = z.strictObject({
   id, universeId: id, currentDay: day, name: z.string(), position: z.string(), secondaryPositions: z.array(z.string()), birthDate: day, age: z.int(),
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
@@ -626,6 +636,7 @@ export const routes = {
   getClubPosts: route('GET', '/v1/clubs/{clubId}/posts', 200, ClubParams, null, ClubPosts),
   appointIdol: route('POST', '/v1/clubs/{clubId}/posts', 200, ClubParams, NewPost, PostResult),
   endPost: route('DELETE', '/v1/clubs/{clubId}/posts/{termId}', 200, z.strictObject({ clubId: id, termId: id }), null, PostResult),
+  getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getAcademy: route('GET', '/v1/clubs/{clubId}/academy', 200, ClubParams, null, Academy),
   putAcademyInvestment: route('PUT', '/v1/clubs/{clubId}/academy/investment', 200, ClubParams, NewInvestment, InvestmentResult),
   getTryouts: route('GET', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, null, Tryouts),
@@ -659,6 +670,8 @@ export const routes = {
   acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
   declineInvite: route('POST', '/v1/invites/{inviteId}/decline', 204, InviteParams, null, null),
   getUniverses: route('GET', '/v1/universes', 200, none, null, Universes),
+  getNationalTeams: route('GET', '/v1/universes/{universeId}/national-teams', 200, z.strictObject({ universeId: id }), null, NationalTeams),
+  getNationalTeam: route('GET', '/v1/national-teams/{teamId}', 200, TeamParams, null, NationalTeam),
   getUniverseClubs: route('GET', '/v1/universes/{universeId}/clubs', 200, z.strictObject({ universeId: id }), null, UniverseClubs, true, UniverseClubsQuery),
   getTransfers: route('GET', '/v1/clubs/{clubId}/transfers', 200, ClubParams, null, Transfers, true, TransfersQuery),
   proposeTransfer: route('POST', '/v1/clubs/{clubId}/transfers', 201, ClubParams, NewTransfer, Negotiation),

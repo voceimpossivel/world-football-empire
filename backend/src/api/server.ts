@@ -12,6 +12,7 @@ import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
 import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
 import * as championships from '../app/championships.ts';
 import * as reads from '../app/reads.ts';
+import * as nationals from '../app/national-reads.ts';
 import * as management from '../app/management.ts';
 import * as transfers from '../app/transfers.ts';
 import * as life from '../app/squad-life.ts';
@@ -199,6 +200,9 @@ export function createApi(deps: Deps): Server {
     acceptInvite: ({ auth, params }) => clubRoles.acceptInvite(db, auth.userId, params.inviteId),
     declineInvite: ({ auth, params }) => clubRoles.declineInvite(db, auth.userId, params.inviteId),
     getUniverses: () => reads.universes(db),
+    getNationalTeams: ({ auth, params }) => nationals.nationalTeams(db, auth.userId, params.universeId),
+    getNationalTeam: ({ auth, params }) => nationals.nationalTeam(db, auth.userId, params.teamId),
+    getClubCallUps: ({ auth, params }) => nationals.clubCallUps(db, auth.userId, params.clubId),
     getUniverseClubs: ({ auth, params, query }) => reads.universeClubs(db, auth.userId, params.universeId, query),
     getTransfers: async ({ auth, params, query }) => await transfers.listNegotiations(db, auth.userId, params.clubId, query) as Out<Routes['getTransfers']['response']>,
     proposeTransfer: async ({ auth, params, body }) => await transfers.proposeTransfer(db, auth.userId, params.clubId, body) as Out<Routes['proposeTransfer']['response']>,
