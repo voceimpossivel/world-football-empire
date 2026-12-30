@@ -7,11 +7,27 @@
 Toda semana, em `src/modules/academy/growth.ts`, cada atributo muda por: curva de idade do seu grupo (físico, técnico ou mental) × maturação individual × estímulo (treino e minutos, com retorno decrescente) × ambiente × motivação − declínio − inatividade + variação com semente.
 
 - **Maturação é individual:** dois atletas de 15 anos podem estar em fases físicas diferentes. Isso torna enganosa a avaliação precoce, de propósito.
-- **Perfil de crescimento oculto** (`academy.growth_profile`), sorteado ao criar o atleta. Não é um teto chamado "potencial": são fatores, e nenhuma rota os mostra.
-- **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada.
+- **Perfil de crescimento oculto** (`academy.growth_profile`), sorteado ao criar o atleta: são ritmos, e nenhuma rota os mostra.
+- **Teto oculto** (`academy.growth_ceiling`), um por atleta, em nível geral. Sai do nível que ele tem ao entrar no mundo, da idade, dos fatores e de um sorteio, e não muda mais. A evolução freia nos últimos 4 pontos e para no teto. Treino, minutos, estrutura e moral mudam só quanto ele se aproxima; nenhum deles levanta o teto. Em mundos que já andavam, o teto é sorteado na primeira semana depois da atualização.
+- **O treino sozinho forma um garoto, não um adulto:** dos 17 aos 22 anos o treino passa a valer 75% e o jogo 150% do que valiam.
+- **Jogo entre profissionais:** até os 20 anos, cada minuto no profissional vale 35% a mais do que na base; a diferença some aos 23. Nas contas puras, em dois anos dos 18 aos 20, 60 minutos por semana rendem 4,6 pontos no profissional, 4,4 na base e 3,2 para quem não joga. Com os cinco emprestados de `bench/loans-lab.ts`, a diferença não aparece: são poucos.
+- **Ritmo com limite:** somar talento, treino no máximo, estrutura ótima e boa fase rende cada vez menos.
+- **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada. O erro de cada observador é um só: com o atleta parado, o meio da faixa anda em média 0,3 ponto entre duas revisões. Antes, o erro era sorteado de novo todo mês, e a faixa pulava. A primeira revisão ainda troca a estimativa de nascimento, que sai de outra conta.
 - **Ambiente** é o investimento do clube na base vezes o coordenador, quando há um. **Motivação** existe na fórmula, mas o relógio do mundo ainda não a informa e vale sempre o neutro.
 
 Os números do modelo são suposições de projeto. O teste `growth.test.ts` simula gerações e mostra que a maioria não chega ao profissional, há promessas que falham e estrelas tardias, e mais minutos ou melhor treino levam mais longe.
+
+Medido em `bench/growth-lab.ts`, com 1.500 garotos de nível 36 aos 14 anos, só contas puras. Nível médio aos 30, antes e depois do teto:
+
+| Vida | Antes | Agora |
+|---|---|---|
+| Comum (treino 55, 45 minutos por semana) | 58,7 | 59,0 |
+| Treina e joga bem, em boa estrutura | 65,4 | 63,2 |
+| Tudo no máximo o tempo todo | 75,5 | 65,9 |
+| Não joga | 55,3 | 55,1 |
+| Parado dos 17 aos 19 | 51,2 | 51,9 |
+
+O maior salto em um ano, com tudo no máximo, caiu de 20 para 11 pontos. Em 20 viradas com 3 sementes (`bench/generations-lab.ts`), os cinco melhores do mundo terminam em 80,0, contra 79,8 antes. O auge continua perto dos 26 anos: quem entra adulto no mundo tem uma folga no teto, porque sem ela, em mundos jogados, o auge caía para os 22 ou 23. Falta medir com partidas e mercado reais.
 
 ## Investimento na base
 
@@ -25,7 +41,7 @@ Cinco níveis (`INVESTMENT`, em `src/modules/academy/program.ts`). O 2 é o usua
 | 4 | 2,2 | +6% | +1,3 | 2,7 |
 | 5 | 3 | +8% | +1,8 | 2,3 |
 
-A nova geração usa a média dos doze meses do ano: investir só em dezembro quase não rende. Os números são **supostos**. Medido em `bench/academy-lab.ts`, com 1.500 atletas de nível 40 aos 15 anos: a média aos 21 vai de 52,7 (nível 1) a 53,3 (2) e 54,2 (5); os que chegam a 60 vão de 3% a 5% e 8%, e a 11% com coordenador.
+A nova geração usa a média dos doze meses do ano: investir só em dezembro quase não rende. Os números são **supostos**. Medido em `bench/academy-lab.ts`, com 1.500 atletas de nível 40 aos 15 anos: a média aos 21 vai de 53,3 (nível 1) a 53,8 (2) e 54,6 (5); os que chegam a 60 vão de 4% a 6% e 9%, e a 12% com coordenador.
 
 ## Peneiras
 
@@ -42,6 +58,14 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 `GET /v1/clubs/{clubId}/academy` traz, para cada jovem, nível, evolução em 90 dias, estimativa, minutos no ano, prazos e um conselho com motivos: promover, subir ao sub-20, renovar, dispensar, emprestar, dar minutos ou manter. É opinião, em `adviseOn`: usa só o que o clube vê e erra junto com a estimativa dele.
 
+## Centro de treinamento
+
+Cada clube tem um centro com campos para a base (`academy.training_ground`, migração 0103; regras em `src/modules/academy/ground.ts`). Cada campo soma 0,75% à evolução semanal das equipes de base, até o oitavo; cinco, a média do mundo, é o neutro. De 1 a 8 campos, o efeito vai de menos 3% a mais 2,25%. Os números são supostos.
+
+- **Dado real, só onde há fonte:** nome, cidade, ano e campos vêm de `training-centres.json`. No mundo real, 96 clubes têm o nome do centro e 41 o número de campos. Nos outros o jogo supõe os campos pelo tamanho do clube e marca `estimated`. Campo só do profissional não conta para a base.
+- **Obra:** `POST /v1/clubs/{clubId}/academy/pitches` encomenda mais um campo, um por vez: 120 dias, por 40% do gasto usual da base num ano, até oito. Não constrói quem está em acordo de dívida ou sem caixa.
+- **Falta:** clube da IA construir, manutenção dos campos, centro do profissional com efeito e tela.
+
 ## Empréstimo
 
 O clube de uma pessoa empresta um atleta de 18 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
@@ -54,7 +78,11 @@ O clube de uma pessoa empresta um atleta de 18 anos ou mais, da base ou do profi
 
 Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco garotos do sub-20 em cada um de dois mundos: emprestados jogaram 828 e 504 minutos, contra 468 e 432 dos mesmos garotos em casa, e evoluíram 0,62 e 0,72 ponto contra 0,52 e 0,70. O ganho é pequeno porque a temporada ali tem uns dez jogos. Só no modelo de evolução, aos 18 anos, 38 jogos no ano rendem 1,43 ponto e nenhum jogo, 0,95. Minuto no profissional vale o mesmo que minuto na base: não há ganho por nível do adversário.
 
-**Falta:** clubes da IA emprestarem e pedirem emprestado, empréstimo entre pessoas, ao exterior e com opção de compra.
+**Entre clubes da IA** (`lendingDay`, em `src/app/world/lending.ts`): às quartas-feiras, com a janela aberta, cada clube oferece quem tem de 18 a 22 anos e não entraria nem no segundo time do próprio profissional. Só vai para clube do mesmo país onde seria titular, de preferência o de maior reputação. No máximo um por semana, dois fora e dois recebidos por clube. Volta em 31 de dezembro, como os demais. Atleta não é emprestado a clube de pessoa.
+
+Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais com e sem a regra: os mesmos 98 atletas jogaram em média 1.290 minutos emprestados, contra 1.340 sem a regra, e evoluíram 0,66 ponto contra 0,61. Os minutos não aumentaram, porque em casa já jogavam no sub-20; o que muda é jogar entre profissionais, e em um dos três mundos não houve ganho. No mundo de clubes verdadeiros, a primeira quarta-feira de janela fez 164 empréstimos em 2,2 s, e a segunda, 52 em 1,7 s.
+
+**Falta:** clube da IA pedir atleta de uma pessoa, empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base
 
@@ -77,9 +105,9 @@ O mundo real passa de 7.646 para 8.422 jogos marcados na fundação, 10% a mais,
 
 ## Sub-15
 
-Garotos de 14 e 15 anos, todos inventados também no mundo real, em jogos de dois tempos de 35 minutos. Quem completa 16 no ano novo sobe ao sub-17 na virada, se tem nível; a nova geração entra no sub-15, e o sub-17 só completa vagas com quem tem 16. Peneira: até 15 anos, o garoto assina no sub-15. O conselho manda subir quem tem 15 e já está acima do meio do sub-17. Ninguém do sub-15 é negociado nem emprestado.
+Garotos que fazem 15 no ano, todos inventados também no mundo real, em jogos de dois tempos de 35 minutos. Quem completa 16 no ano novo sobe ao sub-17 na virada, se tem nível; a nova geração entra no sub-15, e o sub-17 só completa vagas com quem tem 16. Peneira: até 15 anos, o garoto assina no sub-15. O conselho manda subir quem tem 15 e já está acima do meio do sub-17. Ninguém do sub-15 é negociado nem emprestado.
 
-É opcional na configuração (`squads.men_u15`): um universo criado antes dele segue sem sub-15, com garotos de 14 a 16 anos no sub-17, como era.
+É opcional na configuração (`squads.men_u15`): um universo criado antes dele segue sem sub-15, com garotos de 15 e 16 anos entrando no sub-17.
 
 - **Custo:** o universo padrão vai de 10.752 para 13.776 atletas, o mundo real ganha 720 garotos e 768 jogos por ano, e o ano de `bench/youth-lab.ts` vai de 22 para 27 segundos.
 - **Efeito em 20 viradas** (`bench/generations-lab.ts`, três sementes, sem partidas): a média do profissional sobe 0,8 ponto, e os cinco melhores ficam em 79,2 contra 79,8. As gerações não mudam de patamar.
@@ -103,7 +131,7 @@ O mundo decide, pela carga real do dia; o motor de partidas não simula lesão. 
 
 ## Virada de temporada
 
-No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoções entre categorias, contratação de atletas livres, elencos mínimos e uma nova geração de 14 a 16 anos, do país do clube. Cada decisão fica em `contracts.season_decision`, com o motivo.
+No dia 31/12 (`src/app/world/season.ts`): aposentadorias, renovações, promoções entre categorias, contratação de atletas livres, elencos mínimos e uma nova geração de 14 ou 15 anos completos, do país do clube. Ninguém entra num clube antes de completar 14 anos, nem no primeiro dia do mundo, e o teto da bolsa de quem tem menos de 16 vale também aqui. Cada decisão fica em `contracts.season_decision`, com o motivo.
 
 **Nível da nova geração.** O ganho da evolução diminui perto de 100. Com a mesma distância do profissional em todo clube, os jovens dos clubes fortes paravam até 10 pontos abaixo dele, os clubes ficavam parecidos e os craques sumiam. Agora a distância encurta nos clubes acima de 60, e 8% dos jovens, em qualquer clube, nascem de 8 a 20 pontos acima da safra. Medido em 20 viradas com 16 clubes e 4 sementes, sem partidas nem mercado (`backend/bench/generations-lab.ts`):
 

@@ -1089,6 +1089,7 @@ export const en: Messages = {
   'error.idol_unavailable': 'This legend cannot take the post right now.',
   'error.tryout_not_found': 'This trial or candidate does not exist.',
   'error.tryout_limit': 'The club held a trial recently.',
+  'error.work_limit': 'The club already has work under way or has reached the maximum number of pitches.',
   'error.tryout_closed': 'This trial no longer accepts signings.',
   'error.loan_not_found': 'This loan does not exist.',
   'error.loan_refused': 'The loan cannot be made right now.',

@@ -1,7 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValues } from '../players/contract.ts';
-import { advanceWeek, drawTraits, MODIFIER, rating, type Athlete, type Focus } from './growth.ts';
+import { advanceWeek, drawCeiling, drawTraits, MODIFIER, rating, type Athlete, type Focus } from './growth.ts';
 import { conditionOf, FATIGUE, RECOVERY } from './condition.ts';
 import { MINE, OWN_PLANS, OWN_WEEK } from './individual.ts';
 import { estimatePotential } from './estimate.ts';
@@ -231,29 +231,35 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
        plan AS (${PLANS('$1', '$2::date')}), own AS (${OWN_WEEK('$1', '$2::date')}),
        played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on BETWEEN $2::date AND $3::date GROUP BY 1)
        SELECT b.player_id, b.age_days, b.seed::float8 seed, b.goalkeeper, b.maturation_days "maturationDays", b.learning_days "learningDays",
-         b.physical, b.technical, b.mental, b.longevity, t.team_id, coalesce(own.focus, plan.focus) focus, plan.intensity, coalesce(own.share, 1)::float8 share, coalesce(played.minutes, 0) minutes,
+         b.physical, b.technical, b.mental, b.longevity, top.ceiling::float8 ceiling, t.team_id, coalesce(own.focus, plan.focus) focus, plan.intensity, coalesce(own.share, 1)::float8 share, coalesce(played.minutes, 0) minutes, (SELECT category FROM clubs.team WHERE id = t.team_id) = 'men_first' senior,
          ${ATTRIBUTES.map((a) => `h.${a} v_${a}, r.${a} r_${a}`).join(', ')}
-       FROM b JOIN academy.progress r ON r.player_id = b.player_id
+       FROM b JOIN academy.progress r ON r.player_id = b.player_id LEFT JOIN academy.growth_ceiling top ON top.player_id = b.player_id
        LEFT JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = b.player_id AND h.effective_on < $4::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
        LEFT JOIN LATERAL (${TEAM_ON('b.player_id', '$3::date')}) t ON true
        LEFT JOIN plan ON plan.team_id = t.team_id LEFT JOIN own ON own.team_id = t.team_id AND own.player_id = b.player_id LEFT JOIN played ON played.player_id = b.player_id
        ORDER BY b.player_id`, [universeId, weekStart, sunday, effectiveOn, after, batch]);
     if (!rows.length) break;
     after = rows.at(-1)!.player_id;
-    const changes: AttributeChange[] = [], ids: string[] = [], carries: AttributeValues[] = [];
+    const changes: AttributeChange[] = [], ids: string[] = [], carries: AttributeValues[] = [], ceilings: [string, number][] = [];
     for (const r of rows) {
       if (r['v_pace'] === null) { result.withoutAttributes++; continue; }
       const missed = modifiers.daysOutByPlayer?.get(r.player_id) ?? 0;
       if (!Number.isInteger(missed) || missed < 0 || missed > 7) throw new AppError('invalid_request', ['modifiers']);
-      const out = advanceWeek(r as unknown as Athlete, {
-        ageDays: r.age_days, week, minutes: r.minutes,
+      const values = pick(r, 'v_'), athlete = r as unknown as Athlete;
+      if (r['ceiling'] === null) {
+        athlete.ceiling = drawCeiling(athlete, rating(values, athlete.goalkeeper), r.age_days);
+        ceilings.push([r.player_id, athlete.ceiling]);
+      }
+      const out = advanceWeek(athlete, {
+        ageDays: r.age_days, week, minutes: r.minutes, senior: r['senior'] === true,
         focus: r.focus ?? DEFAULT_PLAN.focus, // Semana toda parado e sem jogo: o modelo já tira um pouco do físico, e é por aí que a lesão longa cobra.
         intensity: r.team_id === null ? 0 : (Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share) * (7 - missed)) / 7,
         environment: modifier(modifiers.environmentByTeam, r.team_id), motivation: modifier(modifiers.motivationByPlayer, r.player_id),
-      }, pick(r, 'v_'), pick(r, 'r_'));
+      }, values, pick(r, 'r_'));
       ids.push(r.player_id); carries.push(out.carry);
       if (out.changed) changes.push({ playerId: r.player_id, values: out.values });
     }
+    if (ceilings.length) await tx.query('INSERT INTO academy.growth_ceiling (universe_id, player_id, ceiling) SELECT $1, * FROM unnest($2::bigint[], $3::numeric[])', [universeId, ceilings.map((c) => c[0]), ceilings.map((c) => c[1])]);
     await tx.query(
       `UPDATE academy.progress p SET ${ATTRIBUTES.map((a) => `${a} = n.${a}`).join(', ')}
        FROM unnest($1::bigint[], ${ATTRIBUTES.map((_, i) => `$${i + 2}::int[]`).join(', ')}) n (player_id, ${ATTRIBUTES.join(', ')}) WHERE p.player_id = n.player_id`,

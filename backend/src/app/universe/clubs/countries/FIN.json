@@ -1,13 +1,15 @@
 {
   "country": "FIN",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392065527",
     "https://en.wikipedia.org/w/index.php?oldid=1391308547",
-    "https://en.wikipedia.org/w/index.php?oldid=1393138255"
+    "https://en.wikipedia.org/w/index.php?oldid=1393138255",
+    "https://www.veikkausliiga.com/uutiset/2026/12/15/jalkapalloliigan-uusi-aikakausi-alkaa-2-huhtikuuta-tassa-on-kauden-2027-otteluohjelma"
   ],
   "competitions": [
-    {"competition": "Veikkausliiga", "season": 2026, "tier": 1, "entries": {"clubes": ["fin-kups", "fin-hjk", "fin-fc-inter", "fin-fc-lahti", "fin-ilves", "fin-tps", "fin-ac-oulu", "fin-sjk", "fin-vps", "fin-ff-jaro", "fin-if-gnistan", "fin-ifk-mariehamn"]}},
+    {"competition": "Veikkausliiga", "season": 2027, "tier": 1, "entries": {"clubes": ["fin-kups", "fin-hjk", "fin-fc-inter", "fin-fc-lahti", "fin-ilves", "fin-tps", "fin-ac-oulu", "fin-sjk", "fin-vps", "fin-ff-jaro", "fin-if-gnistan", "fin-ktp"]}},
+    {"competition": "Veikkausliiga", "season": 2026, "entries": {"clubes": ["fin-kups", "fin-hjk", "fin-fc-inter", "fin-fc-lahti", "fin-ilves", "fin-tps", "fin-ac-oulu", "fin-sjk", "fin-vps", "fin-ff-jaro", "fin-if-gnistan", "fin-ifk-mariehamn"]}},
     {"competition": "Ykkösliiga", "season": 2026, "tier": 2, "entries": {"clubes": ["fin-mp", "fin-ktp", "fin-sjk-akatemia", "fin-haka", "fin-japs", "fin-klubi-04", "fin-pk-35", "fin-eif", "fin-jippo", "fin-kapa"]}},
     {"competition": "Ykkönen", "season": 2026, "tier": 3, "entries": {"clubes": ["fin-kups-akatemia", "fin-tampere-united", "fin-jazz", "fin-jjk-jyvaskyla", "fin-vjs", "fin-kpv", "fin-rops", "fin-ols", "fin-pkku", "fin-inter-turku-ii", "fin-salpa", "fin-tpv"]}}
   ],
@@ -23,9 +25,9 @@
     {"id": "fin-vps", "name": "VPS", "short": "VPS", "region": "12", "city": "Vaasa", "founded": 1924, "stadium": "Hietalahti Stadium", "capacity": 6009, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q726266"},
     {"id": "fin-ff-jaro", "name": "FF Jaro", "short": "FFJ", "region": "12", "city": "Jakobstad", "founded": 1965, "stadium": "Project Liv Arena", "capacity": 3600, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q746853"},
     {"id": "fin-if-gnistan", "name": "IF Gnistan", "short": "IFG", "region": "18", "city": "Oulunkylä", "founded": 1924, "stadium": "Markku.fi Areena", "capacity": 2700, "colours": ["#FFDD00", "#0044FF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q5970899"},
-    {"id": "fin-ifk-mariehamn", "name": "IFK Mariehamn", "short": "IFK", "region": "01", "city": "Mariehamn", "founded": 1919, "stadium": "Wiklöf Holding Arena", "capacity": 1635, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q252276"},
+    {"id": "fin-ifk-mariehamn", "name": "IFK Mariehamn", "short": "IFK", "region": "01", "city": "Mariehamn", "founded": 1919, "stadium": "Wiklöf Holding Arena", "capacity": 1635, "colours": ["#1450A0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 38, "wikidata": "Q252276"},
     {"id": "fin-mp", "name": "MP", "short": "MPX", "region": "04", "city": "Mikkeli", "founded": 1929, "stadium": "Mikkelin Urheilupuisto", "capacity": 7000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q1369677"},
-    {"id": "fin-ktp", "name": "KTP", "short": "KTP", "region": "09", "city": "Kotka", "founded": 1927, "stadium": "Arto Tolsa Areena", "capacity": 4780, "colours": ["#00924F", "#000000"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q368117"},
+    {"id": "fin-ktp", "name": "KTP", "short": "KTP", "region": "09", "city": "Kotka", "founded": 1927, "stadium": "Arto Tolsa Areena", "capacity": 4780, "colours": ["#00924F", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q368117"},
     {"id": "fin-sjk-akatemia", "name": "SJK Akatemia", "short": "SJA", "region": "03", "city": "Seinäjoki", "founded": 2012, "stadium": "OmaSP Stadion", "capacity": 6075, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q11870986"},
     {"id": "fin-haka", "name": "Haka", "short": "HAK", "region": "11", "city": "Valkeakoski", "founded": 1934, "stadium": "Tehtaan kenttä", "capacity": 3516, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q275138"},
     {"id": "fin-japs", "name": "JäPS", "short": "JAP", "region": "18", "city": "Järvenpää", "founded": 1947, "stadium": "Keskuskenttä", "capacity": 2000, "colours": ["#FFFFFF", "#0000FF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q6320020"},

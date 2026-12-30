@@ -5,7 +5,7 @@ import { inTx, type Db } from '../src/platform/db.ts';
 import { fingerprint, compare } from '../src/platform/fingerprint.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeValues } from '../src/modules/players/contract.ts';
 import * as academy from '../src/modules/academy/contract.ts';
-import { advanceWeek, constant, drawTraits } from '../src/modules/academy/growth.ts';
+import { advanceWeek, constant, drawCeiling, drawTraits } from '../src/modules/academy/growth.ts';
 import { conditionOf, nextFatigue, recoveryOf } from '../src/modules/academy/condition.ts';
 import { freshDb, seed } from './support.ts';
 
@@ -65,9 +65,9 @@ test('semana: igual ao modelo puro, aplicada uma vez mesmo repetida ou em corrid
   const { rows } = await db.query<{ player_id: string; age: number } & AttributeValues>(`SELECT r.*, '2027-01-10'::date - birth_date age FROM academy.progress r JOIN players.player p ON p.id = r.player_id ORDER BY r.player_id`);
   let changed = 0;
   for (const r of rows) {
-    const i = w.all.indexOf(r.player_id), first = i < 16;
-    const expected = advanceWeek({ ...drawTraits(1000 + i), seed: 1000 + i, goalkeeper: i % 16 === 0 },
-      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, environment: 1, motivation: 1 }, constant(50), constant(0));
+    const i = w.all.indexOf(r.player_id), first = i < 16, who = { ...drawTraits(1000 + i), seed: 1000 + i, goalkeeper: i % 16 === 0 };
+    const expected = advanceWeek({ ...who, ceiling: drawCeiling(who, 50, r.age) },
+      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, senior: true, environment: 1, motivation: 1 }, constant(50), constant(0));
     assert.deepEqual(Object.fromEntries(ATTRIBUTES.map((a) => [a, r[a]])), expected.carry);
     if (expected.changed) changed++;
   }
@@ -248,7 +248,7 @@ test('estimativas: por clube, repetíveis, mais estreitas com o tempo e sem depe
 
 test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-  const hidden = /growth_profile|GrowthTraits|drawTraits|maturation|longevity|Athlete\b(?<!NewAthlete)/;
+  const hidden = /growth_profile|growth_ceiling|\.ceiling\b|GrowthTraits|drawTraits|drawCeiling|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates']);
+  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches']);
 });

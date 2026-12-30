@@ -1,10 +1,12 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
+import { smallUniverse, type UniverseConfig, STIPEND } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
-import { grown, academyOf, adviseOn, clubTryouts, holdTryout, setAcademyInvestment, signCandidate, TRYOUT, type Prospect } from '../src/app/academy.ts';
-import { INVESTMENT, intakeOf, rating } from '../src/modules/academy/contract.ts';
+import { grown, academyOf, adviseOn, buildPitch, clubTryouts, holdTryout, setAcademyInvestment, signCandidate, TRYOUT, type Prospect } from '../src/app/academy.ts';
+import { GROUND, groundGrowth, INVESTMENT, intakeOf, rating } from '../src/modules/academy/contract.ts';
+import { groundFrom } from '../src/app/world/training-grounds.ts';
+import type { TrainingCentre } from '../src/app/universe/training-centres.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
@@ -78,7 +80,7 @@ test('peneira: paga uma vez, mostra só faixas, e o garoto assinado treina, joga
   assert.ok(!JSON.stringify(r.body).includes('attributes') && !JSON.stringify(r.body).includes('pace'), 'os atributos verdadeiros não saem');
   assert.ok(t1.candidates.every((c: { position: string; age: number }) => ['ST', 'RW', 'LW'].includes(c.position) && c.age >= 14 && c.age <= 16));
   const usual = (await db.query(`SELECT percentile_disc(.5) WITHIN GROUP (ORDER BY c.wage_cents_month)::float8 n FROM contracts.contract c JOIN academy.squad_member m ON m.player_id = c.player_id AND upper_inf(m.period) JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u17'`, [mine])).rows[0].n;
-  assert.ok(t1.candidates.every((c: { age: number; wageCentsMonth: string }) => c.age > 15 || Number(c.wageCentsMonth) <= TRYOUT.stipend * usual * 1.1 + 1e5), 'bolsa de quem é novo não passa do teto');
+  assert.ok(t1.candidates.every((c: { age: number; wageCentsMonth: string }) => c.age > 15 || Number(c.wageCentsMonth) <= STIPEND * usual * 1.1 + 1e5), 'bolsa de quem é novo não passa do teto');
   assert.equal((await holdTryout(db, me, mine, { focus: 'attack', costCents: price })).replayed, true);
   await assert.rejects(holdTryout(db, me, mine, { focus: 'defence', costCents: price }), code('tryout_limit', 'retry_on:2027-04-10'));
   assert.equal((await db.query(`SELECT 1 FROM finance.transaction WHERE idempotency_key LIKE 'tryout:%'`)).rowCount, 1);
@@ -131,4 +133,31 @@ test('dois mundos iguais, um investindo no máximo: a base dele evolui mais, cus
   t.diagnostic(`base do clube, soma de atributos: ${least.own} (1), ${usual.own} (2), ${most.own} (5); custo ${least.cost}, ${usual.cost}, ${most.cost}; dos outros ${usual.others}, ${most.others}`);
   assert.ok(most.own > usual.own && usual.own > least.own && most.cost > usual.cost && usual.cost > least.cost);
   assert.ok(Math.abs(most.others - usual.others) < usual.others * .002);
+});
+
+test('centro de treinamento: dado real com fonte, suposição marcada, obra e efeito pequeno', async (t) => {
+  const c = (o: Partial<TrainingCentre>): TrainingCentre => ({ club: 'x', name: 'CT', city: null, use: 'both', pitches: 4, opened: null, source: 'https://x', ...o });
+  assert.deepEqual([groundFrom([], 60).pitches, groundFrom([], 60).estimated, groundFrom([], 60).name], [6, true, null]);
+  assert.deepEqual([groundFrom([c({}), c({ name: 'Base', use: 'youth', pitches: 5 }), c({ use: 'professional', pitches: 9 })], 60)].map((g) => [g.name, g.pitches, g.estimated]), [['Base', 9, false]]);
+  assert.deepEqual([groundFrom([c({ pitches: null })], 20)].map((g) => [g.name, g.pitches, g.estimated]), [['CT', 2, true]]);
+  assert.equal(groundFrom([c({ use: 'professional', pitches: 9 })], 20).estimated, true, 'campo do profissional não é campo da base');
+  assert.ok(Math.abs(groundGrowth(5) - 1) < 1e-9 && groundGrowth(1) >= .97 && groundGrowth(20) <= 1.03);
+
+  fakeEngine(t);
+  const x = await setup(t), { db, me, mine, u, token } = x, a = (await academyOf(db, me, mine)).ground!;
+  assert.deepEqual([a.estimated, a.name, a.work], [true, null, null]);
+  assert.ok(a.next && a.pitches < GROUND.most);
+  const order = { pitches: a.pitches, costCents: a.next.costCents };
+  await assert.rejects(buildPitch(db, me, mine, { ...order, costCents: '1' }), code('version_conflict', `cost:${a.next.costCents}`));
+  const r = await x.call('POST', `/v1/clubs/${mine}/academy/pitches`, { token, body: order });
+  assert.deepEqual([r.status, r.body['replayed']], [200, false], JSON.stringify(r.body));
+  assert.equal((await buildPitch(db, me, mine, order)).replayed, true);
+  await assert.rejects(db.query('DELETE FROM academy.pitch_work'), /append|change|forbid|imut/i);
+  const ready = r.body['readyOn'] as string;
+  await runTo(db, u, '2027-02-10');
+  await assert.rejects(buildPitch(db, me, mine, order), code('work_limit', `retry_on:${ready}`));
+  await runTo(db, u, ready);
+  const b = (await academyOf(db, me, mine)).ground!;
+  assert.deepEqual([b.pitches, b.work], [a.pitches + 1, null]);
+  assert.ok(b.growth > a.growth);
 });
