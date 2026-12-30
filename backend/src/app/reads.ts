@@ -12,13 +12,14 @@ import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
-import { matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
+import { attendanceOf, matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
 import { stagedProgress, bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
 import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
 import { balances, transactions } from '../modules/finance/contract.ts';
+import { venuesOf } from '../modules/infrastructure/contract.ts';
 import { clubPresence } from '../modules/multiplayer/contract.ts';
 import { clubHealth } from './club-health.ts';
 
@@ -97,7 +98,10 @@ export async function presence(db: Db, userId: string, clubId: string) {
   return { members: await clubPresence(db, userId, clubId) };
 }
 
-export const match = (db: Db, userId: string, matchId: string) => snapshot(db, (tx) => matchView(tx, matchId, userId));
+export const match = (db: Db, userId: string, matchId: string) => snapshot(db, async (tx) => {
+  const m = await matchView(tx, matchId, userId), at = (await venuesOf(tx, [m.fixtureId])).get(m.fixtureId);
+  return { ...m, venue: at ? { ...at.stadium, reason: at.reason } : null, attendance: await attendanceOf(tx, matchId) };
+});
 
 export const universes = (db: Db) => snapshot(db, async (tx) => {
   const list = await officialUniverses(tx), paces = await paceOf(tx, list.map((u) => u.id));

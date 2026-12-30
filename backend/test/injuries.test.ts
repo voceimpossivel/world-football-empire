@@ -16,6 +16,7 @@ import { seedOf } from '../src/platform/seed.ts';
 import { start } from './api-support.ts';
 import { freshDb, walkTo } from './support.ts';
 import { fakeEngine, runTo, story, today } from './world-support.ts';
+import { RULES } from './rules.ts';
 
 const TINY = { ...smallUniverse, countries: 1, confederations: 1 };
 const col = async (db: Db | Tx, sql: string, args: unknown[] = []): Promise<string[]> => (await db.query<{ id: string }>(sql, args)).rows.map((r) => r.id);
@@ -62,7 +63,7 @@ test('banco: uma lesão aberta por vez, volta só na hora, histórico intocável
   await refuse('DELETE FROM medical.injury', /history/);
   await refuse('TRUNCATE medical.injury', /append-only/);
   const fixture = (await col(db, `INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,'2027-01-20') RETURNING id`, [s.universe, s.teams[0], s.teams[1]]))[0];
-  const match = (await col(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,5,1,60,5,105,68,'dry_grass') RETURNING id`, [fixture]))[0];
+  const match = (await col(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,${RULES},1,60,5,105,68,'dry_grass') RETURNING id`, [fixture]))[0];
   const field = (p: string) => db.query('INSERT INTO matches.lineup VALUES ($1,0,$2,$3,7,4,0.5)', [match, Number(p) % 100, p]);
   await assert.rejects(field(a), /is injured/);
   await field(b);
