@@ -56,7 +56,7 @@ O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe
 
 ## Qualidades dos atletas
 
-`real-quality.json` guarda fatos públicos de 1.710 atletas, e `real-quality.ts` faz a conta. **Nenhuma nota pronta de jogo, site ou empresa foi copiada**: elas têm dono, e este repositório é público.
+`real-quality.json` guarda fatos públicos de 1.828 atletas, e `real-quality.ts` faz a conta. **Nenhuma nota pronta de jogo, site ou empresa foi copiada**: elas têm dono, e este repositório é público.
 
 | Fato | Fonte |
 |---|---|
@@ -67,17 +67,23 @@ O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe
 | Gols da Série A de 2026 (30 maiores) | [Valor Final](https://valorfinal.com.br/brasileirao/artilharia) |
 | Assistências da Série A e gols da Série B de 2026 | Revista Oeste ([assistências](https://revistaoeste.com/esporte/jogadores-mais-assistencias-brasileirao-2026), [Série B](https://revistaoeste.com/esporte/artilheiros-serie-b-2026-ranking-final-goleadores)) |
 | Seleções da Série A (Prêmio CBF) e Bola de Prata de 2026 | [ABCdoABC](https://abcdoabc.com.br/brasileirao-2026-saiba-as-selecoes) e Wikipédia em inglês |
+| Quem mais jogou, driblou, desarmou e acertou passes em cada clube grande em 2026 | manchetes do [Terra](https://www.terra.com.br/esportes/), [ecbahia](https://www.ecbahia.com/historico/jogadores-do-bahia-mais-jogos-26/) (só até junho) e a [temporada do Flamengo](https://en.wikipedia.org/wiki/2026_CR_Flamengo_season) na Wikipédia |
+| Dez maiores dribladores e ladrões de bola da Série A de 2026 | [Folha do Leste](https://folhadoleste.com.br/vasco-henry-mosquera-ranking-dribles-brasileirao/) e [bahia.ba](https://bahia.ba/esporte/volante-do-bahia-lidera-ranking-defensivo-no-brasileirao-veja/) (este, até agosto) |
+| Jogos sem sofrer gol na Série A de 2026 | [Diário da Manhã](https://www.dm.com.br/esportes/brasileirao-2026-chega-ao-fim-e-revela-lideres-em-gols-assistencias-e-defesas/) (os três primeiros, no fim) e [Vai pro Gol](https://vaiprogol.com.br/futebol/serie-a/goleiros-mais-jogos-sem-sofrer-gols/) (os demais, até a 32ª rodada) |
+| Seleção da Série B de 2026 | [Guia do Boleiro](https://guiadoboleiro.com.br/2026/11/30/selecao-da-serie-b-2026-juventude-tem-tres-nomes-fortaleza-e-crb-colocam-dois-cada-e-romulo-e-eleito-craque-pela-sportynet/), escolha da SportyNet |
 | Bola de Ouro e Troféu Yashin de 2026 | [Sports Illustrated](https://www.si.com/soccer/ballon-dor-2026-winners-full-list) |
 | Seleção mundial da FIFPRO de 2026 | [MyKhel](https://www.mykhel.com/football/fifpro-world-11-2026-announced-lionel-messi-in-harry-kane-cristiano-ronaldo-out-458587.html) |
 | Prêmios da Premier League 2025–26 | [Premier League](https://www.premierleague.com/en/news/4668605/everything-thats-been-decided-in-202526-premier-league) |
 | Seleção da América de 2025 | [El Gráfico](https://www.elgrafico.com.ar/articulo/1053/96394/con-messi-y-el-bloque-del-flamengo-el-11-ideal-de-america-que-corono-a-de-arrascaeta-como-el-nuevo-rey) |
 | Jogos, prêmios e estilo de 30 atletas muito conhecidos | página de cada um na Wikipédia em inglês, em `source` (só os fatos) |
 
+**Sites de estatística que não foram usados**, porque os termos não deixam copiar a base: [FlashScore](https://livesport.eu/terms-of-use/en) (uso pessoal, sem extração do banco), [FotMob](https://www.fotmob.com/tos.txt) (sem cópia nem raspagem), [FBref](https://www.sports-reference.com/data_use.html) (sem base que substitua a deles) e [Sofascore](https://sofascore.helpscoutdocs.com/article/129-sports-data-api-availability) (não cede os dados, por contrato com os fornecedores). Das notícias acima entram só fatos avulsos, não as tabelas.
+
 A conta tem três passos:
 
-1. **Mérito** (`merit`): soma pontos de Copa e força da seleção (até 6), jogos pela seleção (3), jogos nas cinco maiores ligas (2,5), gols pela seleção (3), gols na liga acima do comum da posição (4, com pênalti valendo um terço), assistências (2,5) e prêmios (6).
-2. **Lugar no elenco**: metade do mérito, mais o destaque (`star`), vira diferença de nível entre companheiros. A média do elenco não muda: a força do clube continua vindo da reputação.
-3. **Estilo** (`shaped`): o que a página destaca sobe 7 pontos, o que critica desce 7; gols puxam finalização e assistências puxam passe. Acima de 82, cada ponto vale 0,6.
+1. **Mérito** (`merit`): soma pontos de Copa e força da seleção (até 6), jogos pela seleção (3), jogos nas cinco maiores ligas (2,5), gols pela seleção (3), gols na liga acima do comum da posição (4, com pênalti valendo um terço), assistências (2,5), estar entre os que mais jogaram no clube (2), jogos sem sofrer gol (3) e prêmios (6).
+2. **Lugar no elenco**: metade do mérito, mais o destaque (`star`), vira diferença de nível entre companheiros. Nos clubes de que se sabe quem mais jogou, quem quase não tem mérito perde 3 pontos (o goleiro reserva, 6). A média do elenco não muda: a força do clube continua vindo da reputação.
+3. **Estilo** (`shaped`): o que a página destaca sobe 7 pontos, o que critica desce 7; gols puxam finalização, assistências e passes certos puxam passe, dribles puxam drible, desarmes puxam desarme e jogos sem sofrer gol puxam a defesa do goleiro. Acima de 82, cada ponto vale 0,6.
 
 Quem tem ficha é sorteado com menos ruído (30% dele nos 30 atletas de página lida, 70% nos demais), e a idade pesa menos: continuar jogando nesse nível já é prova.
 
