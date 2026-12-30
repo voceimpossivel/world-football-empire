@@ -255,7 +255,7 @@ test('temporada completa de duas divisões e copa, com placares do motor de test
     assert.ok(day >= (await db.query('SELECT current_day::text d FROM world.universe')).rows[0].d, 'jogo marcado no passado');
     await walkTo(db, w.universe, day);
     const m = await db.query<{ id: string }>(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
-      SELECT id, 4, id * 7919, 60, 5, 105, 68, 'dry_grass' FROM calendar.fixture WHERE world_day = $1 RETURNING id`, [day]);
+      SELECT id, 5, id * 7919, 60, 5, 105, 68, 'dry_grass' FROM calendar.fixture WHERE world_day = $1 RETURNING id`, [day]);
     await Promise.all(m.rows.map((r) => completeMatch(db, r.id)));
     played += m.rows.length;
     await runConsumers(db);
