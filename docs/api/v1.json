@@ -13297,6 +13297,51 @@
                 "guideWageCentsMonth": {
                   "type": "string",
                   "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                "secondaryPositions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "preferredFoot": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "right",
+                    "both"
+                  ]
+                },
+                "heightCm": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "year": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "goals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "assists": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "matches",
+                    "goals",
+                    "assists"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -13306,7 +13351,11 @@
                 "position",
                 "countryId",
                 "level",
-                "guideWageCentsMonth"
+                "guideWageCentsMonth",
+                "secondaryPositions",
+                "preferredFoot",
+                "heightCm",
+                "year"
               ],
               "additionalProperties": false
             }
@@ -20217,6 +20266,51 @@
                 },
                 "fitsPayroll": {
                   "type": "boolean"
+                },
+                "secondaryPositions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "preferredFoot": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "right",
+                    "both"
+                  ]
+                },
+                "heightCm": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "year": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "goals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "assists": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "matches",
+                    "goals",
+                    "assists"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -20231,7 +20325,11 @@
                 "guideFeeCents",
                 "guideWageCentsMonth",
                 "interest",
-                "fitsPayroll"
+                "fitsPayroll",
+                "secondaryPositions",
+                "preferredFoot",
+                "heightCm",
+                "year"
               ],
               "additionalProperties": false
             }
