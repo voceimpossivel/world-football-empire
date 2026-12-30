@@ -12,9 +12,14 @@ test('presença: o colega aparece como está de verdade', async (t) => {
   await other.getByText('Desconectado').waitFor();
   await a.getByRole('row', { name: /coach0 \(você\)/ }).getByText('Disponível').waitFor();
   const b = await s.signedIn('coach1');
+  // O primeiro aviso demora na rede: a escolha feita logo depois não pode ser apagada por ele.
+  let late = true;
+  await b.route('**/v1/me/presence', async (r) => { if (late) { late = false; await new Promise((go) => setTimeout(go, 1500)); } await r.continue(); });
+  await b.reload();
   // A página do colega só pergunta de novo daqui a 20 s: a recarga espera o servidor ter gravado.
   await b.getByLabel('Sua presença').selectOption({ label: 'Ocupado' });
   for (let i = 0; i < 100 && !(await s.db.query(`SELECT 1 FROM multiplayer.presence WHERE user_id = $1 AND status = 'busy'`, [s.s.users[1]])).rowCount; i++) await b.waitForTimeout(100);
+  await b.waitForTimeout(2000);
   await a.clock.install();
   await a.reload();
   await other.getByText('Ocupado').waitFor();
