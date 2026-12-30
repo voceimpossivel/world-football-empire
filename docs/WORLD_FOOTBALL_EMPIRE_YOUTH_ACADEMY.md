@@ -97,6 +97,8 @@ Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais co
 
 **Pegar emprestado:** `getLoanMarket` mostra quem os clubes da IA do país emprestariam hoje ao clube de uma pessoa, e `borrowPlayer` fecha o acordo. Valem as regras dos empréstimos entre clubes da IA (sobra no dono, dono de reputação igual ou maior, titular em quem recebe, no máximo dois recebidos). O dono recusa se um clube da IA com reputação mais de 5 pontos acima também o escalaria. O nível vem na faixa que os observadores enxergam. No mundo real de 10/01/2027: Ceará 49 oferecidos, Avaí 21, Maringá 4, Brasiliense 3; Palmeiras nenhum; em até 0,9 s. Os números são escolha nossa, não medida de clubes reais.
 
+**Entre duas pessoas** (migração 0106): `getLoanMarket` traz em `askable` os atletas de clubes de outras pessoas do país que dá para pedir (18 anos ou mais, sem lesão, contrato além do ano, com lugar no profissional de quem pede), e em `asked` os pedidos à espera ou recusados. `askLoan` grava o pedido; nada muda até o dono aceitar (`lendPlayer`) ou recusar (`declineLoan`), em até seis dias. Sem o pedido, ninguém manda atleta para o clube de outra pessoa. Na resposta, caixa, folha e vagas de quem pediu são conferidos de novo. No máximo quatro pedidos à espera por clube, um por atleta, e quem foi recusado não pede o mesmo por 28 dias. Pedido de pessoa não conta no limite de pedidos da IA. O dono não propõe o empréstimo: só responde. Os números são escolha nossa.
+
 **Falta:** empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base
