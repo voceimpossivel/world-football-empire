@@ -381,10 +381,11 @@ test('estádio pelas medidas: a lotação do desenho acompanha a capacidade, e c
 });
 
 test('entorno do estádio: nada invade o campo nem a arquibancada, e o contorno afastado fecha a volta', () => {
-  const land = layoutOf({ length: 105, width: 68 }, { name: '', capacity: 9000, plan: null }), ring = land.bowl.ring(20, 3);
+  const land = layoutOf({ length: 105, width: 68 }, { name: '', capacity: 9000, plan: null }), ring = land.bowl.ring(20, 3), { inner } = land.opening;
+  const off = (x: number, z: number) => { const [a, b] = [Math.abs(x) - inner.x + inner.r, Math.abs(z) - inner.z + inner.r]; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - inner.r; };
   assert.deepEqual(ring.at(-1)![1], ring[0]![0]);
-  for (const [a, b] of ring) { assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6); assert.ok(Math.abs(a[0]) > land.opening.inner.x + 13 || Math.abs(a[1]) > land.opening.inner.z + 13); }
-  const { inner } = land.opening; let some = 0;
-  town(land).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const [a, b] = [Math.abs(p.x) - inner.x + inner.r, Math.abs(p.z) - inner.z + inner.r], away = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - inner.r; assert.ok(away > 1, `${p.x} ${p.z}`); } });
+  for (const [a, b] of ring) { assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6); assert.ok(Math.abs(off(a[0], a[1]) - 20) < 0.01, `${off(a[0], a[1])}`); }
+  let some = 0;
+  town(land).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const away = off(p.x, p.z); assert.ok(away > 1, `${p.x} ${p.z}`); } });
   assert.ok(some > 500);
 });
