@@ -6,6 +6,7 @@ import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { resultsOf } from '../src/app/universe/real-europe.ts';
 import { editionHeads, recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
+import { Rng } from '../src/app/universe/rng.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 
@@ -43,14 +44,16 @@ test('datas dessas divisões: três dias entre jogos, e o mata-mata depois da fa
   }
 });
 
+/** Quantas edições os dez países abrem por temporada: duas divisões, mata-matas entre elas e copa. */
+const editionsOf = LOWER.reduce((n, l) => n + 2 + l.playoffs.length + regulations.EUROPE_CUPS.filter((c) => c.code === l.code).length, 0);
 test('dez países: do meio da temporada real ao fim, quem sobe, quem cai e os mata-matas, por três temporadas', async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Segundas' });
   const entries = async (code: string, season: string) => (await db.query<{ tier: number; team: string; pool: string }>(
     `SELECT c.tier, n.team_id team, n.pool FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id
      WHERE k.code = $1 AND e.season = $2 AND c.tier IS NOT NULL AND c.category = 'men_first' ORDER BY c.tier, n.seed`, [code, season])).rows;
-  // As duas divisões e a repescagem são da temporada que começou em 2026.
+  // As duas divisões, a repescagem e a copa são da temporada que começou em 2026.
   const { rows: heads } = await db.query<{ id: string }>(`SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) AND e.regulation_id IS NOT NULL`, [LOWER.map((l) => l.code)]);
-  assert.deepEqual([heads.length, ...new Set((await editionHeads(db, heads.map((h) => h.id))).map((e) => e.seasonStartsYear))], [LOWER.reduce((n, l) => n + 2 + l.playoffs.length, 0), 2026]);
+  assert.deepEqual([heads.length, ...new Set((await editionHeads(db, heads.map((h) => h.id))).map((e) => e.seasonStartsYear))], [editionsOf, 2026]);
   let swaps = 0, holds = 0;
   for (const season of ['2027', '2028', '2029']) {
     const next = String(Number(season) + 1);
@@ -58,12 +61,13 @@ test('dez países: do meio da temporada real ao fim, quem sobe, quem cai e os ma
       const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(
         `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
          JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) AND e.season = $2 AND e.regulation_id IS NOT NULL ORDER BY f.world_day, f.id`, [LOWER.map((l) => l.code), season])).rows;
-      for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
+      const r = new Rng(`placares/${season}`);
+      for (const g of queue) for (const o of await recordResult(tx, { ...g, homeScore: r.int(0, 3), awayScore: r.int(0, 2) }))
         queue.push(...o.games.map((x) => ({ editionId: o.editionId, round: x.round, slot: x.slot, attempt: x.attempt, homeTeamId: x.homeTeamId, awayTeamId: x.awayTeamId })));
     });
     const open = (): Promise<number> => inTx(db, (tx) => openEuropeanSeasons(tx, { id: u.universeId, seed: '7', day: `${season}-06-21` }));
-    // As duas divisões e os mata-matas de cada país; repetir não cria nada.
-    assert.deepEqual([await open(), await open()], [LOWER.reduce((n, l) => n + 2 + l.playoffs.length, 0), 0], season);
+    // As duas divisões, os mata-matas e a copa de cada país; repetir não cria nada.
+    assert.deepEqual([await open(), await open()], [editionsOf, 0], season);
     for (const l of LOWER) {
       const now = (await db.query<{ tier: number; team: string; outcome: string | null; pool: string }>(
         `SELECT c.tier, s.team_id team, s.outcome, n.pool FROM competitions.final_standing s JOIN competitions.entry n ON n.edition_id = s.edition_id AND n.team_id = s.team_id JOIN competitions.edition e ON e.id = s.edition_id

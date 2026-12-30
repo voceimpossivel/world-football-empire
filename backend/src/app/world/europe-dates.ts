@@ -113,6 +113,19 @@ const CUPS: Readonly<Record<string, Record<string, string[]>>> = {
   'DFB-Pokal': { preliminar: ['2026-08-19'], fase32: ['2026-10-28'], oitavas: ['2026-12-02'], quartas: ['2027-02-03'], semifinal: ['2027-04-21'], final: ['2027-05-29'] },
   'Taça de Portugal': { preliminar: ['2026-10-18'], fase32: ['2026-11-21'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-05-22'], final: ['2027-05-30'] },
   'KNVB Beker': { preliminar: ['2026-10-28'], fase32: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-03-03'], final: ['2027-04-18'] },
+  'Copa da Bélgica': { preliminar: ['2026-10-28'], oitavas: ['2026-12-02'], quartas: ['2027-02-03'], semifinal: ['2027-03-03', '2027-04-21'], final: ['2027-05-09'] },
+  'Copa da Turquia': { preliminar: ['2026-10-28'], fase32: ['2026-12-02'], oitavas: ['2027-01-13'], quartas: ['2027-02-10'], semifinal: ['2027-03-03', '2027-04-21'], final: ['2027-05-29'] },
+  'Copa da Escócia': { fase32: ['2027-01-16'], oitavas: ['2027-02-06'], quartas: ['2027-03-06'], semifinal: ['2027-04-17'], final: ['2027-05-22'] },
+  'ÖFB-Cup': { preliminar: ['2026-08-26'], oitavas: ['2026-10-28'], quartas: ['2027-02-10'], semifinal: ['2027-03-03'], final: ['2027-05-01'] },
+  'Copa da Suíça': { preliminar: ['2026-09-23'], oitavas: ['2026-12-02'], quartas: ['2027-02-03'], semifinal: ['2027-05-01'], final: ['2027-06-06'] },
+  'Copa da Grécia': { preliminar: ['2026-12-02'], quartas: ['2027-01-13'], semifinal: ['2027-02-03', '2027-02-10'], final: ['2027-05-22'] },
+  'DBU Pokalen': { preliminar: ['2026-10-28'], quartas: ['2026-12-02'], semifinal: ['2027-02-14', '2027-03-03'], final: ['2027-05-06'] },
+  'MOL Cup': { oitavas: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-19'] },
+  'Copa da Polônia': { preliminar: ['2026-09-23'], fase32: ['2026-10-28'], oitavas: ['2026-12-02'], quartas: ['2027-03-03'], semifinal: ['2027-04-07'], final: ['2027-05-02'] },
+  'Copa da Croácia': { preliminar: ['2026-12-02'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-29'] },
+  'Cupa României': { preliminar: ['2026-09-23'], fase32: ['2026-10-28'], oitavas: ['2026-12-02'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-12'] },
+  'Magyar Kupa': { preliminar: ['2026-10-28'], oitavas: ['2027-02-10'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-08'] },
+  'Copa da Ucrânia': { preliminar: ['2026-09-23'], oitavas: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-19'] },
 };
 
 /**

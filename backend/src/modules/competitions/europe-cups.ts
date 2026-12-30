@@ -31,8 +31,9 @@ const cup = (code: string, name: string, sources: string[], rules: Conduct, now:
   };
   return { code, now: make(2027, now, t.now ?? []), next: make(2028, next, [LOWER, ...(t.next ?? [])]) };
 };
-/** Trinta e dois na chave principal: os mais fracos decidem as últimas vagas num jogo a mais. */
-const entry = (clubs: number): Record<string, number> => ({ principais: 64 - clubs, preliminar: 2 * (clubs - 32) });
+/** A chave principal, de 32 se nada for dito: os mais fracos decidem as últimas vagas num jogo a mais. */
+const entry = (clubs: number, size = 32): Record<string, number> => ({ principais: 2 * size - clubs, preliminar: 2 * (clubs - size) });
+const BENCH = 'o número de reservas não foi conferido em fonte', BERTH = 'o campeão fica com a melhor vaga que o país tem abaixo da Liga dos Campeões';
 const EARLY = [extra('preliminar', [pool('preliminar')]), extra('fase32', [pool('principais'), winners('preliminar')])];
 
 const FA_LATE = [extra('fase4', [winners('fase3')]), extra('fase5', [winners('fase4')]), extra('quartas', [winners('fase5')]), extra('semifinal', [winners('quartas')], { neutral: true }), extra('final', [winners('semifinal')], NEUTRAL)];
@@ -84,4 +85,71 @@ export const EUROPE_CUPS: readonly EuropeanCup[] = [
     { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
     { pools: entry(36), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
     { both: [VAR] }),
+
+  // Países de que o jogo disputa uma ou duas divisões. Depois de 2027, só jogam os clubes que existem no jogo.
+  cup('BEL', 'Copa da Bélgica', ['https://sporza.be/nl/2026/12/06/met-amper-drie-teams-uit-de-linkerkolom-en-een-amateurclub-volg-straks-de-loting-voor-de-kwartfinales-van-de-croky-cup~1796542597385/', 'https://www.proleague.be/nieuws/de-acht-kwartfinalisten-zijn-bekend-ontdek-hier-hun-pad-naar-de-finale'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')], { legs: 2, pairing: 'bracket' }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(30, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['só o mês da final foi anunciado: o dia é suposição'], both: [BENCH, VAR, BERTH] }),
+  cup('TUR', 'Copa da Turquia', ['https://www.cumhuriyet.com.tr/spor/kura-cekimi-yapildi-turkiye-kupasi-nda-son-16-eslesmeleri-belli-oldu-2568038', 'https://www.kocaeligazetesi.com.tr/haber/29399334/fenerbahce-kocaelispor-maci-ne-zaman-turkiye-kupasinda-eslesmeler-belli-oldu'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(38, 32), stages: [extra('preliminar', [pool('preliminar')]), extra('fase32', [pool('principais'), winners('preliminar')]), extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['das quartas em diante os confrontos são sorteados: a chave não foi lida'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('SCO', 'Copa da Escócia', ['https://en.wikipedia.org/wiki/2026–27_Scottish_Cup'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { fase32: 32 }, stages: [extra('fase32', [pool('fase32')], DRAWN), extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { neutral: true }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: { principais: 32 }, stages: [extra('fase32', [pool('principais')]), extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { neutral: true }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: [BENCH, VAR, BERTH] }),
+  cup('AUT', 'ÖFB-Cup', ['https://www.oefb.at/cup/News/Viertelfinal-Paarungen-im-UNIQA-OeFB-Cup-ausgelost'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(25, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('SUI', 'Copa da Suíça', ['https://www.schweizercup.ch/schweizer-cup/schweizer-cup-maenner-viertelfinal-paarungen-ausgelost-0.aspx', 'https://www.srf.ch/sport/resultcenter/results/football/cup'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(23, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: ['a prorrogação não foi conferida em fonte', HOST, BENCH, VAR, BERTH] }),
+  cup('GRE', 'Copa da Grécia', ['https://tvxs.gr/news/athlitika/kypello-elladas-stoys-8-aris-asteras-tripolis-kalamata-kai-paok-ta-zeygaria-ton-proimitelikon/'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [straight('quartas', [pool('quartas')], DRAWN), straight('semifinal', [winners('quartas')], { legs: 2, pairing: 'bracket' }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(14, 8), stages: [straight('preliminar', [pool('preliminar')]), straight('quartas', [pool('principais'), winners('preliminar')]), straight('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['quem joga em casa primeiro na semifinal é sorteado'], both: [BENCH, VAR, BERTH] }),
+  cup('DEN', 'DBU Pokalen', ['https://pokalturneringen.com/runder/semifinaler/', 'https://sportherning.dk/artikel/4bc48b50-bb5a-41cd-a0fb-5b30f5b3acd7'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { semifinal: 4 }, stages: [extra('semifinal', [pool('semifinal')], { ...DRAWN, legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(12, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('CZE', 'MOL Cup', ['https://www.livesport.cz/zpravy/fotbal-mol-cup-los-ctvrtfinale-2026-2027/nkOyqGg2/', 'https://www.eurofotbal.cz/clanky/los-ctvrtfinale-mol-cupu-slavia-se-utka-s-artisem-banik-privita-slovan-855569/', 'https://en.wikipedia.org/wiki/2026–27_Czech_Cup'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: { principais: 16 }, stages: [extra('oitavas', [pool('principais')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['só o mês da final foi anunciado: o dia é suposição'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('POL', 'Copa da Polônia', ['https://www.pzpn.pl/federacja/aktualnosci/2026-12-10/rozlosowano-pary-cwiercfinalowe-sts-pucharu-polski'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(39, 32), stages: [extra('preliminar', [pool('preliminar')]), extra('fase32', [pool('principais'), winners('preliminar')]), extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['a data da semifinal é suposição'], both: ['a prorrogação não foi conferida em fonte', HOST, BENCH, VAR, BERTH] }),
+  cup('CRO', 'Copa da Croácia', ['https://www.icv.hr/2026/12/izvuceni-parovi-cetvrtfinala-supersport-hrvatskog-nogometnog-kupa/'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(13, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('ROU', 'Cupa României', ['https://www.replicaonline.ro/cupa-romaniei-universitatea-craiova-si-fc-voluntari-completeaza-tabloul-sferturilor-dinamo-eliminata-676099', 'https://www.prosport.ro/cupa-romaniei/adversari-fcsb-universitatea-craiova-rapid-sferturi-cupa-romaniei-tablou-finala-calendar-premii-in-bani-20581380'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')], { pairing: 'bracket' }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(38, 32), stages: [extra('preliminar', [pool('preliminar')]), extra('fase32', [pool('principais'), winners('preliminar')]), extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('HUN', 'Magyar Kupa', ['https://www.nemzetisport.hu/labdarugo-nb-i/2026/10/ket-nb-i-es-parharc-a-nyolcaddontoben-a-ferencvaros-ismet-harmadosztalyu-csapatot-kapott-a-kupaban'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')], { pairing: 'bracket' }), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(19, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['das quartas, só o confronto entre Ajka ou Debrecen e Pécs ou Ferencváros foi lido: os outros são suposição'], both: [BENCH, VAR, BERTH] }),
+  cup('UKR', 'Copa da Ucrânia', ['https://sport.nv.ua/ukr/football/kubok-ukrajini-z-futbolu-rezultati-zherebkuvannya-chvertfinalu-sezonu-2026-27-50668240.html'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(30, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
 ];

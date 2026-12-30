@@ -62,19 +62,20 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
   for (const k of rows) {
     const c: Country = { universeId: u.id, countryId: k.id, code: k.code, seed: u.seed }, single = AUTUMN_SINGLE.find((x) => x.code === k.code);
     const e = pairOf(k.code), whole = !e || (await editions(tx, c, season, [e.second.name])).length > 0;
+    // Só reabre a copa que o mundo já tinha.
+    const all = EUROPE_CUPS.filter((x) => x.code === k.code), held = await editions(tx, c, season, all.map((x) => x.next.name)), cups = all.filter((x) => held.some((h) => h.regulation === x.next.name));
     // Uma divisão só, ou um mundo criado antes de a segunda existir.
     if (single && (!e || !whole)) {
       // Os mesmos clubes, na ordem em que terminaram.
       const [p] = await editions(tx, c, season, [single.first.name]);
-      if (!p?.finished || (await editions(tx, c, next, [single.first.name])).length) continue;
+      if (!p?.finished || held.some((x) => !x.finished) || (await editions(tx, c, next, [single.first.name])).length) continue;
       const clubes = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 ORDER BY position', [p.id])).rows.map((r) => r.t);
       if ((await openStagedSeason(tx, { competitionId: p.competition, season: next, ruleSetId: p.rules, regulation: current(single.first, next), pools: { clubes }, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:men_first:${next}:1`)) })).created) made++;
+      made += await openCups(tx, c, next, cups);
       continue;
     }
     if (!e) continue;
     const past = await editions(tx, c, season, namesOf(e));
-    // Só reabre a copa que o mundo já tinha.
-    const all = EUROPE_CUPS.filter((x) => x.code === k.code), held = await editions(tx, c, season, all.map((x) => x.next.name)), cups = all.filter((x) => held.some((h) => h.regulation === x.next.name));
     if (past.length < namesOf(e).length || past.some((x) => !x.finished) || held.some((x) => !x.finished) || (await editions(tx, c, next, namesOf(e))).length) continue;
     const [first, second, ...deciders] = past as [Edition, Edition, ...Edition[]];
     const table = async (id: string) => (await tx.query<{ team: string; outcome: string | null; pool: string }>(
