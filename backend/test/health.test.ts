@@ -102,6 +102,10 @@ test('acordo: prazo cabe na receita, desconto não paga gastança, parcelas saem
   const buyer = { ...now, profile: 'buyer' as const };
   assert.equal(payrollTarget(60, now, buyer, { ...calm, cash: 3000 }), 120);
   assert.ok(payrollTarget(60, now, buyer, { ...calm, cash: 24_000 }) > 250);
+  // O clube da IA corta antes de atrasar, no máximo um quinto por ano; com caixa, segura a folha; quem cabe no que ganha não muda.
+  const ai = { ...calm, careful: true };
+  assert.deepEqual([payrollTarget(60, now, now, { ...ai, suggested: 50 }), payrollTarget(60, now, now, ai), payrollTarget(60, now, now, { ...ai, suggested: 70 })], [50, 48, 60]);
+  assert.ok(payrollTarget(60, now, now, { ...ai, suggested: 50, cash: 180 }) === 55 && payrollTarget(60, now, now, { ...ai, suggested: 50, cash: 290 }) === 60);
   assert.deepEqual([payrollTarget(60, now, now, { ...calm, suggested: 40, troubled: true }), payrollTarget(60, now, now, { ...calm, troubled: true })], [40, 30]);
 });
 

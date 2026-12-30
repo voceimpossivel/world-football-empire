@@ -327,6 +327,47 @@ clubes, 861 partidas por ano em cada. Os oito primeiros anos têm o balanço com
 - **O caixa ainda sobe,** 2 pontos por ano em média. Nas décadas simuladas sem o motor ele para perto de 40%; aqui isso ainda não foi visto.
 - Gols por jogo entre 1,87 e 2,25: são clubes médios. Não vale para as ligas reais.
 
+### Um ano inteiro do mundo real: o que o mercado mostrou
+
+Mundo real, semente 7, 1º de janeiro a 31 de dezembro de 2027, motor de verdade, código `abd7d4e4` (antes das correções abaixo): 24.736 partidas, 2,39 gols
+por jogo, 42% de vitórias do mandante, 26% de empates, 1,5% com cinco gols ou mais de diferença. Houve 805 transferências, somando 2,4 bilhões, a maior de
+36 milhões. Clubes em aperto: nenhum até julho, 19 no fechamento de dezembro e 25 na virada. É uma semente e um ano.
+
+Três coisas não pareciam futebol, e cada uma tinha causa no código:
+
+- **Craque barato.** O preço quase não subia com o nível: um atleta de nível 86 valia menos de um ano do próprio salário. Agora `value()` multiplica por
+  `(nível / 60)^5`, e a idade pesa mais depois dos 30.
+- **Craque que desce.** Atleta no auge aceitava clube 30 pontos de reputação menor. `drop()` limita a descida de quem se destacaria no comprador; veterano desce mais.
+- **Rico que não compra.** Os clubes do topo ficavam sem verba e não tentavam nada. `purse()` dá uma verba por ano para o primeiro reforço.
+
+`bench/window-lab.ts` mede as duas janelas do primeiro ano sem jogar as partidas. Semente 7, antes e depois:
+
+| Duas janelas, sem partidas | Antes | Depois |
+|---|---|---|
+| Transferências | 506 | cerca de 1.500 |
+| Total pago | 1,2 bilhão | cerca de 5,5 bilhões |
+| Compras dos 40 maiores clubes | 7 | cerca de 30 |
+
+Ainda irreal: a maior compra foi de um clube médio inglês (60 milhões), e não de um dos grandes. Serve para comparar, não para prever um ano jogado.
+
+### O corte antes do atraso
+
+A thread dos estádios mediu, em dois mundos reais, 23 e 26 clubes no vermelho no fim de 2027 e de 50 a 68 no fim de 2028, com ou sem obras. A causa: clubes
+endividados e em reconstrução abrem gastando em salários de 85% a 95% da receita, e a folha só era cortada na virada de quem **já** tinha contas em atraso.
+
+`payrollTarget` agora trata o clube da IA que gasta mais do que sustenta (`careful`): a folha desce até o que as contas sustentam mais o que o caixa cobre em 12
+meses, no máximo 20% por virada (`carefulMonths`, `carefulCut`). Clube de pessoa não muda. Sem o limite de 20%, os elencos perdiam atletas de 25 a 29 anos e o
+teste das dez viradas falhava.
+
+`market-lab`, 24 clubes, sementes 11 e 12, soma dos clubes no vermelho no fim de cada ano, de 2028 a 2034 (resultados sorteados, sem o motor):
+
+| | Semente 11 | Semente 12 |
+|---|---|---|
+| Só com as regras novas do mercado | 17 | 16 |
+| Com o corte antecipado | 12 | 12 |
+
+O efeito é de cerca de um quarto, em duas sementes. **No mundo real ainda não foi medido**: falta repetir as duas temporadas.
+
 ## Séries A a D no primeiro ano
 
 Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
