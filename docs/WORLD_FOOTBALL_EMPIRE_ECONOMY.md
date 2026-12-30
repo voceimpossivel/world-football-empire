@@ -114,7 +114,7 @@ A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já cres
 
 Com a casa de mais 220 clubes, uma temporada medida do mesmo jeito (2027, `dc5df7a` contra `27afbef`): receita de 68,2 para 68,4 bilhões, caixa de 25,5% para 25,8% da receita e clubes no vermelho de 76 para 70. Diferença pequena, de uma semente só.
 
-@@OBRAS@@
+Com obras no estádio, a medição de duas temporadas está em andamento e o resultado entra aqui antes da junção. A primeira versão também limitava a bilheteria ao tamanho da torcida: tirava receita de 223 clubes, 93 deles em mais de 5%, e os clubes no vermelho subiram de 67 para 74 em uma temporada. O limite saiu da bilheteria e vale só para o tamanho da obra.
 
 ### 25 temporadas com o motor real
 

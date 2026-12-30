@@ -180,7 +180,7 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 5_000_000_000n });
   assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
   assert.deepEqual([biggestWork(600, 30), biggestWork(20_000, 90), biggestWork(119_800, 100), biggestWork(9000, 30), biggestWork(40_000, 30)], [500, 10_000, 0, 3000, 0]);
-  assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0 && workReturn(club(30, 40_000), 5000, 22) === 0);
+  assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0, 'casa cheia rende mais com mais lugares');
   assert.ok(wantedWork(club(90, 30_000), 22) === 7500, 'um quarto da casa por vez');
   assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
