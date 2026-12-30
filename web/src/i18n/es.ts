@@ -551,6 +551,7 @@ export const es: Messages = {
   'account.code.academy': 'Cantera',
   'account.code.interest': 'Intereses',
   'player.facts': 'Ficha',
+  'player.best': 'Puntos fuertes',
   'photo.alt': 'Foto de {name} en {year}',
   'photo.by': 'Foto: {author}',
   'photo.source': 'página en Wikimedia Commons',

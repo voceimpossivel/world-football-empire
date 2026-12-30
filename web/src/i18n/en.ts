@@ -551,6 +551,7 @@ export const en: Messages = {
   'account.code.academy': 'Youth academy',
   'account.code.interest': 'Interest',
   'player.facts': 'Profile',
+  'player.best': 'Strengths',
   'photo.alt': 'Photo of {name} in {year}',
   'photo.by': 'Photo: {author}',
   'photo.source': 'Wikimedia Commons page',

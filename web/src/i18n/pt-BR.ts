@@ -550,6 +550,7 @@ export const ptBR = {
   'account.code.academy': 'Categorias de base',
   'account.code.interest': 'Juros',
   'player.facts': 'Ficha',
+  'player.best': 'Pontos fortes',
   'photo.alt': 'Foto de {name} em {year}',
   'photo.by': 'Foto: {author}',
   'photo.source': 'página no Wikimedia Commons',
