@@ -114,7 +114,16 @@ A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já cres
 
 Com a casa de mais 220 clubes, uma temporada medida do mesmo jeito (2027, `dc5df7a` contra `27afbef`): receita de 68,2 para 68,4 bilhões, caixa de 25,5% para 25,8% da receita e clubes no vermelho de 76 para 70. Diferença pequena, de uma semente só.
 
-Com obras no estádio, a medição de duas temporadas está em andamento e o resultado entra aqui antes da junção. A primeira versão também limitava a bilheteria ao tamanho da torcida: tirava receita de 223 clubes, 93 deles em mais de 5%, e os clubes no vermelho subiram de 67 para 74 em uma temporada. O limite saiu da bilheteria e vale só para o tamanho da obra.
+Com obras no estádio, duas temporadas em dois mundos reais de 1.349 clubes (sementes 1 e 2, placares do motor falso, `9f58c103` sem obras contra `58f4bb92` com obras):
+
+| Semente | Ano | Versão | Receita (bi) | Caixa/receita | Clubes no vermelho | Transferências |
+|---|---|---|---|---|---|---|
+| 1 | 2027 | sem / com | 83,2 / 83,2 | 28,7% / 28,6% | 23 / 23 | 773 / 772 |
+| 1 | 2028 | sem / com | 83,5 / 83,6 | 31,6% / 31,4% | 53 / 50 | 843 / 875 |
+| 2 | 2027 | sem / com | 82,8 / 82,8 | 28,7% / 28,6% | 26 / 26 | 815 / 815 |
+| 2 | 2028 | sem / com | 83,2 / 83,2 | 31,7% / 31,3% | 64 / 68 | 845 / 844 |
+
+O vermelho desce 3 numa semente e sobe 4 na outra: nenhuma direção clara com duas sementes. Os clubes no vermelho mais que dobram do primeiro para o segundo ano com e sem obras, então isso não vem daqui e segue aberto. As obras são raras: até novembro de 2028, na semente 2, só Palmeiras, Arsenal, Barcelona e Tottenham construíram, 19.200 lugares por 322 milhões. A primeira versão também limitava a bilheteria ao tamanho da torcida: tirava receita de 223 clubes, 93 deles em mais de 5%, e foi descartada.
 
 ### 25 temporadas com o motor real
 
