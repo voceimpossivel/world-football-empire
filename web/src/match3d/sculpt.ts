@@ -123,7 +123,7 @@ export class Sculptor {
         // Topete sobe na frente; franja cai para a testa.
         const brow = smooth(0.06, 0.13, z), up = (look.cut.lift ?? 0) * brow, fall = (look.cut.fringe ?? 0) * smooth(0.0, 0.1, z);
         // Risca: de um lado dela o cabelo cai para cá, do outro, para lá.
-        const sweep = (look.cut.sweep ?? 0) * smooth(-0.06, 0.0, z) * top * smooth(0.068, 0.030, Math.abs(x)); position[p]! += k * sweep * (smooth(-0.040, -0.026, x) * 1.1 - 0.2); position[p + 1]! -= k * sweep * 0.25 * Math.exp(-(((x + 0.034) / 0.007) ** 2));
+        const sweep = (look.cut.sweep ?? 0) * smooth(-0.06, 0.0, z) * top * smooth(0.060, 0.022, Math.abs(x)); position[p]! += k * sweep * (smooth(-0.040, -0.026, x) * 1.1 - 0.2); position[p + 1]! -= k * sweep * 0.25 * Math.exp(-(((x + 0.034) / 0.007) ** 2));
         position[p + 2]! += k * (-(0.55 * top + 0.35 * (1 - top)) * (1 - fall * 2.6) + up * 0.35); position[p + 1]! += k * (-(0.30 * top + 0.55 * (1 - top)) + up * 0.95 - fall * 0.25); continue;
       }
       if (from === first) { position[p + 1]! += l * 0.18; position[p + 2]! += l * 0.12 * smooth(0.1, 0.16, z); }

@@ -110,6 +110,12 @@ if (part == 6 || part == 4) {
     vec3 skin = mix(d, vec3(0.97, 0.94, 0.87), neck);
     skin *= mix(vec3(1.0), mix(vec3(1.05, 0.82, 0.78), vec3(1.05, 0.9, 0.86), uDark), clamp(red, 0.0, 1.0) * 0.75) * mix(vec3(1.0), vec3(0.86, 0.80, 0.84), under * (0.35 + 0.65 * uAge));
     skin *= 1.0 + (patches * vec3(0.10, 0.16, 0.18) + fine * vec3(0.75, 0.95, 1.0) + pore * 0.045) * (1.0 - neck);
+    // Três faixas do rosto: testa dourada, meio corado, queixo mais frio. O sol pega mais no alto da testa, no nariz e nas maçãs.
+    float brow_ = smoothstep(1.700, 1.722, vRest.y), low_ = 1.0 - smoothstep(1.600, 1.632, vRest.y), front_ = smoothstep(0.06, 0.12, vRest.z), sunny = clamp(cheek * 0.7 + nose * 0.8 + brow_ * front_ * 0.6, 0.0, 1.0);
+    skin *= mix(vec3(1.0), vec3(1.03, 1.0, 0.90), brow_ * front_ * 0.8) * mix(vec3(1.0), vec3(0.90, 0.93, 0.95), low_ * front_ * 0.8) * mix(vec3(1.0), vec3(0.92, 0.80, 0.74), sunny * (0.25 + 0.55 * fract(uSeed * 23.0)) * (1.0 - 0.6 * uDark));
+    // Manchas largas e sardas de sol, mais em uns do que em outros.
+    float blot = noise(vRest * 38.0 + uSeed * 61.0) - 0.5, freck = smoothstep(0.70, 0.86, noise(vRest * 560.0 + uSeed * 19.0)) * clamp(cheek + nose, 0.0, 1.0) * step(0.6, fract(uSeed * 41.0)) * (1.0 - uDark);
+    skin *= (1.0 + blot * vec3(0.10, 0.17, 0.20)) * mix(vec3(1.0), vec3(0.74, 0.62, 0.55), freck * 0.55);
     // Pintas: poucas, em lugares que saem do código de cada um.
     vec3 cell = floor(vRest * 62.0), inside_ = fract(vRest * 62.0) - 0.5; float luck = grain(cell + uSeed * 91.0), mole = step(0.972, luck) * (1.0 - smoothstep(0.05, 0.10, length(inside_ - (vec3(luck * 71.0, luck * 37.0, luck * 53.0) - floor(vec3(luck * 71.0, luck * 37.0, luck * 53.0)) - 0.5) * 0.5)));
     skin *= mix(vec3(1.0), vec3(0.42, 0.33, 0.3), mole * 0.7);
@@ -158,7 +164,7 @@ if (part == 6 || part == 4) {
     float brow = smoothstep(0.30 - 0.30 * uBrow, 0.86 - 0.42 * uBrow, f.b + (hairs - 0.5) * 0.34) * smoothstep(0.02, 0.16, f.b) * (0.62 + 0.38 * smoothstep(0.013, 0.022, ax)) * (1.0 - 0.45 * smoothstep(0.042, 0.052, ax));
     tone = mix(tone, uBrows * (0.6 + 0.7 * hairs), clamp(brow, 0.0, 0.88) * mix(0.62, 1.0, near_));
     // Testa, nariz e lábios brilham mais que a bochecha, e o brilho quebra nos poros.
-    float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.62, 0.46, clamp(oily, 0.0, 1.0)) + pore * 0.16 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
+    float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.62, 0.46, clamp(oily, 0.0, 1.0)) + pore * 0.16 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); float sweat = (brow_ * front_ + nose + cheek * 0.5) * smoothstep(0.42, 0.72, noise(vRest * 95.0 + uSeed * 7.0)) * (1.0 - max(cover, brow)); rough = mix(rough, 0.30, clamp(sweat, 0.0, 1.0) * 0.6); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
     bump = (d.g * 0.6 + fine * 1.3 + pore * 0.12 + (hairs - 0.5) * brow * 0.8) * (1.0 - neck);
 #endif
   }
