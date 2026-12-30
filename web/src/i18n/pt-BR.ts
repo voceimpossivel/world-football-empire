@@ -937,6 +937,7 @@ export const ptBR = {
   'transfers.guideHint': 'Referência: {value}.',
   'transfers.wage': 'Salário por mês',
   'transfers.wageHint': 'O vendedor não vê este valor.',
+  'transfers.needAmounts': 'Escreva os valores para enviar.',
   'transfers.whole': 'Número inteiro, sem centavos.',
   'transfers.reads': 'Lido como {value}.',
   'transfers.badValue': 'Digite um número inteiro maior que zero.',

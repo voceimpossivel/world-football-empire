@@ -938,6 +938,7 @@ export const es: Messages = {
   'transfers.guideHint': 'Referencia: {value}.',
   'transfers.wage': 'Salario mensual',
   'transfers.wageHint': 'El vendedor no ve este importe.',
+  'transfers.needAmounts': 'Escribe los importes para enviarla.',
   'transfers.whole': 'Número entero, sin céntimos.',
   'transfers.reads': 'Leído como {value}.',
   'transfers.badValue': 'Escribe un número entero mayor que cero.',
