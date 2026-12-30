@@ -185,6 +185,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
+- 30/12/2026: motor 0.8.0 (regras 6): escanteios, impedimentos e laterais mais perto do real, favorito vence mais; quem está na frente corta o passe, a bola vai mais colada ao pé e o drible sem necessidade caiu a um terço; o quadro diz quem tem a bola.
 - 30/12/2026: motor 0.7.0 (regras 5): goleiro e finalizador pesam mais, menos pênaltis, gols contra na medida e estilos dos treinadores equilibrados.
 - 29/12/2026: início e visão geral viraram painel do clube (posição, forma, condição, desfalques, caixa, tabela e notícias); jogos, competições, treino e contratos em cartões; times da partida no gramado, por setor; barra de atalhos no celular.
 - 29/12/2026: visual novo da interface, a pedido do dono do projeto: campo com camisas na escalação, fichas no mercado, escudos e cores genéricos por clube, placar com escudos, tema noturno como padrão.

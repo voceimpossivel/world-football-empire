@@ -7,6 +7,7 @@ import { completeMatch, verifyReplay } from '../src/modules/matches/contract.ts'
 import { postTransaction } from '../src/modules/finance/contract.ts';
 import { cluster } from './cluster.ts';
 import { seed } from './support.ts';
+import { RULES } from './rules.ts';
 
 test('queda do banco ou do servidor no meio da gravação: nada confirmado se perde, nada fica pela metade', async (t) => {
   const pg = await cluster(t);
@@ -19,7 +20,7 @@ test('queda do banco ou do servidor no meio da gravação: nada confirmado se pe
   const extra = await db.query<{ id: string }>(
     `WITH f AS (INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, $2, $3, date '2027-01-10' + n FROM generate_series(1, 40) n RETURNING id)
      INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
-     SELECT id, 5, id, 60, 5, 105, 68, 'dry_grass' FROM f RETURNING id`, [s.universe, s.teams[0], s.teams[1]]);
+     SELECT id, ${RULES}, id, 60, 5, 105, 68, 'dry_grass' FROM f RETURNING id`, [s.universe, s.teams[0], s.teams[1]]);
   await db.query(`INSERT INTO matches.lineup SELECT m.id, l.side, l.roster_index, l.player_id, l.max_speed, l.accel, l.stamina
     FROM matches.match m, matches.lineup l WHERE l.match_id = $1 AND m.id <> $1`, [s.match]);
   let pending = extra.rows.map((r) => r.id);
