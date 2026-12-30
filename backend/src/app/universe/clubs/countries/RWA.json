@@ -1,13 +1,15 @@
 {
   "country": "RWA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568353",
-    "https://www.newtimes.co.rw/article/39432/sports/football/four-teams-excluded-from-ferwafa-second-division-league"
+    "https://www.newtimes.co.rw/article/39432/sports/football/four-teams-excluded-from-ferwafa-second-division-league",
+    "https://www.rsssf.org/tablesr/rwan2026.html"
   ],
   "competitions": [
     {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["rwa-rayon-sports-fc", "rwa-apr-fc", "rwa-as-kigali", "rwa-mukura-victory-sfc", "rwa-amagaju-fc", "rwa-bugesera-fc", "rwa-etincelles-fc", "rwa-gasogi-united-fc", "rwa-gicumbi-fc", "rwa-gorilla-fc", "rwa-kiyovu-sa", "rwa-marines-fc", "rwa-etoile-de-l-est-fc", "rwa-musanze-fc", "rwa-sunrise-fc", "rwa-police-fc"]}},
-    {"competition": "Second Division", "season": 2027, "tier": 2, "entries": {"clubes": ["rwa-intare-fc", "rwa-nyanza-fc", "rwa-ejoheza-fc", "rwa-rutsiro-fc", "rwa-as-muhanga", "rwa-sina-gerard-fc", "rwa-esperance-sportive-de-kigali", "rwa-nkombo-fc", "rwa-espoir-fc", "rwa-ur-fc", "rwa-vision-jeunesse-nouvelle-fc", "rwa-skills-and-mind-fc", "rwa-tony-fc", "rwa-la-jeunesse-fc", "rwa-city-boys-fc", "rwa-kamonyi-fc"]}}
+    {"competition": "Second Division", "season": 2027, "tier": 2, "entries": {"clubes": ["rwa-intare-fc", "rwa-nyanza-fc", "rwa-ejoheza-fc", "rwa-rutsiro-fc", "rwa-as-muhanga", "rwa-sina-gerard-fc", "rwa-esperance-sportive-de-kigali", "rwa-nkombo-fc", "rwa-espoir-fc", "rwa-ur-fc", "rwa-vision-jeunesse-nouvelle-fc", "rwa-skills-and-mind-fc", "rwa-tony-fc", "rwa-la-jeunesse-fc", "rwa-city-boys-fc", "rwa-kamonyi-fc"]}},
+    {"competition": "Terceira Divisão, fase final", "season": 2026, "tier": 3, "entries": {"Kigali e Bugesera": ["rwa-umuri-sc", "rwa-debes-fa", "rwa-guepards-fc", "rwa-as-kamonyi", "rwa-teleos-arrows", "rwa-imanzi-fc", "rwa-george-weah-ftc"], "Norte": ["rwa-tony-fc", "rwa-muhisimbi-fc", "rwa-nyabihu-young-boys-fc", "rwa-musanze-youth-fc"], "Leste": ["rwa-umutara-fc", "rwa-inyange-fc"], "Sul": ["rwa-mahembe-fc", "rwa-nyamasheke-fc", "rwa-winners-ftc"]}}
   ],
   "clubs": [
     {"id": "rwa-rayon-sports-fc", "name": "Rayon Sports FC", "short": "RSF", "region": "05", "city": "Quigali", "founded": 1968, "stadium": "Stade Amahoro", "capacity": 25000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q2635703"},
@@ -41,6 +43,21 @@
     {"id": "rwa-tony-fc", "name": "Tony FC", "short": "TON", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "rwa-la-jeunesse-fc", "name": "La Jeunesse FC", "short": "LJF", "region": null, "city": "Kigali", "founded": null, "stadium": "Stade Amahoro", "capacity": 30000, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q2420723"},
     {"id": "rwa-city-boys-fc", "name": "City Boys FC", "short": "CBF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "rwa-kamonyi-fc", "name": "Kamonyi FC", "short": "KAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null}
+    {"id": "rwa-kamonyi-fc", "name": "Kamonyi FC", "short": "KAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "rwa-umuri-sc", "name": "Umuri SC", "short": "UMU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-debes-fa", "name": "Debes FA", "short": "DEB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-guepards-fc", "name": "Guepards FC", "short": "GUE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-as-kamonyi", "name": "AS Kamonyi", "short": "AKA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-teleos-arrows", "name": "Teleos Arrows", "short": "TEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-imanzi-fc", "name": "Imanzi FC", "short": "IMA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-george-weah-ftc", "name": "George Weah FTC", "short": "GWF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-muhisimbi-fc", "name": "Muhisimbi FC", "short": "MUH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-nyabihu-young-boys-fc", "name": "Nyabihu Young Boys FC", "short": "NYB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-musanze-youth-fc", "name": "Musanze Youth FC", "short": "MYF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-umutara-fc", "name": "Umutara FC", "short": "UMF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-inyange-fc", "name": "Inyange FC", "short": "INY", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-mahembe-fc", "name": "Mahembe FC", "short": "MAH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-nyamasheke-fc", "name": "Nyamasheke FC", "short": "NYF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "rwa-winners-ftc", "name": "Winners FTC", "short": "WIN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 25, "wikidata": null}
   ]
 }
