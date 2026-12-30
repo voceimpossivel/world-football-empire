@@ -19,7 +19,7 @@ test('escalação: rascunho não passa para outra conta, e nada muda durante o s
   const s = await club(t);
   const page = await s.signedIn('coach0');
   await page.goto(`${s.origin}/club/${s.club}/lineup`);
-  await page.getByRole('button', { name: 'Preencher vagas vazias' }).click();
+  await page.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   await visible(page, 'Descartar mudanças');
   await page.getByRole('button', { name: 'Sair' }).click();
   await s.enter(page, 'coach1');
@@ -27,7 +27,7 @@ test('escalação: rascunho não passa para outra conta, e nada muda durante o s
   await keeper.waitFor();
   assert.equal(await keeper.inputValue(), '', 'a segunda conta vê o que está no servidor');
 
-  await page.getByRole('button', { name: 'Preencher vagas vazias' }).click();
+  await page.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   // Pode faltar titular de alguma posição: completa com quem sobrou.
   for (const x of await page.locator('.field-map select').all()) {
     if (await x.inputValue()) continue;

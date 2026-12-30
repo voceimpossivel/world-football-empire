@@ -1,6 +1,6 @@
 {
   "country": "BRA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://pt.wikipedia.org/w/index.php?oldid=73796406",
     "https://pt.wikipedia.org/w/index.php?oldid=73785791",
@@ -82,7 +82,9 @@
     "https://rsssfbrasil.com/tablesfq/pr2026l3.htm",
     "https://rsssfbrasil.com/tablesr/rs2026l3.htm",
     "https://radiosampaio.com.br/faf-realiza-conselho-arbitral-do-campeonato-alagoano-serie-b-2026/",
-    "https://fsf-se.com.br/campeonatos/sergipano-a2-2026/"
+    "https://fsf-se.com.br/campeonatos/sergipano-a2-2026/",
+    "https://pt.wikipedia.org/wiki/Campeonato_Acriano_de_Futebol_-_Segunda_Divisão",
+    "https://bolaamarelafc.com/ac/clubes/"
   ],
   "competitions": [
     {"competition": "Série A", "season": 2027, "entries": {"clubes": ["bra-flamengo", "bra-palmeiras", "bra-corinthians", "bra-atletico-mineiro", "bra-vasco-da-gama", "bra-fluminense", "bra-cruzeiro", "bra-bahia", "bra-athletico-paranaense", "bra-sao-paulo", "bra-gremio", "bra-santos", "bra-red-bull-bragantino", "bra-fortaleza", "bra-vitoria", "bra-juventude", "bra-mirassol", "bra-coritiba", "bra-novorizontino", "bra-vila-nova"]}},
@@ -164,7 +166,8 @@
     {"competition": "Campeonato Paranaense, Terceira Divisão", "season": 2026, "region": "PR", "level": 3, "entries": {"clubes": ["bra-pstc", "bra-cambe", "bra-city-london", "bra-portuguesa-londrinense", "bra-aa-iguacu", "bra-hope-internacional", "bra-iraty", "bra-samas", "bra-oeste-brasil", "bra-uniao-beltrao", "bra-sport-formosa"]}},
     {"competition": "Campeonato Gaúcho, Série B", "season": 2026, "region": "RS", "level": 3, "entries": {"clubes": ["bra-1992-clube", "bra-cruz-alta", "bra-farroupilha", "bra-futvida", "bra-novo-horizonte-rs", "bra-panambi", "bra-real-tramandai", "bra-rio-grande", "bra-riograndense", "bra-sao-paulo-rs"]}},
     {"competition": "Campeonato Alagoano, Segunda Divisão", "season": 2026, "region": "AL", "level": 2, "entries": {"clubes": ["bra-sporting-al", "bra-zumbi", "bra-sao-domingos-al", "bra-jacioba", "bra-sete-de-setembro-al", "bra-miguelense", "bra-desportivo-alianca"]}},
-    {"competition": "Campeonato Sergipano, Série A2", "season": 2026, "region": "SE", "level": 2, "entries": {"clubes": ["bra-maruinense", "bra-freipaulistano", "bra-caninde", "bra-carmopolis", "bra-olimpico", "bra-flamengo-se", "bra-socorrense", "bra-america-de-pedrinhas", "bra-estanciano", "bra-socorro", "bra-independente-se", "bra-barra-se"]}}
+    {"competition": "Campeonato Sergipano, Série A2", "season": 2026, "region": "SE", "level": 2, "entries": {"clubes": ["bra-maruinense", "bra-freipaulistano", "bra-caninde", "bra-carmopolis", "bra-olimpico", "bra-flamengo-se", "bra-socorrense", "bra-america-de-pedrinhas", "bra-estanciano", "bra-socorro", "bra-independente-se", "bra-barra-se"]}},
+    {"competition": "Campeonato Acreano, Segunda Divisão", "season": 2026, "region": "AC", "level": 2, "entries": {"clubes": ["bra-atletico-acreano", "bra-placido-de-castro", "bra-andira", "bra-nauas"]}}
   ],
   "clubs": [
     {"id": "bra-flamengo", "name": "Flamengo", "region": "RJ", "wikidata": "Q17479", "detailed": true},
@@ -832,6 +835,8 @@
     {"id": "bra-samas", "name": "Samas", "short": "SMS", "region": "PR", "city": "São Mateus do Sul", "founded": 1973, "stadium": "Edison Carlos Schramm", "capacity": 600, "colours": ["#FF0000", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q48867239"},
     {"id": "bra-sao-paulo-rs", "name": "São Paulo-RS", "short": "SOP", "region": "RS", "city": "Rio Grande", "founded": 1908, "stadium": "Aldo Dapuzzo", "capacity": 7800, "colours": ["#FFFFFF", "#114D14"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q4381278"},
     {"id": "bra-sport-formosa", "name": "Sport Formosa", "short": "SPF", "region": "PR", "city": "Formosa do Oeste", "founded": 1989, "stadium": "Joaquim Pereira de Souza", "capacity": 1000, "colours": ["#812223", "#990000"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q10373820"},
-    {"id": "bra-uniao-beltrao", "name": "União Beltrão", "short": "UNO", "region": "PR", "city": "Francisco Beltrão", "founded": 1956, "stadium": "Anilado", "capacity": null, "colours": ["#0000D0", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q18471988"}
+    {"id": "bra-uniao-beltrao", "name": "União Beltrão", "short": "UNO", "region": "PR", "city": "Francisco Beltrão", "founded": 1956, "stadium": "Anilado", "capacity": null, "colours": ["#0000D0", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q18471988"},
+    {"id": "bra-andira", "name": "Andirá", "short": "AND", "region": "AC", "city": "Rio Branco", "founded": 1964, "stadium": null, "capacity": null, "colours": null, "tier": null, "ranking": null, "reputation": 17, "wikidata": "Q2846162"},
+    {"id": "bra-nauas", "name": "Náuas", "short": "NUS", "region": "AC", "city": "Cruzeiro do Sul", "founded": 1923, "stadium": "Arena do Juruá", "capacity": null, "colours": null, "tier": null, "ranking": null, "reputation": 17, "wikidata": "Q2748362"}
   ]
 }

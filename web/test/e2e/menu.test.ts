@@ -17,6 +17,11 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   await door('Contratos').locator('strong').waitFor();
   assert.equal(await door('Contratos').locator('strong').textContent(), ending);
   assert.equal(await door('Treino').locator('strong').textContent(), 'Equilibrado');
+  // No topo, as camisas de três atletas do próprio elenco, cada uma com a sua página.
+  await page.getByRole('list', { name: 'Os mais fortes do elenco' }).waitFor();
+  const stars = await page.getByRole('list', { name: 'Os mais fortes do elenco' }).getByRole('link').evaluateAll((all) => all.map((x) => x.getAttribute('href')!.split('/').pop()!));
+  assert.equal(new Set(stars).size, 3);
+  assert.equal(await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id AND t.club_id = $1 AND t.category = 'men_first' WHERE m.player_id = ANY($2)`, [club, stars]), '3');
   const names = await page.locator('.tile-name').allTextContents();
   assert.deepEqual(names, ['Escalação', 'Elenco', 'Treino', 'Jogos', 'Competições', 'Transferências', 'Finanças', 'Contratos', 'Notícias', 'História']);
   const nav = page.getByRole('navigation', { name: 'Principal' });
@@ -49,20 +54,28 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   assert.deepEqual([s.problems, s.logged], [[], []]);
 });
 
-test('primeiro acesso: os clubes sem comando à mostra, do mais forte ao mais fraco', async (t) => {
-  const s = await world(t, '2027-02-15');
+test('primeiro acesso: os clubes sem comando à mostra, do mais forte ao mais fraco, em qualquer país', async (t) => {
+  const s = await world(t, '2027-01-10', 'real');
   s.login.users.set('nova@teste.local', { sub: 'nova', password: 'senha-de-teste' });
   const page = await s.signedIn('nova');
   await visible(page, 'Você ainda não comanda nenhum clube');
-  await page.locator('.wall li').first().waitFor();
-  const shown = await page.locator('.wall strong').allTextContents();
-  const first = (await page.locator('.wall a').first().getAttribute('href'))!.split('/').at(-1);
-  const { rows } = await s.db.query<{ name: string; reputation: number }>(`SELECT name, reputation FROM clubs.club WHERE control = 'ai' AND universe_id = (SELECT universe_id FROM clubs.club WHERE id = $1) ORDER BY reputation DESC`, [first]);
-  assert.equal(shown.length, Math.min(12, rows.length));
-  const of = new Map(rows.map((r) => [r.name, r.reputation])), values = shown.map((n) => of.get(n)!);
-  assert.deepEqual(values, rows.slice(0, 12).map((r) => r.reputation));
+  const wall = async (code: string) => {
+    const { rows } = await s.db.query<{ id: string; name: string; reputation: number }>(`SELECT c.id, c.name, c.reputation FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.control = 'ai' AND k.code = $1 ORDER BY c.id LIMIT 100`, [code]);
+    const of = new Map(rows.map((r) => [`/club/${r.id}`, r.reputation]));
+    await page.locator(`.wall a[href="/club/${rows.toSorted((a, b) => b.reputation - a.reputation)[0]!.id}"]`).waitFor();
+    const shown = await page.locator('.wall a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
+    assert.deepEqual(shown.map((h) => of.get(h)), rows.map((r) => r.reputation).sort((a, b) => b - a).slice(0, 12), code);
+  };
+  // Em português a lista abre no Brasil; os outros países ficam a um toque.
+  await wall('BRA');
+  await page.getByLabel('País').selectOption(await s.one(`SELECT id v FROM world.country WHERE code = 'ENG'`, []));
+  await wall('ENG');
+  const name = (await page.locator('.wall strong').first().textContent())!;
   await page.locator('.wall a').first().click();
-  await page.getByRole('heading', { level: 1, name: shown[0]! }).waitFor();
+  await page.getByRole('heading', { level: 1, name }).waitFor();
   await page.getByRole('button', { name: /Assumir/ }).waitFor();
+  // A liga inglesa atravessa o ano: a temporada leva os dois.
+  await page.goto(`${page.url()}/competitions`);
+  await page.getByText('2026/27').first().waitFor();
   assert.deepEqual([s.problems, s.logged], [[], []]);
 });
