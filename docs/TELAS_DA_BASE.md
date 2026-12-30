@@ -17,10 +17,11 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Centro de treinamento, com a obra de mais um campo | `pages/ground.tsx` | PR 113, 135 |
 | Carreira real antes do jogo | `pages/career.tsx` | PR 135 |
 | Mentor | `pages/daily.tsx` | PR 135 |
+| Pedidos de empréstimo de outros clubes: aviso, aceitar, recusar | `pages/loans.tsx`, `dashboard.tsx` | depois do PR 145 |
 
 ## Como é conferido
 
-Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, que compara o que aparece com o que está no banco, e auditoria de acessibilidade em tela de celular. Três casos usam resposta alterada no próprio teste, porque o mundo de teste não os produz: equipe cheia, clube sem caixa para a obra e carreira real.
+Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, que compara o que aparece com o que está no banco, e auditoria de acessibilidade em tela de celular. Quatro casos usam resposta alterada no próprio teste, porque o mundo de teste não os produz: equipe cheia, clube sem caixa para a obra, carreira real e pedido em que o dono paga parte do salário.
 
 ## O que está fraco
 
