@@ -71,7 +71,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
           <span className="who" ref={view.label} hidden />
           {score && <p className="board"><Crest club={match.home} size="s" /><span className="team">{match.home.name}</span><b>{score[0]}–{score[1]}</b><span className="team">{match.away.name}</span><Crest club={match.away} size="s" /><span className="time">{minute(clockAt(tick, events.filter((e) => e.tick <= tick), match.halfSeconds))}</span></p>}
           {kicks && <p className="kicks">{(['home', 'away'] as const).map((s) => <span key={s}><Crest club={match[s]} size="s" />{Array.from({ length: Math.max(5, kicks.home.length, kicks.away.length) }, (_, i) => <i key={i} data-in={kicks[s][i]} />)}<b>{kicks[s].filter(Boolean).length}</b></span>)}</p>}
-          {badge && <p className="badge">{again ? t('pitch.slow') : badge}</p>}
+          {(badge || again) && <p className="badge">{again ? t('pitch.slow') : badge}</p>}
           {call && !(again && call.type === 'goal') && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.startsWith('var_') ? <em>{t('var.mark')}</em> : call.type.endsWith('_card') ? <i /> : null}{side && !call.type.startsWith('var_') && !call.type.endsWith('_card') && <Crest club={match[side]} size="m" />}{added && <em>{added}</em>}<span><strong>{ruling ? t(ruling) : i18n.code('event', call.type)}</strong>{by ?? (side && match[side].name)}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
           {still && <p className="legend"><span><i data-line="last" />{t('pitch.line.last')}</span><span><i data-line="ahead" />{t('pitch.line.ahead')}</span></p>}
           {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}

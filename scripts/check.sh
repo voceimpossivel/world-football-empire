@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verificação completa; com "servidor" ou "interface", só essa parte; "servidor 1/2" e "servidor 2/2" dividem os arquivos de teste entre duas máquinas. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
+# Verificação completa; com "servidor" ou "interface", só essa parte; "servidor 1/3", "servidor 2/3" e "servidor 3/3" dividem os arquivos de teste entre três máquinas. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 part=${1:-tudo}; shard=${2:-}

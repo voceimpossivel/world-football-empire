@@ -1,9 +1,10 @@
 import type { Published } from './regulations.ts';
 import type { TableRule } from './standings.ts';
 import type { Conduct, GroupStage, Source, Stage } from './tournament.ts';
+import { MLS_SPRINT } from './world.ts';
 
 /**
- * A primeira divisão de outros países da Europa, de julho ou agosto a maio, sem a segunda. `version` é o ano em que a temporada acaba: 2027 é 2026–27.
+ * A primeira divisão de outros países, de julho ou agosto a maio, sem a segunda. `version` é o ano em que a temporada acaba: 2027 é 2026–27.
  * Conferido em 30/12/2026.
  */
 export interface EuropeanLeague {
@@ -27,7 +28,7 @@ const conduct: Conduct = { yellows: 5, bench: 9, varFrom: 'liga' };
 
 const COMMON = ['cinco amarelos suspendem por um jogo do começo ao fim, e o número de reservas no banco não foi conferido em fonte', 'a lista de inscritos por clube e o prazo dela não são aplicados',
   'os contratos acabam em 31 de dezembro, e não em 30 de junho, como na vida real', 'ninguém é rebaixado: a segunda divisão do país ainda não é jogada, e o mata-mata de permanência também não'];
-const RESUME = 'a data da volta depois da pausa de inverno é estimada', DAYS = 'as datas da fase final são estimadas', TIES = 'a ordem dos critérios de desempate vem de uma fonte só';
+const RESUME = 'a data da volta depois da pausa de inverno é estimada', DAYS = 'as datas da fase final são estimadas', TIES = 'a ordem dos critérios de desempate vem de uma fonte só', TIES_UNREAD = 'a ordem dos critérios de desempate não foi achada em fonte';
 const wiki = (page: string): string => `https://en.wikipedia.org/wiki/2026%E2%80%9327_${page}`;
 const one = (name: string, clubes: number, stages: Stage[], sources: string[], simplified: string[], more: Partial<Published> = {}): Published =>
   ({ name, version: 2027, pools: { clubes }, stages, conduct, champion: at('liga', 1), sources, simplified: [...simplified, ...COMMON], ...more });
@@ -56,4 +57,41 @@ export const EUROPE_SINGLE: readonly EuropeanLeague[] = [
     [wiki('Czech_First_League')], [DAYS, RESUME, 'a ordem dos desempates depois da divisão, com os pontos da fase regular primeiro, tem uma fonte só', 'os clubes do sétimo ao décimo não jogam depois da fase regular: o formato do grupo deles não foi confirmado'], { champion: at('titulo', 1), order: [at('titulo', 1, 6), at('liga', 7, 10), at('permanencia', 1, 6)] }) },
   { code: 'POL', list: 'Ekstraklasa', first: one('Ekstraklasa', 18, [league(DIRECT)], [wiki('Ekstraklasa')], [RESUME]) },
   { code: 'CRO', list: 'HNL', first: one('HNL da Croácia', 10, [league(DIRECT, 4)], [wiki('Croatian_Football_League')], [RESUME]) },
+  { code: 'HUN', list: 'NB I', first: one('NB I da Hungria', 12, [league(table('wins', 'goal_difference', 'goals_for', 'head_to_head'), 3)], [wiki('Nemzeti_Bajnoks%C3%A1g_I'), 'https://infostart.hu/sport/2026/12/23/itt-az-nb-i-menetrendje-ekkor-jonnek-a-rangadok'], [TIES]) },
+  { code: 'UKR', list: 'Premier Liga', first: one('Premier Liga da Ucrânia', 16, [league(DIRECT)], [wiki('Ukrainian_Premier_League'), 'https://glavcom.ua/sport/news/kalendar-matchiv-upl-sezonu-202627-ukrajinske-klasichne-ta-borotba-za-chempionstvo-1130917.html'], [TIES]) },
+  // Os pontos da fase regular vão inteiros para a final.
+  { code: 'SRB', list: 'Superliga', first: one('Superliga da Sérvia', 14, [league(DIRECT), split('titulo', 1, 6, 1, DIRECT, { beside: true }), split('permanencia', 7, 14, 1, DIRECT)],
+    ['https://superbet.rs/wiki/kako-funkcionise', 'https://srbijasport.net/vest/superliga-srbije/91292-superliga-sa-14-klubova-vec-od-naredne-sezone---evo-sta-se-sve-menja', wiki('Serbian_SuperLiga')], [DAYS, TIES, 'a redução para 12 clubes em 2027–28 não é aplicada'],
+    { champion: at('titulo', 1), order: [at('titulo', 1, 6), at('permanencia', 1, 8)] }) },
+  // Metade dos pontos, arredondada para cima. O melhor dos dois primeiros de baixo enfrenta o quarto por uma vaga.
+  { code: 'ROU', list: 'Liga I', extra: { place: 4 }, first: one('Liga I da Romênia', 16, [league(DIRECT), split('titulo', 1, 6, 2, DIRECT, { half: true, beside: true }), split('permanencia', 7, 16, 1, DIRECT, { half: true }),
+    { key: 'vaga1', kind: 'knockout', from: [at('permanencia', 1, 2)], legs: 1, tie: ['penalties'], extraTime: true, pairing: 'bracket', host: 'first' },
+    { key: 'vaga2', kind: 'knockout', from: [at('titulo', 4), { stage: 'vaga1', take: 'winners' }], legs: 1, tie: ['penalties'], extraTime: true, pairing: 'bracket', host: 'first' }],
+    [wiki('Liga_I'), 'https://golazo.ro/liga-1-frf-lpf-calendar-173304'], [DAYS, 'nos grupos finais o desempate começa pelo confronto direto; o meio ponto do arredondamento e os pontos da fase regular não contam', 'a vaga europeia extra é sempre disputada pelo quarto colocado, mesmo quando a copa muda a distribuição'],
+    { champion: at('titulo', 1), awards: { vaga_europeia: [{ stage: 'vaga2', take: 'winners' }] }, order: [at('titulo', 1, 6), at('permanencia', 1, 10)] }) },
 ];
+
+const CONTINENT = 'o torneio continental de clubes de lá ainda não é jogado', FOREIGN = 'o limite de estrangeiros não é aplicado', GULF = 'a volta depois da Copa da Ásia é estimada, e a mesma pausa se repete todo ano', END = 'a data da última rodada é estimada';
+const far = (name: string, clubes: number, stages: Stage[], sources: string[], simplified: string[], more: Partial<Published> = {}): Published => one(name, clubes, stages, sources, [...simplified, CONTINENT, FOREIGN], more);
+/** Fora da Europa, as ligas que também atravessam o ano. Mesmas regras de virada; não dão vaga na Uefa. */
+export const WORLD_AUTUMN: readonly EuropeanLeague[] = [
+  { code: 'JPN', list: 'J1 League', first: far('J1 League do Japão', 20, [league(GOALS)], ['https://www.jleague.jp/en/outline/j1/'], []) },
+  { code: 'KSA', list: 'Pro League', first: far('Saudi Pro League', 18, [league(DIRECT)], [wiki('Saudi_Pro_League')], [TIES_UNREAD, GULF]) },
+  { code: 'QAT', list: 'Stars League', first: far('Stars League do Catar', 12, [league(GOALS)], [wiki('Qatar_Stars_League')], [TIES, GULF]) },
+  { code: 'UAE', list: 'Pro League', first: far('Pro League dos Emirados', 14, [league(DIRECT)], [wiki('UAE_Pro_League')], [TIES, GULF, END]) },
+  { code: 'AUS', list: 'A-League Men', first: far('A-League da Austrália', 12, [league(table('goal_difference', 'goals_for', 'wins', 'head_to_head')),
+    { key: 'eliminatoria', kind: 'knockout', from: [at('liga', 3, 6)], legs: 1, tie: ['penalties'], extraTime: true, pairing: 'ranked', host: 'merit' },
+    { key: 'semifinal', kind: 'knockout', from: [at('liga', 1, 2), { stage: 'eliminatoria', take: 'winners' }], legs: 2, tie: ['penalties'], extraTime: true, pairing: 'ranked', host: 'merit' },
+    { key: 'final', kind: 'knockout', from: [{ stage: 'semifinal', take: 'winners' }], legs: 1, tie: ['penalties'], extraTime: true, pairing: 'ranked', host: 'merit' }],
+    [wiki('A-League_Men')], [DAYS, 'cada clube joga 22 vezes, e não 26: as quatro rodadas a mais da vida real, contra adversários escolhidos, não são jogadas'], { champion: { stage: 'final', take: 'winners' } }) },
+  { code: 'EGY', list: 'Premier League', first: far('Premier League do Egito', 20, [league(DIRECT, 1), split('titulo', 1, 6, 1, DIRECT, { beside: true }), split('permanencia', 7, 20, 1, DIRECT)],
+    ['https://english.ahram.org.eg/UI/Front/Inner.aspx?NewsContentID=585870', 'https://misrconnect.com/en/news/sports-news/egyptian-premier-league-2026-2027-date-format'], [DAYS, TIES_UNREAD, 'levar todos os pontos da primeira fase para a segunda é suposição: a fonte não diz'],
+    { champion: at('titulo', 1), order: [at('titulo', 1, 6), at('permanencia', 1, 14)] }) },
+  { code: 'MAR', list: 'Botola Pro', first: far('Botola Pro do Marrocos', 16, [league(table('head_to_head', 'goal_difference', 'wins', 'goals_for'))], [wiki('Botola_Pro')], [END]) },
+  { code: 'RSA', list: 'Premiership', first: far('Premiership da África do Sul', 16, [league(GOALS)], [wiki('South_African_Premiership'), 'https://diskizone.com/leagues/betway-premiership-2'], [TIES_UNREAD]) },
+  { code: 'TUN', list: 'Ligue 1', first: far('Ligue 1 da Tunísia', 16, [league(DIRECT)], ['https://fr.wikipedia.org/wiki/Championnat_de_Tunisie_de_football_2026-2027', 'https://www.webdo.tn/fr/actualite/sport/le-calendrier-des-journees-de-ligue-1-pour-la-saison-2026-2027/401856/'], [TIES, END]) },
+  { code: 'ALG', list: 'Ligue 1', first: far('Ligue 1 da Argélia', 16, [league(DIRECT)], ['https://lagazettedufennec.com/nouvelle-saison-de-la-ligue-1-mobilis-le-calendrier-complet/', wiki('Algerian_Ligue_Professionnelle_1')], ['depois do confronto direto vale o saldo geral, e não o do primeiro turno, como na regra']) },
+];
+/** Todas as ligas de uma divisão que atravessam o ano. */
+/** A MLS nasce com o mundo na temporada curta de 2027, ainda por começar, e reabre em julho como as outras. */
+export const AUTUMN_SINGLE: readonly EuropeanLeague[] = [...EUROPE_SINGLE, ...WORLD_AUTUMN, { code: 'USA', list: MLS_SPRINT.name, first: MLS_SPRINT }];
