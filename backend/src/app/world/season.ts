@@ -7,6 +7,7 @@ import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
+import { openNextConcacaf } from './concacaf.ts';
 import { openNextContinental, openNextRecopa } from './continental.ts';
 import { openNextCups, openNextDivisions } from './divisions.ts';
 import { openCup, YOUTH } from './cup.ts';
@@ -307,6 +308,7 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
     if (await openCup(tx, { universeId, countryId: g.country, season: nextSeason, teamIds, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:cup:${nextSeason}`)) })) editions++;
   }
   editions += await openNextContinental(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
+  editions += await openNextConcacaf(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
   await insert(tx, 'competitions.season_hold', held.map((h) => ({
     universe_id: universeId, country_id: h.countryId, category: h.category, season: nextSeason, waiting_season: h.waitingSeason, reason: 'unfinished_editions',
     open_editions: h.openEditions, held_on: day,

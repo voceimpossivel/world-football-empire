@@ -70,6 +70,8 @@ export interface UniversePlan {
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
   /** Torneios da Uefa já em andamento, do mais importante ao menos importante. Os placares e jogos citam cada clube pela posição na lista, a partir de 1. */
+  /** Na ordem do sorteio. */
+  concacaf?: { fase1: number[]; oitavas: number[] };
   uefa?: { regulation: regulations.Published; clubs: number[]; opening: Opening }[];
   /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
   recopa?: [number, number];

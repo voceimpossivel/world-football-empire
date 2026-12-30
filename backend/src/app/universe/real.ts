@@ -14,12 +14,12 @@ import { Rng } from './rng.ts';
 import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
 import { EUROPE, resultsOf, SINGLE, UEFA, type cupsOf } from './real-europe.ts';
 import { FAR_NATIONS } from './nation-names.ts';
-import { GUESTS, NATION_ONLY } from './real-guests.ts';
+import { GUESTS, NATION_ONLY, nationNames } from './real-guests.ts';
 import { QUALITY, factsOf, merit, shaped } from './real-quality.ts';
 import { strengthOf } from './real-strength.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
-import { chosen, type ExtraLeagues } from './leagues.ts';
+import { chosen, CONCACAF, wants, type ExtraLeagues } from './leagues.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
@@ -192,6 +192,8 @@ const coachOf = (club: string): Pick<ClubPlan, 'coach'> => {
 };
 
 /** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
+/** Renda dos clubes de cada país que só tem a copa da Concacaf no jogo, como fração da de um clube brasileiro igual. Estimativa nossa. */
+const VISITOR_WEALTH: Record<string, number> = { CAN: .6, CRC: .5, HON: .4, JAM: .3, HAI: .2 }, VISITOR_FOREIGN = ['ARG', 'COL', 'BRA', 'MEX'];
 /** Parte da receita usual que sobra a quem não tem liga: o patrocínio, a mesma fração de RULES.sponsorship em world/economy.ts. */
 const SPONSORSHIP_ONLY = .45;
 /** Dívida máxima com que um clube do catálogo abre o mundo, em anos de receita. O jogo não empresta mais que RULES.creditLimit. */
@@ -343,7 +345,14 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   const far = farther.map((n) => {
     const a = withCup(n);
     return { ...n, index: country(n.code), ...a, lower: a.low };
-  }), abroadToo = [...world, ...far];
+  });
+  // Copa dos Campeões da Concacaf: quem vem de país sem liga no mundo entra só por ela.
+  const champions = wants(leagues, CONCACAF) ? { fase1: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'fase1'), oitavas: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'oitavas') } : null;
+  const visitors = [...new Set([...champions?.fase1 ?? [], ...champions?.oitavas ?? []].map((c) => c.id.slice(0, 3).toUpperCase()))].filter((code) => ![...world, ...far].some((n) => n.code === code)).sort().map((code) => ({
+    code, index: country(code), wealth: VISITOR_WEALTH[code]!, names: nationNames(code) ?? SPANISH, foreign: VISITOR_FOREIGN, lower: [] as ListedClub[], outside: new Set<string>(),
+    clubs: [...champions!.fase1, ...champions!.oitavas].filter(isListed).filter((c) => c.id.startsWith(`${code.toLowerCase()}-`)),
+  }));
+  const abroadToo = [...world, ...far, ...visitors];
   // Quem está nos torneios da Uefa e vem de um país cuja liga o jogo ainda não disputa.
   const uefa = UEFA.map((t) => ({ ...t, clubs: entrants('UEFA', t.competition, SEASON, 'fase_liga') }));
   const guests = Object.entries(GUESTS).filter(([code]) => countries.some((c) => c.code === code) && ![...single, ...world].some((n) => n.code === code)).map(([code, g]) => ({ ...g, code, index: country(code), lows: new Set<string>(), outside: new Set<string>(), clubs: uefa.flatMap((t) => t.clubs).filter(isListed).filter((c) => c.id.startsWith(`${code.toLowerCase()}-`)) }));
@@ -431,8 +440,9 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
       // Europa: inverno até 1º de fevereiro e verão até 1º de setembro, os prazos mais comuns; cada país varia alguns dias.
       ...[...europe, ...single, ...guests, ...far].flatMap((n) => [{ country: n.index, code: 'preseason', opens: '01-02', closes: '02-01' }, { country: n.index, code: 'midseason', opens: '07-01', closes: '09-01' }]),
       // Estimadas: no México, as pausas entre os dois torneios; nos outros, até as primeiras rodadas e o meio da temporada.
-      ...world.flatMap((n) => (n.code === 'MEX' ? [['01-02', '02-05'], ['07-01', '09-05']] : [['01-05', '03-25'], ['07-08', '08-31']]).map(([opens, closes], i) => ({ country: n.index, code: i ? 'midseason' : 'preseason', opens: opens!, closes: closes! })))],
+      ...[...world, ...visitors].flatMap((n) => (n.code === 'MEX' ? [['01-02', '02-05'], ['07-01', '09-05']] : [['01-05', '03-25'], ['07-08', '08-31']]).map(([opens, closes], i) => ({ country: n.index, code: i ? 'midseason' : 'preseason', opens: opens!, closes: closes! })))],
     continental, recopa, names: BRAZILIAN,
+    ...(champions ? { concacaf: { fase1: champions.fase1.map((c) => ids.get(c.id)!), oitavas: champions.oitavas.map((c) => ids.get(c.id)!) } } : {}),
     uefa: uefa.map((t) => {
       const at = new Map(t.clubs.map((c, i) => [c.id, i + 1]));
       return { regulation: t.regulation, clubs: t.clubs.map((c) => ids.get(c.id)!), opening: { played: t.results.map(([h, a, x, y]) => [at.get(h)!, at.get(a)!, x, y] as const), rounds: t.fixtures.map((r) => r.map(([h, a]) => [at.get(h)!, at.get(a)!] as const)) } };

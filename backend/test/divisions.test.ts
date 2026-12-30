@@ -15,7 +15,7 @@ const NATIONS_SQL = regulations.NATIONS.map((r) => `'${r.name}'`).join(', ');
 
 test('datas das divisões: no ano, em ordem, fora das datas FIFA na Série A, e no mesmo dia da semana em outro ano', () => {
   const divisions = [regulations.SERIE_A, regulations.SERIE_B, regulations.SERIE_C, regulations.SERIE_C_28, regulations.SERIE_D, regulations.COPA_DO_BRASIL, regulations.SUPERCOPA, ...regulations.STATES,
-    ...regulations.SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups]), ...regulations.WORLD_CALENDAR.map((x) => x.league), regulations.LIBERTADORES, regulations.SUDAMERICANA, regulations.RECOPA];
+    ...regulations.SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups]), ...regulations.WORLD_CALENDAR.map((x) => x.league), regulations.LIBERTADORES, regulations.SUDAMERICANA, regulations.RECOPA, regulations.CONCACAF_CHAMPIONS];
   for (const r of divisions) for (const y of [2027, 2028, 2033, 2040]) {
     const w = windowOf(r, String(y)), days = Object.values(w.stages!).flat();
     assert.ok(days.every((d) => d.startsWith(`${y}-`)), `${r.name} ${y}`);

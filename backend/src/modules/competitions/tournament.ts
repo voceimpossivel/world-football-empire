@@ -59,15 +59,17 @@ export interface KnockoutStage {
   /**
    * open: sorteio livre. seeded: a metade de melhor campanha contra a outra, por sorteio. ranked: melhor contra pior, segundo contra penúltimo. fixed: o mesmo, na ordem da chave: com `bracket` nas fases seguintes, os dois melhores só se encontram na final.
    * duos: na ordem de chegada, os dois primeiros contra os dois últimos, os dois seguintes contra os dois anteriores, e assim por diante, com sorteio dentro de cada par.
-   * published: a chave publicada do torneio, em `slots`.
+   * published: a chave publicada do torneio, em `slots`. numbered: a chave publicada quando ninguém vem de grupos, em `seats`.
    * bracket: vencedores vizinhos da fase anterior. national: só entre clubes do mesmo país. inside: dentro do grupo de origem, melhor contra pior.
    */
-  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside' | 'published';
+  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside' | 'published' | 'numbered';
   /**
    * Com `published`: cada confronto pela colocação e pela letra do grupo, na ordem de `from` ('1A', '2C'). '3' é um dos melhores terceiros: a letra dele
    * sai de `thirds`, que diz, para cada conjunto de grupos com terceiro classificado, de que grupo vem o adversário de cada '3', na ordem dos confrontos.
    */
   slots?: { pairs: readonly (readonly [string, string])[]; thirds?: Readonly<Record<string, string>> };
+  /** Com `numbered`: cada confronto pela ordem de chegada em `from`, a partir de 1. Vencedor do confronto n da fase anterior, se ela vem primeiro em `from`, é o n. */
+  seats?: readonly (readonly [number, number])[];
   avoid?: 'country' | 'region' | 'group';
   /** Empate no último jogo leva à prorrogação antes dos pênaltis. */
   extraTime?: true;
@@ -75,8 +77,9 @@ export interface KnockoutStage {
   apart?: string;
   /** Decisão de duas vagas que o mesmo clube pode ganhar: se ganha as duas, passa sem jogar. */
   once?: true;
-  /** Mando do jogo único, ou do jogo de volta. draw: sorteado. first: de quem vem antes na ordem de `from`, ou no confronto publicado. pool: de quem entrou por este caminho; entre os outros, sorteado. */
-  host: 'merit' | 'draw' | 'first' | { pool: string };
+  /** Mando do jogo único, ou do jogo de volta. draw: sorteado. first: de quem vem antes na ordem de `from`, ou no confronto publicado. pool: de quem entrou por este caminho; entre os outros, sorteado.
+   * record: de quem somou mais pontos nos jogos destas fases de mata-mata; depois saldo, gols, gols fora, vitórias, vitórias fora e a ordem de inscrição. */
+  host: 'merit' | 'draw' | 'first' | { pool: string } | { record: readonly string[] };
   /** Campo neutro: o mando só decide quem aparece primeiro. */
   neutral?: true;
 }
@@ -278,6 +281,8 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     if (s.kind === 'knockout' && s.pairing === 'duos' && n !== 2 && n % 4) fail(`${n} equipes não formam pares em ${s.key}`);
     if (s.kind === 'knockout' && (s.pairing === 'published') !== (s.slots !== undefined)) fail(`chave inválida em ${s.key}`);
     if (s.kind === 'knockout' && s.slots) checkSlots(s.slots, n, () => fail(`chave inválida em ${s.key}`));
+    if (s.kind === 'knockout' && ((s.pairing === 'numbered') !== (s.seats !== undefined) || s.seats && [...s.seats.flat()].sort((a, b) => a - b).join() !== Array.from({ length: n }, (_, i) => i + 1).join())) fail(`chave inválida em ${s.key}`);
+    if (s.kind === 'knockout' && typeof s.host === 'object' && 'record' in s.host && (!s.host.record.length || s.host.record.some((k) => !size.has(k) || reg.stages.find((x) => x.key === k)?.kind !== 'knockout'))) fail(`mando inválido em ${s.key}`);
     if (s.kind === 'knockout' && s.once && n !== 2) fail(`${s.key} não decide só duas vagas`);
     if (s.kind === 'groups' && s.meet && (s.legs !== 1 || (s.near && s.meet !== 'outside') || !tableOf(s, n))) fail(`não há tabela para ${s.key}`);
     if (s.kind === 'groups' && s.carry && (!s.carry.stages.length || s.meet || s.carry.stages.some((k) => reg.stages.find((x) => x.key === k)?.kind !== 'groups' || !size.has(k)))) fail(`${s.key} não pode trazer pontos`);
@@ -292,7 +297,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     size.set(s.key, n);
   }
   for (const p of Object.keys(reg.pools)) if (!used.has(p)) fail(`caminho ${p} não leva a nenhuma fase`);
-  for (const s of reg.stages) if (s.kind === 'knockout') for (const p of [s.apart, typeof s.host === 'object' ? s.host.pool : undefined]) if (p !== undefined && !(p in reg.pools)) fail(`caminho ${p} não existe`);
+  for (const s of reg.stages) if (s.kind === 'knockout') for (const p of [s.apart, typeof s.host === 'object' && 'pool' in s.host ? s.host.pool : undefined]) if (p !== undefined && !(p in reg.pools)) fail(`caminho ${p} não existe`);
   for (const k of reg.annual ?? []) { const s = reg.stages.find((x) => x.key === k); if (s?.kind !== 'groups' || s.beside || size.get(k) !== size.get(reg.annual![0]!)) fail(`${k} não soma na tabela anual`); }
   if (reg.champion && count(reg.champion) !== 1) fail('o campeão não é um só');
   for (const list of [...Object.values(reg.awards ?? {}), ...Object.values(reg.outlook ?? {})]) list.forEach(count);
@@ -443,6 +448,16 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
   const merit = new Map<string, readonly number[]>(entrants.map((e) => [e.teamId, [1, e.seed]]));
   const better = (a: string, b: string): number => { const [x, y] = [merit.get(a)!, merit.get(b)!]; for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d; } return 0; };
 
+  /** Campanha no mata-mata, sem os pênaltis. Negativo: a fez mais. */
+  const record = (a: string, b: string, stages: readonly string[]): number => {
+    const of = (t: string): number[] => out.games.filter((g) => stages.includes(g.stage) && (g.homeTeamId === t || g.awayTeamId === t)).reduce((s, g) => {
+      const r = score.get(key(g))!, away = g.awayTeamId === t, [us, them] = away ? [r.awayScore, r.homeScore] : [r.homeScore, r.awayScore], won = Number(us > them);
+      return [won ? 3 : Number(us === them), us - them, us, away ? us : 0, won, away ? won : 0].map((x, i) => s[i]! + x);
+    }, [0, 0, 0, 0, 0, 0]);
+    const [x, y] = [of(a), of(b)];
+    return x.map((n, i) => y[i]! - n).find((d) => d !== 0) ?? who.get(a)!.seed - who.get(b)!.seed;
+  };
+
   const meritOf = (r: Standing): readonly number[] => [0, r.position, -r.points, r.goalsAgainst - r.goalsFor, -r.goalsFor, who.get(r.teamId)!.seed];
 
   const take = (s: Source): string[] => {
@@ -552,6 +567,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
       const pairs: [string, string][] = stage.pairing === 'fixed' ? bracket(half).map((i) => [ranked[i]!, ranked[ranked.length - 1 - i]!])
         : stage.pairing === 'ranked' ? ranked.slice(0, half).map((t, i) => [t, ranked[ranked.length - 1 - i]!])
         : stage.pairing === 'published' ? published(stage, teams, state, reg.name)
+        : stage.pairing === 'numbered' ? stage.seats!.map(([a, b]) => [teams[a - 1]!, teams[b - 1]!])
         : stage.pairing === 'inside' ? inside(teams, state.get((stage.from[0] as { stage: string }).stage)!)
         : stage.pairing === 'bracket' ? Array.from({ length: half }, (_, i) => [teams[2 * i]!, teams[2 * i + 1]!])
         : stage.pairing === 'duos' ? duos(teams, (i) => (hash64(seed, LABEL.pairs, i) & 1n) === 1n)
@@ -560,8 +576,8 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
         : drawOpen(drawn, clash);
       for (const [i, [a, b]] of pairs.entries()) {
         // last recebe o jogo decisivo: o único, ou o de volta.
-        const own = typeof stage.host === 'object' ? stage.host.pool : null, isOwn = (t: string): boolean => own !== null && who.get(t)!.pool === own;
-        const flip = stage.host === 'merit' ? better(b, a) < 0 : stage.host === 'first' ? stage.pairing !== 'published' && teams.indexOf(b) < teams.indexOf(a) : isOwn(a) !== isOwn(b) ? isOwn(b) : (hash64(seed, LABEL.host, i) & 1n) === 1n, [last, first] = flip ? [b, a] : [a, b];
+        const own = typeof stage.host === 'object' && 'pool' in stage.host ? stage.host.pool : null, isOwn = (t: string): boolean => own !== null && who.get(t)!.pool === own;
+        const flip = stage.host === 'merit' ? better(b, a) < 0 : typeof stage.host === 'object' && 'record' in stage.host ? record(b, a, stage.host.record) < 0 : stage.host === 'first' ? stage.pairing !== 'published' && stage.pairing !== 'numbered' && teams.indexOf(b) < teams.indexOf(a) : isOwn(a) !== isOwn(b) ? isOwn(b) : (hash64(seed, LABEL.host, i) & 1n) === 1n, [last, first] = flip ? [b, a] : [a, b];
         const [home, away] = stage.legs === 1 ? [last, first] : [first, last], slot = i + 1;
         const legs: StageGame[] = [{ stage: stage.key, round, slot, leg: 1, homeTeamId: home, awayTeamId: away }];
         if (stage.legs === 2) legs.push({ stage: stage.key, round, slot, leg: 2, homeTeamId: away, awayTeamId: home });

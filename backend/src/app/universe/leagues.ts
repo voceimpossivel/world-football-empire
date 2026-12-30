@@ -5,12 +5,14 @@
 const WHOLE = 'RUS BUL SVK SVN ISR CYP CHN IRL KAZ FIN ISL EST LVA GEO BLR FRO CAN IRN IND THA IDN'.split(' ');
 const SECOND = 'BEL TUR SCO AUT SUI POL JPN SRB UKR ROU'.split(' ');
 const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU SRB KSA EGY ALG'.split(' ');
-export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS])].sort();
+/** A Copa dos Campeões da Concacaf, com os clubes de países sem liga no jogo que a disputam. */
+export const CONCACAF = 'CONCACAF';
+export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS, CONCACAF])].sort();
 
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
 export type ExtraLeagues = 'all' | readonly string[];
 
-/** Lê a escolha escrita na linha de comando: "padrao", "todas" ou siglas separadas por vírgula. */
+/** Lê a escolha escrita na linha de comando: "padrao", "todas" ou siglas separadas por vírgula. CONCACAF é a copa de clubes, não um país. */
 export function parseLeagues(text: string): ExtraLeagues {
   if (text === 'todas') return 'all';
   if (text === 'padrao') return [];
@@ -19,12 +21,12 @@ export function parseLeagues(text: string): ExtraLeagues {
   return codes;
 }
 
+export const wants = (extra: ExtraLeagues, code: string): boolean => extra === 'all' || extra.includes(code);
 interface League { code: string; second?: unknown; cups?: readonly unknown[] }
 /** Tira o que não foi escolhido: o país inteiro, a segunda divisão ou as copas. */
 export function chosen<T extends League>(leagues: readonly T[], extra: ExtraLeagues): T[] {
-  const wants = (code: string): boolean => extra === 'all' || extra.includes(code);
-  return leagues.filter((n) => wants(n.code) || !WHOLE.includes(n.code)).map((n) => {
-    if (wants(n.code)) return n;
+  return leagues.filter((n) => wants(extra, n.code) || !WHOLE.includes(n.code)).map((n) => {
+    if (wants(extra, n.code)) return n;
     const { second, cups, ...rest } = n;
     return { ...rest, ...(second && !SECOND.includes(n.code) ? { second } : {}), ...(cups ? { cups: CUPS.includes(n.code) ? [] : cups } : {}) } as unknown as T;
   });
