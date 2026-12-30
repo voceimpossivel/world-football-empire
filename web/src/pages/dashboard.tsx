@@ -1,0 +1,116 @@
+import type { Routes } from '../api/v1.gen.ts';
+import { Link, useUi } from '../app/context.tsx';
+import { useQuery } from '../app/data.ts';
+import type { ClubLook } from '../app/identity.ts';
+import { addDays, around, formOf, meanCondition, tableOf } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { ClubName } from '../ui/club.tsx';
+import { Notice, Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
+import { Morale, moraleBand } from '../ui/morale.tsx';
+import type { Fixture } from './fixtures.tsx';
+
+/** O mínimo que a tela inicial e a do clube têm em comum. */
+export type DashClub = ClubLook & { id: string; currentDay: string };
+type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
+const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, NAMED = 4;
+
+/** A liga da equipe principal; sem equipe principal, a primeira liga que houver. */
+function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
+  const leagues = list?.filter((c) => c.league) ?? [];
+  return leagues.find((c) => c.category === 'men_first') ?? leagues[0];
+}
+const useCompetitions = (clubId: string) => useQuery('getClubCompetitions', { params: { clubId }, query: {} }, WORLD_REFRESH).data?.competitions;
+
+/** Últimos resultados da equipe, do mais antigo ao mais novo. A letra diz o mesmo que a cor. */
+function Form({ fixtures }: { fixtures: Fixture[] }) {
+  const { i18n: { t } } = useUi();
+  return <ol className="form">{fixtures.map((f) => { const is = formOf(f)!, s = f.match!.score!; return (
+    <li key={f.id} data-is={is} title={`${t(`fixtures.${is}`)}, ${f.opponent.name}, ${s.home}–${s.away}`}><span aria-hidden="true">{t(`form.${is}`)}</span><span className="sr">{t(`fixtures.${is}`)}, {f.opponent.name}, {s.home}–{s.away}</span></li>
+  ); })}</ol>;
+}
+
+function CashTile({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const d = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH).data, cash = d?.accounts.find((a) => a.code === 'cash');
+  return d && cash ? <div><dt>{i18n.t('dash.cash')}</dt><dd><Link to={href.club(clubId, 'finance')}>{i18n.compact(Number(cash.balanceCents) / 100)}</Link></dd><dd className="hint">{i18n.t(`dash.health.${d.health.status}`)}</dd></div> : null;
+}
+
+function SquadTile({ clubId, teamId }: { clubId: string; teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const d = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH).data;
+  if (!d) return null;
+  const mean = meanCondition(d.players), spirits = d.players.flatMap((p) => (p.morale === null ? [] : [p.morale])), spirit = spirits.length ? spirits.reduce((n, m) => n + m, 0) / spirits.length : null, sad = spirits.filter((m) => /low|down/.test(moraleBand(m))).length, hurt = d.players.filter((p) => p.injury).length, banned = d.players.filter((p) => p.cards.some((c) => c.suspended.length)).length;
+  return (
+    <>
+      <div><dt>{t('teams.condition')}</dt><dd>{mean === null ? '–' : <Link to={href.team(clubId, 'training', teamId)}>{i18n.percent(mean)}</Link>}</dd><dd className="hint">{t('dash.players', { n: d.players.length })}</dd></div>
+      {spirit !== null && <div><dt>{t('squad.morale')}</dt><dd className="spirit"><Morale value={spirit} /></dd><dd className="hint">{t('dash.sad', { n: sad })}</dd></div>}
+      <div><dt>{t('dash.out')}</dt><dd><Link to={href.team(clubId, 'squad', teamId)}>{d.players.filter((p) => p.injury || p.cards.some((c) => c.suspended.length)).length}</Link></dd><dd className="hint">{t('dash.outOf', { hurt, banned })}</dd></div>
+    </>
+  );
+}
+
+/** O que importa saber antes de decidir qualquer coisa. Cada número é uma leitura da API; o que não chegou não aparece. */
+export function Pulse({ club, permissions = [] }: { club: DashClub; permissions?: readonly string[] }) {
+  const { i18n: { t } } = useUi();
+  const league = mainLeague(useCompetitions(club.id));
+  const today = club.currentDay;
+  const past = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(today, -SPAN), to: today, limit: '100', ...(league && { teamId: league.teamId }) } }, WORLD_REFRESH).data;
+  const played = league ? (past?.fixtures.filter((f) => formOf(f)) ?? []).slice(-FORM) : [];
+  if (!league) return null;
+  return (
+    <dl className="pulse">
+      <div><dt>{league.edition.competition.name}</dt><dd><Link to={href.edition(league.edition.id)}>{league.league!.position === null ? '–' : t('dash.place', { n: league.league!.position })}</Link></dd><dd className="hint">{t('dash.points', { points: league.league!.points, played: league.league!.played })}</dd></div>
+      <div><dt>{t('dash.form')}</dt><dd>{played.length ? <Form fixtures={played} /> : '–'}</dd><dd className="hint">{played.length ? t('dash.formHint') : t('competitions.noResults')}</dd></div>
+      {permissions.includes('squad.view') && <SquadTile clubId={club.id} teamId={league.teamId} />}
+      {permissions.includes('finance.view') && <CashTile clubId={club.id} />}
+    </dl>
+  );
+}
+
+/** O pedaço da tabela em volta do clube, com o caminho para a tabela inteira. */
+export function MiniTable({ club }: { club: DashClub }) {
+  const league = mainLeague(useCompetitions(club.id));
+  return league ? <Slice editionId={league.edition.id} name={league.edition.competition.name} teamId={league.teamId} /> : null;
+}
+function Slice({ editionId, name, teamId }: { editionId: string; name: string; teamId: string }) {
+  const { i18n: { t } } = useUi();
+  const d = useQuery('getStandings', { params: { editionId } }, WORLD_REFRESH).data;
+  const table = tableOf(d, teamId);
+  if (!table?.length) return null;
+  return (
+    <Panel title={name} aside={<Link to={href.edition(editionId)}>{t('dash.fullTable')}</Link>}>
+      <TableWrap><table className="league mini">
+        <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['played', 'points']} /></tr></thead>
+        <tbody>{around(table, (r) => r.team.teamId === teamId, 5).map((r) => (
+          <tr key={r.team.teamId} className={r.team.teamId === teamId ? 'mine' : undefined}><td className="num">{r.position ?? '–'}</td><th scope="row"><Link to={href.club(r.team.clubId)}><ClubName club={r.team} /></Link></th><td className="num">{r.played}</td><td className="num strong">{r.points}</td></tr>
+        ))}</tbody>
+      </table></TableWrap>
+    </Panel>
+  );
+}
+
+/** Quem sai sem render nada na virada do ano, se ninguém decidir. A conta é do servidor, com o elenco de hoje; antes do meio do ano ainda é cedo para avisar. */
+export function EndingContracts({ club }: { club: DashClub }) {
+  const { i18n: { t, day, names } } = useUi();
+  const d = useQuery('getSeasonPreview', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  if (!d?.canManage || d.currentDay < addDays(d.turnsOn, -WARN)) return null;
+  const wage = (p: (typeof d.players)[number]) => Number(p.contract?.wageCentsMonth ?? 0);
+  const going = d.players.filter((p) => p.outcome === 'not_renewed' && p.category === 'men_first').sort((a, b) => wage(b) - wage(a));
+  if (!going.length) return null;
+  const shown = going.slice(0, NAMED).map((p) => p.player.name), more = going.length - shown.length;
+  return <Notice kind="info"><p>{t('dash.ending', { club: club.name, day: day(d.turnsOn), names: names(more ? [...shown, t('dash.more', { n: more })] : shown) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p></Notice>;
+}
+
+/** As últimas notícias do clube. Sem nenhuma, o quadro não aparece. */
+export function Headlines({ club }: { club: DashClub }) {
+  const { i18n: { t, locale, day } } = useUi();
+  const news = useQuery('getClubNews', { params: { clubId: club.id }, query: { locale, limit: String(NEWS) } }, WORLD_REFRESH).data?.news;
+  if (!news?.length) return null;
+  return (
+    <Panel title={t('section.news')} aside={<Link to={href.club(club.id, 'news')}>{t('dash.allNews')}</Link>}>
+      <ul className="headlines">{news.map((n) => <li key={n.id}><strong>{n.headline}</strong><span className="hint">{day(n.day)}</span><p>{n.body}</p></li>)}</ul>
+    </Panel>
+  );
+}
