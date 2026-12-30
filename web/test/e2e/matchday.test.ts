@@ -62,5 +62,30 @@ test('dia de jogo: a escalação e as ordens salvas são as que o motor real jog
   await row.waitFor();
   const cells = await row.locator('td').allTextContents();
   assert.ok(cells.includes(String(mine > theirs ? 3 : mine === theirs ? 1 : 0)), cells.join(' | '));
+
+  // Os destaques do campeonato são os da súmula: cada gol com o autor que o motor registrou.
+  await page.getByRole('link', { name: 'Destaques' }).click();
+  await page.getByText(/^Jogos disputados neste mundo: /).waitFor();
+  const authors = (await s.db.query<{ id: string }>(`SELECT DISTINCT l.player_id::text id FROM matches.match_event e JOIN matches.lineup l ON l.match_id = e.match_id AND l.side = e.side AND l.roster_index = substring(e.detail FROM '(?:^| )player=(\\d+)')::int WHERE e.match_id = $1 AND e.type = 'goal' AND e.detail !~ 'own=1'`, [match.id])).rows.map((r) => r.id);
+  const listed = await page.locator('.board a[href^="/player/"]').evaluateAll((l) => l.map((x) => x.getAttribute('href')!.split('/').pop()!));
+  for (const id of authors) assert.ok(listed.includes(id), `autor ${id} fora da lista`);
+
+  // A rodada mostra o mesmo placar, e o jogo do clube leva à súmula.
+  await page.getByRole('link', { name: 'Jogos', exact: true }).last().click();
+  const pick = page.getByLabel('Rodada ou fase');
+  await pick.waitFor();
+  const round = await s.one(`SELECT f.round::text v FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE m.id = $1`, [match.id]);
+  await pick.selectOption(round);
+  await page.locator(`.day-games .own a.score[href="/match/${match.id}"]`).getByText(`${match.home}–${match.away}`).waitFor();
+
+  // Do menu chega-se a este campeonato pela lista do mundo.
+  await page.getByRole('link', { name: 'Campeonatos do mundo' }).click();
+  await page.getByLabel('Universo').selectOption(s.u.universeId);
+  const search = page.getByLabel('Procurar campeonato');
+  await search.fill('zzz');
+  await visible(page, 'Nenhum campeonato com esse nome.');
+  await search.fill('');
+  await page.locator(`.champs a[href="/edition/${edition.rows[0]!.id}"]`).click();
+  await row.waitFor();
   assert.deepEqual(s.problems, []);
 });

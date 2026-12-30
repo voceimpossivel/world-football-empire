@@ -67,7 +67,7 @@ test('semana: igual ao modelo puro, aplicada uma vez mesmo repetida ou em corrid
   for (const r of rows) {
     const i = w.all.indexOf(r.player_id), first = i < 16, who = { ...drawTraits(1000 + i), seed: 1000 + i, goalkeeper: i % 16 === 0 };
     const expected = advanceWeek({ ...who, ceiling: drawCeiling(who, 50, r.age) },
-      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, environment: 1, motivation: 1 }, constant(50), constant(0));
+      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, senior: true, environment: 1, motivation: 1 }, constant(50), constant(0));
     assert.deepEqual(Object.fromEntries(ATTRIBUTES.map((a) => [a, r[a]])), expected.carry);
     if (expected.changed) changed++;
   }
@@ -250,5 +250,5 @@ test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|growth_ceiling|\.ceiling\b|GrowthTraits|drawTraits|drawCeiling|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates']);
+  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches']);
 });
