@@ -380,12 +380,25 @@ export class Motion {
   /** Barreira: mãos juntas à frente do corpo enquanto espera, e salto com a cobrança. */
   #cover = 0;
   #shield(s: Step): void {
-    const at = s.wall === undefined || s.action || this.#speed > 2.5 ? null : s.wall - this.#own * 0.09;
+    // Cada um no seu tempo e na sua altura: quem salta tarde salta menos.
+    const own = this.#own, late = own * 0.2, high = 0.62 + ((own * 7.3) % 1) * 0.38, at = s.wall === undefined || s.action || this.#speed > 2.5 ? null : s.wall - late;
     this.#cover += ((at === null || at > 0.7 ? 0 : 1) - this.#cover) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
     if (this.#cover < 0.02) return;
-    if (at !== null && at > -0.3) { const clip = this.#a.clips['jump']!; this.#over('jump', (0.72 + (at - 0.3) * 1.4) / clip.seconds, smooth(-0.12, 0.08, at) * (1 - smooth(0.6, 0.85, at))); }
-    this.#lift(this.#neck, -0.08 * this.#cover);
-    for (const n of ['L', 'R'] as const) this.#arm(n, [0.1, -0.97, 0.22], [-0.42, -0.68, 0.6], this.#cover * 0.95);
+    const k = this.#cover, leap = at === null ? 0 : smooth(-0.12, 0.08, at) * (1 - smooth(0.6, 0.85, at));
+    if (leap > 0) {
+      const from = this.hips[1]!; this.#over('jump', (0.72 + (at! - 0.3) * 1.4) / this.#a.clips['jump']!.seconds, leap);
+      const up = this.hips[1]! - from; if (up > 0) this.hips[1]! -= up * (1 - high);
+      // No ar os joelhos dobram, um mais que o outro, e as pernas se abrem um pouco.
+      const air = smooth(0.12, 0.3, at!) * (1 - smooth(0.42, 0.58, at!));
+      for (const n of ['L', 'R'] as const) { const b = air * (0.55 + 0.45 * (n === 'L' ? own : 1 - own)); this.#bend(this.#at(`thigh${n}`), -0.3 * b); this.#bend(this.#at(`shin${n}`), 0.85 * b); this.#bend(this.#at(`foot${n}`), 0.25 * b); this.#roll(this.#at(`thigh${n}`), (n === 'L' ? 1 : -1) * 0.07 * air); }
+    }
+    // À espera, o peso passa de uma perna para a outra, e o corpo se encolhe quando a cobrança se aproxima.
+    const wait = k * (1 - leap), t = this.#idle * (0.7 + own * 0.5) + own * 9, sway = Math.sin(t) * wait, dip = (0.35 + 0.65 * (at === null ? 0 : smooth(-1.2, -0.2, at))) * wait;
+    this.tilt = clamp(this.tilt + sway * 0.025, -0.3, 0.3);
+    for (const n of ['L', 'R'] as const) { const b = dip * (0.6 + 0.4 * (n === 'L' ? sway : -sway)); this.#bend(this.#at(`thigh${n}`), -0.2 * b); this.#bend(this.#at(`shin${n}`), 0.4 * b); this.#bend(this.#at(`foot${n}`), -0.2 * b); }
+    this.hips[1]! -= this.lowest() * wait;
+    for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.04 * dip);
+    for (const n of ['L', 'R'] as const) this.#arm(n, [0.1 + 0.03 * own, -0.97, 0.22], [-0.42, -0.68 + 0.05 * Math.sin(t * 1.7), 0.6], k * 0.95);
   }
   /** Gira um osso para o lado, no plano do peito. */
   #roll(bone: number, angle: number): void {
