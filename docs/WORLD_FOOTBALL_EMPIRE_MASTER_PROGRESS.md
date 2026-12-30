@@ -48,7 +48,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 04 Persistência | eventos com efeito único, cópia e restauração conferidas, queda do banco e do servidor, retomada da partida ao vivo, universo vivido exportado e importado | cópia automática e recuperação para um instante, no ambiente publicado |
 | 05 Universo geográfico | gerador por semente: confederações, países, ligas e divisões; acesso e descenso; copa nacional | torneios entre países; federações como instituição |
 | 06 Clubes | identidade, reputação que muda com os resultados, perfil, estádio, três equipes, finanças, cargos e histórico | departamentos, estrutura do clube e outras categorias |
-| 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
+| 07 Jogadores | 13.776 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
 | 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com regulamentos reais: Brasil, dezessete estaduais, nove ligas da Conmebol, 14 da Europa, Libertadores e Sul-Americana; prazo de inscrição; suspensão por cartões em todas as competições | listas de inscritos; seleções; os demais campeonatos; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
@@ -62,7 +62,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 27 Entrosamento | nada | tudo |
 | 28 a 30 Servidor, comandos, sincronização | servidor autoritativo, ordens simultâneas, retomada e replay; jogo do calendário ao vivo | rede real, cliente 3D e pessoas |
 | 31 Gestão profissional | escalação, ordens, treino, contratos e elenco por papel; prévia da virada | uso por pessoas |
-| 32 Estrutura de base | sub-20 e sub-17 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
+| 32 Estrutura de base | sub-20, sub-17 e sub-15 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias abaixo do sub-15, reservas e telas |
 | 33 Partidas juvenis | jogadas no mesmo motor, com limite de idade | regras próprias por categoria |
 | 34 Jogos assistíveis da base | replay sem 3D | base ao vivo e em 3D |
 | 35 Treinamento 3D | plano semanal com efeito, sem 3D | sessões e exercícios |
@@ -183,6 +183,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 - 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
 - 30/12/2026: estádios reais (830), com dono, formato de 143 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
+- 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
 - 30/12/2026: comissão técnica no servidor (migração 0091).
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
@@ -216,6 +217,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: elencos de 2027 de FC Cascavel, Novo Hamburgo, Porto Vitória, Atlético-PI e Piauí, e dois reforços do Altos; 631 atletas reais em 51 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 811 atletas reais em 61 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 de Goiatuba, Agro, Tombense, Humaitá, Brasiliense e Santa Catarina, o do Anápolis completo e 67 datas de nascimento; 866 atletas reais em 67 clubes, com os 24 da Série C entre eles.
+- 30/12/2026: elenco do Joinville retirado, porque era o de 2019; 839 atletas reais em 66 clubes das Séries C e D.
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.

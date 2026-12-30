@@ -1,0 +1,114 @@
+/** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
+import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
+import { shirtName, type ClubLook } from '../app/identity.ts';
+import { kitsFor } from './kit.ts';
+import { type Opening, softwareOnly, surroundings } from './light.ts';
+import { lookFor, portraitOf } from './look.ts';
+import { load, type Model } from './model.ts';
+import { Motion } from './motion.ts';
+import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
+
+export interface Sitter { id: string; name: string; club: ClubLook; keeper: boolean; heightCm?: number }
+/** `back`: as costas da camisa, com o nome. `body`: o atleta, do joelho para cima. */
+type Framing = 'back' | 'body';
+
+class Studio {
+  readonly renderer: WebGLRenderer;
+  readonly #scene = new Scene();
+  readonly #camera = new PerspectiveCamera(20, 1, 0.1, 60);
+  readonly #figure: Figure;
+  readonly #squad: Squad;
+  readonly #motion: Motion;
+  readonly #model: Model;
+  readonly #neck: [number, number][];
+  #sheet: Texture | null = null;
+  #tall = 1.8;
+  constructor(canvas: HTMLCanvasElement, model: Model) {
+    this.#model = model; this.#neck = model.asset.bones.flatMap((b, i): [number, number][] => (b.name === 'neck' ? [[i, -0.16]] : b.name === 'head' ? [[i, -0.2]] : []));
+    const r = this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.setClearColor(0, 0);
+    // Longe de qualquer cobertura: a luz do estúdio chega inteira.
+    const roof: Opening = { x: 70, z: 50, r: 20, y: 40, cx: 0, cz: 0, inner: { x: 70, z: 50, r: 20 }, night: { value: 1 } };
+    const maps = Object.fromEntries(Object.entries(model.maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
+    this.#squad = new Squad(model.asset, model.measures, maps, roof, false);
+    this.#figure = this.#squad.create(); this.#motion = new Motion(model.asset);
+    const lamp = (colour: string, power: number, at: [number, number, number]) => { const l = new DirectionalLight(colour, power); l.position.set(...at); this.#scene.add(l); };
+    lamp('#fff1dc', 2.6, [-2.4, 2.6, 3.2]); lamp('#bcd4ff', 3.4, [2.6, 2.2, -2.8]); lamp('#ffffff', 1.6, [-2.8, 2.4, -2.4]); lamp('#ffffff', 0.7, [1.4, 1, 4]);
+    this.#scene.environment = surroundings(r, 'night'); this.#scene.environmentIntensity = 0.95;
+    this.#scene.add(this.#squad.root);
+  }
+  /** Diz se o rosto veio de foto com licença livre. Se não veio, é inventado, e o atleta começa de costas. */
+  sit(p: Sitter, garment = false): boolean {
+    const kits = kitsFor(p.club, { name: '' }), sheet = nameSheet([{ name: shirtName(p.name), number: null }]);
+    this.#sheet?.dispose(); this.#sheet = sheet.texture;
+    const who = { playerId: p.id, name: p.name, ...(p.heightCm ? { heightCm: p.heightCm } : {}) }, { portraits } = this.#model, look = lookFor(who, p.club.name, portraits);
+    this.#figure.dress(p.keeper ? kits.homeKeeper : kits.home, look, sheet.texture, sheet.cell(0), p.keeper);
+    this.#figure.detail('close'); if (garment) this.#figure.garment(); this.#tall = 1.8 * look.height;
+    this.#motion.reset();
+    return portraitOf(who, p.club.name, portraits) !== null;
+  }
+  draw(framing: Framing, w: number, h: number, ratio: number, /** Giro em radianos; 0 olha para a câmera. */ turn: number, dt = 0): void {
+    const r = this.renderer, c = this.#camera;
+    r.setPixelRatio(ratio); r.setSize(w, h, false); c.aspect = w / h;
+    // A cabeça acompanha o corpo: quem olha decide de que lado vê.
+    this.#motion.step({ dt, game: dt, vx: 0, vy: 0, bx: Math.sin(turn) * 30, by: -Math.cos(turn) * 30, keeper: false, action: null, aim: null });
+    this.#motion.heading = turn; this.#lift(); this.#figure.pose(this.#motion, 0, 0);
+    if (framing === 'back') { const y = this.#tall * 0.662; c.position.set(-0.015, y + 0.22, 2.6); c.lookAt(-0.015, y, 0); c.fov = 16.8; }
+    else { // Do joelho para cima: o rosto e a camisa ficam grandes.
+      const at = this.#tall * 0.655; c.position.set(0, at + 0.15, 7); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.39) / 7) * 180 / Math.PI; }
+    c.updateProjectionMatrix(); r.render(this.#scene, c);
+  }
+  /** Parado em campo o jogador olha para o chão perto dele; no retrato, ergue o rosto para a câmera. */
+  #lift(): void {
+    const { quat } = this.#motion;
+    for (const [i, a] of this.#neck) { const o = i * 4, s = Math.sin(a / 2), c = Math.cos(a / 2), [x, y, z, w] = [quat[o]!, quat[o + 1]!, quat[o + 2]!, quat[o + 3]!]; quat.set([x * c + w * s, y * c + z * s, z * c - y * s, w * c - x * s], o); }
+  }
+  dispose(): void { this.#figure.dispose(); this.#squad.dispose(); this.#sheet?.dispose(); this.#scene.environment?.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+}
+
+/** Atleta que gira com o dedo ou o mouse. Desenha só quando algo muda, ou respirando se `alive`. */
+export async function stand(canvas: HTMLCanvasElement, p: Sitter, alive: boolean, wanted: () => boolean): Promise<{ known: boolean; /** Gira e devolve o ângulo, de -180 a 180 graus. */ turn: (by: number) => number; dispose: () => void } | null> {
+  const model = await load();
+  if (!wanted()) return null;
+  const s = new Studio(canvas, model), known = s.sit(p);
+  let turn = known ? 0.32 : Math.PI - 0.3, last = 0, request = 0, /** Sem placa de vídeo o desenho não aparece no tempo medido aqui, mas prende a página: fica parado desde o começo. */ weak = softwareOnly();
+  const draw = (dt: number) => { const { clientWidth: w, clientHeight: h } = canvas; if (w && h) s.draw('body', w, h, Math.min(devicePixelRatio, 2), turn, dt); };
+  const frame = (at: number) => {
+    request = requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (at - last) / 1000 || 0); last = at;
+    const from = performance.now(); draw(dt);
+    // Aparelho que não acompanha fica com a imagem parada.
+    if (performance.now() - from > 60) { weak = true; cancelAnimationFrame(request); }
+  };
+  draw(0); if (alive && !weak) request = requestAnimationFrame(frame);
+  const watch = new ResizeObserver(() => draw(0)); watch.observe(canvas);
+  return { known, turn: (by) => { turn += by; if (by && (!alive || weak)) draw(0); return Math.round(Math.atan2(Math.sin(turn), Math.cos(turn)) * 180 / Math.PI); }, dispose: () => { cancelAnimationFrame(request); watch.disconnect(); s.dispose(); } };
+}
+
+const SIZE = 176, SLOW = 900, REST = 20_000;
+const done = new Map<string, string>();
+let studio: Studio | null = null, line: Promise<unknown> = Promise.resolve(), tired = false, rest = 0;
+const pause = () => new Promise<void>((ok) => { setTimeout(ok, 8); });
+/** Camisa do atleta, de costas, para listas: um desenho por vez, guardado enquanto a página estiver aberta. Nulo se o aparelho for lento demais. */
+export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em pontos. */ size = SIZE): Promise<string | null> {
+  const key = [p.id, p.club.name, p.keeper, size].join('|'), ready = done.get(key);
+  if (ready) return Promise.resolve(ready);
+  const next = line.then(async () => {
+    if (done.has(key)) return done.get(key)!;
+    if (tired || !wanted()) return null;
+    const model = await load(), first = !studio;
+    clearTimeout(rest);
+    studio ??= new Studio(document.createElement('canvas'), model);
+    const from = performance.now();
+    studio.sit(p, true); studio.draw('back', size, size, 1, Math.PI);
+    const url = studio.renderer.domElement.toDataURL('image/webp', 0.88);
+    // O primeiro desenho inclui a montagem do estúdio.
+    if (!first && size === SIZE && performance.now() - from > SLOW) tired = true;
+    done.set(key, url);
+    rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);
+    await pause();
+    return url;
+  });
+  line = next.catch(() => null);
+  return next;
+}

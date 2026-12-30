@@ -5,7 +5,9 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
-import { FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, spotsOf, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { gains, nextStep, overall, prospects } from '../src/app/academy.ts';
+import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
+import { ATTRIBUTES, FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -114,8 +116,9 @@ test('link do e-mail: só a troca de senha usa o token', () => {
 
 test('dinheiro: centavos exatos acima do limite do número comum', () => {
   assert.deepEqual(['0', '5', '-5', '-1234', '900719925474099312'].map(decimal), ['0.00', '0.05', '-0.05', '-12.34', '9007199254740993.12']);
-  assert.equal(createI18n('pt-BR').money('900719925474099312'), '9.007.199.254.740.993,12');
-  assert.equal(createI18n('en').money('-1234'), '-12.34');
+  assert.equal(createI18n('pt-BR').price('900719925474099312'), '9.007.199.254.740.993,12');
+  assert.equal(createI18n('en').price('-1234'), '-12.34');
+  assert.equal(createI18n('pt-BR').money('900719925474099312'), '9.007.199.254.740.993', 'nas telas de leitura, sem centavos');
   assert.equal(sum(['900719925474099312', '1', '-3']), '900719925474099310');
   assert.deepEqual([natural('revenue', '-500'), natural('liability', '0'), natural('expense', '500'), natural('asset', '-1')], ['500', '0', '500', '-1']);
 });
@@ -147,6 +150,11 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
   assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
+  const men = ['GK', 'GK', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'ST', 'ST', 'ST', 'LW', 'RB', 'LB', 'LB', 'RW', 'CM', 'CB', 'CM', 'GK'].map((position, i) => p(`m${i}`, position, 1 - i / 100));
+  const both = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, men), of = (id: string | null) => men.find((x) => x.id === id)?.position;
+  assert.equal(both.bench.filter(Boolean).length, 7, 'o banco também se completa');
+  assert.equal(of(both.bench[0]!), 'GK');
+  assert.equal(new Set([...both.starters, ...both.bench]).size, 18, 'ninguém em dois lugares');
   assert.equal(fillByPosition(full, [{ id: '15', position: 'CB', secondaryPositions: ['RB'], condition: 1 }]).starters[1], '15', 'quem também joga ali serve, se não houver um da posição');
   assert.deepEqual(FORMATION_SLOTS, SERVER_SLOTS, 'as mesmas vagas do servidor');
   // O melhor entra mesmo um pouco mais cansado, e a conta é a do servidor.
@@ -230,7 +238,8 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
   assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', 'Nacional (URU)', 'Universidad Católica (ECU)', ''].map(initialsOf), ['AF', 'JU', 'RPM', 'NA', 'UC', '']);
   const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf({ name: `Clube ${i}` }); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
   assert.ok(looks.size > 150, `${looks.size} de 200`);
-  assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map(shirtName), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
+  assert.deepEqual(['Emerson Royal', 'Vitão', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n, 9)), ['Royal', 'Vitão', 'Souza Júnior']);
+  assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n)), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
 });
 
 test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {
@@ -304,4 +313,27 @@ test('tabela da equipe: a da liga, a do grupo dela, ou nenhuma', () => {
   assert.deepEqual(of({ table: null, stages }, '4'), ['1', '4'], 'vale a fase mais recente');
   assert.equal(of({ table: null, stages }, '9'), null);
   assert.equal(tableOf(undefined, '1'), null);
+});
+
+test('mais fortes do elenco: cada um na sua posição, sem goleiro nem lesionado, e o cansaço não conta', () => {
+  const p = (id: string, position: string, level: number, more: object = {}) => ({ id, position, condition: 0.5, injury: null, attributes: Object.fromEntries(ATTRIBUTES.map((k) => [k, level])), ...more }) as unknown as Parameters<typeof strongest>[0][number];
+  const squad = [p('gol', 'GK', 99), p('a', 'ST', 70), p('ferido', 'CB', 98, { injury: {} }), p('b', 'CB', 80, { condition: 0.1 }), p('c', 'CM', 75), p('d', 'LB', 60), p('oculto', 'ST', 0, { attributes: null })];
+  assert.deepEqual(strongest(squad).map((x) => x.id), ['b', 'c', 'a']);
+});
+
+test('base: mesma conta de nível do servidor, degrau seguinte e comparação com o profissional', () => {
+  const some = Object.fromEntries(ATTRIBUTES.map((a, i) => [a, 30 + i * 5])) as Record<(typeof ATTRIBUTES)[number], number>;
+  for (const keeper of [true, false]) assert.ok(Math.abs(overall(some, keeper) - academyRating(some, keeper)) < 1e-9);
+  assert.deepEqual(['men_u17', 'men_u20', 'men_first', 'women_first'].map(nextStep), ['men_u20', 'men_first', null, null]);
+  const p = (id: string, position: string, n: number | null) => ({ id, position, attributes: n === null ? null : Object.fromEntries(ATTRIBUTES.map((a) => [a, n])) }) as never;
+  const [boy, unseen] = prospects([{ id: '1', category: 'men_first', players: [p('a', 'CB', 60), p('b', 'CB', 50), p('c', 'ST', 10)] }, { id: '2', category: 'men_u20', players: [p('d', 'CB', 55), p('e', 'GK', null)] }]);
+  assert.deepEqual([boy!.level, boy!.bar, boy!.rivals, boy!.passed], [55, 55, 2, 1]);
+  assert.deepEqual([unseen!.level, unseen!.bar, unseen!.rivals], [null, null, 0]);
+  assert.deepEqual(gains(some, { ...some, pace: some.pace + 2, passing: some.passing - 1 }, ATTRIBUTES), [{ attribute: 'pace', by: 2 }, { attribute: 'passing', by: -1 }]);
+});
+
+test('temporada que atravessa o ano leva os dois; a do ano civil, um só', () => {
+  assert.equal(seasonName({ season: '2027', seasonStartsYear: 2026 }), '2026/27');
+  assert.equal(seasonName({ season: '2100', seasonStartsYear: 2099 }), '2099/00');
+  assert.equal(seasonName({ season: '2027', seasonStartsYear: 2027 }), '2027');
 });

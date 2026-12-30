@@ -1,0 +1,58 @@
+/* Base e ficha de desenvolvimento. Mesmas regras de cor de style.css: só variáveis. */
+
+/* Os três degraus até o profissional: a altura é a hierarquia. */
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; align-items: end; }
+.ladder > li > :is(a, button) { position: relative; overflow: hidden; width: 100%; display: grid; align-content: end; justify-items: start; gap: 0 .5rem; padding: 1rem; text-align: left; text-decoration: none; color: var(--side-ink); background: linear-gradient(rgb(6 13 24 / .25), rgb(6 13 24 / .9) 72%), url('../art/stands.webp') 60% 42% / cover; border: max(1px, var(--border)) solid var(--side-line); border-top: .3125rem solid var(--control); border-radius: 6px 6px 0 0; }
+:root[data-contrast='high'] .ladder > li > :is(a, button) { background: var(--side); }
+.ladder [data-step='men_u17'] > * { min-height: 11rem; } .ladder [data-step='men_u20'] > * { min-height: 13.5rem; } .ladder [data-step='men_first'] > * { min-height: 16rem; border-top-color: var(--flag-a); }
+.ladder [aria-pressed='true'] { outline: 3px solid var(--flag-a); outline-offset: -3px; }
+.ladder :is(a, button):hover { border-color: var(--flag-a); }
+.ladder :focus-visible { outline: 3px solid var(--focus-side); outline-offset: -6px; }
+.ladder strong { font-size: 1.625rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; }
+.ladder span:not(.ladder-kit, .jersey) { font-size: .9375rem; font-stretch: 88%; color: var(--side-soft); }
+.ladder-kit { display: flex; } .ladder-kit .jersey { width: 5.5rem; height: 5.5rem; } .ladder-kit .jersey + .jersey { margin-left: -2rem; }
+
+.prospects { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0 2rem; }
+.prospect { display: grid; align-content: start; gap: .625rem; padding-block: 1.125rem; border-top: var(--border) solid var(--line); }
+.prospect-who { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .75rem; align-items: center; }
+.prospect-who .jersey { width: 4.5rem; height: 4.5rem; margin: -.375rem -.25rem; }
+.prospect h3 { font-size: 1.25rem; font-stretch: 85%; font-weight: 780; } .prospect h3 a { color: inherit; text-decoration: none; } .prospect h3 a:hover { text-decoration: underline; }
+.prospect-who p { color: var(--soft); font-size: .9375rem; }
+.prospect-say { font-size: .9375rem; }
+.prospect-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem .75rem; } .prospect-end .hint { flex: 1 1 7rem; }
+.prospect-end .btn { font-stretch: 88%; padding-inline: .75rem; }
+
+/* Régua do nível: cheio é hoje, listrado é a faixa estimada, o risco é a média do profissional. */
+.reach { display: grid; grid-template-columns: 1fr auto; gap: .125rem 1rem; align-items: baseline; font-variant-numeric: tabular-nums; }
+.reach strong { font-size: 1.75rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; } .reach p > span { color: var(--soft); font-size: .875rem; }
+.reach-may { text-align: right; }
+.reach-rule { grid-column: 1 / -1; position: relative; height: .875rem; border-radius: 3px; background: var(--line); }
+.reach-rule i { position: absolute; top: 0; bottom: 0; left: 0; }
+.reach-level { background: var(--pitch); border-radius: 3px 0 0 3px; }
+.reach-range { background: repeating-linear-gradient(-55deg, var(--pitch) 0 3px, transparent 3px 7px); outline: 1px solid var(--pitch); }
+.reach-rule .reach-bar { top: -.25rem; bottom: -.25rem; width: 3px; margin-left: -1.5px; background: var(--ink); outline: 1px solid var(--surface); }
+:root[data-contrast='high'] .reach-rule { background: none; outline: 1px solid var(--ink); }
+.reach-first { grid-column: 1 / -1; font-size: .875rem; color: var(--soft); } .reach-first::before { content: ''; display: inline-block; width: 3px; height: .875rem; margin-right: .5rem; vertical-align: -.125rem; background: var(--ink); }
+
+.fates { display: grid; gap: .5rem; }
+.fates summary { padding: .5rem 0; } .fates summary strong { display: inline-block; min-width: 2rem; font-size: 1.5rem; font-stretch: 76%; font-weight: 850; }
+.fates ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .5rem 1.5rem; padding: .25rem 0 .75rem; } .fates li { display: grid; } .fates a { color: inherit; font-weight: 620; }
+
+/* ----- ficha de desenvolvimento ----- */
+.path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
+.path li { padding-top: .5rem; border-top: .375rem solid var(--line); color: var(--soft); font-size: .9375rem; font-stretch: 88%; }
+.path li[data-past] { border-color: var(--pitch); } .path li[aria-current] { border-color: var(--flag-a); color: var(--ink); font-weight: 760; }
+:root[data-contrast='high'] .path li[aria-current] { border-top-width: .75rem; }
+.curve svg rect { fill: color-mix(in oklab, var(--pitch) 22%, transparent); }
+:root[data-contrast='high'] .curve svg rect { fill: none; stroke: var(--ink); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.curve-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; } .curve-key span::before { content: ''; display: inline-block; width: 1.25rem; height: .1875rem; margin-right: .5rem; vertical-align: .25rem; background: var(--pitch); } .curve-key [data-key='range']::before { height: .75rem; vertical-align: -.0625rem; background: color-mix(in oklab, var(--pitch) 22%, transparent); outline: 1px solid var(--pitch); }
+.grew { display: grid; gap: .625rem; } .grew ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .375rem 1rem; }
+.grew strong { display: inline-block; min-width: 2.25rem; font-size: 1.25rem; font-stretch: 80%; font-weight: 820; color: var(--on); font-variant-numeric: tabular-nums; } .grew [data-way='down'] strong { color: var(--danger); }
+.decide { display: grid; gap: .5rem; padding-top: 1rem; border-top: var(--border) solid var(--line); } .decide a.btn { min-height: 2.5rem; padding-inline: 1rem; }
+
+@container page (max-width: 44rem) {
+  .ladder { gap: .1875rem; } .ladder > li > :is(a, button) { padding: .625rem; } .ladder strong { font-size: 1.3125rem; } .ladder span:not(.ladder-kit, .jersey) { font-size: .8125rem; font-stretch: 78%; }
+  .filters:has(+ .prospects) .field:first-child { flex-basis: 100%; } .prospect { gap: .5rem; padding-block: .875rem; }
+  .ladder-kit { margin-left: -.5rem; } .ladder-kit .jersey { width: 4.25rem; height: 4.25rem; } .ladder-kit .jersey + .jersey { margin-left: -2.125rem; }
+}
+@container page (max-width: 20rem) { .ladder, .path { grid-template-columns: minmax(0, 1fr); } .ladder [data-step] > * { min-height: 0; } .prospect-who { grid-template-columns: minmax(0, 1fr); } .reach { grid-template-columns: minmax(0, 1fr); } .reach-may { text-align: left; } }

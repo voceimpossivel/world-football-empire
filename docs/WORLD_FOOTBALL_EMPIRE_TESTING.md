@@ -13,8 +13,8 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 381 testes: 380 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
-| Interface, unidade | 55 de 55 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 43 de 43 testes |
+| Interface, unidade | 63 de 63 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 47 testes, todos rodados no GitHub Actions |
 
 ### Motor de mentira
 
@@ -76,6 +76,7 @@
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
 - Interface, em navegador real: entrada, conta, aparelhos, presença, queda do servidor e uso só com teclado, conferindo o que ficou no banco. O provedor de login é local, com assinatura verdadeira.
 - Interface com um universo gerado que anda dia a dia: assumir e deixar clube, elenco, escalação, treino, jogos, súmula, classificação e caixa, comparados com o banco. O placar nesses testes vem do motor falso do backend.
+- Base na interface: filtro por degrau, subida de equipe conferida no banco, ficha de desenvolvimento e o que o coordenador da base não pode fazer.
 - Mercado e cargos na interface, com duas pessoas em navegadores separados: proposta, contraproposta, aceite, recusa do atleta, salário escondido do vendedor, convite, retirada de cargo e troca de proprietário. Contrato, caixa e cargos são conferidos no banco.
 - Uma temporada inteira passada, com aposentados, campeão e mercado fechado: todas as telas do clube nos três idiomas, sem violação do axe-core, chave crua ou código sem tradução.
 - Situação financeira do clube com meses fechados pelas regras de verdade: contas em dia, atraso com data do acordo e acordo que impede comprar. Notícias do clube e do mundo nos três idiomas.
