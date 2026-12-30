@@ -112,6 +112,7 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await go(host).click();
   await host.locator('.world-bar').getByText(/Você está pronto\. Falta: coach1/).waitFor();
   await friend.locator('.world-bar').getByText(/Esperando você\. Já prontos: coach0/).waitFor({ timeout: 15_000 });
+  await visible(friend, /Sem resposta, o dia anda em/);
   await shot(friend, 'esperando');
   assert.equal(await day(), before);
   await go(friend).click();
@@ -126,6 +127,9 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await shot(host, 'mundo-320');
   await host.setViewportSize({ width: 1280, height: 800 });
   await shot(host, 'mundo');
+  await host.getByLabel('Quanto esperar por quem não responde').selectOption('6');
+  await toast(host).getByText('Configuração salva.').waitFor();
+  assert.equal((await s.db.query<{ h: number }>('SELECT wait_hours h FROM permissions.private_world')).rows[0]!.h, 6);
   await host.getByLabel('Como o tempo passa').selectOption('60');
   await toast(host).getByText('Configuração salva.').waitFor();
   await host.getByRole('button', { name: 'Pausar o mundo' }).click();
