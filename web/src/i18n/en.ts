@@ -1064,6 +1064,8 @@ export const en: Messages = {
   'nations.intro': "Call-ups and friendlies of this world's senior national teams.",
   'nations.empty': 'This world has no national teams',
   'nations.emptyHint': 'Worlds created before this feature keep only clubs.',
+  'nations.nextCall': 'Next call-up',
+  'nations.nextGames': 'Next match window',
   'nations.squad': 'Squad',
   'nations.games': 'Matches',
   'nations.noGames': 'No matches scheduled.',

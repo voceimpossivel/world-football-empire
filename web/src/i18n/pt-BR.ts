@@ -1063,6 +1063,8 @@ export const ptBR = {
   'nations.intro': 'Convocados e amistosos das seleções principais deste mundo.',
   'nations.empty': 'Este mundo não tem seleções',
   'nations.emptyHint': 'Mundos criados antes desta novidade seguem só com clubes.',
+  'nations.nextCall': 'Próxima convocação',
+  'nations.nextGames': 'Próxima data de jogos',
   'nations.squad': 'Convocados',
   'nations.games': 'Jogos',
   'nations.noGames': 'Nenhum jogo marcado.',
