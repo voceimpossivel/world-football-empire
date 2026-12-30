@@ -71,7 +71,7 @@ export function walkers(o: Layout): Seat[] {
   return out;
 }
 
-export function town(o: Layout, photo: Texture, wall: Texture, road: Texture, models: ArrayBuffer | null = null): Group {
+export function town(o: Layout, photo: Texture, wall: Texture, road: Texture, windows: Texture, models: ArrayBuffer | null = null): Group {
   const g = new Group(), roll = dice(41), { inner } = o.opening, wide = Math.max(...o.parts.map((q) => q.end), 4), X = inner.x + wide, Z = inner.z + wide, R = inner.r + wide, m = new Object3D(), paint = new Color();
   const out = (x: number, z: number) => { const [a, b] = [Math.abs(x) - (X - R), Math.abs(z) - (Z - R)]; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - R; };
   const mesh = (shape: BufferGeometry, mat: MeshStandardMaterial, list: { at: [number, number, number]; size: [number, number, number]; turn: number; colour: Color }[], shade = false) => {
@@ -108,7 +108,9 @@ export function town(o: Layout, photo: Texture, wall: Texture, road: Texture, mo
       if (out(x, z) < WALK + PARK + step * 0.75) continue;
       if (lot < 0.12) { tree(x, z, 2.6 + roll() * 2); continue; }
       const h = tall ? 14 + roll() ** 1.6 * 46 : 3.4 + Math.floor(roll() * 2.6) * 3; // de um a três andares, ou prédio
-      blocks.push({ at: [x, h / 2, z], size: [w, h, d], turn: 0, colour: paint.setHSL(0.06 + roll() * 0.07, 0.05 + roll() * 0.22, 0.52 + roll() * 0.32).clone() });
+      blocks.push({ at: [x, h / 2, z], size: [w, h, d], turn: 0, colour: paint.setHSL(0.04 + roll() * 0.09, 0.12 + roll() * 0.4, 0.5 + roll() * 0.34).clone() });
+      // Em cima dos prédios: caixa d'água e casa de máquinas.
+      if (tall) pillars.push({ at: [x + w * 0.12, h + 1.4, z - d * 0.1], size: [w * 0.3, 2.8, d * 0.26], turn: 0, colour: new Color('#c9c6be') }, { at: [x, h + 0.35, z + d / 2 - 0.1], size: [w, 0.7, 0.2], turn: 0, colour: new Color('#cfccc4') }, { at: [x, h + 0.35, z - d / 2 + 0.1], size: [w, 0.7, 0.2], turn: 0, colour: new Color('#cfccc4') }, { at: [x + w / 2 - 0.1, h + 0.35, z], size: [0.2, 0.7, d], turn: 0, colour: new Color('#cfccc4') }, { at: [x - w / 2 + 0.1, h + 0.35, z], size: [0.2, 0.7, d], turn: 0, colour: new Color('#cfccc4') });
     }
     for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) if (roll() > 0.35) { const [x, z] = [cx + k * 13, cz + s * (BLOCK / 2 - ROAD / 2 - 1.5)]; if (out(x, z) > WALK + PARK + 2) tree(x, z, 1.7 + roll() * 1.3); }
   }
@@ -137,11 +139,14 @@ export function town(o: Layout, photo: Texture, wall: Texture, road: Texture, mo
   const plain = (roughness: number, metalness = 0) => underRoof(new MeshStandardMaterial({ roughness, metalness }), o.opening, true), box = new BoxGeometry(1, 1, 1), ball = new SphereGeometry(1, 8, 6);
   // Copa irregular: esfera com os pontos fora do lugar.
   const p = ball.getAttribute('position') as BufferAttribute; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.3 * Math.abs(Math.sin(p.getX(i) * 5.1 + p.getY(i) * 7.3 + p.getZ(i) * 4.7)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } ball.computeVertexNormals();
-  mesh(box, underRoof(painted(new MeshStandardMaterial({ roughness: 0.9 }), 'house', `vec3 big = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vBox = (position + vec3(0.0, 0.5, 0.0)) * big; vFace = normal; vTall = big.y; vWho = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z;`, 'varying vec3 vBox; varying vec3 vFace; varying float vTall; varying float vWho;', /* glsl */ `
+  mesh(box, underRoof(painted(new MeshStandardMaterial({ map: windows, roughness: 0.9 }), 'house', `vec3 big = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vBox = (position + vec3(0.0, 0.5, 0.0)) * big; vFace = normal; vTall = big.y; vWho = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z;`, 'varying vec3 vBox; varying vec3 vFace; flat varying float vTall; flat varying float vWho;', /* glsl */ `
     vec2 wall = vec2(abs(vFace.x) > 0.5 ? vBox.z : vBox.x, vBox.y) / vec2(3.1, 3.0), pane = fract(wall); float lift = 1.0 - smoothstep(0.35, 1.1, fwidth(wall.x) + fwidth(wall.y));
-    float glass = smoothstep(0.24, 0.28, pane.x) * (1.0 - smoothstep(0.72, 0.76, pane.x)) * smoothstep(0.3, 0.34, pane.y) * (1.0 - smoothstep(0.76, 0.8, pane.y)) * step(abs(vFace.y), 0.5);
+    // Quatro paredes fotografadas, uma por prédio; a metade de baixo da folha diz onde há vidro.
+    float kind = vTall > 12.0 ? floor(hash2(vec2(vWho, 5.0)) * 4.0) : 3.0 * step(0.5, hash2(vec2(vWho, 5.0))); vec2 leaf = vec2((clamp(pane.x, 0.008, 0.992) + kind) / 4.0, 0.5 + 0.5 * clamp(pane.y, 0.008, 0.992)), dx = dFdx(wall) * vec2(0.25, 0.5), dy = dFdy(wall) * vec2(0.25, 0.5);
+    float glass = textureGrad(map, leaf - vec2(0.0, 0.5), dx, dy).r * step(abs(vFace.y), 0.5); vec3 brick = textureGrad(map, leaf, dx, dy).rgb;
+    diffuseColor.rgb = vColor.rgb;
     if (vFace.y > 0.5) diffuseColor.rgb = vTall < 12.0 ? vec3(0.30, 0.115, 0.06) * (0.75 + 0.5 * hash2(vec2(vWho, 2.0))) * (0.85 + 0.15 * step(0.5, fract(vBox.x * 1.6))) : vec3(0.19);
-    else diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.72, 1.0, smoothstep(0.0, 3.0, vBox.y)), vec3(0.05, 0.065, 0.085), mix(0.22, glass, lift));`, `totalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * mix(0.10, glass * step(0.62, hash2(floor(wall) + floor(vWho))), lift) * step(abs(vFace.y), 0.5) * uNight * 0.7;`), o.opening, true), blocks);
+    else diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.72, 1.0, smoothstep(0.0, 3.0, vBox.y)) * 0.8, mix(diffuseColor.rgb * mix(0.72, 1.0, smoothstep(0.0, 3.0, vBox.y)) * brick * 1.5, vec3(0.03, 0.042, 0.058) * (0.6 + 0.8 * hash2(floor(wall) + floor(vWho))), glass), lift);`, `totalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * mix(0.10, glass * step(0.62, hash2(floor(wall) + floor(vWho))), lift) * step(abs(vFace.y), 0.5) * uNight * 0.7;`), o.opening, true), blocks);
   const card = new PlaneGeometry(1, 1); card.translate(0, 0.5, 0); { const up = card.getAttribute('normal'); for (let i = 0; i < 4; i++) up.setXYZ(i, SUN.x * 0.6, 0.8, SUN.z * 0.6); }
   mesh(card, forest(o, photo), trees); { const lata = plain(0.28, 0.25); lata.vertexColors = true; lata.side = DoubleSide; mesh(car(), lata, autos); const plainCars = g.children.at(-1)!; plainCars.name = 'cars-plain'; if (models && autos.length) { const fine = new Group(), coat = lacquer(o), list = g.children.length; fine.name = 'cars-fine'; readCars(models).forEach((shape, k, all) => mesh(shape, coat, autos.filter((_, i) => i % all.length === k).map((e) => ({ ...e, size: [e.size[0], e.size[0], e.size[0]] })))); fine.add(...g.children.slice(list)); g.add(fine); } } { const cast_ = plain(0.9); cast_.map = wall; mesh(box, cast_, pillars); }
   cast(box, blocks); cast(ball, crowns); cast(box, cars); cast(box, pillars); g.add(shade);

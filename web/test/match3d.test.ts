@@ -386,7 +386,7 @@ test('entorno do estádio: nada invade o campo nem a arquibancada, e o contorno 
   assert.deepEqual(ring.at(-1)![1], ring[0]![0]);
   for (const [a, b] of ring) { assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6); assert.ok(Math.abs(off(a[0], a[1]) - 20) < 0.01, `${off(a[0], a[1])}`); }
   let some = 0;
-  town(land, new Texture(), new Texture(), new Texture()).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const away = off(p.x, p.z); assert.ok(away > 1, `${p.x} ${p.z}`); } });
+  town(land, new Texture(), new Texture(), new Texture(), new Texture()).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const away = off(p.x, p.z); assert.ok(away > 1, `${p.x} ${p.z}`); } });
   assert.ok(some > 500);
 });
 
