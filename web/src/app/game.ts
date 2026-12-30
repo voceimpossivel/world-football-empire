@@ -26,6 +26,18 @@ export const FORMATION_SLOTS: Record<Formation, readonly string[]> = {
   '3-5-2': ['GK', 'RB', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'LB', 'ST', 'ST'],
 };
 export const slotsOf = (f: Formation | null): readonly string[] => FORMATION_SLOTS[f ?? '4-4-2'];
+/** Onde cada vaga fica no campo deitado (x, y) e no campo em pé do celular (across, up), em frações da área livre. */
+export interface Spot { x: number; y: number; across: number; up: number }
+/** No campo em pé não cabem as distâncias reais: cada linha da formação divide a largura por igual, na mesma ordem de um lado ao outro. */
+export function spotsOf(f: Formation | null): Spot[] {
+  const name = f ?? '4-4-2', at = FORMATIONS[name], lines = [1, ...name.split('-').map(Number)], spots: Spot[] = [];
+  const back = at.map(([x, y], i) => ({ x, y, i })).sort((a, b) => a.x - b.x);
+  lines.forEach((size, line) => {
+    const row = back.splice(0, size), mean = row.reduce((n, p) => n + p.x, 0) / size;
+    for (const { x, y, i } of row) spots[i] = { x, y, across: 1 - (row.filter((p) => p.y < y).length + .5) / size, up: line / (lines.length - 1) + (x - mean) * .8 };
+  });
+  return spots;
+}
 
 /** Centavos em texto viram decimal em texto: Intl formata texto sem perder precisão. */
 export function decimal(cents: string): string {
@@ -96,6 +108,17 @@ export function countEvents(events: readonly { type: string; side: 'home' | 'awa
 export const upcoming = (m: { status: string; kickoffAt: string | null }, now: number): string | null => (m.status === 'live' && m.kickoffAt && Date.parse(m.kickoffAt) > now ? m.kickoffAt : null);
 /** Quantas fases faltam para a final: 0 é a final, 1 a semifinal. */
 export const roundKey = (round: number, rounds: number | null): 'final' | 'semi' | 'quarter' | null => (rounds === null ? null : (['final', 'semi', 'quarter'] as const)[rounds - round] ?? null);
+
+/** O que o placar significou para a equipe da lista. Nulo sem placar. */
+export function formOf(f: { venue: 'home' | 'away'; match: { score: { home: number; away: number } | null } | null }): 'win' | 'draw' | 'loss' | null {
+  const s = f.match?.score;
+  return !s ? null : s.home === s.away ? 'draw' : (s.home > s.away) === (f.venue === 'home') ? 'win' : 'loss';
+}
+/** `size` linhas seguidas com a escolhida o mais no meio possível; sem ela, as primeiras. */
+export function around<T>(rows: readonly T[], mine: (r: T) => boolean, size: number): T[] {
+  const at = Math.max(0, rows.findIndex(mine)), from = Math.max(0, Math.min(at - Math.floor(size / 2), rows.length - size));
+  return rows.slice(from, from + size);
+}
 
 export const addDays = (day: string, n: number): string => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 /** Primeiro dia do mês, `n` meses adiante. */
@@ -201,4 +224,10 @@ export function centsOf(text: string): string | null {
   if (!/^(\d+|\d{1,3}([.,\s\u00a0\u202f’'])\d{3}(\2\d{3})*)$/.test(s)) return null;
   const digits = s.replace(/\D/g, '').replace(/^0+/, '');
   return digits && digits.length <= 13 ? `${digits}00` : null;
+}
+
+type Table = NonNullable<Routes['getStandings']['response']['table']>;
+/** A tabela em que a equipe está: a da liga, ou a do seu grupo na última fase de grupos que ela disputou. */
+export function tableOf(d: Pick<Routes['getStandings']['response'], 'table' | 'stages'> | null | undefined, teamId: string): Table | null {
+  return d?.table ?? d?.stages?.flatMap((s) => s.groups).findLast((g) => g.some((r) => r.team.teamId === teamId)) ?? null;
 }

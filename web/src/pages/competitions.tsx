@@ -7,7 +7,7 @@ import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Score } from './fixtures.tsx';
 import { ClubName, Crest } from '../ui/club.tsx';
-import { Empty, Loaded, Notice, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Empty, Icon, Loaded, Notice, PageTitle, Panel, Select, StandingHeads, TableWrap } from '../ui/kit.tsx';
 
 type Standings = Routes['getStandings']['response'];
 
@@ -62,17 +62,17 @@ export function CompetitionsSection({ clubId }: { clubId: string }) {
     <>
       {seasons.length > 1 && <div className="filters"><Select label={t('history.season')} value={season || seasons[0]!} options={seasons.map((s) => [s, s] as const)} onChange={(s) => setSeason(s === seasons[0] ? '' : s)} /></div>}
       <Loaded query={query}>{({ competitions }) => (!competitions.length ? <Empty title={t('competitions.empty')}><p>{t('competitions.emptyHint')}</p></Empty> : (
-        <TableWrap><table>
-          <thead><tr><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.state')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.played')}</th><th scope="col" className="num">{t('table.points')}</th><th scope="col">{t('competitions.champion')}</th></tr></thead>
-          <tbody>{competitions.map((c) => (
-            <tr key={`${c.teamId}-${c.edition.id}`}>
-              <th scope="row"><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link> <span className="hint">{c.edition.season}</span></th>
-              <td>{i18n.code('category', c.category)}</td><td>{t(`competitions.state.${c.edition.state}`)}</td>
-              <td><Campaign c={c} /></td>
-              <td className="num">{c.league?.played ?? '–'}</td><td className="num">{c.league?.points ?? '–'}</td><td>{c.champion ? <Link to={href.club(c.champion.clubId)}>{c.champion.name}</Link> : '–'}</td>
-            </tr>
-          ))}</tbody>
-        </table></TableWrap>
+        <ul className="comps">{competitions.map((c) => (
+          <li key={`${c.teamId}-${c.edition.id}`} data-state={c.edition.state}>
+            <span className="comp-mark" aria-hidden="true">{c.league?.position ?? <Icon name="competitions" />}</span>
+            <div>
+              <h2><Link to={href.edition(c.edition.id)}>{c.edition.competition.name}</Link></h2>
+              <p className="hint">{i18n.code('category', c.category)}, {c.edition.season}</p>
+            </div>
+            <p className="comp-now"><strong><Campaign c={c} /></strong><span className="hint">{t(`competitions.state.${c.edition.state}`)}{c.league && c.league.played > 0 && `. ${t('dash.points', { points: c.league.points, played: c.league.played })}`}</span></p>
+            {c.champion && <p className="comp-champion"><span className="hint">{t('competitions.champion')}</span> <Link to={href.club(c.champion.clubId)}><ClubName club={c.champion} /></Link></p>}
+          </li>
+        ))}</ul>
       ))}</Loaded>
       <Past clubId={clubId} />
     </>
@@ -83,11 +83,11 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
   const { i18n: { t } } = useUi();
   const cols = ['played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst'] as const;
   return (
-    <TableWrap><table>
-      <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><th scope="col" className="num">{t('table.points')}</th>{cols.map((c) => <th key={c} scope="col" className="num">{t(`table.${c}`)}</th>)}<th scope="col" className="num">{t('table.difference')}</th></tr></thead>
+    <TableWrap><table className="league">
+      <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['points', ...cols, 'difference']} /></tr></thead>
       <tbody>{rows.map((r) => (
         <tr key={r.team.teamId} className={mine.has(r.team.clubId) ? 'mine' : undefined}>
-          <td className="num">{r.position ?? '–'}{r.byLot && <abbr title={t('table.byLot')}>*</abbr>}</td>
+          <td className="num">{r.position ?? '–'}{r.position !== null && r.byLot && <abbr title={t('table.byLot')}>*</abbr>}</td>
           <th scope="row"><Link to={href.club(r.team.clubId)}><ClubName club={r.team} /></Link>{mine.has(r.team.clubId) && <span className="hint"> ({t('table.yours')})</span>}</th>
           <td className="num strong">{r.points}</td>{cols.map((c) => <td key={c} className="num">{r[c]}</td>)}<td className="num">{r.goalsFor - r.goalsAgainst}</td>
         </tr>
@@ -96,6 +96,7 @@ function LeagueTable({ rows, mine }: { rows: NonNullable<Standings['table']>; mi
   );
 }
 
+const OPEN_ROUNDS = 2;
 type Tie = NonNullable<Standings['bracket']>[number];
 function TieGames({ x }: { x: Tie }) {
   const { i18n } = useUi();
@@ -109,24 +110,44 @@ function TieGames({ x }: { x: Tie }) {
   });
 }
 
-function Bracket({ ties, total, stages, champion }: { ties: Tie[]; total: number | null; stages: Standings['stages']; champion: string | null }) {
+/** Gols da equipe no confronto inteiro, para ler de relance; os placares de cada jogo vêm logo abaixo. */
+function goalsOf(x: Tie, teamId: string): number | null {
+  const scores = x.games.flatMap((g) => (g.match?.score ? [g.homeTeamId === teamId ? g.match.score.home : g.match.score.away] : []));
+  return scores.length ? scores.reduce((n, v) => n + v, 0) : null;
+}
+
+function Bracket({ ties, total, stages, champion, mine }: { mine: Set<string>; ties: Tie[]; total: number | null; stages: Standings['stages']; champion: string | null }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const stage = (n: number) => stages?.find((s) => s.kind === 'knockout' && s.firstRound === n)?.key;
   // Em torneio com fases, a última pode ser um playoff de acesso: só a final faz campeão.
   const title = (n: number, x: Tie) => (stages ? stage(n) === 'final' && x.winnerTeamId === champion : n === total);
+  const own = (x: Tie) => mine.has(x.home.clubId) || (x.away !== null && mine.has(x.away.clubId));
   const round = useRound();
   const rounds = [...new Set(ties.map((x) => x.round))].sort((a, b) => b - a);
-  return <div className="stack">{rounds.map((n) => (
-    <Panel key={n} title={stage(n) ? i18n.code('stage', stage(n)!) : round(n, total)}>
-      <ul className="ties">{ties.filter((x) => x.round === n).map((x) => (
-        <li key={x.slot}>
-          <span>{[x.home, x.away].map((s, i) => s && <span key={s.teamId} className={s.teamId === x.winnerTeamId ? 'strong' : undefined}>{i > 0 && ` ${t('match.versus')} `}<Link to={href.club(s.clubId)}><ClubName club={s} /></Link></span>)}</span>
+  // As duas fases mais recentes ficam abertas; as antigas, a um toque.
+  return <div className="stack">{rounds.map((n, at) => (
+    <details key={n} className="panel round" open={at < OPEN_ROUNDS}>
+      <summary><h2>{stage(n) ? i18n.code('stage', stage(n)!) : round(n, total)}</h2><span className="hint">{t('competitions.ties', { n: ties.filter((x) => x.round === n).length })}</span></summary>
+      <ul className="ties">{ties.filter((x) => x.round === n).sort((a, b) => Number(own(b)) - Number(own(a)) || a.slot - b.slot).map((x) => (
+        <li key={x.slot} className={own(x) ? 'own' : undefined}>
+          <div className="sides">{[x.home, x.away].map((side, i) => side && <p key={side.teamId} className={x.winnerTeamId === null ? undefined : side.teamId === x.winnerTeamId ? 'through' : 'gone'}>{i > 0 && <span className="sr">{t('match.versus')} </span>}<Link to={href.club(side.clubId)}><ClubName club={side} /></Link>{goalsOf(x, side.teamId) !== null && <strong aria-hidden="true">{goalsOf(x, side.teamId)}</strong>}</p>)}</div>
           <TieGames x={x} />
-          <span className="hint">{x.decidedBy === null ? t('competitions.undecided') : x.decidedBy === 'bye' ? t('competitions.by.bye') : t(`competitions.${title(n, x) ? 'won' : 'by'}.${x.decidedBy}`, { winner: (x.winnerTeamId === x.away?.teamId ? x.away : x.home)!.name })}</span>
+          {(x.decidedBy !== null || x.games.every((g) => g.match)) && <span className="hint">{x.decidedBy === null ? t('competitions.undecided') : x.decidedBy === 'bye' ? t('competitions.by.bye') : t(`competitions.${title(n, x) ? 'won' : 'by'}.${x.decidedBy}`, { winner: (x.winnerTeamId === x.away?.teamId ? x.away : x.home)!.name })}</span>}
         </li>
       ))}</ul>
-    </Panel>
+    </details>
+  ))}</div>;
+}
+
+/** O grupo de quem comanda vem primeiro. Pontos corridos em fase única são a classificação do campeonato, sem nome de fase. */
+function Groups({ stage: s, mine, only }: { stage: NonNullable<Standings['stages']>[number]; mine: Set<string>; only: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const groups = s.groups.map((rows, i) => ({ rows, n: i + 1, own: rows.some((r) => mine.has(r.team.clubId)) })).sort((a, b) => Number(b.own) - Number(a.own) || a.n - b.n);
+  const many = groups.length > 1;
+  return <div className={many ? 'groups' : 'stack'}>{groups.map(({ rows, n, own }) => (
+    <div key={n} className={own ? 'own' : undefined}><Panel title={many ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n })}` : only ? t('competitions.table') : i18n.code('stage', s.key)}><LeagueTable rows={rows} mine={mine} /></Panel></div>
   ))}</div>;
 }
 
@@ -151,12 +172,10 @@ export function EditionPage({ editionId }: { editionId: string }) {
         {d.matchesWithoutScore > 0 && <Notice kind="info"><p>{t('competitions.withoutScore', { n: d.matchesWithoutScore })}</p></Notice>}
         {d.table?.every((r) => r.position === null) && <p className="hint">{t('competitions.alphabetical')}</p>}
         {d.table && <LeagueTable rows={d.table} mine={mine} />}
-        {d.table?.some((r) => r.byLot) && <p className="hint">* {t('table.byLot')}</p>}
         {d.waitingFor && <Notice kind="info"><p>{t('competitions.waitingFor', { stage: i18n.code('stage', d.waitingFor) })}</p></Notice>}
-        {d.stages?.filter((s) => s.kind === 'groups').map((s) => s.groups.map((rows, i) => (
-          <Panel key={`${s.key}-${i}`} title={s.groups.length > 1 ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n: i + 1 })}` : i18n.code('stage', s.key)}><LeagueTable rows={rows} mine={mine} /></Panel>
-        )))}
-        {d.bracket && (d.bracket.length ? <Bracket ties={d.bracket} total={d.rounds} stages={d.stages} champion={d.edition.championTeamId} /> : d.stages ? null : <Empty title={t('competitions.noBracket')}><p>{t('competitions.noBracketHint')}</p></Empty>)}
+        {d.stages?.filter((s) => s.kind === 'groups').map((s) => <Groups key={s.key} stage={s} mine={mine} only={d.stages!.length === 1} />)}
+        {[...(d.table ?? []), ...(d.stages ?? []).flatMap((s) => s.groups.flat())].some((r) => r.position !== null && r.byLot) && <p className="hint">* {t('table.byLot')}</p>}
+        {d.bracket && (d.bracket.length ? <Bracket mine={mine} ties={d.bracket} total={d.rounds} stages={d.stages} champion={d.edition.championTeamId} /> : d.stages ? null : <Empty title={t('competitions.noBracket')}><p>{t('competitions.noBracketHint')}</p></Empty>)}
       </>
     )}</Loaded>
   );
