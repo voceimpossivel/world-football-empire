@@ -81,10 +81,11 @@ const guess = (capacity: number, track: boolean): Record<Side, Stand> => {
   if (capacity < 28000) return { main: all(2, 'full'), opposite: all(1, 'none'), left: all(1, 'none'), right: all(1, 'none') };
   return { main: all(2, 'full'), opposite: all(2, 'full'), left: all(2, 'full'), right: all(2, 'full') };
 };
-const ring = (n: number, rows: number): Tier[] => {
+/** `alone`: só um lado tem o segundo anel; o de baixo, que dá a volta, leva a maior parte das fileiras. */
+const ring = (n: number, rows: number, alone = false): Tier[] => {
   const out: Tier[] = [];
   for (let k = 0; k < n; k++) {
-    const last = out.at(-1), deep = k ? 0.8 : 0.82, count = Math.max(2, Math.round(rows * SHARE[n - 1]![k]!));
+    const last = out.at(-1), deep = k ? 0.8 : 0.82, count = Math.max(2, Math.round(rows * (alone && n === 2 ? [0.74, 0.26] : SHARE[n - 1]!)[k]!));
     out.push({ d: last ? last.d + last.rows * last.deep + 0.6 : 0.6, h: last ? last.h + last.rows * last.rise + 3.15 : 1.25, rows: count, deep, rise: RISE[k]! });
   }
   return out;
@@ -92,10 +93,10 @@ const ring = (n: number, rows: number): Tier[] => {
 
 export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] = { value: 0 }): Layout {
   const plan = venue?.plan ?? USUAL, capacity = Math.max(300, venue?.capacity ?? 41000), track = plan.track === true, usual = guess(capacity, track);
-  // Lado sem número de anéis, em estádio de mais de 70 mil lugares: só assim eles cabem, e o mais provável é acompanhar os outros.
-  const others = capacity < 70000 ? 0 : Math.max(0, ...Object.values(plan.stands ?? {}).map((s) => s?.tiers ?? 0));
+  // Lado sem número de anéis, com os outros três conhecidos: não passa deles, e acima de 70 mil lugares os acompanha, porque só assim a lotação cabe.
+  const told = Object.values(plan.stands ?? {}).flatMap((s) => (s?.tiers ? [s.tiers] : [])), highest = Math.max(0, ...told);
   // Quando a fonte descreve o lado e não fala em cobertura, o mais provável é não haver.
-  const stand = (s: Side): Stand => { const [known, base] = [plan.stands?.[s], usual[s]]; return { tiers: known?.tiers ?? Math.max(base.tiers, others), roof: known?.roof ?? (known ? (s === 'main' ? 'partial' : 'none') : base.roof) }; };
+  const stand = (s: Side): Stand => { const [known, base] = [plan.stands?.[s], usual[s]]; return { tiers: known?.tiers ?? (told.length < 3 ? base.tiers : capacity < 70000 ? Math.min(base.tiers, highest) : highest), roof: known?.roof ?? (known ? (s === 'main' ? 'partial' : 'none') : base.roof) }; };
   const outline = plan.outline ?? (plan.corners === 'open' ? 'straight' : track ? 'oval' : 'rounded'), L = p.length / 2 + (plan.endGap ?? (track ? 27 : 9)), W = p.width / 2 + (plan.sideGap ?? (track ? 19 : 8));
   const bowl = new Bowl(L, W, outline === 'oval' ? W * 0.94 : outline === 'straight' ? 2 : 12), shut = (plan.corners ?? (outline === 'straight' ? 'open' : 'closed')) === 'closed';
   const line = (['opposite', 'left', 'main', 'right'] as const).map(stand).map((s) => ({ tiers: Math.max(0, Math.min(4, Math.round(s.tiers))), roof: s.roof })), most = Math.max(1, ...line.map((s) => s.tiers));
@@ -106,9 +107,10 @@ export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] 
     return !shut || !low.tiers ? { tiers: 0, roof: 'none' } : { tiers: low.tiers, roof: a.tiers === b.tiers && a.roof !== 'none' && b.roof !== 'none' ? low.roof : 'none' };
   });
   const places = (tiers: Tier[]) => round.reduce((n, s, i) => n + tiers.slice(0, s.tiers).reduce((m, t) => { for (let k = 0; k < t.rows; k++) { const d = t.d + (k + 0.45) * t.deep, part = bowl.parts[i]!; m += (part.long * bowl.stretch(part.from + 0.01, d) * (1 - GAP / AISLE)) / SPACE; } return m; }, 0), 0);
+  const alone = line.filter((s) => s.tiers === most).length === 1;
   let rows = most * 2;
-  while (rows < 95 && places(ring(most, rows)) < capacity) rows++;
-  const tiers = ring(most, rows), parts = round.map((s): Part => {
+  while (rows < (most > 1 && !alone ? 95 : 118) && places(ring(most, rows, alone)) < capacity) rows++;
+  const tiers = ring(most, rows, alone), parts = round.map((s): Part => {
     const t = tiers[s.tiers - 1];
     if (!t) return { tiers: 0, end: 0, top: 0, roof: null };
     const end = t.d + t.rows * t.deep, top = t.h + t.rows * t.rise;
