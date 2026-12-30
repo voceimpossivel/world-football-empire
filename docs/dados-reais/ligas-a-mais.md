@@ -5,7 +5,7 @@ Cada liga a mais custa tempo em todo dia com jogo, porque o motor joga todas as 
 Na tela, a aba Criar mundo da operação mostra as mesmas escolhas, com quantos clubes cada uma soma. Por comando:
 
 - `create.ts --ligas padrao` (ou sem nada): 1.348 clubes e 72 ligas.
-- `create.ts --ligas todas`: 1.967 clubes, 106 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), as [duas Ligas dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
+- `create.ts --ligas todas`: 2.057 clubes, 113 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), as [duas Ligas dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
 - `create.ts --ligas JPN,BEL`: o padrão e o que houver a mais nesses países, pela sigla da FIFA.
 - `create.ts --ligas CONCACAF`: o padrão e a copa de clubes da Concacaf, com 12 clubes a mais.
 - `create.ts --ligas AFC`: o padrão e as duas Ligas dos Campeões da Ásia, com 35 clubes a mais.
@@ -31,3 +31,9 @@ Medido em 30/12/2026, com o motor real, 4 núcleos e uma execução de cada (sem
 Em janeiro quase todas as ligas a mais estão paradas, e por isso a diferença parece pequena. O dia mais cheio não foi medido em nenhum dos dois mundos; ele tem 21% mais jogos com todas as ligas.
 
 Rússia, Bulgária e México (`--ligas RUS,BUL,MEX`), na mesma máquina e também uma execução só: banco de 77 MB; 10 de janeiro em 52,3 s (208 jogos), 11 em 3,2 s (sem jogo) e 12 em 10,2 s (30 jogos). Os números de jogos são os do padrão, porque as três ligas estão paradas nesses dias. A coluna "Todas" acima foi medida antes de elas entrarem.
+
+Tunísia (`--ligas TUN`), nas mesmas condições: banco de 75 MB. A segunda divisão volta em 23 de janeiro: o dia 23 levou 18,5 s (80 jogos) e o 24, 64,8 s (278 jogos). O dia 24 não foi medido sem a Tunísia, então o que ela soma não está separado.
+
+Islândia, Geórgia e Ilhas Faroé, cada uma com as duas divisões (`--ligas ISL,GEO,FRO`), nas mesmas condições: 1.412 clubes, 78 ligas e banco de 77 MB; 10 de janeiro em 45,2 s (208 jogos), 11 em 3,3 s (sem jogo) e 12 em 9,1 s (30 jogos). As seis ligas começam entre fevereiro e maio, então os dias com jogos delas não foram medidos.
+
+Irlanda, Finlândia e Estônia, também com as duas divisões (`--ligas IRL,FIN,EST`): 1.410 clubes, 78 ligas e banco de 77 MB; 10 de janeiro em 50,0 s (208 jogos), 11 em 7,2 s (sem jogo) e 12 em 13,1 s (30 jogos). Também começam depois de janeiro.

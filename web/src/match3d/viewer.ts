@@ -250,6 +250,9 @@ export class Viewer {
     const all = town(this.#land, dressed(trees, 4), this.#rough, road, dressed(windows, 4), this.#weak || this.#levels === POCKET ? null : cars);
     await turn(); if (this.#gone) { disposeAll(all); return; }
     await this.#compile(all); if (this.#gone) { disposeAll(all); return; }
+    // A cidade só aparece por cima da arquibancada, muitas vezes no lance do gol: as fotos dela sobem antes, uma por quadro, e não todas juntas naquela hora.
+    const photos = new Set<Texture>(); all.traverse((o) => { if (o instanceof Mesh) for (const m of [o.material].flat()) for (const v of Object.values(m)) if (v instanceof Texture) photos.add(v); });
+    for (const t of photos) { this.#renderer.initTexture(t); await turn(); if (this.#gone) { disposeAll(all); return; } }
     this.#town = all; this.#stands.add(all); this.#dressTown(); this.filled = true;
   }
   /** Carros prontos só onde sobra força; sombra do sol só de dia. */
