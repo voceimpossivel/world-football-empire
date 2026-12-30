@@ -690,3 +690,11 @@ test('carrinho recebido de pé: quem corre pula a perna do rival e volta ao gram
     if (!trip) assert.ok(top > 0.15 && top < 0.6, `${id}: pulou ${top}`); else assert.ok(top < 0.12, `${id}: tropeçou a ${top}`);
   }
 });
+
+test('torcida: levanta com o time no ataque, e mais do que a do rival', async () => {
+  const { heatOf } = await import('../src/match3d/crowd.ts');
+  assert.deepEqual(heatOf(0, 105, -1), [0, 0]);
+  const [home, away] = heatOf(48, 105, -1); assert.ok(home > away && away > 0);
+  const [other, theirs] = heatOf(-48, 105, -1); assert.ok(theirs > other);
+  assert.deepEqual(heatOf(48, 105, 1), [other, theirs], 'no segundo tempo, com os lados trocados');
+});
