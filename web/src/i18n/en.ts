@@ -827,7 +827,7 @@ export const en: Messages = {
   'error.negotiation_closed': 'This negotiation has already ended.',
   'error.not_your_turn': 'It is the other club’s turn to answer.',
   'error.insufficient_funds': 'The club’s cash does not cover this offer.',
-  'error.squad_limit': 'Squad size rules prevent this transfer.',
+  'error.squad_limit': 'Squad size rules prevent this change.',
   'error.player_not_transferable': 'This player cannot be transferred now.',
   'error.why.seller.minimum': 'The seller would have too few players.',
   'error.why.seller.goalkeepers': 'The seller would have too few goalkeepers.',
@@ -1833,4 +1833,8 @@ export const en: Messages = {
   'known.short.little': 'A little',
   'known.short.some': 'Fairly well',
   'known.short.well': 'Well',
+  'move.full': '{team} is full: {n} of {of}. Free a place before moving anyone.',
+  'move.room': '{team}: {n} of {of} places taken.',
+  'move.fullShort': '{team} is full',
+  'academy.countOf': '{n} of {of} places',
 };

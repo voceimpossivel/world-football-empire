@@ -44,6 +44,23 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await page.getByRole('button', { name: 'Dispensar' }).waitFor();
   looks.push(...await audit(page, 'ficha 390'));
 
+  // Degrau cheio: a lotação aparece antes, sem botão que só falharia no fim. A resposta é a do servidor, com o limite baixado.
+  await page.route('**/v1/clubs/*/academy', async (route) => {
+    const r = await route.fetch(), d = await r.json();
+    for (const x of d.teams) if (x.category === 'men_u20') x.maximum = x.size;
+    await route.fulfill({ response: r, json: d });
+  });
+  await page.goto(`${s.origin}/club/${club}/academy`);
+  await page.getByRole('button', { name: /^Sub-17/ }).click();
+  await page.locator('.prospect').getByText('Sub-20 cheio').first().waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Subir ao Sub-20/ }).count(), 0);
+  looks.push(...await audit(page, 'degrau cheio 390'));
+  await page.locator('.prospect h3 a').first().click();
+  await page.getByRole('button', { name: /^Subir ao Sub-20/ }).click();
+  await page.getByRole('dialog').getByText(/^Sub-20 cheio: \d+ de \d+/).waitFor();
+  assert.equal(await page.getByRole('dialog').getByRole('button', { name: 'Levar para o Sub-20' }).isDisabled(), true);
+  await page.unroute('**/v1/clubs/*/academy');
+
   // O coordenador da base leva ao sub-20, não ao principal, e não mexe em contrato.
   const youth = await s.signedIn('coach1');
   await youth.goto(`${s.origin}/club/${club}/academy`);

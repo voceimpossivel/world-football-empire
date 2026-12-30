@@ -826,7 +826,7 @@ export const ptBR = {
   'error.negotiation_closed': 'Esta negociação já terminou.',
   'error.not_your_turn': 'A resposta agora é do outro clube.',
   'error.insufficient_funds': 'O caixa do clube não cobre esta proposta.',
-  'error.squad_limit': 'O tamanho do elenco impede esta transferência.',
+  'error.squad_limit': 'O tamanho do elenco impede esta mudança.',
   'error.player_not_transferable': 'Este atleta não pode ser transferido agora.',
   'error.why.seller.minimum': 'O vendedor ficaria com atletas de menos.',
   'error.why.seller.goalkeepers': 'O vendedor ficaria com goleiros de menos.',
@@ -1832,6 +1832,10 @@ export const ptBR = {
   'known.short.little': 'Pouco',
   'known.short.some': 'Razoável',
   'known.short.well': 'Bem',
+  'move.full': '{team} cheio: {n} de {of}. Libere uma vaga antes de levar alguém.',
+  'move.room': '{team}: {n} de {of} vagas ocupadas.',
+  'move.fullShort': '{team} cheio',
+  'academy.countOf': '{n} de {of} vagas',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

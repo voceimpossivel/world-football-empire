@@ -827,7 +827,7 @@ export const es: Messages = {
   'error.negotiation_closed': 'Esta negociación ya terminó.',
   'error.not_your_turn': 'Ahora le toca responder al otro club.',
   'error.insufficient_funds': 'La caja del club no cubre esta oferta.',
-  'error.squad_limit': 'El tamaño de la plantilla impide este fichaje.',
+  'error.squad_limit': 'El tamaño de la plantilla impide este cambio.',
   'error.player_not_transferable': 'Este jugador no puede ser traspasado ahora.',
   'error.why.seller.minimum': 'El vendedor se quedaría con muy pocos jugadores.',
   'error.why.seller.goalkeepers': 'El vendedor se quedaría con muy pocos porteros.',
@@ -1833,4 +1833,8 @@ export const es: Messages = {
   'known.short.little': 'Poco',
   'known.short.some': 'Bastante',
   'known.short.well': 'Bien',
+  'move.full': '{team} completo: {n} de {of}. Libera un lugar antes de llevar a alguien.',
+  'move.room': '{team}: {n} de {of} lugares ocupados.',
+  'move.fullShort': '{team} completo',
+  'academy.countOf': '{n} de {of} lugares',
 };
