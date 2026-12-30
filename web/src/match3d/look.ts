@@ -11,7 +11,7 @@ export interface Look {
   /** 0 a 1: manchas, pintas e a diferença entre os dois lados do rosto. */ seed: number; /** 0 a 1: linhas da pele. */ age: number;
   /** Olho: dobra da pálpebra (0 a 1), altura dela (-1 a 1), sombra na pálpebra (0 a 1) e tamanho da íris (1 é o médio). */ lid: Lid;
   /** Desenho da sobrancelha: altura (-1 a 1), arco (-1 a 1), grossura e comprimento (1 é o médio). */ arch: Lid;
-  cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number; /** Cor da sobrancelha, quando não é a do cabelo. */ brows?: string; /** Cor das pontas no alto, quando descoloridas. */ tips?: string;
+  cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number; /** Cor da sobrancelha, quando não é a do cabelo. */ brows?: string; /** Cor da barba, quando não é a do cabelo. */ whiskers?: string; /** Cor das pontas no alto, quando descoloridas. */ tips?: string;
 }
 export const MODEL_HEIGHT = 1.8;
 export const SKINS = ['#e3b594', '#d29d78', '#bd8560', '#a06a45', '#84532f', '#653d22', '#4b2c1a'];
@@ -27,9 +27,9 @@ export const CUTS = {
 } as const satisfies Record<string, Cut>;
 export type CutName = keyof typeof CUTS;
 export const BEARDS = {
-  none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.003, goatee: false, moustache: 0.8 }, full: { density: 1, length: 0.008, goatee: false, moustache: 1 },
+  none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.0022, goatee: false, moustache: 0.7 }, full: { density: 1, length: 0.006, goatee: false, moustache: 1 },
   /** Aparada rente. */ trim: { density: 1, length: 0, goatee: false, moustache: 0.62 },
-  goatee: { density: 0.85, length: 0.003, goatee: true, moustache: 0.8 }, moustache: { density: 0, length: 0, goatee: false, moustache: 0.9 },
+  goatee: { density: 0.95, length: 0, goatee: true, moustache: 0.6 }, moustache: { density: 0, length: 0, goatee: false, moustache: 0.72 },
 } as const satisfies Record<string, Beard>;
 export type BeardName = keyof typeof BEARDS;
 
@@ -68,7 +68,7 @@ export function lookOf(playerId: string): Look {
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; arch?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** Desvios da cabeça medidos na foto, na ordem de `MAN`. */ head?: readonly number[];
+  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; whiskers?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; arch?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** Desvios da cabeça medidos na foto, na ordem de `MAN`. */ head?: readonly number[];
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
 export interface Build { club: string; /** Há homônimo em outro clube. */ only?: boolean; kg: number; cm: number }
@@ -88,7 +88,7 @@ export function lookFor(p: Person, club: string, known: Portraits): Look {
   if (!real) return { ...base, height };
   const cut = CUTS[real.cut];
   return {
-    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, arch: real.arch ?? base.arch, brows: real.brows ?? real.hair, ...(real.tips ? { tips: real.tips } : {}), cut: { ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede }, beard: BEARDS[real.beard],
+    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, arch: real.arch ?? base.arch, brows: real.brows ?? real.hair, ...(real.tips ? { tips: real.tips } : {}), ...(real.whiskers ? { whiskers: real.whiskers } : {}), cut: { ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede }, beard: BEARDS[real.beard],
     shape: { ...base.shape, ...(real.head ? headOf(real.head) : {}), ...real.shape },
   };
 }
