@@ -49,8 +49,9 @@ test('partida ao vivo dá o mesmo resultado que o registro refeito, e limpa o qu
   assert.equal(live.failed, undefined);             // recusa de regra não derruba a partida
   await live.advanceTo(1e9);
   await assert.rejects(live.submit(order(s, 1)), code('match_over'));
-  // O instante em que cada ordem entra depende da máquina e muda os acréscimos: o número de checkpoints segue a duração desta partida.
-  assert.equal(await count(db, 'checkpoint'), Math.ceil(live.head / 500) - 1, `fim em ${live.head}`);
+  // Os acréscimos dependem do instante em que cada ordem entrou: a conta sai da duração real, um a cada 500 ticks antes do fim.
+  assert.ok(live.head >= 6000, String(live.head));
+  assert.equal(await count(db, 'checkpoint'), Math.ceil(live.head / 500) - 1);
   const { hash } = await live.finish();
   await live.stop();
   assert.equal((await verifyReplay(db, s.match)).ok, true);

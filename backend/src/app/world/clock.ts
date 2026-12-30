@@ -133,7 +133,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     waiting.delete(team);
     // Quem está inscrito em duas equipes joga uma vez por dia, e suspenso ou não inscrito não entra neste campeonato. Com desfalques demais, o clube completa a equipe.
     const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId) && !barred(t).has(c.playerId));
-    const all = await reinforce(tx, u, team, free(team), new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
+    const all = await reinforce(tx, u, team, free(team), conduct.bench, new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team), b = bench.get(team)!;
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
     const coached = b.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
