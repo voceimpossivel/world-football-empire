@@ -192,3 +192,15 @@ test('mentor: só um veterano com liderança, livre, para um garoto; ajuda na ad
   assert.equal((await mentorsOf(db, [team], '2027-06-20')).length, 0);
   assert.equal((await lastMentors(db, team, '2027-06-20')).size, 0); // e a escolha volta a ser livre
 });
+
+test('contrato perto do fim aparece no dia a dia, e some para quem renova', async (t) => {
+  const { db, user, team, club } = await manager(t), day = (await squadLife(db, user, team)).currentDay;
+  const [a, b] = (await squadLife(db, user, team)).players, end = (id: string, days: number) => db.query(`UPDATE contracts.contract SET period = daterange(lower(period), $3::date + $4::int) WHERE player_id = $1 AND club_id = $2 AND period @> $3::date`, [id, club, day, days]);
+  await end(a!.playerId, 184);
+  await end(b!.playerId, 185);
+  const seen = async (id: string) => SquadLife.parse(await squadLife(db, user, team)).players.find((p) => p.playerId === id)!.contractEnding;
+  assert.ok(await seen(a!.playerId) !== null, 'faltam 183 dias');
+  assert.equal(await seen(b!.playerId), null, 'faltam 184 dias');
+  await end(a!.playerId, 900);
+  assert.equal(await seen(a!.playerId), null);
+});
