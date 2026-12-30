@@ -48,7 +48,7 @@ export interface Prospect {
   share: number | null;
 }
 /** Réguas do clube: o terceiro melhor do profissional na posição, a mediana do profissional e as das equipes de base. */
-export interface Yardstick { position: number; first: number; u20: number; own: number }
+export interface Yardstick { position: number; first: number; /** Mediana da equipe logo acima da dele. */ above: number; own: number }
 /**
  * O que a comissão faria com o jovem, só com o que o clube vê. É opinião: usa a estimativa do clube, que erra, e não o perfil de crescimento.
  * A primeira regra que serve decide; os motivos vêm do mais para o menos importante.
@@ -56,7 +56,7 @@ export interface Yardstick { position: number; first: number; u20: number; own: 
 export function adviseOn(p: Prospect, y: Yardstick): { action: Advice; reasons: AdviceReason[] } {
   const hope = p.potential !== null && p.potential >= y.first - 2, extra: AdviceReason[] = [...(p.lastYear ? ['last_year' as const] : []), ...(p.injured ? ['injured' as const] : [])];
   if (p.age >= 16 && p.level >= y.position) return { action: 'promote', reasons: ['first_team_level', ...extra] };
-  if (p.category === 'men_u17' && p.age >= 16 && p.level >= y.u20) return { action: 'move_up', reasons: ['above_team', ...extra] };
+  if (p.category !== 'men_u20' && p.age >= (p.category === 'men_u15' ? 15 : 16) && p.level >= y.above) return { action: 'move_up', reasons: ['above_team', ...extra] };
   if (p.contractEnding && hope) return { action: 'renew', reasons: ['contract_ending', 'potential', ...extra] };
   if ((p.contractEnding || p.lastYear) && p.potential !== null && p.potential < y.first - 8 && p.level < y.own)
     return { action: 'release', reasons: ['low_potential', 'below_team', ...(p.contractEnding ? ['contract_ending' as const] : []), ...extra] };
@@ -123,7 +123,7 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
         advice: !base ? null : adviseOn({
           category: r.category, age: r.age, level: now, potential: r.low === null ? null : (r.low + r.high!) / 2 + now - seen, growth, lastYear: until === year, contractEnding: r.endsOn !== null && yearOf(r.endsOn) === year,
           injured: hurt, share: played < 4 ? null : r.minutes / played,
-        }, { position: same[Math.min(2, same.length - 1)] ?? first, first, u20, own: r.category === 'men_u20' ? u20 : middle(levels('men_u17')) }),
+        }, { position: same[Math.min(2, same.length - 1)] ?? first, first, above: r.category === 'men_u15' ? middle(levels('men_u17')) : u20, own: middle(levels(r.category)) }),
       };
     }),
   };
@@ -210,7 +210,7 @@ export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: T
     const levelLow = clamp(seen + scale - 1.5 * error, 1, 98), potentialLow = clamp(estimate!.low + scale + miss, 1, 97);
     return {
       number: i + 1, draft: { fullName, birthDate, foot, heightCm, position, secondary, attributes } satisfies TryoutDraft, levelLow, levelHigh: clamp(seen + scale + 1.5 * error, levelLow + 1, 99),
-      potentialLow, potentialHigh: clamp(estimate!.high + scale + miss, potentialLow + 1, 99), confidence: estimate!.confidence, wageCentsMonth: String(Math.round(usualWage(squad, 'men_u17', Math.max(1, seen), age) / 1000) * 1000),
+      potentialLow, potentialHigh: clamp(estimate!.high + scale + miss, potentialLow + 1, 99), confidence: estimate!.confidence, wageCentsMonth: String(Math.round(usualWage(squad, homeOf(club, age), Math.max(1, seen), age) / 1000) * 1000),
     };
   });
   const closes = shift(day, TRYOUT.open), last30 = `${year}-12-30`;
@@ -225,7 +225,10 @@ async function localNames(tx: Tx, universeId: string, country: string): Promise<
   return { names: local.given.length >= 20 && local.family.length >= 20 ? local : tally(people.map((p) => p.name)), used: new Set([...people.map((p) => p.name), ...await tryoutNames(tx, universeId)].map(plain)) };
 }
 
-/** O garoto entra no sub-17 amanhã, com o primeiro contrato: três temporadas, contando a atual, pelo salário mostrado. */
+/** Equipe em que entra um garoto da peneira: o sub-15, se o clube o tem e a idade cabe; senão, o sub-17. */
+const homeOf = (club: { teams: ReadonlyMap<Category, string> }, age: number): Category => (age <= MAX_AGE.men_u15 && club.teams.has('men_u15') ? 'men_u15' : 'men_u17');
+
+/** O garoto entra na base amanhã, com o primeiro contrato: três temporadas, contando a atual, pelo salário mostrado. */
 export const signCandidate = (db: Db, userId: string, clubId: string, tryoutId: string, number: number) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, seed, day }) => {
   const t = (await tryoutsOf(tx, clubId, 4)).find((x) => x.id === tryoutId), c = t?.candidates.find((x) => x.number === number), until = `${yearOf(day) + 3}-01-01`;
   if (!t || !c) throw new AppError('tryout_not_found');
@@ -235,7 +238,8 @@ export const signCandidate = (db: Db, userId: string, clubId: string, tryoutId: 
   if (t.candidates.filter((x) => x.playerId).length >= TRYOUT.signs) throw new AppError('tryout_closed', ['signed_limit']);
   const club = (await marketClubs(tx, universeId, false)).get(clubId)!, squad = await marketPlayers(tx, universeId, day, null, clubId);
   if (club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
-  if (squad.filter((x) => x.category === 'men_u17').length >= SQUAD.men_u17.max) throw new AppError('squad_limit', ['to.maximum']);
+  const home = homeOf(club, yearOf(day) - yearOf(c.draft.birthDate));
+  if (squad.filter((x) => x.category === home).length >= SQUAD[home].max) throw new AppError('squad_limit', ['to.maximum']);
   if (squad.reduce((n, x) => n + BigInt(x.wage), BigInt(c.wageCentsMonth)) > (await payrollCeiling(tx, clubId))) throw new AppError('payroll_limit', ['wageCentsMonth']);
   const [playerId] = await reserve(tx, 'players.player', 1), d = c.draft, startsOn = shift(day, 1);
   await insert(tx, 'players.player', [{
@@ -245,7 +249,7 @@ export const signCandidate = (db: Db, userId: string, clubId: string, tryoutId: 
   await insert(tx, 'academy.potential_estimate', [{ player_id: playerId, club_id: clubId, estimated_on: day, low: c.potentialLow, high: c.potentialHigh, confidence: c.confidence }]);
   await createGrowthProfiles(tx, universeId, startsOn, [{ playerId: playerId!, seed: seedOf(seed, 'growth', `${d.fullName}|${d.birthDate}`), goalkeeper: d.position === 'GK' }]);
   await signContract(tx, { universeId, clubId, playerId: playerId!, on: startsOn, until, wageCentsMonth: c.wageCentsMonth });
-  await movePlayer(tx, { universeId, playerId: playerId!, teamId: club.teams.get('men_u17')!, on: startsOn });
+  await movePlayer(tx, { universeId, playerId: playerId!, teamId: club.teams.get(home)!, on: startsOn });
   await markSigned(tx, tryoutId, number, playerId!, day);
   await publish(tx, { type: 'players.player_created', version: 1, source: 'players', universeId, data: { playerId, clubId, reason: 'tryout' }, dedupeKey: `player-created:${playerId}` });
   await audit(tx, userId, 'academy.sign', `player:${playerId}`, { clubId, tryoutId, wageCentsMonth: c.wageCentsMonth });

@@ -25,7 +25,7 @@ async function setup(t: TestContext) {
 }
 
 test('conselho: cada caso tem uma resposta e um motivo', () => {
-  const y = { position: 60, first: 62, u20: 50, own: 42 }, p: Prospect = { category: 'men_u17', age: 16, level: 44, potential: 55, growth: 2, lastYear: false, contractEnding: false, injured: false, share: 60 };
+  const y = { position: 60, first: 62, above: 50, own: 42 }, p: Prospect = { category: 'men_u17', age: 16, level: 44, potential: 55, growth: 2, lastYear: false, contractEnding: false, injured: false, share: 60 };
   assert.deepEqual(adviseOn({ ...p, level: 61 }, y), { action: 'promote', reasons: ['first_team_level'] });
   assert.equal(adviseOn({ ...p, level: 61, age: 15 }, y).action, 'keep');
   assert.deepEqual(adviseOn({ ...p, level: 51, lastYear: true }, y), { action: 'move_up', reasons: ['above_team', 'last_year'] });

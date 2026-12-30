@@ -207,6 +207,7 @@ export const es: Messages = {
   'category.men_first': 'Primer equipo masculino',
   'category.men_u20': 'Sub-20 masculino',
   'category.men_u17': 'Sub-17 masculino',
+  'category.men_u15': 'Sub-15 masculino',
   'category.women_first': 'Primer equipo femenino',
   'category.women_u20': 'Sub-20 femenino',
   'category.women_u17': 'Sub-17 femenino',

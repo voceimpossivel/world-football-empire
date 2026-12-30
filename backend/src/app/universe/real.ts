@@ -139,7 +139,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   };
   const home = country(HOME), perDivision = REAL.clubs.filter((c) => c.tier === 1).length;
   const config: UniverseConfig = {
-    countries: countries.length, confederations: confederations.length, divisions: 4, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20 }, startDay: START,
+    countries: countries.length, confederations: confederations.length, divisions: 4, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20, men_u15: 18 }, startDay: START,
   };
   // A base é formada só em casa: uma origem basta.
   const origins = [{ pool: BRAZILIAN, confederation: countries[home]!.confederation }];
@@ -263,7 +263,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   return {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
-      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-20 do Brasil, Segunda Divisão', 'men_u20', 2, 2), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1), league('Liga Sub-17 do Brasil, Segunda Divisão', 'men_u17', 2, 2),
+      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-20 do Brasil, Segunda Divisão', 'men_u20', 2, 2), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1), league('Liga Sub-17 do Brasil, Segunda Divisão', 'men_u17', 2, 2), league('Liga Sub-15 do Brasil', 'men_u15', 1, 1), league('Liga Sub-15 do Brasil, Segunda Divisão', 'men_u15', 2, 2),
       ...abroad.map((n): LeaguePlan => ({ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league })),
       ...europe.flatMap((n) => n.divisions.map(({ regulation, entrants: all, reserves }, i): LeaguePlan => {
         const at = (list: readonly ListedClub[]): number[] => list.map((c) => ids.get(c.id)!).sort(byStrength), r = n.results.competitions.find((x) => x.competition === regulation.name && x.season === SEASON);

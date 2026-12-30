@@ -206,6 +206,7 @@ export const ptBR = {
   'category.men_first': 'Principal masculino',
   'category.men_u20': 'Sub-20 masculino',
   'category.men_u17': 'Sub-17 masculino',
+  'category.men_u15': 'Sub-15 masculino',
   'category.women_first': 'Principal feminino',
   'category.women_u20': 'Sub-20 feminino',
   'category.women_u17': 'Sub-17 feminino',

@@ -4478,7 +4478,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "size": {
@@ -4576,7 +4577,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "level": {
@@ -5583,7 +5585,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "startsOn": {
@@ -6408,7 +6411,8 @@
                       "enum": [
                         "men_first",
                         "men_u20",
-                        "men_u17"
+                        "men_u17",
+                        "men_u15"
                       ]
                     },
                     {
@@ -6560,7 +6564,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "outcome": {
@@ -6593,7 +6598,8 @@
                       "enum": [
                         "men_first",
                         "men_u20",
-                        "men_u17"
+                        "men_u17",
+                        "men_u15"
                       ]
                     },
                     {
@@ -6653,7 +6659,8 @@
                   "enum": [
                     "men_first",
                     "men_u20",
-                    "men_u17"
+                    "men_u17",
+                    "men_u15"
                   ]
                 },
                 "size": {
@@ -7291,7 +7298,8 @@
             "enum": [
               "men_first",
               "men_u20",
-              "men_u17"
+              "men_u17",
+              "men_u15"
             ]
           }
         },
@@ -10413,7 +10421,8 @@
             "enum": [
               "men_first",
               "men_u20",
-              "men_u17"
+              "men_u17",
+              "men_u15"
             ]
           }
         },

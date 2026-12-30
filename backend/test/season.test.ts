@@ -212,7 +212,7 @@ test('a virada recusa dia errado e universo sem semente, não deixa rastro quand
   await assert.rejects(db.query('DELETE FROM world.season_turn'), /append-only/);
 });
 
-test('universo padrão, 10,7 mil atletas: uma virada', async (t) => {
+test('universo padrão, 13,8 mil atletas: uma virada', async (t) => {
   const db = await freshDb(t), w = await world(db, defaultUniverse, 7);
   await walkTo(db, w.universeId, '2027-12-31');
   const from = performance.now(), s = await turn(db, w.universeId, '2027-12-31'), ms = Math.round(performance.now() - from);
