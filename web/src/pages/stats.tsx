@@ -53,13 +53,14 @@ function Season({ s, keeper }: { s: Totals; keeper: boolean }) {
 function Lines({ lines }: { lines: PlayerStats['seasons'][number]['lines'] }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const clubs = new Set(lines.map((x) => x.team.clubId)).size > 1;
+  // A equipe só se repete em cada linha quando ele jogou em mais de uma.
+  const clubs = new Set(lines.map((x) => x.team.clubId)).size > 1, teams = new Set(lines.map((x) => x.category)).size > 1;
   return (
     <TableWrap><table>
       <thead><tr><th scope="col">{t('stats.competition')}</th>{(['matches', 'goals', 'assists', 'rating'] as const).map((k) => <th key={k} scope="col" className="num"><abbr title={t(`stats.${k}`)}>{t(`stats.short.${k}`)}</abbr></th>)}</tr></thead>
       <tbody>{lines.map((x) => (
         <tr key={`${x.team.teamId}-${x.competition?.id}-${x.competition?.season}`}>
-          <th scope="row">{x.competition?.name ?? t('stats.friendly')}<span className="hint"> {i18n.code('category', x.category)}</span>{clubs && <ClubName club={x.team} />}</th>
+          <th scope="row">{x.competition?.name ?? t('stats.friendly')}{teams && <span className="hint"> {i18n.code('category', x.category)}</span>}{clubs && <ClubName club={x.team} />}</th>
           <td className="num">{i18n.number(x.matches)}</td><td className="num">{i18n.number(x.goals)}</td><td className="num">{i18n.number(x.assists)}</td><td className="num"><Rating value={x.rating} /></td>
         </tr>
       ))}</tbody>
@@ -68,15 +69,18 @@ function Lines({ lines }: { lines: PlayerStats['seasons'][number]['lines'] }) {
 }
 
 /** Os últimos jogos, do mais antigo ao mais novo no gráfico e do mais novo ao mais antigo na lista. */
+const SHORT = 5;
 function Form({ matches }: { matches: PlayerStats['matches'] }) {
   const { i18n } = useUi();
-  const { t } = i18n;
+  const { t } = i18n, [all, showAll] = useState(false);
+  // Com uma ou duas notas o gráfico não mostra fase nenhuma.
+  const line = matches.filter((m) => m.rating !== null).length > 2;
   const did = (m: PlayerStats['matches'][number]) => [t('stats.min', { n: m.minutes }), ...(m.starter ? [] : [t('stats.fromBench')]), ...(m.goals ? [t('stats.nGoals', { n: m.goals })] : []), ...(m.ownGoals ? [t('stats.nOwnGoals', { n: m.ownGoals })] : []), ...(m.assists ? [t('stats.nAssists', { n: m.assists })] : []), ...(m.yellow ? [t('stats.yellow')] : []), ...(m.red ? [t('stats.red')] : [])].join(', ');
   return (
     <Panel title={t('stats.last')}>
-      <p className="hint">{t('stats.formHint')}</p>
-      <div className="form-line" aria-hidden="true">{[...matches].reverse().map((m) => <i key={m.matchId} data-band={band(m.rating)} style={m.rating === null ? undefined : { height: `${Math.max(4, ((m.rating - 3) / 7) * 100)}%` }} />)}</div>
-      <ul className="played">{matches.map((m) => (
+      {line && <><p className="hint">{t('stats.formHint')}</p>
+      <div className="form-line" aria-hidden="true">{[...matches].reverse().map((m) => <i key={m.matchId} data-band={band(m.rating)} style={m.rating === null ? undefined : { height: `${Math.max(4, ((m.rating - 3) / 7) * 100)}%` }} />)}</div></>}
+      <ul className="played">{(all ? matches : matches.slice(0, SHORT)).map((m) => (
         <li key={m.matchId}>
           <Link to={href.match(m.matchId)}><ClubName club={m.opponent} /></Link>
           <span className="played-score">{m.score ? `${m.score.own}–${m.score.opponent}` : '–'}</span>
@@ -84,6 +88,7 @@ function Form({ matches }: { matches: PlayerStats['matches'] }) {
           <span className="hint">{i18n.day(m.day)}, {t(m.home ? 'stats.home' : 'stats.away')}. {did(m)}</span>
         </li>
       ))}</ul>
+      {matches.length > SHORT && !all && <div className="actions"><button type="button" className="btn plain" onClick={() => showAll(true)}>{t('app.more')}</button></div>}
       <p className="hint">{t('stats.ratingHint')}</p>
     </Panel>
   );

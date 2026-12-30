@@ -43,7 +43,7 @@ test('estatísticas: tabela do elenco e página do atleta conferidas no banco', 
   assert.equal(await tile('Gols').textContent(), String(top.goals));
   assert.equal(await tile('Nota média').textContent(), '8,4');
   await visible(page, '75%');
-  assert.equal(await page.locator('.played > li').count(), Math.min(10, top.matches));
+  assert.equal(await page.locator('.played > li').count(), Math.min(5, top.matches));
   looks.push(...await audit(page, 'atleta, estatísticas 390'));
 
   await page.setViewportSize({ width: 320, height: 700 });
