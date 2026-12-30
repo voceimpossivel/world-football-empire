@@ -1149,6 +1149,7 @@ export const ptBR = {
   'error.idol_unavailable': 'Este ídolo não pode assumir o cargo agora.',
   'error.tryout_not_found': 'Esta peneira ou este candidato não existe.',
   'error.tryout_limit': 'O clube fez uma peneira há pouco tempo.',
+  'error.work_limit': 'O clube já tem uma obra em andamento ou chegou ao máximo de campos.',
   'error.tryout_closed': 'Esta peneira já não aceita mais assinaturas.',
   'error.loan_not_found': 'Este empréstimo não existe.',
   'error.loan_refused': 'O empréstimo não pode ser feito agora.',

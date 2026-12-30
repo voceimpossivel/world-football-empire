@@ -78,6 +78,7 @@ export const ERRORS = {
   too_soon: { status: 409, retry: false },
   /** O clube fez uma peneira há pouco. fields: retry_on:<dia>. */
   tryout_limit: { status: 409, retry: false },
+  work_limit: { status: 409, retry: false },
   /** A peneira já fechou, ou o clube já assinou com quantos podia. fields: closed, signed_limit. */
   tryout_closed: { status: 409, retry: false },
   /** O motivo vem em fields: too_late, under_18, injured, on_loan, ended, too_soon com retry_on:<dia>, host_not_available, host_abroad, host_debt, host_full, host_no_place. */

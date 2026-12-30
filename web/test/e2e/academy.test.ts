@@ -13,20 +13,23 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   const idOf = async (card: ReturnType<typeof page.locator>) => (await card.locator('h3 a').getAttribute('href'))!.split('/').at(-1)!;
 
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } });
+  // Os clubes do computador emprestam jovens entre si antes de o clube ter dono: a conta sai do banco.
+  const youths = (category = '%') => s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category <> 'men_first' AND t.category LIKE $2 AND m.period @> '2027-02-04'::date`, [club, category]);
+  const all = await youths();
   await page.goto(`${s.origin}/club/${club}/academy`);
-  await visible(page, '40 de 40 atletas');
+  await visible(page, `${all} de ${all} atletas`);
   // O número ao lado do conselho é o de quem aparece ao escolher.
   await page.getByRole('button', { name: /^Filtros/ }).click();
   const filter = page.getByLabel('Conselho'), choice = filter.locator('option').nth(1), [, n] = /\((\d+)\)$/.exec((await choice.textContent())!)!;
   await filter.selectOption((await choice.getAttribute('value'))!);
-  await visible(page, `${n} de 40 atletas`);
+  await visible(page, `${n} de ${all} atletas`);
   await filter.selectOption('');
   await page.locator('.prospect summary').first().click();
   await visible(page, 'Minutos no ano');
   const looks = await audit(page, 'base 390');
 
   await page.getByRole('button', { name: /^Sub-20/ }).click();
-  await visible(page, '20 de 40 atletas');
+  await visible(page, `${await youths('men_u20')} de ${all} atletas`);
   const card = page.locator('.prospect', { hasNot: page.getByText('GOL', { exact: true }) }).first(), id = await idOf(card);
   assert.equal(await teamOn(id), 'men_u20');
   await card.getByRole('button', { name: /^Subir ao Principal/ }).click();
@@ -78,8 +81,11 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   for (const [i, role] of ['owner', 'coach'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
   const cash = () => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]);
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  // Os clubes do computador emprestam jovens entre si antes de o clube ter dono: a conta sai do banco.
+  const youths = (category = '%') => s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category <> 'men_first' AND t.category LIKE $2 AND m.period @> '2027-02-04'::date`, [club, category]);
+  const all = await youths();
   await page.goto(`${s.origin}/club/${club}/academy`);
-  await visible(page, '58 de 58 atletas');
+  await visible(page, `${all} de ${all} atletas`);
   assert.deepEqual(await page.locator('.ladder strong').allTextContents(), ['Sub-15', 'Sub-17', 'Sub-20', 'Principal']);
   await page.getByRole('button', { name: 'Peneiras' }).click();
   const before = BigInt(await cash());
@@ -108,7 +114,7 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   // O treinador vê tudo e não gasta.
   const coach = await s.signedIn('coach1', { viewport: { width: 320, height: 700 } });
   await coach.goto(`${s.origin}/club/${club}/academy`);
-  await visible(coach, '58 de 58 atletas');
+  await visible(coach, `${all} de ${all} atletas`);
   looks.push(...await audit(coach, 'base 320'));
   await coach.getByRole('button', { name: 'Investimento' }).click();
   await visible(coach, 'Seu cargo permite ver, mas não mudar o investimento.');
