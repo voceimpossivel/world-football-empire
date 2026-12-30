@@ -278,3 +278,9 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   await runTo(db, u.universeId, '2027-02-03');
   assert.ok(Number((await one(`SELECT count(*) n FROM matches.match WHERE status = 'completed'`))[0]) >= 10);
 });
+
+test('atleta inventado de clube real não chega ao nível dos melhores do mundo', () => {
+  const best = (a: object): number => Object.entries(a).filter(([k]) => k !== 'goalkeeping').map(([, x]) => x as number).sort((x, y) => y - x).slice(0, 6).reduce((n, x) => n + x, 0) / 6;
+  const field = plan.players.filter((p) => p.category === 'men_first' && p.position !== 'GK'), top = (real: boolean): number[] => field.filter((p) => (p.origin === 'public') === real).map((p) => best(p.attributes)).sort((a, b) => b - a);
+  assert.ok(top(false)[0]! < top(true)[19]!, `${top(false)[0]} contra ${top(true)[19]}`);
+});

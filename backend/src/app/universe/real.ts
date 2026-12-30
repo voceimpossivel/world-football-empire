@@ -99,6 +99,9 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
 /** Quanto do mérito vira nível: o melhor do mundo fica uns dez pontos acima do elenco de um clube gigante. */
 const MERIT = .5;
 
+/** Inventado num clube real fica perto do nível dele: com o sorteio do mundo fictício, clubes da segunda divisão europeia tinham atletas do nível de Haaland. */
+const INVENTED = { spread: 3.2, known: { noise: .7, wear: 1 } };
+
 function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }, /** Se sabe quem mais jogou por ele em 2026. */ covered = false): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
   const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99): number => {
@@ -132,7 +135,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   return [...real, ...missing.map((position) => {
     // Quem só completa um elenco quase inteiro é jovem e mais fraco; quando falta meio elenco, é gente como a dos outros.
     const age = size ? r.weighted(FIRST_AGES) : r.int(18, 23);
-    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age) - (size ? 0 : 2), academy: 0 }, SEASON, fill?.pool ?? BRAZILIAN, used);
+    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age, INVENTED.spread) - (size ? 0 : 2), academy: 0, known: INVENTED.known }, SEASON, fill?.pool ?? BRAZILIAN, used);
   })];
 }
 
@@ -216,7 +219,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
     const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
     const known = [LOWER, ABROAD].flatMap((x) => x.clubs).find((x) => x.id === c.id);
-    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
+    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used, INVENTED.spread, INVENTED.known).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
     const signed = sign(s, drafts, mind, 'men_first', SEASON);
     players.push(...signed);
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];

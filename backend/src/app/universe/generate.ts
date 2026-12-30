@@ -158,7 +158,7 @@ export function draftPlayer(r: Rng, a: { country: number; club: number; category
   };
 }
 
-export function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>): Draft[] {
+export function squad(r: Rng, club: ClubMind, category: Category, config: UniverseConfig, year: number, origins: Origin[], usedNames: Set<string>, /** Quanto os atletas do elenco se afastam do nível do clube, e o sorteio de cada um. */ spread = 5.5, known?: Known): Draft[] {
   const base = clubLevel(club.reputation, club.profile), academy = academyBonus(club.profile);
   const abroad = origins.map((o, i) => [i, i === club.country ? 0 : o.confederation === origins[club.country]!.confederation ? 3 : 1] as const);
   const foreignRate = category === 'men_u17' || origins.length < 2 ? 0 : category === 'men_u20' ? .03
@@ -179,9 +179,9 @@ export function squad(r: Rng, club: ClubMind, category: Category, config: Univer
       age = category === 'men_u20' ? r.weighted([[17, 1], [18, 4], [19, 5], [20, 5]] as const) : r.weighted([[15, 3], [16, 6], [17, 8]] as const);
       level = category === 'men_u20' ? base * .84 + academy - (20 - age) * 2.5 : base * .7 + academy - (17 - age) * 3;
     }
-    level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 5.5;
+    level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * spread;
     const country = age >= 18 && r.chance(foreignRate) ? r.weighted(abroad) : club.country;
-    return draftPlayer(r, { country, club: club.index, category, position, age, level, academy }, year, origins[country]!.pool, usedNames);
+    return draftPlayer(r, { country, club: club.index, category, position, age, level, academy, ...(known ? { known } : {}) }, year, origins[country]!.pool, usedNames);
   });
 }
 
