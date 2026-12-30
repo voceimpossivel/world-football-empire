@@ -166,7 +166,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
           <Panel key={s} title={m[s].name}>
             {m[s].lineup.length ? (
               <>
-                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
+                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name, 11)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
                 {m[s].lineup.length > SLOTS.length && <><h3>{t('lineup.bench')}</h3><ul className="subs">{m[s].lineup.filter((p) => p.rosterIndex >= SLOTS.length).map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={m[s]} /><Link to={href.player(p.playerId)}>{p.name}</Link></li>)}</ul></>}
               </>
             ) : <p className="hint">{t('match.noLineup')}</p>}
