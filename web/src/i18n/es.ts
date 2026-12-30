@@ -1741,6 +1741,8 @@ export const es: Messages = {
   'daily.riskWhy.history': 'historial de lesiones',
   'daily.sad': 'Moral baja. Lo que más pesa: {why}.',
   'daily.bench': 'Jugó {played} de los minutos y esperaba {expected}.',
+  'daily.contract': 'El contrato termina el {day}.',
+  'daily.checkEleven': 'Antes de confirmar a los titulares',
   'daily.settling.academy': 'Subió de la cantera y ya se adaptó un {n}.',
   'daily.settling.signing': 'Llegó hace poco al club y ya se adaptó un {n}.',
   'daily.noMorale': 'Sin medida mientras esté fuera.',

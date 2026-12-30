@@ -1740,6 +1740,8 @@ export const ptBR = {
   'daily.riskWhy.history': 'histórico de lesões',
   'daily.sad': 'Moral baixa. O que mais pesa: {why}.',
   'daily.bench': 'Jogou {played} dos minutos e esperava {expected}.',
+  'daily.contract': 'O contrato acaba em {day}.',
+  'daily.checkEleven': 'Antes de confirmar os titulares',
   'daily.settling.academy': 'Subiu da base e já se adaptou {n}.',
   'daily.settling.signing': 'Chegou há pouco ao clube e já se entrosou {n}.',
   'daily.noMorale': 'Sem medida enquanto estiver fora.',
