@@ -2,10 +2,10 @@ import type { Published } from './regulations.ts';
 import type { Conduct, KnockoutStage, Source } from './tournament.ts';
 
 /**
- * Copas nacionais dos países da Europa que o jogo disputa. Cada uma tem duas versões: `now`, só com as fases que faltavam em 30/12/2026, com os confrontos
+ * Copas nacionais dos países em que a temporada atravessa o ano: os da Europa, Arábia Saudita, Egito e Argélia. Cada uma tem duas versões: `now`, só com as fases que faltavam em 30/12/2026, com os confrontos
  * reais já sorteados, e `next`, da temporada seguinte em diante, para os clubes que existem no jogo.
  */
-const pool = (name: string): Source => ({ pool: name }), winners = (stage: string): Source => ({ stage, take: 'winners' });
+const pool = (name: string): Source => ({ pool: name }), winners = (stage: string): Source => ({ stage, take: 'winners' }), losers = (stage: string): Source => ({ stage, take: 'losers' });
 type More = Partial<Omit<KnockoutStage, 'key' | 'kind' | 'from' | 'extraTime'>>;
 /** Sorteio livre, com mando sorteado; empate vai à prorrogação e aos pênaltis. */
 const extra = (key: string, from: Source[], more: More = {}): KnockoutStage => ({ key, kind: 'knockout', from, legs: 1, tie: ['penalties'], extraTime: true, pairing: 'open', host: 'draw', ...more });
@@ -14,7 +14,7 @@ const straight = (key: string, from: Source[], more: More = {}): KnockoutStage =
 /** Confrontos já sorteados: vizinhos na lista de inscritos, com o mandante primeiro. */
 const DRAWN: More = { pairing: 'bracket', host: 'merit' };
 const NEUTRAL: More = { neutral: true, pairing: 'bracket' };
-const conduct = (yellows: number, bench: number, varFrom: string, clearBefore?: string): Conduct => ({ yellows, bench, varFrom, ...(clearBefore ? { clearBefore: [clearBefore] } : {}) });
+const conduct = (yellows: number, bench: number, varFrom: string | null, clearBefore?: string): Conduct => ({ yellows, bench, ...(varFrom ? { varFrom } : {}), ...(clearBefore ? { clearBefore: [clearBefore] } : {}) });
 
 const CARDS = 'o número de amarelos que suspende e a fase em que a contagem zera não foram conferidos em fonte', VAR = 'a fase em que o árbitro de vídeo começa não foi conferida em fonte';
 const FILES = 'a lista de inscritos, o prazo dela e a proibição de jogar por dois clubes não são aplicados', PLACE = 'a vaga do campeão na Liga Conferência ainda não é dada';
@@ -27,7 +27,7 @@ const cup = (code: string, name: string, sources: string[], rules: Conduct, now:
   const make = (version: number, body: Pick<Published, 'pools' | 'stages'>, more: string[]): Published => {
     // Regra que começa numa fase já passada vale desde a primeira que falta.
     const has = (k: string): boolean => body.stages.some((s) => s.key === k), { clearBefore, varFrom, ...rest } = rules, clear = clearBefore?.filter(has);
-    return { name, version, ...body, champion: winners('final'), sources, simplified: [...more, ...(t.both ?? []), ...COMMON], conduct: { ...rest, varFrom: varFrom && has(varFrom) ? varFrom : body.stages[0]!.key, ...(clear?.length ? { clearBefore: clear } : {}) } };
+    return { name, version, ...body, champion: winners('final'), sources, simplified: [...more, ...(t.both ?? []), ...COMMON], conduct: { ...rest, ...(varFrom ? { varFrom: has(varFrom) ? varFrom : body.stages[0]!.key } : {}), ...(clear?.length ? { clearBefore: clear } : {}) } };
   };
   return { code, now: make(2027, now, t.now ?? []), next: make(2028, next, [LOWER, ...(t.next ?? [])]) };
 };
@@ -152,4 +152,60 @@ export const EUROPE_CUPS: readonly EuropeanCup[] = [
     { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
     { pools: entry(30, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
     { both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('SRB', 'Copa da Sérvia', ['https://www.b92.net/sport/fudbal/srpski-fudbal/290200/sedam-od-osam-superligasa-u-cetvrtfinalu-kupa-srbije-zreb-nema-ogranicenja/vest'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 7, oitavas: 2 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [pool('quartas'), winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(30, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['Zemun x Radnički Niš, adiado para a primavera europeia sem dia marcado, é em 17 de fevereiro', 'a semifinal, marcada para 2 de abril, é no dia 7, depois da última rodada da liga'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('RUS', 'Copa da Rússia', ['https://en.wikipedia.org/wiki/2026–27_Russian_Cup'],
+    conduct(3, 9, 'liga'),
+    { pools: { liga: 8, regioes: 8 }, stages: [
+      // Dois caminhos: quem cai no da liga, em ida e volta, ainda tem o das regiões, em jogo único. O melhor do grupo decide em casa.
+      extra('liga', [pool('liga')], { ...DRAWN, legs: 2, beside: true }), extra('regioes', [pool('regioes')], { ...DRAWN, beside: true }),
+      extra('regioes_etapa2', [winners('regioes'), losers('liga')], { pairing: 'duos', beside: true }), extra('liga_quartas', [winners('liga')], { legs: 2, beside: true }),
+      extra('regioes_quartas', [winners('regioes_etapa2')], { beside: true }), extra('regioes_quartas2', [winners('regioes_quartas'), losers('liga_quartas')], { pairing: 'duos', beside: true }),
+      extra('liga_semifinal', [winners('liga_quartas')], { legs: 2, beside: true }), extra('regioes_semifinal', [winners('regioes_quartas2')], { beside: true }),
+      extra('final', [winners('liga_semifinal'), winners('regioes_semifinal')], NEUTRAL)] },
+    { pools: entry(20, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['quem perde no caminho da liga cai para o das regiões: é a regra das edições anteriores, não conferida nesta', 'depois das oitavas os confrontos são sorteados'], next: ['mata-mata simples: na vida real há fase de grupos e dois caminhos'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR] }),
+  cup('BUL', 'Copa da Bulgária', ['https://www.poluvreme.bg/futbol/kupa-na-balgariya-chetvartfinalite-sa-na-2-i-3-mart-2027-koy-sreshtu-kogo-igrae/', 'https://www.bta.bg/bg/news/sport/1267330-tsska-si-osiguri-sreshta-s-cherno-more-na-chetvartfinalite-za-kupata-na-balgariy'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(14, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['as datas da semifinal e da final são suposição'], both: ['a semifinal em ida e volta é a regra da edição anterior', 'a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('SVK', 'Copa da Eslováquia', ['https://futbalsfz.sk/slovnaft-cup-pozname-stvrtfinalove-dvojice-dohravka-pohronia-so-slovanom-ma-novy-termin/', 'https://www.teraz.sk/sport/slovan-moze-prist-do-skalice-obhajc/1014696-clanok.html'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 7, oitavas: 1, preliminar: 2 }, stages: [extra('preliminar', [pool('preliminar')], DRAWN), extra('oitavas', [pool('oitavas'), winners('preliminar')], { host: 'merit' }), extra('quartas', [pool('quartas'), winners('oitavas')], { pairing: 'ranked', host: 'merit' }), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(14, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['o dia do jogo do Šamorín e a data da semifinal são suposição'], both: ['a semifinal em jogo único não foi conferida em fonte', 'a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('SVN', 'Copa da Eslovênia', ['https://planetnogomet.si/novice/pokal-pivovarna-union-4-finale-26/'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(14, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['as datas da semifinal e da final são suposição'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('ISR', 'Copa do Estado de Israel', ['https://en.wikipedia.org/wiki/2026–27_Israel_State_Cup'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(20, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['as datas das quartas em diante são suposição'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+  cup('CYP', 'Copa de Chipre', ['https://en.wikipedia.org/wiki/2026–27_Cypriot_Cup'],
+    conduct(3, 9, 'semifinal'),
+    { pools: { quartas: 2, oitavas: 12 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [pool('quartas'), winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(14, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['Omonia x Olympiakos, de 6 de janeiro, antes de o mundo começar, é com os outros no dia 20', 'o mando das oitavas segue a ordem da fonte, que não diz quem recebe', 'as datas das quartas em diante são suposição'], both: [BENCH, VAR, BERTH] }),
+  cup('KSA', 'Copa do Rei da Arábia Saudita', ['https://sabq.org/article/ax3wsze', 'https://aawsat.com/node/5279450'],
+    conduct(3, 9, 'oitavas'),
+    { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(23, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['a data da final ainda não foi anunciada: o dia é suposição'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR] }),
+  cup('EGY', 'Copa do Egito', ['https://en.wikipedia.org/wiki/2026–27_Egypt_Cup'],
+    conduct(3, 9, null),
+    { pools: { quartas: 5, oitavas: 6 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [pool('quartas'), winners('oitavas')], { pairing: 'ranked' }), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(20, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['três jogos das oitavas, marcados para até 10 de janeiro, são no dia 13', 'as datas das quartas em diante são suposição'], both: [BENCH] }),
+  cup('ALG', 'Copa da Argélia', ['https://en.wikipedia.org/wiki/2026–27_Algerian_Cup'],
+    conduct(3, 9, null),
+    { pools: { fase64: 64 }, stages: [extra('fase64', [pool('fase64')], DRAWN), extra('fase32', [winners('fase64')], { pairing: 'bracket' }), extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: { principais: 64 }, stages: [extra('fase64', [pool('principais')]), extra('fase32', [winners('fase64')]), extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['a primeira fase é toda em 22 de janeiro: na vida real vai do dia 14 a 5 de fevereiro', 'as datas da fase de 32 à semifinal são suposição'], both: ['a prorrogação não foi conferida em fonte', 'se há árbitro de vídeo não foi conferido em fonte: no jogo não há', BENCH] }),
 ];
