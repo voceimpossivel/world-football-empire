@@ -220,8 +220,8 @@ export function createApi(deps: Deps): Server {
     proposeTransfer: async ({ auth, params, body }) => await transfers.proposeTransfer(db, auth.userId, params.clubId, body) as Out<Routes['proposeTransfer']['response']>,
     answerTransfer: async ({ auth, params, body }) => await transfers.answerTransfer(db, auth.userId, params.clubId, params.negotiationId, body) as Out<Routes['answerTransfer']['response']>,
     getTransferTargets: ({ auth, params, query: { cursor, ...q } }) => {
-      const [sum, id] = cursor?.split('_') ?? [];
-      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
+      const [rank, sum, id] = cursor?.split('_') ?? [];
+      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
     },
     getUniverseNews: ({ auth, params, query }) => reads.news(db, auth.userId, { universeId: params.universeId }, query),
     getClubNews: ({ auth, params, query }) => reads.news(db, auth.userId, { clubId: params.clubId }, query),
