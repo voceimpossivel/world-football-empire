@@ -107,3 +107,30 @@ test('rollback em partida em andamento não conta a ninguém quantas ordens fora
   await completeMatch(db, s.match);
   assert.deepEqual(await shown(), [3, 3]);
 });
+
+test('operador cria um mundo com as ligas que escolheu: um por vez, em outro processo, e tudo fica registrado', async (t) => {
+  const { db, call, login } = await start(t);
+  const token = await login('coach0'), path = '/v1/operations/worlds';
+  const ask = (body: object) => call('POST', path, { token, body: { name: 'Mundo do Leste', leagues: ['CRO', 'CRO'], dayMinutes: 60, ...body } });
+  assert.deepEqual([(await call('GET', path, { token })).status, (await ask({})).status], [403, 403]);
+  assert.equal(cli(db, 'grant', 'coach0', 'plantão').status, 0);
+  const before = (await call('GET', path, { token })).body;
+  assert.deepEqual([before['latest'], before['defaultClubs'], before['options'].find((o: any) => o.code === 'BEL')], [null, 1349, { code: 'BEL', clubs: 16, adds: ['second', 'cup'] }]);
+  for (const bad of [{ leagues: ['XXX'] }, { name: ' a ' }, { dayMinutes: 5 }]) assert.deepEqual([(await ask(bad)).status, (await ask(bad)).body['fields']], [400, Object.keys(bad)]);
+
+  // Dois cliques ao mesmo tempo: só um vale.
+  const both = await Promise.all([ask({}), ask({})]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [202, 409]);
+  assert.equal(both.find((r) => r.status === 409)!.body['code'], 'world_being_created');
+  let w = both.find((r) => r.status === 202)!.body;
+  assert.deepEqual([w['name'], w['leagues'], w['status'], w['universeId']], ['Mundo do Leste', ['CRO'], 'creating', null]);
+  for (const until = Date.now() + 90_000; w['status'] === 'creating' && Date.now() < until;) { await new Promise((ok) => setTimeout(ok, 500)); w = (await call('GET', path, { token })).body['latest']; }
+  assert.deepEqual([w['status'], w['error']], ['created', null]);
+  const u = (await db.query(`SELECT u.name, u.kind, (SELECT count(*)::int FROM clubs.club c WHERE c.universe_id = u.id) clubs, p.day_seconds, p.paused FROM world.universe u JOIN world.pace p ON p.universe_id = u.id WHERE u.id = $1`, [w['universeId']])).rows[0];
+  assert.deepEqual(u, { name: 'Mundo do Leste', kind: 'official', clubs: 1352, day_seconds: 3600, paused: false });
+  assert.deepEqual([(await audited(db, 'operations.world_requested')).length, (await audited(db, 'operations.world_created'))[0].detail], [1, { universeId: w['universeId'] }]);
+
+  // Processo que morreu sem dizer nada: depois do prazo o pedido conta como falho e dá para pedir outro.
+  await db.query(`INSERT INTO platform.audit (action, target, detail, at) VALUES ('operations.world_requested', 'request:perdido', '{"name":"Perdido","leagues":[],"dayMinutes":null}', now() - interval '11 minutes')`);
+  assert.deepEqual([(await call('GET', path, { token })).body['latest'].status, (await call('GET', path, { token })).body['latest'].name], ['failed', 'Perdido']);
+});
