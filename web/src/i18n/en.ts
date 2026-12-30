@@ -1082,6 +1082,8 @@ export const en: Messages = {
   'error.tryout_not_found': 'This trial or candidate does not exist.',
   'error.tryout_limit': 'The club held a trial recently.',
   'error.tryout_closed': 'This trial no longer accepts signings.',
+  'error.loan_not_found': 'This loan does not exist.',
+  'error.loan_refused': 'The loan cannot be made right now.',
   'section.history': 'History',
   'history.about': 'The club',
   'history.founded': 'Founded',
