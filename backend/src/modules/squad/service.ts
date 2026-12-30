@@ -1,5 +1,5 @@
 import type { Db, Tx } from '../../platform/db.ts';
-import type { OwnRole, SquadRole, TalkReason, Topic } from './rules.ts';
+import { LIFE, type OwnRole, type SquadRole, type TalkReason, type Topic } from './rules.ts';
 
 export interface RolePromise { teamId: string; playerId: string; role: SquadRole; ownRole: OwnRole; madeOn: string; days: number }
 export interface Talk { playerId: string; talkedOn: string; topic: Topic; reaction: 'good' | 'neutral' | 'bad'; reason: TalkReason; effect: number; days: number }
@@ -39,3 +39,26 @@ export async function captainsOf(db: Db | Tx, teamIds: readonly string[], day: s
 export const nameCaptain = (tx: Tx, c: { universeId: string; teamId: string; playerId: string; on: string }) => tx.query(
   `INSERT INTO squad.captain (universe_id, team_id, player_id, named_on) VALUES ($1,$2,$3,$4) ON CONFLICT (team_id, named_on) DO UPDATE SET player_id = excluded.player_id`,
   [c.universeId, c.teamId, c.playerId, c.on]);
+
+export interface Mentor { teamId: string; playerId: string; mentorId: string; since: string; days: number }
+/** Quem cuida de quem hoje: a última escolha de cada garoto, enquanto os dois estão na equipe e ele não passou da idade. */
+export async function mentorsOf(db: Db | Tx, teamIds: readonly string[], day: string): Promise<Mentor[]> {
+  return (await db.query<Mentor>(
+    `SELECT x.team_id "teamId", x.player_id "playerId", x.mentor_id "mentorId", x.chosen_on::text since, $2::date - x.chosen_on days
+     FROM (SELECT DISTINCT ON (team_id, player_id) * FROM squad.mentor WHERE team_id = ANY($1::bigint[]) AND chosen_on <= $2::date ORDER BY team_id, player_id, chosen_on DESC) x JOIN players.player p ON p.id = x.player_id
+     WHERE extract(year FROM $2::date) - extract(year FROM p.birth_date) <= $3
+       AND EXISTS (SELECT 1 FROM academy.squad_member s WHERE s.team_id = x.team_id AND s.player_id = x.player_id AND s.period @> daterange(x.chosen_on, $2::date, '[]'))
+       AND EXISTS (SELECT 1 FROM academy.squad_member s WHERE s.team_id = x.team_id AND s.player_id = x.mentor_id AND s.period @> daterange(x.chosen_on, $2::date, '[]')) ORDER BY 1, 2`, [teamIds, day, LIFE.mentor.pupilAge])).rows;
+}
+/** Desde quando vale o último mentor de cada garoto, mesmo já encerrado, por atleta: encerrar não libera a troca. Se o mentor deixou a equipe, a escolha é livre. */
+export async function lastMentors(db: Db | Tx, teamId: string, day: string): Promise<Map<string, { since: string; days: number }>> {
+  const { rows } = await db.query<{ playerId: string; since: string; days: number }>(
+    `SELECT x.player_id "playerId", x.chosen_on::text since, $2::date - x.chosen_on days
+     FROM (SELECT DISTINCT ON (player_id) * FROM squad.mentor WHERE team_id = $1 AND chosen_on <= $2::date AND mentor_id IS NOT NULL ORDER BY player_id, chosen_on DESC) x
+     WHERE EXISTS (SELECT 1 FROM academy.squad_member s WHERE s.team_id = x.team_id AND s.player_id = x.mentor_id AND s.period @> $2::date)`, [teamId, day]);
+  return new Map(rows.map((x) => [x.playerId, x]));
+}
+/** mentorId nulo: fica sem. Outra escolha no mesmo dia troca a primeira. */
+export const chooseMentor = (tx: Tx, m: { universeId: string; teamId: string; playerId: string; mentorId: string | null; on: string }) => tx.query(
+  `INSERT INTO squad.mentor (universe_id, team_id, player_id, mentor_id, chosen_on) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (team_id, player_id, chosen_on) DO UPDATE SET mentor_id = excluded.mentor_id`,
+  [m.universeId, m.teamId, m.playerId, m.mentorId, m.on]);
