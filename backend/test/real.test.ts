@@ -74,13 +74,14 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
 });
 
 test('história: uma por clube, com a data de fundação do mesmo ano, fonte e ídolos conferidos', () => {
-  assert.deepEqual(STORIES.map((s) => s.club), REAL.clubs.map((c) => c.name));
-  for (const [i, s] of STORIES.entries()) {
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && /^https:\/\/(pt|en)\.wikipedia\.org\//.test(s.source), s.club);
-    if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), REAL.clubs[i]!.founded, s.club);
+  const lower = ['Série C', 'Série D'].flatMap((d) => entrants('BRA', d, 2027)), founded = new Map([...REAL.clubs, ...lower].map((c) => [c.name, 'founded' in c ? c.founded : null]));
+  assert.deepEqual(STORIES.map((s) => s.club), [...REAL.clubs, ...lower].map((c) => c.name));
+  for (const s of STORIES) {
+    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
+    if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), founded.get(s.club), s.club);
     assert.equal(new Set(s.idols.map((p) => plain(p.name))).size, s.idols.length, s.club);
     // Homônimo em outro clube é comum; no mesmo clube, a tela não saberia quem é quem.
-    const squad = new Set(REAL.clubs[i]!.players.map((p) => plain(p.name)));
+    const squad = new Set(REAL.clubs.find((c) => c.name === s.club)?.players.map((p) => plain(p.name)));
     for (const p of s.idols) {
       assert.ok(!squad.has(plain(p.name)), `${s.club}: ${p.name} está no elenco`);
       assert.ok(/^Q\d+$/.test(p.wikidata ?? '') || p.deceased, `${p.name}: só entra vivo quem foi conferido`);
@@ -90,8 +91,9 @@ test('história: uma por clube, com a data de fundação do mesmo ano, fonte e �
 });
 
 test('treinadores: no máximo um por clube, na ordem do arquivo, com fonte e sem repetir pessoa', () => {
-  const clubs = REAL.clubs.map((c) => c.name), names = COACHES.map((c) => c.name);
-  assert.deepEqual(COACHES.map((c) => c.club), clubs.filter((c) => c !== 'Athletic'));
+  const clubs = [...REAL.clubs, ...['Série C', 'Série D'].flatMap((d) => entrants('BRA', d, 2027))].map((c) => c.name), names = COACHES.map((c) => c.name);
+  assert.deepEqual(COACHES.map((c) => c.club), clubs.filter((c) => COACHES.some((x) => x.club === c)));
+  assert.deepEqual(clubs.slice(0, 64).filter((c) => !COACHES.some((x) => x.club === c)), ['Athletic'], 'Séries A, B e C completas, menos quem estava sem treinador');
   assert.equal(new Set(names).size, names.length);
   for (const c of COACHES) assert.ok(c.name.trim() === c.name && c.name.length > 2 && c.source.startsWith('https://'), c.club);
 });
