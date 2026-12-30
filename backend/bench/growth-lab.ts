@@ -29,6 +29,7 @@ const lives: [string, (age: number) => Life][] = [
   ['tudo no máximo', () => ({ intensity: 100, minutes: 180, environment: 1.5, motivation: 1.1 })],
   ['treina bem e joga bem', () => ({ intensity: 75, minutes: 90, environment: 1.12, motivation: 1.05 })],
   ['não joga', () => ({ minutes: 0 })],
+  ['reserva, 20 min', () => ({ minutes: 20 })],
   ['treino leve', () => ({ intensity: 25 })],
   ['estrutura fraca', () => ({ environment: 0.8 })],
   ['estrutura ótima', () => ({ environment: 1.2 })],

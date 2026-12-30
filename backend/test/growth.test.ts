@@ -171,3 +171,15 @@ test('o quanto falta para o teto só sai como faixa vaga, e o observador erra', 
   assert.equal(new Set(near).size > 1, true);
   assert.deepEqual([roomLeft(50, 80, 1), roomLeft(80, 70, 1)], ['wide', 'little']);
 });
+
+test('o auge do nível geral fica perto dos 26: até lá o ano comum ainda ensina, dos 29 em diante já tira', (t) => {
+  const gain = (age: number) => mean(Array.from({ length: 600 }, (_, i) => {
+    const me = { ...drawTraits(i), seed: i, goalkeeper: false }, start = 54 + (i % 17), a: Athlete = { ...me, ceiling: drawCeiling(me, start, age * 365.25) };
+    let v = constant(start), carry = constant(0);
+    for (let w = 0; w < 52; w++) ({ values: v, carry } = advanceWeek(a, { ...BASE, intensity: 50, minutes: 32, ageDays: age * 365.25 + 7 * w, week: 3000 + w }, v, carry));
+    return rating(v, false) + rating(carry, false) / POINT - start;
+  }));
+  const by = [20, 23, 26, 29, 32].map(gain);
+  t.diagnostic(`ganho no ano aos 20, 23, 26, 29 e 32: ${by.map((x) => x.toFixed(2)).join(', ')}`);
+  assert.ok(by.every((x, i) => i === 0 || x < by[i - 1]!) && by[2]! > 0.1 && by[3]! < 0);
+});

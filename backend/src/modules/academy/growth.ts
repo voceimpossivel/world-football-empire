@@ -63,7 +63,7 @@ const LATER: Partial<Record<Attribute, number>> = { stamina: 1, strength: 3 };
 /** Anos de atraso da curva dos goleiros. */
 const KEEPER_DELAY: Record<Group, number> = { physical: 1, technical: 3, mental: 2 };
 /** O treino sozinho forma um garoto, mas não um adulto: dali em diante quem ensina é o jogo. */
-const TRAINING: Curve = [[17, 1], [22, 0.65]], MATCH: Curve = [[17, 1], [22, 1.5]];
+const TRAINING: Curve = [[17, 1], [22, 0.75]], MATCH: Curve = [[17, 1], [22, 1.5]];
 /** Quanto 90 minutos de jogo valem perto de uma semana de treino no máximo. */
 const MATCH_VALUE: Record<Group, number> = { physical: 0.35, technical: 0.5, mental: 0.8 };
 /** Pontos perdidos por semana sem treino nem jogo, para quem está em 60. */
@@ -75,13 +75,13 @@ const FOCUS: Record<Focus, Record<Group, number>> = {
   tactical: { physical: 0.75, technical: 0.85, mental: 1.6 },
   goalkeeping: { physical: 0.8, technical: 0.7, mental: 1 },
 };
-const BASE = 0.066;
+const BASE = 0.0655;
 const NOISE = 0.05;
 /** Fases de seis meses e de três anos: o ruído semanal sozinho se anularia em uma carreira, e o futuro seria legível aos 15. */
 const PHASE = { weeks: 26, size: 0.4 }, ERA = { weeks: 156, size: 0.55 };
 const IDLE_BELOW = 0.15;
 /** A esta distância do teto a evolução começa a frear; no teto, para. */
-const BRAKE = 9;
+const BRAKE = 4;
 /** Ritmo a partir do qual somar talento, treino, estrutura e boa fase rende cada vez menos; nunca passa de RUSH + 1. */
 const RUSH = 1.6;
 
@@ -192,13 +192,15 @@ export function distanceLeft(goalkeeper: boolean, growth: number, care: Omit<Wee
 
 /** Diferença entre o que os fatores prometem e o teto de verdade, aos 14 anos; some aos 26. */
 const SURPRISE = 6, HIGHEST = 96;
+/** Folga de quem entra no mundo já adulto: sem ela o teto cola no nível de hoje, e o auge cairia para os 22 anos. */
+const HEADROOM: Curve = [[17, 0], [21, 2.5], [26, 2.5], [31, 0]];
 /** Teto de um atleta que tem este nível nesta idade. Sorteado uma vez, quando ele entra no mundo; nunca abaixo do que já é. */
 export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays: number): number {
   const growth = clamp(Math.round((a.physical + a.technical + a.mental) / 300) * 100, 400, 2200);
   const own = (a.maturationDays + 2 * a.learningDays) / 3;
   const forecast = 100 - (100 - level) * distanceLeft(a.goalkeeper, growth, GOOD_CARE, ageDays + own);
   const open = clamp((26 - ageDays / 365.25) / 12, 0, 1);
-  return Math.round(100 * Math.max(level, Math.min(HIGHEST, forecast + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
+  return Math.round(100 * Math.max(level, Math.min(HIGHEST, forecast + at(HEADROOM, ageDays / 365.25) + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
 }
 
 export type Room = 'wide' | 'some' | 'little';
