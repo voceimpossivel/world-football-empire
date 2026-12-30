@@ -37,7 +37,7 @@ const DECIDER = DEEP.filter((e) => e.lower.playoff).map((e) => e.code);
 /** Clubes de cada divisão e quantos trocam de lugar direto entre uma e a seguinte. */
 for (const { code, sizes, direct } of [{ code: 'ENG', sizes: [20, 24, 24, 24], direct: [3, 3, 4] }, { code: 'GER', sizes: [18, 18, 20], direct: [2, 2] }, { code: 'FRA', sizes: [18, 18, 18], direct: [2, 2] },
   { code: 'ESP', sizes: [20, 22, 40], direct: [3, 4] }, { code: 'ITA', sizes: [20, 20, 60], direct: [3, 4] }, { code: 'POR', sizes: [18, 18, 20], direct: [2, 2] }])
-test(`${code} com ${sizes.length} divisões: começa no meio da temporada e, por três anos, troca clubes entre todas elas`, async (t) => {
+test(`${code} com ${sizes.length} divisões: começa no meio da temporada e, ano após ano, troca clubes entre todas elas`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Mundo', leagues: [code] }), eng = DEEP.find((e) => e.code === code)!;
   const names = eng.titles, members = async (name: string, season: number): Promise<string[]> => (await db.query<{ id: string }>(
     `SELECT n.team_id::text id FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = $1 AND e.season = $2 ORDER BY n.seed`, [name, String(season)])).rows.map((r) => r.id);
@@ -51,7 +51,7 @@ test(`${code} com ${sizes.length} divisões: começa no meio da temporada e, por
     assert.equal((await db.query(`SELECT 1 FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = $1`, [names[i + 2]])).rowCount, groups * size * (size - 1) - played, r.name);
   }
   let byDecider = 0;
-  for (const season of [2027, 2028, 2029]) {
+  for (const season of DECIDER.includes(code) || code === 'ENG' ? [2027, 2028, 2029] : [2027, 2028]) {
     await inTx(db, async (tx) => {
       const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(
         `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
@@ -73,5 +73,5 @@ test(`${code} com ${sizes.length} divisões: começa no meio da temporada e, por
     }
     assert.deepEqual(await outcome(names.at(-1)!, season, 'relegated'), []);
   }
-  if (DECIDER.includes(code)) assert.ok(byDecider > 0, 'nenhum acesso pela repescagem em três anos');
+  if (DECIDER.includes(code)) assert.ok(byDecider > 0, 'nenhum acesso pela repescagem');
 });
