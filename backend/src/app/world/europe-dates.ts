@@ -126,6 +126,19 @@ const CUPS: Readonly<Record<string, Record<string, string[]>>> = {
   'Cupa României': { preliminar: ['2026-09-23'], fase32: ['2026-10-28'], oitavas: ['2026-12-02'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-12'] },
   'Magyar Kupa': { preliminar: ['2026-10-28'], oitavas: ['2027-02-10'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-08'] },
   'Copa da Ucrânia': { preliminar: ['2026-09-23'], oitavas: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-21'], final: ['2027-05-19'] },
+  'Copa da Sérvia': { preliminar: ['2026-09-23'], oitavas: ['2027-02-17'], quartas: ['2027-03-03'], semifinal: ['2027-04-07'], final: ['2027-05-12'] },
+  'Copa da Rússia': {
+    liga: ['2027-03-03', '2027-03-17'], regioes: ['2027-03-17'], regioes_etapa2: ['2027-04-07'], liga_quartas: ['2027-04-07', '2027-04-21'], regioes_quartas: ['2027-04-21'], regioes_quartas2: ['2027-05-05'],
+    liga_semifinal: ['2027-05-05', '2027-05-19'], regioes_semifinal: ['2027-05-19'], preliminar: ['2026-08-26'], oitavas: ['2026-10-28'], quartas: ['2027-03-17'], semifinal: ['2027-04-21'], final: ['2027-06-06'],
+  },
+  'Copa da Bulgária': { preliminar: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-14', '2027-04-28'], final: ['2027-05-19'] },
+  'Copa da Eslováquia': { preliminar: ['2027-02-10'], oitavas: ['2027-02-24'], quartas: ['2027-03-10'], semifinal: ['2027-04-07'], final: ['2027-05-01'] },
+  'Copa da Eslovênia': { preliminar: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-14'], final: ['2027-05-12'] },
+  'Copa do Estado de Israel': { preliminar: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-04-28'], final: ['2027-05-26'] },
+  'Copa de Chipre': { preliminar: ['2026-12-02'], oitavas: ['2027-01-20'], quartas: ['2027-02-10'], semifinal: ['2027-04-14', '2027-04-28'], final: ['2027-05-29'] },
+  'Copa do Rei da Arábia Saudita': { preliminar: ['2026-08-18'], oitavas: ['2027-01-12'], quartas: ['2027-02-02'], semifinal: ['2027-05-05'], final: ['2027-06-02'] },
+  'Copa do Egito': { preliminar: ['2026-11-18'], oitavas: ['2027-01-13'], quartas: ['2027-02-24'], semifinal: ['2027-04-28'], final: ['2027-05-22'] },
+  'Copa da Argélia': { preliminar: ['2027-01-13'], fase64: ['2027-01-22'], fase32: ['2027-02-10'], oitavas: ['2027-03-03'], quartas: ['2027-04-07'], semifinal: ['2027-04-21'], final: ['2027-05-01'] },
 };
 
 /**

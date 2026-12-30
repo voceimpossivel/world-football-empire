@@ -1,5 +1,5 @@
 import { regulations } from '../../modules/competitions/contract.ts';
-import { ENGLISH, FRENCH, resultsOf } from './real-europe.ts';
+import { cupsOf, ENGLISH, FRENCH, resultsOf } from './real-europe.ts';
 import { GUESTS } from './real-guests.ts';
 import { SPANISH } from './real-neighbours.ts';
 import type { NamePool } from './names.ts';
@@ -103,7 +103,7 @@ const FAR_ABOUT: Readonly<Record<string, Omit<About, 'title' | 'second'>>> = {
   THA: { name: 'Tailândia', confederation: 'Ásia', wealth: .35, names: THAI, foreign: ['BRA', 'JPN', 'KOR'] },
   IDN: { name: 'Indonésia', confederation: 'Ásia', wealth: .4, names: INDONESIAN, foreign: ['BRA', 'POR', 'NED'] },
 };
-export const FAR = regulations.WORLD_AUTUMN.map((n) => ({ ...FAR_ABOUT[n.code]!, ...n, title: n.first.name, results: resultsOf(n.code) }));
+export const FAR = regulations.WORLD_AUTUMN.map((n) => ({ ...FAR_ABOUT[n.code]!, ...n, title: n.first.name, results: resultsOf(n.code), cups: cupsOf(n.code) }));
 /** Estado ou província dos clubes da MLS: diz a divisão e a conferência de cada um. */
 export const MLS_STATE: Readonly<Record<string, string>> = { 'cf-montreal': 'QC', 'new-england-revolution': 'MA', 'new-york-city-fc': 'NY', 'new-york-red-bulls': 'NJ', 'philadelphia-union': 'PA', 'toronto-fc': 'ON', 'atlanta-united-fc': 'GA', 'charlotte-fc': 'NC', 'd-c-united': 'DC', 'inter-miami-cf': 'FL', 'orlando-city-sc': 'FL', 'nashville-sc': 'TN', 'chicago-fire-fc': 'IL', 'fc-cincinnati': 'OH', 'columbus-crew': 'OH', 'sporting-kansas-city': 'MO', 'st-louis-city-sc': 'MO', 'minnesota-united-fc': 'MN', 'austin-fc': 'TX', 'fc-dallas': 'TX', 'houston-dynamo-fc': 'TX', 'los-angeles-fc': 'CAS', 'la-galaxy': 'CAS', 'san-diego-fc': 'CAS', 'colorado-rapids': 'CO', 'portland-timbers': 'OR', 'real-salt-lake': 'UT', 'seattle-sounders-fc': 'WA', 'san-jose-earthquakes': 'CAN', 'vancouver-whitecaps-fc': 'BC' };
 /** A primeira divisão desses países, com clubes do catálogo e elencos inventados. */

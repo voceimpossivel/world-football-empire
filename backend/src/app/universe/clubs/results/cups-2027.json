@@ -395,6 +395,230 @@
         "ukr-polissya-zhytomyr",
         "ukr-kryvbas-kryvyi-rih"
       ]
+    },
+    "Copa da Argélia": {
+      "fase32": [
+        "alg-rc-arbaa",
+        "alg-irb-kheneg",
+        "alg-cr-temouchent",
+        "alg-jrb-taghit"
+      ],
+      "fase64": [
+        "alg-us-biskra",
+        "alg-wb-meftah",
+        "alg-es-setif",
+        "alg-cs-constantine",
+        "alg-crb-ferdjioua",
+        "alg-msp-batna",
+        "alg-irb-nezla",
+        "alg-ss-sidi-aich",
+        "alg-rc-kouba",
+        "alg-usm-el-harrach",
+        "alg-mo-bejaia",
+        "alg-cr-belouizdad",
+        "alg-mc-saida",
+        "alg-nrb-teleghma",
+        "alg-mc-mekhadma",
+        "alg-js-djidjel",
+        "alg-ca-batna",
+        "alg-es-guelma",
+        "alg-nc-magra",
+        "alg-js-azazga",
+        "alg-academie-mostakbal-froha",
+        "alg-js-kabylie",
+        "alg-jsm-skikda",
+        "alg-wa-mostaganem",
+        "alg-mc-el-eulma",
+        "alg-paradou-ac",
+        "alg-asb-metlili-chaamba",
+        "alg-cr-zaouia",
+        "alg-as-khroub",
+        "alg-as-bordj-ghedir",
+        "alg-us-bechar-djedid",
+        "alg-usm-khenchela",
+        "alg-o-el-oued",
+        "alg-olympique-akbou",
+        "alg-usm-annaba",
+        "alg-mc-alger",
+        "alg-jsm-tiaret",
+        "alg-mc-el-bayadh",
+        "alg-crb-beni-tamou",
+        "alg-usm-bel-abbes",
+        "alg-usm-alger",
+        "alg-ms-cherchell",
+        "alg-nasr-el-fedjoudj",
+        "alg-usm-tindouf",
+        "alg-aso-chlef",
+        "alg-mc-oran",
+        "alg-es-ben-aknoun",
+        "alg-js-boumerdes",
+        "alg-gc-mascara",
+        "alg-js-el-biar",
+        "alg-mb-rouissat",
+        "alg-na-hussein-dey",
+        "alg-asm-oran",
+        "alg-es-mostaganem",
+        "alg-mcb-oued-sly",
+        "alg-js-saoura"
+      ]
+    },
+    "Copa da Bulgária": {
+      "quartas": [
+        "bul-cherno-more",
+        "bul-cska-sofia",
+        "bul-botev-plovdiv",
+        "bul-levski",
+        "bul-cska-1948",
+        "bul-arda",
+        "bul-spartak-varna",
+        "bul-dunav"
+      ]
+    },
+    "Copa de Chipre": {
+      "quartas": [
+        "cyp-ael-limassol",
+        "cyp-krasava-e-n-y"
+      ],
+      "oitavas": [
+        "cyp-omonia-nicosia",
+        "cyp-olympiakos-nicosia",
+        "cyp-apoel",
+        "cyp-aris-limassol",
+        "cyp-aek-larnaca",
+        "cyp-anorthosis-famagusta",
+        "cyp-omonia-aradippou",
+        "cyp-omonia-29m",
+        "cyp-nea-salamina",
+        "cyp-pafos-fc",
+        "cyp-karmiotissa",
+        "cyp-apollon-limassol"
+      ]
+    },
+    "Copa do Egito": {
+      "quartas": [
+        "egy-al-mokawloon-al-arab",
+        "egy-al-ittihad",
+        "egy-al-masry",
+        "egy-zed",
+        "egy-ceramica-cleopatra"
+      ],
+      "oitavas": [
+        "egy-pyramids",
+        "egy-national-bank-of-egypt",
+        "egy-zamalek",
+        "egy-el-sharkia-enppi",
+        "egy-al-ahly",
+        "egy-montakhab-el-suez-petrojet"
+      ]
+    },
+    "Copa do Estado de Israel": {
+      "oitavas": [
+        "isr-ironi-kiryat-shmona",
+        "isr-bnei-sakhnin",
+        "isr-hapoel-acre",
+        "isr-maccabi-herzliya",
+        "isr-hapoel-ramat-gan",
+        "isr-maccabi-bnei-reineh",
+        "isr-hapoel-tel-aviv",
+        "isr-maccabi-petah-tikva",
+        "isr-maccabi-kiryat-gat",
+        "isr-hapoel-afula",
+        "isr-maccabi-netanya",
+        "isr-ironi-tiberias",
+        "isr-hapoel-rishon-lezion",
+        "isr-beitar-jerusalem",
+        "isr-hapoel-jerusalem",
+        "isr-maccabi-haifa"
+      ]
+    },
+    "Copa do Rei da Arábia Saudita": {
+      "oitavas": [
+        "ksa-al-orobah",
+        "ksa-al-okhdood",
+        "ksa-al-jabalain",
+        "ksa-al-ittihad",
+        "ksa-al-riyadh",
+        "ksa-al-fayha",
+        "ksa-al-hilal",
+        "ksa-al-hazem",
+        "ksa-al-taawoun",
+        "ksa-al-wehda",
+        "ksa-al-ula",
+        "ksa-al-ahli",
+        "ksa-al-nassr",
+        "ksa-al-kholood",
+        "ksa-al-qadsiah",
+        "ksa-neom"
+      ]
+    },
+    "Copa da Rússia": {
+      "liga": [
+        "rus-rostov",
+        "rus-orenburg",
+        "rus-krasnodar",
+        "rus-krylia-sovetov",
+        "rus-spartak",
+        "rus-cska",
+        "rus-zenit",
+        "rus-dynamo-moscow"
+      ],
+      "regioes_etapa2": [
+        "rus-baltika"
+      ],
+      "regioes": [
+        "rus-ska-khabarovsk",
+        "rus-akron",
+        "rus-nizhny-novgorod",
+        "rus-fakel",
+        "rus-volga-ulyanovsk",
+        "rus-rubin"
+      ]
+    },
+    "Copa da Sérvia": {
+      "quartas": [
+        "srb-red-star-belgrade",
+        "srb-partizan",
+        "srb-ofk-beograd",
+        "srb-novi-pazar",
+        "srb-cukaricki",
+        "srb-tsc",
+        "srb-radnik"
+      ],
+      "oitavas": [
+        "srb-zemun",
+        "srb-radnicki-nis"
+      ]
+    },
+    "Copa da Eslováquia": {
+      "quartas": [
+        "svk-skalica",
+        "svk-zemplin-michalovce",
+        "svk-dukla-banska-bystrica",
+        "svk-podbrezova",
+        "svk-zilina",
+        "svk-spartak-trnava",
+        "svk-kosice"
+      ],
+      "oitavas": [
+        "svk-fc-stk-1914-samorin"
+      ],
+      "preliminar": [
+        "svk-fk-pohronie",
+        "svk-slovan-bratislava"
+      ]
+    },
+    "Copa da Eslovênia": {
+      "semifinal": [
+        "svn-tabor-sezana"
+      ],
+      "quartas": [
+        "svn-radomlje",
+        "svn-celje",
+        "svn-brinje-grosuplje",
+        "svn-bravo",
+        "svn-dob",
+        "svn-sencur"
+      ]
     }
   }
 }
