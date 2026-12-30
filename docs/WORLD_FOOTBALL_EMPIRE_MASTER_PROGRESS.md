@@ -149,6 +149,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Moral de cada atleta calculada pelo mundo
 - [x] Dia a dia do elenco no servidor: treino individual, risco de lesão, papel, conversas, capitão e adaptação de quem sobe
 - [x] Comissão técnica contratada, com custo e efeito
+- [x] Estatísticas e nota de cada atleta por partida e por temporada, no servidor
 - [ ] Telas do dia a dia do elenco e da comissão; mentor para garotos; entrosamento
 - [ ] Saída de bola que renda contra o jogo direto (60% contra 22%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
@@ -182,6 +183,8 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: a moral da equipe espera do favorito o que ele faz em campo; clube grande deixou de viver em baixa.
+- 30/12/2026: estatísticas e nota de cada atleta por partida e por temporada (migração 0092).
 - 30/12/2026: estádios reais (617), com dono, formato de 113 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.

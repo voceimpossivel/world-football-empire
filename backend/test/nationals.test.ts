@@ -7,7 +7,8 @@ import type { Candidate } from '../src/app/world/lineup.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
-import { ClubCallUps, NationalTeam, NationalTeams } from '../src/api/v1.ts';
+import { ClubCallUps, NationalTeam, NationalTeams, PlayerStats } from '../src/api/v1.ts';
+import { playerStats } from '../src/app/reads.ts';
 import { clubCallUps, nationalTeam, nationalTeams } from '../src/app/national-reads.ts';
 
 test('datas FIFA: a lista sai sete dias antes, nas mesmas semanas em qualquer ano', () => {
@@ -74,6 +75,13 @@ test('no mundo: convoca, tira os convocados dos clubes, joga os amistosos e devo
      FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = CASE l.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END
      LEFT JOIN academy.call_up c ON c.player_id = l.player_id AND c.period @> f.world_day`);
   assert.deepEqual(wrong, { club: 0, outsider: 0 });
+  // As estatísticas de quem jogou pela seleção abrem, só com os jogos pelo clube.
+  const { rows: [capped] } = await db.query<{ player: string; caps: number; all: number }>(
+    `SELECT s.player_id player, count(*) FILTER (WHERE t.club_id IS NULL)::int caps, count(*)::int "all" FROM matches.player_stats s JOIN matches.match m ON m.id = s.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
+     JOIN clubs.team t ON t.id = CASE s.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END GROUP BY 1 ORDER BY caps DESC, "all" DESC, 1 LIMIT 1`);
+  const shown = PlayerStats.parse(await playerStats(db, me, capped!.player));
+  assert.ok(capped!.caps > 0);
+  assert.equal(shown.seasons.reduce((n, x) => n + x.total.matches, 0), capped!.all - capped!.caps);
   // Os minutos pela seleção contam para o cansaço e a evolução, como os do clube.
   assert.ok((await db.query(`SELECT 1 FROM academy.match_minutes n JOIN matches.match m ON m.id = n.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id WHERE t.country_id IS NOT NULL AND n.minutes > 0`)).rowCount! >= 88);
 });
