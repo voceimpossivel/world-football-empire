@@ -5,7 +5,8 @@ import { Link, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Shirt, useClubLook } from '../ui/club.tsx';
+import { Jersey } from '../ui/athlete.tsx';
+import { useClubLook } from '../ui/club.tsx';
 import { Button, Check, Confirm, Empty, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
 
@@ -14,7 +15,7 @@ type Contract = Contracts['contracts'][number];
 type Team = { id: string; category: string };
 type Doing = { what: 'renew' | 'release' | 'move'; c: Contract };
 
-function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; reload: () => Promise<void>; onClose: () => void }) {
+export function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; reload: () => Promise<void>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const { busy, error, run } = useAction();
@@ -29,7 +30,7 @@ function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; 
   };
   return (
     <Confirm danger title={t('contracts.releaseTitle', { player: c.player.name })} action={t('contracts.release')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
-      <p>{t('contracts.releaseText', { value: i18n.money(c.severanceCents!) })}</p>{c.injured && <p>{t('contracts.releaseInjured')}</p>}
+      <p>{t('contracts.releaseText', { value: i18n.price(c.severanceCents!) })}</p>{c.injured && <p>{t('contracts.releaseInjured')}</p>}
     </Confirm>
   );
 }
@@ -122,7 +123,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
                   const started = c.startsOn <= d.currentDay;
                   return (
                     <tr key={c.contractId} role="row">
-                      <th scope="row" role="rowheader"><span className="with-shirt"><Shirt club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.injured && `, ${t('injury.injured')}`}</span></th>
+                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.injured && `, ${t('injury.injured')}`}</span></th>
                       <td role="cell" data-label={t('club.team')}>{c.category ? i18n.code('category', c.category) : '–'}</td><td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
                       <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}</td>
                       {acts && <td role="cell" className="acts"><div className="actions tight">{d.canManage && started && act('renew', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</div></td>}

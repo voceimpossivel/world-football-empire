@@ -1,6 +1,6 @@
 {
   "country": "ECU",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393332948",
     "https://en.wikipedia.org/w/index.php?oldid=1391306221",
@@ -37,12 +37,12 @@
     {"id": "ecu-san-antonio", "name": "San Antonio", "short": "SAN", "region": null, "city": "Ibarra", "founded": null, "stadium": "Olímpico de Ibarra", "capacity": 18600, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": null, "reserve": true},
     {"id": "ecu-vargas-torres", "name": "Vargas Torres", "short": "VAR", "region": null, "city": "Esmeraldas", "founded": null, "stadium": "Folke Anderson", "capacity": 14000, "colours": null, "tier": null, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "ecu-aucas-juniors", "name": "Aucas Juniors", "short": "AUJ", "region": null, "city": "Quito", "founded": null, "stadium": "AFNA Arena San Carlos", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": null, "reserve": true},
-    {"id": "ecu-cuenca-juniors", "name": "Cuenca Juniors", "short": "CUE", "region": null, "city": "Cuenca", "founded": null, "stadium": "Alejandro Serrano Aguilar", "capacity": 14500, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q136514082"},
-    {"id": "ecu-delfin", "name": "Delfín", "short": "DEL", "region": null, "city": "Manta", "founded": 1989, "stadium": "Jocay", "capacity": 22000, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q5253709"},
-    {"id": "ecu-liga-de-portoviejo", "name": "Liga de Portoviejo", "short": "LDP", "region": null, "city": "Portoviejo", "founded": 1969, "stadium": "Reales Tamarindos", "capacity": 21000, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q1887043"},
-    {"id": "ecu-manta", "name": "Manta", "short": "MAN", "region": null, "city": "Manta", "founded": 1998, "stadium": "Jocay", "capacity": 22000, "colours": null, "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q2501106"},
+    {"id": "ecu-cuenca-juniors", "name": "Cuenca Juniors", "short": "CUE", "region": null, "city": "Cuenca", "founded": 2023, "stadium": "Alejandro Serrano Aguilar", "capacity": 14500, "colours": ["#1450A0", "#D4AF37"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q136514082"},
+    {"id": "ecu-delfin", "name": "Delfín", "short": "DEL", "region": null, "city": "Manta", "founded": 1989, "stadium": "Jocay", "capacity": 22000, "colours": ["#FFD100", "#0000C0"], "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q5253709"},
+    {"id": "ecu-liga-de-portoviejo", "name": "Liga de Portoviejo", "short": "LDP", "region": null, "city": "Portoviejo", "founded": 1969, "stadium": "Reales Tamarindos", "capacity": 21000, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q1887043"},
+    {"id": "ecu-manta", "name": "Manta", "short": "MAN", "region": null, "city": "Manta", "founded": 1998, "stadium": "Jocay", "capacity": 22000, "colours": ["#00CCFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q2501106"},
     {"id": "ecu-patria", "name": "Patria", "short": "PAT", "region": null, "city": "Samborondón", "founded": 1908, "stadium": "Samborondón Arena", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q5136387"},
-    {"id": "ecu-rio-aguarico", "name": "Río Aguarico", "short": "RIO", "region": null, "city": "Lago Agrio", "founded": null, "stadium": "Luis Humberto Córdova", "capacity": 3000, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q143111357"},
-    {"id": "ecu-santo-domingo", "name": "Santo Domingo", "short": "SAD", "region": null, "city": "Santo Domingo", "founded": null, "stadium": "Etho Vega", "capacity": 10172, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q16549908"}
+    {"id": "ecu-rio-aguarico", "name": "Río Aguarico", "short": "RIO", "region": null, "city": "Lago Agrio", "founded": 2022, "stadium": "Luis Humberto Córdova", "capacity": 3000, "colours": ["#008080", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q143111357"},
+    {"id": "ecu-santo-domingo", "name": "Santo Domingo", "short": "SAD", "region": null, "city": "Santo Domingo", "founded": null, "stadium": "Etho Vega", "capacity": 10172, "colours": ["#D0021B", "#0A7A36"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q16549908"}
   ]
 }

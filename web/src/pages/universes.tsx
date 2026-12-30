@@ -43,7 +43,7 @@ export function UniversesPage() {
   const [picked, pick] = useState<string | null>(null);
   return (
     <>
-      <PageTitle sub={<p className="lede">{t('universes.intro')}</p>}>{t('universes.title')}</PageTitle>
+      <PageTitle scene sub={<p className="lede">{t('universes.intro')}</p>}>{t('universes.title')}</PageTitle>
       <Loaded query={list}>{({ universes }) => {
         const universe = universes.find((u) => u.id === picked) ?? universes.find((u) => u.id === clubs[0]?.universeId) ?? universes[0];
         if (!universe) return <Empty title={t('universes.empty')}><p>{t('universes.emptyHint')}</p></Empty>;

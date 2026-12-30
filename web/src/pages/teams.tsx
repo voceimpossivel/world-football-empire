@@ -35,7 +35,7 @@ export function Teams({ clubId, teams }: { clubId: string; teams: readonly Team[
   return (
     <Panel title={t('club.teams')}>
       <TableWrap><table>
-        <thead><tr><th scope="col">{t('teams.team')}</th><th scope="col" className="num">{t('teams.players')}</th><th scope="col" className="num">{t('teams.condition')}</th><th scope="col" className="num">{t('teams.ending')}</th><th scope="col" className="num">{t('teams.injured')}</th><th scope="col">{t('teams.lineup')}</th></tr></thead>
+        <thead><tr><th scope="col">{t('teams.team')}</th><th scope="col" className="num">{t('teams.players')}</th><th scope="col" className="num">{t('teams.condition')}</th><th scope="col" className="num">{t('teams.ending', { n: ENDING_DAYS })}</th><th scope="col" className="num">{t('teams.injured')}</th><th scope="col">{t('teams.lineup')}</th></tr></thead>
         <tbody>{teams.map((x) => <TeamRow key={x.id} clubId={clubId} team={x} />)}</tbody>
       </table></TableWrap>
       <p className="hint">{t('teams.endingHint', { n: ENDING_DAYS })}</p>
