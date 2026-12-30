@@ -10,6 +10,7 @@ import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Empty, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
+import { GroundPanel } from './ground.tsx';
 import { InvestmentPanel } from './investment.tsx';
 import { LoansPanel } from './loans.tsx';
 import { MoveButton, targets } from './move.tsx';
@@ -162,7 +163,10 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         </>}
         {tab === 'loans' && <LoansPanel clubId={club.id} onChange={reload} />}
         {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
-        {tab === 'investment' && <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />}
+        {tab === 'investment' && <>
+          {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} reload={academy.reload} />}
+          <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />
+        </>}
       </div>
     )}</Loaded>
   );

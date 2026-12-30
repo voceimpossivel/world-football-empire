@@ -101,3 +101,11 @@
   .ladder [data-step='men_u15'] > * { min-height: 8.25rem; } .ladder [data-step='men_u17'] > * { min-height: 9rem; } .ladder [data-step='men_u20'] > * { min-height: 10rem; } .ladder [data-step='men_first'] > * { min-height: 11.25rem; }
   .ladder-kit .jersey { width: 2.75rem; height: 2.75rem; } .ladder-kit .jersey + .jersey { margin-left: -1.125rem; }
 }
+
+/* ----- centro de treinamento ----- */
+.ground { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2rem; align-items: center; } .ground h3 { font-size: 1.375rem; font-stretch: 85%; font-weight: 780; line-height: 1.2; }
+.ground-plan { display: grid; grid-template-columns: repeat(4, minmax(0, 4.5rem)); gap: .5rem; justify-content: center; padding: .75rem; border-radius: var(--radius); background: var(--raised); }
+.ground-plan svg { display: block; width: 100%; height: auto; } .ground-plan .turf { fill: var(--pitch); } .ground-plan .mown { fill: var(--on-pitch); opacity: .12; } .ground-plan .chalk { fill: none; stroke: var(--on-pitch); stroke-width: 1.5; }
+.ground-plan [data-kind='work'] .turf { fill: none; } .ground-plan [data-kind='work'] .chalk { stroke: var(--soft); stroke-dasharray: 4 4; }
+.ground-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding-top: 1rem; border-top: var(--border) solid var(--line); } .ground-next p { flex: 1 1 16rem; }
+@container page (max-width: 44rem) { .ground { grid-template-columns: minmax(0, 1fr); } }
