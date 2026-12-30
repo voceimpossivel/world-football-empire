@@ -176,7 +176,7 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   return offerView(offer, id, false);
 });
 
-export interface FreeAgentFilter { position: Position; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number }
+export interface FreeAgentFilter { position: Position; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number }
 /** Livres que o clube poderia contratar, do melhor ao pior pelo que os observadores dele enxergam. O salário é só uma régua: quanto o clube costuma pagar por esse nível. */
 export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentFilter) => snapshot(db, async (tx) => {
   const c = (await clubHeads(tx, [clubId]))[0];
@@ -190,14 +190,15 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     if (p.released || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit(p, p.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
-    return [{ p, low, high, sum }];
+    const guide = Math.round(usualWage(squad, 'men_first', sum / 2, p.seasonAge) / 1e4) * 1e4;
+    return guide > (f.maxWageCentsMonth ?? Infinity) ? [] : [{ p, low, high, sum, guide }];
   }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1);
   return {
     currentDay: day, window: await currentWindow(tx, c.universeId, day, clubId), canSign: can.includes('contracts.manage') && !club.recovering,
-    players: page.map(({ p, low, high, sum }) => ({
+    players: page.map(({ p, low, high, guide }) => ({
       id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
-      guideWageCentsMonth: String(Math.round(usualWage(squad, 'men_first', sum / 2, p.seasonAge) / 1e4) * 1e4),
+      guideWageCentsMonth: String(guide),
     })),
     nextCursor: found.length > page.length ? `${last!.sum}_${last!.p.id}` : null,
   };
