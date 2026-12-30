@@ -1,6 +1,6 @@
 {
   "country": "BRA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://pt.wikipedia.org/w/index.php?oldid=73796406",
     "https://pt.wikipedia.org/w/index.php?oldid=73785791",
@@ -836,7 +836,7 @@
     {"id": "bra-sao-paulo-rs", "name": "São Paulo-RS", "short": "SOP", "region": "RS", "city": "Rio Grande", "founded": 1908, "stadium": "Aldo Dapuzzo", "capacity": 7800, "colours": ["#FFFFFF", "#114D14"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q4381278"},
     {"id": "bra-sport-formosa", "name": "Sport Formosa", "short": "SPF", "region": "PR", "city": "Formosa do Oeste", "founded": 1989, "stadium": "Joaquim Pereira de Souza", "capacity": 1000, "colours": ["#812223", "#990000"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q10373820"},
     {"id": "bra-uniao-beltrao", "name": "União Beltrão", "short": "UNO", "region": "PR", "city": "Francisco Beltrão", "founded": 1956, "stadium": "Anilado", "capacity": null, "colours": ["#0000D0", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q18471988"},
-    {"id": "bra-andira", "name": "Andirá", "short": "AND", "region": "AC", "city": "Rio Branco", "founded": 1964, "stadium": null, "capacity": null, "colours": null, "tier": null, "ranking": null, "reputation": 17, "wikidata": "Q2846162"},
-    {"id": "bra-nauas", "name": "Náuas", "short": "NUS", "region": "AC", "city": "Cruzeiro do Sul", "founded": 1923, "stadium": "Arena do Juruá", "capacity": null, "colours": null, "tier": null, "ranking": null, "reputation": 17, "wikidata": "Q2748362"}
+    {"id": "bra-andira", "name": "Andirá", "short": "AND", "region": "AC", "city": "Rio Branco", "founded": 1964, "stadium": "Arena da Floresta", "capacity": 13784, "colours": ["#000000", "#006600"], "tier": null, "ranking": null, "reputation": 17, "wikidata": "Q2846162"},
+    {"id": "bra-nauas", "name": "Náuas", "short": "NUS", "region": "AC", "city": "Cruzeiro do Sul", "founded": 1923, "stadium": "Arena do Juruá", "capacity": 8000, "colours": ["#FFFF00", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 17, "wikidata": "Q2748362"}
   ]
 }

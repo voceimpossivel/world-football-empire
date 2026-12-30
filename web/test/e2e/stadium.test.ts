@@ -28,7 +28,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   await page.reload();
   await visible(page, 'Show internacional');
   const offers = page.locator('.panel', { has: page.getByRole('heading', { name: 'Propostas de show' }) });
-  assert.match(await offers.innerText(), new RegExp(`2\\.980\\.000,00[\\s\\S]*vão para outro estádio: ${game!.opponent}`));
+  assert.match(await offers.innerText(), new RegExp(`2\\.980\\.000 de aluguel[\\s\\S]*vão para outro estádio: ${game!.opponent}`));
   looks.push(...await audit(page, 'dono'));
   await shot('maracana');
 

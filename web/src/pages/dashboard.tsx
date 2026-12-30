@@ -104,9 +104,10 @@ export function EndingContracts({ club }: { club: DashClub }) {
 }
 
 /** As últimas notícias do clube. Sem nenhuma, o quadro não aparece. */
+/** Entre as notícias recentes, as de maior peso primeiro: título antes de atleta fora dos relacionados. */
 export function Headlines({ club }: { club: DashClub }) {
   const { i18n: { t, locale, day } } = useUi();
-  const news = useQuery('getClubNews', { params: { clubId: club.id }, query: { locale, limit: String(NEWS) } }, WORLD_REFRESH).data?.news;
+  const news = useQuery('getClubNews', { params: { clubId: club.id }, query: { locale, limit: String(NEWS * 4) } }, WORLD_REFRESH).data?.news.toSorted((a, b) => b.importance - a.importance).slice(0, NEWS);
   if (!news?.length) return null;
   return (
     <Panel title={t('section.news')} aside={<Link to={href.club(club.id, 'news')}>{t('dash.allNews')}</Link>}>
