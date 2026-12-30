@@ -38,7 +38,7 @@ Só o clube dono da casa amplia o estádio, uma obra por vez, paga à vista. O g
 
 - **Custo.** 10 mil por lugar novo vezes o tamanho do mercado do país. É bem menos que o real: o Anfield Road End custou cerca de £80 milhões por 7 mil lugares. O valor foi escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o presidente do Liverpool citou em 2016, já que a bilheteria do jogo também é menor que a real.
 - **Prazo.** 150 dias e mais um a cada 50 lugares. Até a entrega ficam fechados lugares em número igual à metade dos novos, no máximo 15% da casa.
-- **Público.** Nenhum clube vende mais ingresso do que 1,3 vez o que o tamanho dele pede. Antes, um clube pequeno num estádio enorme enchia a mesma parte dele que um grande.
+- **Tamanho.** Nenhuma obra leva a casa além de 1,3 vez o que o tamanho do clube pede. A bilheteria de quem já joga num estádio grande não muda: limitar o público tirava até 31% da receita de clubes como Santa Cruz e Kaizer Chiefs.
 - **Clube da IA.** Amplia um quarto da casa por vez, só se a torcida enche e se o gasto volta em 18 anos. Faz a parte que o dinheiro livre paga: guarda em caixa 20% da receita de um ano. Quem tem conta em atraso, acordo de dívida ou empréstimo acima de metade da receita não constrói.
 
 O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a casa inteira.
@@ -64,7 +64,7 @@ O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a
 O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.
 
 - 30/12/2026: contorno de 37 grandes estádios da Europa, a partir do texto da Wikipédia.
-- 30/12/2026: obras no estádio próprio (migração 0082) e bilheteria limitada ao tamanho da torcida.
+- 30/12/2026: obras no estádio próprio (migração 0082), até onde a torcida pede.
 - 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
 - 30/12/2026: 830 estádios (eram 617), 862 clubes com casa, formato de 143 deles e 105 centros de treinamento.
 - 30/12/2026: primeira parte, com dono, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela (migração 0080).

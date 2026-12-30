@@ -76,9 +76,9 @@ export const workPlan = (capacity: number, seats: number, market: number): WorkP
   seats, closedSeats: Math.floor(Math.min(seats * STADIUM.closedPerSeat, capacity * STADIUM.maxClosed)), days: STADIUM.workDays + Math.ceil(seats / STADIUM.seatsPerDay),
   costCents: BigInt(Math.max(1, Math.round(seats * STADIUM.seatCost * market / 1000))) * 100_000n,
 });
-/** Maior obra que o estádio aceita, em centenas de lugares; 0 quando nem a menor cabe. */
-export const biggestWork = (capacity: number): number => {
-  const most = Math.floor(Math.min(Math.max(capacity * STADIUM.maxWork, STADIUM.minWork), STADIUM.maxCapacity - capacity) / 100) * 100;
+/** Maior obra que o estádio aceita, em centenas de lugares, sem passar do que a torcida do clube pede; 0 quando nem a menor cabe. */
+export const biggestWork = (capacity: number, reputation: number): number => {
+  const most = Math.floor(Math.min(Math.max(capacity * STADIUM.maxWork, STADIUM.minWork), STADIUM.maxCapacity - capacity, SEATS_NEEDED * fanBase(reputation) - capacity) / 100) * 100;
   return most >= STADIUM.minWork ? most : 0;
 };
 /** Quanto a obra rende por ano em reais: bilheteria de jogos comuns em casa, menos a manutenção. */
@@ -88,7 +88,7 @@ export function workReturn(c: ClubEconomy, seats: number, homeGames: number): nu
 }
 /** Obra que a direção da IA quer, em centenas de lugares: até onde a torcida enche, um quarto da casa por vez. 0: nenhuma compensa. */
 export function wantedWork(c: ClubEconomy, homeGames: number): number {
-  const room = Math.floor(Math.min(SEATS_NEEDED * fanBase(c.reputation) - (c.capacity ?? 0), Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0)) / 100) * 100;
+  const room = Math.floor(Math.min(Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0, c.reputation)) / 100) * 100;
   if (room < STADIUM.minWork) return 0;
   return Number(workPlan(c.capacity!, room, c.market).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
 }

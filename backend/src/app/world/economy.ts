@@ -118,10 +118,10 @@ export const ticketPrice = (c: ClubEconomy, friendly = false): number =>
 
 /** Lugares que o tamanho do clube pede, a mesma conta com que o gerador dá estádio a quem não tem. */
 export const fanBase = (reputation: number): number => 2500 + reputation * reputation * 7.5;
-/** Até quantas vezes esse tanto o clube abre em dia de jogo. */
+/** Até quantas vezes esse tanto o clube mantém aberto, e até onde uma obra pode levar a casa. */
 export const SEATS_NEEDED = 1.3;
-/** Lugares que o clube mantém abertos: quem encolheu, ou joga num estádio grande demais para ele, fecha setores. Não paga manutenção deles nem vende ingresso neles. */
-export const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, Math.round(SEATS_NEEDED * fanBase(c.reputation)));
+/** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
+const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, SEATS_NEEDED * fanBase(c.reputation));
 
 export interface Gate {
   home: ClubEconomy; awayReputation: number;
@@ -134,7 +134,7 @@ export interface Gate {
   crowd?: number;
 }
 export function attendance({ home, awayReputation, homeForm, awayForm, friendly, luck, crowd = 1 }: Gate): number {
-  const capacity = openSeats(home);
+  const capacity = home.capacity ?? 0;
   const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16;
   return Math.floor(capacity * Math.min(clamp(occupancy, .05, 1) * crowd, 1) * (friendly ? .5 : 1));
 }

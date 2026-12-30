@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { attendance, openSeats, closeBooks, postWage, ticketPrice, type ClubEconomy } from '../src/app/world/economy.ts';
+import { attendance, closeBooks, postWage, ticketPrice, type ClubEconomy } from '../src/app/world/economy.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { appointIdol, clubPosts, endPost } from '../src/app/posts.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
@@ -26,13 +26,13 @@ async function setup(t: TestContext) {
   return { ...x, u, clubs, mine, token, me, idol, wages };
 }
 
-test('embaixador: nada muda sem ele, os lugares abertos são o teto e o salário passa do ganho comum', () => {
+test('embaixador: nada muda sem ele, a lotação é o teto e o salário passa do ganho comum', () => {
   for (const reputation of [20, 45, 70, 95]) for (const capacity of [3000, 20_000, 70_000]) for (const tier of [1, 2]) {
     const home: ClubEconomy = { reputation, profile: 'buyer', capacity, tier, market: 1 }, gate = { home, awayReputation: reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 };
     assert.equal(attendance({ ...gate, crowd: 1 }), attendance(gate));
     const gain = (attendance({ ...gate, crowd: 1.03 }) - attendance(gate)) * ticketPrice(home) * 22 / 12;
     assert.ok(gain > 0 && postWage('ambassador', home, 22, 1.03) > gain, `${reputation} ${capacity} ${tier}`);
-    assert.equal(attendance({ ...gate, homeForm: 1, awayForm: 1, awayReputation: 100, luck: .999, crowd: 9 }), openSeats(home));
+    assert.equal(attendance({ ...gate, homeForm: 1, awayForm: 1, awayReputation: 100, luck: .999, crowd: 9 }), capacity);
     assert.ok(postWage('youth_coordinator', home, 22, 1.05) >= 2000);
   }
   const m = { label: '2027-01', tv: 500n, sponsorship: 0n, wages: 100n, stadium: 0n, academy: 0n, operations: 0n, prizes: [], creditLimit: 0n }, b = { cash: 0n, loans: 0n, payables: 0n };

@@ -6,7 +6,7 @@ import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
 import { answerShowOffer, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
 import { aiWorks } from '../src/app/world/works.ts';
-import { attendance, fanBase, type ClubEconomy } from '../src/app/world/economy.ts';
+import { type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { affordableWork, attendanceAway, biggestWork, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
@@ -179,15 +179,12 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   const club = (reputation: number, capacity: number): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1 });
   assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 5_000_000_000n });
   assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
-  assert.deepEqual([biggestWork(600), biggestWork(20_000), biggestWork(119_800)], [500, 10_000, 0]);
+  assert.deepEqual([biggestWork(600, 30), biggestWork(20_000, 90), biggestWork(119_800, 100), biggestWork(9000, 30), biggestWork(40_000, 30)], [500, 10_000, 0, 3000, 0]);
   assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0 && workReturn(club(30, 40_000), 5000, 22) === 0);
   assert.ok(wantedWork(club(90, 30_000), 22) === 7500, 'um quarto da casa por vez');
   assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
   assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
-  // Time pequeno em estádio enorme não vende mais ingresso do que o tamanho dele pede.
-  const crowd = (c: ClubEconomy) => attendance({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
-  assert.ok(crowd(club(30, 80_000)) < fanBase(30) && crowd(club(30, 80_000)) === crowd(club(30, 40_000)));
 });
 
 test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe a casa maior', async (t) => {

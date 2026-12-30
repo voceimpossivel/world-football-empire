@@ -57,7 +57,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   const others = substitutes(g, clubId, me.reputation, () => false), options = [...others.slice(0, OPTIONS), ...others.slice(OPTIONS).filter((o) => wanted.has(o.stadium.id))];
   const year = c.currentDay.slice(0, 4), sums = await earned(tx, clubId, `${year}-01-01`, ['events', 'stadium_rental', 'rent']);
   const yearGames = (await homeGamesOf(tx, [me]))(clubId), cash = await balance(tx, clubId, 'cash'), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
-  const works = open || home.tenure !== 'owner' ? [] : sizesOf(stadium.capacity).map((n) => {
+  const works = open || home.tenure !== 'owner' ? [] : sizesOf(stadium.capacity, me.reputation).map((n) => {
     const p = workPlan(stadium.capacity, n, me.market);
     return { seats: n, closedSeats: p.closedSeats, readyOn: shift(c.currentDay, p.days), costCents: String(p.costCents), yearCents: String(Math.round(workReturn(me, n, yearGames) / 1000) * 100_000), affordable: !recovering && cash >= p.costCents };
   });
@@ -79,8 +79,8 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
 });
 
 /** Tamanhos de obra oferecidos: a menor, um décimo, um quarto e metade da casa. */
-const sizesOf = (capacity: number): number[] => {
-  const most = biggestWork(capacity), near = (n: number): number => Math.min(most, Math.max(STADIUM.minWork, Math.round(n / 100) * 100));
+const sizesOf = (capacity: number, reputation: number): number[] => {
+  const most = biggestWork(capacity, reputation), near = (n: number): number => Math.min(most, Math.max(STADIUM.minWork, Math.round(n / 100) * 100));
   return most ? [...new Set([STADIUM.minWork, near(capacity * .1), near(capacity * .25), most])].sort((a, b) => a - b) : [];
 };
 
@@ -136,7 +136,7 @@ export const orderWork = (db: Db, userId: string, clubId: string, r: { seats: nu
   if (open?.clubId === clubId && open.startedOn === day && open.seats === r.seats) return { seats: open.seats, readyOn: open.readyOn, costCents: open.costCents, replayed: true };
   if (open) throw new AppError('work_unavailable', ['under_way']);
   if (r.seats % 100 || r.seats < STADIUM.minWork) throw new AppError('invalid_request', ['seats']);
-  if (r.seats > biggestWork(stadium.capacity)) throw new AppError('work_unavailable', ['too_big']);
+  if (r.seats > biggestWork(stadium.capacity, clubs.get(clubId)!.reputation)) throw new AppError('work_unavailable', ['too_big']);
   const plan = workPlan(stadium.capacity, r.seats, clubs.get(clubId)!.market);
   if (plan.costCents !== BigInt(r.costCents)) throw new AppError('version_conflict', [`cost:${plan.costCents}`]);
   await openAccounts(tx, [clubId]);

@@ -114,7 +114,7 @@ A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já cres
 
 Com a casa de mais 220 clubes, uma temporada medida do mesmo jeito (2027, `dc5df7a` contra `27afbef`): receita de 68,2 para 68,4 bilhões, caixa de 25,5% para 25,8% da receita e clubes no vermelho de 76 para 70. Diferença pequena, de uma semente só.
 
-Com obras no estádio e público limitado pelo tamanho da torcida, uma temporada (2027, `86b92f3` com e sem as mudanças): receita de 66,9 para 66,6 bilhões (−0,3%), caixa de 26,1% para 25,9% da receita, clubes no vermelho de 67 para 74 e transferências de 334 para 304. De uma semente só, diferenças assim podem ser acaso. Nela só o Palmeiras construiu, duas vezes. Nos 12 meses seguintes, só com a decisão de obra e sem jogar as partidas, saem 6 obras: 495 milhões, perto de 3% do caixa de todos os clubes. A segunda temporada completa não foi medida.
+@@OBRAS@@
 
 ### 25 temporadas com o motor real
 
