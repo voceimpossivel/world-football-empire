@@ -588,10 +588,15 @@ const seasonPlayed = { matches: z.int().min(0), minutes: z.int().min(0) };
 /**
  * A base do clube e os profissionais de até 21 anos. level: média para a posição. growth: quanto ela mudou em 90 dias; nula sem histórico.
  * season: no ano; first, só na equipe principal. lastDayInCategory: até quando a idade permite. advice: opinião da comissão, só para quem é da base.
+ * ground: centro de treinamento da base; estimated diz que o número de campos é suposição do jogo; next, o que mais um campo daria, nulo no máximo.
  */
 export const Academy = z.strictObject({
   currentDay: day, canMove: z.boolean(), canManage: z.boolean(), canInvest: z.boolean(), canScout: z.boolean(),
   investment: z.strictObject({ level: investmentLevel, next: NextInvestment, options: z.array(z.strictObject({ level: investmentLevel, costCentsMonth: cents, growth: z.number(), intake: z.number(), scoutError: z.number() })) }),
+  ground: z.strictObject({
+    name: z.string().nullable(), city: z.string().nullable(), openedYear: z.int().nullable(), source: z.string().nullable(), estimated: z.boolean(), pitches: z.int().min(1), growth: z.number(),
+    work: z.strictObject({ readyOn: day }).nullable(), next: z.strictObject({ growth: z.number(), costCents: cents, days: z.int() }).nullable(),
+  }).nullable(),
   teams: z.array(z.strictObject({ teamId: id, category: z.enum(CATEGORIES), size: z.int(), minimum: z.int(), maximum: z.int(), level: z.number(), played: z.int() })),
   players: z.array(z.strictObject({
     player: z.strictObject({ id, name: z.string(), position: z.enum(POSITIONS), age: z.int(), birthDate: day }), teamId: id, category: z.enum(CATEGORIES), level: z.number(), growth: z.number().nullable(),
@@ -603,6 +608,9 @@ export const Academy = z.strictObject({
 /** costCentsMonth: o custo que a pessoa leu para este nível. */
 export const NewInvestment = z.strictObject({ level: investmentLevel, costCentsMonth: cents });
 export const InvestmentResult = z.strictObject({ level: investmentLevel, next: NextInvestment, replayed: z.boolean() });
+/** pitches: quantos campos prontos a pessoa viu; costCents: o preço que leu. */
+export const NewPitch = z.strictObject({ pitches: z.int().min(1), costCents: cents });
+export const PitchOrdered = z.strictObject({ readyOn: day, replayed: z.boolean() });
 /** Garotos inventados, nunca pessoas reais. level e potential são o que os observadores enxergaram, e podem errar. playerId: nulo até assinar. */
 const TryoutView = z.strictObject({
   id, heldOn: day, closesOn: day, focus: z.enum(TRYOUT_FOCUS), costCents: cents, signsLeft: z.int().min(0),
@@ -682,6 +690,7 @@ export const routes = {
   chooseVenue: route('PUT', '/v1/clubs/{clubId}/fixtures/{fixtureId}/venue', 200, z.strictObject({ clubId: id, fixtureId: id }), VenueChoice, VenueChosen),
   getAcademy: route('GET', '/v1/clubs/{clubId}/academy', 200, ClubParams, null, Academy),
   putAcademyInvestment: route('PUT', '/v1/clubs/{clubId}/academy/investment', 200, ClubParams, NewInvestment, InvestmentResult),
+  buildPitch: route('POST', '/v1/clubs/{clubId}/academy/pitches', 200, ClubParams, NewPitch, PitchOrdered),
   getTryouts: route('GET', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, null, Tryouts),
   holdTryout: route('POST', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, NewTryout, TryoutResult),
   signCandidate: route('POST', '/v1/clubs/{clubId}/tryouts/{tryoutId}/candidates/{number}/sign', 200, z.strictObject({ clubId: id, tryoutId: id, number: z.string().regex(/^[1-9][0-9]?$/) }), null, CandidateSigned),

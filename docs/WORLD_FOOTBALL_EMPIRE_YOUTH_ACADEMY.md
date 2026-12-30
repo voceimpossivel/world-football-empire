@@ -58,6 +58,14 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 `GET /v1/clubs/{clubId}/academy` traz, para cada jovem, nível, evolução em 90 dias, estimativa, minutos no ano, prazos e um conselho com motivos: promover, subir ao sub-20, renovar, dispensar, emprestar, dar minutos ou manter. É opinião, em `adviseOn`: usa só o que o clube vê e erra junto com a estimativa dele.
 
+## Centro de treinamento
+
+Cada clube tem um centro com campos para a base (`academy.training_ground`, migração 0103; regras em `src/modules/academy/ground.ts`). Cada campo soma 0,75% à evolução semanal das equipes de base, até o oitavo; cinco, a média do mundo, é o neutro. De 1 a 8 campos, o efeito vai de menos 3% a mais 2,25%. Os números são supostos.
+
+- **Dado real, só onde há fonte:** nome, cidade, ano e campos vêm de `training-centres.json`. No mundo real, 96 clubes têm o nome do centro e 41 o número de campos. Nos outros o jogo supõe os campos pelo tamanho do clube e marca `estimated`. Campo só do profissional não conta para a base.
+- **Obra:** `POST /v1/clubs/{clubId}/academy/pitches` encomenda mais um campo, um por vez: 120 dias, por 40% do gasto usual da base num ano, até oito. Não constrói quem está em acordo de dívida ou sem caixa.
+- **Falta:** clube da IA construir, manutenção dos campos, centro do profissional com efeito e tela.
+
 ## Empréstimo
 
 O clube de uma pessoa empresta um atleta de 18 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.

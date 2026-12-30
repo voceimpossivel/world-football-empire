@@ -215,7 +215,7 @@ test('universos isolados, perfil repetido ignorado e desempenho com 10 mil atlet
     assert.ok(n > 4000 && n < 10_000);
   });
   t.diagnostic(`10 mil atletas, ms: ${JSON.stringify(took)}`);
-  assert.ok(took['processDay']! < 3000 && took['processWeek']! < 5000 && took['updateEstimates']! < 5000);
+  assert.ok(took['processDay']! < 3000 && took['processWeek']! < 5000 && took['updateEstimates', 'usualPitches']! < 5000);
   // O universo pequeno não se mexeu: seu relógio nem existe ainda.
   const mine = await db.query('SELECT 1 FROM academy.condition WHERE universe_id = $1 AND fatigue > 0', [w.universe]);
   assert.equal(mine.rowCount, 0);
@@ -250,5 +250,5 @@ test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|growth_ceiling|\.ceiling\b|GrowthTraits|drawTraits|drawCeiling|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates']);
+  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches']);
 });

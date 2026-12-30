@@ -7,12 +7,13 @@ import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMat
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
-import { investmentAt, investmentsOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
+import { groundGrowth, investmentAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { appointCoaches, benches, coachSide } from './coaches.ts';
 import { closeMonth, marketSizes, matchdayRevenue, turnAcademies } from './finance.ts';
+import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
 import { lendingDay } from './lending.ts';
 import { marketDay } from './market.ts';
@@ -58,6 +59,7 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
     const clock = await lockUniverse(tx, universeId);
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await prepareMatches(tx, clock);
+    await settleGrounds(tx, clock.id); // idem, de antes dos centros de treinamento
     await settleStadiums(tx, clock.id); // idem, de antes dos estádios
     await placeMatches(tx, clock);
     await also?.(tx, clock);
@@ -111,12 +113,12 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 /** Quem joga em casa tem a casa cheia a favor. O público real do jogo só é contado depois dele e não chega ao motor. */
 const HOME_CROWD = 1;
 
-/** Equipes de base de quem investe fora do usual ou teve um coordenador durante a semana inteira. As outras ficam no neutro. */
+/** O que o clube dá às equipes de base: campos do centro de treinamento, investimento e coordenador durante a semana inteira. */
 async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, number>> {
-  const led = await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day), invested = await investmentsOn(tx, u.id, shift(u.day, -6)), clubs = [...new Set([...led, ...invested.keys()])];
+  const led = await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day), invested = await investmentsOn(tx, u.id, shift(u.day, -6)), pitches = await pitchesOn(tx, u.id, shift(u.day, -6)), clubs = [...new Set([...led, ...invested.keys(), ...pitches.keys()])];
   if (!clubs.length) return new Map();
   const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
-  return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth]));
+  return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth * (pitches.has(r.club) ? groundGrowth(pitches.get(r.club)!) : 1)]));
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
