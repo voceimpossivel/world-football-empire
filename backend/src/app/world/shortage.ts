@@ -10,30 +10,36 @@ import { tally } from './season.ts';
 import { rngOf, rookieLevel, seedOf } from './season-plan.ts';
 
 /** Com menos do que isto, o clube chama gente das outras categorias. Onze é o mínimo para existir partida. */
-const WANTED = 14, MINIMUM = SLOTS.length;
+const WANTED = 14, MINIMUM: number = SLOTS.length;
+/** Para completar o banco, só cede gente a equipe que hoje não joga ou que fica com o seu time e sete reservas. */
+const LENDER = MINIMUM + 7;
 const best = (c: Candidate): number => Math.max(...(c.position === 'GK' ? ['GK'] : SLOTS.slice(1)).map((s) => rating(c, s)));
 
 /**
  * Completa uma equipe com lesionados demais, para o dia nunca travar. Primeiro sobem os melhores disponíveis das outras categorias do clube que a
  * regra de idade aceita, sem deixar uma equipe que ainda joga hoje com menos de onze ou sem goleiro. Se nem assim há onze, o clube inscreve
  * garotos novos na base, com contrato. Ninguém lesionado, de outro clube ou acima da idade entra. A chamada vale só para o jogo de hoje.
+ * bench: quantos reservas o campeonato aceita; com vagas no banco, sobem garotos da base, sem desfalcar o jogo deles.
  * playing(t): quem a equipe t ainda tem para o jogo dela, ou nulo se ela não joga mais hoje.
  */
-export async function reinforce(tx: Tx, u: UniverseClock, teamId: string, own: Candidate[], busy: ReadonlySet<string>, playing: (teamId: string) => Candidate[] | null): Promise<Candidate[]> {
+export async function reinforce(tx: Tx, u: UniverseClock, teamId: string, own: Candidate[], bench: number, busy: ReadonlySet<string>, playing: (teamId: string) => Candidate[] | null): Promise<Candidate[]> {
   const keeper = (c: Candidate): boolean => c.position === 'GK';
-  if (own.length >= WANTED && own.some(keeper)) return own;
+  const full = MINIMUM + bench, keepers = (n: number) => (): boolean => squad.filter(keeper).length >= n;
+  if (own.length >= Math.max(WANTED, full) && own.filter(keeper).length > 1) return own;
   const squad = [...own], has = (id: string): boolean => squad.some((c) => c.playerId === id);
   const pool = (await candidates(tx, [teamId], u.day, 'club')).get(teamId)!.filter((c) => !busy.has(c.playerId)).sort((a, b) => best(b) - best(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
   // Quem está em mais de uma equipe só pode ser cedido se nenhuma delas ficar desfalcada.
-  const spared = (c: Candidate): boolean => pool.filter((x) => x.playerId === c.playerId).every(({ homeTeamId }) => {
+  const spared = (c: Candidate, left: number): boolean => pool.filter((x) => x.playerId === c.playerId).every(({ homeTeamId }) => {
     const rest = playing(homeTeamId)?.filter((x) => x.playerId !== c.playerId && !has(x.playerId));
-    return !rest || (rest.length >= MINIMUM && (!keeper(c) || rest.some(keeper)));
+    return !rest || (rest.length >= left && (!keeper(c) || rest.some(keeper)));
   });
-  const call = (wanted: (c: Candidate) => boolean, enough: () => boolean): void => {
-    for (const c of pool) { if (enough()) return; if (wanted(c) && !has(c.playerId) && spared(c)) squad.push(c); }
+  const call = (wanted: (c: Candidate) => boolean, enough: () => boolean, left = MINIMUM): void => {
+    for (const c of pool) { if (enough()) return; if (wanted(c) && !has(c.playerId) && spared(c, left)) squad.push(c); }
   };
-  call(keeper, () => squad.some(keeper));
+  call(keeper, keepers(1));
   call((c) => !keeper(c), () => squad.length >= WANTED);
+  if (bench > 0) call(keeper, keepers(2), LENDER); // o goleiro reserva
+  call((c) => !keeper(c), () => squad.length >= full, LENDER);
   if (squad.length < MINIMUM) squad.push(...await recruit(tx, u, teamId, squad));
   return squad;
 }

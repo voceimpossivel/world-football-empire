@@ -2,7 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValues } from '../players/contract.ts';
 import { advanceWeek, drawTraits, MODIFIER, rating, type Athlete, type Focus } from './growth.ts';
-import { conditionOf, FATIGUE } from './condition.ts';
+import { conditionOf, FATIGUE, RECOVERY } from './condition.ts';
 import { estimatePotential } from './estimate.ts';
 import { derive, textKey } from './random.ts';
 
@@ -174,15 +174,20 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
   await tx.query(
     `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)}),
      played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on = $2::date GROUP BY 1),
-     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * $4::int + 99) / 100
+     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * rest.pct + 99) / 100
          + CASE WHEN c.player_id = ANY($9::bigint[]) THEN $8::int WHEN coalesce(m.minutes, 0) > 0 THEN m.minutes * $5::int / 90
                 WHEN t.team_id IS NULL THEN 0 ELSE coalesce(p.intensity, $7::int) * $6::int / 100 END) fatigue
        FROM academy.condition c JOIN academy.growth_profile g USING (player_id) JOIN players.player pl ON pl.id = c.player_id
        LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true
        LEFT JOIN plan p ON p.team_id = t.team_id LEFT JOIN played m ON m.player_id = c.player_id
+       -- A mesma conta de recoveryOf; a divisão inteira do banco também corta para zero.
+       CROSS JOIN LATERAL (SELECT least($15::int, greatest($14::int, $4::int + (coalesce((SELECT a.stamina FROM players.attribute_history a
+           WHERE a.player_id = c.player_id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1), $10::int) - $10::int) / $11::int
+         - greatest(0, ($2::date - pl.birth_date) / 365 - $12::int) / $13::int)) pct) rest
        WHERE c.universe_id = $1 AND g.starts_on <= $2::date AND (pl.retired_on IS NULL OR pl.retired_on > $2::date))
      UPDATE academy.condition c SET fatigue = n.fatigue FROM n WHERE n.player_id = c.player_id AND n.fatigue <> c.fatigue`,
-    [universeId, day, FATIGUE.max, FATIGUE.recovery, FATIGUE.match, FATIGUE.training, DEFAULT_PLAN.intensity, FATIGUE.injured, injured]);
+    [universeId, day, FATIGUE.max, RECOVERY.base, FATIGUE.match, FATIGUE.training, DEFAULT_PLAN.intensity, FATIGUE.injured, injured,
+      RECOVERY.stamina, RECOVERY.perPoint, RECOVERY.prime, RECOVERY.perYear, RECOVERY.min, RECOVERY.max]);
   await tx.query('UPDATE academy.clock SET last_day = $2 WHERE universe_id = $1', [universeId, day]);
   return { replayed: false };
 }
