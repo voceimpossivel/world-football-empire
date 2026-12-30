@@ -422,8 +422,14 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 .fit a { color: inherit; text-decoration-color: var(--control); font-weight: 620; }
 
 /* ----- jogos ----- */
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .375rem; margin-bottom: 1.25rem; }
+.calendar .week { text-align: center; color: var(--soft); font-size: .8125rem; font-weight: 680; }
+.date { display: grid; align-content: start; gap: .25rem; min-height: 5.5rem; padding: .375rem .5rem; border-radius: 8px; background: var(--surface); border: max(1px, var(--border)) solid var(--line); overflow: hidden; } .date > .num { color: var(--soft); font-size: .875rem; font-weight: 680; }
+.date[data-off] { background: none; border-style: dashed; opacity: .45; } .date[data-today] { border-color: var(--flag-a); box-shadow: inset 0 0 0 1px var(--flag-a); } .date[data-today] > .num { color: var(--ink); }
+.date[data-is] { background: var(--raised); border-bottom: .25rem solid var(--control); } .date[data-is='win'] { border-bottom-color: var(--on); } .date[data-is='loss'] { border-bottom-color: var(--danger); }
+.date-game { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .125rem .375rem; font-size: .875rem; line-height: 1.2; } .date-game b { font-stretch: 82%; font-weight: 720; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .date-game i { grid-column: 2; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
 .games { display: grid; gap: .5rem; }
-main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: .75rem; }
+.calendar + .games, main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: .75rem; }
 .games li { display: grid; grid-template-columns: 3.25rem auto minmax(0, 1fr) auto; gap: .5rem .875rem; align-items: center; padding: .625rem .875rem .625rem .625rem; background: var(--raised); border: var(--border) solid var(--line); border-left: .3125rem solid var(--control); border-radius: var(--radius); }
 .games [data-is='win'] { border-left-color: var(--on); } .games li[data-is='loss'] { border-left-color: var(--danger); }
 .games time { display: grid; justify-items: center; font-size: .8125rem; line-height: 1.2; color: var(--soft); }
@@ -633,6 +639,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .league .wide, .field-map .slot-name .wide { display: none; } .league .tight, .field-map .slot-name .tight { display: inline; }
   .league.mini { font-stretch: 85%; } .league th, .league td { padding: .5rem .375rem .5rem 0; } .league tbody th { min-width: 6.5rem; } .league .num + :not(.num) { padding-left: .5rem; }
   .games li { grid-template-columns: 2.75rem auto minmax(0, 1fr) auto; gap: .5rem .625rem; }
+  .calendar { gap: .1875rem; } .date { min-height: 4rem; padding: .1875rem; justify-items: center; border-radius: 5px; } .date > .num { font-size: .75rem; } .date-game { grid-template-columns: minmax(0, 1fr); justify-items: center; } .date-game b { display: none; } .date-game i { grid-column: 1; font-size: .75rem; }
   .pulse, .pulse:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pulse > div { padding: .75rem .875rem; } .pulse dd:not(.hint) { font-size: 1.875rem; } .pulse > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Linha de tabela vira ficha; os papéis de tabela ficam escritos no HTML, que o leitor de tela continua a ler como tabela. */
   .stacked, .stacked tbody { display: block; } .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
