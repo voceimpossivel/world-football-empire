@@ -2,12 +2,12 @@
 
 Parte de [Clubes e atletas reais](../DADOS_REAIS.md). As contagens desta página são só destas duas divisões.
 
-São 1.096 atletas de 89 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
+São 1.095 atletas de 89 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
 
 | | Clubes com atletas reais | Atletas reais | Nascimento | Só o ano | Só prova de maioridade |
 |---|---|---|---|---|---|
 | Série C | 24 de 24 | 374 | 243 | 127 | 4 |
-| Série D | 65 de 96 | 722 | 282 | 425 | 15 |
+| Série D | 65 de 96 | 721 | 282 | 424 | 15 |
 
 - **Nome real só com prova de que a pessoa é maior de 18 anos**, e um teste confere uma a uma: nascimento, ano ou presença num elenco profissional de 2024 (`seenPro`; o contrato profissional só é permitido a partir dos 16). Quase 500 atletas dos elencos lidos ficaram de fora por falta dessa prova, não por serem menores. O lugar deles é de atletas inventados.
 - **Elencos:** da Wikipédia em português ou inglês, só com data de 2026, e dos sites oficiais. Caxias, Floresta, Maranhão, Altos, América de Natal, Manaus e Ferroviário já têm atletas que os próprios clubes anunciaram para 2027, só renovações e contratações com idade informada; quem não foi anunciado ficou de fora, mesmo podendo ter contrato. No Guarani, três reforços vêm das notícias do clube. O do Marcílio Dias é o da Copa Santa Catarina de 2026. O Figueirense é de 16/1/2026, já bem desatualizado. O do Velo Clube é de fevereiro. Nesses dois, parte dos atletas já deve ter saído.

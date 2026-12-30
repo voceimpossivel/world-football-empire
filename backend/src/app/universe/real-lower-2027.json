@@ -1263,8 +1263,7 @@
       {"name": "Matheus Maranguape", "pos": "LB", "seenPro": "2024-12-01"},
       {"name": "Vinícius Canindé", "pos": "AM", "yearGuess": 1999},
       {"name": "Felipe Marques", "pos": "FW", "birth": "1990-01-27", "height": 166},
-      {"name": "Testinha", "pos": "FW", "yearGuess": 1992},
-      {"name": "Yan Costa", "pos": "FW", "yearGuess": 2004}
+      {"name": "Testinha", "pos": "FW", "yearGuess": 1992}
     ]},
     {"id": "bra-madureira", "squadAsOf": "2026-12-28", "source": "https://madureiraec.com.br/noticias", "players": [
       {"name": "João Amancio", "pos": "CB", "yearGuess": 2001},
