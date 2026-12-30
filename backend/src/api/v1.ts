@@ -318,6 +318,7 @@ export const EditionRoundQuery = z.strictObject({ round: z.string().regex(/^[1-9
 /** round: a pedida ou a do primeiro jogo de hoje em diante; nula sem jogos marcados. rounds: só as já marcadas. */
 export const EditionRound = z.strictObject({
   round: z.int().positive().nullable(), rounds: z.array(z.strictObject({ round: z.int().positive(), stage: z.string().nullable(), from: day, to: day, games: count })),
+  /** Rodadas jogadas antes de o mundo começar, em campeonato pego no meio: a rodada real da temporada é `roundsBefore + round`. */ roundsBefore: count,
   fixtures: z.array(z.strictObject({
     id, day, round: z.int().positive(), slot: z.int().nullable(), leg: z.union([z.literal(1), z.literal(2)]), replay: z.boolean(), stage: z.string().nullable(), home: teamLabel, away: teamLabel,
     match: z.strictObject({ id, status: matchStatus, score, penalties: score, kickoffAt: time.nullable() }).nullable(),

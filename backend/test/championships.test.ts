@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { AUTHOR } from '../src/app/world/press.ts';
+import { inTx } from '../src/platform/db.ts';
+import { roundsBefore } from '../src/modules/competitions/contract.ts';
 import { start } from './api-support.ts';
+import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
 test('campeonatos do universo, rodada da vez e artilharia conferem com as súmulas', async (t) => {
@@ -27,6 +30,7 @@ test('campeonatos do universo, rodada da vez e artilharia conferem com as súmul
 
   const first = await rounds();
   assert.equal(first.round, first.rounds[0].round, 'antes do começo, a primeira');
+  assert.equal(first.roundsBefore, 0);
   assert.ok(first.fixtures.length > 0 && first.fixtures.every((f: any) => f.match === null));
   const empty = await get(`/v1/editions/${e}/leaders`);
   assert.deepEqual(empty.body, { matches: 0, goals: 0, goalsWithoutAuthor: 0, scorers: [], cards: [], cleanSheets: [] });
@@ -81,4 +85,16 @@ test('campeonatos do universo, rodada da vez e artilharia conferem com as súmul
     assert.equal((await call('GET', path)).status, 401, path);
   }
   assert.equal((await get('/v1/editions/999999999/leaders')).status, 404);
+});
+
+test('campeonato pego no meio: rodadas já passadas mais as que faltam dão a temporada inteira', async (t) => {
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Rodadas' });
+  const { rows } = await db.query<{ id: string; name: string; left: number }>(
+    `SELECT e.id, c.name, (SELECT max(round)::int FROM calendar.fixture f WHERE f.edition_id = e.id) "left" FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+     JOIN competitions.regulation r ON r.id = e.regulation_id WHERE c.universe_id = $1 AND r.name = ANY('{Premier League,Bundesliga,Brasileirão Série A}') ORDER BY r.name`, [u.universeId]);
+  const total = async (x: { id: string; left: number }) => [await inTx(db, (tx) => roundsBefore(tx, x.id)), x.left] as const;
+  const seen = new Map<string, readonly [number, number]>();
+  for (const x of rows) seen.set(x.name, await total(x));
+  const pl = seen.get('Premier League')!;
+  assert.ok(pl[0] >= 15 && pl[0] + pl[1] === 38, JSON.stringify([...seen]));
 });
