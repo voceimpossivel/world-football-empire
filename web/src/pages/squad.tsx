@@ -4,10 +4,11 @@ import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { CalledUp, useCallUps } from './nations.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Morale } from '../ui/morale.tsx';
-import { Bar, Empty, Field, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
+import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts';
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -64,10 +65,10 @@ function Compare({ players }: { players: readonly SquadPlayer[] }) {
   );
 }
 
-export function SquadSection({ teamId }: { teamId: string }) {
+export function SquadSection({ clubId, teamId }: { clubId: string; teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubLook();
+  const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubLook(), away = useCallUps(clubId);
   const [view, setView] = useState<View>('attributes');
   const [search, setSearch] = useState('');
   const [position, setPosition] = useState('');
@@ -80,13 +81,14 @@ export function SquadSection({ teamId }: { teamId: string }) {
       const head = (by: string, text: string, title?: string) => <SortHead key={by} by={by} num={!['name', 'position', 'ends', 'morale'].includes(by)} sort={sort.by === by ? sort : { by: sort.by, down: !['name', 'position', 'ends'].includes(by) }} onSort={setSort} {...(title ? { title } : {})}>{text}</SortHead>;
       return (
         <>
-          <div className="filters">
+          <Filters active={[search.trim(), position && i18n.code('position', position), t(`squad.view.${view}`)]}>
             <Field label={t('squad.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
             <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
             <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')]]} onChange={setView} />
             <div className="narrow"><Select label={t('squad.sort')} value={sort.by} onChange={(by) => setSort({ by, down: !['name', 'position', 'ends'].includes(by) })}
               options={[['position', t('squad.position')], ['name', t('squad.name')], ['age', t('squad.age')], ['condition', t('squad.condition')], ['morale', t('squad.morale')], ...(view === 'attributes' ? ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const) : [['ends', t('squad.contractEnds')] as const, ['wage', t('squad.wage')] as const])]} /></div>
-          </div>
+          </Filters>
+          <CalledUp list={away.filter((c) => players.some((p) => p.id === c.playerId))} />
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
           <TableWrap><table className="squad stacked" role="table">
             <thead role="rowgroup"><tr role="row">

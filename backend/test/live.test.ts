@@ -197,7 +197,7 @@ test('ausência ao vivo: passa ao automático, volta ao dar sinal, e o amistoso 
   assert.equal(live.control[0], 'autopilot');
   await live.submit(order(s, 70));
   const back = await live.attend(s.users[0]!, 0);
-  assert.deepEqual([back.tick, back.control, back.lastSeq, back.snapshot!.length], [500, 'human', 1, 448]);
+  assert.deepEqual([back.tick, back.control, back.lastSeq, back.snapshot!.length], [500, 'human', 1, 454]);
   await assert.rejects(live.attend(s.users[1]!, 0), code('forbidden'));
   const log = await db.query('SELECT side, tick::int, control FROM matches.control_change ORDER BY id');
   assert.deepEqual(log.rows, [{ side: 0, tick: 500, control: 'autopilot' }, { side: 0, tick: 500, control: 'human' }]);

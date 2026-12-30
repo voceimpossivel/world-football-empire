@@ -8,7 +8,7 @@
 namespace wfe {
 
 constexpr double kFoot = 0.50;  // m do centro do corpo ao pé que domina
-constexpr double kStretch = 0.85;  // m que o rival alcança com a perna
+constexpr double kStretch = 0.95;  // m que o rival alcança com a perna
 constexpr double kLoose = 0.25;  // m: quanto mais perto da bola que o dono ele precisa estar
 constexpr double kBody = 0.36;  // m: a bola passa ao lado, não por dentro
 
@@ -338,7 +338,7 @@ void Match::tackle(int t, int i) {
   }
   d.busyUntil = tick_ + 40;
   d.downUntil = tick_ + 28;
-  d.vel = d.vel * 0.3;
+  d.vel = d.vel * 0.8;  // desliza no embalo da corrida
   const double severity = closing * 0.10 + toBall * 0.5 + 0.12 * rng_.gauss();
   if (toMan > kFoulReach + 0.25) return;
   // O árbitro vê o lance uma vez, de longe: erra por centímetros o contato e o lugar, e por pouco a força.

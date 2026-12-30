@@ -3,7 +3,7 @@ import { useUi } from '../app/context.tsx';
 import { niceTicks, type Point } from '../app/game.ts';
 
 /** Uma série no tempo, em degraus: o valor vale até a próxima mudança. Quem usa mostra também a tabela com os mesmos números. */
-export function Timeline({ label, points, until, text, tick, least }: { label: string; points: readonly Point[]; until: string; text: (p: Point) => string; tick: (n: number) => string; least?: number }) {
+export function Timeline({ label, points, until, text, least }: { label: string; points: readonly Point[]; until: string; text: (p: Point) => string; least?: number }) {
   const { i18n } = useUi();
   const [at, setAt] = useState<number | null>(null);
   const start = Date.parse(points[0]!.day), span = Math.max(1, Date.parse(until) - start);
@@ -21,7 +21,7 @@ export function Timeline({ label, points, until, text, tick, least }: { label: s
   return (
     <figure className="timeline">
       <figcaption className="sr">{label}</figcaption>
-      <div className="timeline-y" aria-hidden="true">{ticks.map((n) => <span key={n} style={{ top: `${y(n)}%` }}>{tick(n)}</span>)}</div>
+      <div className="timeline-y" aria-hidden="true">{i18n.axis(ticks).map((label, i) => <span key={i} style={{ top: `${y(ticks[i]!)}%` }}>{label}</span>)}</div>
       <div className="timeline-plot" role="img" tabIndex={0} aria-label={i18n.t('timeline.summary', { label, from: i18n.day(points[0]!.day), first: text(points[0]!), last: text(last) })}
         onPointerMove={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)} onFocus={() => setAt((n) => n ?? points.length - 1)}
         onKeyDown={(e) => {

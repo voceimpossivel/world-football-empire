@@ -39,7 +39,7 @@ function About({ home: h }: { home: Home }) {
   const place = [h.city, h.region].filter(Boolean).join(', ');
   const facts = [
     [t('history.capacity'), t('history.seats', { n: i18n.number(h.capacity) })], [t('history.city'), place], [t('stadium.opened'), h.openedYear],
-    [t('stadium.owner'), h.owner ? `${h.owner.name} (${t(`stadium.owner.${h.owner.kind}`)})` : t('stadium.owner.unknown')],
+    [t('stadium.owner'), h.owner && `${h.owner.name} (${t(`stadium.owner.${h.owner.kind}`)})`],
   ].filter((f) => f[1]);
   return (
     <Panel title={h.name}>
@@ -51,7 +51,7 @@ function About({ home: h }: { home: Home }) {
           {h.others.length > 0 && (
             <div><h3>{t('stadium.others')}</h3><ul className="tenants">{h.others.map((o) => <li key={o.clubId}><Link to={href.club(o.clubId, 'stadium')}>{o.name}</Link> <span className="hint">{t(`stadium.as.${o.tenure}`)}</span></li>)}</ul></div>
           )}
-          {!h.plan?.outline && <p className="hint">{h.plan && `${shape(h.plan)} `}{t('stadium.noShape')}</p>}
+          {(!h.owner || !h.plan?.outline) && <p className="hint">{h.plan && !h.plan.outline && `${shape(h.plan)} `}{t(h.owner ? 'stadium.noShape' : h.plan?.outline ? 'stadium.noOwner' : 'stadium.noOwnerShape')}</p>}
           {h.source && <p className="hint"><a href={h.source} target="_blank" rel="noreferrer">{t('stadium.source')}</a></p>}
         </div>
       </div>
