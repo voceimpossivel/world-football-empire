@@ -82,8 +82,8 @@ const ABOUT: Readonly<Record<string, About>> = {
   KOR: { name: 'Coreia do Sul', confederation: 'Ásia', title: 'K League 1 da Coreia do Sul', second: 'K League 2 da Coreia do Sul', wealth: .5, names: KOREAN, foreign: ['BRA', 'CRO', 'COL'] },
   CHN: { name: 'China', confederation: 'Ásia', title: 'Super League da China', wealth: .7, names: CHINESE, foreign: ['BRA', 'POR', 'ARG'] },
   IRL: europe('IRL', 'Premier Division da Irlanda', undefined, ['ENG', 'SCO']), KAZ: europe('KAZ', 'Premier Liga do Cazaquistão', undefined, ['RUS', 'SRB', 'BRA']), FIN: europe('FIN', 'Veikkausliiga'),
-  ISL: europe('ISL', 'Besta deild', undefined, ['DEN', 'NOR', 'SWE']), EST: europe('EST', 'Meistriliiga', undefined, ['UKR', 'BRA']), LVA: europe('LVA', 'Virslīga', undefined, ['UKR', 'BRA', 'SRB']),
-  GEO: europe('GEO', 'Erovnuli Liga', undefined, ['UKR', 'BRA']), BLR: europe('BLR', 'Premier Liga de Belarus', undefined, ['RUS', 'SRB']), FRO: europe('FRO', 'Premier Liga das Ilhas Faroé', undefined, ['DEN', 'SRB']),
+  ISL: europe('ISL', 'Besta deild', '1. deild da Islândia', ['DEN', 'NOR', 'SWE']), EST: europe('EST', 'Meistriliiga', undefined, ['UKR', 'BRA']), LVA: europe('LVA', 'Virslīga', undefined, ['UKR', 'BRA', 'SRB']),
+  GEO: europe('GEO', 'Erovnuli Liga', 'Erovnuli Liga 2', ['UKR', 'BRA']), BLR: europe('BLR', 'Premier Liga de Belarus', undefined, ['RUS', 'SRB']), FRO: europe('FRO', 'Premier Liga das Ilhas Faroé', '1. deild das Ilhas Faroé', ['DEN', 'SRB']),
   CAN: { name: 'Canadá', confederation: 'América do Norte e Central', title: 'Canadian Premier League', wealth: .35, names: { given: [...ENGLISH.given, ...FRENCH.given], family: [...ENGLISH.family, ...FRENCH.family] }, foreign: ['ENG', 'FRA', 'BRA'] },
 };
 /** As que atravessam o ano, com o nome da liga no regulamento. */
