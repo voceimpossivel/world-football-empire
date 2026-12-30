@@ -1,6 +1,6 @@
 /** Que gesto cada jogador faz em um instante. Tudo sai dos quadros e dos lances do servidor; aqui só se escolhe a animação. */
 import { parseDetail } from '../app/game.ts';
-import { emptyMoment, PHASE, PLAYERS, RESTART, TICKS, type Moment, type Strike, type Touch, type Track } from './frames.ts';
+import { emptyMoment, PHASE, PLAYERS, RESTART, TICKS, type Down, type Moment, type Strike, type Touch, type Track } from './frames.ts';
 import { holder, keeperNear } from './touch.ts';
 import { headingOf, turnBetween, type Action, type Spot } from './motion.ts';
 
@@ -8,7 +8,7 @@ export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' |
 /** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
 interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number; ball?: Spot }
 
-interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Na barreira: segundos desde a cobrança. */ wall?: number; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null; /** Finta: 1 corta para a esquerda, -1 para a direita; `at` em segundos desde o toque. */ feint?: { dir: number; at: number } | null }
+interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Na barreira: segundos desde a cobrança. */ wall?: number; /** Levou um carrinho e seguiu de pé: segundos desde o instante em que as pernas se cruzam. */ dodge?: { at: number; trip: boolean }; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null; /** Finta: 1 corta para a esquerda, -1 para a direita; `at` em segundos desde o toque. */ feint?: { dir: number; at: number } | null }
 
 const LONG = { kick: 0.6, cue: 3 };
 /** Quem está na barreira: do time que defende, à distância da regra e ombro a ombro com outro. */
@@ -128,7 +128,33 @@ export class Actions {
       if (f.slide && long < 0.8) out[f.player] = { action: { kind: 'slide', at, long, left: turnBetween(headingOf(p.vx || f.rx, p.vy || f.ry), headingOf(f.rx, f.ry)) > 0 }, aim: { x: f.rx, y: f.ry } };
       else if (at >= 0) out[f.player] = { action: { kind: 'fall', at, long }, aim: null };
     }
+    this.#dodges(m, out);
     return out;
+  }
+  /** Quem tinha a bola e leva o carrinho sem cair: correndo, pula a perna do rival; devagar, tropeça e se segura. */
+  #dodges(m: Moment, out: Act[]): void {
+    for (const f of this.#track.downs(m.tick)) {
+      if (!f.slide || Math.abs(m.tick - f.from) > 1.6 * TICKS) continue;
+      const d = this.#dodge(f), at = d && (m.tick - d.tick) / TICKS, o = d && out[d.player]!;
+      if (!d || !o || at! < -0.35 || at! > 0.8 || (o.action && o.action.kind !== 'kick')) continue;
+      o.dodge = { at: at!, trip: d.trip };
+      // Passar por cima vale mais que o chute, menos no instante da batida.
+      if (o.action?.kind === 'kick' && Math.abs(o.action.at) > 0.12) { o.action = null; o.aim = null; }
+    }
+  }
+  readonly #passes = new Map<string, { player: number; tick: number; trip: boolean } | null>();
+  /** Sai só do quadro em que o carrinho começa, para não mudar quando chegam os seguintes. */
+  #dodge(f: Down): { player: number; tick: number; trip: boolean } | null {
+    const key = `${f.player}|${f.from}`, known = this.#passes.get(key); if (known !== undefined) return known;
+    const i = this.#track.lastTouch(f.from + 1)?.player ?? -1; let out: { player: number; tick: number; trip: boolean } | null = null;
+    if (i >= 0 && i % 11 !== 0 && (i < 11) !== (f.player < 11)) {
+      this.#track.sample(f.from, this.#near);
+      const a = this.#near.players[f.player]!, b = this.#near.players[i]!, x = b.x - a.x, y = b.y - a.y, vx = b.vx - a.vx, vy = b.vy - a.vy, vv = vx * vx + vy * vy;
+      const when = vv > 0.04 ? Math.min(0.5, Math.max(0.08, -(x * vx + y * vy) / vv)) : 0.12;
+      if (a.on && b.on && Math.hypot(x + vx * when, y + vy * when) < 1.25) out = { player: i, tick: f.from + when * TICKS, trip: Math.hypot(b.vx, b.vy) < 2.4 };
+    }
+    if (this.#passes.size > 400) this.#passes.clear();
+    this.#passes.set(key, out); return out;
   }
   /** Barreira na falta, da espera até um segundo depois da cobrança. */
   #wall(m: Moment, out: Act[]): void {
