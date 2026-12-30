@@ -9,4 +9,4 @@ export { lockCalendar } from './edition.ts';
 export { createRegulation, createStagedEdition, linkAward, stagedProgress, type NewStagedEdition, type OpenedGames, type Place } from './staged.ts';
 export { conductOf, datesOf, deciderOf, hasVar, isNeutral, periodOf, registrationOf, stageSizes, titlePath, zonesOf, type Conduct, type Opening, type Progress, type Registration, type Regulation, type Source, type Stage, type Zone } from './tournament.ts';
 export * as regulations from './regulations.ts';
-export { remainingRounds } from './remaining.ts';
+export { remainingRounds, singleTurn } from './remaining.ts';

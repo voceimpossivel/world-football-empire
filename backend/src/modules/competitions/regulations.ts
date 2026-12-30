@@ -5,6 +5,7 @@ import { STATES } from './states.ts';
 import { EUROPE } from './europe.ts';
 
 export { EUROPE, SOUTH_AMERICA, STATES };
+export type { EuropeanCountry } from './europe.ts';
 
 /** Regulamento de um campeonato real, com a origem de cada regra e o que o jogo ainda simplifica. */
 export interface Published extends Regulation {

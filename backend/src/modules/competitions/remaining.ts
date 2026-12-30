@@ -1,4 +1,4 @@
-import { hash64 } from './draw.ts';
+import { doubleRoundRobin, hash64, shuffle } from './draw.ts';
 import type { Opening } from './tournament.ts';
 
 type Pair = readonly [number, number];
@@ -19,6 +19,10 @@ export function remainingRounds(clubs: number, played: Opening['played'], seed: 
     if (slate) return alternate(clubs, slate);
   }
 }
+
+/** Um turno: cada clube enfrenta os outros uma vez. */
+export const singleTurn = (clubs: number, seed: bigint): Pair[][] =>
+  doubleRoundRobin(shuffle(Array.from({ length: clubs }, (_, i) => i + 1), seed)).slice(0, clubs - 1).map((r) => r.map((g) => [g.home, g.away] as const));
 
 /** Dá uma cor (rodada) a cada jogo. Quando os dois clubes não têm rodada livre em comum, troca duas cores ao longo de um caminho. */
 function colour(clubs: number, games: readonly Pair[], rounds: number, seed: bigint): Pair[][] | null {

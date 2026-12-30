@@ -1,4 +1,5 @@
 import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
+import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
@@ -86,6 +87,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: await youthEnvironment(tx, u) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
+    await openEuropeanSeasons(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
