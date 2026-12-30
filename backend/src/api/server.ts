@@ -16,6 +16,7 @@ import * as transfers from '../app/transfers.ts';
 import * as life from '../app/squad-life.ts';
 import * as contracts from '../app/contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
+import * as crew from '../app/crew.ts';
 import * as posts from '../app/posts.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
@@ -157,6 +158,9 @@ export function createApi(deps: Deps): Server {
     putCaptain: ({ auth, params, body }) => life.putCaptain(db, auth.userId, params.teamId, body.playerId),
     getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
     getClubAbout: ({ auth, params }) => reads.clubAbout(db, auth.userId, params.clubId),
+    getCrew: ({ auth, params }) => crew.clubCrew(db, auth.userId, params.clubId),
+    hireCrewMember: ({ auth, params, body }) => crew.hireMember(db, auth.userId, params.clubId, body),
+    endCrewMember: ({ auth, params }) => crew.endMember(db, auth.userId, params.clubId, params.termId),
     getClubPosts: ({ auth, params }) => posts.clubPosts(db, auth.userId, params.clubId),
     appointIdol: ({ auth, params, body }) => posts.appointIdol(db, auth.userId, params.clubId, body),
     endPost: ({ auth, params }) => posts.endPost(db, auth.userId, params.clubId, params.termId),

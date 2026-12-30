@@ -1077,6 +1077,7 @@ export const ptBR = {
   'error.idol_not_found': 'Este ídolo não é do seu clube.',
   'error.post_not_found': 'Este cargo não existe mais.',
   'error.post_taken': 'O cargo já está ocupado. Encerre o atual antes.',
+  'error.candidate_gone': "Esta pessoa não está mais disponível. Veja os candidatos deste mês.",
   'error.idol_unavailable': 'Este ídolo não pode assumir o cargo agora.',
   'section.history': 'História',
   'history.about': 'O clube',
