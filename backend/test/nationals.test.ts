@@ -35,6 +35,10 @@ test('convocação: três goleiros e 26 ao todo, os melhores de cada setor', () 
   const pool = Array.from({ length: 80 }, (_, i) => c(i + 1, ['GK', 'CB', 'LB', 'CM', 'DM', 'RW', 'ST', 'AM'][i % 8]!, 20 + i)), squad = callUp(pool)!;
   assert.equal(squad.length, 26);
   assert.deepEqual(squad.filter((x) => x.position === 'GK').map((x) => x.playerId), ['73', '65', '57']);
+  // Zagueiros todos melhores do que os laterais: ainda vão dois laterais de cada lado, e quatro zagueiros mais o que sobra do setor.
+  const uneven = [...Array.from({ length: 12 }, (_, i) => c(i + 1, 'CB', 90 - i)), ...Array.from({ length: 48 }, (_, i) => c(i + 13, ['GK', 'RB', 'LB', 'CM', 'DM', 'RW', 'ST', 'AM'][i % 8]!, 40 + i % 5))], count = (p: string) => callUp(uneven)!.filter((x) => x.position === p).length;
+  assert.deepEqual(['GK', 'RB', 'CB', 'LB'].map(count), [3, 2, 5, 2]);
+  assert.ok(count('RW') >= 1 && count('ST') >= 2 && count('DM') >= 2);
   assert.equal(callUp(pool.filter((x) => x.position !== 'GK' || Number(x.playerId) < 10)), null);
 });
 

@@ -9,8 +9,8 @@ const time = (day: string): number => Date.parse(`${day}T00:00:00Z`), iso = (t: 
 const WINDOWS = [{ from: '2027-03-22', games: [4, 8] }, { from: '2027-06-07', games: [4, 8] }, { from: '2027-09-20', games: [4, 8, 11, 15] }, { from: '2027-11-08', games: [4, 8] }] as const;
 /** A lista sai tantos dias antes da data. */
 const NOTICE = 7;
-/** Quem vai: goleiros, defensores, meias e atacantes. */
-const SQUAD = [['GK', 3], ['DEF', 9], ['MID', 8], ['ATT', 6]] as const;
+/** Quem vai: goleiros, defensores, meias e atacantes. least: o mínimo de cada posição, que vem antes; o resto do setor é dos melhores que sobraram. */
+const SQUAD: readonly (readonly [string, number, Readonly<Record<string, number>>])[] = [['GK', 3, {}], ['DEF', 9, { RB: 2, CB: 4, LB: 2 }], ['MID', 8, { DM: 2, CM: 2, AM: 1 }], ['ATT', 6, { RW: 1, LW: 1, ST: 2 }]];
 /** País com menos profissionais aptos do que isto não forma seleção: seria um time de quem sobrou. */
 export const POOL = 60;
 const LINE: Record<string, string> = { GK: 'GK', RB: 'DEF', CB: 'DEF', LB: 'DEF', DM: 'MID', CM: 'MID', AM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT' };
@@ -29,7 +29,11 @@ export function windowCalledOn(day: string): { from: string; games: string[] } |
 /** Os 26, do melhor ao pior em cada setor. Faltando gente num setor, completa com os melhores que sobraram. Nulo sem três goleiros ou sem 26. */
 export function callUp(pool: readonly Candidate[]): Candidate[] | null {
   const best = [...pool].sort((a, b) => level(b) - level(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1)), size = SQUAD.reduce((n, [, x]) => n + x, 0);
-  const out = SQUAD.flatMap(([line, n]) => best.filter((c) => LINE[c.position] === line).slice(0, n));
+  const out = SQUAD.flatMap(([line, n, least]) => {
+    const all = best.filter((c) => LINE[c.position] === line), sure = new Set(Object.entries(least).flatMap(([p, k]) => all.filter((c) => c.position === p).slice(0, k)));
+    for (const c of all) if (sure.size < n) sure.add(c);
+    return [...sure];
+  });
   for (const c of best) if (out.length < size && c.position !== 'GK' && !out.includes(c)) out.push(c);
   return out.length === size && out.filter((c) => c.position === 'GK').length === 3 ? out : null;
 }
