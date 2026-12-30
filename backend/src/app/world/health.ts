@@ -48,7 +48,7 @@ export async function payrollFactors(tx: Tx, universeId: string, day: string, re
     const tier = s ? s.tier + (s.outcome === 'relegated' ? 1 : s.outcome === 'promoted' ? -1 : 0) : null;
     const troubled = h.payablesCents > 0n || h.recovery !== null, smaller = s?.outcome === 'relegated' && s.tier === 1 ? .75 : 1;
     const target = payrollTarget(wages, { reputation: r.first / 100, tier: then.get(c.id)?.tier ?? null }, { reputation: r.exact / 100, tier, profile: c.profile }, {
-      suggested: Number(h.suggestedPayrollCents) / 100 * smaller, base: Number(h.baseCents) / 100 * smaller, cash: c.control === 'human' ? 0 : Number(h.cashCents) / 100, troubled,
+      suggested: Number(h.suggestedPayrollCents) / 100 * smaller, base: Number(h.baseCents) / 100 * smaller, cash: c.control === 'human' ? 0 : Number(h.cashCents) / 100, troubled, careful: c.control === 'ai',
     });
     // Os perfis que aceitam passar da folha não podem fazê-lo devendo.
     out.set(c.id, target / wages / (troubled ? Math.max(1, TASTE[c.profile].payroll) : 1));
