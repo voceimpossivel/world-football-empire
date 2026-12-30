@@ -37,6 +37,8 @@ export interface DayReport { closedDay: string; day: string; played: number; wit
 export interface ClockOptions {
   /** Partidas simultâneas. Cada uma é um processo do motor. */
   parallel?: number;
+  /** Só para testes: a ordem em que as partidas do dia são jogadas, que nunca pode mudar a história. */
+  order?: (matches: string[]) => string[];
   /** Só para testes de queda: chamado entre as fases. */
   checkpoint?: (phase: 'created' | 'played' | 'consumed' | 'closing') => void | Promise<void>;
 }
@@ -51,7 +53,7 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {}): Promise<DayReport> {
   const u = await openDay(db, universeId);
   await o.checkpoint?.('created');
-  await playDay(db, u, o.parallel);
+  await playDay(db, u, o.parallel, o.order);
   await o.checkpoint?.('played');
   return closeDay(db, u, o);
 }
@@ -72,13 +74,13 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
 }
 
 /** Segunda fase: joga na hora o que não tem hora marcada para ser jogado ao vivo. */
-export async function playDay(db: Db, u: UniverseClock, parallel = 4): Promise<number> {
+export async function playDay(db: Db, u: UniverseClock, parallel = 4, order: NonNullable<ClockOptions['order']> = (m) => m): Promise<number> {
   const pending = (await db.query<{ id: string }>(
     `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live'
        AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id) ORDER BY m.id`, [u.id, u.day])).rows;
-  const queue = [...pending];
+  const queue = order(pending.map((m) => m.id));
   await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
-    for (let m; (m = queue.shift());) await completeMatch(db, m.id);
+    for (let m; (m = queue.shift());) await completeMatch(db, m);
   }));
   return pending.length;
 }

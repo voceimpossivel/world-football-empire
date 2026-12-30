@@ -7,7 +7,7 @@ import { runConsumers } from '../src/app/consumers.ts';
 import { defaultUniverse, generateUniverse, smallUniverse } from '../src/app/universe/generate.ts';
 import { saveUniverse } from '../src/app/universe/save.ts';
 import { closeMonth, financialHealth, matchdayRevenue } from '../src/app/world/finance.ts';
-import { attendance, closeBooks, prize, RULES, tvShare, type ClubEconomy, type Month } from '../src/app/world/economy.ts';
+import { attendance, closeBooks, prize, projectedRevenue, referenceRevenue, RULES, sponsorship, tvShare, unseenLeague, type ClubEconomy, type Month } from '../src/app/world/economy.ts';
 import { runLab } from '../src/app/world/economy-lab.ts';
 import { createTableRule } from '../src/modules/competitions/contract.ts';
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
@@ -290,4 +290,20 @@ test('migração 0012 calcula o saldo do que já estava lançado', async (t) => 
   assert.ok((await migrate(db)).includes('0012_club_economy.sql'));
   assert.equal(await inTx(db, (tx) => balance(tx, clubs[0]!, 'cash')), 210n);
   await conserved(db);
+});
+
+test('sem liga no jogo: quem joga um campeonato que não aparece recebe por ele; quem não joga nenhum vive de patrocínio', () => {
+  const base: ClubEconomy = { reputation: 67, profile: 'conservative', tier: null, capacity: 49_000, market: .56 }, away = { ...base, unseenLeague: true };
+  assert.deepEqual(unseenLeague(base), { tv: 0, tickets: 0 });
+  assert.equal(projectedRevenue(base, null, 1), sponsorship(base));
+  // Com liga de verdade a estimativa some, mesmo que a marca fique: ninguém recebe duas vezes.
+  assert.deepEqual(unseenLeague({ ...away, tier: 1 }), { tv: 0, tickets: 0 });
+  const u = unseenLeague(away), year = projectedRevenue(away, null, 1);
+  assert.ok(u.tv > 0 && u.tickets > 0 && unseenLeague({ ...away, capacity: null }).tickets === 0);
+  assert.equal(year, sponsorship(away) + u.tv + u.tickets);
+  assert.ok(year > .75 * referenceRevenue(away) && year < 1.3 * referenceRevenue(away), `${year / referenceRevenue(away)}`);
+  // No fechamento, entra como cota e bilheteria, e só quando existe.
+  const m = (x: Partial<Month>): Month => ({ label: '2027-01', tv: 0n, sponsorship: 100n, wages: 0n, stadium: 0n, academy: 0n, operations: 0n, prizes: [], creditLimit: 0n, ...x }), books = { cash: 0n, loans: 0n, payables: 0n };
+  assert.deepEqual(closeBooks(books, m({ unseen: { tv: 70n, tickets: 30n } })).map((d) => d.key), ['month:2027-01:unseen-broadcasting', 'month:2027-01:unseen-tickets', 'month:2027-01:sponsorship']);
+  assert.deepEqual(closeBooks(books, m({ unseen: { tv: 0n, tickets: 0n } })).map((d) => d.key), ['month:2027-01:sponsorship']);
 });
