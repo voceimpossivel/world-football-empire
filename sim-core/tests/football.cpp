@@ -45,6 +45,7 @@ struct MatchTest {
   void mark(int team, int passer) { m.markOffside(team, passer); }
   void foul(int t, int i, int victim, double severity) { m.foul(t, i, {1 - t, victim}, severity); }
   void touch(int t, int i) { m.touch(t, i, 0); }
+  static Vec3 keepIn(const Match& m, Vec3 from, Vec3 vel) { return m.keepIn(from, vel); }
   void deflect(int t, int i) { m.deflect(t, i, {1, 0, 0}); }
   void hold() { while (m.play_.phase == Phase::KeeperHolds) { m.updateRestart(); ++m.tick_; } }
   // Cobra um pênalti com os 22 em campo e diz se virou gol até 2 s depois do chute.
@@ -816,6 +817,16 @@ static void longerMatches(int matches) {
   CHECK(count(late, "command_applied") == 1 && late.tactics(0).line == 80);
 }
 
+static void nearTheLine() {
+  // Conduzindo para a linha o toque encurta; para dentro, ou longe dela, não muda.
+  const MatchTest a;
+  const Vec3 out = MatchTest::keepIn(a.m, {0, 32, 0}, {3, 6, 0}), in = MatchTest::keepIn(a.m, {0, 32, 0}, {3, -6, 0}), far = MatchTest::keepIn(a.m, {0, 0, 0}, {3, 6, 0});
+  CHECK(out.x == 3 && out.y > 0 && 32 + 1.6 * out.y < 34);
+  CHECK(in.y == -6 && far.y == 6);
+  const Vec3 left = MatchTest::keepIn(a.m, {-51, -32, 0}, {-5, -6, 0});
+  CHECK(left.x < 0 && left.x > -5 && left.y < 0 && left.y > -6);
+}
+
 static void statistics() {
   const Setup even = [](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>&) {};
   const Totals s = season(48, 1, even);
@@ -831,8 +842,9 @@ static void statistics() {
   within("acerto de passe", s.completed / s.passes, 0.66, 0.88);
   within("passes", s.passes, 700, 1500);
   within("faltas", s.fouls, 7, 32);
-  within("escanteios", s.corners, 2, 14);
-  within("laterais", s.throwIns, 12, 60);
+  within("escanteios", s.corners, 7.5, 14);  // antes das regras 6 eram 5: ninguém mandava para fora
+  within("laterais", s.throwIns, 25, 58);
+  within("impedimentos", s.offsides, 1.3, 5);
   within("amarelos", s.yellows, 0.8, 7);
   within("vermelhos", s.reds, 0, 0.7);
   within("km por jogador", s.km, 8, 12.5);
@@ -881,6 +893,7 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   foulsAndCards();
   outsideTheLines();
   goalkeeper();
+  nearTheLine();
   restartsAndSubstitutions();
   watchedDecisions();
   if (wholeMatches) wholeMatch();
