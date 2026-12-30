@@ -1,6 +1,6 @@
 // Uso: WFE_DATABASE_URL=... node src/app/alerts.ts
 // Escreve uma linha JSON por alerta ativo. Sai com 0 se nenhum, 1 se algum, 2 se não pôde avaliar. O processo principal
-// avalia as mesmas regras a cada minuto. Não há envio externo: quem recolhe os logs decide a quem avisar.
+// avalia as mesmas regras a cada minuto, guarda em platform.alert e, com WFE_ALERT_WEBHOOK, envia (alert-delivery.ts).
 import { connect } from '../platform/db.ts';
 import { SERVER_NAME } from '../platform/metrics.ts';
 import { summary, type Summary } from './ops.ts';
@@ -18,6 +18,8 @@ export const THRESHOLDS = {
   /** A primeira nova tentativa vem em 5 s e a terceira em 20 s. */
   worldFailures: 3,
   worldLateSeconds: 300,
+  /** A conferência é diária: três seguidas não aconteceram. */
+  integrityLateHours: 72,
 } as const;
 
 export interface Alert { rule: string; severity: 'critical' | 'warning'; subject: string; value: number; threshold: number; detail: string }
@@ -37,6 +39,11 @@ export function evaluate(s: Summary, t: Record<keyof typeof THRESHOLDS, number> 
   for (const r of s.worlds) {
     check('world_failing', 'critical', `universe:${r.universeId}`, r.failures, t.worldFailures, `parado em ${r.day}: ${r.lastError}`);
     check('world_late', 'critical', `universe:${r.universeId}`, Math.floor(r.lateSeconds), t.worldLateSeconds, `parado em ${r.day}`);
+  }
+  if (s.integrity) {
+    for (const p of s.integrity.problems) check('integrity_problem', 'critical', `check:${p.check}`, p.count, 1, p.first);
+    if (s.integrity.error) check('integrity_failing', 'warning', 'integrity', 1, 1, s.integrity.error);
+    if (s.integrity.ageHours !== null) check('integrity_late', 'warning', 'integrity', Math.floor(s.integrity.ageHours), t.integrityLateHours, 'horas desde a última conferência completa');
   }
   return out;
 }

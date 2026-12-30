@@ -59,8 +59,11 @@ Toda inclusão, troca ou retirada em `permissions.club_role` e `permissions.role
 
 - **Métricas:** com `WFE_METRICS_PORT`, o servidor atende `/metrics`, `/healthz` e `/readyz` em `127.0.0.1` (ou `WFE_METRICS_HOST`). Não há senha: nunca publique essa porta. Sem a variável, fica desligado. Nenhum rótulo leva usuário, partida ou token.
 - **`WFE_SERVER_NAME`** identifica o servidor nos registros de falha; sem ela, vale o nome da máquina.
-- **Alertas:** o processo principal avalia as regras a cada minuto e escreve no log quando um alerta surge e quando passa. Com vários processos, cada um escreve o seu. Ninguém é avisado: falta ligar o log a um serviço. Os limiares, em `src/app/alerts.ts`, são **provisórios**.
+- **Alertas:** o processo principal avalia as regras a cada minuto e escreve no log quando um alerta surge e quando passa. Com vários processos, cada um escreve o seu log, mas em `platform.alert` cada assunto em aberto é uma linha só. Os limiares, em `src/app/alerts.ts`, são **provisórios**.
+- **Envio dos alertas:** com `WFE_ALERT_WEBHOOK`, o servidor manda um POST em JSON quando um alerta surge e quando passa, no formato que Slack e Discord aceitam (`text`, `content`) e com a lista em `alerts`. Só HTTPS. Sem resposta 2xx, tenta de novo a cada minuto: pode chegar repetido, não some. O endereço é um segredo e não aparece nos erros. **Sem a variável, ninguém é avisado**, e hoje nenhum destino foi escolhido. Nunca testado contra Slack ou Discord de verdade.
+- **Conferência automática:** o servidor roda o mesmo que `integrity.ts` uma vez por dia, um servidor por vez, e grava em `platform.integrity_run`. Problema vira o alerta crítico `integrity_problem`; não conseguir conferir vira `integrity_failing`, com nova tentativa em uma hora; três dias sem terminar, `integrity_late`. O painel do operador mostra a última.
 - **Ausência não é prova de abuso.** O resumo aponta clubes para investigar; internet ruim produz os mesmos números.
+- **Placar:** a conferência compara também o placar gravado, o dos 90 minutos e o dos pênaltis com os da partida refeita. Antes, trocar só essas colunas passava despercebido, porque o hash é do estado do jogo.
 - **Limites da conferência:** o replay é por amostra, e partida de outra versão do motor aparece como não julgada. Quem alterar partida, registro, evento e trilha de forma coerente não é detectado, porque o hash não é assinatura.
 
 ## Defeitos achados e corrigidos em 29/12/2026
