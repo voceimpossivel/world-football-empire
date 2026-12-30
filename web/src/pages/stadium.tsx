@@ -83,7 +83,7 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
         <ul className="posts">{offers.map((o) => (
           <li key={o.id}>
             <h3>{text(o)}</h3>
-            <p><strong className="num">{i18n.money(o.feeCents)}</strong> {t('stadium.offer.closed', { from: i18n.day(o.closedFrom), to: i18n.day(o.closedTo) })}</p>
+            <p><strong className="num">{i18n.price(o.feeCents)}</strong> {t('stadium.offer.closed', { from: i18n.day(o.closedFrom), to: i18n.day(o.closedTo) })}</p>
             <p>{o.games.length ? t('stadium.offer.moves', { games: moved(o) }) : t('stadium.offer.free')}</p>
             <p className="hint">{t('stadium.offer.by', { day: i18n.day(o.answerBy) })}</p>
             {canManage && <div className="actions">
@@ -95,7 +95,7 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
       )}
       {doing && (
         <Confirm title={t(doing.accept ? 'stadium.offer.acceptTitle' : 'stadium.offer.declineTitle')} action={t(doing.accept ? 'stadium.offer.accept' : 'stadium.offer.decline')} danger={!doing.accept} busy={busy} error={error} onConfirm={() => void send()} onClose={() => set(null)}>
-          <p>{text(doing.offer)}. <strong>{i18n.money(doing.offer.feeCents)}</strong></p>
+          <p>{text(doing.offer)}. <strong>{i18n.price(doing.offer.feeCents)}</strong></p>
           {doing.accept && doing.offer.games.length > 0 && <p>{t('stadium.offer.moves', { games: moved(doing.offer) })}</p>}
           <p className="hint">{t('stadium.offer.final')}</p>
         </Confirm>
