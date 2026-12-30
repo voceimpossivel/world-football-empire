@@ -47,5 +47,10 @@ console.table([[0, 2], [2, 4], [4, 6], [6, 9], [9, 99]].map(([lo, hi]) => {
   const f = played.filter((g) => Math.abs(g.gap) >= lo! && Math.abs(g.gap) < hi!).map((g) => Math.sign(g.gap) * (g.x - g.y)), share = (k: number) => +(100 * f.filter((d) => Math.sign(d) === k).length / f.length).toFixed(1);
   return { 'força a mais': `${lo} a ${hi}`, jogos: f.length, vence: share(1), empata: share(0), perde: share(-1), saldo: +(f.reduce((m, d) => m + d, 0) / f.length).toFixed(2) };
 }));
+// Menos ruidoso que contar vitórias: quantos gols de saldo vale cada ponto de força, por mínimos quadrados.
+const gx = played.reduce((m, g) => m + g.gap, 0) / played.length, dy = played.reduce((m, g) => m + g.x - g.y, 0) / played.length;
+const sxx = played.reduce((m, g) => m + (g.gap - gx) ** 2, 0), slope = played.reduce((m, g) => m + (g.gap - gx) * (g.x - g.y - dy), 0) / sxx;
+const rest = Math.sqrt(played.reduce((m, g) => m + (g.x - g.y - dy - slope * (g.gap - gx)) ** 2, 0) / (played.length - 2) / sxx);
+console.log(`saldo por ponto de força: ${slope.toFixed(3)} (erro ${rest.toFixed(3)})`);
 const best = [...scorers.values()].sort((x, y) => y.gols - x.gols);
 if (best.length) console.log(`artilheiros da divisão 1: ${best.slice(0, 10).map((x) => `${x.gols} em ${x.jogos} (${x.chutes} chutes)`).join(', ')}; ${best.length} atletas, ${best.filter((x) => x.gols).length} com gol; os 20 primeiros fazem ${Math.round(100 * best.slice(0, 20).reduce((m, x) => m + x.gols, 0) / best.reduce((m, x) => m + x.gols, 0))}% dos gols`);

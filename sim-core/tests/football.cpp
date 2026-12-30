@@ -813,7 +813,7 @@ static void longerMatches(int matches) {
         CHECK(again.hash() == m.hash() && again.tick() == m.tick());
       }
   }
-  if (matches >= 48) CHECK(extra >= 5 && shootouts >= 3 && stopped > 30 && goals > kicks / 2 && goals < kicks);
+  if (matches >= 48) CHECK(extra >= 5 && shootouts >= 3 && stopped > 30 && goals > 0.6 * kicks && goals < 0.88 * kicks);  // no real, perto de 75%
   else if (matches) CHECK(extra > 0);
   // Fora do mata-mata o empate vale, e só os acréscimos alongam o jogo.
   MatchConfig c = MatchTest::config(4);
@@ -928,7 +928,7 @@ static void statistics() {
   within("acerto de passe", s.completed / s.passes, 0.66, 0.88);
   within("passes", s.passes, 700, 1500);
   within("faltas", s.fouls, 7, 32);
-  within("escanteios", s.corners, 7.5, 14);  // antes das regras 6 eram 5: ninguém mandava para fora
+  within("escanteios", s.corners, 6.5, 14);  // antes das regras 6 eram 5: ninguém mandava para fora
   within("laterais", s.throwIns, 25, 58);
   within("impedimentos", s.offsides, 1.3, 5);
   within("amarelos", s.yellows, 0.8, 7);

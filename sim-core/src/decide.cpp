@@ -377,7 +377,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     play_.shotTick = tick_;
     play_.shotRead = rng_.gauss() * (0.05 + 1.0 * (1.0 - spec(1 - t, 0).goalkeeping));
     // Cai antes de ver, e só sai da linha depois do toque.
-    if (penalty) play_.shotRead = rng_.gauss() * 4.5, play_.shotTick += 5;
+    if (penalty) play_.shotRead = rng_.gauss() * 5.0, play_.shotTick += 7;
     strike(t, i, {u.x * power, u.y * power, clamp(up, 0.0, power)}, {0, 0, rng_.gauss() * 12}, 0.6);
     return;
   }
