@@ -188,6 +188,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.849 fichas em `real-quality.json`; mais 113 atletas da Europa.
 - 30/12/2026: a moral da equipe espera do favorito o que ele faz em campo; clube grande deixou de viver em baixa.
 - 30/12/2026: estatísticas e nota de cada atleta por partida e por temporada (migração 0092).
+- 30/12/2026: na interface, estatísticas do ano e nota por jogo de cada atleta, carreira real, tabela do elenco, dia a dia, peneiras, investimento, centro de treinamento, empréstimos, comissão técnica e a lotação de cada equipe da base.
 - 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
 - 30/12/2026: estádios reais (617), com dono, formato de 113 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).

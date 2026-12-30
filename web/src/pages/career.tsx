@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { Link, useUi } from '../app/context.tsx';
+import { countryName } from '../app/country.ts';
+import { href } from '../app/paths.ts';
+import { Panel } from '../ui/kit.tsx';
+import '../ui/stats.css';
+
+type Career = NonNullable<Routes['getPlayer']['response']['career']>;
+interface Spell { from: number | null; to: number | null; matches: number | null; goals: number | null }
+const SHORT = 6;
+
+/** O que ele fez de verdade antes do jogo. Os números são de liga, vêm com atraso e nulo é "sem dado": por isso nada aqui é somado. */
+export function RealCareer({ career: c, clubId }: { career: Career; clubId: string | undefined }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [all, showAll] = useState(false), clubs = [...c.clubs].reverse(), national = [...c.national].reverse();
+  const did = (x: Spell) => [...(x.matches === null ? [] : [t('career.matches', { n: x.matches })]), ...(x.goals === null ? [] : [t('career.goals', { n: x.goals })])].join(', ') || t('career.unknown');
+  // Sem ano de saída não quer dizer que siga lá: só o clube em que ele está no jogo é o atual.
+  const years = (x: Spell, here = false) => (x.from === null && x.to === null ? t('career.noYears') : x.to === null ? t(here ? 'career.now' : 'career.from', { from: x.from! }) : x.from === null ? t('career.until', { to: x.to }) : x.from === x.to ? String(x.from) : `${x.from}–${x.to}`);
+  const last = c.lastSeason, level = (x: string) => (x === 'A' ? t('career.senior') : x === 'B' ? t('career.teamB') : x === 'olympic' ? t('career.olympic') : t('career.under', { n: x.slice(1) }));
+  return (
+    <Panel title={t('career.title')}>
+      {last && (last.leagues.length > 0 || last.assists !== null || last.cleanSheets !== null) && (
+        <dl className="tiles career-last">
+          {last.leagues.map((x) => <div key={x.league}><dt>{x.league} {x.season}</dt><dd>{i18n.number(x.goals)}</dd><dd className="hint">{t('career.leagueGoals')}{x.penalties > 0 && `, ${t('career.penalties', { n: x.penalties })}`}</dd></div>)}
+          {last.assists !== null && <div><dt>{t('career.brazil26')}</dt><dd>{i18n.number(last.assists)}</dd><dd className="hint">{t('stats.assists').toLocaleLowerCase(i18n.locale)}</dd></div>}
+          {last.cleanSheets !== null && <div><dt>{t('career.brazil26')}</dt><dd>{i18n.number(last.cleanSheets)}</dd><dd className="hint">{t('career.clean')}</dd></div>}
+        </dl>
+      )}
+      {clubs.length > 0 && <>
+        <ol className="spells">{clubs.slice(0, all ? undefined : SHORT).map((x, i) => {
+          const here = i === 0 && x.clubId !== null && x.clubId === clubId;
+          return <li key={i} data-here={here || undefined}><span className="spell-years">{years(x, here)}</span><span><strong>{x.clubId ? <Link to={href.club(x.clubId)}>{x.name}</Link> : x.name}</strong>{x.loan && <span className="hint"> {t('career.loan')}</span>}<span className="hint spell-did">{x.country && `${countryName(x.country, i18n.locale)}, `}{did(x)}</span></span></li>;
+        })}</ol>
+        {clubs.length > SHORT && !all && <div className="actions"><button type="button" className="btn plain" onClick={() => showAll(true)}>{t('career.all', { n: clubs.length })}</button></div>}
+      </>}
+      {national.length > 0 && <section className="career-part"><h3>{t('career.national')}</h3><ol className="spells">{national.map((x, i) => <li key={i}><span className="spell-years">{years(x)}</span><span><strong>{countryName(x.country, i18n.locale)}, {level(x.level)}</strong><span className="hint spell-did">{did(x)}</span></span></li>)}</ol></section>}
+      {c.honours.length > 0 && <section className="career-part"><h3>{t('career.honours')}</h3><ul className="honours">{c.honours.map((x) => <li key={x.name}><strong>{x.name}</strong>{x.years.length > 0 && <span className="hint"> {i18n.names(x.years.map(String))}</span>}</li>)}</ul></section>}
+      <p className="hint">{t('career.hint', { day: i18n.day(c.readOn) })}{c.source && <> <a href={c.source} target="_blank" rel="noreferrer">{t('career.source')}</a></>}</p>
+    </Panel>
+  );
+}
