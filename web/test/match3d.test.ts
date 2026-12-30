@@ -338,6 +338,14 @@ test('aparência: looks.json só usa medidas, cortes e barbas que existem', () =
     for (const [k, v] of Object.entries(x.shape)) assert.ok(k in measures && Math.abs(v) <= 1, `${name}: ${k} ${v}`);
   }
 });
+test('aparência: homônimo nunca recebe o rosto ou o porte de outro atleta', () => {
+  const known = JSON.parse(new TextDecoder().decode(file('looks.json'))) as Portraits, times = new Map<string, number>();
+  for (const f of ['real-2027', 'real-lower-2027', 'real-europe-squads']) {
+    const { clubs } = JSON.parse(readFileSync(new URL(`../../backend/src/app/universe/${f}.json`, import.meta.url), 'utf8')) as { clubs: { players: { name: string }[] }[] };
+    for (const c of clubs) for (const p of c.players) times.set(p.name, (times.get(p.name) ?? 0) + 1);
+  }
+  for (const all of [known.players, known.builds ?? {}]) for (const [name, list] of Object.entries(all)) if ((times.get(name) ?? 0) > 1) assert.ok(list.length > 1 || list[0]!.only, `${name}: homônimo sem only`);
+});
 test('escultura: nenhum ponto da cabeça escapa dos vizinhos', () => {
   const a = readPlayer(file('player.bin')), measures = readFaces(file('faces.bin')), step = new Float32Array(a.vertices * 3), scan = measures['scan']!, [from, n] = a.parts['face']!;
   scan.points.forEach((v, i) => { for (let k = 0; k < 3; k++) step[v * 3 + k] = (scan.steps[i * 3 + k]! * scan.most) / scan.full; });
