@@ -7,6 +7,8 @@ import { checkIntegrity } from '../src/app/integrity.ts';
 import { AMBITION, merit, pull, snubs, stance } from '../src/app/world/ambition.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { decisionDay, preContractDay, seekingOn } from '../src/app/world/pre-contracts.ts';
+import { renewalDay } from '../src/app/world/early-renewals.ts';
+import { answerOffer, askingPrice, leaving, type MarketPlayer } from '../src/app/world/market-rules.ts';
 import { postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
@@ -129,4 +131,28 @@ test('sozinhos, os clubes da IA disputam quem acaba contrato, e o segundo semest
   assert.ok(a.sum.approaches > 0 && a.sum.signed === a.list.length, JSON.stringify(a.sum));
   await walkTo(a.x.db, a.x.u, '2027-12-31');
   await turn(a.x.db, a.x.u, '2027-12-31');
+});
+
+test('clube da IA: renova cedo com o titular que aceita ficar, e põe à venda quem sairia de graça', async (t) => {
+  const x = await setup(t), { db, u } = x, seed = (await db.query('SELECT seed::text s FROM world.universe WHERE id = $1', [u])).rows[0].s as string;
+  await db.query(`UPDATE clubs.club SET control = 'ai' WHERE universe_id = $1`, [u]);
+  await walkTo(db, u, '2027-02-22');
+  assert.equal(await inTx(db, (tx) => renewalDay(tx, { id: u, day: '2027-02-22', seed })), 0, 'antes de março, ninguém');
+  let done = 0;
+  for (const day of ['2027-03-01', '2027-03-08', '2027-03-15', '2027-03-22']) { await walkTo(db, u, day); done += await inTx(db, (tx) => renewalDay(tx, { id: u, day, seed })); }
+  assert.ok(done > 0);
+  const kept = (await db.query(`SELECT o.player_id id, o.contract_until::text "until", c.club_id = o.club_id same, upper(c.period)::text ends, c.wage_cents_month = o.wage_cents_month wage
+    FROM contracts.offer o JOIN contracts.contract c ON c.player_id = o.player_id AND c.period @> '2027-04-01'::date WHERE o.universe_id = $1 AND o.kind = 'renewal'`, [u])).rows;
+  assert.equal(kept.length, done);
+  assert.equal(new Set(kept.map((k) => k.id)).size, done, 'cada um renova uma vez só');
+  for (const k of kept) assert.ok(k.same && k.wage && k.ends === k.until && k.until > '2028-01-01', JSON.stringify(k));
+  assert.equal(await inTx(db, (tx) => renewalDay(tx, { id: u, day: '2027-03-23', seed })), 0, 'só às segundas');
+  assert.deepEqual((await checkIntegrity(db)).filter((i) => i.problems.length), []);
+
+  const club = { id: '1', name: 'Pequeno', control: 'ai' as const, reputation: 50, profile: 'traditional' as const, country: '1', confederation: '1', teams: new Map() };
+  const star: MarketPlayer = { id: '9', key: 'craque|2001', name: 'craque', age: 25, seasonAge: 26, position: 'CM', country: '1', confederation: '1', level: 84, potential: null, clubId: '1', category: 'men_first', wage: 100_000_000, until: '2028-01-01', moved: false };
+  assert.deepEqual([leaving(seed, 2027, star, club), leaving(seed, 2027, { ...star, until: '2029-01-01' }, club), leaving(seed, 2027, { ...star, level: 50 }, club)], [true, false, false]);
+  const s = { club, squad: [star], money: { cash: 1e12, loans: 0, payables: 0, payroll: 1e8, suggested: 2e8 }, rate: 1e6, seed, year: 2027, day: '2027-07-05' }, long = { ...star, until: '2029-01-01' };
+  assert.equal(answerOffer(s, star, askingPrice(s, star), false).kind, 'accept', 'único da posição, mas sairia de graça');
+  const sLong = { ...s, squad: [long, { ...long, id: '10', key: 'b|2001', level: 60 }] }; assert.deepEqual(answerOffer(sLong, long, askingPrice(sLong, long), false), { kind: 'reject', reason: 'key_player' });
 });
