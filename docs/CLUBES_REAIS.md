@@ -331,6 +331,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 
 - **Artigo achado pelo nome.** 219 clubes sem ficha ganharam o artigo certo da Wikipédia procurando pelo título. Só valeu o artigo de clube de futebol do mesmo país: pela Wikidata, ou lendo a abertura do texto quando ela não diz o país. Homônimos de outros países, clubes extintos, equipe feminina e nomes em dúvida ficaram de fora. Vários estádios são o campo comum da ilha ou da cidade, usado por todos os clubes de lá.
 
+- **Murici.** O Murici Futebol Clube foi extinto em 17/11/2025; quem joga a Série D de 2027 é o Murici Sport Clube (antigo Guarany Alagoano, que absorveu o extinto), com o treinador, o elenco, a reputação e o ranking. O antigo fica só no Alagoano de 2025.
+
 ## Acrescentar um país
 
 Crie `countries/XXX.json` com o código de três letras; `index.ts` o encontra sozinho. `id` e `short` de quem já existe não mudam. Vaga ainda não definida fica de fora, nunca com um palpite. `backend/test/clubs.test.ts` confere tudo.

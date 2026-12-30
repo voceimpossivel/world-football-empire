@@ -4,8 +4,8 @@ Cada liga a mais custa tempo em todo dia com jogo, porque o motor joga todas as 
 
 Na tela, a aba Criar mundo da operação mostra as mesmas escolhas, com quantos clubes cada uma soma. Por comando:
 
-- `create.ts --ligas padrao` (ou sem nada): 1.349 clubes e 72 ligas.
-- `create.ts --ligas todas`: 1.968 clubes, 106 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), as [duas Ligas dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
+- `create.ts --ligas padrao` (ou sem nada): 1.348 clubes e 72 ligas.
+- `create.ts --ligas todas`: 1.967 clubes, 106 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), as [duas Ligas dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
 - `create.ts --ligas JPN,BEL`: o padrão e o que houver a mais nesses países, pela sigla da FIFA.
 - `create.ts --ligas CONCACAF`: o padrão e a copa de clubes da Concacaf, com 12 clubes a mais.
 - `create.ts --ligas AFC`: o padrão e as duas Ligas dos Campeões da Ásia, com 35 clubes a mais.

@@ -1156,7 +1156,7 @@
       {"name": "Thiaguinho", "pos": "FW", "yearGuess": 2000},
       {"name": "Joesley", "pos": "FW", "yearGuess": 2003}
     ]},
-    {"id": "bra-murici", "squadAsOf": "2026-11-10", "source": "https://nn1.com.br/2026/11/10/murici-anuncia-goleiro-ex-auto-esporte-pb-e-tem-15-jogadores-confirmados-para-2027", "players": [
+    {"id": "bra-murici-sc", "squadAsOf": "2026-11-10", "source": "https://nn1.com.br/2026/11/10/murici-anuncia-goleiro-ex-auto-esporte-pb-e-tem-15-jogadores-confirmados-para-2027", "players": [
       {"name": "Robert", "pos": "GK", "yearGuess": 1994},
       {"name": "João Victor", "pos": "GK", "yearGuess": 2001},
       {"name": "Pedrinho", "pos": "RB", "yearGuess": 2000},
