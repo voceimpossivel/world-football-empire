@@ -69,6 +69,8 @@ export class Motion {
   #fresh = true;
   #was: [number, number] = [0, 0];
   /** Para onde a cabeça se vira, a partir do peito. */ #gaze = 0;
+  /** De 0 a 1: corpo baixo e braços abertos ao frear ou cortar. */ #brace = 0;
+  /** De 0 a 1: pés à frente do corpo, segurando a corrida. */ #brake = 0;
   readonly #neck: number;
   readonly #head: number;
   /** Jeito próprio de cada um, de 0 a 1. */ readonly #own = Math.random();
@@ -93,6 +95,7 @@ export class Motion {
     this.#fresh = false;
     this.#move(s);
     this.#plant(s);
+    if (this.#brace > 0.05 && !s.action) for (const n of ['L', 'R'] as const) this.#arm(n, [0.75, -0.7, -0.05], [0.35, -0.35, 0.8], this.#brace * 0.45);
     this.#act(s);
     // No chão de verdade: o movimento gravado de se levantar deixava o corpo no ar.
     const rises = s.action?.kind === 'fall' ? smooth(0, 0.3, s.action.at) * (1 - smooth(2.3, 2.9, s.action.at)) : s.action?.kind === 'dive' ? smooth(1.3, 1.75, s.action.at) * (1 - smooth(2.2, 2.8, s.action.at)) : 0;
@@ -117,6 +120,10 @@ export class Motion {
     const front = ax * Math.sin(h) - ay * Math.cos(h), left = ax * Math.cos(h) + ay * Math.sin(h), down = s.action?.kind === 'fall' || s.action?.kind === 'dive';
     this.pitch += ((down ? 0 : clamp(front * 0.03, -0.12, 0.17)) - this.pitch) * soft;
     this.tilt += ((down ? 0 : clamp(-left * 0.032, -0.2, 0.2)) - this.tilt) * soft;
+    // Freada e corte: a força fora da linha da corrida ou contra ela abaixa o corpo e abre os braços.
+    const pace = Math.hypot(s.vx, s.vy), push = pace > 0.3 ? (ax * s.vx + ay * s.vy) / pace : 0, turn = pace > 0.3 ? Math.abs(ax * s.vy - ay * s.vx) / pace : 0, hard = down ? 0 : smooth(3, 10, Math.hypot(Math.max(0, -push), turn)) * smooth(0.6, 2.4, pace);
+    this.#brace += (hard - this.#brace) * (hard > this.#brace ? soft : this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
+    this.#brake += ((down ? 0 : smooth(3, 9, -push) * smooth(0.8, 2.5, pace)) - this.#brake) * soft;
     if (live || this.#fresh) this.#was = [s.vx, s.vy];
     const near = smooth(0.4, 1.2, Math.hypot(s.bx, s.by)), want = down || s.action?.kind === 'wings' ? 0 : clamp(turnBetween(h, headingOf(s.bx, s.by)), -1.15, 1.15) * near;
     this.#gaze += (want - this.#gaze) * Math.min(ease, this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
@@ -177,17 +184,20 @@ export class Motion {
     if (free) { if (s.game > 1e-4) for (const f of Object.values(this.#soles)) f.set = false; else for (const n of ['L', 'R'] as const) if (this.#soles[n].set && s.px !== undefined) this.#shift(n, this.#soles[n].ox, this.#soles[n].oy, 1); return; }
     const h = this.heading, sin = Math.sin(h), cos = Math.cos(h), wx = s.vx + (s.sx ?? 0), wy = s.vy + (s.sy ?? 0), v = Math.hypot(wx, wy), long = clamp(this.#reach, 0.6, 1.7) - 1;
     // Direção da corrida, vista do corpo: esquerda e frente.
-    const tl = v > 0.1 ? (wx * cos + wy * sin) / v : 0, tf = v > 0.1 ? (wx * sin - wy * cos) / v : 0;
+    const tl = v > 0.1 ? (wx * cos + wy * sin) / v : 0, tf = v > 0.1 ? (wx * sin - wy * cos) / v : 0, sink = 0.085 * this.#brace, ahead = 0.13 * this.#brake;
+    // O quadril desce e os pés ficam onde estavam: quem dobra são os joelhos.
+    const feet = { L: this.#chain('L').ats[3]![1], R: this.#chain('R').ats[3]![1] };
+    this.hips[1]! -= sink;
     for (const n of ['L', 'R'] as const) {
-      const leg = this.#chain(n), at = leg.ats[3]!, hip = leg.ats[0]!, f = this.#soles[n], far = ((at[0] - hip[0]) * tl + (at[2] - hip[2]) * tf) * long, l = at[0] + tl * far, z = at[2] + tf * far;
+      const leg = this.#chain(n), at = leg.ats[3]!, hip = leg.ats[0]!, f = this.#soles[n], far = ((at[0] - hip[0]) * tl + (at[2] - hip[2]) * tf) * long + ahead, l = at[0] + tl * far, z = at[2] + tf * far;
       const x = s.px! + z * sin + l * cos, y = s.py! - z * cos + l * sin, pace = f.set ? Math.hypot(x - f.x, y - f.y) / s.game : 0;
       if (!f.set || pace > 14) { f.ox = f.oy = 0; }
-      else if (at[1] < 0.17 && pace < 0.45 * v + 0.45) {
+      else if (feet[n] < 0.17 && pace < 0.45 * v + 0.45) {
         // No chão: fica onde pisou, até a perna não alcançar mais.
         f.ox += f.x - x; f.oy += f.y - y; const o = Math.hypot(f.ox, f.oy), most = 0.3; if (o > most) { f.ox *= most / o; f.oy *= most / o; }
       } else { const k = Math.exp(-s.game * 11); f.ox *= k; f.oy *= k; }
       f.x = x; f.y = y; f.set = true;
-      if (Math.hypot(f.ox, f.oy) > 0.004 || Math.abs(far) > 0.004) this.#leg(n, [l + f.ox * cos + f.oy * sin, at[1], z + f.ox * sin - f.oy * cos], 1, leg);
+      if (Math.hypot(f.ox, f.oy) > 0.004 || Math.abs(far) > 0.004 || sink > 0.004) this.#leg(n, [l + f.ox * cos + f.oy * sin, feet[n], z + f.ox * sin - f.oy * cos], 1, leg);
     }
   }
   #shift(n: 'L' | 'R', ox: number, oy: number, w: number): void { const h = this.heading, leg = this.#chain(n), at = leg.ats[3]!; this.#leg(n, [at[0] + ox * Math.cos(h) + oy * Math.sin(h), at[1], at[2] + ox * Math.sin(h) - oy * Math.cos(h)], w, leg); }
