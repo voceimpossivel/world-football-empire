@@ -17,7 +17,7 @@ import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
-const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', news: 'news', history: 'history' };
+const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', stadium: 'stadium', news: 'news', history: 'history' };
 /** No celular, o que mais se abre fica ao alcance do polegar; o resto continua no menu. */
 const QUICK: readonly Section[] = ['squad', 'lineup', 'fixtures', 'competitions'];
 /** Telas de um clube que a pessoa pode abrir. */
