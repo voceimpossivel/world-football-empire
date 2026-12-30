@@ -12,7 +12,7 @@ import { venuesOf } from '../../modules/infrastructure/contract.ts';
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import {
-  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, gateMoney, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 
@@ -47,7 +47,8 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
     if (c.tier === null && c.teamId !== null) c.unseenLeague = depth.get(c.countryId)! < PYRAMID;
     c.market = sizes.get(c.countryId)!;
     const { upkeep, rent } = groundOf(grounds, c.id);
-    Object.assign(c, { upkeep, rent, shows: showIncome(grounds, c.id, c.market) });
+    const at = grounds.stadiums.get(grounds.homes.get(c.id)?.stadiumId ?? '');
+    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, services: at?.services ?? 0, synthetic: at?.surface === 'synthetic', shows: showIncome(grounds, c.id, c.market) });
   }
   const groups = new Map<string, Club[]>();
   for (const c of all) if (c.editionId) groups.set(c.editionId, [...(groups.get(c.editionId) ?? []), c]);
@@ -105,7 +106,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
     };
     const spectators = moved ? attendanceAway(gateOf, moved.capacity, distance(grounds.stadiums.get(own!.stadiumId)!, moved)) : attendance(gateOf);
     crowds.push({ matchId: g.matchId, capacity: moved?.capacity ?? home.capacity, spectators });
-    const gate = BigInt(spectators) * BigInt(ticketPrice(home, g.friendly)) * 100n;
+    const gate = (moved ? BigInt(spectators) * BigInt(ticketPrice(home, g.friendly)) : BigInt(gateMoney(gateOf))) * 100n;
     if (gate > 0n) postings.push({
       clubId: home.id, worldDay: day, description: `Bilheteria: ${spectators.toLocaleString('pt-BR')} pagantes contra ${away.name}`, idempotencyKey: `gate:${g.matchId}`,
       entries: [{ account: 'cash', cents: gate }, { account: 'tickets', cents: -gate }],

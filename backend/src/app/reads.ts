@@ -101,7 +101,7 @@ export async function presence(db: Db, userId: string, clubId: string) {
 
 export const match = (db: Db, userId: string, matchId: string) => snapshot(db, async (tx) => {
   const m = await matchView(tx, matchId, userId), at = (await venuesOf(tx, [m.fixtureId])).get(m.fixtureId);
-  return { ...m, venue: at ? { ...at.stadium, reason: at.reason } : null, attendance: await attendanceOf(tx, matchId) };
+  return { ...m, venue: at ? { ...at.stadium, reason: at.reason, weather: at.weather } : null, attendance: await attendanceOf(tx, matchId) };
 });
 
 export const universes = (db: Db) => snapshot(db, async (tx) => {

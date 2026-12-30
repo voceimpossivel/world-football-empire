@@ -5,15 +5,21 @@ export const TENURES = ['owner', 'concession', 'tenant'] as const;
 export type Tenure = (typeof TENURES)[number];
 export const SHOWS = ['national', 'international', 'festival'] as const;
 export type ShowKind = (typeof SHOWS)[number];
-export const REASONS = ['home', 'show', 'shared', 'chosen', 'demand', 'neutral'] as const;
-/** Por que o jogo é ali: a casa; show na casa; outro jogo na casa; escolha do clube; procura maior que a casa; campo neutro. */
+export const REASONS = ['home', 'show', 'works', 'shared', 'chosen', 'demand', 'neutral'] as const;
+/** Por que o jogo é ali: a casa; show na casa; obra no campo da casa; outro jogo na casa; escolha do clube; procura maior que a casa; campo neutro. */
 export type VenueReason = (typeof REASONS)[number];
 
-export interface Venue { fixtureId: string; stadiumId: string; reason: VenueReason; rentPermille: number }
+export type Rain = 'none' | 'light' | 'heavy' | 'storm';
+/** Como estava o campo. Alagado: stop.at 0 é atraso no começo; depois disso, o minuto em que o jogo parou. */
+export interface Weather { rain: Rain; pitch: 'dry' | 'wet' | 'flooded'; stop: { at: number; minutes: number } | null }
+
+export interface Venue { fixtureId: string; stadiumId: string; reason: VenueReason; rentPermille: number; weather: Weather }
 export async function recordVenues(tx: Tx, venues: readonly Venue[]): Promise<void> {
   if (!venues.length) return;
-  await tx.query(`INSERT INTO infrastructure.venue (fixture_id, stadium_id, reason, rent_permille) SELECT * FROM unnest($1::bigint[], $2::bigint[], $3::text[], $4::int[]) ON CONFLICT (fixture_id) DO NOTHING`,
-    [venues.map((v) => v.fixtureId), venues.map((v) => v.stadiumId), venues.map((v) => v.reason), venues.map((v) => v.rentPermille)]);
+  await tx.query(`INSERT INTO infrastructure.venue (fixture_id, stadium_id, reason, rent_permille, rain, pitch, stopped_at, stopped_minutes)
+    SELECT * FROM unnest($1::bigint[], $2::bigint[], $3::text[], $4::int[], $5::text[], $6::text[], $7::int[], $8::int[]) ON CONFLICT (fixture_id) DO NOTHING`,
+    [venues.map((v) => v.fixtureId), venues.map((v) => v.stadiumId), venues.map((v) => v.reason), venues.map((v) => v.rentPermille),
+      venues.map((v) => v.weather.rain), venues.map((v) => v.weather.pitch), venues.map((v) => v.weather.stop?.at ?? null), venues.map((v) => v.weather.stop?.minutes ?? null)]);
 }
 
 export interface NewShow {

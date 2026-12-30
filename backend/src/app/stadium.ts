@@ -3,16 +3,17 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { balance, earned, lockAccounts, openAccounts, recoveries } from '../modules/finance/contract.ts';
-import { answerShow, requestVenue, showById, showsBetween, venueRequests, worksOf, type Show, type Stadium } from '../modules/infrastructure/contract.ts';
+import { answerShow, requestVenue, showById, showsBetween, venueRequests, worksOf, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
 import { isNeutral, type Regulation } from '../modules/competitions/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { attendance, ticketPrice, type Gate } from './world/economy.ts';
+import { attendance, gateMoney, ticketPrice, USUAL_SECTORS, type ClubEconomy, type Gate } from './world/economy.ts';
 import { economy } from './world/finance.ts';
-import { attendanceAway, biggestWork, distance, STADIUM, workPlan, workReturn } from './world/stadium-rules.ts';
+import { attendanceAway, betterDrainage, biggestWork, distance, evolutionReturn, expansion, moreServices, newPitch, refit, seatsBySector, sectorsAllowed, STADIUM, type Evolution } from './world/stadium-rules.ts';
 import { homeGamesOf, payAndStart } from './world/works.ts';
-import { blocked, groundOf, rentFor, shift, substitutes, takes } from './world/stadiums.ts';
+import { floodRisk } from './world/weather.ts';
+import { blocked, closedGrounds, confirmed, groundOf, rentFor, shift, substitutes, takes } from './world/stadiums.ts';
 
 /** Até onde a tela mostra jogos e shows, em dias. */
 const AHEAD = 75, OPTIONS = 8;
@@ -40,40 +41,46 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
     currentDay: c.currentDay, canManage: may.includes('stadium.manage'),
     home: {
       // A sigla do estado diz algo no Brasil; nos outros países o cadastro traz códigos que ninguém usa.
-      ...brief(stadium), region: /^(?!bra-)[a-z]{3}-/.test(stadium.key) ? null : stadium.region, openedYear: stadium.openedYear, plan: stadium.plan, surface: stadium.surface, source: stadium.source,
+      ...brief(stadium), region: /^(?!bra-)[a-z]{3}-/.test(stadium.key) ? null : stadium.region, openedYear: stadium.openedYear, plan: stadium.plan, surface: stadium.surface, sectors: seatsBySector(stadium.capacity, stadium.sectors ?? USUAL_SECTORS), sectorsKnown: stadium.sectors !== null, services: stadium.services, drainage: stadium.drainage, floodPercent: Math.round(floodRisk(stadium.drainage) * 1000) / 10, source: stadium.source,
       owner: stadium.ownerKind ? { kind: stadium.ownerKind, name: stadium.ownerName! } : null, tenure: home.tenure, rentPercent: Math.round(ground.rent * 100),
       others: [...g.homes.values()].filter((h) => h.stadiumId === stadium.id && h.clubId !== clubId).map((h) => ({ clubId: h.clubId, name: h.club, tenure: h.tenure })),
     },
     shows: accepted.map(offer),
-    work: open ? { seats: open.seats, closedSeats: open.closedSeats, startedOn: open.startedOn, readyOn: open.readyOn } : null,
+    work: open ? { kind: open.kind, surface: open.surface, level: open.level, closed: open.closed, seats: open.seats, closedSeats: open.closedSeats, startedOn: open.startedOn, readyOn: open.readyOn } : null,
   };
   if (!may.includes('finance.view')) return { ...view, inside: null };
 
   const games = await homeGames(tx, clubId, c.currentDay, to), asked = await venueRequests(tx, games.map((x) => x.fixtureId));
   // Público de um jogo comum em casa, para comparar os estádios entre si; não é previsão de um jogo.
   const gate: Gate = { home: me, awayReputation: me.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 }, price = ticketPrice(me);
-  const net = (crowd: number, stadiumId: string): string => String(BigInt(crowd) * BigInt(price) * 100n * BigInt(1000 - rentFor(g, clubId, stadiumId)) / 1000n);
+  const net = (reais: number, stadiumId: string): string => String(BigInt(reais) * 100n * BigInt(1000 - rentFor(g, clubId, stadiumId)) / 1000n);
   const usual = attendance(gate), wanted = new Set(asked.values());
   const others = substitutes(g, clubId, me.reputation, () => false), options = [...others.slice(0, OPTIONS), ...others.slice(OPTIONS).filter((o) => wanted.has(o.stadium.id))];
   const year = c.currentDay.slice(0, 4), sums = await earned(tx, clubId, `${year}-01-01`, ['events', 'stadium_rental', 'rent']);
-  const yearGames = (await homeGamesOf(tx, [me]))(clubId), cash = await balance(tx, clubId, 'cash'), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
-  const works = open || home.tenure !== 'owner' ? [] : sizesOf(stadium.capacity, me.reputation).map((n) => {
-    const p = workPlan(stadium.capacity, n, me.market);
-    return { seats: n, closedSeats: p.closedSeats, readyOn: shift(c.currentDay, p.days), costCents: String(p.costCents), yearCents: String(Math.round(workReturn(me, n, yearGames) / 1000) * 100_000), affordable: !recovering && cash >= p.costCents };
+  const yearGames = (await homeGamesOf(tx, [me]))(clubId), money = await purse(tx, clubId), digging = await closedGrounds(tx, c.universeId), shut = (id: string, day: string): boolean => (digging.get(id) ?? '') >= day;
+  const mine = home.tenure === 'owner' && !open, show = <T extends Evolution | null>(p: T) => (p && mine ? { ...offerOf(p, me, yearGames, c.currentDay, money), surface: p.surface, level: p.level } : null);
+  const works = !mine ? [] : sizesOf(stadium.capacity, me.reputation).map((n) => {
+    const { closed: _, ...o } = offerOf(expansion(stadium.capacity, n, me.market), me, yearGames, c.currentDay, money);
+    return { seats: n, ...o };
   });
   return {
     ...view,
     inside: {
       works,
+      evolve: {
+        sectors: mine, services: show(moreServices(stadium.capacity, stadium.services, me.market)), drainage: show(betterDrainage(stadium.capacity, stadium.drainage, me.market)),
+        pitch: show(newPitch(stadium.capacity, stadium.surface === 'grass' ? 'synthetic' : 'grass', me.market)),
+        drainageFloodPercent: stadium.drainage < STADIUM.drainageLevels ? Math.round(floodRisk(stadium.drainage + 1) * 1000) / 10 : null,
+      },
       nightsPerYear: Math.round(ground.nights), year: { showsCents: String(-(sums.get('events') ?? 0n)), rentalCents: String(-(sums.get('stadium_rental') ?? 0n)), rentCents: String(sums.get('rent') ?? 0n) },
       offers: here.filter((s) => s.answer === null && s.clubId === clubId && s.answerBy >= c.currentDay).map((s) => ({ ...offer(s), feeCents: s.feeCents, answerBy: s.answerBy, games: games.filter((x) => takes(s, x.day)).map((x) => ({ fixtureId: x.fixtureId, day: x.day, opponent: x.opponent })) })),
       games: games.map((x) => ({
-        fixtureId: x.fixtureId, day: x.day, opponent: x.opponent, competition: x.competition, neutral: isNeutral(x.regulation, x.stage), blockedByShow: accepted.some((s) => takes(s, x.day)),
+        fixtureId: x.fixtureId, day: x.day, opponent: x.opponent, competition: x.competition, neutral: isNeutral(x.regulation, x.stage), blockedByShow: accepted.some((s) => takes(s, x.day)), blockedByWorks: shut(stadium.id, x.day),
         chosen: asked.has(x.fixtureId) ? brief(g.stadiums.get(asked.get(x.fixtureId)!)!) : null,
-        busy: options.filter((o) => all.some((s) => s.stadiumId === o.stadium.id && s.answer === 'accepted' && takes(s, x.day))).map((o) => o.stadium.id),
+        busy: options.filter((o) => shut(o.stadium.id, x.day) || all.some((s) => s.stadiumId === o.stadium.id && s.answer === 'accepted' && takes(s, x.day))).map((o) => o.stadium.id),
       })),
-      usual: { crowd: usual, netCents: net(usual, stadium.id) },
-      options: options.map((o) => { const crowd = attendanceAway(gate, o.stadium.capacity, o.distance); return { ...brief(o.stadium), distance: o.distance, rentPercent: rentFor(g, clubId, o.stadium.id) / 10, crowd, netCents: net(crowd, o.stadium.id) }; }),
+      usual: { crowd: usual, netCents: net(gateMoney(gate), stadium.id) },
+      options: options.map((o) => { const crowd = attendanceAway(gate, o.stadium.capacity, o.distance); return { ...brief(o.stadium), distance: o.distance, rentPercent: rentFor(g, clubId, o.stadium.id) / 10, crowd, netCents: net(crowd * price, o.stadium.id) }; }),
     },
   };
 });
@@ -102,6 +109,7 @@ export const answerShowOffer = (db: Db, userId: string, clubId: string, showId: 
   if (!s || s.clubId !== clubId) throw new AppError('show_not_found');
   const answer = accept ? 'accepted' as const : 'declined' as const;
   if (s.answer === answer) return { answer, replayed: true };
+  if (accept && ((await closedGrounds(tx, universeId)).get(s.stadiumId) ?? '') >= blocked(s).from) throw new AppError('work_unavailable', ['under_way']);
   if (!(await answerShow(tx, clubId, showId, accept, day))) throw new AppError('offer_closed');
   await audit(tx, userId, 'stadium.answer_show', `club:${clubId}`, { showId, answer, startsOn: s.startsOn, feeCents: s.feeCents });
   return { answer, replayed: false };
@@ -117,6 +125,7 @@ export const chooseVenue = (db: Db, userId: string, clubId: string, fixtureId: s
   const wish = stadiumId === null || stadiumId === at?.id ? null : g.stadiums.get(stadiumId);
   if (!at || wish === undefined || (wish && wish.countryId !== at.countryId)) throw new AppError('stadium_not_found');
   if (wish) {
+    if (((await closedGrounds(tx, universeId)).get(wish.id) ?? '') >= game.day) throw new AppError('venue_unavailable', ['under_way']);
     if ((await showsBetween(tx, universeId, shift(game.day, -1), shift(game.day, 2))).some((s) => s.stadiumId === wish.id && s.answer === 'accepted' && takes(s, game.day))) throw new AppError('venue_unavailable', ['show']);
     // Quem tem a casa ali, ou pediu antes, tem preferência.
     if ((await tx.query(`SELECT 1 FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id AND t.category = 'men_first' LEFT JOIN infrastructure.home h ON h.club_id = t.club_id LEFT JOIN infrastructure.venue_request v ON v.fixture_id = f.id
@@ -127,23 +136,74 @@ export const chooseVenue = (db: Db, userId: string, clubId: string, fixtureId: s
   return { fixtureId, chosen: wish ? { ...brief(wish), distance: distance(at, wish) } : null };
 });
 
+/** O que se pede: o tipo da obra e o que ela traz. costCents: o preço que a pessoa viu. */
+export type WorkOrder = { costCents: string } & ({ kind: 'expand'; seats: number } | ({ kind: 'sectors' } & Percents) | { kind: 'services' } | { kind: 'pitch'; surface: 'grass' | 'synthetic' } | { kind: 'drainage' });
+/** Por cento dos lugares; o resto são cadeiras comuns. */
+export interface Percents { popular: number; premium: number; box: number }
+const toSectors = (p: Percents): Sectors => ({ popular: p.popular * 10, premium: p.premium * 10, box: p.box * 10 });
+
+function planOf(stadium: Stadium, market: number, reputation: number, r: WorkOrder): Evolution {
+  const n = stadium.capacity, refuse = (why: string): never => { throw new AppError('work_unavailable', [why]); };
+  switch (r.kind) {
+    case 'expand':
+      if (r.seats % 100 || r.seats < STADIUM.minWork) throw new AppError('invalid_request', ['seats']);
+      return r.seats > biggestWork(n, reputation) ? refuse('too_big') : expansion(n, r.seats, market);
+    case 'sectors': {
+      const to = toSectors(r);
+      if (!sectorsAllowed(to)) throw new AppError('invalid_request', ['sectors']);
+      return refit(n, stadium.sectors, to, market) ?? refuse('too_big');
+    }
+    case 'services': return moreServices(n, stadium.services, market) ?? refuse('best_already');
+    case 'pitch': return r.surface === stadium.surface ? refuse('best_already') : newPitch(n, r.surface, market);
+    case 'drainage': return betterDrainage(n, stadium.drainage, market) ?? refuse('best_already');
+  }
+}
+const same = (a: Pick<Work, 'kind' | 'seats' | 'sectors' | 'surface' | 'level'>, b: Evolution): boolean =>
+  a.kind === b.kind && a.seats === b.seats && a.surface === b.surface && a.level === b.level && (['popular', 'premium', 'box'] as const).every((k) => a.sectors?.[k] === b.sectors?.[k]);
+
+/** Preço e efeito de uma divisão dos lugares, sem contratar nada. option nulo: não dá para fazer de uma vez, ou nada muda. */
+export const quoteSectors = (db: Db, userId: string, clubId: string, want: Percents) => snapshot(db, async (tx) => {
+  const c = (await clubHeads(tx, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
+  if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
+  const { clubs, grounds: g } = await economy(tx, c.universeId, c.currentDay, false), home = g.homes.get(clubId), me = clubs.get(clubId)!, to = toSectors(want);
+  if (!home) throw new AppError('stadium_not_found');
+  if (home.tenure !== 'owner') throw new AppError('work_unavailable', ['not_owner']);
+  if (!sectorsAllowed(to)) throw new AppError('invalid_request', ['sectors']);
+  const stadium = g.stadiums.get(home.stadiumId)!, plan = refit(stadium.capacity, stadium.sectors, to, me.market);
+  if (!plan) return { option: null };
+  const money = await purse(tx, clubId), games = (await homeGamesOf(tx, [me]))(clubId);
+  return { option: { ...offerOf(plan, me, games, c.currentDay, money), capacity: stadium.capacity + plan.seats, seats: seatsBySector(stadium.capacity + plan.seats, to) } };
+});
+
+/** O que o clube pode gastar em obra hoje; nada durante um acordo de dívida. */
+const purse = async (tx: Tx, clubId: string): Promise<bigint> => ((await recoveries(tx, [clubId], { open: true })).length ? -1n : balance(tx, clubId, 'cash'));
+const offerOf = (p: Evolution, me: ClubEconomy, games: number, day: string, money: bigint) => ({
+  closedSeats: p.closedSeats, closed: p.closed, readyOn: shift(day, p.days), costCents: String(p.costCents), yearCents: String(Math.round(evolutionReturn(me, p, games) / 1000) * 100_000), affordable: money >= p.costCents,
+});
+
 /** Contrata a obra, paga hoje. Uma por vez em cada estádio, só na casa própria. Repetir no mesmo dia não cobra de novo. */
-export const orderWork = (db: Db, userId: string, clubId: string, r: { seats: number; costCents: string }) => manage(db, userId, clubId, async (tx, universeId, day) => {
+export const orderWork = (db: Db, userId: string, clubId: string, r: WorkOrder) => manage(db, userId, clubId, async (tx, universeId, day) => {
   const { clubs, grounds: g } = await economy(tx, universeId, day, false), home = g.homes.get(clubId);
   if (!home) throw new AppError('stadium_not_found');
   if (home.tenure !== 'owner') throw new AppError('work_unavailable', ['not_owner']);
-  const stadium = g.stadiums.get(home.stadiumId)!, open = (await worksOf(tx, universeId, stadium.id)).find((w) => !w.finishedOn);
-  if (open?.clubId === clubId && open.startedOn === day && open.seats === r.seats) return { seats: open.seats, readyOn: open.readyOn, costCents: open.costCents, replayed: true };
-  if (open) throw new AppError('work_unavailable', ['under_way']);
-  if (r.seats % 100 || r.seats < STADIUM.minWork) throw new AppError('invalid_request', ['seats']);
-  if (r.seats > biggestWork(stadium.capacity, clubs.get(clubId)!.reputation)) throw new AppError('work_unavailable', ['too_big']);
-  const plan = workPlan(stadium.capacity, r.seats, clubs.get(clubId)!.market);
+  const stadium = g.stadiums.get(home.stadiumId)!, me = clubs.get(clubId)!, open = (await worksOf(tx, universeId, stadium.id)).find((w) => !w.finishedOn);
+  if (open) {
+    // A casa já está com os lugares da obra fechados: o mesmo pedido se reconhece na casa de antes dela.
+    const again = open.clubId === clubId && open.startedOn === day && open.costCents === r.costCents && same(open, planOf({ ...stadium, capacity: stadium.capacity + open.closedSeats }, me.market, me.reputation, r));
+    if (again) return { kind: open.kind, seats: open.seats, readyOn: open.readyOn, costCents: open.costCents, replayed: true };
+    throw new AppError('work_unavailable', ['under_way']);
+  }
+  const plan = planOf(stadium, me.market, me.reputation, r), readyOn = shift(day, plan.days);
   if (plan.costCents !== BigInt(r.costCents)) throw new AppError('version_conflict', [`cost:${plan.costCents}`]);
+  // Show assinado não se desfaz: o campo só fecha depois dele.
+  if (plan.closed && (await confirmed(tx, universeId, day, readyOn)).some((s) => s.stadiumId === stadium.id)) throw new AppError('work_unavailable', ['show']);
   await openAccounts(tx, [clubId]);
   await lockAccounts(tx, [clubId]);
   if ((await recoveries(tx, [clubId], { open: true })).length) throw new AppError('insufficient_funds', ['debt_agreement']);
   if ((await balance(tx, clubId, 'cash')) < plan.costCents) throw new AppError('insufficient_funds');
   await payAndStart(tx, universeId, day, [{ clubId, stadiumId: stadium.id, stadium: stadium.name, plan }]);
-  await audit(tx, userId, 'stadium.start_work', `club:${clubId}`, { stadiumId: stadium.id, seats: r.seats, costCents: String(plan.costCents) });
-  return { seats: r.seats, readyOn: shift(day, plan.days), costCents: String(plan.costCents), replayed: false };
+  await audit(tx, userId, 'stadium.start_work', `club:${clubId}`, { stadiumId: stadium.id, kind: plan.kind, seats: plan.seats, costCents: String(plan.costCents) });
+  return { kind: plan.kind, seats: plan.seats, readyOn, costCents: String(plan.costCents), replayed: false };
 });
