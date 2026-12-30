@@ -60,7 +60,7 @@ const BELOW: Partial<Record<Category, Category>> = { men_first: 'men_u20', men_u
 
 /**
  * Personalidade. size e base: tamanho desejado do profissional e do sub-17; youth: peso do potencial estimado;
- * veteran: pontos descontados por ano acima dos 30; payroll: folha que aceita, sobre a de referência.
+ * veteran: pontos descontados por ano acima dos 30 ao comprar; payroll: folha que aceita, sobre a de referência.
  */
 export const TASTE: Record<Profile, { size: number; base: number; youth: number; veteran: number; payroll: number }> = {
   developer: { size: 24, base: 21, youth: .5, veteran: 1.7, payroll: 1 }, buyer: { size: 26, base: 19, youth: .25, veteran: 1.1, payroll: 1.1 },
@@ -68,6 +68,8 @@ export const TASTE: Record<Profile, { size: number; base: number; youth: number;
   investor: { size: 26, base: 20, youth: .3, veteran: 1.2, payroll: 1.12 }, traditional: { size: 25, base: 20, youth: .3, veteran: .6, payroll: 1.04 },
   rebuilding: { size: 24, base: 20, youth: .5, veteran: 2, payroll: .98 }, conservative: { size: 23, base: 20, youth: .3, veteran: .9, payroll: .96 },
 };
+/** Parte desse desconto que vale para renovar ou assinar com um livre: não há taxa a recuperar, e a evolução já baixa o nível com a idade. */
+const KEEPING = .2;
 /** Menor e maior duração, em temporadas, de um contrato assinado nesta categoria e idade. */
 export const contractYears = (c: Category, age: number): readonly [number, number] =>
   (c !== 'men_first' ? [1, 3] : age <= 17 ? [3, 3] : age <= 22 ? [3, 5] : age <= 28 ? [2, 4] : age <= 31 ? [1, 3] : age <= 33 ? [1, 2] : [1, 1]);
@@ -78,8 +80,11 @@ const YOUTH_SIZE = 20;
 const TOLERANCE = 7, SURPLUS = 4;
 /** Quanto o salário novo pode se afastar do usual do clube para a folha chegar à pretendida, e a menor parte do elenco que se supõe em aberto. */
 const CATCH_UP = { min: .7, max: 1.35, share: .2 };
-/** Chance de parar aos 32, 33... 40 anos; aos 41 ninguém segue. Goleiros param três anos depois. */
-const RETIREMENT = [.04, .08, .14, .24, .36, .5, .65, .8, .9];
+/**
+ * Chance de parar aos 32, 33... 42 anos; aos 43 ninguém segue. Goleiros param três anos depois. Junto com KEEPING e com quem fica sem clube, decide
+ * quantos veteranos há nos elencos: medido em bench/ages-lab.ts contra as idades reais das Séries A e B.
+ */
+const RETIREMENT = [.02, .03, .05, .08, .12, .18, .25, .33, .43, .55, .7];
 
 /**
  * Nível médio de um jovem de 14 a 17 anos que chega a um clube. O ganho da evolução diminui perto de 100: com a mesma distância do profissional
@@ -138,7 +143,7 @@ export function planSeason(w: World): SeasonPlan {
 
   const worth = (s: Squads, m: Member): number => {
     const t = TASTE[s.club.profile], future = m.potential ?? m.level + (21 - m.age) * 3;
-    return m.level + (m.age < 24 ? t.youth * Math.max(0, future - m.level) : 0) - t.veteran * Math.max(0, m.age - (m.position === 'GK' ? 33 : 30)) + 1.5 * m.mood;
+    return m.level + (m.age < 24 ? t.youth * Math.max(0, future - m.level) : 0) - KEEPING * t.veteran * Math.max(0, m.age - (m.position === 'GK' ? 33 : 30)) + 1.5 * m.mood;
   };
   const best = (s: Squads, l: readonly Member[]): Member[] => l.map((m) => [m, worth(s, m)] as const).sort((a, b) => b[1] - a[1] || compareText(a[0].key, b[0].key)).map(([m]) => m);
   const count = (l: readonly Member[], p: Position): number => l.reduce((n, m) => n + (m.position === p ? 1 : 0), 0);
@@ -181,7 +186,7 @@ export function planSeason(w: World): SeasonPlan {
     const age = m.age - (m.position === 'GK' ? 3 : 0);
     if (!mayRetire(m.age, m.position)) continue;
     const p = (RETIREMENT[age - 32] ?? 1) * Math.min(1.8, Math.max(.4, 1 - (m.level - world) * .03)) * (1 + .15 * Math.max(0, m.drop));
-    if (age > 40 || rngOf(seed, `retirement-${nextYear}`, m.key).chance(Math.min(p, 1))) { leave(m, 'career_end'); m.retired = true; }
+    if (age >= 32 + RETIREMENT.length || rngOf(seed, `retirement-${nextYear}`, m.key).chance(Math.min(p, 1))) { leave(m, 'career_end'); m.retired = true; }
   }
 
   // 2. Cada clube resolve o próprio elenco, do profissional para baixo: quem renova, quem sobe, quem sai.
@@ -350,7 +355,8 @@ export function planSeason(w: World): SeasonPlan {
 
   // 6. Quem ficou sem clube tenta mais um ano ou para. Uma temporada inteira parado pesa muito; a maioria dos jovens dispensados deixa o futebol.
   for (const m of members) if (!m.at && !m.retired) {
-    const p = m.idle ? .7 : m.age > 32 ? .8 : m.age < 21 ? .6 : m.level >= world ? .1 : .35; // quem ainda está acima da média espera uma proposta
+    const late = m.age - (m.position === 'GK' ? 36 : 33); // depois dos 32, cada ano pesa mais, e quem joga melhor insiste mais
+    const p = m.idle ? .7 : m.age > 32 ? Math.min(.9, Math.max(.15, .15 + .13 * late - .02 * (m.level - world))) : m.age < 21 ? .6 : m.level >= world ? .1 : .35; // quem ainda está acima da média espera uma proposta
     if (rngOf(seed, `no-club-${nextYear}`, m.key).chance(p)) m.retired = true;
   }
   return { newborns, outcomes: outcomes() };
