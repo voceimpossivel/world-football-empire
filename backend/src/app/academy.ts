@@ -37,7 +37,7 @@ const FOCUS: Record<TryoutFocus, readonly Position[]> = {
 };
 
 // ===== retrato da base =====
-export const ADVICE = ['promote', 'move_up', 'renew', 'release', 'play', 'keep'] as const;
+export const ADVICE = ['promote', 'move_up', 'renew', 'release', 'loan', 'play', 'keep'] as const;
 export const ADVICE_REASONS = ['first_team_level', 'above_team', 'last_year', 'contract_ending', 'potential', 'below_team', 'low_potential', 'few_minutes', 'growing', 'injured'] as const;
 export type Advice = (typeof ADVICE)[number];
 export type AdviceReason = (typeof ADVICE_REASONS)[number];
@@ -60,7 +60,10 @@ export function adviseOn(p: Prospect, y: Yardstick): { action: Advice; reasons: 
   if (p.contractEnding && hope) return { action: 'renew', reasons: ['contract_ending', 'potential', ...extra] };
   if ((p.contractEnding || p.lastYear) && p.potential !== null && p.potential < y.first - 8 && p.level < y.own)
     return { action: 'release', reasons: ['low_potential', 'below_team', ...(p.contractEnding ? ['contract_ending' as const] : []), ...extra] };
-  if (!p.injured && p.share !== null && p.share < 25 && (hope || p.level >= y.own)) return { action: 'play', reasons: ['few_minutes', ...(hope ? ['potential' as const] : []), ...extra] };
+  // Bom demais para largar, ainda sem lugar no profissional e sem jogar: outro clube lhe dá minutos contra adultos.
+  const idle = p.share !== null && p.share < 25;
+  if (!p.injured && p.age >= 18 && hope && (idle || p.lastYear)) return { action: 'loan', reasons: [...(idle ? ['few_minutes' as const] : []), 'potential', ...extra] };
+  if (!p.injured && idle && (hope || p.level >= y.own)) return { action: 'play', reasons: ['few_minutes', ...(hope ? ['potential' as const] : []), ...extra] };
   return { action: 'keep', reasons: [...(p.growth !== null && p.growth >= 1 ? ['growing' as const] : []), ...(hope ? ['potential' as const] : []), ...extra] };
 }
 /** O número que a pessoa lê, o mesmo da página do atleta e das estimativas. levelOf desconta o que é próprio da posição e só serve para comparar posições. */

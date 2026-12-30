@@ -51,7 +51,7 @@ Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de jane
 - **Salário recusado não encerra a conversa da IA:** se o atleta pede até 30% mais e a folha aguenta, o clube paga. O histórico guarda o oferecido e o combinado. A pessoa vê quanto o atleta queria e decide.
 - Menores: ver YOUTH_ACADEMY.
 - **Quem está em aperto vende mais fácil:** clube da IA em acordo ou com atraso pede 35% menos, e os outros procuram mais quem está em acordo.
-- **Fora desta versão:** empréstimo de atleta, cláusulas, agentes, parcelas e comissões.
+- **Fora desta versão:** empréstimo de atleta por clubes da IA (o de pessoas está em YOUTH_ACADEMY), cláusulas, agentes, parcelas e comissões.
 - Universo criado antes da migração 0017 não tem janelas e portanto não tem mercado, até alguém chamar `openWindows` para ele. Não há comando para isso.
 
 ## Contratos decididos pela pessoa
@@ -270,3 +270,5 @@ Com as sete copas nacionais (691 clubes, mesma semente, até o fim de 2027), 22 
 Com os três torneios da Uefa (750 clubes, mesma semente e motor, até o fim de 2027), 28 dos 59 clubes que só jogam a Uefa terminaram em aperto: sem liga, eles recebem de agosto a maio e pagam o ano inteiro. Todos os torneios acabaram, e nenhum clube jogou com menos de três dias de descanso. Os campeões saem de placares sorteados e não dizem nada sobre a força de ninguém.
 
 Com mais dez ligas da Europa (860 clubes, semente 7, motor de teste, até 05/01/2028), 7 dos 142 clubes delas terminaram 2027 em aperto. Todos os campeonatos de 2027 acabaram, os seguintes abriram, e nenhum clube jogou com menos de três dias de descanso. A Copa do Brasil segue com jogos até 20 dias longe da data-base.
+
+Com México, Noruega, Suécia e Coreia do Sul (930 clubes, semente 7, motor de teste, até 05/01/2028), 2 dos 64 clubes delas terminaram 2027 em aperto, os dois da Noruega. Todos os campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. Um ano e uma semente não dizem nada sobre o longo prazo.
