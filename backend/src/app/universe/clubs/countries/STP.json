@@ -1,6 +1,6 @@
 {
   "country": "STP",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242142273",
     "https://www.rsssf.org/tabless/saotome2026.html"
@@ -26,7 +26,7 @@
     {"id": "stp-trindade-fc", "name": "Trindade FC", "short": "TRI", "region": "06", "city": "Trindade", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q7842327"},
     {"id": "stp-ud-appb", "name": "UD APPB", "short": "UDA", "region": "P", "city": "Picão", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
     {"id": "stp-udsc-agua-ize", "name": "UDSC Água-Izé", "short": "UAI", "region": "02", "city": "Água Izé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
-    {"id": "stp-sc-principe", "name": "SC Principe", "short": "SCP", "region": "P", "city": "Santo António", "founded": 1915, "stadium": "Campo de Santo António", "capacity": 1000, "colours": ["#228822", "#000000"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q4284601"},
+    {"id": "stp-sc-principe", "name": "SC Principe", "short": "SCP", "region": "P", "city": "Santo António", "founded": 1915, "stadium": "Campo de Santo António", "capacity": 1000, "colours": ["#228822", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q4284601"},
     {"id": "stp-ud-rei-amador", "name": "UD Rei Amador", "short": "URA", "region": "01", "city": "São João dos Angolares", "founded": 1995, "stadium": "Campo de Ribeira Peixe", "capacity": 1000, "colours": ["#1133AA", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q7864264"},
     {"id": "stp-palmar-lusitano", "name": "Palmar Lusitano", "short": "PAL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "stp-ribeira-peixe", "name": "Ribeira Peixe", "short": "RIB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q1825276"},

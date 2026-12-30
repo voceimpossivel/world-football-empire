@@ -1,6 +1,6 @@
 {
   "country": "CMR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242595802",
     "https://fr.wikipedia.org/w/index.php?oldid=241634228",
@@ -20,7 +20,7 @@
     {"id": "cmr-victoria-united-fc", "name": "Victoria United FC", "short": "VUF", "region": "SW", "city": "Limbe", "founded": 2002, "stadium": "Stade de Limbé", "capacity": 20000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q120068968"},
     {"id": "cmr-aigle-nkongsamba", "name": "Aigle Nkongsamba", "short": "AIG", "region": "LT", "city": "Nkongsamba", "founded": 1932, "stadium": "Stade municipal de Nkongsamba", "capacity": null, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q2827837"},
     {"id": "cmr-apejes-de-mfou", "name": "APEJES de Mfou", "short": "ADM", "region": "CE", "city": "Iaundé", "founded": 2006, "stadium": "Stade de l'université Yaoundé", "capacity": null, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q17058878"},
-    {"id": "cmr-pwdsc-bamenda", "name": "PWDSC Bamenda", "short": "PWD", "region": "NW", "city": "Bamenda", "founded": 1962, "stadium": "Mankon Municipal Stadium", "capacity": 5000, "colours": ["#054C9A", "#0000FF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q3359909"},
+    {"id": "cmr-pwdsc-bamenda", "name": "PWDSC Bamenda", "short": "PWD", "region": "NW", "city": "Bamenda", "founded": 1962, "stadium": "Mankon Municipal Stadium", "capacity": 5000, "colours": ["#054C9A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q3359909"},
     {"id": "cmr-stade-renard-de-melong", "name": "Stade Renard de Melong", "short": "SRD", "region": "LT", "city": "Melong", "founded": null, "stadium": "Stade municipal de Melong", "capacity": null, "colours": ["#019541", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q30915747"},
     {"id": "cmr-us-abong-mbang", "name": "US Abong-Mbang", "short": "UAM", "region": "ES", "city": "Abong-Mbang", "founded": null, "stadium": "Stade municipal d'Abong-Mbang", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 40, "wikidata": null},
     {"id": "cmr-unisport-bafang", "name": "Unisport Bafang", "short": "UNI", "region": "OU", "city": "Bafang", "founded": 1959, "stadium": "Stade Municipal Ngadjui Gaston de Bafang", "capacity": 3000, "colours": ["#FF0000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1912323"},

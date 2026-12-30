@@ -1,6 +1,6 @@
 {
   "country": "HAI",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://es.wikipedia.org/w/index.php?oldid=176650494",
     "https://rezonodwes.com/2026/12/football-le-championnat-national-masculin-de-2eme-division-debutera-le-10-janvier-2027/"
@@ -14,7 +14,7 @@
     {"id": "hai-violette-ac", "name": "Violette AC", "short": "VIO", "region": "OU", "city": "Porto Príncipe", "founded": 1918, "stadium": "Stade Sylvio Cator", "capacity": 15000, "colours": ["#1937FE", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2301350"},
     {"id": "hai-tempete-fc", "name": "Tempête FC", "short": "TEM", "region": "AR", "city": "Saint-Marc", "founded": 1970, "stadium": "Parc Levelt", "capacity": 10000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q2412346"},
     {"id": "hai-as-capoise", "name": "AS Capoise", "short": "ASC", "region": "ND", "city": "Cabo Haitiano", "founded": 1930, "stadium": "Parc Saint Victor", "capacity": 7500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2184580"},
-    {"id": "hai-fica", "name": "FICA", "short": "FIC", "region": "ND", "city": "Cabo Haitiano", "founded": 1972, "stadium": "Parc Saint Victor", "capacity": 7500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q15557753"},
+    {"id": "hai-fica", "name": "FICA", "short": "FIC", "region": "ND", "city": "Cabo Haitiano", "founded": 1972, "stadium": "Parc Saint Victor", "capacity": 7500, "colours": ["#FFD100", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q15557753"},
     {"id": "hai-real-hope-fa", "name": "Real Hope FA", "short": "RHF", "region": "ND", "city": "Cabo Haitiano", "founded": 2014, "stadium": "Parc Saint Victor", "capacity": 7500, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q28225413"},
     {"id": "hai-don-bosco-pv", "name": "Don Bosco PV", "short": "DON", "region": "OU", "city": "Pétionville", "founded": 1963, "stadium": "Stade Pétionville", "capacity": 5000, "colours": ["#FFBF00", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q3035747"},
     {"id": "hai-juventus-des-cayes", "name": "Juventus des Cayes", "short": "JDC", "region": "OU", "city": "Les Cayes", "founded": 2006, "stadium": "Parc Larco", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q28941174"},
