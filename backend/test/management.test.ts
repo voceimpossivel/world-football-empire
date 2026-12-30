@@ -71,6 +71,16 @@ test('escalação: papéis, sigilo, validação e versão', async (t) => {
   await db.query(`UPDATE players.player SET birth_date = '2006-12-31' WHERE id = $1`, [squad[4]]); // faz 21 em 2027
   await fails(send('PUT', u20, 'youth_coordinator', pickOf(squad, 1)), 400, 'invalid_request', ['starters.4.over_age']);
 
+  // A sugestão da comissão: quem vê o elenco lê, ninguém a grava por ler, e ela passa na validação como está.
+  for (const who of ['rival', 'nobody']) await fails(get(`${first}/suggested`, who), 403, 'forbidden');
+  assert.deepEqual((await get(`${first}/suggested`)).body['starters'], [], 'sem avaliação dos atletas não há sugestão');
+  await inTx(db, (tx) => recordAttributes(tx, '2027-01-04', squad.map((playerId) => ({ playerId, values: constant(50) }))));
+  const hint = (await get(`${first}/suggested`, 'coach')).body as { starters: { playerId: string; position: string }[]; bench: { playerId: string }[] };
+  assert.deepEqual([hint.starters.length, hint.starters[0]!.position, hint.bench.length], [11, 'GK', 5]);
+  assert.equal((await get(first)).body['version'], 0);
+  assert.equal((await send('PUT', first, 'coach', { version: 0, starters: hint.starters.map((p) => p.playerId), bench: hint.bench.map((p) => p.playerId) })).status, 200);
+  await db.query('DELETE FROM matches.preferred_lineup WHERE team_id = $1', [s.teams[0]]);
+
   // Cada regra, sozinha, recusa a escalação e diz onde e por quê.
   const swap = (i: number, id: string) => squad.map((p, k) => (k === i ? id : p));
   const refuse = (list: string[], field: string) => fails(send('PUT', first, 'coach', pickOf(list)), 400, 'invalid_request', [field]);
