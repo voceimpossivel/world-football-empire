@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**10834 clubes em 203 países e 518 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**10938 clubes em 203 países e 520 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Burkina Faso (`BFA`) | 27 | 44 | 40 | 77 | 40 | 44 | Première Division (16); Deuxième Division (12, 2026) |
 | Burundi (`BDI`) | 23 | 60 | 56 | 73 | 43 | 43 | Primus League (16); Ligue B (8, 2026) |
 | Butão (`BHU`) | 10 | 100 | 100 | 100 | 60 | 40 | Premier League (10, 2025) |
-| Cabo Verde (`CPV`) | 12 | 58 | 50 | 58 | 58 | 58 | Campeonato Nacional (12, 2026) |
+| Cabo Verde (`CPV`) | 116 | 6 | 5 | 6 | 6 | 6 | Campeonato Nacional (12, 2026); Campeonatos regionais, 1.ª divisão (80, 2026); Campeonatos regionais, 2.ª divisão (36, 2026) |
 | Camarões (`CMR`) | 32 | 71 | 56 | 81 | 71 | 75 | Elite One (14); Elite Two (12) |
 | Camboja (`CAM`) | 16 | 100 | 68 | 100 | 81 | 56 | Premier League (11); Cambodian League 2 (5) |
 | Canadá (`CAN`) | 100 | 100 | 46 | 100 | 70 | 45 | Canadian Premier League (8, 2026); Ontario Premier League (12, 2026); Ligue1 Québec (12, 2026); Ligue2 Québec (12, 2026); Ligue3 Québec (25, 2026); British Columbia Premier League (9, 2026); Alberta Premier League (10, 2026); Ontario Premier League, Championship (12, 2026) |
@@ -316,6 +316,7 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - As divisões de baixo de Islândia, Cazaquistão, Letônia, Lituânia, Geórgia, Estônia e Ilhas Faroé são as classificações de 2026 da RSSSF.
 - No lote seguinte, as divisões de baixo de 16 países (Antígua e Barbuda, Azerbaijão, Benim, Botsuana, Burkina Faso, Burundi, Essuatíni, Guam, Libéria, Maurício, Moldávia, Senegal, Serra Leoa, Seicheles, Tanzânia e Uganda) são as classificações de 2025/26 da RSSSF, com o nome do clube e, às vezes, a cidade: **nenhum desses clubes tem estádio, fundação ou cores próprias**. Falta a zona norte de Shiselweni, em Essuatíni. Em Uganda, a região de Kampala traz só o grupo final, de seis clubes, e o Young Elephant FC do Norte ficou de fora, por não dar para saber se é o clube da segunda divisão. Em Maurício ficaram de fora as seleções de formação que jogam como convidadas.
 - A terceira divisão do Quênia (63 clubes) e as 19 ligas regionais de Botsuana também são de 2025/26, da RSSSF, só com nome e, às vezes, cidade. Em duas das quatro zonas do Quênia a própria fonte não sabe se todos os jogos aconteceram. O campeão de Kweneng, Thamaga Shooting Stars, fica só na First Division, onde consta na mesma temporada com a vaga comprada de outro clube.
+- Em Cabo Verde entraram os campeonatos regionais de 2025/26, das ilhas (RSSSF): 11 na primeira divisão e cinco na segunda, 104 clubes novos, só com o nome. O Campeonato Nacional reúne os campeões das ilhas na mesma temporada, por isso 12 clubes aparecem no nacional e no regional. Nomes que se repetem entre ilhas, como Académica e Sporting, levam aqui a ilha ou a cidade para não se confundirem.
 
 ## Acrescentar um país
 
