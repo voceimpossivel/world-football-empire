@@ -1,4 +1,5 @@
 // Regras do jogo em lances montados e partidas inteiras: o placar nasce da bola cruzando a linha.
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <string>
