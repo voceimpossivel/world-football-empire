@@ -8,7 +8,7 @@ import type { TestContext } from 'node:test';
 import type { Regulation } from '../src/modules/competitions/contract.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { MORALE, teamMorale, type PlayedGame } from '../src/app/world/morale.ts';
+import { MORALE, teamMorale, worth, type PlayedGame } from '../src/app/world/morale.ts';
 import { connect, migrate } from '../src/platform/db.ts';
 import { cluster } from '../test/cluster.ts';
 
@@ -32,12 +32,12 @@ if (!existsSync(file)) {
   } finally { await db.end(); for (const c of cleanups) await c(); }
 }
 const rows = JSON.parse(readFileSync(file, 'utf8')) as Row[], mean = (l: number[]): number => Math.round(1000 * l.reduce((a, b) => a + b, 0) / l.length) / 1000;
-const played = rows.map((r) => ({ ...r, game: { result: r.diff > 0 ? 1 : r.diff < 0 ? 0 : .5, gap: r.gap, home: r.neutral ? 0 : r.home ? 1 : -1, weight: MORALE.weight[r.edition === null ? 'friendly' : r.knockout ? 'knockout' : 'league'], diff: r.diff } as PlayedGame }));
+const played = rows.map((r) => ({ ...r, game: { diff: r.diff, gap: r.gap, home: r.neutral ? 0 : r.home ? 1 : -1, weight: MORALE.weight[r.edition === null ? 'friendly' : r.knockout ? 'knockout' : 'league'] } satisfies PlayedGame }));
 const real = played.filter((r) => r.edition !== null), expected = (g: PlayedGame): number => 1 / (1 + Math.exp(-(g.gap + MORALE.home * g.home) / MORALE.scale));
-console.table([-99, -20, -12, -6, 0, 6, 12, 20].map((from, i, l) => { const g = real.filter((r) => r.gap >= from && r.gap < (l[i + 1] ?? 999)); return { 'diferença a partir de': from, jogos: g.length, resultado: mean(g.map((r) => r.game.result)), 'o que a moral espera': mean(g.map((r) => expected(r.game))) }; }));
+console.table([-99, -20, -12, -6, 0, 6, 12, 20].map((from, i, l) => { const g = real.filter((r) => r.gap >= from && r.gap < (l[i + 1] ?? 999)); return { 'diferença a partir de': from, jogos: g.length, resultado: mean(g.map((r) => worth(r.diff))), 'o que a moral espera': mean(g.map((r) => expected(r.game))) }; }));
 // Escala e mando que melhor explicam os resultados.
 let best = [Infinity, 0, 0];
-for (let scale = 6; scale <= 60; scale++) for (let home = 0; home <= 12; home++) { const e = real.reduce((n, r) => n + (r.game.result - 1 / (1 + Math.exp(-(r.gap + home * r.game.home) / scale))) ** 2, 0); if (e < best[0]!) best = [e, scale, home]; }
+for (let scale = 6; scale <= 60; scale++) for (let home = 0; home <= 12; home++) { const e = real.reduce((n, r) => n + (worth(r.diff) - 1 / (1 + Math.exp(-(r.gap + home * r.game.home) / scale))) ** 2, 0); if (e < best[0]!) best = [e, scale, home]; }
 console.log(`melhor escala ${best[1]}, mando ${best[2]}`);
 const moods: { reputation: number; mood: number }[] = [];
 for (const team of new Set(played.map((r) => r.team))) {

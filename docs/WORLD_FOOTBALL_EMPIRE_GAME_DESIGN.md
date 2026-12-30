@@ -93,6 +93,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 `GET /v1/teams/{teamId}/squad-life` reúne o que quem treina precisa ver, e quatro ações mudam o grupo. Regras em `src/modules/squad/rules.ts`; os números são **suposições de projeto**.
 
 - **Moral explicada.** Cada atleta mostra as partes da própria moral: fase da equipe, minutos, papel, conversas, braçadeira e o quanto o capitão segura.
+- **Fase da equipe.** Vale a surpresa: o placar contra o que a diferença de reputação costuma dar. O que se espera saiu de 3.269 jogos do mundo real com o motor (`bench/mood-lab.ts`): quem tem 20 pontos ou mais de vantagem faz 69% dos pontos possíveis, com empate valendo meio, e não os 91% que a conta antiga esperava; por isso os clubes grandes viviam em baixa mesmo ganhando. Vencer ou perder por um gol pesa menos do que por três.
 - **Papel combinado** (peça-chave, titular, rodízio, reserva ou promessa). Prometer mais do que ele se acha anima na hora e cobra minutos depois. Rebaixar abate, e ele só aceita metade da redução. Um papel novo só depois de 30 dias.
 - **Conversas** (elogiar, cobrar, encorajar, explicar): três por semana em cada equipe e uma a cada 14 dias com o mesmo atleta. O efeito depende do momento, passa em 28 dias e perde força quando o assunto se repete. Cada atleta responde melhor a um assunto, que só aparece depois da primeira conversa.
 - **Capitão.** Calma, experiência e tempo de clube fazem um líder, que segura até um quarto da moral ruim da equipe. Quem perde a braçadeira se abate.
