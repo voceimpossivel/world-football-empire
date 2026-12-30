@@ -16,7 +16,8 @@ home=$HOME/.world-football-empire
 [ "$(id -u)" != 0 ] || [ -d "$home/pg/data" ] || home=/var/lib/world-football-empire
 dir=${WFE_PLAY_DIR:-$home}; web=${WFE_PLAY_PORT:-3000}
 export WFE_MATCH_RUNNER="${WFE_MATCH_RUNNER:-$PWD/build-play/wfe_match_runner}"
-free() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'; }
+# Fora da faixa que o sistema distribui sozinho (32768 em diante): outro programa não pega a porta entre a escolha e o uso.
+free() { node -e 'const t=()=>{const p=20000+Math.floor(Math.random()*10000),s=require("net").createServer();s.once("error",t).listen(p,"127.0.0.1",()=>s.close(()=>console.log(p)))};t()'; }
 
 if [ "$mode" = dia ] || [ "$mode" = ritmo ]; then
   n=${2:-}
