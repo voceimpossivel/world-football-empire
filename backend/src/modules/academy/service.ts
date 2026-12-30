@@ -119,6 +119,12 @@ export async function movePlayer(tx: Tx, p: { universeId: string; playerId: stri
   await tx.query('INSERT INTO academy.squad_member (universe_id, team_id, player_id, period) VALUES ($1,$2,$3,daterange($4::date, NULL))', [p.universeId, p.teamId, p.playerId, p.on]);
 }
 
+/** Empréstimo: compõe só `teamId` de `on` até a véspera de `back`, e só `backTo` dali em diante. */
+export async function lendPlayer(tx: Tx, p: { universeId: string; playerId: string; teamId: string; on: string; back: string; backTo: string }): Promise<void> {
+  await movePlayer(tx, p);
+  await movePlayer(tx, { ...p, teamId: p.backTo, on: p.back });
+}
+
 /** Sai de todas as equipes: a partir do dia, não é de nenhuma. */
 export async function leaveSquads(tx: Tx, playerId: string, on: string): Promise<void> {
   await tx.query('DELETE FROM academy.squad_member WHERE player_id = $1 AND lower(period) >= $2::date', [playerId, on]);
