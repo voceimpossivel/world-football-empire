@@ -140,6 +140,17 @@ export class Track {
     return since;
   }
 
+  /** Bola parada em `tick`: desde quando quem vai cobrar está junto dela. Nulo se ainda não chegou. */
+  settled(tick: number): number | null {
+    let since: number | null = null;
+    for (let i = this.#find(tick + 1) - 1; i >= 0; i--) {
+      const f = this.#frames[i]!, p = f.byteLength >= BASE + 10 && f.getUint8(BASE + 2) === PHASE.restart ? f.getUint8(BASE + 7) : PLAYERS, o = 17 + p * 9;
+      if (p >= PLAYERS || Math.hypot(cm(f, o) - cm(f, 4), cm(f, o + 2) - cm(f, 6)) > 0.6) break;
+      since = this.#ticks[i]!;
+    }
+    return since;
+  }
+
   #look(from: number, to: number, last: Touch | null): Touch[] {
     const out: Touch[] = [];
     for (let i = from; i < to; i++) {
