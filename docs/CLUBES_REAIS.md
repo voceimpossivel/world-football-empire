@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**10507 clubes em 203 países e 516 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**10834 clubes em 203 países e 518 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -34,7 +34,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Bermudas (`BER`) | 17 | 64 | 41 | 52 | 58 | 58 | Premier Division (10, 2026); First Division (7, 2026) |
 | Bolívia (`BOL`) | 84 | 38 | 34 | 100 | 39 | 35 | División Profesional (16); Copa Simón Bolívar (69, 2026) |
 | Bósnia e Herzegovina (`BIH`) | 39 | 94 | 92 | 100 | 94 | 84 | Premijer Liga (10); Primeira Liga da República Sérvia (13, 2026); Primeira Liga da Federação (16) |
-| Botsuana (`BOT`) | 40 | 30 | 25 | 85 | 35 | 25 | Premier League (16, 2026); First Division (24, 2026) |
+| Botsuana (`BOT`) | 308 | 3 | 3 | 20 | 4 | 3 | Premier League (16, 2026); First Division (24, 2026); Ligas regionais (268, 2026) |
 | Brasil (`BRA`) | 668 | 90 | 80 | 98 | 91 | 86 | Série A (20); Série B (20); Série C (24); Série D (96) Mais Copa do Brasil, Supercopa Rei e estaduais, abaixo |
 | Brunei (`BRU`) | 13 | 53 | 23 | 38 | 100 | 92 | Super League (13) |
 | Bulgária (`BUL`) | 98 | 100 | 91 | 100 | 83 | 82 | Primeira Liga (14); Segunda Liga (18); Terceira Liga (66) |
@@ -161,7 +161,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Polônia (`POL`) | 126 | 82 | 65 | 61 | 78 | 65 | Ekstraklasa (18); I liga (18); II liga (18); III liga (72) |
 | Porto Rico (`PUR`) | 8 | 50 | 50 | 100 | 50 | 50 | Liga Puerto Rico (8, 2025) |
 | Portugal (`POR`) | 112 | 90 | 88 | 91 | 92 | 90 | Primeira Liga (18); Liga Portugal 2 (18); Liga 3 (20); Campeonato de Portugal (56) |
-| Quênia (`KEN`) | 36 | 61 | 58 | 69 | 50 | 50 | Premier League (18, 2026); National Super League (20) |
+| Quênia (`KEN`) | 95 | 23 | 22 | 28 | 18 | 21 | Premier League (18, 2026); National Super League (20); Division One (63, 2026) |
 | Quirguistão (`KGZ`) | 16 | 100 | 93 | 100 | 100 | 75 | Premier League (16, 2026) |
 | RD Congo (`COD`) | 30 | 56 | 56 | 56 | 53 | 53 | Linafoot (30, 2026) |
 | República Centro-Africana (`CTA`) | 12 | 16 | 16 | 100 | 16 | 16 | Ligue 1 (12, 2026) |
@@ -314,7 +314,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - A primeira divisão de China, Finlândia, Islândia, Estônia, Letônia, Cazaquistão, Uzbequistão, Geórgia, Belarus e Ilhas Faroé já é a de 2027. Na Estônia e em Belarus falta o licenciamento. A segunda divisão de 2027 da Islândia, da Geórgia e das Ilhas Faroé foi deduzida dos acessos e quedas de 2026 e leva `inferred`. A Lituânia segue em 2026, porque o campeão da I Lyga ainda depende de licença, em fevereiro.
 - Clube rebaixado de uma dessas ligas aparece com `tier` 2 mesmo quando a segunda divisão de 2027 ainda não tem lista. Clube promovido com reputação abaixo da menor da primeira divisão sobe para dois pontos abaixo dela, uma estimativa.
 - As divisões de baixo de Islândia, Cazaquistão, Letônia, Lituânia, Geórgia, Estônia e Ilhas Faroé são as classificações de 2026 da RSSSF.
-- No lote seguinte, as divisões de baixo de 16 países (Antígua e Barbuda, Azerbaijão, Benim, Botsuana, Burkina Faso, Burundi, Essuatíni, Guam, Libéria, Maurício, Moldávia, Senegal, Serra Leoa, Seicheles, Tanzânia e Uganda) são as classificações de 2025/26 da RSSSF, com o nome do clube e, às vezes, a cidade: **nenhum desses clubes tem estádio, fundação ou cores próprias**. Faltam as ligas regionais de Botsuana e a zona norte de Shiselweni, em Essuatíni. Em Uganda, a região de Kampala traz só o grupo final, de seis clubes, e o Young Elephant FC do Norte ficou de fora, por não dar para saber se é o clube da segunda divisão. Em Maurício ficaram de fora as seleções de formação que jogam como convidadas.
+- No lote seguinte, as divisões de baixo de 16 países (Antígua e Barbuda, Azerbaijão, Benim, Botsuana, Burkina Faso, Burundi, Essuatíni, Guam, Libéria, Maurício, Moldávia, Senegal, Serra Leoa, Seicheles, Tanzânia e Uganda) são as classificações de 2025/26 da RSSSF, com o nome do clube e, às vezes, a cidade: **nenhum desses clubes tem estádio, fundação ou cores próprias**. Falta a zona norte de Shiselweni, em Essuatíni. Em Uganda, a região de Kampala traz só o grupo final, de seis clubes, e o Young Elephant FC do Norte ficou de fora, por não dar para saber se é o clube da segunda divisão. Em Maurício ficaram de fora as seleções de formação que jogam como convidadas.
+- A terceira divisão do Quênia (63 clubes) e as 19 ligas regionais de Botsuana também são de 2025/26, da RSSSF, só com nome e, às vezes, cidade. Em duas das quatro zonas do Quênia a própria fonte não sabe se todos os jogos aconteceram. O campeão de Kweneng, Thamaga Shooting Stars, fica só na First Division, onde consta na mesma temporada com a vaga comprada de outro clube.
 
 ## Acrescentar um país
 
