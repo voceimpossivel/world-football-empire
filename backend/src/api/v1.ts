@@ -609,7 +609,8 @@ export const SquadLife = z.strictObject({
     // reasons: as partes da moral, da maior para a menor; a soma pode passar um pouco do total, que tem limites.
     morale: mood.nullable(), reasons: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'armband']), effect: z.number() })), leadership: share.nullable(),
     // Garoto que subiu da base e ainda não rende tudo no profissional.
-    settling: z.strictObject({ since: day, percent: pct }).nullable(),
+    /** Rende menos por enquanto. academy: subiu da base. signing: chegou de fora. */
+    settling: z.strictObject({ since: day, kind: z.enum(['academy', 'signing']), percent: pct }).nullable(),
     // Veterano que cuida dele: adapta-se mais depressa e aprende um pouco mais. canBeMentor: tem idade e liderança e está livre.
     mentor: z.strictObject({ playerId: id, name: z.string(), since: day }).nullable(),
     /** Até quando não dá para escolher outro mentor, mesmo depois de encerrar; nulo: já pode. */
