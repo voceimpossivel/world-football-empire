@@ -8,14 +8,14 @@ Escudos: só os que o Wikimedia Commons lista em domínio público, por escolha 
 
 ## Europa
 
-A temporada europeia já está no meio quando o mundo começa, em 1º de janeiro de 2027. Por isso cada liga nasce com os **placares reais já disputados** em 2026/27, em `backend/src/app/universe/clubs/results/`, lidos em 30/12/2026, e o jogo sorteia as rodadas que faltam. As punições em pontos de Southampton (4), Juve Stabia (4) e Marselha (1) contam. Limites:
+A temporada europeia já está no meio quando o mundo começa, em 10 de janeiro de 2027. Por isso cada liga nasce com os **placares reais já disputados** em 2026/27, em `backend/src/app/universe/clubs/results/`, lidos em 30/12/2026, e o jogo sorteia as rodadas que faltam. As punições em pontos de Southampton (4), Juve Stabia (4) e Marselha (1) contam. Limites:
 
 - **Segunda divisão de Portugal:** as fontes de placares não concordam entre si. A tabela começa do zero e o jogo disputa só um turno.
-- **As rodadas que faltam** não têm a ordem oficial: respeitam os confrontos e mandos que faltam, nas datas publicadas por cada liga.
+- **As rodadas que faltam** não têm a ordem oficial: respeitam os confrontos e mandos que faltam, entre 10 de janeiro e a última rodada anunciada por cada liga, parando nas datas FIFA. As rodadas reais de 31 de dezembro a 9 de janeiro também são sorteadas pelo jogo.
 - Os placares lidos diferem em um gol da tabela publicada em alguns clubes (Braga, Ajax, Go Ahead Eagles, Telstar e Willem II).
 - **Todos os atletas dos clubes europeus são inventados**, e a renda dos clubes de cada país é estimativa nossa, sem fonte.
 - A edição leva o ano em que termina: a temporada 2026/27 é a de 2027.
-- As vagas europeias aparecem na tabela, mas a Liga dos Campeões, a Liga Europa e a Liga Conferência ainda não são disputadas. Da terceira divisão sobem clubes do catálogo, sem que ela seja jogada.
+- As vagas europeias aparecem na tabela, mas a Liga dos Campeões, a Liga Europa e a Liga Conferência ainda não são disputadas. A terceira divisão não existe no mundo: ninguém cai da segunda nem sobe para ela.
 
 O que cada regulamento simplifica está em `simplified`, em `backend/src/modules/competitions/europe.ts`.
 
