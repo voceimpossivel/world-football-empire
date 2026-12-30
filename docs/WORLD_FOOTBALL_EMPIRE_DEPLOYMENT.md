@@ -1,6 +1,6 @@
 # Implantação
 
-**Estado: nada está implantado.** O projeto roda localmente por `scripts/check.sh`.
+**Estado: nada está implantado.** O projeto roda localmente por `scripts/check.sh`. O caminho para publicar o protótipo existe e ainda não foi usado com um túnel de verdade.
 
 ## Ambientes planejados
 
@@ -10,6 +10,21 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 - **Servidor de partida:** executável Linux sem Unreal, um processo por partida.
 - **Banco:** PostgreSQL gerenciado, com recuperação para um instante. Precisa da extensão `btree_gist`.
 - **Cliente:** compilado no Windows com Unreal; distribuição a definir.
+
+## Publicar o protótipo em uma máquina só
+
+`./scripts/play.sh site` sobe tudo em uma máquina Linux ou no WSL (banco, servidor, mundo e interface) e abre um túnel do Cloudflare. Nenhuma porta da máquina fica aberta: o jogo escuta só em `127.0.0.1` e o túnel cuida do HTTPS. Precisa do que está no README e do `cloudflared`.
+
+| Túnel | Endereço | Partida ao vivo |
+|---|---|---|
+| sem configurar | sorteado a cada vez | não passa: [o túnel sorteado não aceita SSE](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) |
+| com a chave em `tunnel-token`, na pasta dos dados | fixo, configurado no Cloudflare | deve passar; ainda não testado |
+
+- `tunnel-token` é segredo: fica fora do repositório, legível só pelo dono.
+- `web/scripts/site.ts` serve a interface com os cabeçalhos abaixo e repassa `/v1/`. Ele confia em `CF-Connecting-IP`, por isso só pode ser alcançado pelo túnel.
+- Na primeira vez, um dia do mundo dura 30 minutos (`WFE_SITE_DAY_MINUTES` muda; depois, `scripts/play.sh ritmo N`). Com a máquina desligada, o mundo para e continua de onde estava, sem dias jogados em seguida.
+- Peso medido em 30/12/2026: o universo padrão tem 9.491 jogos na temporada de 2027, até 287 em um dia, e o banco cresce perto de 4 MB por dia do mundo em janeiro.
+- No Supabase gratuito sem servidor de e-mail próprio, a confirmação só chega a endereços da equipe do projeto. Para outras pessoas, falta configurar um.
 
 ## Configuração do backend
 

@@ -1,7 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { cupRounds, stagedProgress, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
-import { INVESTMENT, investmentAt, investmentsOn, USUAL_LEVEL } from '../../modules/academy/contract.ts';
+import { INVESTMENT, investmentAt, investmentsOn, setInvestment, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
@@ -13,7 +13,7 @@ import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import {
   academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
-  sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
+  academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 
 interface Club extends ClubEconomy { id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
@@ -181,6 +181,18 @@ export async function postWages(tx: Tx, universeId: string, clubId: string, day:
 export async function academyCosts(tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint[]> {
   const c = (await economy(tx, universeId, day, false)).clubs.get(clubId)!;
   return INVESTMENT.map((i) => cents(academyCost({ ...c, academy: i.cost }) / 12));
+}
+
+/** Em 31/12, cada clube da IA decide o investimento na base do ano que vem. Só grava quando o nível muda. */
+export async function turnAcademies(tx: Tx, universeId: string, day: string): Promise<void> {
+  const { clubs } = await economy(tx, universeId, day, false), now = await investmentsOn(tx, universeId, day), startsOn = `${Number(day.slice(0, 4)) + 1}-01-01`;
+  const ai = (await tx.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND control = 'ai' ORDER BY id`, [universeId])).rows.map((r) => r.id);
+  const money = await financialHealth(tx, ai);
+  for (const id of ai) {
+    const c = clubs.get(id)!, h = money.get(id)!, costs = INVESTMENT.map((i) => academyCost({ ...c, academy: i.cost }) / 12);
+    const level = INVESTMENT[academyChoice(c.profile, costs, USUAL_LEVEL - 1, { base: Number(h.baseCents) / 100, cash: Number(h.cashCents) / 100, troubled: h.payablesCents > 0n || h.recovery !== null })]!.level;
+    if (level !== (now.get(id) ?? USUAL_LEVEL)) await setInvestment(tx, { universeId, clubId: id, startsOn, level });
+  }
 }
 
 const booksOf = (b: Position, deal: Recovery | undefined): Books => ({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents, settlement: b.settlementCents, deal: deal ?? null });
