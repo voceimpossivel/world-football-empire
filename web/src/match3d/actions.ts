@@ -82,6 +82,13 @@ export class Actions {
       o.action = { kind: 'kick', at, power: s.power, left };
       if (at > -0.3 && at < 0.25) o.aim = { x: s.dx, y: s.dy };
     }
+    // Domínio no peito e bola ajeitada de cabeça: leves demais para contar como batida.
+    for (const t of this.#track.touchesNear(m.tick, 0.45 * TICKS)) {
+      const o = out[t.player]!, at = (m.tick - t.at) / TICKS;
+      if ((t.kind !== 'head' && t.kind !== 'body') || (t.player % 11 === 0 && m.phase === PHASE.keeperHolds)) continue;
+      if (o.action?.kind === 'kick' && t.strike === null && Math.abs(o.action.at) < Math.abs(at)) continue;
+      o.action = t.kind === 'head' && (t.strike !== null || t.z > 1.5) ? { kind: 'head', at: at / stretch, high: t.z } : { kind: 'chest', at: at / stretch }; o.aim = null;
+    }
     for (const c of this.#cues) {
       const at = since(c.tick);
       if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;

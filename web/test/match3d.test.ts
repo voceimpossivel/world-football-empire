@@ -460,3 +460,23 @@ test('lateral: a bola sai das mãos, sem virar chute', () => {
   track.sample(5, m); assert.equal(new Actions(track).read(m, 1)[9]!.action?.kind, 'throw');
   assert.deepEqual(cuesBetween([], track.strikes, 0, 6), []);
 });
+
+test('passada: o pé de apoio não escorrega no gramado, de frente, de lado nem de costas', () => {
+  const a = readPlayer(file('player.bin')), dt = 1 / 60;
+  for (const [v, bx, by] of [[1.2, 50, 0], [2, 50, 0], [5, 50, 0], [1.2, 0, 50], [2, 0, 50], [1.2, -50, 0]] as const) {
+    const m = new Motion(a), slips: number[] = []; let px = 0, was: number[][] | null = null;
+    for (let i = 0; i < 400; i++) {
+      px += v * dt; m.step({ dt, game: dt, vx: v, vy: 0, bx, by, px, py: 0, keeper: bx !== 50, action: null, aim: null });
+      const { L, R } = m.ankles(), h = m.heading, now = [L, R].map((k) => [px + k[2] * Math.sin(h) + k[0] * Math.cos(h), -k[2] * Math.cos(h) + k[0] * Math.sin(h), k[1]]);
+      if (was && i > 100) slips.push(Math.min(...now.map((k, n) => Math.hypot(k[0]! - was![n]![0]!, k[1]! - was![n]![1]!) / dt)));
+      was = now;
+    }
+    slips.sort((p, q) => p - q);
+    assert.ok(slips[Math.floor(slips.length / 2)]! < 0.15, `a ${v} m/s o pé mais firme anda a ${slips[Math.floor(slips.length / 2)]} m/s`);
+  }
+});
+
+test('bola alta: domínio no peito e cabeçada têm gesto próprio, com ou sem força', () => {
+  const at = (z: number) => { const t = new Track(), men = { 9: [0.4, 0] as [number, number] }, m = emptyMoment(); t.add(join(frame(0, { men, ball: [0, 0, z], speed: [4, 0, -1] }), frame(2, { men, ball: [0.1, 0, z], speed: [1, 0, -1] })), 2); t.sample(1, m); return new Actions(t).read(m, 1)[9]!.action?.kind; };
+  assert.equal(at(1.2), 'chest'); assert.equal(at(1.9), 'head'); assert.equal(at(0.11), undefined);
+});

@@ -419,13 +419,13 @@ export class Viewer {
       const lean = man.lean;
       if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game);
       const { x: dx, y: dy } = lean, step = near && !r;
-      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, ...acts[i]! });
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
     });
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
       const j = this.#judges[i]!;
-      j.motion.step({ dt, game, vx: o.vx, vy: o.vy, bx: b.x - o.x, by: b.y - o.y, keeper: false, action: o.action, aim: null });
+      j.motion.step({ dt, game, vx: o.vx, vy: o.vy, bx: b.x - o.x, by: b.y - o.y, px: o.x, py: o.y, keeper: false, action: o.action, aim: null });
       j.figure.pose(j.motion, o.x, o.y);
       j.prop.root.visible = o.holds !== null; if (o.holds === 'yellow' || o.holds === 'red') j.prop.colour(o.holds === 'red' ? '#d81e2c' : '#ffd400');
     });
