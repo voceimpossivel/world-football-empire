@@ -116,3 +116,24 @@ test('no banco: sem goleiro no sub-20 nem no sub-17, a virada cria um na base em
   assert.ok(rows[0]!.n >= 8, `${rows[0]!.n} goleiros criados`);
   await liveYear(db, universeId, 2028);
 });
+
+test('a idade pesa aos poucos: o bom veterano renova e insiste, e aos 43 todos pararam', () => {
+  /** Um elenco inteiro da mesma idade e um pouco acima do clube, com todos os contratos acabando, em 40 sementes: que parte fica e que parte para. */
+  const year = (age: number, idle = false): { stay: number; stop: number } => {
+    let stay = 0, stop = 0, all = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const club: Club = { id: '1', name: 'Clube', control: 'ai', reputation: 50, profile: 'rebuilding', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 24 * 1e7, men_u20: 0, men_u17: 0 } };
+      const athletes = squadPositions(24, 'men_first').filter((p) => p !== 'GK').map((position, i): Athlete => ({
+        id: String(i), key: `a${i}`, age, position, country: '0', confederation: '1', level: 62, drop: 0, potential: null, club: idle ? null : club, category: idle ? null : 'men_first', until: null, wage: 1e7, idle: false,
+      }));
+      const { outcomes } = planSeason({ seed: String(seed), nextYear: 2028, clubs: idle ? [] : [club], athletes, names: new Map([['0', NAMES]]), usedNames: new Set() });
+      all += outcomes.length; stay += outcomes.filter((o) => o.club).length; stop += outcomes.filter((o) => o.retired).length;
+    }
+    return { stay: stay / all, stop: stop / all };
+  };
+  const [young, old] = [year(27), year(34)];
+  assert.ok(old.stay > .75 * young.stay, `aos 34 ficam ${old.stay}, aos 27 ficam ${young.stay}`);
+  const alone = [33, 35, 37, 39].map((age) => year(age, true).stop);
+  assert.ok(alone[0]! < .35 && alone.every((p, i) => i === 0 || p > alone[i - 1]!), `sem clube, param ${alone}`);
+  assert.equal(year(43).stop, 1);
+});
