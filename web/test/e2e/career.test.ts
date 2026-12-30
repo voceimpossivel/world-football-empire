@@ -26,6 +26,7 @@ test('carreira real: aparece com as lacunas à vista, e nunca em atleta inventad
   await visible(page, /Onde não aparecem jogos, a fonte não informa/);
   assert.deepEqual(await page.locator('.titles li').allTextContents(), ['LibertadoresClube Atual2020 · 2021']);
   await visible(page, /Pelo menos estes/);
+  await page.getByRole('link', { name: 'Ver na Wikidata' }).waitFor();
   await visible(page, 'Inglaterra, sub-20'); await visible(page, '2022 e 2024');
   assert.deepEqual(await audit(page, 'carreira 320'), []);
   // Goleiro sem gol não precisa ler "gols: 0"; o gol que ele fez continua à vista.

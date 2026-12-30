@@ -44,7 +44,7 @@ export function RealCareer({ career: c, clubId, keeper }: { career: Career; club
       </>}
       {national.length > 0 && <section className="career-part"><h3>{t('career.national')}</h3><ol className="spells">{national.map((x, i) => <li key={i}><span className="spell-years">{years(x)}</span><span><strong>{countryName(x.country, i18n.locale)}, {level(x.level)}</strong>{did(x).length > 0 && <span className="hint spell-did">{did(x).join(', ')}</span>}</span></li>)}</ol></section>}
       {c.honours.length > 0 && <section className="career-part"><h3>{t('career.honours')}</h3><ul className="honours">{c.honours.map((x) => <li key={x.name}><strong>{x.name}</strong>{x.years.length > 0 && <span className="hint"> {i18n.names(x.years.map(String))}</span>}</li>)}</ul></section>}
-      <p className="hint">{t('career.hint', { day: i18n.day(c.readOn) })}{gap && ` ${t('career.unknown')}`}{c.source && <> <a href={c.source} target="_blank" rel="noreferrer">{t('career.source')}</a></>}</p>
+      <p className="hint">{t('career.hint', { day: i18n.day(c.readOn) })}{gap && ` ${t('career.unknown')}`}{c.source && <> <a href={c.source} target="_blank" rel="noreferrer">{t(c.source.includes('wikipedia.org') ? 'career.source.wikipedia' : 'career.source.wikidata')}</a></>}</p>
     </Panel>
   );
 }
