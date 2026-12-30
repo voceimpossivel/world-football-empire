@@ -91,7 +91,9 @@ Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais co
 
 **Pedido a uma pessoa:** na mesma quarta-feira e pelas mesmas regras, um clube da IA pede um atleta ao clube de uma pessoa (`transfers.loan_request`). No máximo um pedido novo por semana e dois à espera; ela responde até a terça seguinte, e ninguém pede o mesmo atleta de novo por 28 dias. Os pedidos vêm em `getClubLoans`, com a conta do dia: aceitar é `lendPlayer`, recusar é `declineLoan`. O pedido some da lista se já não dá para aceitar (atleta lesionado, vendido ou emprestado, janela fechada, clube sem lugar para ele).
 
-**Falta:** aviso do pedido nas notícias, empréstimo entre pessoas, ao exterior e com opção de compra.
+**Notícia:** cada empréstimo combinado no profissional vira notícia pública no mesmo dia (código `loan`, migração 0105), sem dizer a divisão do salário. O pedido não vira notícia: só o clube que o recebeu o vê.
+
+**Falta:** empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base
 

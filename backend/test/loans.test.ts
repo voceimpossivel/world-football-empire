@@ -182,6 +182,13 @@ test('clube da IA pede um garoto da pessoa: poucos pedidos, resposta uma vez, e 
   const after = await page();
   assert.deepEqual([after['requests'], after['loans'].map((l: { player: { id: string } }) => l.player.id)], [[], [r.player.id]]);
   await runTo(db, u, '2027-04-01');
+  // Cada empréstimo vira uma notícia, com quem recebe na frente; o pedido e o recusado não aparecem para ninguém.
+  const news = (await db.query(`SELECT n.loan_id, n.club_id host, n.other_club_id owner, n.world_day::text d FROM press.news n WHERE code = 'loan' ORDER BY loan_id`)).rows;
+  assert.deepEqual(news, (await db.query('SELECT id loan_id, host_club_id host, owner_club_id owner, agreed_on::text d FROM transfers.loan ORDER BY id')).rows);
+  assert.ok(news.some((n: { owner: string; d: string }) => n.owner === mine && n.d === '2027-01-21'));
+  // Quem empresta não pode aparecer como quem recebe.
+  await assert.rejects(db.query(`INSERT INTO press.news (universe_id, world_day, code, importance, category, club_id, other_club_id, player_id, loan_id, params)
+    SELECT universe_id, world_day, code, importance, category, other_club_id, club_id, player_id, loan_id, params FROM press.news WHERE code = 'loan' LIMIT 1`), /does not match its source/);
   const { rows } = await db.query<{ n: number; open: number }>(`SELECT count(*)::int n, max(k)::int open FROM (SELECT (SELECT count(*) FROM transfers.loan_request b WHERE b.owner_club_id = a.owner_club_id AND a.asked_on BETWEEN b.asked_on AND b.valid_until) k FROM transfers.loan_request a) z`);
   t.diagnostic(`${rows[0]!.n} pedidos até abril`);
   assert.ok(rows[0]!.open <= LENDING.asks);
