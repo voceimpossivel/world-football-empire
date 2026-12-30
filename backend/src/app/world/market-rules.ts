@@ -176,17 +176,22 @@ export function wageRoom({ club, squad, money }: Buyer, position: Position): num
 }
 export const lookingToday = (seed: string, club: MarketClub, day: string): boolean => club.control === 'ai' && new Rng(`${seed}/market/${day}/${club.name}`).chance(STYLE[club.profile].drive);
 
+/** O que o clube exige em cada posição. Para interessar, o atleta supera quem hoje ocupa a última vaga dela; vaga aberta aceita alguém um pouco abaixo do nível do clube. */
+function bars(b: Buyer): Map<Position, { floor: number; open: boolean; room: number }> {
+  const { club, squad } = b, aim = clubLevel(club.reputation, club.profile), size = wantedSize(club);
+  return new Map(POSITIONS.map((x) => {
+    const last = depth(club, squad, x)[need(size, x) - 1];
+    return [x, last ? { floor: worth(club.profile, last.level, last.seasonAge, x, last.potential), open: false, room: wageRoom(b, x) } : { floor: aim - 8, open: true, room: wageRoom(b, x) }] as const;
+  }));
+}
+
 /** Avalia atletas de outros clubes para o profissional do comprador; nulo quando não interessa ou não cabe no bolso. */
 export function appraiser(b: Buyer): (p: MarketPlayer, seller: MarketClub) => Interest | null {
-  const { club, squad, rate, seed, year } = b, style = STYLE[club.profile], aim = clubLevel(club.reputation, club.profile), size = wantedSize(club);
+  const { club, squad, rate, seed, year } = b, style = STYLE[club.profile], aim = clubLevel(club.reputation, club.profile);
   const cash = purse(b), pros = squad.filter((p) => p.category === 'men_first');
   // Quem paga abaixo da média do universo precisa chegar perto dela para tirar alguém de outro clube.
   const own = Math.max(wageRate(pros), rate);
-  // Para interessar, o atleta precisa superar quem hoje ocupa a última vaga que a posição pede; vaga aberta aceita alguém um pouco abaixo do nível do clube.
-  const bar = new Map(POSITIONS.map((x) => {
-    const n = need(size, x), mine = depth(club, squad, x), last = mine[n - 1];
-    return [x, last ? { floor: worth(club.profile, last.level, last.seasonAge, x, last.potential), open: false, room: wageRoom(b, x) } : { floor: aim - 8, open: true, room: wageRoom(b, x) }] as const;
-  }));
+  const bar = bars(b);
   return (p, seller) => {
     if (cash <= 0 || p.age < 18 || p.moved || p.category === 'men_u17' || seller.id === club.id) return null;
     const { floor, open, room } = bar.get(p.position)!, seen = observe(seed, club, p, year).level, gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
@@ -201,6 +206,30 @@ export function appraiser(b: Buyer): (p: MarketPlayer, seller: MarketClub) => In
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2;
     return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : 0) - far - 6 * max / cash + 2 * mood.gauss() };
   };
+}
+
+export interface FreeDeal { player: MarketPlayer; wage: number; seasons: number; score: number }
+/**
+ * O livre que o clube contrata hoje, com o salário que ele aceita; nulo se ninguém serve. Sem preço, só a folha limita. O clube também enxerga só a
+ * estimativa, e o atleta responde como responderia a uma pessoa: pelo salário usual do clube, pedindo mais se o clube é menor que o anterior dele.
+ */
+export function pickFree(b: Buyer, free: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>): FreeDeal | null {
+  const { club, squad, money, seed, year } = b, aim = clubLevel(club.reputation, club.profile);
+  if (club.recovering || money.payables > 0 || squad.filter((p) => p.category === 'men_first').length >= wantedSize(club) + 2) return null;
+  const bar = bars(b);
+  let best: FreeDeal | null = null;
+  for (const p of free) {
+    if (p.age < 18) continue;
+    const { floor, open, room } = bar.get(p.position)!, last = clubs.get(p.clubId) ?? club, seen = observe(seed, club, p, year).level, gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
+    if (gain < (open ? 0 : 3) || (last.reputation - club.reputation > 25 && seen > aim + 6)) continue;
+    const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2, score = gain + (open ? 4 : 0) - far;
+    if (best && (score < best.score || (score === best.score && compareText(p.key, best.player.key) > 0))) continue;
+    const usual = usualWage(squad, 'men_first', seen, p.seasonAge), seasons = contractYears('men_first', p.seasonAge)[0], offer = Math.round(usual / 1000) * 1000;
+    const a = answerDeal(seed, year, p, last, [], club, usual, offer, seasons), wage = a.ok ? offer : a.asks?.wage ?? Infinity;
+    if (wage > MARKET.wageStretch * offer || wage > room) continue;
+    best = { player: p, wage, seasons, score };
+  }
+  return best;
 }
 
 export const compareInterest = (a: Interest, b: Interest): number => b.score - a.score || compareText(a.player.key, b.player.key);

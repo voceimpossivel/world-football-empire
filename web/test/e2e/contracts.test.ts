@@ -134,6 +134,6 @@ test('contratos acabando: o início avisa, com nomes, quem sai sem custo na vira
   await visible(page, 'Contratos do clube');
   // Quem não pode renovar não recebe o aviso.
   const reader = await s.signedIn('coach1');
-  await reader.locator('.pulse').first().waitFor();
+  await reader.locator('.doors strong').first().waitFor();
   assert.equal(await reader.getByText('saem sem custo').count(), 0);
 });
