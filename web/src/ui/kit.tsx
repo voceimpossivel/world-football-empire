@@ -20,6 +20,7 @@ const ICONS = {
   transfers: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   stadium: 'M12 20c5.500 0 9-2 9-5V9c0-3-3.500-5-9-5S3 6 3 9v6c0 3 3.500 5 9 5zM3 9c0 3 3.500 5 9 5s9-2 9-5M9 13.800V20M15 13.800V20',
   finance: 'M4 20V10M9.300 20V4M14.700 20v-8M20 20V7', world: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+  close: 'M5 5l14 14M19 5 5 19',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.500M12 7.500v.5', alert: 'M12 3.500 2.500 20h19zM12 10v4.500M12 17v.5',
 };
 export type IconName = keyof typeof ICONS;

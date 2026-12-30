@@ -10,7 +10,7 @@ import { Orders } from './orders.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
-import { Crest, Position, Shirt } from '../ui/club.tsx';
+import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
@@ -85,7 +85,7 @@ function Result({ match: m, score, events = m.events, children }: { match: Match
   const { i18n: { t } } = useUi();
   const kicks = shootoutOf(events);
   return (
-    <div className="result">
+    <div className="result duelling" style={duel(m.home, m.away)}>
       <p><Crest club={m.home} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
       <div className="middle">
         <p className="big">{score ? <><span className="sr">{t('match.scoreSpoken', { home: score.home, away: score.away })}</span><span aria-hidden="true">{score.home}–{score.away}</span></> : <span className="no-score">{t('match.noScore')}</span>}</p>

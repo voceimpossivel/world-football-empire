@@ -97,7 +97,7 @@ test('pessoa: responde a show, o jogo muda de estádio, o aluguel sai da bilhete
   assert.deepEqual([played.reason, played.rent, played.name !== before.home!.name], ['show', STADIUM.rentPermille, true]);
   const entries = new Map((await db.query<{ key: string; club: string; cents: string }>(`SELECT split_part(t.idempotency_key, ':', 1) key, e.club_id club, e.amount_cents cents FROM finance.transaction t JOIN finance.entry e ON e.transaction_id = t.id JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' WHERE t.idempotency_key = ANY($1)`, [[`gate:${played.match}`, `rent:${played.match}`, `rented:${played.match}`, `show:${id}`]])).rows.map((r) => [r.key, r]));
   const cents = (k: string) => BigInt(entries.get(k)!.cents);
-  assert.equal(cents('rent'), -(cents('gate') * 3n / 10n));
+  assert.equal(cents('rent'), -(cents('gate') * BigInt(STADIUM.rentPermille) / 1000n));
   assert.equal(cents('rented'), -cents('rent'));
   assert.notEqual(entries.get('rented')!.club, mine);
   assert.equal(cents('show'), 70000000n);
