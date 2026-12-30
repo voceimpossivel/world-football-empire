@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
@@ -9,10 +10,12 @@ import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
-import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
+import { Fresh } from '../ui/fresh.tsx';
+import { Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
 /** Vem do clube, que relê sozinho: a escalação não relê enquanto a pessoa edita. */
 type Deadline = LineupData['deadline'];
+type Suggested = Routes['getSuggestedLineup']['response'];
 
 /** Rascunhos não salvos por conta e equipe: trocar de tela não perde o trabalho, e quem entra depois não vê o de outra pessoa. */
 const drafts = new Map<string, Draft>();
@@ -39,7 +42,7 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
         {now ? <Jersey id={now.id} name={now.name} club={club} keeper={(slot ?? now.position) === 'GK'} /> : <Shirt club={club} keeper={slot === 'GK'} />}
         <span className="slot-name">{now ? <><span className="wide">{shirtName(now.name)}</span><span className="tight">{shirtName(now.name, 9)}</span></> : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
         <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
-        {now?.condition != null && <Bar value={now.condition * 100} />}
+        {now?.condition != null && <Fresh value={now.condition} />}
       </div>
       {problem && <p className="field-error" id={`${id}-p`}>{i18n.code('lineup.problem', problem)}</p>}
     </div>
@@ -54,19 +57,23 @@ const PitchLines = () => (
   </g></svg>
 );
 
-function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { callUps: readonly CallUp[]; /** Dia do próximo jogo, ou hoje. */ day: string; teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
+const missingIn = (d: Draft) => d.starters.filter((p) => p === null).length;
+function Editor({ offer, teamId, deadline, saved, squad, callUps, day, reload }: { /** Sem nada salvo, o time que a comissão poria em campo hoje. */ offer: Suggested | null; callUps: readonly CallUp[]; /** Dia do próximo jogo, ou hoje. */ day: string; teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const kept = `${useMe().profile.id} ${teamId}`;
-  const [draft, set] = useState<Draft>(() => drafts.get(kept) ?? draftOf(saved));
+  const start = (l: LineupData): Draft => (!l.version && offer?.starters.length ? suggest(draftOf(l), offer, squad) : draftOf(l));
+  const [draft, set] = useState<Draft>(() => drafts.get(kept) ?? start(saved));
   // Uma escalação mais nova chegou: sem mudanças pendentes, a tela passa para ela; com mudanças, vira conflito.
   const [seen, setSeen] = useState(saved.version);
-  if (seen !== saved.version) { setSeen(saved.version); if (!drafts.has(kept)) set(draftOf(saved)); }
+  if (seen !== saved.version) { setSeen(saved.version); if (!drafts.has(kept)) set(start(saved)); }
   const [problems, setProblems] = useState<Map<string, string>>(new Map());
   const { busy, error, run, clear } = useAction();
   // Enquanto salva, nada muda na tela: a resposta substitui o rascunho inteiro.
   const locked = !saved.canEdit || busy;
-  const dirty = JSON.stringify({ ...draft, version: 0 }) !== JSON.stringify({ ...draftOf(saved), version: 0 });
+  const dirty = JSON.stringify({ ...draft, version: 0 }) !== JSON.stringify({ ...start(saved), version: 0 });
+  // O time da comissão está na tela e ainda não vale: dá para salvar sem mexer em nada, e sair não perde trabalho.
+  const offered = !saved.version && !dirty && missingIn(draft) === 0;
   useEffect(() => {
     if (dirty) drafts.set(kept, draft); else drafts.delete(kept);
     if (!dirty) return;
@@ -76,9 +83,9 @@ function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { call
   }, [kept, draft, dirty]);
 
   const change = (next: Draft) => { set(next); setProblems(new Map()); clear(); };
-  const reset = (to: LineupData) => { change(draftOf(to)); drafts.delete(kept); };
+  const reset = (to: LineupData) => { change(start(to)); drafts.delete(kept); };
   const now = useNow();
-  const missing = draft.starters.filter((p) => p === null).length;
+  const missing = missingIn(draft);
   const conflict = draft.version < saved.version || (error instanceof ApiError && error.code === 'version_conflict');
   // Sem nada mudado, valem os avisos do que está salvo; mudou, valem os da última tentativa de salvar.
   const why = (group: 'starters' | 'bench', i: number) => problems.get(`${group}.${i}`) ?? (dirty ? undefined : saved[group][i]?.problem ?? undefined);
@@ -116,7 +123,7 @@ function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { call
 
   return (
     <div className="stack">
-      {!saved.version && <Notice kind="info"><p>{t('lineup.none')}</p></Notice>}
+      {!saved.version && <Notice kind="info"><p>{t(offered ? 'lineup.offered' : 'lineup.none')}</p></Notice>}
       {!saved.canEdit && <Notice kind="info"><p>{t('lineup.readOnly')}</p></Notice>}
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
@@ -125,9 +132,9 @@ function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { call
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
             onChange={(f) => change(reshape(draft, squad, f || null))} />
-          {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
+          {eleven.length > 0 && <dl className="eleven-means">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
-        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
+        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}{missing < slots.length && <Button disabled={busy} onClick={() => change({ ...draft, starters: draft.starters.map(() => null), bench: draft.bench.map(() => null) })}>{t('lineup.clear')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
         <p className="hint">{t('lineup.formationHint')}</p>
       </Panel>
@@ -147,7 +154,7 @@ function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { call
           {!conflict && <Failure error={error} />}
           {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })} {missing < slots.length && t('lineup.missingAt', { list: slots.flatMap((s, i) => (draft.starters[i] ? [] : [slotLabel(s, i)])).join(', ') })}</p>}
           <div className="actions">
-            <Button kind="primary" busy={busy} disabled={!dirty || missing > 0 || conflict} aria-describedby={missing ? 'lineup-missing' : undefined} onClick={() => void save()}>{t('lineup.save')}</Button>
+            <Button kind="primary" busy={busy} disabled={(!dirty && !offered) || missing > 0 || conflict} aria-describedby={missing ? 'lineup-missing' : undefined} onClick={() => void save()}>{t('lineup.save')}</Button>
             {dirty && <Button busy={busy} onClick={() => reset(saved)}>{t('lineup.discard')}</Button>}
           </div>
         </div>
@@ -159,5 +166,18 @@ function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { call
 export function LineupSection({ clubId, teamId, deadline }: { clubId: string; teamId: string; deadline: Deadline }) {
   // Sem releitura automática: a tela não muda debaixo de quem edita. Um conflito aparece ao salvar.
   const lineup = useQuery('getLineup', { params: { teamId } }), squad = useQuery('getSquad', { params: { teamId } }), callUps = useCallUps(clubId);
-  return <Loaded query={lineup}>{(saved) => <Loaded query={squad}>{({ players, currentDay }) => <Editor callUps={callUps} day={deadline?.day ?? currentDay} teamId={teamId} deadline={deadline} saved={saved} squad={players} reload={lineup.reload} />}</Loaded>}</Loaded>;
+  return <Loaded query={lineup}>{(saved) => <Loaded query={squad}>{({ players, currentDay }) => {
+    const editor = (offer: Suggested | null) => <Editor offer={offer} callUps={callUps} day={deadline?.day ?? currentDay} teamId={teamId} deadline={deadline} saved={saved} squad={players} reload={lineup.reload} />;
+    return saved.canEdit ? <Offered teamId={teamId} skip={saved.version > 0}>{editor}</Offered> : editor(null);
+  }}</Loaded>}</Loaded>;
+}
+/** O time da comissão só é pedido quando a tela abre sem nada salvo; salvar depois não refaz a tela. */
+function Offered({ teamId, skip, children }: { teamId: string; skip: boolean; children: (s: Suggested | null) => ReactNode }) {
+  const [ask] = useState(!skip);
+  return ask ? <Asked teamId={teamId}>{children}</Asked> : children(null);
+}
+/** Sem sugestão (elenco curto ou falha), a tela abre com o campo vazio, e o botão continua lá. */
+function Asked({ teamId, children }: { teamId: string; children: (s: Suggested | null) => ReactNode }) {
+  const { i18n: { t } } = useUi(), q = useQuery('getSuggestedLineup', { params: { teamId } });
+  return q.data || q.error ? children(q.data ?? null) : <p className="loading" role="status">{t('app.loading')}</p>;
 }

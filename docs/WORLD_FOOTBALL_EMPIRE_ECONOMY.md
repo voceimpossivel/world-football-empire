@@ -311,6 +311,22 @@ dos dias (`STYLE`, em `market-rules.ts`); comprador e investidor não mudaram. M
 
 São 24 clubes: cada um passa de uma compra a cada dois ou três anos para duas a cada três. Ainda é menos do que na vida real.
 
+### Nove anos com o motor real, depois das correções do caixa e do mercado
+
+`bench/seasons.ts --countries=1 --clubs=12 --full-squads`, sementes 1 a 3, regras do mundo de 30/12/2026 e motor 0.8.0. Três mundos inventados de 24
+clubes, 861 partidas por ano em cada. Os oito primeiros anos têm o balanço completo.
+
+| | 2027 | 2030 | 2034 |
+|---|---|---|---|
+| Caixa parado, sobre a receita do ano | 23% a 29% | 29% a 34% | 32% a 41% |
+| Clubes no vermelho, de 24 | 0 a 2 | 0 a 1 | 0 |
+| Transferências pagas | 10 a 16 | 9 a 12 | 8 a 25 |
+
+- Nenhum mundo quebrou, e em nenhum ano houve mais de 3 clubes no vermelho.
+- **Títulos:** em nove anos, o maior campeão da primeira divisão ganhou 3, 4 e 4.
+- **O caixa ainda sobe,** 2 pontos por ano em média. Nas décadas simuladas sem o motor ele para perto de 40%; aqui isso ainda não foi visto.
+- Gols por jogo entre 1,87 e 2,25: são clubes médios. Não vale para as ligas reais.
+
 ## Séries A a D no primeiro ano
 
 Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
@@ -360,7 +376,25 @@ Folha de abertura sobre a que o clube sustenta, em dois mundos (`financialHealth
 | Tottenham | 63% e 69% | 72% e 67% |
 
 Entre os 1.272 pares clube e mundo de fora do Brasil, os que abrem acima de 130% caem de 419 para 317. Os que sobravam eram sobretudo clubes sem liga no
-jogo, caso da seção seguinte. As Séries A e B não mudaram: a dívida do Corinthians ainda varia de um mundo para outro.
+jogo, caso da seção seguinte. As Séries A e B ficaram de fora aqui; estão na seção seguinte.
+
+### Dívida das Séries A e B
+
+A dívida de abertura vinha de um sorteio por mundo sobre o perfil: um clube endividado abria devendo de 0,9 a 1,7 ano de receita, acima do que o jogo
+empresta (0,6). Agora `openingDebt` usa seis faixas, iguais em todos os mundos, que seguem a ordem noticiada das dívidas (fontes em
+`docs/dados-reais/atletas.md`). O tamanho é do jogo: aqui não há os acordos de décadas que sustentam a dívida real.
+
+| Clubes | Dívida de abertura, em anos de receita |
+|---|---|
+| Atlético Mineiro, Botafogo, Corinthians, São Paulo | 0,50 (teto) |
+| Internacional, Santos, Vasco da Gama | 0,40 |
+| Cruzeiro, Fluminense, Grêmio, Náutico, Palmeiras, Red Bull Bragantino, Sport | 0,30 |
+| Flamengo, Vitória | 0,20 |
+| Doze clubes, como Bahia e Fortaleza | 0,10 |
+| Oito clubes, como Mirassol e Juventude | 0,02 |
+
+Doze fechamentos de mês sem partidas, sementes 7 e 8. Clubes das Séries A e B em aperto no fim: 7 e 7 antes, 2 e 2 depois (Botafogo e Internacional, que
+caíram para a Série B com dívida de Série A). Sem bilheteria nem prêmios, o aperto é maior do que num ano jogado: serve para comparar, não para prever.
 
 ### Clubes sem liga no jogo
 

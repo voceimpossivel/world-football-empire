@@ -1,11 +1,12 @@
-import { Fragment } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
+import { plain } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Position } from '../ui/club.tsx';
-import { Empty, Loaded, Notice, PageTitle, Panel } from '../ui/kit.tsx';
+import { Empty, Field, Loaded, Notice, PageTitle, Panel } from '../ui/kit.tsx';
 import { InUniverse } from './championships.tsx';
 
 export type CallUp = Routes['getClubCallUps']['response']['callUps'][number];
@@ -36,15 +37,33 @@ export function CalledUp({ list }: { list: readonly CallUp[] }) {
 
 const Code = ({ children }: { children: string }) => <span className="country-code" aria-hidden="true">{children}</span>;
 
-function Nations({ universeId }: { universeId: string }) {
+/** O país do clube da pessoa vem primeiro; a busca acha pelo nome, sem ligar para acento. */
+function Nations({ universeId, clubId }: { universeId: string; clubId: string | undefined }) {
   const { i18n: { t, locale } } = useUi();
+  const [text, setText] = useState('');
   const query = useQuery('getNationalTeams', { params: { universeId } }, WORLD_REFRESH);
-  return <Loaded query={query}>{({ teams }) => (!teams.length ? <Empty title={t('nations.empty')}><p>{t('nations.emptyHint')}</p></Empty>
-    : <ul className="nations">{[...teams].sort((a, b) => a.country.name.localeCompare(b.country.name, locale)).map((x) => <li key={x.teamId}><Link to={href.nation(x.teamId)}><Code>{x.country.code}</Code><span>{x.country.name}</span></Link></li>)}</ul>)}</Loaded>;
+  return (
+    <Loaded query={query}>{({ teams }) => {
+      if (!teams.length) return <Empty title={t('nations.empty')}><p>{t('nations.emptyHint')}</p></Empty>;
+      const sorted = [...teams].sort((a, b) => a.country.name.localeCompare(b.country.name, locale)), shown = sorted.filter((x) => plain(x.country.name).includes(plain(text)));
+      const list = (l: typeof teams) => <ul className="nations">{l.map((x) => <li key={x.teamId}><Link to={href.nation(x.teamId)}><Code>{x.country.code}</Code><span>{x.country.name}</span></Link></li>)}</ul>;
+      return (
+        <div className="stack">
+          {clubId && !text && <Own clubId={clubId}>{(home) => { const own = sorted.filter((x) => x.country.id === home); return own.length > 0 && <Panel title={t('nations.home')}>{list(own)}</Panel>; }}</Own>}
+          <div className="filters"><Field label={t('nations.search')} type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+          {shown.length ? list(shown) : <p role="status">{t('nations.notFound')}</p>}
+        </div>
+      );
+    }}</Loaded>
+  );
+}
+function Own({ clubId, children }: { clubId: string; children: (country: string) => ReactNode }) {
+  const { data } = useQuery('getClub', { params: { clubId } });
+  return data ? children(data.country.id) : null;
 }
 export function NationsPage() {
   const { i18n: { t } } = useUi();
-  return <><PageTitle scene sub={<p className="lede">{t('nations.intro')}</p>}>{t('nations.title')}</PageTitle><InUniverse>{(universeId) => <Nations universeId={universeId} />}</InUniverse></>;
+  return <><PageTitle scene sub={<p className="lede">{t('nations.intro')}</p>}>{t('nations.title')}</PageTitle><InUniverse>{(universeId, clubId) => <Nations key={universeId} universeId={universeId} clubId={clubId} />}</InUniverse></>;
 }
 
 function Squad({ c }: { c: NonNullable<Nation['callUp']> }) {
@@ -74,12 +93,12 @@ function Games({ d }: { d: Nation }) {
   );
 }
 export function NationPage({ teamId }: { teamId: string }) {
-  const { i18n: { t } } = useUi();
+  const { i18n } = useUi(), { t } = i18n;
   const query = useQuery('getNationalTeam', { params: { teamId } }, WORLD_REFRESH);
   return (
     <Loaded query={query}>{(d) => (
       <>
-        <PageTitle scene sub={<p className="lede"><Link to={href.nations()}>{t('nations.title')}</Link></p>}>{d.country.name}</PageTitle>
+        <PageTitle scene sub={<><p className="lede"><Link to={href.nations()}>{t('nations.title')}</Link></p><dl className="facts bio"><div><dt>{t('nations.nextCall')}</dt><dd>{i18n.day(d.nextWindow.calledOn)}</dd></div><div><dt>{t('nations.nextGames')}</dt><dd>{t('nations.span', { from: i18n.day(d.nextWindow.from), to: i18n.day(d.nextWindow.to) })}</dd></div></dl></>}>{d.country.name}</PageTitle>
         <div className="dash even">
           {d.callUp ? <Squad c={d.callUp} /> : <Panel title={t('nations.squad')}><p className="hint">{t('nations.never')}</p></Panel>}
           <Games d={d} />

@@ -57,6 +57,7 @@ test('carga, risco e adaptação: descanso recupera, treino extra cansa, volta r
   assert.deepEqual(at(25, 4000, 3), { level: 'very_high', reasons: ['recent_return', 'tired'] });
   assert.ok(at(25, 3500).level !== 'low' && at(36, 600).reasons.includes('age'));
   assert.deepEqual([settled(0, 0), settled(90, 0), settled(90, 675), settled(180, 0), settled(10, 5000)], [0, .5, 1, 1, 1]);
+  assert.deepEqual([settled(0, 0, 'signing'), settled(45, 0, 'signing'), settled(45, 450, 'signing')], [0, .5, 1]);
   const kid = { playerId: '1', position: 'ST', secondary: [], heightCm: 180, foreign: false, condition: 1, skills: { passing: 50, finishing: 50, composure: 50, positioning: 50 } } as unknown as Candidate;
   assert.ok(toEngine(kid, 0, 0).skills.passing < toEngine(kid).skills.passing && toEngine(kid, 0, 0).skills.finishing === toEngine(kid).skills.finishing);
 });
@@ -154,7 +155,7 @@ test('quem sobe da base aparece em adaptação; quem já era do profissional, n�
   await inTx(db, (tx) => movePlayer(tx, { universeId: universe, playerId: kid!.id, teamId: team, on: '2027-06-03' }));
   await runTo(db, universe, '2027-06-12');
   const p = (await squadLife(db, user, team)).players.find((x) => x.playerId === kid!.id)!;
-  assert.ok(p.settling!.since === '2027-06-03' && p.settling!.percent >= 5 && p.settling!.percent < 40, JSON.stringify(p.settling));
+  assert.ok(p.settling!.since === '2027-06-03' && p.settling!.kind === 'academy' && p.settling!.percent >= 5 && p.settling!.percent < 40, JSON.stringify(p.settling));
 });
 
 test('mentor: só um veterano com liderança, livre, para um garoto; ajuda na adaptação e na evolução, e acaba quando ele deixa a equipe', async (t) => {
