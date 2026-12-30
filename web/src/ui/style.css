@@ -209,7 +209,7 @@ dialog.palette { margin-top: 12vh; }
 th[aria-sort] .sort { color: var(--ink); font-weight: 680; }
 .squad th, .squad td { padding-block: .375rem; }
 .squad tbody th { position: sticky; left: 0; background: var(--surface); min-width: 9rem; }
-.squad .heat { text-align: right; }
+.squad .heat { text-align: right; } .more-row { display: none; }
 .narrow { display: none; }
 .squad thead .num { padding-right: .5rem; }
 .num .sort span[aria-hidden] { width: auto; }
@@ -701,7 +701,9 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   :root[data-contrast='high'] .side nav ul ul .icon { color: inherit; }
   .side nav a[aria-current] { border-color: var(--flag-a) !important; } .side nav a[aria-current]::before { content: none; }
   .nav-group { padding: 1rem 0 .5rem; font-size: 1rem; }
-  .save-bar { position: static; }
+  /* Com troca por salvar, o botão acompanha a tela, acima dos atalhos; o que recebe foco nunca para atrás deles. */
+  .save-bar { position: static; } .save-bar[data-dirty='true'] { position: sticky; z-index: 2; bottom: 3.75rem; }
+  html { scroll-padding-block: 4.5rem 5rem; } html:has(.save-bar[data-dirty='true']) { scroll-padding-bottom: 10rem; }
   .login { background-image: url('../art/stadium-tall.webp'); background-position: 50% 100%; } .login-top { padding-top: 1.5rem; }
   .login-main { padding-block: 1rem 1.5rem; } .login-box { padding: 1.25rem; } .login-box h1 { font-size: 2.25rem; }
   .stage { min-height: 0; padding-block: 1.75rem 1.5rem; background-position: 88% 100%; } .stage::before { background: linear-gradient(90deg, rgb(6 13 24 / .9), rgb(6 13 24 / .6)); }
@@ -745,17 +747,26 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .venues { gap: 0; } .venues > li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: .25rem 1rem; padding-block: .75rem; }
 .venues > li + li { padding-top: .75rem; } .venues [data-moved] { font-weight: 700; color: var(--busy); }
 @container page (max-width: 36rem) { .venues > li { grid-template-columns: minmax(0, 1fr) auto; } .venues > li > p { grid-column: 1; } .venues > li > .btn { grid-column: 2; grid-row: 1 / 3; } }
+/* Formação ao lado do rótulo e médias em uma linha: no celular o campo vem logo no começo. */
+@container page (max-width: 44rem) { .tactics .field { display: flex; align-items: center; gap: .75rem; width: 100%; } .tactics label { flex: none; } .eleven-means { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .5rem; } .eleven-means dt { font-size: .8125rem; font-stretch: 85%; } .eleven-means dd { font-size: 1.375rem; } }
 /* Elenco no celular: cada atleta é uma ficha, com moral e atributos à vista em vez de escondidos numa tabela que rola. */
 @container page (max-width: 44rem) {
   .narrow { display: contents; }
   .table-wrap:has(> .squad.stacked) { padding: 0 .875rem; }
-  .squad.stacked tbody tr { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem .25rem; }
+  .squad.stacked tbody tr { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .25rem; padding: .625rem 0; }
   .squad.stacked tbody th { position: static; grid-column: 1 / span 8; min-width: 0; }
   .squad.stacked tbody td { grid-column: span 4; }
+  .squad.stacked tbody td[data-label]:not(.heat):nth-of-type(2) { grid-column: span 2; } .squad.stacked tbody td:has(> .more-row) { grid-column: span 6; }
   .squad.stacked tbody td.at { grid-column: 9 / -1; justify-self: end; text-align: right; }
   .squad.stacked tbody td.heat { grid-column: span 2; padding: .25rem 0; text-align: center; border: 0; border-radius: 6px; font-weight: 680; }
   .squad.stacked .fresh .bar { display: block; margin: .125rem 0 0; width: 80%; }
   .squad.stacked .heat[data-label]::before { font-size: .75rem; font-weight: 500; }
+  /* Fechada, a ficha mostra só o atributo pelo qual a lista está ordenada. */
+  .squad.stacked tr[data-open='false'] .heat:not([data-sorted]) { display: none; }
+  .squad.stacked td:has(> .more-row) { position: relative; }
+  .more-row { display: grid; place-items: center; position: absolute; right: -.5rem; bottom: -.375rem; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--soft); cursor: pointer; }
+  .more-row::before { content: ''; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); }
+  .more-row[aria-expanded='true']::before { transform: translateY(25%) rotate(225deg); }
 }
 @container page (max-width: 20rem) { .squad.stacked tbody tr { padding-block: .625rem; } .squad.stacked tbody td { font-size: .9375rem; font-stretch: 85%; } }
 /* Letra muito ampliada: uma coluna só. */
