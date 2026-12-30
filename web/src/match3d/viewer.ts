@@ -626,7 +626,7 @@ export class Viewer {
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
-    // Tela em pé: a borda de baixo do quadro não passa da beira do campo, senão a arquibancada e a cobertura deste lado tapam o jogo.
+    // Tela em pé: a borda de baixo do quadro não passa da beira do campo, senão a arquibancada deste lado tapa o jogo.
     if (this.camera === 'tv' && tall > 0 && !star && eye.z > W + 20) { const low = Math.atan2(eye.y, eye.z - W - 4) - (fov * Math.PI) / 360; if (low > 0.05) look.z = Math.min(look.z, eye.z - (eye.y - look.y) / Math.tan(low)); }
     const rate = (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2));
     if (this.#cut) { this.#eye.copy(eye); this.#look.copy(look); this.#fov = fov; this.#eyeing.set(0, 0, 0); this.#looking.set(0, 0, 0); }
