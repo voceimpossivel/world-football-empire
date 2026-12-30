@@ -98,12 +98,12 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
     const eleven = elevens.get(team)!;
     return !eleven.length || eleven.some((x, i) => rating({ ...c, condition: 1 }, SLOTS[i]!) > rating(x, SLOTS[i]!));
   };
-  /** Quem o clube deixaria sair: não entraria no primeiro nem no segundo time dele. */
+  /** Quem o clube deixaria sair: não entraria no primeiro nem no segundo time dele. Na virada a IA renova com quem voltou; a uma pessoa, só se pede quem tem contrato para o ano seguinte. */
   const spare = (owner: MarketClub): MarketPlayer[] => {
     const squad = squads.get(owner.id) ?? [], first = rested(owner.teams.get('men_first')!);
     const best = (pickLineup(first, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), second = (pickLineup(first.filter((c) => !best.includes(c.playerId)), 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), needed = new Set([...best, ...second]);
     const spareKeeper = squad.filter((p) => p.position === 'GK' && p.category === 'men_first').length > 3;
-    return squad.filter((p) => (p.position !== 'GK' || p.category === 'men_u20' || spareKeeper) && p.age >= LOAN.youngest && p.seasonAge <= LENDING.oldest && (p.category === 'men_u20' || p.category === 'men_first') && !p.moved && p.until > back && !needed.has(p.id) && !limit(p, squad, [], p.category)?.startsWith('seller.'))
+    return squad.filter((p) => (p.position !== 'GK' || p.category === 'men_u20' || spareKeeper) && p.age >= LOAN.youngest && p.seasonAge <= LENDING.oldest && (p.category === 'men_u20' || p.category === 'men_first') && !p.moved && p.until > (owner.control === 'ai' ? back : shift(back, 1)) && !needed.has(p.id) && !limit(p, squad, [], p.category)?.startsWith('seller.'))
       .sort((a, b) => b.level - a.level || compareText(a.key, b.key)).slice(0, LENDING.look);
   };
   /** Do maior para o menor, os clubes onde ele seria titular hoje. */

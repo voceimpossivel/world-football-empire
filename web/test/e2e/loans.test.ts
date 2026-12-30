@@ -28,7 +28,7 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
     assert.equal(await lend.count(), age >= 18 ? 1 : 0, `${n}, ${age} anos`);
     if (age < 18) continue;
     await lend.click();
-    await dialog.getByText(/Quem o receberia|Nenhum clube o receberia|Ele |A equipe de origem/).first().waitFor();
+    await dialog.getByText(/Quem o receberia|Nenhum clube o receberia|Ele |Renove antes|A equipe de origem/).first().waitFor();
     if (await dialog.getByRole('radio').count()) { name = n; id = path.split('/').at(-1)!; break; }
   }
   assert.ok(id, 'nenhum garoto teria lugar em outro clube');
