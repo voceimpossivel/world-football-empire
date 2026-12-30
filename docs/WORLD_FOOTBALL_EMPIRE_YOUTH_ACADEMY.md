@@ -7,11 +7,26 @@
 Toda semana, em `src/modules/academy/growth.ts`, cada atributo muda por: curva de idade do seu grupo (físico, técnico ou mental) × maturação individual × estímulo (treino e minutos, com retorno decrescente) × ambiente × motivação − declínio − inatividade + variação com semente.
 
 - **Maturação é individual:** dois atletas de 15 anos podem estar em fases físicas diferentes. Isso torna enganosa a avaliação precoce, de propósito.
-- **Perfil de crescimento oculto** (`academy.growth_profile`), sorteado ao criar o atleta. Não é um teto chamado "potencial": são fatores, e nenhuma rota os mostra.
+- **Perfil de crescimento oculto** (`academy.growth_profile`), sorteado ao criar o atleta: são ritmos, e nenhuma rota os mostra.
+- **Teto oculto** (`academy.growth_ceiling`), um por atleta, em nível geral. Sai do nível que ele tem ao entrar no mundo, da idade, dos fatores e de um sorteio, e não muda mais. A evolução freia nos últimos 9 pontos e para no teto. Treino, minutos, estrutura e moral mudam só quanto ele se aproxima; nenhum deles levanta o teto. Em mundos que já andavam, o teto é sorteado na primeira semana depois da atualização.
+- **O treino sozinho forma um garoto, não um adulto:** dos 17 aos 22 anos o treino passa a valer 65% e o jogo 150% do que valiam.
+- **Ritmo com limite:** somar talento, treino no máximo, estrutura ótima e boa fase rende cada vez menos.
 - **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada.
 - **Ambiente** é o investimento do clube na base vezes o coordenador, quando há um. **Motivação** existe na fórmula, mas o relógio do mundo ainda não a informa e vale sempre o neutro.
 
 Os números do modelo são suposições de projeto. O teste `growth.test.ts` simula gerações e mostra que a maioria não chega ao profissional, há promessas que falham e estrelas tardias, e mais minutos ou melhor treino levam mais longe.
+
+Medido em `bench/growth-lab.ts`, com 1.500 garotos de nível 36 aos 14 anos, só contas puras. Nível médio aos 30, antes e depois do teto:
+
+| Vida | Antes | Agora |
+|---|---|---|
+| Comum (treino 55, 45 minutos por semana) | 58,7 | 58,4 |
+| Treina e joga bem, em boa estrutura | 65,4 | 62,2 |
+| Tudo no máximo o tempo todo | 75,5 | 64,9 |
+| Não joga | 55,3 | 54,5 |
+| Parado dos 17 aos 19 | 51,2 | 51,6 |
+
+O maior salto em um ano, com tudo no máximo, caiu de 20 para 11 pontos. Em 20 viradas com 3 sementes (`bench/generations-lab.ts`), os cinco melhores do mundo terminam em 79,7, contra 79,8 antes. Falta medir com partidas e mercado reais.
 
 ## Investimento na base
 
@@ -25,7 +40,7 @@ Cinco níveis (`INVESTMENT`, em `src/modules/academy/program.ts`). O 2 é o usua
 | 4 | 2,2 | +6% | +1,3 | 2,7 |
 | 5 | 3 | +8% | +1,8 | 2,3 |
 
-A nova geração usa a média dos doze meses do ano: investir só em dezembro quase não rende. Os números são **supostos**. Medido em `bench/academy-lab.ts`, com 1.500 atletas de nível 40 aos 15 anos: a média aos 21 vai de 52,7 (nível 1) a 53,3 (2) e 54,2 (5); os que chegam a 60 vão de 3% a 5% e 8%, e a 11% com coordenador.
+A nova geração usa a média dos doze meses do ano: investir só em dezembro quase não rende. Os números são **supostos**. Medido em `bench/academy-lab.ts`, com 1.500 atletas de nível 40 aos 15 anos: a média aos 21 vai de 53,1 (nível 1) a 53,6 (2) e 54,4 (5); os que chegam a 60 vão de 4% a 6% e 9%, e a 12% com coordenador.
 
 ## Peneiras
 

@@ -83,7 +83,7 @@ const IDLE_BELOW = 0.15;
 /** A esta distância do teto a evolução começa a frear; no teto, para. */
 const BRAKE = 9;
 /** Ritmo a partir do qual somar talento, treino, estrutura e boa fase rende cada vez menos; nunca passa de RUSH + 1. */
-const RUSH = 1.3;
+const RUSH = 1.6;
 
 const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
 function at(curve: Curve, age: number): number {
@@ -191,7 +191,7 @@ export function distanceLeft(goalkeeper: boolean, growth: number, care: Omit<Wee
 }
 
 /** Diferença entre o que os fatores prometem e o teto de verdade, aos 14 anos; some aos 26. */
-const SURPRISE = 5, HIGHEST = 96;
+const SURPRISE = 6, HIGHEST = 96;
 /** Teto de um atleta que tem este nível nesta idade. Sorteado uma vez, quando ele entra no mundo; nunca abaixo do que já é. */
 export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays: number): number {
   const growth = clamp(Math.round((a.physical + a.technical + a.mental) / 300) * 100, 400, 2200);
