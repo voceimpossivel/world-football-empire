@@ -1,13 +1,15 @@
 {
   "country": "QAT",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391311070",
-    "https://www.rsssf.org/tablesq/qat2026.html"
+    "https://www.rsssf.org/tablesq/qat2026.html",
+    "https://www.qfa.qa/competition/league/second-division-league"
   ],
   "competitions": [
     {"competition": "Stars League", "season": 2027, "tier": 1, "entries": {"clubes": ["qat-al-sadd", "qat-al-rayyan", "qat-al-gharafa", "qat-al-duhail", "qat-al-shamal", "qat-al-ahli", "qat-al-arabi", "qat-qatar-sc", "qat-al-wakrah", "qat-al-shahaniya", "qat-al-sailiya", "qat-lusail"]}},
-    {"competition": "Second Division", "season": 2026, "tier": 2, "entries": {"clubes": ["qat-lusail", "qat-al-kharaitiyat", "qat-al-markhiya", "qat-muaither", "qat-al-mesaimeer", "qat-al-khor", "qat-al-waab", "qat-al-bidda"]}}
+    {"competition": "Second Division", "season": 2027, "tier": 2, "entries": {"clubes": ["qat-al-khor", "qat-al-markhiya", "qat-al-bidda", "qat-al-mesaimeer", "qat-muaither", "qat-al-kharaitiyat", "qat-umm-salal", "qat-al-waab", "qat-al-rayyan-next-gen", "qat-al-gharafa-union", "qat-al-shamal-future", "qat-qatar-u23"]}},
+    {"competition": "Second Division", "season": 2026, "entries": {"clubes": ["qat-lusail", "qat-al-kharaitiyat", "qat-al-markhiya", "qat-muaither", "qat-al-mesaimeer", "qat-al-khor", "qat-al-waab", "qat-al-bidda"]}}
   ],
   "clubs": [
     {"id": "qat-al-sadd", "name": "Al Sadd", "short": "ALS", "region": "DA", "city": "Doha", "founded": 1969, "stadium": "Jassim bin Hamad Stadium", "capacity": 13030, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 64, "wikidata": "Q283545"},
@@ -28,6 +30,11 @@
     {"id": "qat-al-mesaimeer", "name": "Al-Mesaimeer", "short": "AME", "region": null, "city": "Doha", "founded": 1996, "stadium": "Al-Sailiya Stadium", "capacity": 3000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q4702894"},
     {"id": "qat-al-khor", "name": "Al-Khor", "short": "AKH", "region": null, "city": "Al Khor", "founded": 1961, "stadium": "Al-Khawr Stadium", "capacity": 12000, "colours": ["#0042FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q283981"},
     {"id": "qat-al-waab", "name": "Al-Waab", "short": "AWA", "region": null, "city": "Al Waab", "founded": 2014, "stadium": "Doha Sport Stadium", "capacity": 3000, "colours": ["#00BFFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q68171393"},
-    {"id": "qat-al-bidda", "name": "Al-Bidda", "short": "ALB", "region": null, "city": "Doha", "founded": 2015, "stadium": "Suheim Bin Hamad Stadium", "capacity": 12000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q60318566"}
+    {"id": "qat-al-bidda", "name": "Al-Bidda", "short": "ALB", "region": null, "city": "Doha", "founded": 2015, "stadium": "Suheim Bin Hamad Stadium", "capacity": 12000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 43, "wikidata": "Q60318566"},
+    {"id": "qat-umm-salal", "name": "Umm Salal", "short": "UMM", "region": null, "city": "Umm Salal", "founded": 1979, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 47, "wikidata": "Q958008"},
+    {"id": "qat-al-rayyan-next-gen", "name": "Al-Rayyan Next Gen", "short": "ARN", "region": null, "city": "Al Rayyan", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 43, "wikidata": null, "reserve": true},
+    {"id": "qat-al-gharafa-union", "name": "Al-Gharafa Union", "short": "AGU", "region": null, "city": "Al Gharafa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 43, "wikidata": null, "reserve": true},
+    {"id": "qat-al-shamal-future", "name": "Al-Shamal Future", "short": "ASF", "region": null, "city": "Al Shamal", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 43, "wikidata": null, "reserve": true},
+    {"id": "qat-qatar-u23", "name": "Qatar Sub-23", "short": "QAS", "region": null, "city": "Doha", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 43, "wikidata": null, "reserve": true}
   ]
 }
