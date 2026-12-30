@@ -1,11 +1,15 @@
 {
   "country": "MRI",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568327"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568327",
+    "https://www.rsssf.org/tablesm/mauri2026.html"
   ],
   "competitions": [
-    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mri-as-riviere-du-rempart", "mri-pamplemousses-sc", "mri-chebel-citizen", "mri-as-vacoas-phoenix", "mri-cercle-de-joachim-sc", "mri-petite-riviere-noire-fc", "mri-grse-wanderers-sc", "mri-as-port-louis-2000", "mri-bolton-city-yc", "mri-la-cure-waves-sc"]}}
+    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mri-as-riviere-du-rempart", "mri-pamplemousses-sc", "mri-chebel-citizen", "mri-as-vacoas-phoenix", "mri-cercle-de-joachim-sc", "mri-petite-riviere-noire-fc", "mri-grse-wanderers-sc", "mri-as-port-louis-2000", "mri-bolton-city-yc", "mri-la-cure-waves-sc"]}},
+    {"competition": "National Division 1", "season": 2026, "tier": 2, "entries": {"clubes": ["mri-bolton-city-yc", "mri-grse-wanderers-sc", "mri-upper-vale-starlight", "mri-curepipe-starlight-sc", "mri-port-louis-black-horns-yc", "mri-entente-boulet-rouge-riche-mare-rovers", "mri-grn-west-coast", "mri-la-gaulette-shark-sc"]}},
+    {"competition": "National Division 2", "season": 2026, "tier": 3, "entries": {"clubes": ["mri-mangalkhan-sc", "mri-plaine-magnien-star-sc", "mri-la-cure-sylvester-sc", "mri-as-quatre-bornes", "mri-us-trou-aux-biches", "mri-savanne-sc", "mri-plaisance-peacock-fc", "mri-faucon-flacq-sc"]}},
+    {"competition": "Intermediate League", "season": 2026, "tier": 4, "entries": {"clubes": ["mri-poudre-d-or-a-tout-casser", "mri-flacq-el-classico", "mri-quatre-bornes-swansea", "mri-morgan-cascavelle-sc", "mri-black-rhinos", "mri-trefles-liverpool", "mri-rose-belle-rovers", "mri-olympique-souillac-bolton", "mri-sainte-mirren-des-casernes", "mri-preston-fc-sainte-croix", "mri-blue-shadows", "mri-highland-rangers"]}}
   ],
   "clubs": [
     {"id": "mri-as-riviere-du-rempart", "name": "AS Rivière du Rempart", "short": "ARD", "region": null, "city": "Rivière du Rempart", "founded": 2000, "stadium": "Stade Anjalay", "capacity": 15000, "colours": ["#006400", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q2867310"},
@@ -17,6 +21,32 @@
     {"id": "mri-grse-wanderers-sc", "name": "GRSE Wanderers SC", "short": "GWS", "region": null, "city": "Flacq", "founded": null, "stadium": "Stade Auguste Volaire", "capacity": 4000, "colours": ["#FFD100", "#111111"], "tier": 1, "ranking": null, "reputation": 23, "wikidata": "Q25429288"},
     {"id": "mri-as-port-louis-2000", "name": "AS Port-Louis 2000", "short": "APL", "region": "PL", "city": "Port Louis", "founded": 2000, "stadium": "Stade Saint-François-Xavier", "capacity": 2500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q2270340"},
     {"id": "mri-bolton-city-yc", "name": "Bolton City YC", "short": "BCY", "region": null, "city": "Port-Louis", "founded": null, "stadium": "Stade Saint-François-Xavier", "capacity": 2500, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "mri-la-cure-waves-sc", "name": "La Cure Waves SC", "short": "LCW", "region": "PL", "city": "Port Louis", "founded": 1966, "stadium": "Stade Saint-François-Xavier", "capacity": 2500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q134596653"}
+    {"id": "mri-la-cure-waves-sc", "name": "La Cure Waves SC", "short": "LCW", "region": "PL", "city": "Port Louis", "founded": 1966, "stadium": "Stade Saint-François-Xavier", "capacity": 2500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q134596653"},
+    {"id": "mri-upper-vale-starlight", "name": "Upper Vale Starlight", "short": "UVS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-curepipe-starlight-sc", "name": "Curepipe Starlight SC", "short": "CSS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-port-louis-black-horns-yc", "name": "Port-Louis Black Horns YC", "short": "PLB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-entente-boulet-rouge-riche-mare-rovers", "name": "Entente Boulet Rouge-Riche Mare Rovers", "short": "EBR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-grn-west-coast", "name": "GRN West Coast", "short": "GRN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-la-gaulette-shark-sc", "name": "La Gaulette Shark SC", "short": "LGS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-mangalkhan-sc", "name": "Mangalkhan SC", "short": "MAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-plaine-magnien-star-sc", "name": "Plaine Magnien Star SC", "short": "PMS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-la-cure-sylvester-sc", "name": "La Cure Sylvester SC", "short": "LCS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-as-quatre-bornes", "name": "AS Quatre-Bornes", "short": "AQB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-us-trou-aux-biches", "name": "US Trou-aux-Biches", "short": "UTA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-savanne-sc", "name": "Savanne SC", "short": "SAV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-plaisance-peacock-fc", "name": "Plaisance Peacock FC", "short": "PPF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-faucon-flacq-sc", "name": "Faucon Flacq SC", "short": "FFS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-poudre-d-or-a-tout-casser", "name": "Poudre d'Or A Tout Casser", "short": "PDO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-flacq-el-classico", "name": "Flacq El Classico", "short": "FEC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-quatre-bornes-swansea", "name": "Quatre Bornes Swansea", "short": "QBS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-morgan-cascavelle-sc", "name": "Morgan Cascavelle SC", "short": "MCS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-black-rhinos", "name": "Black Rhinos", "short": "BLA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-trefles-liverpool", "name": "Trefles Liverpool", "short": "TRE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-rose-belle-rovers", "name": "Rose Belle Rovers", "short": "RBR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-olympique-souillac-bolton", "name": "Olympique Souillac Bolton", "short": "OSB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-sainte-mirren-des-casernes", "name": "Sainte-Mirren des Casernes", "short": "SMD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-preston-fc-sainte-croix", "name": "Preston FC Sainte-Croix", "short": "PFS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-blue-shadows", "name": "Blue Shadows", "short": "BLU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mri-highland-rangers", "name": "Highland Rangers", "short": "HIG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null}
   ]
 }

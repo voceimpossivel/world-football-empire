@@ -16,7 +16,7 @@ import { lockUniverse } from '../src/modules/world/contract.ts';
 import { setTrainingPlan } from '../src/modules/academy/contract.ts';
 import { createEdition, createRegulation, createStagedEdition, linkAward, type Regulation, type Source } from '../src/modules/competitions/contract.ts';
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
-import { clubTryouts, holdTryout, signCandidate } from '../src/app/academy.ts';
+import { academyOf, buildPitch, clubTryouts, holdTryout, signCandidate } from '../src/app/academy.ts';
 import { lend, loanOptions } from '../src/app/loans.ts';
 import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
@@ -94,6 +94,8 @@ async function rich(t: TestContext, db: Db) {
   await inTx(db, (tx) => postTransaction(tx, { clubId: game.club, worldDay: '2027-01-10', description: 'aporte', idempotencyKey: 'aporte-peneira', entries: [{ account: 'cash', cents: 10_000_000_000n }, { account: 'equity', cents: -10_000_000_000n }] }));
   const { tryout } = await holdTryout(db, home, game.club, { focus: 'any', costCents: (await clubTryouts(db, home, game.club)).costCents });
   await signCandidate(db, home, game.club, tryout.id, 1);
+  const ground = (await academyOf(db, home, game.club)).ground!;
+  await buildPitch(db, home, game.club, { pitches: ground.pitches, costCents: ground.next!.costCents });
   // Um atleta emprestado, com salário acima do que o outro clube paga: o dono cobre a diferença.
   for (const c of (await clubContracts(db, home, game.club)).contracts.filter((x) => x.player.age >= 18 && !x.injured)) {
     if (!(await loanOptions(db, home, game.club, c.player.id)).clubs.length) continue;

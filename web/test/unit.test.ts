@@ -7,7 +7,7 @@ import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
-import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -56,7 +56,11 @@ test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/'), { page: 'club', clubId: '12', section: 'overview', teamId: null });
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
-  for (const p of ['/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
+  assert.deepEqual(matchPath('/championships'), { page: 'championships' });
+  assert.deepEqual(matchPath('/nation/4'), { page: 'nation', teamId: '4' });
+  assert.deepEqual(matchPath('/edition/3'), { page: 'edition', editionId: '3', view: 'table' });
+  assert.deepEqual(matchPath('/edition/3/games'), { page: 'edition', editionId: '3', view: 'games' });
+  for (const p of ['/edition/3/x', '/nation/x', '/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
   const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true, sound: false };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
@@ -149,7 +153,9 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const p = (id: string, position: string, condition: number | null) => ({ id, position, condition });
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
-  assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
+  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'RW', 'sem meia de ofício ali, entra alguém da mesma linha, e não na defesa nem no ataque');
+  assert.ok(full.bench.includes('10'), 'goleiro não joga na linha');
+  assert.equal(fillByPosition({ ...d, starters: Array<null>(11).fill(null) }, [p('30', 'CB', 1)]).starters[0], null, 'nem o zagueiro vai para o gol');
   const men = ['GK', 'GK', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'ST', 'ST', 'ST', 'LW', 'RB', 'LB', 'LB', 'RW', 'CM', 'CB', 'CM', 'GK'].map((position, i) => p(`m${i}`, position, 1 - i / 100));
   const both = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, men), of = (id: string | null) => men.find((x) => x.id === id)?.position;
   assert.equal(both.bench.filter(Boolean).length, 7, 'o banco também se completa');
@@ -178,6 +184,8 @@ test('caixa no tempo e marcas do gráfico', () => {
     [['2027-01-10', '900'], ['2027-02-10', '900'], ['2027-02-28', '700']]);
   assert.deepEqual(niceTicks(31, 32, 20), [20, 25, 30, 35, 40, 45], 'mudança de um ponto não vira um salto');
   assert.deepEqual(niceTicks(56, 63), [56, 58, 60, 62, 64]);
+  assert.deepEqual(createI18n('pt-BR').axis([1_440_000, 1_460_000, 1_480_000]).map((x) => x.replace(/\s/g, ' ')), ['1,44 mi', '1,46 mi', '1,48 mi'], 'nenhum número repetido no eixo');
+  assert.deepEqual(createI18n('en').axis([1e6, 1.5e6, 2e6]), ['1M', '1.5M', '2M']);
   for (const [a, b] of [[5, 5], [0, 0], [-3, 12], [4.1e7, 4.7e7], [99, 100]] as const) {
     const k = niceTicks(a, b);
     assert.ok(k[0]! <= a && k.at(-1)! >= b && k.length >= 3 && k.length <= 7, `${a} a ${b}: ${k}`);
@@ -343,6 +351,17 @@ test('temporada que atravessa o ano leva os dois; a do ano civil, um só', () =>
   assert.equal(seasonName({ season: '2027', seasonStartsYear: 2026 }), '2026/27');
   assert.equal(seasonName({ season: '2100', seasonStartsYear: 2099 }), '2099/00');
   assert.equal(seasonName({ season: '2027', seasonStartsYear: 2027 }), '2027');
+});
+
+test('campeonatos do mundo: a casa primeiro, divisões antes das copas, regionais à parte', () => {
+  const BR = { id: '1', name: 'Brasil' }, AR = { id: '2', name: 'Argentina' };
+  const c = (name: string, country: typeof BR | null, tier: number | null, region: string | null = null, decider = false) => ({ name, country, tier, region, decider });
+  const all = [c('Repescagem', BR, null, null, true), c('Copa', BR, null), c('Série B', BR, 2), c('Paulista', BR, null, 'SP'), c('Série A', BR, 1), c('Primera', AR, 1), c('Libertadores', null, null)];
+  const seen = byCountry(all, '1', 'pt-BR');
+  assert.deepEqual(seen.map((g) => g.country?.name ?? '-'), ['Brasil', '-', 'Argentina']);
+  assert.deepEqual(seen[0]!.list.map((x) => x.name), ['Série A', 'Série B', 'Copa', 'Repescagem']);
+  assert.deepEqual(seen[0]!.regional.map((x) => x.name), ['Paulista']);
+  assert.deepEqual(byCountry(all, null, 'pt-BR').map((g) => g.country?.name ?? '-'), ['-', 'Argentina', 'Brasil']);
 });
 
 test('resultado para a equipe da lista: empate decidido nos pênaltis vale o que eles disseram; jogo de volta vencido continua vitória', () => {

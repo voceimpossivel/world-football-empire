@@ -7,13 +7,15 @@ import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMat
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
-import { investmentAt, investmentsOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
+import { groundGrowth, investmentAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { appointCoaches, benches, coachSide } from './coaches.ts';
 import { closeMonth, marketSizes, matchdayRevenue, turnAcademies } from './finance.ts';
+import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
+import { lendingDay } from './lending.ts';
 import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
@@ -33,6 +35,8 @@ export interface DayReport { closedDay: string; day: string; played: number; wit
 export interface ClockOptions {
   /** Partidas simultâneas. Cada uma é um processo do motor. */
   parallel?: number;
+  /** Só para testes: a ordem em que as partidas do dia são jogadas, que nunca pode mudar a história. */
+  order?: (matches: string[]) => string[];
   /** Só para testes de queda: chamado entre as fases. */
   checkpoint?: (phase: 'created' | 'played' | 'consumed' | 'closing') => void | Promise<void>;
 }
@@ -47,7 +51,7 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {}): Promise<DayReport> {
   const u = await openDay(db, universeId);
   await o.checkpoint?.('created');
-  await playDay(db, u, o.parallel);
+  await playDay(db, u, o.parallel, o.order);
   await o.checkpoint?.('played');
   return closeDay(db, u, o);
 }
@@ -59,6 +63,7 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await nationalDay(tx, clock);
     await prepareMatches(tx, clock);
+    await settleGrounds(tx, clock.id); // idem, de antes dos centros de treinamento
     await settleStadiums(tx, clock.id); // idem, de antes dos estádios
     await placeMatches(tx, clock);
     await also?.(tx, clock);
@@ -67,13 +72,13 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
 }
 
 /** Segunda fase: joga na hora o que não tem hora marcada para ser jogado ao vivo. */
-export async function playDay(db: Db, u: UniverseClock, parallel = 4): Promise<number> {
+export async function playDay(db: Db, u: UniverseClock, parallel = 4, order: NonNullable<ClockOptions['order']> = (m) => m): Promise<number> {
   const pending = (await db.query<{ id: string }>(
     `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live'
        AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id) ORDER BY m.id`, [u.id, u.day])).rows;
-  const queue = [...pending];
+  const queue = order(pending.map((m) => m.id));
   await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
-    for (let m; (m = queue.shift());) await completeMatch(db, m.id);
+    for (let m; (m = queue.shift());) await completeMatch(db, m);
   }));
   return pending.length;
 }
@@ -99,6 +104,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await showRevenue(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
@@ -111,12 +117,12 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 /** Quem joga em casa tem a casa cheia a favor. O público real do jogo só é contado depois dele e não chega ao motor. */
 const HOME_CROWD = 1;
 
-/** Equipes de base de quem investe fora do usual ou teve um coordenador durante a semana inteira. As outras ficam no neutro. */
+/** O que o clube dá às equipes de base: campos do centro de treinamento, investimento e coordenador durante a semana inteira. */
 async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, number>> {
-  const led = await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day), invested = await investmentsOn(tx, u.id, shift(u.day, -6)), clubs = [...new Set([...led, ...invested.keys()])];
+  const led = await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day), invested = await investmentsOn(tx, u.id, shift(u.day, -6)), pitches = await pitchesOn(tx, u.id, shift(u.day, -6)), clubs = [...new Set([...led, ...invested.keys(), ...pitches.keys()])];
   if (!clubs.length) return new Map();
   const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
-  return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth]));
+  return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth * (pitches.has(r.club) ? groundGrowth(pitches.get(r.club)!) : 1)]));
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {

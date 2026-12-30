@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
-import { clubLoans, judge, lend, LOAN, loanOptions, recall } from '../src/app/loans.ts';
+import { clubLoans, lend, loanOptions, recall } from '../src/app/loans.ts';
+import { judge, LENDING, LOAN } from '../src/app/world/lending.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
 import { athletePlansOn } from '../src/modules/academy/contract.ts';
@@ -14,6 +15,7 @@ import { AppError } from '../src/platform/errors.ts';
 import { SLOTS, type Candidate } from '../src/app/world/lineup.ts';
 import type { MarketClub, MarketPlayer } from '../src/app/world/market-rules.ts';
 import { start } from './api-support.ts';
+import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
 const CONFIG: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
@@ -133,4 +135,20 @@ test('dia a dia do elenco: emprestado some da equipe do dono, sem deixar plano, 
   const fresh = [...await settlingOn(db, [there], '2027-01-20')];
   assert.deepEqual(fresh.map(([k, s]) => [k, s.kind]), [[`${there}:${id}`, 'signing']], 'quem chega de outro clube se entrosa, não sobe da base');
   assert.ok(fresh[0]![1].ready >= .5 && fresh[0]![1].ready < .8 && fresh[0]![1].progress < .6, JSON.stringify(fresh));
+});
+
+test('clubes da IA emprestam entre si: só titular garantido, dentro dos limites, e todos voltam', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 6, squads: { men_first: 24, men_u20: 24, men_u17: 20 } }, 7);
+  await runTo(db, u, '2027-06-01');
+  const rows = async (sql: string) => (await db.query(sql)).rows;
+  const loans = await rows(`SELECT l.*, l.starts_on::text d, extract(year FROM age(l.agreed_on, p.birth_date))::int age, a.control, b.control hosting FROM transfers.loan l JOIN players.player p ON p.id = l.player_id JOIN clubs.club a ON a.id = l.owner_club_id JOIN clubs.club b ON b.id = l.host_club_id`);
+  t.diagnostic(`${loans.length} empréstimos entre 12 clubes`);
+  assert.ok(loans.length >= 4, `${loans.length}`);
+  assert.ok(loans.every((l: Record<string, unknown>) => Number(l['age']) >= LOAN.youngest && l['role'] === 'starter' && l['control'] === 'ai' && l['hosting'] === 'ai'));
+  for (const k of ['owner_club_id', 'host_club_id']) assert.ok((await rows(`SELECT 1 FROM transfers.loan GROUP BY ${k} HAVING count(*) > ${LENDING.out}`)).length === 0, k);
+  assert.equal((await rows(`SELECT 1 FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.category = 'men_first' AND m.period @> DATE '2027-06-01' GROUP BY t.id HAVING count(*) > 28`)).length, 0);
+  assert.deepEqual((await checkIntegrity(db)).filter((c) => c.problems.length), []);
+  await runTo(db, u, '2028-01-02');
+  assert.equal((await rows(`SELECT 1 FROM transfers.loan l JOIN academy.squad_member m ON m.player_id = l.player_id AND m.period @> DATE '2027-12-31' JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id <> l.owner_club_id`)).length, 0, 'todos voltaram');
 });
