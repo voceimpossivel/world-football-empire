@@ -2,14 +2,14 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, type AttributeValues } from '../../modules/players/contract.ts';
-import { createGrowthProfiles } from '../../modules/academy/contract.ts';
+import { createGrowthProfiles, intakeOf } from '../../modules/academy/contract.ts';
 import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
 import { openNextContinental, openNextRecopa } from './continental.ts';
 import { openNextCups, openNextDivisions } from './divisions.ts';
-import { openCup } from './cup.ts';
+import { openCup, YOUTH } from './cup.ts';
 import { autumnCountries } from './europe-season.ts';
 import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
@@ -83,6 +83,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
      WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(old_wage_cents_month - wage_cents_month)::text FROM contracts.offer WHERE universe_id = $1 AND outcome = 'accepted' AND made_on < $2::date GROUP BY 1, 2
+     UNION ALL SELECT t.club_id, 'men_u17', (-sum(n.wage_cents_month))::text FROM academy.tryout_candidate n JOIN academy.tryout t ON t.id = n.tryout_id WHERE n.universe_id = $1 AND n.signed_on < $2::date GROUP BY 1
      UNION ALL SELECT club_id, category, sum(wage_cents_month)::text FROM contracts.release WHERE universe_id = $1 AND released_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
     const k = `${t.club}/${t.category}`;
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
@@ -100,6 +101,8 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
   // A folha de referência é do clube que ele era: quem mudou de tamanho, de divisão ou de situação financeira persegue outra.
   const factors = await payrollFactors(tx, universeId, day, reference, clubs);
   for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f }; }
+  const intake = await intakeOf(tx, universeId, nextYear - 1);
+  for (const c of clubs) { const i = intake.get(c.id); if (i) c.intake = i; }
   const clubOf = new Map(clubs.map((c) => [c.id, c]));
 
   // Vínculos de hoje e de amanhã. Quem está em equipe fora das três categorias não é assunto desta virada.
@@ -248,7 +251,7 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
  * Cria a edição seguinte de cada país e categoria com todas as ligas encerradas; as outras ficam registradas em season_hold.
  * Copa que não acabou não segura ninguém. País sem copa, de um universo anterior a ela, ganha a sua aqui.
  * A base acompanha a divisão do profissional: a liga sub-20 e a sub-17 de cada divisão são dos clubes que estarão nela no ano novo.
- * Quem cai leva a base junto e quem sobe a traz. Se o profissional está parado, a base repete os participantes.
+ * Quem cai leva a base junto e quem sobe a traz. Cada categoria de base tem também a sua copa, com todos os clubes que a têm. Se o profissional está parado, valem as divisões da última temporada dele.
  */
 async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
   const nextSeason = String(nextYear), held: HeldCompetition[] = [];
@@ -265,13 +268,22 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
     if (g.open > 0) { held.push({ countryId: g.country, category: g.category, waitingSeason: g.season, openEditions: g.open }); continue; }
     const staged = g.category === 'men_first' ? await openNextDivisions(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed }) : null;
     editions += staged ?? 0;
-    const follow = new Map<number, string[]>();
-    if (g.category === 'men_u20' || g.category === 'men_u17')
-      for (const t of (await tx.query<{ tier: number; team: string }>(
-        `SELECT c.tier, y.id team FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.entry n ON n.edition_id = x.id
-         JOIN clubs.team t ON t.id = n.team_id JOIN clubs.team y ON y.club_id = t.club_id AND y.category = $4
-         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND x.season = $3 ORDER BY c.tier, n.seed`,
-        [universeId, g.country, nextSeason, g.category])).rows) follow.set(t.tier, [...(follow.get(t.tier) ?? []), t.team]);
+    const base = YOUTH.find((c) => c === g.category), follow = new Map<number, string[]>();
+    // Todas as equipes da categoria, na ordem da divisão que o profissional terá, preenchem as ligas dela de cima para baixo: ninguém fica em duas
+    // nem de fora, mesmo que suba um clube sem base.
+    const youth = !base ? [] : (await tx.query<{ team: string }>(
+      `WITH pro AS (SELECT t.club_id, min(c.tier) tier, min(n.seed) seed FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.entry n ON n.edition_id = x.id JOIN clubs.team t ON t.id = n.team_id
+         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL
+           AND x.season = (SELECT max(e.season) FROM competitions.edition e JOIN competitions.competition d ON d.id = e.competition_id WHERE d.universe_id = $1 AND d.country_id = $2 AND d.category = 'men_first' AND d.tier IS NOT NULL AND e.season <= $3) GROUP BY 1)
+       SELECT y.id team FROM clubs.team y JOIN clubs.club k ON k.id = y.club_id LEFT JOIN pro ON pro.club_id = k.id
+       WHERE k.universe_id = $1 AND k.country_id = $2 AND y.category = $4 AND EXISTS (SELECT 1 FROM pro) ORDER BY pro.tier NULLS LAST, pro.seed, k.reputation DESC, k.name`, [universeId, g.country, nextSeason, base])).rows.map((r) => r.team);
+    if (youth.length) {
+      const leagues = (await tx.query<{ tier: number; n: number }>(
+        `SELECT c.tier, x.entrants n FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id
+         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = $3 AND c.format = 'league' AND c.tier IS NOT NULL AND x.season = $4 ORDER BY c.tier`, [universeId, g.country, base, g.season])).rows;
+      let from = 0;
+      for (const l of leagues) { follow.set(l.tier, youth.slice(from, from + l.n)); from += l.n; }
+    }
     // País com divisões em fases não tem liga profissional de pontos corridos, e a copa é aberta logo abaixo.
     const made = staged !== null ? [] : await openNextSeason(tx, {
       universeId, countryId: g.country, category: g.category, season: g.season, nextSeason, follow,
@@ -279,6 +291,8 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
       from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}`, minRestDays: WINDOW.minRestDays,
     });
     editions += made.filter((e) => e.created).length;
+    // Universo de antes das copas de base: ganha a sua aqui.
+    if (base && await openCup(tx, { universeId, countryId: g.country, season: nextSeason, category: base, teamIds: youth, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:${base}:cup:${nextSeason}`)) })) editions++;
     if (g.category !== 'men_first') continue;
     const cups = await openNextCups(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed });
     editions += cups;

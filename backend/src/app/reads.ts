@@ -69,7 +69,7 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
   const fit = await candidates(tx, [teamId], team.currentDay), morale = await moraleOn(tx, fit, team.currentDay), available = new Set(fit.get(teamId)!.map((c) => c.playerId));
   const players = (await playersOn(tx, ids, team.currentDay)).map((p) => {
     const d = deals.get(p.id);
-    return { ...p, condition: condition.get(p.id) ?? null, morale: available.has(p.id) ? morale(teamId, p.id) : null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], unregistered: registration.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
+    return { ...p, condition: condition.get(p.id) ?? null, morale: available.has(p.id) ? morale.of(teamId, p.id) : null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], unregistered: registration.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
   });
   return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
 });

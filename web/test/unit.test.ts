@@ -233,7 +233,7 @@ test('quantia digitada: inteira, com milhar em qualquer idioma, nunca lida errad
 
 test('identidade do clube: igual em qualquer aparelho, variada e com iniciais que cabem no escudo', () => {
   assert.deepEqual(identityOf({ name: 'Náutico Cadave' }), identityOf({ name: 'Náutico Cadave' }));
-  assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', ''].map(initialsOf), ['AF', 'JU', 'RPM', '']);
+  assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', 'Nacional (URU)', 'Universidad Católica (ECU)', ''].map(initialsOf), ['AF', 'JU', 'RPM', 'NA', 'UC', '']);
   const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf({ name: `Clube ${i}` }); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
   assert.ok(looks.size > 150, `${looks.size} de 200`);
   assert.deepEqual(['Emerson Royal', 'Vitão', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n, 9)), ['Royal', 'Vitão', 'Souza Júnior']);

@@ -12,7 +12,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 750 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol e 357 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, 26 clubes de fora delas e 59 de outros 32 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 1.580 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 860 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol e 467 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia, no formato de cada uma, 26 clubes de divisões mais baixas e 27 de outros 22 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 2.065 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e quase toda a base são gerados pela semente; o sub-20 de cinco clubes tem 103 atletas reais, todos com 18 anos ou mais. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada vai aos pênaltis na própria partida. O jogo extra com mando invertido, e o sorteio se empatar de novo, só valem se a partida não jogou a disputa.
@@ -88,15 +88,41 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 - **Clubes de IA** escalam, renovam, promovem, compram e vendem conforme um perfil de clube. Cada clube tem um treinador (de verdade em 39 dos 40 clubes reais, inventado nos demais; estilo e reputação são sempre do jogo) com estilo (equilibrado, posse, pressão, contra-ataque ou jogo pelos lados), que escolhe formação, instruções e até três trocas antes do jogo, só com o que um rival poderia saber. Ele ainda não reage ao placar, não é demitido e não muda de clube. Não há dirigente de IA como pessoa.
 - **Um clube por pessoa em cada universo.** Pode-se assumir um clube livre do universo oficial ou entrar em outro por convite aceito.
 
+## O dia a dia do elenco
+
+`GET /v1/teams/{teamId}/squad-life` reúne o que quem treina precisa ver, e quatro ações mudam o grupo. Regras em `src/modules/squad/rules.ts`; os números são **suposições de projeto**.
+
+- **Moral explicada.** Cada atleta mostra as partes da própria moral: fase da equipe, minutos, papel, conversas, braçadeira e o quanto o capitão segura.
+- **Papel combinado** (peça-chave, titular, rodízio, reserva ou promessa). Prometer mais do que ele se acha anima na hora e cobra minutos depois. Rebaixar abate, e ele só aceita metade da redução. Um papel novo só depois de 30 dias.
+- **Conversas** (elogiar, cobrar, encorajar, explicar): três por semana em cada equipe e uma a cada 14 dias com o mesmo atleta. O efeito depende do momento, passa em 28 dias e perde força quando o assunto se repete. Cada atleta responde melhor a um assunto, que só aparece depois da primeira conversa.
+- **Capitão.** Calma, experiência e tempo de clube fazem um líder, que segura até um quarto da moral ruim da equipe. Quem perde a braçadeira se abate.
+- **Teto.** Papel, conversas e braçadeira, juntos, mexem no máximo 0,25 na moral, de -1 a 1. Conversar não substitui jogar bem.
+- **Consequências.** A moral vai a campo, muda a evolução da semana em até 10% e pesa no salário pedido na renovação.
+- **Adaptação.** Quem sobe da base com até 21 anos passa e se posiciona pior no começo, até 6%. O efeito some em 180 dias ou 1.350 minutos.
+- **Comissão técnica** (`GET /v1/clubs/{clubId}/crew`). Quem gere cargos contrata, por mês, um preparador físico (1 a 3 pontos a mais de recuperação por noite, em todas as equipes), um fisioterapeuta (4% a 20% menos tempo fora e menos recaída) e um auxiliar (evolução do profissional 1% a 5% melhor). São pessoas inventadas, de nível 1 a 5, com três candidatos por função a cada mês; clube de mais nome atrai gente melhor.
+- **Clubes de IA** não contratam comissão, não conversam nem combinam papéis; o capitão é o atleta mais indicado.
+
+**Medido** com o motor real, só com clubes de IA (`backend/bench/squad-lab.ts`): três mundos, as mesmas sementes, a segunda temporada, 597 jogos adultos.
+
+| | Antes | Depois |
+|---|---|---|
+| Titulares que entram com menos de 75% de condição | 1,3% | 0,3% |
+| Desvio da moral dos titulares; pior caso | 0,27; -1 | 0,23; -0,8 |
+| Lesões em jogo por mil horas | 33,0 | 32,5 |
+| Pontos ganhos por atleta de até 23 anos no ano | 1,40 | 1,41 |
+| Gols por jogo; vitórias do mandante | 2,30; 42,9% | 2,21; 40,2% |
+
+As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito de uma pessoa usando papel, conversa e plano individual durante uma temporada ainda não foi medido.
+
 ## Quem decide o quê no clube
 
 | Papel | Pode |
 |---|---|
 | Proprietário | tudo no clube, inclusive cargos e transferir a propriedade |
 | Treinador | ver elenco, escalar, treinar e comandar a partida, em todas as categorias |
-| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes |
-| Diretor financeiro | finanças; vê contratos e negociações |
-| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas |
+| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres, emprestar e mover entre equipes; investir na base e fazer peneiras |
+| Diretor financeiro | finanças; vê contratos e negociações; investir na base |
+| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas; fazer peneiras |
 
 **Silêncio não é decisão.** O jogo não aceita, recusa nem vende nada em nome de um clube com pessoa. As exceções existem para o mundo não parar: completar uma escalação com vagas e renovar o mínimo de contratos na virada do ano. A prévia da virada mostra isso antes, e dá tempo de decidir diferente.
 
@@ -106,7 +132,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 2. Toda decisão tem custo ou renúncia visível.
 3. Incerteza é mostrada como incerteza: potencial é faixa, volta de lesão é previsão, nível de atleta alheio é aproximado.
 4. A partida é explicável: o jogador consegue descobrir por que sofreu o gol.
-5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
+5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, só as de licença livre no Wikimedia Commons, com crédito e baixadas à parte; o direito de imagem do atleta não está liberado. Uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
 6. Sem vantagem paga.
 
 ## Perguntas que a fatia precisa responder

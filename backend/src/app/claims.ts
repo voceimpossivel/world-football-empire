@@ -6,8 +6,12 @@ import { clubControl, setControl } from '../modules/clubs/contract.ts';
 import { actingAs, cancelInvites, dropRoles, grantRole, lockClubRoles, ownedClubs, recordDeparture, removeUser, rolesInUniverse, seesUniverse, waitsUntil } from '../modules/permissions/contract.ts';
 import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
-import { endTerms } from '../modules/staff/contract.ts';
+import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
+import { endCrew, endTerms } from '../modules/staff/contract.ts';
 import { lockDay } from '../modules/world/contract.ts';
+
+/** Primeiro dia do mês seguinte. */
+export const monthAfter = (day: string): string => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 1)).toISOString().slice(0, 10);
 
 /** Assume um clube da IA em universo oficial. Repetir devolve o mesmo resultado, sem nova auditoria. */
 export function claimClub(db: Db, userId: string, clubId: string): Promise<{ clubId: string; replayed: boolean }> {
@@ -49,6 +53,9 @@ async function release(tx: Tx, userId: string, clubId: string, reason: 'released
   const day = await lockDay(tx, universeId);
   await dropNegotiations(tx, clubId, day);
   await endTerms(tx, clubId, day); // a IA não mantém ídolos em cargos
+  await endCrew(tx, clubId, day); // nem comissão contratada
+  const base = await investmentOf(tx, clubId, day);
+  if (base.level !== USUAL_LEVEL || base.next) await setInvestment(tx, { universeId, clubId, startsOn: monthAfter(day), level: USUAL_LEVEL }); // nem investimento que ninguém decidiu
   if (reason === 'released') await recordDeparture(tx, userId, universeId, clubId);
   await setControl(tx, clubId, 'ai');
   await audit(tx, userId, 'clubs.release', `club:${clubId}`, { universeId, reason, removed });

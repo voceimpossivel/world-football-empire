@@ -19,7 +19,7 @@ export interface ListedClub extends CatalogClub {
   /** Equipe reserva de outro clube. */ reserve?: true;
 }
 export type Club = DetailedClub | ListedClub;
-/** Participantes por caminho de entrada, com as chaves de regulations.ts, do mais forte ao mais fraco. Num país, a divisão usa a chave "clubes". */
+/** Participantes por caminho de entrada, com as chaves de regulations.ts, do mais forte ao mais fraco. Num país, a divisão usa a chave "clubes"; a MLS de 2027, "leste" e "oeste". */
 export interface Entrants {
   competition: string; season: number; /** Divisão nacional. */ tier?: number;
   /** Campeonato estadual: o estado e a divisão dentro dele. */ region?: string; level?: number;

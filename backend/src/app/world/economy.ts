@@ -67,6 +67,8 @@ export interface ClubEconomy {
   capacity: number | null;
   /** 1 é o país padrão. */
   market: number;
+  /** Quanto o clube gasta na base, sobre o usual do porte dele. Ausente: 1, como em todo clube da IA. */
+  academy?: number;
 }
 export interface LeagueContext { clubs: number; /** Soma das receitas de referência dos participantes. */ pot: number }
 
@@ -131,6 +133,9 @@ export function postWage(post: 'youth_coordinator' | 'ambassador', c: ClubEconom
   return Math.max(2000, Math.ceil(year / 12));
 }
 
+/** Salário mensal, em reais, de alguém da comissão técnica: do nível 1 ao 5, de 0,3% a 3,4% da folha usual do porte do clube, e nunca menos de R$ 1.500 por nível. */
+export const crewWage = (level: number, c: ClubEconomy): number => Math.ceil(Math.max(1500 * level, referenceRevenue(c) * RULES.openingPayroll * .003 * level * Math.sqrt(level) / 12));
+
 // ===== receitas e despesas anuais, em reais =====
 /** Metade igual para todos, metade pela posição, da mais alta para a mais baixa. */
 export function tvShare(l: LeagueContext, position: number): number {
@@ -155,7 +160,7 @@ export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RUL
 const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, 1.3 * (2500 + c.reputation * c.reputation * 7.5));
 export const stadiumUpkeep = (c: ClubEconomy): number => openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
-export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile];
+export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
 
 export const operatingCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.operations;
 
@@ -232,6 +237,8 @@ export interface Month {
   prizes: Prize[];
   /** Ídolos em cargos do clube. */
   posts?: bigint;
+  /** Comissão técnica contratada. */
+  crew?: bigint;
   /** Dívida total até a qual o clube ainda consegue empréstimo. */
   creditLimit: bigint;
   /** Parcela do acordo que vence neste mês, com as que ficaram para trás. */
@@ -259,7 +266,7 @@ export function closeBooks(b: Books, m: Month): Draft[] {
   earn(key('sponsorship'), 'Patrocínio', 'sponsorship', m.sponsorship);
   for (const p of m.prizes) earn(p.key, p.description ?? 'Premiação pela classificação final', 'prizes', p.cents);
 
-  const costs = [['wages', 'Folha salarial', m.wages], ['wages', 'Ídolos em cargos do clube', m.posts ?? 0n, 'posts'], ['maintenance', 'Manutenção do estádio', m.stadium], ['operations', 'Funcionamento do clube', m.operations], ['academy', 'Categorias de base', m.academy],
+  const costs = [['wages', 'Folha salarial', m.wages], ['wages', 'Ídolos em cargos do clube', m.posts ?? 0n, 'posts'], ['wages', 'Comissão técnica', m.crew ?? 0n, 'crew'], ['maintenance', 'Manutenção do estádio', m.stadium], ['operations', 'Funcionamento do clube', m.operations], ['academy', 'Categorias de base', m.academy],
     ['interest', 'Juros da dívida', yearlyInterest(b) / 12n]] as [account: string, description: string, cents: bigint, key?: string][];
   const due = costs.reduce((n, [, , v]) => n + v, 0n);
   const loan = min(max0(due + b.payables - cash), max0(m.creditLimit - b.loans));
