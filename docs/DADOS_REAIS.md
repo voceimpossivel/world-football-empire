@@ -1,10 +1,23 @@
 # Clubes e atletas reais
 
-O universo padrão tem 393 clubes reais em 2027: 235 do Brasil e os 158 da primeira divisão dos outros nove países da Conmebol. No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 17 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.565 profissionais reais**. Nos outros 328, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 665 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 272 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 17 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.565 profissionais reais**. Nos outros 600, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os elencos das Séries A e B, de fim de 2026, têm 1.204 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
 Escudos: só os que o Wikimedia Commons lista em domínio público, por escolha da pessoa em 29/12/2026. São 12 dos 40 até agora, em `web/public/crests/`, com a página de origem em `web/src/app/crests.json`; os outros clubes usam o desenho genérico. Domínio público é a avaliação de quem publicou no Commons e só trata de direito autoral: **todos continuam sendo marca registrada**. Não há foto nem uniforme oficial, e nenhum clube, atleta ou liga autorizou ou patrocina o projeto. Nomes de pessoas e de clubes têm direitos próprios. **Antes de publicar ou vender o jogo, isto precisa de licença ou de parecer jurídico.**
+
+## Europa
+
+A temporada europeia já está no meio quando o mundo começa, em 1º de janeiro de 2027. Por isso cada liga nasce com os **placares reais já disputados** em 2026/27, em `backend/src/app/universe/clubs/results/`, lidos em 30/12/2026, e o jogo sorteia as rodadas que faltam. As punições em pontos de Southampton (4), Juve Stabia (4) e Marselha (1) contam. Limites:
+
+- **Segunda divisão de Portugal:** as fontes de placares não concordam entre si. A tabela começa do zero e o jogo disputa só um turno.
+- **As rodadas que faltam** não têm a ordem oficial: respeitam os confrontos e mandos que faltam, nas datas publicadas por cada liga.
+- Os placares lidos diferem em um gol da tabela publicada em alguns clubes (Braga, Ajax, Go Ahead Eagles, Telstar e Willem II).
+- **Todos os atletas dos clubes europeus são inventados**, e a renda dos clubes de cada país é estimativa nossa, sem fonte.
+- A edição leva o ano em que termina: a temporada 2026/27 é a de 2027.
+- As vagas europeias aparecem na tabela, mas a Liga dos Campeões, a Liga Europa e a Liga Conferência ainda não são disputadas. Da terceira divisão sobem clubes do catálogo, sem que ela seja jogada.
+
+O que cada regulamento simplifica está em `simplified`, em `backend/src/modules/competitions/europe.ts`.
 
 ## De onde vem cada coisa
 
