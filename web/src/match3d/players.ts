@@ -76,7 +76,7 @@ if (part == 6 || part == 4) {
   float chin = (1.0 - smoothstep(0.55, 1.12, length(vec2(vRest.x / (0.024 - 0.20 * max(0.0, vRest.y - 1.588)), (vRest.y - 1.586) / 0.026)) + 0.35 * (noise(vRest * 420.0) - 0.5))) * smoothstep(0.1, 0.12, vRest.z), lip = smoothstep(1.617, 1.622, vRest.y) * (1.0 - smoothstep(1.648, 1.656, vRest.y)) * (1.0 - smoothstep(0.03, 0.036, abs(vRest.x))) * smoothstep(0.08, 0.10, vRest.z);
   float rough_ = smoothstep(-0.003, mix(0.016, 0.026, step(0.0005, uBeard.y)), beard + (uBeard.y > 0.0005 ? 0.004 * (noise(vRest * 320.0) - 0.3) : 0.0)) * mix(uBeard.x * mix(1.0, chin, uBeard.z), uBeard.w, lip);
   if (part == 4) {
-    bool jaw = vRegion > 4.2;
+    bool jaw = vRegion > 4.2; if (!jaw && uLong < 0.002) discard; // Cabeça raspada é só pintura.
 #ifdef FUR
     // Camadas da pele até a ponta: em cada uma sobram menos fios, e os de dentro ficam na sombra dos de fora.
     // O bigode é curto demais para ter volume: fica pintado na pele, fio a fio.
@@ -457,8 +457,8 @@ export class Figure {
     this.#cast.sculptor.carve(look, this.#position.array as Float32Array, this.#normal.array as Int8Array, this.#root.array as Float32Array); if (!this.#cast.lite) { this.#cast.sculptor.hollows(this.#root.array as Float32Array, this.#normal.array as Int8Array, this.#hollow.array as Int8Array); this.#hollow.needsUpdate = true; } this.#root.needsUpdate = true; this.#position.needsUpdate = this.#normal.needsUpdate = true;
     // Cabelo de até 1,5 mm é só cor na pele.
     this.#look = look; this.#grown = null;
-    this.#hairy = Math.max(cut.top, cut.side) > 0.0015 || beard.length > 0.001; this.detail(this.shown);
-    this.#cast.index(this.#geometry, Math.max(cut.top, cut.side) > 0.0015, beard.length > 0.001);
+    this.#hairy = Math.max(cut.top, cut.side) > 0.0015 || beard.length > 0.0009; this.detail(this.shown);
+    this.#cast.index(this.#geometry, Math.max(cut.top, cut.side) > 0.0015, beard.length > 0.0009);
     this.#mesh.scale.setScalar(look.height); this.#fur?.scale.setScalar(look.height); this.#locks?.mesh.scale.setScalar(look.height);
   }
   /** Quanto detalhe desenhar: o rosto inteiro só quando a câmera chega perto. */
