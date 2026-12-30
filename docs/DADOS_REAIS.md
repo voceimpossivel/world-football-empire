@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão tem 691 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 298 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda e 26 clubes de divisões mais baixas que ainda estavam numa copa ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 18 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.580 profissionais reais**. Nos outros 625, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 750 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 357 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda 26 clubes de divisões mais baixas que ainda estavam numa copa e 59 de outros 32 países que estão num torneio da Uefa ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 18 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.580 profissionais reais**. Nos outros 625, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os elencos das Séries A e B, de fim de 2026, têm 1.204 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
@@ -25,7 +25,13 @@ A temporada europeia já está no meio quando o mundo começa, em 10 de janeiro 
 - De 2027–28 em diante, cada copa usa os clubes que existem no jogo: 64 na Inglaterra e de 34 a 43 nos outros países, em vez de mais de cem.
 - Quantos amarelos suspendem e, em alguns países, desde quando há árbitro de vídeo não foram conferidos em fonte. A vaga europeia do campeão ainda não é dada.
 
-O que cada regulamento simplifica está em `simplified`, em `europe.ts` e `europe-cups.ts`, em `backend/src/modules/competitions/`.
+**Torneios da Uefa.** Liga dos Campeões, Liga Europa e Liga Conferência de 2026–27 começam no ponto em que estavam em 30/12/2026: 324 placares reais e as duas rodadas de janeiro já marcadas nas duas primeiras, em `clubs/results/uefa-2027.json`; a Conferência já tinha acabado a fase de liga e abre na repescagem. A classificação que sai dos placares foi conferida com a publicada. Limites:
+
+- Os 59 clubes de países sem liga no jogo (`real-guests.ts`) só disputam o torneio da Uefa: não têm campeonato nacional, e o dinheiro deles sai dessa conta. Nome, cidade, cores e estádio são reais; os elencos são inventados, com nomes comuns em cada país.
+- Na temporada seguinte cada país mantém o número de vagas que tinha. Nos sete países com liga elas vêm da tabela, da copa nacional e dos títulos europeus; nos outros, os mesmos clubes voltam, porque o jogo não tem de onde tirar outros.
+- Os jogos que caem na mesma semana de uma copa nacional têm prioridade; quem muda de dia é a copa.
+
+O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe-cups.ts` e `uefa.ts`, em `backend/src/modules/competitions/`.
 
 ## De onde vem cada coisa
 
