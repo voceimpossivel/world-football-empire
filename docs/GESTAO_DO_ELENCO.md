@@ -35,7 +35,7 @@ Notas desta frente ficam aqui, para não disputar os documentos comuns.
 
 As diferenças de lesões, gols e mando cabem no acaso desta amostra.
 
-**Minutos por posição e moral das regras 8**, dois mundos, as mesmas sementes, a segunda temporada, cerca de 400 jogos adultos: a moral de quem entra em campo ia de -0,63 a 0,76 e passou a ir de -0,52 a 0,57, com média de 0,02 nos dois casos. Lesões (37,9 e 37,2 por mil horas), mando (44,5% e 43,7%) e evolução até 23 anos (1,81 e 1,82) ficaram iguais. Os gols foram de 2,79 para 2,49 por jogo, mais do que o acaso costuma dar nesta amostra; falta conferir em amostra maior.
+**Minutos por posição e moral das regras 8**, dois mundos, as mesmas sementes, a segunda temporada, cerca de 400 jogos adultos: a moral de quem entra em campo ia de -0,63 a 0,76 e passou a ir de -0,52 a 0,57, com média de 0,02 nos dois casos. Lesões (37,9 e 37,2 por mil horas), mando (44,5% e 43,7%) e evolução até 23 anos (1,81 e 1,82) ficaram iguais. Os gols foram de 2,79 para 2,49 por jogo, uma diferença grande para esta amostra. Conferido à parte: os 380 jogos guardados da Série A, com duas sementes, deram 2,63 gols com a moral cheia e 2,71 com ela 25% mais estreita (erro de 0,06 em cada), então a moral mais estreita não tira gols.
 
 **Uma pessoa cuidando do elenco** contra a mesma pessoa parada (`backend/bench/manage-lab.ts`): em 1.194 jogos, nenhum ganho claro de pontos (-0,09 por jogo, erro de 0,06), e com comissão também não (-0,05, erro de 0,06). A comissão reduziu os dias de lesão de 632 para 535 e melhorou a evolução. Prometer papel de peça-chave a muitos piora a moral. É o ponto mais fraco desta parte do jogo.
 
