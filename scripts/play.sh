@@ -6,6 +6,7 @@
 #   scripts/play.sh dia [N]  com o jogo aberto em outra janela, passa N dias do mundo de uma vez, sem partida ao vivo
 #   scripts/play.sh ritmo N  com o jogo aberto, o mundo anda sozinho, um dia a cada N minutos, e o jogo do seu clube passa ao vivo
 #   scripts/play.sh ritmo parar
+# WFE_PLAY_LIGAS=todas (ou siglas, como JPN,BEL) põe mais ligas no mundo, só na primeira vez que ele é criado. Os dias com jogo ficam mais demorados.
 # As contas dos dois modos são diferentes: cada uma comanda o clube que assumiu.
 # Os dados ficam em ~/.world-football-empire, ou em /var/lib/world-football-empire para root (WFE_PLAY_DIR muda). WFE_PLAY_PORT muda a porta da tela, que é 3000.
 set -euo pipefail
@@ -76,7 +77,7 @@ export WFE_DATABASE_URL="postgresql://wfe@127.0.0.1:$db/postgres"
 echo "$WFE_DATABASE_URL" > "$dir/url"
 if [ ! -s "$dir/universe" ]; then
   # Sem medidas, nasce o mundo com os clubes e atletas reais.
-  (cd backend && node src/app/universe/create.ts --name "Meu mundo" --seed "$RANDOM$RANDOM") > "$dir/founded"; head -1 "$dir/founded"
+  (cd backend && node src/app/universe/create.ts --name "Meu mundo" --ligas "${WFE_PLAY_LIGAS:-padrao}" --seed "$RANDOM$RANDOM") > "$dir/founded"; head -1 "$dir/founded"
   id=$(sed -n 's/^universo \([0-9]*\) .*/\1/p' "$dir/founded"); [ -n "$id" ] || exit 1
   echo "$id" > "$dir/universe"
 fi

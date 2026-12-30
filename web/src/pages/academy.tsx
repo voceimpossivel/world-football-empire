@@ -164,7 +164,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         {tab === 'loans' && <LoansPanel clubId={club.id} onChange={reload} />}
         {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
         {tab === 'investment' && <>
-          {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} reload={academy.reload} />}
+          {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} seesCash={mine?.permissions.includes('finance.view') ?? false} reload={academy.reload} />}
           <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />
         </>}
       </div>

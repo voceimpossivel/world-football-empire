@@ -6,7 +6,7 @@ export {
 export type { Standing, TableRule, Tiebreaker } from './standings.ts';
 export { currentEntries, divisionsOf, editionHeads, pastEditions, competitionsOf, seasonsOf, tableOf, tableZones, type Division, type EditionHead, type PastEdition, type TableRow } from './read.ts';
 export { lockCalendar } from './edition.ts';
-export { createRegulation, createStagedEdition, linkAward, roundsBefore, stagedProgress, type NewStagedEdition, type OpenedGames, type Place } from './staged.ts';
+export { createRegulation, createStagedEdition, linkAward, markUnderway, roundsBefore, stagedProgress, type NewStagedEdition, type OpenedGames, type Place } from './staged.ts';
 export { conductOf, datesOf, deciderOf, hasVar, isNeutral, periodOf, registrationOf, stageSizes, titlePath, zonesOf, type Conduct, type Opening, type Progress, type Registration, type Regulation, type Source, type Stage, type Zone } from './tournament.ts';
 export * as regulations from './regulations.ts';
 export { remainingRounds, singleTurn } from './remaining.ts';

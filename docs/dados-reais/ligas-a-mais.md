@@ -1,0 +1,25 @@
+# Ligas a mais, por escolha de quem cria o mundo
+
+Cada liga a mais custa tempo em todo dia com jogo, porque o motor joga todas as partidas. Por isso o mundo padrão fica como está, e quem cria o mundo escolhe o resto. A escolha é feita uma vez: um mundo pronto não ganha ligas depois.
+
+- `create.ts --ligas padrao` (ou sem nada): 1.349 clubes e 72 ligas.
+- `create.ts --ligas todas`: 1.870 clubes, 103 ligas e 52 copas.
+- `create.ts --ligas JPN,BEL`: o padrão e o que houver a mais nesses países, pela sigla da FIFA.
+- `WFE_PLAY_LIGAS=todas scripts/play.sh`: o mesmo, na primeira vez que o jogo abre.
+
+Ainda não há tela para escolher: é só pela linha de comando. O que cada país traz está em `backend/src/app/universe/leagues.ts` e nas páginas das [segundas divisões](segundas-divisoes.md), das primeiras divisões [que atravessam o ano](primeiras-divisoes.md) e [de ano civil](primeiras-divisoes-ano-civil.md) e das copas ([treze da Europa](copas-da-europa-2.md) e [mais dez](copas-nacionais-3.md)).
+
+## Quanto custa
+
+Medido em 30/12/2026, com o motor real, 4 núcleos e uma execução de cada (semente 7). A coluna "Todas" foi medida de novo com as 52 copas.
+
+| | Padrão | Todas |
+| --- | --- | --- |
+| Criar o mundo | 10,9 s | 15,0 s |
+| Banco no primeiro dia | 74 MB | 95 MB |
+| 10 de janeiro de 2027 | 48,6 s (208 jogos) | 52,6 s (215 jogos) |
+| 11 de janeiro, sem jogo | 3,0 s | 4,5 s |
+| 12 de janeiro | 9,8 s (30 jogos) | 13,7 s (47 jogos) |
+| Dia mais cheio já marcado | 408 jogos, 9 de maio | 492 jogos, 4 de abril |
+
+Em janeiro quase todas as ligas a mais estão paradas, e por isso a diferença parece pequena. O dia mais cheio não foi medido em nenhum dos dois mundos; ele tem 21% mais jogos com todas as ligas.

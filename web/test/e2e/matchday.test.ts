@@ -18,6 +18,7 @@ test('dia de jogo: a escalação e as ordens salvas são as que o motor real jog
 
   const page = await s.signedIn('coach0');
   await page.goto(`${s.origin}/club/${club}/lineup`);
+  await page.getByRole('button', { name: 'Limpar o campo' }).click();
   await page.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   const selects = page.locator('.field-map select');
   const values = () => selects.evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
