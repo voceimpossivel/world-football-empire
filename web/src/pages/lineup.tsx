@@ -5,6 +5,7 @@ import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
 import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
+import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
@@ -18,14 +19,14 @@ const drafts = new Map<string, Draft>();
 const ORDERS = ['line', 'width', 'intensity'] as const;
 
 /** O seletor nativo cobre o cartão inteiro, transparente: um toque no atleta abre a lista, e teclado e leitor de tela usam o mesmo controle. */
-function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick }: { at?: Spot | undefined; label: string; slot: string | null; value: string | null; squad: SquadPlayer[]; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
+function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, onPick }: { at?: Spot | undefined; label: string; slot: string | null; value: string | null; squad: SquadPlayer[]; away: ReadonlySet<string>; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const id = `slot-${label.replace(/\W+/g, '-')}`, club = useClubLook();
   const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);
-  const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}`;
+  const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}${away.has(p.id) ? `, ${t('nations.out')}` : ''}`;
   return (
     <div className="slot" style={at ? { '--across': at.across, '--up': at.up } as object : undefined} data-empty={value === null || undefined} data-problem={problem ? true : undefined}>
       <label htmlFor={id} className="sr">{label}</label>
@@ -53,7 +54,7 @@ const PitchLines = () => (
   </g></svg>
 );
 
-function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
+function Editor({ teamId, deadline, saved, squad, callUps, day, reload }: { callUps: readonly CallUp[]; /** Dia do próximo jogo, ou hoje. */ day: string; teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const kept = `${useMe().profile.id} ${teamId}`;
@@ -103,10 +104,11 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
     if (s.starters.length) change(suggest(draft, s, squad)); else say(t('lineup.noSuggestion'));
   });
 
+  const away = new Set(callUps.filter((c) => c.from <= day && day <= c.to).map((c) => c.playerId));
   const spots = spotsOf(draft.orders.formation);
   const eleven = squad.filter((p) => draft.starters.includes(p.id)), mean = (f: (p: SquadPlayer) => number) => Math.round(eleven.reduce((n, p) => n + f(p), 0) / eleven.length * 10) / 10, fresh = meanCondition(eleven);
   const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
-    <PlayerSelect key={`${group}${i}`} at={slot ? spots[i] : undefined} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
+    <PlayerSelect key={`${group}${i}`} at={slot ? spots[i] : undefined} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} away={away} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
   );
   const slots = slotsOf(draft.orders.formation);
   // Duas vagas iguais precisam de nomes diferentes: "Zagueiro 1" e "Zagueiro 2".
@@ -118,13 +120,14 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
       {!saved.canEdit && <Notice kind="info"><p>{t('lineup.readOnly')}</p></Notice>}
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
+      <CalledUp list={callUps.filter((c) => squad.some((p) => p.id === c.playerId))} />
       <Panel title={t('lineup.starters')} aside={saved.updatedAt && <p className="hint">{t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) })}</p>}>
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
             onChange={(f) => change(reshape(draft, squad, f || null))} />
           {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
-        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
+        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
         <p className="hint">{t('lineup.formationHint')}</p>
       </Panel>
@@ -142,7 +145,7 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
       {saved.canEdit && (
         <div className="save-bar">
           {!conflict && <Failure error={error} />}
-          {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })}</p>}
+          {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })} {missing < slots.length && t('lineup.missingAt', { list: slots.flatMap((s, i) => (draft.starters[i] ? [] : [slotLabel(s, i)])).join(', ') })}</p>}
           <div className="actions">
             <Button kind="primary" busy={busy} disabled={!dirty || missing > 0 || conflict} aria-describedby={missing ? 'lineup-missing' : undefined} onClick={() => void save()}>{t('lineup.save')}</Button>
             {dirty && <Button busy={busy} onClick={() => reset(saved)}>{t('lineup.discard')}</Button>}
@@ -153,8 +156,8 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
   );
 }
 
-export function LineupSection({ teamId, deadline }: { teamId: string; deadline: Deadline }) {
+export function LineupSection({ clubId, teamId, deadline }: { clubId: string; teamId: string; deadline: Deadline }) {
   // Sem releitura automática: a tela não muda debaixo de quem edita. Um conflito aparece ao salvar.
-  const lineup = useQuery('getLineup', { params: { teamId } }), squad = useQuery('getSquad', { params: { teamId } });
-  return <Loaded query={lineup}>{(saved) => <Loaded query={squad}>{({ players }) => <Editor teamId={teamId} deadline={deadline} saved={saved} squad={players} reload={lineup.reload} />}</Loaded>}</Loaded>;
+  const lineup = useQuery('getLineup', { params: { teamId } }), squad = useQuery('getSquad', { params: { teamId } }), callUps = useCallUps(clubId);
+  return <Loaded query={lineup}>{(saved) => <Loaded query={squad}>{({ players, currentDay }) => <Editor callUps={callUps} day={deadline?.day ?? currentDay} teamId={teamId} deadline={deadline} saved={saved} squad={players} reload={lineup.reload} />}</Loaded>}</Loaded>;
 }

@@ -1,20 +1,20 @@
 import type { Db, Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
-import { lendPlayer, movePlayer, rating } from '../modules/academy/contract.ts';
+import { movePlayer, rating } from '../modules/academy/contract.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
-import { lendContract, recallContract } from '../modules/contracts/contract.ts';
-import { balance, lockAccounts, openAccounts, postMany } from '../modules/finance/contract.ts';
+import { recallContract } from '../modules/contracts/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { ATTRIBUTES } from '../modules/players/contract.ts';
-import { currentWindow, loansOf, recallLoan, recordLoan, type Loan, type LoanRole } from '../modules/transfers/contract.ts';
+import { currentWindow, loansOf, recallLoan, type Loan } from '../modules/transfers/contract.ts';
 import { act, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
-import { candidates, pickLineup, SLOTS, type Candidate } from './world/lineup.ts';
+import { arrange, backOn, daysBetween, judge, LOAN } from './world/lending.ts';
+import { candidates } from './world/lineup.ts';
 import { marketClubs, marketPlayers } from './world/market.ts';
-import { limit, usualWage, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
+import { limit, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, SQUAD } from './world/season-plan.ts';
 
 /**
@@ -23,31 +23,6 @@ import { compareText, SQUAD } from './world/season-plan.ts';
  */
 const DAY = 86_400_000;
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
-/** least: menos dias do que isto não dá rodagem; stay: dias antes de o dono poder chamar de volta; shown: clubes mostrados. */
-export const LOAN = { /** O empréstimo é para o profissional de outro clube: antes dos 18, quase nunca acontece. */ youngest: 18, least: 60, stay: 30, shown: 10 } as const;
-
-export type HostRefusal = 'host_not_available' | 'host_abroad' | 'host_debt' | 'host_full' | 'host_no_place';
-export interface HostView { role: LoanRole; subsidyCents: bigint; hostPaysCentsMonth: bigint }
-/**
- * O que um clube acha de receber o atleta. O dono mostra quem ele é, então o nível é o verdadeiro. O papel sai da mesma conta que escala os clubes da
- * IA, com todos descansados: titular se entra no melhor time, rodízio se entra no segundo. Mais atrás do que isso ele não jogaria, e o clube não o quer.
- * fit: quem pode jogar hoje pelo profissional do clube.
- */
-export function judge(days: number, owner: MarketClub, p: MarketPlayer, me: Candidate, host: MarketClub, squad: readonly MarketPlayer[], fit: readonly Candidate[]): HostView | HostRefusal {
-  if (host.id === owner.id || host.control !== 'ai' || !host.teams.has('men_first')) return 'host_not_available';
-  if (host.country !== owner.country) return 'host_abroad';
-  if (host.recovering) return 'host_debt';
-  const first = squad.filter((x) => x.category === 'men_first');
-  if (first.length >= SQUAD.men_first.max) return 'host_full';
-  const rested = [...fit, me].map((c) => ({ ...c, condition: 1 })), eleven = (from: Candidate[]): string[] => (pickLineup(from, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId);
-  const best = eleven(rested), starter = best.includes(p.id);
-  // Goleiro reserva quase não joga: só vai para ser o titular.
-  if (!starter && (p.position === 'GK' || !eleven(rested.filter((c) => !best.includes(c.playerId))).includes(p.id))) return 'host_no_place';
-  const wage = BigInt(p.wage), usual = BigInt(Math.round(usualWage(squad, 'men_first', p.level, p.seasonAge))), hostPays = usual < wage ? usual : wage;
-  return { role: starter ? 'starter' : 'rotation', hostPaysCentsMonth: hostPays, subsidyCents: (wage - hostPays) * 12n * BigInt(days) / 365n };
-}
-
 /** O que impede qualquer empréstimo do atleta hoje, seja quem for o outro clube. */
 async function blockers(d: Pick<Desk, 'tx' | 'universeId' | 'day' | 'tomorrow' | 'club' | 'squad'>, p: MarketPlayer, back: string): Promise<AppError | null> {
   if (p.age < LOAN.youngest) return new AppError('loan_refused', ['under_18']);
@@ -59,7 +34,6 @@ async function blockers(d: Pick<Desk, 'tx' | 'universeId' | 'day' | 'tomorrow' |
 }
 /** Nome, sigla e cores, para o escudo sair igual ao das outras páginas. */
 const labels = async (tx: Tx, ids: string[]) => new Map((await clubHeads(tx, ids)).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
-const backOn = (day: string): string => `${day.slice(0, 4)}-12-31`;
 
 /** Clubes que receberiam o atleta, primeiro onde ele seria titular e depois os maiores. blocked: por que hoje não dá, se for o caso. */
 export const loanOptions = (db: Db, userId: string, clubId: string, playerId: string) => snapshot(db, async (tx) => {
@@ -104,25 +78,7 @@ export const lend = (db: Db, userId: string, clubId: string, playerId: string, r
   const v = judge(daysBetween(d.tomorrow, back), d.club, p, me, host, await marketPlayers(d.tx, d.universeId, d.day, null, host.id), at ? fit.get(at)! : []);
   if (typeof v === 'string') throw new AppError('loan_refused', [v]);
   if (v.subsidyCents !== BigInt(r.subsidyCents)) throw new AppError('version_conflict', [`subsidy:${v.subsidyCents}`]);
-  let paid: string | null = null, received: string | null = null;
-  if (v.subsidyCents > 0n) {
-    await openAccounts(d.tx, [clubId, host.id]);
-    await lockAccounts(d.tx, [clubId, host.id]);
-    if ((await balance(d.tx, clubId, 'cash')) < v.subsidyCents) throw new AppError('insufficient_funds');
-    const idempotencyKey = `loan:${d.day}:${p.key}`, cents = v.subsidyCents;
-    const [out, into] = await postMany(d.tx, [
-      { clubId, worldDay: d.day, description: `Parte do salário de ${p.name}, emprestado ao ${host.name}`, idempotencyKey, entries: [{ account: 'wages', cents }, { account: 'cash', cents: -cents }] },
-      { clubId: host.id, worldDay: d.day, description: `Parte do salário de ${p.name}, paga pelo ${d.club.name}`, idempotencyKey, entries: [{ account: 'cash', cents }, { account: 'wages', cents: -cents }] },
-    ]);
-    if (out!.replayed || into!.replayed) throw new Error(`loan ${idempotencyKey} was already paid`);
-    paid = out!.id; received = into!.id;
-  }
-  if (!(await lendContract(d.tx, { universeId: d.universeId, playerId, from: clubId, to: host.id, on: d.tomorrow, back, wageCentsMonth: deal.wageCentsMonth }))) throw new AppError('version_conflict');
-  await lendPlayer(d.tx, { universeId: d.universeId, playerId, teamId: host.teams.get('men_first')!, on: d.tomorrow, back, backTo: d.club.teams.get(p.category)! });
-  await recordLoan(d.tx, {
-    universeId: d.universeId, playerId, ownerClubId: clubId, hostClubId: host.id, ownerCategory: p.category, hostCategory: 'men_first', role: v.role, agreedOn: d.day, startsOn: d.tomorrow, endsOn: back,
-    wageCentsMonth: deal.wageCentsMonth, subsidyCents: String(v.subsidyCents), paidTransactionId: paid, receivedTransactionId: received,
-  });
+  await arrange(d.tx, { universeId: d.universeId, day: d.day, owner: d.club, host, player: p, wageCentsMonth: deal.wageCentsMonth, view: v });
   await audit(d.tx, userId, 'transfers.loan', `player:${playerId}`, { clubId, hostClubId: host.id, subsidyCents: String(v.subsidyCents) });
   return agreed((await loansOf(d.tx, clubId, d.day)).find((l) => l.playerId === playerId && !l.recalled)!, false);
 });

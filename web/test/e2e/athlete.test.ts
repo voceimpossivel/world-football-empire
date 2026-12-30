@@ -28,7 +28,7 @@ test('atleta em 3D: gira pelo teclado, diz de onde vem a aparência e a camisa d
   await figure.focus();
   await page.keyboard.press('ArrowRight');
   assert.notEqual(await look(), before);
-  assert.equal(await figure.getAttribute('aria-valuenow'), '-177');
+  assert.equal(await figure.getAttribute('aria-valuenow'), '38', 'começa de frente, um pouco de lado');
   assert.deepEqual(await audit(page, 'atleta em 3D'), []);
 
   await page.goto(`${s.origin}/club/${club}/squad`);
