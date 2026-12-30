@@ -15,7 +15,7 @@ const CLEAR = 0.3;
 /** Segundos em volta do toque em que o corpo já se ajeita, e em que o pé vai até lá. */
 const LEAN = 0.5, SWING = 0.15;
 /** Acima disto a bola é do peito ou da cabeça. */
-const KNEE = 0.75;
+const KNEE = 0.85;
 
 /** Para cada um que toca na bola perto de `tick`, para onde o corpo e o pé vão. Depende só do tick: voltar a repetição mostra o mesmo. */
 export function reaches(track: Track, tick: number): Map<number, Reach> {

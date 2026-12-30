@@ -452,3 +452,11 @@ test('toque: o corpo se aproxima e o pé chega na bola que o motor deixou a quas
   // Longe de qualquer toque, ninguém sai do lugar.
   assert.equal(reaches(track, t.at + 60).size, 0);
 });
+
+test('lateral: a bola sai das mãos, sem virar chute', () => {
+  const track = new Track(), m = emptyMoment(), men = { 9: [0, 0.2] as [number, number] }, wait = (t: number) => { const f = frame(t, { men, ball: [0, 0, 0.11] }); f[216] = 1; f[217] = 1; return f; };
+  track.add(join(wait(0), wait(2), frame(4, { men, ball: [0.2, -0.3, 1.9], speed: [6, -9, 2] }), frame(6, { men, ball: [0.4, -0.7, 2], speed: [6, -9, 1.6] })), 4);
+  assert.deepEqual(track.strikes.map((s) => s.kind), ['hands']); assert.equal(reaches(track, 3).size, 0);
+  track.sample(5, m); assert.equal(new Actions(track).read(m, 1)[9]!.action?.kind, 'throw');
+  assert.deepEqual(cuesBetween([], track.strikes, 0, 6), []);
+});

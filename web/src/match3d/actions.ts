@@ -73,6 +73,7 @@ export class Actions {
     }
     for (const s of this.#strikesNear(m.tick, LONG.kick * stretch * TICKS)) {
       const o = out[s.player]!, at = since(s.tick) / stretch, body = m.players[s.player]!;
+      if (s.kind === 'hands') { if (at >= 0) o.action = { kind: 'throw', at: 1, gone: at }; continue; }
       if (o.action?.kind === 'throw' && s.kind !== 'foot') continue;
       if (s.kind === 'head') { o.action = { kind: 'head', at }; continue; }
       // Pé do lado em que a bola está, visto de quem corre.

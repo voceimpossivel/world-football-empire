@@ -25,7 +25,7 @@ export const emptyMoment = (): Moment => ({
 });
 
 /** Batida na bola: a velocidade dela mudou de uma vez, com alguém perto. */
-export interface Strike { tick: number; player: number; kind: 'foot' | 'head'; /** Velocidade da bola depois, em m/s. */ power: number; /** Para onde a bola foi. */ dx: number; dy: number }
+export interface Strike { tick: number; player: number; kind: 'foot' | 'head' | 'hands'; /** Velocidade da bola depois, em m/s. */ power: number; /** Para onde a bola foi. */ dx: number; dy: number }
 /** Qualquer toque na bola, até o mais leve de quem conduz. */
 export interface Touch { /** Primeiro quadro depois do toque. */ tick: number; /** Instante do toque, entre os dois quadros. */ at: number; player: number; kind: 'foot' | 'body' | 'head' | 'hands'; /** Da pessoa até a bola naquele instante, em metros do campo. */ rx: number; ry: number; z: number; strike: Strike | null }
 /** Mudança de velocidade que o gramado e o ar não explicam, e até onde alguém alcança. */
@@ -126,11 +126,13 @@ export class Track {
       for (let p = 0; p < PLAYERS; p++) { const d = gap(p); if (d < best) { best = d; who = p; } }
       if (last && who >= 0 && who !== last.player && this.#ticks[i]! - last.tick < 2 * TICKS) { const o = 16 + last.player * 9; if (gap(last.player) < 1.3 && Math.hypot(vx - cm(b, o + 5), vy - cm(b, o + 7)) < 3) who = last.player; }
       if (who < 0) continue;
-      const o = 16 + who * 9, way = Math.hypot(vx, vy) || 1, full = b.byteLength >= BASE + 7, held = full && b.getUint8(BASE + 2) === PHASE.keeperHolds;
+      const o = 16 + who * 9, way = Math.hypot(vx, vy) || 1, full = b.byteLength >= BASE + 7, held = full && b.getUint8(BASE + 2) === PHASE.keeperHolds,
+        // Arremesso lateral, e a reposição curta do goleiro, saem das mãos.
+        thrown = full && ((a.getUint8(BASE + 2) === PHASE.restart && a.getUint8(BASE + 3) === RESTART.throwIn) || (a.getUint8(BASE + 2) === PHASE.keeperHolds && power < 18));
       last = {
-        tick: this.#ticks[i]!, at: (this.#ticks[i]! + this.#ticks[i - 1]!) / 2, player: who, kind: held ? 'hands' : z > HIT.head ? 'head' : z > FEEL.foot ? 'body' : 'foot',
+        tick: this.#ticks[i]!, at: (this.#ticks[i]! + this.#ticks[i - 1]!) / 2, player: who, kind: held || thrown ? 'hands' : z > HIT.head ? 'head' : z > FEEL.foot ? 'body' : 'foot',
         rx: x - (cm(a, o + 1) + cm(b, o + 1)) / 2, ry: y - (cm(a, o + 3) + cm(b, o + 3)) / 2, z,
-        strike: hit ? { tick: this.#ticks[i]!, player: who, kind: z > HIT.head ? 'head' : 'foot', power, dx: vx / way, dy: vy / way } : null,
+        strike: hit ? { tick: this.#ticks[i]!, player: who, kind: thrown ? 'hands' : z > HIT.head ? 'head' : 'foot', power, dx: vx / way, dy: vy / way } : null,
       };
       out.push(last);
     }

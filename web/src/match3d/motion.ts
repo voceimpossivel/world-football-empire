@@ -6,7 +6,8 @@ export type Action =
   | { kind: 'kick'; /** Segundos de jogo desde o toque; negativo antes dele. */ at: number; power: number; left: boolean }
   | { kind: 'head' | 'fall' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number }
   | { kind: 'raise'; at: number; /** Segundos que faltam para baixar o braço. */ left: number }
-  | { kind: 'throw' | 'hold' | 'wings' | 'cheer' | 'sit'; at: number };
+  | { kind: 'throw'; at: number; /** Segundos desde que a bola saiu das mãos. */ gone?: number }
+  | { kind: 'hold' | 'wings' | 'cheer' | 'sit'; at: number };
 
 export interface Step {
   dt: number; /** Segundos de jogo desde o último quadro. */
@@ -271,7 +272,8 @@ export class Motion {
         return;
       }
       case 'fall': this.#over('getup', 0.12 + 0.88 * smooth(0.5, 2.6, a.at), smooth(0, 0.3, a.at) * (1 - smooth(2.3, 2.9, a.at))); return;
-      case 'throw': case 'hold': this.#over('reach', a.kind === 'throw' ? 0.5 : 0.12, smooth(0, 0.2, a.at), true); return;
+      case 'throw': { const gone = a.gone ?? 0; this.#over('reach', 0.5 - 0.36 * smooth(0, 0.25, gone), smooth(0, 0.2, a.at) * (1 - smooth(0.15, 0.5, gone)), true); return; }
+      case 'hold': this.#over('reach', 0.12, smooth(0, 0.2, a.at), true); return;
       case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
       case 'sit': return;
       case 'wings': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(7, 8, a.at)), true); return;
