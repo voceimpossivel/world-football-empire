@@ -94,6 +94,10 @@ test('acordo: prazo cabe na receita, desconto não paga gastança, parcelas saem
   assert.equal(payrollTarget(60, now, now, calm), 60, 'sem dívida nem sobra, a folha de referência');
   assert.ok(payrollTarget(60, now, { ...now, tier: 2 }, calm) === 45 && payrollTarget(60, now, { ...now, reputation: 70 }, calm) > 80);
   assert.ok(payrollTarget(60, now, now, { ...calm, cash: 1200 }) > 60);
+  // Nome pequeno com receita de verdade: a folha não fica abaixo de metade dela, nem passa do que as contas sustentam.
+  const tiny = { ...now, reputation: 5 };
+  assert.ok(payrollTarget(60, now, tiny, calm) < 15);
+  assert.deepEqual([payrollTarget(60, now, tiny, { ...calm, suggested: 70 }), payrollTarget(60, now, tiny, { ...calm, suggested: 30 })], [50, 30]);
   // O teto é o dobro da folha, menos para quem tem muitos anos de receita guardados.
   const buyer = { ...now, profile: 'buyer' as const };
   assert.equal(payrollTarget(60, now, buyer, { ...calm, cash: 3000 }), 120);

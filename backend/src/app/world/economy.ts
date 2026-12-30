@@ -36,6 +36,8 @@ export const RULES = {
   ambitionReserve: .25, ambitionCap: 2,
   /** O teto acima cede a quem ficou rico demais para o próprio porte: pode gastar em salários, a cada ano, esta parte do excedente. */
   windfall: .125,
+  /** Quem está em dia não persegue folha menor que esta parte da receita: a cota igual da TV sustenta clube pequeno mais do que o nome dele. */
+  payrollShare: .5,
 };
 
 /** Acordo de dívida: regras fixas e iguais para todos os clubes, de pessoa ou não. */
@@ -198,9 +200,9 @@ export function suggestedPayroll(c: ClubEconomy, base: bigint, b: Books): bigint
  * e quem tem caixa parado aumenta a folha conforme o temperamento.
  */
 export function payrollTarget(reference: number, opening: Size, now: Size & { profile: Profile }, money: { suggested: number; base: number; cash: number; troubled: boolean }): number {
-  const target = reference * size(now) / size(opening);
-  if (money.troubled) return Math.min(target, Math.max(money.suggested, money.base * RULES.payrollFloor / 12));
-  const spare = Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12;
+  const usual = reference * size(now) / size(opening);
+  if (money.troubled) return Math.min(usual, Math.max(money.suggested, money.base * RULES.payrollFloor / 12));
+  const target = Math.max(usual, Math.min(money.suggested, money.base * RULES.payrollShare / 12)), spare = Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12;
   return Math.min(Math.max(target * RULES.ambitionCap, target + spare * RULES.windfall), target + AMBITION[now.profile] * spare);
 }
 type Size = Pick<ClubEconomy, 'reputation' | 'tier'>;
