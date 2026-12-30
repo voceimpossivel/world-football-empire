@@ -1098,6 +1098,13 @@
       {"name": "Marcelo Toscano", "pos": "FW", "birth": "1985-05-12", "wikidata": "Q6756642"},
       {"name": "Lucas Silva", "pos": "FW", "yearGuess": 1994},
       {"name": "Ian Augusto", "pos": "FW", "seenPro": "2024-06-16"}
+    ]},
+    {"id": "bra-fluminense-pi", "squadAsOf": "2026-12-23", "source": "https://jornalopiniao.net/fluminense-pi-disputa-amistoso-contra-equipe-sub-20-e-faz-pausa-na-preparacao-para-o-natal/", "players": [
+      {"name": "Mauro Iguatu", "pos": "GK", "birth": "1987-11-14"},
+      {"name": "Caio Monteiro", "pos": "GK", "yearGuess": 2001},
+      {"name": "Douglas Zielke", "pos": "CB", "yearGuess": 1998},
+      {"name": "Kayk Almeida", "pos": "CB", "yearGuess": 2003},
+      {"name": "Hugo Borges", "pos": "AM", "seenPro": "2024-01-17"}
     ]}
   ]
 }
