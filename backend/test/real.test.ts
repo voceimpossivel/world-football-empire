@@ -92,6 +92,9 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
     assert.ok(divisions.has(c.id), c.id);
     assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z0-9.-]+\.com(\.br)?\/|jornalopiniao\.net\/)/.test(c.source), c.id);
     assert.ok(c.players.length >= 5 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
+    // Lista esquecida numa página editada há pouco: o Joinville entrou com o elenco de 2019, de 36,6 anos em média.
+    const years = c.players.flatMap((p) => p.birth ? [Number(p.birth.slice(0, 4))] : p.yearGuess ? [p.yearGuess] : []);
+    assert.ok(!years.length || 2026 - years.reduce((a, b) => a + b, 0) / years.length <= 35, `${c.id}: elenco velho demais`);
     for (const p of c.players) {
       assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
       assert.ok(!p.birth || /^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '1980' && p.birth <= '2008-12-29', p.name);
