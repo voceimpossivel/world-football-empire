@@ -1868,7 +1868,7 @@ export const ptBR = {
   'error.why.loan_late': 'Falta pouco para o fim do ano: ele quase não jogaria.',
   'error.why.injured': 'Ele está lesionado.',
   'error.why.on_loan': 'Ele já está emprestado.',
-  'error.why.ended': 'O empréstimo já terminou.',
+  'error.why.ended': 'O prazo já acabou.',
   'error.why.too_soon': 'Ele acabou de chegar lá.',
   'error.why.host_not_available': 'Este clube não recebe empréstimos.',
   'error.why.host_abroad': 'Só dá para emprestar a clubes do mesmo país.',

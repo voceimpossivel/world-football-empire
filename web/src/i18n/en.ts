@@ -1869,7 +1869,7 @@ export const en: Messages = {
   'error.why.loan_late': 'The year is almost over: he would barely play.',
   'error.why.injured': 'He is injured.',
   'error.why.on_loan': 'He is already on loan.',
-  'error.why.ended': 'The loan has already ended.',
+  'error.why.ended': 'The deadline has passed.',
   'error.why.too_soon': 'He has only just arrived there.',
   'error.why.host_not_available': 'This club does not take loans.',
   'error.why.host_abroad': 'Loans are only possible within the same country.',

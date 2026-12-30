@@ -1869,7 +1869,7 @@ export const es: Messages = {
   'error.why.loan_late': 'Falta poco para el fin del año: casi no jugaría.',
   'error.why.injured': 'Está lesionado.',
   'error.why.on_loan': 'Ya está cedido.',
-  'error.why.ended': 'La cesión ya terminó.',
+  'error.why.ended': 'El plazo ya terminó.',
   'error.why.too_soon': 'Acaba de llegar allí.',
   'error.why.host_not_available': 'Este club no recibe cedidos.',
   'error.why.host_abroad': 'Solo se puede ceder a clubes del mismo país.',
