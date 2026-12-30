@@ -80,6 +80,8 @@ void main() {
     this.#quad.frustumCulled = false;
   }
   #target(type: typeof HalfFloatType | typeof UnsignedByteType | typeof FloatType): WebGLRenderTarget { return new WebGLRenderTarget(2, 2, { type, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter }); }
+  /** Onde a cena é desenhada antes do acabamento. */
+  get target(): WebGLRenderTarget { return this.#scene; }
   /** Em pontos de verdade da tela. */
   size(w: number, h: number): void {
     this.#scene.setSize(w, h); this.#scene.depthTexture!.minFilter = this.#scene.depthTexture!.magFilter = NearestFilter;

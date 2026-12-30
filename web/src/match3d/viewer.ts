@@ -33,6 +33,11 @@ export interface Status { tick: number; score: [number, number] | null; /** Falt
 const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
 /** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
+/** Celular: a placa desenha por blocos, e o acabamento de câmera custa a ela mais que a cena inteira. Começa no meio e só sobe se sobrar folga. */
+const POCKET = [{ ratio: 1.75, shadow: true, crowd: 0.9, lens: false }, { ratio: 1.35, shadow: true, crowd: 0.75, lens: false }, { ratio: 1, shadow: true, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.45, lens: false }] as const;
+/** Sem placa de vídeo quem desenha é o processador: menos pontos e descanso entre os quadros, para os botões responderem desde o começo. */
+const BARE = [{ ratio: 0.6, shadow: false, crowd: 0.35, lens: false }] as const;
+const pocket = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
 
 interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; portraits: Portraits }
@@ -126,6 +131,8 @@ export class Viewer {
   #held = 0;
   #seen = true;
   #level = 1;
+  #levels: readonly { ratio: number; shadow: boolean; crowd: number; lens: boolean }[] = LEVELS;
+  #gone = false;
   #slow = 0;
   #count = 0;
   #begun = 0;
@@ -145,13 +152,30 @@ export class Viewer {
     const v = new Viewer(canvas, label, o, model);
     // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
     canvas.style.opacity = '0';
-    for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } }
+    if (v.#weak) for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } } else { await breath(); await v.#compile(v.#scene); if (!o.wanted()) { v.dispose(); return null; } }
     canvas.style.opacity = ''; v.#cut = true;
     v.#request = requestAnimationFrame(v.#frame);
+    // Com a bola já rolando na tela, chegam a torcida e os bancos, um pouco por quadro.
+    void v.#fill();
     return v;
   }
+  /** Traduz os programas da placa todos ao mesmo tempo e sem parar a página, para o destino em que serão usados. */
+  async #compile(what: Object3D): Promise<void> {
+    const r = this.#renderer, old = r.getRenderTarget(); r.setRenderTarget(this.#lens?.target ?? null);
+    const done = r.compileAsync(what, this.#view, this.#scene); r.setRenderTarget(old); await done;
+  }
+  async #fill(): Promise<void> {
+    // Vários passos por quadro enquanto couberem em poucos milésimos.
+    let since = performance.now();
+    const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
+    for (const group of [this.#crowd, this.#bench]) {
+      for (const wait of group.portraits) { await wait; await turn(); if (this.#gone) return; }
+      await this.#compile(group.mesh); if (this.#gone) return;
+      this.#scene.add(group.mesh);
+    }
+  }
   *#prepare(): Generator<void> {
-    yield; yield* this.#crowd.portraits; yield* this.#bench.portraits;
+    yield;
     // Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas.
     const parts = this.#scene.children.flatMap((o) => (o.children.length && !(o instanceof Mesh) ? o.children : [o])).filter((o) => o.visible && !(o instanceof Light)), shown = parts.map((o) => o.visible);
     for (const o of parts) o.visible = false;
@@ -175,7 +199,7 @@ export class Viewer {
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(land, o.full), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(land, o.full), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
@@ -198,7 +222,8 @@ export class Viewer {
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
-    if (weak) this.#level = LEVELS.length - 1;
+    if (pocket()) { this.#levels = POCKET; this.#level = 1; }
+    if (weak) { this.#levels = BARE; this.#level = 0; this.#rest = 160; }
     this.night = false;
     this.#fit();
   }
@@ -220,7 +245,7 @@ export class Viewer {
   #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); this.#officials.reset(); }
 
   #fit(): void {
-    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd, lens } = LEVELS[this.#level]!;
+    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd, lens } = this.#levels[this.#level]!;
     if (!w || !h) return;
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
     this.#renderer.setSize(w, h, false);
@@ -237,9 +262,9 @@ export class Viewer {
     this.#slow += ms; this.#count++;
     // Muito lento decide logo, para a página não ficar presa esperando a conta.
     if (this.#count < 45 && this.#slow < 1500) return;
-    const mean = this.#slow / this.#count, last = LEVELS.length - 1;
+    const mean = this.#slow / this.#count, last = this.#levels.length - 1;
     this.#slow = this.#count = 0;
-    if (mean > 30 && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
+    if (mean > (this.#levels === POCKET ? 23 : 30) && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
     // Sobe só no começo, para não ficar trocando.
     else if (mean < 17.5 && this.#level > 0 && this.#begun < 4) { this.#begun++; this.#level--; this.#fit(); }
     // No mínimo e ainda pesado: desenha menos vezes e deixa folga para os botões responderem.
@@ -455,7 +480,7 @@ export class Viewer {
   cut(): void { this.#cut = true; }
 
   dispose(): void {
-    this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
+    this.#gone = true; this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
     for (const m of [...this.#men, ...this.#extras]) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
     disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#lens?.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
