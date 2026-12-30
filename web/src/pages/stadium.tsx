@@ -19,7 +19,7 @@ function useShapeText(): (p: GroundPlan) => string {
   const { i18n: { t } } = useUi();
   return (p) => {
     const said: string[] = [];
-    said.push(t(`stadium.outline.${p.outline ?? 'unknown'}`));
+    if (p.outline) said.push(t(`stadium.outline.${p.outline}`));
     if (p.track !== null) said.push(t(p.track ? 'stadium.track' : 'stadium.noTrack'));
     if (p.stands) {
       const all = Object.values(p.stands), tiers = all.flatMap((s) => s.tiers ?? []), roofs = all.map((s) => s.roof);
@@ -44,14 +44,14 @@ function About({ home: h }: { home: Home }) {
   return (
     <Panel title={h.name}>
       <div className="ground">
-        {h.plan && <figure><GroundShape plan={h.plan} capacity={h.capacity} label={t('stadium.shapeOf', { name: h.name })} /><figcaption className="hint">{shape(h.plan)} {t('stadium.shapeHint')}</figcaption></figure>}
+        {h.plan?.outline && <figure><GroundShape plan={h.plan} capacity={h.capacity} label={t('stadium.shapeOf', { name: h.name })} /><figcaption className="hint">{shape(h.plan)} {t('stadium.shapeHint')}</figcaption></figure>}
         <div className="stack">
           <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           <p>{t(`stadium.tenure.${h.tenure}`, { n: h.rentPercent })}</p>
           {h.others.length > 0 && (
             <div><h3>{t('stadium.others')}</h3><ul className="tenants">{h.others.map((o) => <li key={o.clubId}><Link to={href.club(o.clubId, 'stadium')}>{o.name}</Link> <span className="hint">{t(`stadium.as.${o.tenure}`)}</span></li>)}</ul></div>
           )}
-          {!h.plan && <p className="hint">{t('stadium.noShape')}</p>}
+          {!h.plan?.outline && <p className="hint">{h.plan && `${shape(h.plan)} `}{t('stadium.noShape')}</p>}
           {h.source && <p className="hint"><a href={h.source} target="_blank" rel="noreferrer">{t('stadium.source')}</a></p>}
         </div>
       </div>

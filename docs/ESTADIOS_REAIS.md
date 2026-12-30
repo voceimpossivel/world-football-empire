@@ -16,12 +16,12 @@ Não há foto, escudo nem marca de patrocinador. Nenhuma foto foi consultada par
 
 ## Regras do jogo
 
-- **Casa.** `owner`: o clube é dono. `concession`: outro é dono, o clube administra. Os dois ficam com a renda, pagam a manutenção e recebem propostas de show; quando dois clubes administram o mesmo estádio, dividem. `tenant`: paga 30% da bilheteria de cada jogo e não paga manutenção.
-- **Shows.** As propostas saem no fim de cada mês, conforme a população da cidade e a lotação. O show fecha o estádio dois dias antes e um dia depois. Clube de pessoa tem 14 dias para responder; a IA responde na hora. A resposta não se desfaz.
-- **Onde se joga.** Decidido na abertura do dia, nesta ordem: campo neutro do regulamento, escolha do mandante, casa. Show ou outro mandante no mesmo dia leva o jogo a um substituto. Clube da IA com casa pequena leva alguns jogos grandes a um estádio maior.
+- **Casa.** `owner`: o clube é dono. `concession`: outro é dono, o clube administra. Os dois ficam com a renda, pagam a manutenção e recebem propostas de show; quando dois clubes administram o mesmo estádio, dividem. `tenant`: paga 35% da bilheteria de cada jogo e não paga manutenção.
+- **Shows.** As propostas saem no fim de cada mês, conforme a população da cidade e a lotação. Show internacional pede 25 mil lugares e festival, 15 mil. O show fecha o estádio dois dias antes e um dia depois. Clube de pessoa tem 14 dias para responder; a IA responde na hora. A resposta não se desfaz.
+- **Onde se joga.** Decidido na abertura do dia, nesta ordem: campo neutro do regulamento, escolha do mandante, casa. Show ou outro mandante no mesmo dia leva o jogo a um substituto. Clube da IA cuja casa cabe menos de 30% da torcida estimada leva alguns jogos grandes a um estádio maior.
 - **Torcida fora de casa.** Vão 95% na mesma cidade, 80% na mesma região e 60% mais longe.
 
-Todos os números ficam em `STADIUM`, em `backend/src/app/world/stadium-rules.ts`. São **estimativas do jogo**. Os 30% de aluguel entre clubes e o número de noites não têm fonte.
+Todos os números ficam em `STADIUM`, em `backend/src/app/world/stadium-rules.ts`. São **estimativas do jogo**. Os 35% de aluguel entre clubes e o número de noites não têm fonte.
 
 O valor do show foi conferido com notícias lidas em 30/12/2026, não com balanços:
 

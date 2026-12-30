@@ -5,11 +5,13 @@ import type { ShowKind } from '../../modules/infrastructure/contract.ts';
 /** Tudo que se calibra está aqui. São estimativas do jogo; o valor dos shows foi conferido com notícias (docs/ESTADIOS_REAIS.md). */
 export const STADIUM = {
   /** Parte da bilheteria, em milésimos, que fica com quem cede o estádio: aluguel e operação do dia. */
-  rentPermille: 300,
+  rentPermille: 350,
   /** Noites de show por ano numa cidade de um milhão de pessoas; cresce com a potência 3/4 da população. */
   cityNights: 7,
   /** Abaixo disto não há show de estádio. */
   minCapacity: 8000,
+  /** Lugares que cada show pede; abaixo disso o show do estádio é nacional. */
+  showSeats: { international: 25_000, festival: 15_000 },
   /** Aluguel por lugar e por noite, em reais, antes do tamanho do mercado do país. */
   seatFee: { national: 22, international: 38, festival: 28 } satisfies Record<ShowKind, number>,
   /** Dias de montagem antes da primeira noite e de limpeza depois da última. */
@@ -19,7 +21,7 @@ export const STADIUM = {
   /** Torcida que acompanha o time a outro estádio, conforme a distância. */
   follow: { city: .95, region: .8, country: .6 },
   /** Um clube da IA procura estádio maior quando a casa cabe menos que esta parte da torcida e o visitante tem esta reputação. */
-  smallHome: .6, bigVisitor: 72, demandChance: .35, demandGain: 1.3,
+  smallHome: .3, bigVisitor: 72, demandChance: .2, demandGain: 1.3,
   /** Parte das noites que vira receita: algumas propostas são recusadas por causa de jogo. */
   acceptedNights: .85,
 } as const;
@@ -43,12 +45,13 @@ export function nightsPerYear<S extends Place & { id: string }>(stadiums: readon
   return new Map(big.map((s) => [s.id, Math.min(24, cityNights(s.cityPeople) * s.capacity / seats.get(cityOf(s))!)]));
 }
 const KINDS: readonly (readonly [ShowKind, number])[] = [['national', .6], ['international', .85], ['festival', 1]];
-export const showKind = (draw: number): ShowKind => KINDS.find(([, p]) => draw < p)![0];
+const fits = (kind: ShowKind, capacity: number): ShowKind => (kind !== 'national' && capacity < STADIUM.showSeats[kind] ? 'national' : kind);
+export const showKind = (draw: number, capacity: number): ShowKind => fits(KINDS.find(([, p]) => draw < p)![0], capacity);
 /** Em reais, por noite. luck em [0, 1). */
 export const nightFee = (kind: ShowKind, capacity: number, market: number, luck: number): number => capacity * STADIUM.seatFee[kind] * market * (.75 + luck * .5);
 /** Receita anual de shows que um administrador pode esperar. */
 export const expectedShows = (nights: number, capacity: number, market: number): number =>
-  nights * STADIUM.acceptedNights * capacity * market * (STADIUM.seatFee.national * .6 + STADIUM.seatFee.international * .25 + STADIUM.seatFee.festival * .15);
+  nights * STADIUM.acceptedNights * capacity * market * KINDS.reduce((sum, [kind, until], i) => sum + STADIUM.seatFee[fits(kind, capacity)] * (until - (KINDS[i - 1]?.[1] ?? 0)), 0);
 
 export type Distance = keyof typeof STADIUM.follow;
 export const distance = (from: Omit<Place, 'capacity' | 'cityPeople'>, to: Omit<Place, 'capacity' | 'cityPeople'>): Distance =>

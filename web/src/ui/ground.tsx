@@ -12,11 +12,11 @@ const ROOF = { full: .7, partial: .4 } as const;
 
 /**
  * Desenho do estádio visto de cima, só com o que se sabe dele: contorno, pista, anéis, cobertura de cada lado e tamanho.
- * O que não se sabe fica no valor mais comum, e o texto da tela diz que o contorno não foi confirmado.
+ * Sem contorno conhecido a tela não desenha nada.
  */
 export function GroundShape({ plan, capacity, label }: { plan: GroundPlan; capacity: number; label: string }) {
   const id = useId();
-  const outline = plan.outline ?? (plan.track ? 'oval' : 'rounded');
+  const { outline } = plan;
   // Uma elipse que não corte os cantos do campo precisa de mais espaço que um retângulo; a pista também.
   const gap = outline === 'oval' || plan.track ? { x: 20, y: 17 } : { x: 6, y: 6 };
   const tiers = (s: Side) => Math.max(1, Math.min(3, plan.stands?.[s].tiers ?? 1)), most = Math.max(...SIDES.map(tiers));

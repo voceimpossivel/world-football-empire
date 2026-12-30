@@ -166,7 +166,7 @@ export async function seekShows(tx: Tx, u: { id: string; seed: string }, day: st
     const nights = g.nights.get(s.id) ?? 0, luck = (what: string): number => draw(`${u.seed}:show:${from}:${s.key}:${what}`);
     // Cada produção faz em média 1,3 noite.
     for (let n = Math.floor(nights / 12 / 1.3 + luck('quantos')); n > 0; n--) {
-      const kind = showKind(luck(`tipo${n}`)), length = luck(`noites${n}`) < .75 ? 1 : 2, startsOn = days[Math.floor(luck(`dia${n}`) * days.length)]!, show = { startsOn, nights: length }, b = blocked(show);
+      const kind = showKind(luck(`tipo${n}`), s.capacity), length = luck(`noites${n}`) < .75 ? 1 : 2, startsOn = days[Math.floor(luck(`dia${n}`) * days.length)]!, show = { startsOn, nights: length }, b = blocked(show);
       if ([...booked, ...offers].some((o) => o.stadiumId === s.id && blocked(o).from <= b.to && b.from <= blocked(o).to)) continue;
       const market = markets.get(s.countryId) ?? 1, fee = nightFee(kind, s.capacity, market, luck(`valor${n}`)) * length, keepers = g.keepers.get(s.id) ?? [], keeper = keepers.length ? keepers[Math.floor(luck(`clube${n}`) * keepers.length)]! : null;
       const clash = (byStadium.get(s.id) ?? []).filter((x) => b.from <= x.day && x.day <= b.to);
