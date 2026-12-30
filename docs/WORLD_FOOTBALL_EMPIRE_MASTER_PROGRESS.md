@@ -181,7 +181,6 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
-- 30/12/2026: telas do sub-15, peneiras, investimento na base, dia a dia do elenco, empréstimos e comissão técnica, e a gestão do atleta na página dele.
 - 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
 - 30/12/2026: estádios reais (617), com dono, formato de 113 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).
