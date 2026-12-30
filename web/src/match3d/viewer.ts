@@ -78,6 +78,7 @@ export class Viewer {
   /** Segundos de jogo por segundo real. */
   speed = 1;
   onStatus: (s: Status) => void = () => {};
+  #said = '';
   readonly #renderer: WebGLRenderer;
   /** Nulo em aparelho fraco: a cena vai direto para a tela. */ #lens: Lens | null = null;
   readonly #scene = new Scene();
@@ -357,7 +358,12 @@ export class Viewer {
     // Na repetição, bola parada sem nada acontecendo é cortada, como nos resumos da TV: quase metade de uma partida é espera.
     if (!this.live && this.playing && !this.#hold && !this.#still) { const now = this.clock.tick, back = this.track.resumes(now), to = back !== null && this.track.resumes(now - 3 * TICKS) === back ? skipTo(this.#list, now, back) : null; if (to !== null) { this.clock.tick = to; this.#jump(); } }
     const tick = this.clock.tick, waiting = reach === null || (!this.live && this.playing && tick >= reach);
-    if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null, again: this.#recap || (this.#hold?.again ?? null) !== null }); }
+    if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; 
+      const now: Status = { tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null, again: this.#recap || (this.#hold?.again ?? null) !== null };
+      // A tela em volta só é refeita quando muda algo que ela escreve.
+      const key = `${Math.floor(now.tick / TICKS)}|${now.score}|${now.waiting}|${now.still}|${now.again}`;
+      if (key !== this.#said) { this.#said = key; this.onStatus(now); }
+    }
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     if (!this.#seen || reach === null) this.#sound?.step(false, 0, false, []);
     if (!this.#seen || reach === null || !this.track.sample(this.#screen(tick), this.#now)) return;

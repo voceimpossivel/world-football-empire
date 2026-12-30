@@ -110,12 +110,12 @@ test('quem sai caminha até a lateral mais próxima e some; no intervalo ningué
 test('relógio ao vivo fica logo atrás da transmissão e salta quando ela volta ou some', () => {
   const c = new Clock();
   c.follow(0.02, 4, 5000);
-  assert.equal(c.tick, 4950);
+  assert.equal(c.tick, 4900);
   let last = 5000;
   for (let i = 0; i < 200; i++) { if (i % 5 === 0) last += 20; const before = c.tick; c.follow(0.02, 4, last); assert.ok(c.tick >= before && c.tick <= last); }
-  assert.ok(last - c.tick < 100, `atraso de ${last - c.tick}`);
+  assert.ok(last - c.tick < 150, `atraso de ${last - c.tick}`);
   c.follow(0.02, 4, 1000);
-  assert.equal(c.tick, 950);
+  assert.equal(c.tick, 900);
   c.tick = 100; c.play(10, 1, 130);
   assert.equal(c.tick, 130, 'a repetição para no que já chegou');
 });
@@ -479,4 +479,14 @@ test('passada: o pé de apoio não escorrega no gramado, de frente, de lado nem 
 test('bola alta: domínio no peito e cabeçada têm gesto próprio, com ou sem força', () => {
   const at = (z: number) => { const t = new Track(), men = { 9: [0.4, 0] as [number, number] }, m = emptyMoment(); t.add(join(frame(0, { men, ball: [0, 0, z], speed: [4, 0, -1] }), frame(2, { men, ball: [0.1, 0, z], speed: [1, 0, -1] })), 2); t.sample(1, m); return new Actions(t).read(m, 1)[9]!.action?.kind; };
   assert.equal(at(1.2), 'chest'); assert.equal(at(1.9), 'head'); assert.equal(at(0.11), undefined);
+});
+
+test('ao vivo em rede ruim: o relógio ganha folga e a imagem deixa de parar', () => {
+  // Pacotes a cada 0,1 s que às vezes atrasam 0,7 s: quanto tempo a imagem fica parada em cada minuto.
+  const c = new Clock(), stuck: number[] = [0, 0]; let last = 100; c.tick = 75;
+  for (let i = 0; i < 60 * 120; i++) {
+    const t = i / 60, late = t % 5 < 0.7 ? Math.floor(t / 5) * 5 : t; last = Math.max(last, 100 + Math.floor(late * 10) * 5);
+    const was = c.tick; c.follow(1 / 60, 1, last); if (c.tick === was) stuck[t < 60 ? 0 : 1]! += 1 / 60;
+  }
+  assert.ok(stuck[1]! < 0.5, `parada por ${stuck[1]} s no segundo minuto`); assert.ok(c.delay <= Clock.MOST);
 });

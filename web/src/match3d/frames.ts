@@ -169,12 +169,16 @@ export class Track {
 /** Relógio de quem assiste. Ao vivo, anda um pouco atrás do último quadro, para haver sempre dois entre os quais interpolar. */
 export class Clock {
   tick = 0;
-  /** Segundos de atraso ao vivo: a transmissão chega a cada 0,1 s. */
-  static readonly DELAY = 0.25;
+  /** Segundos de atraso ao vivo: a transmissão chega a cada 0,1 s, mas a rede oscila. Cresce quando falta quadro e volta devagar. */
+  static readonly DELAY = 0.5;
+  static readonly MOST = 1;
+  delay = Clock.DELAY;
   follow(dt: number, speed: number, last: number): void {
-    const rate = speed * TICKS, delay = Clock.DELAY * rate, goal = last - delay, late = (goal - this.tick) / delay;
+    const rate = speed * TICKS, delay = this.delay * rate, goal = last - delay, late = (goal - this.tick) / delay;
     // Longe demais: a aba dormiu ou a partida voltou no tempo.
     if (late > 8 || late < -4) { this.tick = Math.max(0, goal); return; }
+    // Alcançou o último quadro: a imagem ia parar. Na próxima oscilação haverá mais folga.
+    this.delay = this.tick >= last ? Math.min(Clock.MOST, this.delay + dt * 1.5) : Math.max(Clock.DELAY, this.delay - dt * 0.004);
     this.tick = Math.min(last, this.tick + rate * dt * (1 + Math.min(1, Math.max(-0.8, late * 0.5))));
   }
   /** Repetição: para no fim do que já chegou. */
