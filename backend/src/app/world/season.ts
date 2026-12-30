@@ -9,7 +9,7 @@ import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
 import { openNextContinental, openNextRecopa } from './continental.ts';
 import { openNextCups, openNextDivisions } from './divisions.ts';
-import { openCup } from './cup.ts';
+import { openCup, YOUTH } from './cup.ts';
 import { autumnCountries } from './europe-season.ts';
 import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
@@ -251,7 +251,7 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
  * Cria a edição seguinte de cada país e categoria com todas as ligas encerradas; as outras ficam registradas em season_hold.
  * Copa que não acabou não segura ninguém. País sem copa, de um universo anterior a ela, ganha a sua aqui.
  * A base acompanha a divisão do profissional: a liga sub-20 e a sub-17 de cada divisão são dos clubes que estarão nela no ano novo.
- * Quem cai leva a base junto e quem sobe a traz. Se o profissional está parado, a base repete os participantes.
+ * Quem cai leva a base junto e quem sobe a traz. Cada categoria de base tem também a sua copa, com todos os clubes que a têm. Se o profissional está parado, valem as divisões da última temporada dele.
  */
 async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
   const nextSeason = String(nextYear), held: HeldCompetition[] = [];
@@ -268,13 +268,22 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
     if (g.open > 0) { held.push({ countryId: g.country, category: g.category, waitingSeason: g.season, openEditions: g.open }); continue; }
     const staged = g.category === 'men_first' ? await openNextDivisions(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed }) : null;
     editions += staged ?? 0;
-    const follow = new Map<number, string[]>();
-    if (g.category === 'men_u20' || g.category === 'men_u17')
-      for (const t of (await tx.query<{ tier: number; team: string }>(
-        `SELECT c.tier, y.id team FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.entry n ON n.edition_id = x.id
-         JOIN clubs.team t ON t.id = n.team_id JOIN clubs.team y ON y.club_id = t.club_id AND y.category = $4
-         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND x.season = $3 ORDER BY c.tier, n.seed`,
-        [universeId, g.country, nextSeason, g.category])).rows) follow.set(t.tier, [...(follow.get(t.tier) ?? []), t.team]);
+    const base = YOUTH.find((c) => c === g.category), follow = new Map<number, string[]>();
+    // Todas as equipes da categoria, na ordem da divisão que o profissional terá, preenchem as ligas dela de cima para baixo: ninguém fica em duas
+    // nem de fora, mesmo que suba um clube sem base.
+    const youth = !base ? [] : (await tx.query<{ team: string }>(
+      `WITH pro AS (SELECT t.club_id, min(c.tier) tier, min(n.seed) seed FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id JOIN competitions.entry n ON n.edition_id = x.id JOIN clubs.team t ON t.id = n.team_id
+         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL
+           AND x.season = (SELECT max(e.season) FROM competitions.edition e JOIN competitions.competition d ON d.id = e.competition_id WHERE d.universe_id = $1 AND d.country_id = $2 AND d.category = 'men_first' AND d.tier IS NOT NULL AND e.season <= $3) GROUP BY 1)
+       SELECT y.id team FROM clubs.team y JOIN clubs.club k ON k.id = y.club_id LEFT JOIN pro ON pro.club_id = k.id
+       WHERE k.universe_id = $1 AND k.country_id = $2 AND y.category = $4 AND EXISTS (SELECT 1 FROM pro) ORDER BY pro.tier NULLS LAST, pro.seed, k.reputation DESC, k.name`, [universeId, g.country, nextSeason, base])).rows.map((r) => r.team);
+    if (youth.length) {
+      const leagues = (await tx.query<{ tier: number; n: number }>(
+        `SELECT c.tier, x.entrants n FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id
+         WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = $3 AND c.format = 'league' AND c.tier IS NOT NULL AND x.season = $4 ORDER BY c.tier`, [universeId, g.country, base, g.season])).rows;
+      let from = 0;
+      for (const l of leagues) { follow.set(l.tier, youth.slice(from, from + l.n)); from += l.n; }
+    }
     // País com divisões em fases não tem liga profissional de pontos corridos, e a copa é aberta logo abaixo.
     const made = staged !== null ? [] : await openNextSeason(tx, {
       universeId, countryId: g.country, category: g.category, season: g.season, nextSeason, follow,
@@ -282,6 +291,8 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
       from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}`, minRestDays: WINDOW.minRestDays,
     });
     editions += made.filter((e) => e.created).length;
+    // Universo de antes das copas de base: ganha a sua aqui.
+    if (base && await openCup(tx, { universeId, countryId: g.country, season: nextSeason, category: base, teamIds: youth, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:${base}:cup:${nextSeason}`)) })) editions++;
     if (g.category !== 'men_first') continue;
     const cups = await openNextCups(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed });
     editions += cups;

@@ -49,7 +49,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   process.env['WFE_FAKE_SCORERS'] = '1';
   t.after(() => { delete process.env['WFE_FAKE_SCORERS']; });
   const { db, s, call, login } = await start(t);
-  const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, squads: { ...smallUniverse.squads, men_first: 24 } }, 11);
+  const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, squads: { ...smallUniverse.squads, men_first: 24 } }, 7);
   const team = (await db.query<{ t: string }>(`SELECT min(id) t FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u])).rows[0]!.t;
   // As fases da copa são marcadas ao longo do ano: a agenda é relida a cada jogo.
   const dayOf = async (n: number) => (await db.query<{ d: string }>(`SELECT world_day::text d FROM calendar.team_day WHERE team_id = $1 AND world_day < '2028-01-01' ORDER BY 1 OFFSET $2 LIMIT 1`, [team, n])).rows[0]?.d;
@@ -117,8 +117,8 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
 
   await t.test('temporada: títulos, acesso, queda, artilheiros, transferências e despedidas', async () => {
     const editions = (await db.query<{ id: string; category: string; champion: string; format: string }>(`SELECT e.id, e.category, champion_team_id champion, format FROM competitions.edition e JOIN competitions.competition c ON c.id = competition_id WHERE e.universe_id = $1 AND season = '2027'`, [u])).rows;
-    assert.equal(same('title_league', editions.filter((e) => e.format === 'league').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 4);
-    assert.equal(same('title_cup', editions.filter((e) => e.format === 'cup').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 1);
+    assert.equal(same('title_league', editions.filter((e) => e.format === 'league').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 6);
+    assert.equal(same('title_cup', editions.filter((e) => e.format === 'cup').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 3);
     assert.equal(same('season_champion', editions.filter((e) => e.category === 'men_first').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 3);
     // Só no profissional: a base muda de divisão junto com ele, e não pela própria tabela.
     const moved = (await db.query<{ o: string; c: string }>(`SELECT outcome o, t.club_id c FROM competitions.final_standing s JOIN clubs.team t ON t.id = s.team_id WHERE t.universe_id = $1 AND t.category = 'men_first' AND outcome IS NOT NULL`, [u])).rows;
@@ -157,7 +157,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   await t.test('repetir o dia não muda nada; o banco recusa notícia sem fato, alterada ou apagada', async () => {
     const back = <T>(work: (tx: Tx) => Promise<T>) => { let out: T; return inTx(db, async (tx) => { out = await work(tx); throw new Error('desfaz'); }).catch((e: Error) => { if (e.message !== 'desfaz') throw e; return out; }); };
     const print = () => db.query(`SELECT md5(string_agg(n::text, '|' ORDER BY id)) h FROM press.news n`).then((r) => r.rows[0].h as string), before = await print();
-    for (const day of [...new Set(news.map((n) => n.day))]) assert.equal(await inTx(db, (tx) => pressDay(tx, { id: u, day, seed: '11' })), 0, day);
+    for (const day of [...new Set(news.map((n) => n.day))]) assert.equal(await inTx(db, (tx) => pressDay(tx, { id: u, day, seed: '7' })), 0, day);
     assert.equal(await print(), before);
 
     const win = of('big_win')[0]!, title = of('title_league')[0]!, absence = of('absence')[0]!;
@@ -171,7 +171,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     // Zebra só com confronto de copa decidido hoje a favor de quem está em divisão inferior: nem jogo de liga, nem favorito que passou.
     const text = { club: 'A', other: 'B', competition: 'C' };
     await assert.rejects(forge('cup_upset', win, { params: text }), /does not match its source/);
-    const tie = (await db.query<{ m: string; e: string; d: string; w: string; l: string }>(`SELECT m.id m, e.id e, f.world_day::text d, w.club_id w, l.club_id l FROM competitions.tie t JOIN competitions.edition e ON e.id = t.edition_id AND e.season = '2027'
+    const tie = (await db.query<{ m: string; e: string; d: string; w: string; l: string }>(`SELECT m.id m, e.id e, f.world_day::text d, w.club_id w, l.club_id l FROM competitions.tie t JOIN competitions.edition e ON e.id = t.edition_id AND e.season = '2027' AND e.category = 'men_first'
       JOIN calendar.fixture f ON (f.edition_id, f.round, f.slot) = (t.edition_id, t.round, t.slot) JOIN matches.match m ON m.fixture_id = f.id JOIN clubs.team w ON w.id = t.winner_team_id JOIN clubs.team l ON l.id IN (t.home_team_id, t.away_team_id) AND l.id <> w.id
       JOIN competitions.entry n ON n.team_id = w.id AND n.league_season = '2027' JOIN competitions.edition o ON o.id = n.edition_id JOIN competitions.competition c ON c.id = o.competition_id AND c.tier = 1 WHERE e.universe_id = $1 ORDER BY m.id LIMIT 1`, [u])).rows[0]!;
     await assert.rejects(forge('cup_upset', { ...win, day: tie.d }, { clubId: tie.w, otherClubId: tie.l, editionId: tie.e, matchId: tie.m, params: text }), /does not match its source/);
@@ -181,7 +181,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     for (const sql of ['DELETE FROM press.news', 'UPDATE press.news SET importance = 3', 'TRUNCATE press.news']) await assert.rejects(db.query(sql), /append-only/);
 
     // Um gol sem autor confirmado deixa a edição sem artilheiro, em vez de com um duvidoso.
-    const edition = of('top_scorer', 'top_scorer_shared')[0]!.edition, turn = { id: u, day: '2027-12-31', seed: '11' };
+    const edition = of('top_scorer', 'top_scorer_shared')[0]!.edition, turn = { id: u, day: '2027-12-31', seed: '7' };
     const left = (await back(async (tx) => {
       await tx.query('ALTER TABLE matches.match_event DISABLE TRIGGER append_only');
       await tx.query(`UPDATE matches.match_event v SET detail = '7' FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.id = v.match_id AND f.edition_id = $1 AND v.type = 'goal' AND (v.match_id, v.ordinal) =
