@@ -11,7 +11,7 @@ import {
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
-import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
+import { catalog, clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
 import { EUROPE, resultsOf, SINGLE, UEFA, type cupsOf } from './real-europe.ts';
 import { FAR_NATIONS } from './nation-names.ts';
 import { GUESTS, NATION_ONLY, nationNames } from './real-guests.ts';
@@ -231,6 +231,26 @@ const DEBT_BANDS: readonly (readonly [number, readonly string[]])[] = [
 export const openingDebt = (name: string, profile: Profile): number =>
   DEBT_BANDS.find(([, clubs]) => clubs.includes(name))?.[0] ?? Math.min(OPENING_DEBT, DEBT[profile] * new Rng(`finanças/${name}`).range(.7, 1.3));
 
+/**
+ * Quanto o elenco de um clube de fora do Brasil se afasta dos outros da própria divisão, em vezes a diferença de reputação. Com 1, o nível dos onze
+ * variava só 3 pontos por liga, metade do que os placares reais de 48 ligas pedem, e quase qualquer um era campeão. Medido por bench/league-lab.ts.
+ */
+const SPREAD = 2;
+/** Nas cinco maiores ligas a média fica onde está: os grandes sobem e os pequenos descem. Nas outras, quase só os pequenos descem; senão o campeão belga passaria do inglês. */
+const BIG_FIVE = ['ENG', 'ESP', 'ITA', 'GER', 'FRA'], NEAR_TOP = .7;
+const anchors = new Map<string, number>();
+/** A força do elenco, na escala da reputação; pode passar de 99. */
+export function abroadStrength(c: ListedClub): number {
+  if (c.tier === null) return c.reputation;
+  const code = c.id.slice(0, 3).toUpperCase(), key = `${code}/${c.tier}`;
+  let anchor = anchors.get(key);
+  if (anchor === undefined) {
+    const peers = catalog(code).clubs.filter(isListed).filter((x) => x.tier === c.tier && !x.reserve).map((x) => x.reputation), mean = peers.reduce((a, b) => a + b, 0) / peers.length;
+    anchors.set(key, anchor = BIG_FIVE.includes(code) ? mean : mean + (Math.max(...peers) - mean) * NEAR_TOP);
+  }
+  return Math.max(1, anchor + (c.reputation - anchor) * SPREAD);
+}
+
 /** As Séries C e D não têm equipes de base; os elencos são os de LOWER e, onde falta, inventados. */
 export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagues = []): UniversePlan {
   const singles = chosen(SINGLE, leagues), calendar = chosen(WORLD, leagues), farther = chosen(FAR, leagues);
@@ -282,7 +302,8 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
     const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
     const known = [LOWER, ABROAD].flatMap((x) => x.clubs).find((x) => x.id === c.id);
-    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used, INVENTED.spread, INVENTED.known).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
+    const strong = at.country === home ? mind : { ...mind, reputation: abroadStrength(c) };
+    const drafts = known ? professionals(s, known.players, strong, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...strong, country: 0 }, 'men_first', config, SEASON, at.origins, used, INVENTED.spread, INVENTED.known).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
     const signed = sign(s, drafts, mind, 'men_first', SEASON);
     players.push(...signed);
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
