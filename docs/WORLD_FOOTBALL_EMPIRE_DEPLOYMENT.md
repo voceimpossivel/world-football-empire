@@ -13,7 +13,7 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 
 ## Configuração do backend
 
-`npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`, `WFE_METRICS_PORT` (liga `/metrics`, `/healthz` e `/readyz`), `WFE_METRICS_HOST` (padrão `127.0.0.1`; não exponha), `WFE_SERVER_NAME` e `WFE_ENGINE_ARCHIVE`.
+`npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`, `WFE_METRICS_PORT` (liga `/metrics`, `/healthz` e `/readyz`), `WFE_METRICS_HOST` (padrão `127.0.0.1`; não exponha), `WFE_SERVER_NAME`, `WFE_ENGINE_ARCHIVE` e `WFE_ALERT_WEBHOOK` (para onde enviar os alertas; ver SECURITY).
 
 **Ao mudar `kRulesVersion` ou `kStateFormat`:** antes de publicar, copie o executável anterior para `WFE_ENGINE_ARCHIVE` como `wfe_match_runner-r<regras>-s<estado>` e espere as partidas em andamento terminarem. Sem ele, os replays antigos ficam indisponíveis, mas nenhum resultado se perde.
 
@@ -49,7 +49,7 @@ Repetir um comando interrompido é seguro: o dia incompleto é refeito com o mes
 | alerta `world_late`, crítico | cinco minutos além da hora de andar; esperar uma partida ao vivo dentro do prazo não conta |
 | métrica `wfe_world_late_seconds` | maior atraso entre os universos com ritmo |
 
-Limiares provisórios. Os alertas só vão para o log: ninguém é avisado.
+Limiares provisórios. Sem `WFE_ALERT_WEBHOOK`, os alertas só vão para o log, o banco e o painel: ninguém é avisado.
 
 ## Cópias de segurança
 
