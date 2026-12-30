@@ -72,16 +72,20 @@ export function PlayerPage({ playerId }: { playerId: string }) {
         [t('player.age'), t('player.ageValue', { age: p.age, day: i18n.day(p.birthDate) })], [t('player.country'), p.country.name], [t('player.foot'), t(`foot.${p.preferredFoot}`)], [t('player.height'), t('player.cm', { n: p.heightCm })],
         [t('player.secondary'), p.secondaryPositions.map((x) => i18n.code('position', x)).join(', ') || t('player.onlyThis')],
       ];
+      // Os três maiores atributos medidos, só para quem pode vê-los.
+      const best = now && ATTRIBUTES.filter((a) => a !== 'goalkeeping' || p.position === 'GK').sort((a, b) => now[b] - now[a]).slice(0, 3);
       return (
         <>
-          <PageTitle club={p.club ?? { name: '' }} art={<Stand id={p.id} name={p.name} club={p.club ?? { name: '' }} keeper={p.position === 'GK'} heightCm={p.heightCm} />} sub={<p className="lede who"><Position code={p.position} full />{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>}>{p.name}</PageTitle>
+          <PageTitle club={p.club ?? { name: '' }} art={<Stand id={p.id} name={p.name} club={p.club ?? { name: '' }} keeper={p.position === 'GK'} heightCm={p.heightCm} />} sub={<><p className="lede who"><Position code={p.position} full />{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>
+            <dl className="facts bio">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
           <Stats playerId={p.id} keeper={p.position === 'GK'} />
           {p.career && <RealCareer career={p.career} clubId={p.club?.id} keeper={p.position === 'GK'} />}
           <div className="dash"><div className="stack">
-          <Panel title={t('player.facts')}><PlayerPhoto name={p.name} birthDate={p.birthDate} /><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
+          <PlayerPhoto name={p.name} birthDate={p.birthDate} />
           {grew && <Evolution history={p.attributeHistory!} today={p.currentDay} position={p.position} />}
           {p.injuries && (
             <Panel title={t('injury.title')}>{!p.injuries.length ? <p className="hint">{t('injury.never')}</p> : (

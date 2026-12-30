@@ -4,6 +4,8 @@ import { Link, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { ArenaView } from '../ui/arena.tsx';
+import { useClubLook } from '../ui/club.tsx';
 import { GroundShape, type GroundPlan } from '../ui/ground.tsx';
 import { Button, Confirm, Empty, Loaded, Panel, Select, TableWrap } from '../ui/kit.tsx';
 
@@ -41,20 +43,15 @@ function About({ home: h }: { home: Home }) {
     [t('history.capacity'), t('history.seats', { n: i18n.number(h.capacity) })], [t('history.city'), place], [t('stadium.opened'), h.openedYear],
     [t('stadium.owner'), h.owner && `${h.owner.name} (${t(`stadium.owner.${h.owner.kind}`)})`],
   ].filter((f) => f[1]);
+  const known = h.plan?.outline ? h.plan : null;
   return (
     <Panel title={h.name}>
-      <div className="ground">
-        {h.plan?.outline && <figure><GroundShape plan={h.plan} capacity={h.capacity} label={t('stadium.shapeOf', { name: h.name })} /><figcaption className="hint">{shape(h.plan)} {t('stadium.shapeHint')}</figcaption></figure>}
-        <div className="stack">
-          <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          <p>{t(`stadium.tenure.${h.tenure}`, { n: h.rentPercent })}</p>
-          {h.others.length > 0 && (
-            <div><h3>{t('stadium.others')}</h3><ul className="tenants">{h.others.map((o) => <li key={o.clubId}><Link to={href.club(o.clubId, 'stadium')}>{o.name}</Link> <span className="hint">{t(`stadium.as.${o.tenure}`)}</span></li>)}</ul></div>
-          )}
-          {(!h.owner || !h.plan?.outline) && <p className="hint">{h.plan && !h.plan.outline && `${shape(h.plan)} `}{t(h.owner ? 'stadium.noShape' : h.plan?.outline ? 'stadium.noOwner' : 'stadium.noOwnerShape')}</p>}
-          {h.source && <p className="hint"><a href={h.source} target="_blank" rel="noreferrer">{t('stadium.source')}</a></p>}
-        </div>
-      </div>
+      <ArenaView name={h.name} capacity={h.capacity} plan={h.plan} club={useClubLook()}>{known && <figure className="ground-view"><GroundShape plan={known} capacity={h.capacity} label={t('stadium.shapeOf', { name: h.name })} /></figure>}</ArenaView>
+      <p className="hint arena-note">{h.plan && `${shape(h.plan)} `}{t(known ? 'arena.known' : 'arena.guess')}</p>
+      <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <p>{t(`stadium.tenure.${h.tenure}`, { n: h.rentPercent })}</p>
+      {h.others.length > 0 && <div><h3>{t('stadium.others')}</h3><ul className="tenants">{h.others.map((o) => <li key={o.clubId}><Link to={href.club(o.clubId, 'stadium')}>{o.name}</Link> <span className="hint">{t(`stadium.as.${o.tenure}`)}</span></li>)}</ul></div>}
+      {(!h.owner || h.source) && <p className="hint">{!h.owner && `${t('stadium.noOwner')} `}{h.source && <a href={h.source} target="_blank" rel="noreferrer">{t('stadium.source')}</a>}</p>}
     </Panel>
   );
 }

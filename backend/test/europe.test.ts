@@ -73,7 +73,7 @@ test('copas da Europa: quem falta é real, e as chaves conhecidas saem como fora
 });
 
 /** O mundo padrão e o de todas as ligas: inscritos nas copas nacionais, edições que reabrem em junho e mata-matas entre divisões. */
-for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 162, reopened: 43, deciders: 7 }, { leagues: 'all', entered: 302, reopened: 77, deciders: 13 }] as const)
+for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 162, reopened: 46, deciders: 7 }, { leagues: 'all', entered: 474, reopened: 90, deciders: 13 }] as const)
 test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: começa no meio da temporada, termina com acesso, queda e mata-mata, e reabre em junho`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Mundo', leagues }), cups = regulations.EUROPE_CUPS.filter((c) => leagues === 'all' || EUROPE.some((e) => e.code === c.code));
   // A tabela do primeiro dia é a real de 30/12/2026, com a punição de pontos.
@@ -83,6 +83,10 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
   assert.ok(table.every((r) => r.played === 24));
   const starts = async (name: string): Promise<number> => (await editionHeads(db, [await edition(name)]))[0]!.seasonStartsYear;
   assert.deepEqual([await starts('EFL Championship'), await starts('FA Cup'), await starts('Série A do Brasil')], [2026, 2026, 2027]);
+  // As copas daqui começaram em agosto: em andamento, mesmo a que só volta a ter jogo em fevereiro. As que ainda vão começar, não.
+  const state = async (name: string): Promise<string> => (await editionHeads(db, [await edition(name)]))[0]!.state;
+  for (const c of cups) assert.equal(await state(c.now.name), 'running', c.now.name);
+  assert.deepEqual([await state('Copa do Brasil'), await state('Repescagem da Bundesliga')], ['scheduled', 'scheduled']);
   assert.deepEqual(new Map(table.map((r) => [r.team.name, r.points])), new Map([...table].map((r) => [r.team.name, points(entrants('ENG', 'EFL Championship', 2027).find((c) => c.name === r.team.name)!.id)])));
 
   // Liga dos Campeões depois de seis rodadas, com as duas últimas nas datas da Uefa e os jogos reais.
@@ -104,7 +108,7 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
   await inTx(db, async (tx) => {
     const ask = `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
       JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) OR c.name = ANY($2) ORDER BY f.world_day, f.id`;
-    const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(ask, [[...EUROPE, ...SINGLE].map((e) => e.code), regulations.UEFA.map((r) => r.name)])).rows;
+    const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(ask, [[...[...EUROPE, ...SINGLE].map((e) => e.code), 'KSA', 'EGY', 'ALG'], regulations.UEFA.map((r) => r.name)])).rows;
     for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
       queue.push(...o.games.map((x) => ({ editionId: o.editionId, round: x.round, slot: x.slot, attempt: x.attempt, homeTeamId: x.homeTeamId, awayTeamId: x.awayTeamId })));
   });

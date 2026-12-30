@@ -11,6 +11,7 @@ O que já se disputa entre países, de onde vieram as regras e o que ainda difer
 - **Vagas.** Vão à Euro os doze primeiros e os oito melhores segundos, comparados só pelos jogos contra os quatro primeiros do grupo. A competição termina sem campeão.
 - **Quem joga.** Cada país chama 26. Em 17 países faltam atletas no catálogo: o jogo cria os que faltam, cerca de 390 no mundo real, marcados como inventados e sem clube. Nenhum clube novo entra por causa das seleções.
 - **Na tela.** A tabela mostra o código do país no lugar do escudo: o jogo não tem os escudos das federações e não inventa um.
+- **Próxima data.** `getNationalTeam` diz em `nextWindow` o dia da próxima lista e os dias da data FIFA, mesmo antes da primeira convocação.
 
 ## Diferenças do real
 
