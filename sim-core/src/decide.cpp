@@ -226,7 +226,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     const Runner& keeper = field_[1 - t][0];
     const Vec3 k = own(t, keeper.pos);
     for (double side : {-1.0, 1.0}) {
-      const Vec3 aim{halfL(), side * (kGoalHalf - 0.6 - 1.0 * (1 - p.finishing)), 0};
+      const Vec3 aim{halfL(), side * (kGoalHalf - 0.5 - 1.6 * (1 - p.finishing)), 0};
       const Vec3 path = aim - flat(at);
       const double len = lengthXY(path);
       double clear = 1.0;
@@ -334,7 +334,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     if (!head && dist < 12) power *= 0.88;
     // Pênalti: bola parada, sem pressa e sem marcação. O erro é bem menor que o de uma finalização em jogo.
     const bool penalty = play_.phase == Phase::Restart && play_.restart == Restart::Penalty;
-    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.045) + (head ? 0.16 : 0.23) * (1.0 - p.finishing);
+    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.02) + (head ? 0.16 : 0.25) * (1.0 - p.finishing);
     const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * std::min(strain, 4.0));
     const double time = dist / (power * 0.93);
     const double aimZ = 0.5 + 1.1 * rng_.unit();
@@ -347,7 +347,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     play_.shotTick = tick_;
     play_.shotRead = rng_.gauss() * (0.05 + 1.0 * (1.0 - spec(1 - t, 0).goalkeeping));
     // Cai antes de ver, e só sai da linha depois do toque.
-    if (penalty) play_.shotRead = rng_.gauss() * 4.5, play_.shotTick += 4;
+    if (penalty) play_.shotRead = rng_.gauss() * 4.5, play_.shotTick += 5;
     strike(t, i, {u.x * power, u.y * power, clamp(up, 0.0, power)}, {0, 0, rng_.gauss() * 12}, 0.6);
     return;
   }
