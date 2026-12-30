@@ -4,7 +4,7 @@
  */
 const WHOLE = 'RUS BUL SVK SVN ISR CYP CHN IRL KAZ FIN ISL EST LVA GEO BLR FRO CAN IRN IND THA IDN'.split(' ');
 const SECOND = 'BEL TUR SCO AUT SUI POL JPN SRB UKR ROU'.split(' ');
-const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU'.split(' ');
+const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU SRB KSA EGY ALG'.split(' ');
 export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS])].sort();
 
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
