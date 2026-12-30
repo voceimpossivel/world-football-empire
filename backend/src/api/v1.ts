@@ -576,7 +576,9 @@ export const SquadLife = z.strictObject({
     // Garoto que subiu da base e ainda não rende tudo no profissional.
     settling: z.strictObject({ since: day, percent: pct }).nullable(),
     // Veterano que cuida dele: adapta-se mais depressa e aprende um pouco mais. canBeMentor: tem idade e liderança e está livre.
-    mentor: z.strictObject({ playerId: id, name: z.string(), since: day, nextChangeOn: day.nullable() }).nullable(), canHaveMentor: z.boolean(), canBeMentor: z.boolean(),
+    mentor: z.strictObject({ playerId: id, name: z.string(), since: day }).nullable(),
+    /** Até quando não dá para escolher outro mentor, mesmo depois de encerrar; nulo: já pode. */
+    mentorChangeOn: day.nullable(), canHaveMentor: z.boolean(), canBeMentor: z.boolean(),
     // prefers: o assunto a que ele responde melhor, ficção do jogo; nulo até a primeira conversa.
     talk: z.strictObject({ last: z.strictObject({ on: day, ...talkResult }).nullable(), nextOn: day.nullable(), prefers: z.enum(TOPICS).nullable() }),
   })),
