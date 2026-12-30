@@ -1,6 +1,6 @@
 import { inTx, type Db } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { createEdition, createTableRule, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
+import { createEdition, createTableRule, markUnderway, regulations, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
 import { generateUniverse, type Category, type LeaguePlan, type UniverseConfig } from '../universe/generate.ts';
@@ -67,10 +67,14 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       if (cups.length) {
         const wanted = [...new Set(cups.flatMap((c) => Object.values(c.pools).flat()))].map((c) => u.clubIds[c]!);
         const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
-        for (const c of cups) await openCupSeason(tx, {
-          universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, ...(c.region ? { region: c.region } : {}), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
-          pools: Object.fromEntries(Object.entries(c.pools).map(([k, list]) => [k, list.map((x) => teamOf.get(u.clubIds[x]!)!)])),
-        });
+        for (const c of cups) {
+          const { editionId } = await openCupSeason(tx, {
+            universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, ...(c.region ? { region: c.region } : {}), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
+            pools: Object.fromEntries(Object.entries(c.pools).map(([k, list]) => [k, list.map((x) => teamOf.get(u.clubIds[x]!)!)])),
+          });
+          // As copas da Europa começaram em agosto ou setembro.
+          if (regulations.EUROPE_CUPS.some((e) => e.now.name === c.name)) await markUnderway(tx, editionId);
+        }
       }
       if (plan.cups) await openDecider(tx, { universeId: u.universeId, countryId, code, seed: plan.seed }, plan.season);
       // No mundo real, país sem copa própria escrita fica sem copa: não se inventa uma.

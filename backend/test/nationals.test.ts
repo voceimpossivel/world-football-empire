@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { callUp, createNationalTeams, friendlies, windowCalledOn } from '../src/app/world/nationals.ts';
+import { callUp, createNationalTeams, friendlies, nextWindow, windowCalledOn } from '../src/app/world/nationals.ts';
 import type { Candidate } from '../src/app/world/lineup.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
@@ -57,6 +57,8 @@ test('no mundo: convoca, tira os convocados dos clubes, joga os amistosos e devo
   const { teams } = NationalTeams.parse(await nationalTeams(db, me, u)), before = NationalTeam.parse(await nationalTeam(db, me, teams[0]!.teamId));
   assert.equal(teams.length, 4);
   assert.deepEqual([before.callUp!.from, before.callUp!.to, before.callUp!.players.length, before.callUp!.players[0]!.position], ['2027-03-22', '2027-03-30', 26, 'GK']);
+  assert.deepEqual(before.nextWindow, { calledOn: '2027-05-31', from: '2027-06-07', to: '2027-06-15' });
+  assert.deepEqual([nextWindow('2027-01-10', null).calledOn, nextWindow('2027-03-15', null).calledOn, nextWindow('2027-03-15', '2027-03-22').calledOn, nextWindow('2027-12-01', '2027-11-08').from.slice(0, 7)], ['2027-03-15', '2027-03-15', '2027-05-31', '2028-03']);
   assert.deepEqual(before.fixtures.map((f) => [f.day, f.status, f.score]), [['2027-03-30', null, null], ['2027-03-26', null, null]]);
   const first = before.callUp!.players[0]!, lost = ClubCallUps.parse(await clubCallUps(db, me, first.club!.id)).callUps;
   assert.ok(lost.some((c) => c.playerId === first.playerId && c.teamId === before.teamId && c.from === '2027-03-22'));
