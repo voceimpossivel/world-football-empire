@@ -37,7 +37,7 @@ test('mundo com ritmo: prazo da escalação, hora do jogo, partida ao vivo e res
   process.env['WFE_MATCH_RUNNER'] = real;
   assert.equal(await stepUniverse(s.db, u), 'opened');
   live.start(20);
-  const match = await s.one('SELECT match_id v FROM matches.kickoff');
+  const match = await s.one('SELECT match_id v FROM matches.kickoff WHERE match_id <> $1', [s.s.match]);
   await page.goto(`${s.origin}/match/${match}`);
   await visible(page, /Começa às .*, em 1 minuto/);
   await visible(page, /Principal masculino, Marcado/);
