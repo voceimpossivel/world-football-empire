@@ -175,11 +175,23 @@ export function rated(p: Rated, slot: string): number {
 }
 // Um reserva para cada setor, na ordem em que fazem falta; depois, o melhor que sobrar na própria posição.
 const BENCH_LINES = ['GK', 'CB', 'CM', 'ST', 'RW', 'LB', 'CM'];
-/** Completa titulares e reservas com o melhor de cada posição hoje. Nenhum titular é improvisado: sem atleta da posição, a vaga fica vazia. */
+// A linha de cada posição e quanto rende quem joga a essa distância dela, como na conta da comissão (LINE e familiarity em lineup.ts).
+const LINE: Record<string, number> = { GK: 0, RB: 1, CB: 1, LB: 1, DM: 2, CM: 2, AM: 2, RW: 2, LW: 2, ST: 3 }, NEAR = [.88, .75, .65, .6];
+/** Vagas sem ninguém da posição ficam com quem rende mais ali, de preferência da mesma linha. No gol ninguém improvisa, nem o goleiro na linha. */
+function improvise(starters: readonly (string | null)[], slots: readonly string[], free: Rated[]): (string | null)[] {
+  const out = [...starters], worth = (p: Rated, slot: string) => rated(p, slot) * NEAR[Math.abs(LINE[p.position]! - LINE[slot]!)]!;
+  for (;;) {
+    let best = -1, at = -1, who = -1;
+    for (const [i, slot] of slots.entries()) if (!out[i] && slot !== 'GK') for (const [k, p] of free.entries()) if (p.position !== 'GK' && worth(p, slot) > best) { best = worth(p, slot); at = i; who = k; }
+    if (at < 0) return out;
+    out[at] = free.splice(who, 1)[0]!.id;
+  }
+}
+/** Completa titulares e reservas com o melhor de cada posição hoje; onde falta atleta da posição, entra quem joga mais perto dela. */
 export function fillByPosition(d: Draft, squad: Rated[]): Draft {
   const used = new Set([...d.starters, ...d.bench]);
   const free = squad.filter((p) => !used.has(p.id) && !p.injury);
-  const starters = seat(d.starters, slotsOf(d.orders.formation), free, rated), bench = seat(d.bench, BENCH_LINES.slice(0, d.bench.length), free, rated);
+  const slots = slotsOf(d.orders.formation), starters = improvise(seat(d.starters, slots, free, rated), slots, free), bench = seat(d.bench, BENCH_LINES.slice(0, d.bench.length), free, rated);
   free.sort((a, b) => Number(a.position === 'GK') - Number(b.position === 'GK') || rated(b, b.position) - rated(a, a.position));
   return { ...d, starters, bench: bench.map((id) => id ?? free.shift()?.id ?? null) };
 }
@@ -263,4 +275,17 @@ type Table = NonNullable<Routes['getStandings']['response']['table']>;
 /** A tabela em que a equipe está: a da liga, ou a do seu grupo na última fase de grupos que ela disputou. */
 export function tableOf(d: Pick<Routes['getStandings']['response'], 'table' | 'stages'> | null | undefined, teamId: string): Table | null {
   return d?.table ?? d?.stages?.flatMap((s) => s.groups).findLast((g) => g.some((r) => r.team.teamId === teamId)) ?? null;
+}
+
+/** Texto sem acento nem maiúscula, para busca. */
+export const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+type Placed = { name: string; country: { id: string; name: string; code?: string } | null; region: string | null; tier: number | null; decider: boolean };
+/** Campeonatos por país: primeiro o de casa, depois os internacionais, depois os demais em ordem alfabética. Em cada um: divisões, copas, repescagens; os regionais à parte. */
+export function byCountry<C extends Placed>(list: readonly C[], home: string | null, locale: string): { country: C['country']; list: C[]; regional: C[] }[] {
+  const groups = new Map<string, C[]>();
+  for (const c of list) { const k = c.country?.id ?? '', of = groups.get(k); if (of) of.push(c); else groups.set(k, [c]); }
+  const rank = (c: C['country']) => (c === null ? 1 : c.id === home ? 0 : 2), order = (c: C) => c.tier ?? (c.decider ? 99 : 90);
+  return [...groups.values()].map((of) => { const sorted = of.toSorted((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, locale)); return { country: of[0]!.country, list: sorted.filter((c) => c.region === null), regional: sorted.filter((c) => c.region !== null) }; })
+    .sort((a, b) => rank(a.country) - rank(b.country) || (a.country?.name ?? '').localeCompare(b.country?.name ?? '', locale));
 }

@@ -82,15 +82,15 @@ function Preview({ clubId }: { clubId: string }) {
             {short.length > 0 && <Notice kind="info"><p>{t('preview.missing', { teams: short.map((x) => `${i18n.code('category', x.category)}: ${x.missing}`).join('; ') })}</p></Notice>}
             <div className="filters"><Select label={t('preview.show')} value={shown} options={[['leaving', t('preview.leaving')], ['all', t('preview.all')]] as const} onChange={show} /></div>
             {!players.length ? <p role="status">{t('preview.none')}</p> : (
-              <TableWrap><table>
-                <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('preview.outcome')}</th><th scope="col">{t('preview.reason')}</th><th scope="col">{t('preview.contract')}</th></tr></thead>
-                <tbody>{players.map((p) => (
-                  <tr key={p.player.id}>
-                    <th scope="row"><Link to={href.player(p.player.id)}>{p.player.name}</Link> <span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}</span></th>
-                    <td>{i18n.code('category', p.category)}</td>
-                    <td>{i18n.code('preview.outcome', p.outcome)}{p.toCategory && p.toCategory !== p.category && ` (${i18n.code('category', p.toCategory)})`}{p.mayRetire && <span className="hint"> {t('preview.mayRetire')}</span>}</td>
-                    <td>{i18n.code('preview.reason', p.reason)}</td>
-                    <td>{p.contract ? `${t('transfers.contractUntil', { day: i18n.day(p.contract.endsOn) })}, ${i18n.money(p.contract.wageCentsMonth)}` : '–'}</td>
+              <TableWrap><table className="stacked" role="table">
+                <thead role="rowgroup"><tr role="row"><th scope="col">{t('squad.name')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('preview.outcome')}</th><th scope="col">{t('preview.reason')}</th><th scope="col">{t('preview.contract')}</th></tr></thead>
+                <tbody role="rowgroup">{players.map((p) => (
+                  <tr key={p.player.id} role="row">
+                    <th scope="row" role="rowheader"><Link to={href.player(p.player.id)}>{p.player.name}</Link> <span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}</span></th>
+                    <td role="cell" data-label={t('club.team')}>{i18n.code('category', p.category)}</td>
+                    <td role="cell" data-label={t('preview.outcome')}>{i18n.code('preview.outcome', p.outcome)}{p.toCategory && p.toCategory !== p.category && ` (${i18n.code('category', p.toCategory)})`}{p.mayRetire && <span className="hint"> {t('preview.mayRetire')}</span>}</td>
+                    <td role="cell" data-label={t('preview.reason')}>{i18n.code('preview.reason', p.reason)}</td>
+                    <td role="cell" data-label={t('preview.contract')}>{p.contract ? `${t('transfers.contractUntil', { day: i18n.day(p.contract.endsOn) })}, ${i18n.money(p.contract.wageCentsMonth)}` : '–'}</td>
                   </tr>
                 ))}</tbody>
               </table></TableWrap>
@@ -138,7 +138,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
                     <tr key={c.contractId} role="row">
                       <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.injured && `, ${t('injury.injured')}`}</span></th>
                       <td role="cell" data-label={t('club.team')}>{c.category ? i18n.code('category', c.category) : '–'}</td><td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
-                      <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}</td>
+                      <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}{Number(d.wagesCentsMonth) > 0 && <span className="hint"> {t('contracts.share', { n: i18n.percent(Number(c.wageCentsMonth) / Number(d.wagesCentsMonth)) })}</span>}</td>
                       {acts && <td role="cell" className="acts"><div className="actions tight">{d.canManage && started && act('renew', c)}{d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</div></td>}
                     </tr>
                   );

@@ -12,7 +12,9 @@ test('presença: o colega aparece como está de verdade', async (t) => {
   await other.getByText('Desconectado').waitFor();
   await a.getByRole('row', { name: /coach0 \(você\)/ }).getByText('Disponível').waitFor();
   const b = await s.signedIn('coach1');
+  // A página do colega só pergunta de novo daqui a 20 s: a recarga espera o servidor ter gravado.
   await b.getByLabel('Sua presença').selectOption({ label: 'Ocupado' });
+  for (let i = 0; i < 100 && !(await s.db.query(`SELECT 1 FROM multiplayer.presence WHERE user_id = $1 AND status = 'busy'`, [s.s.users[1]])).rowCount; i++) await b.waitForTimeout(100);
   await a.clock.install();
   await a.reload();
   await other.getByText('Ocupado').waitFor();

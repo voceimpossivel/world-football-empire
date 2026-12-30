@@ -17,10 +17,13 @@ constexpr Slot kFormations[3][kOnPitch] = {
 };
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
 constexpr double kBoards = 5.0;     // m, da linha às placas
+constexpr double kAhead = 25.0;
+constexpr double kRunFrom = 0.0, kRunShare = 0.7, kSupport = 0.6;  // m além do meio, e quanto da corrida à área ele faz
 constexpr double kReflex = 12;       // tiques
 constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la
+constexpr double kEarly = 0.05;      // s de sobra a partir dos quais ele espera
 constexpr double kTempt = 0.06;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
-constexpr double kLunge = 5.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
+constexpr double kLunge = 9.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
 constexpr double kLineError = 4.5;  // m
 constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
 constexpr double kBackLine = 0.18, kDepth = 0.52;
@@ -132,6 +135,7 @@ void Match::decideMovement() {
     const double bias = play_.lastTeam == 0 ? -0.15 : (play_.lastTeam == 1 ? 0.15 : 0.0);
     play_.possession = reach[0].time + bias < reach[1].time ? 0 : 1;
   }
+  const auto hurried = [&](int t, int i, const Reach& r) { return r.time - timeTo(t, i, r.point) < kEarly; };
   const int with = play_.possession, without = 1 - with;
   attackShape(with);
   defendShape(without, best[without]);
@@ -140,7 +144,7 @@ void Match::decideMovement() {
   const auto chase = [&](int t) {
     const Vec3 way = unitXY(reach[t].point - field_[t][best[t]].pos, {});
     // Quem corta não freia para esperar: ataca a bola antes que ela chegue ao destinatário.
-    const double charge = t == without && !controlled ? kCharge : 0.0;
+    const double charge = t == without && !controlled && hurried(t, best[t], reach[t]) ? kCharge : 0.0;
     order(t, best[t], reach[t].point, 1.0, std::max(charge, dotXY(reach[t].vel, way)));
   };
   if (best[with] >= 0) chase(with);
@@ -158,7 +162,8 @@ void Match::decideMovement() {
     if (!d.active || lengthXY(r.point - d.pos) > kLunge || r.time > reach[with].time) continue;
     d.target = inField(r.point);
     d.effort = 1.0;
-    d.arrive = i == best[without] ? std::max(kCharge, dotXY(r.vel, unitXY(r.point - d.pos, {}))) : kCharge;
+    // Com tempo de sobra ele espera a bola no lugar; se passasse correndo, ela cruzaria às suas costas.
+    d.arrive = hurried(without, i, r) ? kCharge : 0.0;
   }
 }
 
@@ -174,17 +179,51 @@ void Match::press(int t, int i) {
 
 void Match::tryTackles(int t) {
   const Runner& a = field_[1 - t][play_.lastPlayer];
+  // Último homem: falta ali é vermelho, e ele sabe. Só vai na bola se ela estiver bem exposta.
+  const Vec3 q = own(1 - t, a.pos);
+  int behind = 0;
+  for (int j = 1; j < kOnPitch; ++j) behind += field_[t][j].active && own(1 - t, field_[t][j].pos).x > q.x - 1;
+  const double careful = behind <= 1 && q.x > halfL() - 34 && std::fabs(q.y) < 18 ? 0.35 : 0.0;
   for (int i = 0; i < kOnPitch; ++i) {
     Runner& d = field_[t][i];
     if (!canAct(t, i) || tick_ < d.busyUntil || lengthXY(d.pos - ball_.pos) > 1.25) continue;
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.50 : 0.0);
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.50 : 0.0) - careful;
     if (exposed < kTempt) continue;
     tackle(t, i);
     return;
   }
+}
+
+// Bola perto da área rival: o homem do lado oposto fecha no segundo pau e um dos meias chega de trás.
+// Os outros meias e os laterais ficam, para o time não se abrir ao contra-ataque.
+Vec3 Match::boxRun(int team, int slot, Vec3 base) const {
+  const Vec3 ball = own(team, ball_.pos);
+  const double go = clamp((ball.x - kRunFrom) / 14.0, 0, 1) * kRunShare;
+  if (go <= 0) return base;
+  const int f = static_cast<int>(tactics_[team].formation);
+  const Slot s = kFormations[f][slot];
+  if (s.x < 0.37 || s.x > 0.62) return base;
+  Vec3 to = base;
+  if (std::fabs(s.y) > 0.3) {
+    if (ball.y * s.y > 0 && std::fabs(ball.y) > 9.0) return base;  // o do lado da bola dá largura
+    to = {std::min(ball.x + kAhead, halfL() - 7.5), s.y > 0 ? 6.5 : -6.5, 0};
+  } else {
+    bool first = true;
+    // Chega o meia mais longe da bola; no empate, o de número menor.
+    for (int j = 1; j < kOnPitch; ++j) {
+      const Slot o = kFormations[f][j];
+      if (j == slot || !field_[team][j].active || o.x < 0.37 || o.x > 0.62 || std::fabs(o.y) > 0.3) continue;
+      const double mine = ball.y > 0 ? -s.y : s.y, his = ball.y > 0 ? -o.y : o.y;
+      if (his > mine || (his == mine && j < slot)) first = false;
+    }
+    // O que fica dá apoio na entrada da área: recebe de volta, chuta de longe e está perto se a bola sobrar.
+    if (!first) return base + (Vec3{std::max(base.x, std::min(ball.x - 4.0, halfL() - 22.0)), 0.5 * base.y, 0} - base) * (go / kRunShare * kSupport);
+    to = {std::min(ball.x + 3.0, halfL() - 14.0), s.y > 0 ? 3.0 : -3.0, 0};
+  }
+  return base + (to - base) * go;
 }
 
 void Match::attackShape(int t) {
@@ -195,7 +234,7 @@ void Match::attackShape(int t) {
     if ((tick_ / kDecisionPeriod + i) % 3 != 0) continue;  // reavalia a cada 300 ms
     const Runner& r = field_[t][i];
     const PlayerSpec& p = spec(t, i);
-    const Vec3 base = anchor(t, i, true);
+    const Vec3 base = boxRun(t, i, anchor(t, i, true));
     // Quem segura a linha às vezes erra o tempo, e o erro dura a corrida inteira: um por atleta a cada 4 s,
     // tirado da semente e do momento para não ser mais um campo de estado.
     Rng timing(cfg_.seed ^ (static_cast<std::uint64_t>(tick_ / 200) * 64 + static_cast<std::uint64_t>(t * kOnPitch + i)) * 0x9e3779b97f4a7c15ULL);
