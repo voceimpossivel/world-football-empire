@@ -52,7 +52,7 @@ Não adotados agora: Redis, filas externas, Go/Rust, Docker em produção, micro
 
 ## Módulos
 
-`backend/src/modules/modules.json` é o contrato: os 23 módulos da especificação mais `world` (geografia, universo e relógio) e `medical` (lesões). Nove ainda são só o contrato, sem código: `economy`, `staff`, `scouting`, `infrastructure`, `fans`, `history`, `notifications`, `moderation` e `admin`. As regras econômicas de hoje estão em `src/app/world`, porque combinam vários módulos.
+`backend/src/modules/modules.json` é o contrato: os 23 módulos da especificação mais `world` (geografia, universo e relógio), `medical` (lesões) e `squad` (papel combinado, capitão e conversas). Nove ainda são só o contrato, sem código: `economy`, `staff`, `scouting`, `infrastructure`, `fans`, `history`, `notifications`, `moderation` e `admin`. As regras econômicas de hoje estão em `src/app/world`, porque combinam vários módulos.
 Regras, todas verificadas por teste automático:
 
 1. Dependências formam um grafo sem ciclos.
@@ -156,6 +156,20 @@ Na máquina de nuvem, uma partida de 90 minutos com o futebol completo (regras 2
 O hash passou a consumir palavras de 8 bytes de uma vez, em vez de byte a byte, o que baixou a partida de 1,04 s para 0,87 s na primeira versão do futebol.
 Uma partida medida sozinha não é número de capacidade: rede, banco e concorrência ficam para o laboratório de carga.
 Snapshot bruto: 214 bytes, 5,35 kB/s por espectador a 25 Hz, sem cabeçalhos nem compressão.
+
+### O custo de um ano não pode crescer com a idade do universo
+Simulando décadas, cada ano saía mais lento que o anterior. A busca por eventos pendentes relia todos os eventos do mesmo tipo desde o primeiro dia,
+de todos os universos do servidor. Agora cada consumidor guarda até onde já recebeu tudo (`platform.event_cursor`, migração 0062). O atalho só anda sob uma
+trava que garante não haver publicação em curso, para nunca passar por cima de um evento gravado com atraso; se alguém estiver publicando, fica para depois.
+
+Medido em um mundo de 24 clubes, com o motor de mentira dos testes e três processos na mesma máquina de 4 núcleos, uma execução de cada:
+
+| | Ano 1 | Ano 43, antes | Ano 43, depois |
+|---|---|---|---|
+| Um ano inteiro | 65 s | 90 s | 76 s |
+| Uma busca sem nada pendente | | 52 ms | 1 ms |
+
+O que ainda cresce são as leituras que passam por atletas aposentados e por todo o histórico financeiro. São pequenas aqui; medir de novo no universo padrão.
 
 ### Laboratório de carga: linha de base com o núcleo 0.3.0
 

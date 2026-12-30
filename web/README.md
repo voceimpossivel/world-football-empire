@@ -6,6 +6,7 @@ React e TypeScript. Mostra e altera dados do jogo pela API v1; não simula parti
 |---|---|
 | `npm ci && npm run dev` | desenvolvimento em `localhost:5173`, encaminhando `/v1` para `WFE_API_URL` (padrão `127.0.0.1:8080`) |
 | `npm run build` | gera `dist/` |
+| `npm run photos` | baixa para `public/photos/`, fora do Git, as fotos de `src/app/photos.json`. Rode antes de abrir ou compilar o jogo; o Wikimedia limita os pedidos, então pode demorar. Parou no meio, continua de onde estava |
 | `npm run typecheck`, `npm test`, `npm run test:e2e` | tipos, unidade e navegador. O último precisa de `WFE_TEST_DATABASE_URL` e de `npm ci` em `backend/`; `scripts/check.sh` cuida disso |
 
 ## Regras

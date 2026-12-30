@@ -3,16 +3,17 @@ import { AppError } from '../../platform/errors.ts';
 import { rolesOf, seesUniverse } from '../permissions/contract.ts';
 
 export type Score = { home: number; away: number } | null;
-export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
+export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Gols na disputa de pênaltis; nulo se não houve. */ penalties: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
 type Side = 'home' | 'away';
 interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string; heightCm: number }[] }
 export interface MatchView {
-  id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; kickoffAt: string | null; halfSeconds: number;
+  id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; penalties: Score; kickoffAt: string | null; halfSeconds: number;
   finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
   events: { tick: number; type: string; side: Side | null; commandSeq: number | null; detail: string }[];
 }
 
-const SCORE = `CASE WHEN m.home_score IS NOT NULL THEN json_build_object('home', m.home_score, 'away', m.away_score) END score`;
+const SCORE = `CASE WHEN m.home_score IS NOT NULL THEN json_build_object('home', m.home_score, 'away', m.away_score) END score,
+  CASE WHEN m.home_penalties IS NOT NULL THEN json_build_object('home', m.home_penalties, 'away', m.away_penalties) END penalties`;
 
 export async function matchesOfFixtures(db: Db | Tx, fixtureIds: string[]): Promise<MatchSummary[]> {
   const { rows } = await db.query<Omit<MatchSummary, 'kickoffAt'> & { kick: Date | null }>(

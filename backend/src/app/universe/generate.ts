@@ -1,4 +1,4 @@
-import type { regulations } from '../../modules/competitions/contract.ts';
+import type { Opening, regulations } from '../../modules/competitions/contract.ts';
 import { Rng } from './rng.ts';
 import { CULTURES, freshWord, namePool, personName, plain, shortCode, type Culture, type NamePool } from './names.ts';
 
@@ -49,7 +49,7 @@ export interface ClubPlan {
 }
 /** Ex-atleta de verdade. fromYear e toYear só quando uma fonte os confirma. */
 export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean; /** Item da Wikidata que confirma quem é. */ wikidata?: string }
-export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number; /** Divisão disputada em fases, com regulamento próprio. */ regulation?: regulations.Published }
+export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number; /** Divisão disputada em fases, com regulamento próprio. */ regulation?: regulations.Published; /** Campeonato já em andamento: placares e pontos perdidos, por clube. Sem placares, só o segundo turno é jogado, do zero. Quem não entra por "clubes" vem no fim da lista. */ underway?: { played: [number, number, number, number][]; deductions: [number, number][] } }
 export interface RuleSetPlan { category: Category; name: string; version: number; halfSeconds: number; maxSubstitutions: number; length: number; width: number }
 export interface UniversePlan {
   generator: 1; seed: string; config: UniverseConfig; season: string;
@@ -61,11 +61,13 @@ export interface UniversePlan {
   /** De onde saem os nomes dos treinadores; sem isto, da cultura de cada país. */
   names?: NamePool;
   /** Países em que os treinadores saem de outra lista de nomes. */
-  abroad?: { names: NamePool; countries: number[] };
+  abroad?: { names: NamePool; countries: number[] }[];
   /** Janelas de transferência de um país, no lugar das do jogo, com os mesmos códigos. */
   windows?: { country: number; code: string; opens: string; closes: string }[];
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
+  /** Torneios da Uefa já em andamento, do mais importante ao menos importante. Os placares e jogos citam cada clube pela posição na lista, a partir de 1. */
+  uefa?: { regulation: regulations.Published; clubs: number[]; opening: Opening }[];
   /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
   recopa?: [number, number];
 }
@@ -310,8 +312,9 @@ export function generateUniverse(config: UniverseConfig, seed: number | bigint |
     }
     const division = (d: number): number[] => Array.from({ length: config.clubsPerDivision }, (_, i) => first + d * config.clubsPerDivision + i);
     for (let d = 0; d < config.divisions; d++) leagues.push({ country: ci, name: `${ORDINALS[d]} Divisão de ${country.name}`, category: 'men_first', tier: d + 1, clubs: division(d) });
-    leagues.push({ country: ci, name: `Liga Sub-20 de ${country.name}`, category: 'men_u20', tier: 1, clubs: division(0) });
-    leagues.push({ country: ci, name: `Liga Sub-17 de ${country.name}`, category: 'men_u17', tier: 1, clubs: division(0) });
+    // A base de toda divisão joga; quem sobe e desce é o profissional, e ela o acompanha.
+    for (const [category, label] of [['men_u20', 'Sub-20'], ['men_u17', 'Sub-17']] as const) for (let d = 0; d < config.divisions; d++)
+      leagues.push({ country: ci, name: `Liga ${label} de ${country.name}${d ? `, ${ORDINALS[d]} Divisão` : ''}`, category, tier: d + 1, clubs: division(d), slots: 0 });
   }
   return { generator: 1, seed: canonical, config, season: String(year), confederations, countries, clubs, players, leagues, ruleSets: RULES };
 }

@@ -69,7 +69,7 @@ export const squad = (db: Db, userId: string, teamId: string) => snapshot(db, as
   const fit = await candidates(tx, [teamId], team.currentDay), morale = await moraleOn(tx, fit, team.currentDay), available = new Set(fit.get(teamId)!.map((c) => c.playerId));
   const players = (await playersOn(tx, ids, team.currentDay)).map((p) => {
     const d = deals.get(p.id);
-    return { ...p, condition: condition.get(p.id) ?? null, morale: available.has(p.id) ? morale(teamId, p.id) : null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], unregistered: registration.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
+    return { ...p, condition: condition.get(p.id) ?? null, morale: available.has(p.id) ? morale.of(teamId, p.id) : null, injury: injuries.get(p.id) ?? null, cards: cards.get(p.id) ?? [], unregistered: registration.get(p.id) ?? [], contract: d ? { endsOn: d.endsOn, wageCentsMonth: wages ? d.wageCentsMonth : null } : null };
   });
   return { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, players };
 });
@@ -160,9 +160,9 @@ export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(
     totals: { titles: first.filter((p) => p.champion).length, youthTitles: past.filter((p) => p.champion).length - first.filter((p) => p.champion).length,
       promotions: first.filter((p) => p.outcome === 'promoted').length, relegations: first.filter((p) => p.outcome === 'relegated').length },
     seasons: [...new Set([...past.map((p) => p.season), ...changes.keys()])].sort().reverse().map((season) => {
-      const r = changes.get(season);
+      const r = changes.get(season), played = past.filter((p) => p.season === season);
       return {
-        season, competitions: past.filter((p) => p.season === season).map(({ season: _, ...p }) => p),
+        season, seasonStartsYear: Math.min(Number(season), ...played.map((p) => p.seasonStartsYear)), competitions: played.map(({ season: _, seasonStartsYear: __, ...p }) => p),
         reputation: r ? { before: shown(r.before), after: shown(r.after), parts: inside ? { performance: r.performance, titles: r.titles, division: r.division, finance: r.finance, adjustment: r.adjustment } : null } : null,
       };
     }),

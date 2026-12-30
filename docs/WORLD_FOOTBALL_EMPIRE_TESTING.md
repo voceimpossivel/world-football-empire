@@ -2,18 +2,18 @@
 
 `./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`. `check.sh servidor` ou `check.sh interface` roda só essa parte; o GitHub roda as duas em paralelo.
 
-## Resultado em 29/12/2026 
+## Resultado em 30/12/2026
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.954 de 3.954 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.915 de 3.915 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência; em ARM os sanitizers jogam só as partidas de referência curtas e os lances montados (`--brief`), porque o conjunto inteiro passa de 13 minutos |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 349 testes: 348 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
-| Interface, unidade | 43 de 43 testes |
+| Backend com PostgreSQL 16 | 354 testes: 353 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Interface, unidade | 47 de 47 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 40 de 40 testes |
 
 ### Motor de mentira
@@ -29,7 +29,7 @@
 - Bola contra soluções analíticas: alcance no vácuo, altura do quique, distância de rolamento, simetria do efeito.
 - Determinismo, ordem de chegada irrelevante, comando ao vivo igual a comando em lote.
 - Quatro partidas de referência: 90 minutos com 300 ordens, 90 minutos com atributos variados, sub-13 em campo molhado e curta em sintético.
-- **Lances montados:** gol, bola sobre a linha, gol contra, traves, lateral, escanteio, tiro de meta, impedimento (e quando não é), falta, pênalti, último homem, segundo amarelo, goleiro expulso, defesa, recuo, toque duplo, distância da barreira e troca só com bola parada.
+- **Lances montados:** gol, bola sobre a linha, gol contra (inclusive o goleiro que não empurra para dentro a bola que ia para fora), traves, lateral, escanteio, tiro de meta, impedimento (e quando não é), falta, pênalti, último homem, segundo amarelo, goleiro expulso, defesa, recuo, toque duplo, distância da barreira e troca só com bola parada.
 - **Partidas inteiras:** em todo gol a bola estava cruzando a meta; súmula, placar e estatísticas batem; ninguém sai do lugar possível.
 - **Estatística:** 48 partidas dentro de faixas largas, sem vantagem de lado; elenco melhor vence mais; linha, largura e intensidade mudam posição e cansaço.
 - Um motor desviado de propósito em 1 ulp é localizado no tick e no campo exatos.
@@ -45,7 +45,7 @@
 - **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
 - **Replay:** qualquer trecho pelo quadro-chave é igual, byte a byte, ao da partida refeita do começo; cache estragado, registro adulterado, motor antigo, vagas e quem pode ver o quê.
 - **Universo gerado:** mesma semente, mesmo mundo; elencos, contratos e finanças coerentes; nomes longe dos reais.
-- **Competições:** tabela, descanso, desempates um a um, copa com jogo extra e sorteio, dois jogos no mesmo dia recusados também em corrida.
+- **Competições:** tabela, descanso, desempates um a um, copa decidida nos pênaltis da partida, ou com jogo extra e sorteio, dois jogos no mesmo dia recusados também em corrida.
 - **Relógio do mundo:** um ano com mais de 200 quedas provocadas, em todas as fases, conta a mesma história de um ano sem quedas; dois processos no mesmo dia avançam um só.
 - **Ritmo do mundo:** um dia por vez, sem recuperar atraso; dois servidores disputando; universo com defeito não para os outros; história igual com ritmo e por comando; processo do mundo morto e substituído.
 - **Partida do calendário ao vivo:** duas pessoas simuladas jogam, o servidor cai no meio e o placar chega ao mundo; partida abandonada é concluída no prazo.
@@ -58,6 +58,7 @@
 - **Lesões:** prazos, histórico intocável, substituto na escalação e um clube inteiro lesionado que ainda joga.
 - **Cartões e suspensões:** meia temporada com cartões de sobra, conferida jogo a jogo por uma conta feita só com a súmula; série de amarelos que zera na fase do regulamento, dois amarelos que viram vermelho, terceiro amarelo com vermelho no mesmo jogo, e o banco que recusa escalar suspenso. Os cartões do teste vêm do motor de mentira.
 - **Moral, vídeo e campo neutro** (`test/morale.test.ts`): a conta da moral sozinha; cinco meses de mundo com a moral congelada em toda escalação, sem inflar; árbitro de vídeo e campo neutro fase a fase em cada regulamento.
+- **Dia a dia do elenco** (`test/squad-life.test.ts`): as regras puras de papel, conversa, carga, risco e adaptação; permissões, prazos e limite semanal sob concorrência; a soma das partes igual à moral; a conta do banco igual à do modelo; exportação e importação. `bench/squad-lab.ts` mede condição, rodízio, lesões e moral com o motor real.
 - **Inscrição** (`test/registration.test.ts`): meio ano de mundo com um atleta trocado de clube entre clubes da mesma copa; ele joga a liga pelo clube novo e não joga a copa. O prazo é conferido na véspera e no dia.
 - **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação; acordo aberto, rompido, refeito sem desconto e quitado; cinquenta anos de reputação sem inflar nem achatar.
 - **Mercado:** soma zero, sigilo, clube de pessoa que não responde sozinho, transferência pela metade recusada pelo banco, e duas pessoas combinadas que não conseguem passar dinheiro nem atletas.

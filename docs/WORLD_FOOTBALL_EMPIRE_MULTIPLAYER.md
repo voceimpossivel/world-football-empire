@@ -16,6 +16,10 @@ O jogador é treinador: envia poucas decisões, não movimentos por quadro. Logo
 
 **Implementado e testado:** todos os passos por HTTP, com relógio de 50 Hz no servidor.
 **Escalação e ordens deixadas prontas** (`PUT /v1/teams/{teamId}/lineup`) valem desde o início da próxima partida da equipe. A gravação leva a versão lida: se outro administrador mudou antes, a resposta é `version_conflict`.
+
+**Escalação sugerida** (`GET /v1/teams/{teamId}/lineup/suggested`) é a que o relógio usaria sem nada salvo, no 4-4-2 e com até 7 reservas: deixa de fora lesionados, suspensos, não inscritos e estrangeiros além do limite do próximo jogo. Só sugere: nada é gravado. Não chama atletas de outras equipes do clube; sem onze aptos, volta vazia.
+
+**Disputa de pênaltis** aparece em `penalties`, separada de `score`, na agenda do clube, na chave e na partida. Nulo: não houve disputa.
 **Não implementado:** presença por conexão; quem treina continua mandando o sinal de vida.
 
 ## Presença

@@ -1,11 +1,13 @@
 {
   "country": "NIG",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568083"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568083",
+    "https://www.lesahel.org/football-lancement-de-la-saison-2026-2027-de-la-ligue-nationale/"
   ],
   "competitions": [
-    {"competition": "Super Ligue", "season": 2027, "tier": 1, "entries": {"clubes": ["nig-as-police", "nig-as-douanes", "nig-as-gnn", "nig-asn-nigelec", "nig-us-gendarmerie-nationale", "nig-espoir-fc", "nig-urana-fc", "nig-as-abdou-moumouni-university", "nig-as-fan", "nig-as-zam-de-goudel", "nig-js-tahoua", "nig-liberte-fc", "nig-ni-ima-fc", "nig-sahel-sc", "nig-tagour-pc", "nig-wombeye-ac"]}}
+    {"competition": "Super Ligue", "season": 2027, "tier": 1, "entries": {"clubes": ["nig-as-police", "nig-as-douanes", "nig-as-gnn", "nig-asn-nigelec", "nig-us-gendarmerie-nationale", "nig-espoir-fc", "nig-urana-fc", "nig-as-abdou-moumouni-university", "nig-as-fan", "nig-as-zam-de-goudel", "nig-js-tahoua", "nig-liberte-fc", "nig-ni-ima-fc", "nig-sahel-sc", "nig-tagour-pc", "nig-wombeye-ac"]}},
+    {"competition": "Ligue Nationale", "season": 2027, "tier": 2, "entries": {"clubes": ["nig-dileram-fc", "nig-js-ader", "nig-akokana-fc", "nig-national-dendi", "nig-jangorzo-fc", "nig-nassara-tes", "nig-zumunta-ac", "nig-rcl", "nig-as-alhery", "nig-jsd", "nig-soniantcha-fc", "nig-as-toudou", "nig-telwa-fc", "nig-entente-fc", "nig-as-bourja", "nig-as-madarounfa", "nig-olympique-fc", "nig-rcb", "nig-kandadji-sp", "nig-alkali-nc"]}}
   ],
   "clubs": [
     {"id": "nig-as-police", "name": "AS Police", "short": "ASP", "region": "8", "city": "Niamey", "founded": 1993, "stadium": "Stade Général Seyni Kountché", "capacity": 35000, "colours": ["#FF0000", "#008000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2819514"},
@@ -13,16 +15,36 @@
     {"id": "nig-as-gnn", "name": "AS GNN", "short": "ASG", "region": "8", "city": "Niamey", "founded": 1974, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2307794"},
     {"id": "nig-asn-nigelec", "name": "ASN Nigelec", "short": "ASN", "region": "8", "city": "Niamey", "founded": 2005, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16834615"},
     {"id": "nig-us-gendarmerie-nationale", "name": "US Gendarmerie nationale", "short": "UGN", "region": "8", "city": "Niamey", "founded": 1996, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16948040"},
-    {"id": "nig-espoir-fc", "name": "Espoir FC", "short": "ESP", "region": "7", "city": "Zinder", "founded": 1974, "stadium": "Stade de Zinder", "capacity": 10000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1826389"},
-    {"id": "nig-urana-fc", "name": "Urana FC", "short": "URA", "region": "1", "city": "Arlit", "founded": null, "stadium": "Stade d'Arlit", "capacity": 7000, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": null},
+    {"id": "nig-espoir-fc", "name": "Espoir FC", "short": "ESP", "region": "7", "city": "Zinder", "founded": 1974, "stadium": "Stade de Zinder", "capacity": 10000, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1826389"},
+    {"id": "nig-urana-fc", "name": "Urana FC", "short": "URA", "region": "1", "city": "Arlit", "founded": null, "stadium": "Stade d'Arlit", "capacity": 7000, "colours": ["#FFFFFF", "#FFDF00"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q16938659"},
     {"id": "nig-as-abdou-moumouni-university", "name": "AS Abdou Moumouni University", "short": "AAM", "region": "8", "city": "Niamey", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "nig-as-fan", "name": "AS FAN", "short": "ASF", "region": "8", "city": "Niamey", "founded": null, "stadium": "Stade du camp Bagagi Iya", "capacity": 5000, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q297643"},
+    {"id": "nig-as-fan", "name": "AS FAN", "short": "ASF", "region": "8", "city": "Niamey", "founded": 1966, "stadium": "Stade du camp Bagagi Iya", "capacity": 5000, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q297643"},
     {"id": "nig-as-zam-de-goudel", "name": "AS ZAM de Goudel", "short": "AZD", "region": "8", "city": "Niamey", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "nig-js-tahoua", "name": "JS Tahoua", "short": "JST", "region": "5", "city": "Tahoua", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "nig-liberte-fc", "name": "Liberté FC", "short": "LIB", "region": "8", "city": "Niamey", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "nig-ni-ima-fc", "name": "Ni'ima FC", "short": "NIF", "region": "2", "city": "Diffa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "nig-sahel-sc", "name": "Sahel SC", "short": "SAH", "region": "8", "city": "Niamey", "founded": 1974, "stadium": "Stade Musulman", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q2215662"},
-    {"id": "nig-tagour-pc", "name": "Tagour PC", "short": "TAG", "region": "3", "city": "Dosso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "nig-wombeye-ac", "name": "Wombèye AC", "short": "WOM", "region": "4", "city": "Maradi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null}
+    {"id": "nig-sahel-sc", "name": "Sahel SC", "short": "SAH", "region": "8", "city": "Niamey", "founded": 1974, "stadium": "Stade Musulman", "capacity": 5000, "colours": ["#198027", "#FEFEFE"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q2215662"},
+    {"id": "nig-tagour-pc", "name": "Tagour PC", "short": "TAG", "region": "3", "city": "Dosso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q135509337"},
+    {"id": "nig-wombeye-ac", "name": "Wombèye AC", "short": "WOM", "region": "4", "city": "Maradi", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "nig-dileram-fc", "name": "Dileram FC", "short": "DIL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-js-ader", "name": "JS Ader", "short": "JSA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-akokana-fc", "name": "Akokana FC", "short": "AKO", "region": null, "city": "Arlit", "founded": null, "stadium": "Stade d'Arlit", "capacity": 7000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q4701500"},
+    {"id": "nig-national-dendi", "name": "National Dendi", "short": "NAT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-jangorzo-fc", "name": "Jangorzo FC", "short": "JAN", "region": null, "city": "Maradi", "founded": null, "stadium": "Stade de Maradi", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q2369630"},
+    {"id": "nig-nassara-tes", "name": "Nassara Tes", "short": "NAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-zumunta-ac", "name": "Zumunta AC", "short": "ZUM", "region": null, "city": "Niamey", "founded": null, "stadium": "Stade Général Seyni Kountché", "capacity": 35000, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q3576286"},
+    {"id": "nig-rcl", "name": "RCL", "short": "RCL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-as-alhery", "name": "AS Alhéry", "short": "ASA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-jsd", "name": "JSD", "short": "JSD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-soniantcha-fc", "name": "Soniantcha FC", "short": "SON", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-as-toudou", "name": "AS Toudou", "short": "AST", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-telwa-fc", "name": "Telwa FC", "short": "TEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-entente-fc", "name": "Entente FC", "short": "ENT", "region": null, "city": "Dosso", "founded": null, "stadium": "Stade de Dosso", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q5380147"},
+    {"id": "nig-as-bourja", "name": "AS Bourja", "short": "ASB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-as-madarounfa", "name": "AS Madarounfa", "short": "ASM", "region": null, "city": "Madarounfa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-olympique-fc", "name": "Olympique FC", "short": "OLY", "region": null, "city": "Niamey", "founded": 1964, "stadium": "Stade Général Seyni Kountché", "capacity": 35000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q2199569"},
+    {"id": "nig-rcb", "name": "RCB", "short": "RCB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nig-kandadji-sp", "name": "Kandadji SP", "short": "KAN", "region": null, "city": "Niamey", "founded": null, "stadium": "Stade Général Seyni Kountché", "capacity": 35000, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q16842522"},
+    {"id": "nig-alkali-nc", "name": "Alkali NC", "short": "ALK", "region": null, "city": null, "founded": 1983, "stadium": "Stade de Zinder", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q4654028"}
   ]
 }

@@ -3,6 +3,8 @@ import { AppError } from '../platform/errors.ts';
 import { teamHead, teamHeads, type TeamHead } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { conditionsOf, plansOn, setTrainingPlan, squadOn, squadsOn, type Focus } from '../modules/academy/contract.ts';
+import { conductOf, type Regulation } from '../modules/competitions/contract.ts';
+import { candidates, limitForeigners, pickLineup } from './world/lineup.ts';
 import { unregisteredNext } from './world/registration.ts';
 import { suspendedNext } from '../modules/discipline/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
@@ -23,7 +25,7 @@ type Action = 'lineup.edit' | 'training.edit';
 const mayEdit = (can: string[], team: TeamHead, action: Action): boolean =>
   can.includes(action) || (team.maxAge !== null && can.includes(`${action}_youth`));
 
-async function readable(tx: Tx, userId: string, teamId: string, action: Action): Promise<{ team: TeamHead; canEdit: boolean }> {
+export async function readable(tx: Tx, userId: string, teamId: string, action: Action): Promise<{ team: TeamHead; canEdit: boolean }> {
   const team = await teamHead(tx, teamId);
   if (!team) throw new AppError('team_not_found');
   await mustSee(tx, userId, team.universeId, 'team_not_found');
@@ -31,7 +33,7 @@ async function readable(tx: Tx, userId: string, teamId: string, action: Action):
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   return { team, canEdit: mayEdit(can, team, action) };
 }
-async function editable(tx: Tx, userId: string, teamId: string, action: Action): Promise<TeamHead> {
+export async function editable(tx: Tx, userId: string, teamId: string, action: Action): Promise<TeamHead> {
   const team = await teamHead(tx, teamId);
   if (!team) throw new AppError('team_not_found');
   await mustSee(tx, userId, team.universeId, 'team_not_found');
@@ -79,6 +81,21 @@ async function lineupView(tx: Tx, team: TeamHead, canEdit: boolean) {
 export const getLineup = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
   const { team, canEdit } = await readable(tx, userId, teamId, 'lineup.edit');
   return lineupView(tx, team, canEdit);
+});
+
+/** Reservas que cabem na escalação salva (NewLineup). */
+const SAVED_BENCH = 7;
+/** A mesma conta do relógio do mundo para quem não salvou nada, no regulamento do próximo jogo. Não chama atletas de outras equipes do clube. */
+export const suggestedLineup = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
+  const { team } = await readable(tx, userId, teamId, 'lineup.edit'), day = team.currentDay;
+  const next = (await tx.query<{ body: Regulation | null }>(
+    `SELECT g.body FROM calendar.fixture f LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
+     WHERE (f.home_team_id = $1 OR f.away_team_id = $1) AND f.world_day >= $2 ORDER BY f.world_day, f.id LIMIT 1`, [teamId, day])).rows[0];
+  const conduct = conductOf(next?.body ?? null), suspended = (await suspendedNext(tx, [teamId], day)).get(teamId), late = (await unregisteredNext(tx, [teamId], day)).get(teamId);
+  const free = (await candidates(tx, [teamId], day)).get(teamId)!.filter((c) => !suspended?.has(c.playerId) && !late?.has(c.playerId));
+  const xi = pickLineup(conduct.foreigners === undefined ? free : limitForeigners(free, conduct.foreigners), Math.min(conduct.bench, SAVED_BENCH)) ?? [];
+  const traits = await traitsOf(tx, xi.map((c) => c.playerId)), named = xi.map((c) => ({ playerId: c.playerId, name: traits.get(c.playerId)!.name }));
+  return { teamId, currentDay: day, starters: named.slice(0, SLOTS.length).map((p, i) => ({ position: SLOTS[i]!, ...p })), bench: named.slice(SLOTS.length) };
 });
 
 export interface LineupInput { version: number; starters: string[]; bench: string[]; orders: LineupOrders }

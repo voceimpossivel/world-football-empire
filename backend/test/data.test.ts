@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inTx, migrate } from '../src/platform/db.ts';
-import { consume, publish } from '../src/platform/events.ts';
+import { inTx, migrate, type Tx } from '../src/platform/db.ts';
+import { consume, pendingEvents, publish } from '../src/platform/events.ts';
 import { postTransaction, balance } from '../src/modules/finance/contract.ts';
 import { freshDb, seed } from './support.ts';
 
@@ -55,4 +55,45 @@ test('evento: falha do consumidor desfaz o efeito e a entrega é refeita uma vez
   const counts = await Promise.all([pay(false), pay(false), pay(false)]);
   assert.equal(counts.reduce((a, b) => a + b), 1);
   assert.equal(await inTx(db, (tx) => balance(tx, club!, 'cash')), 7n);
+});
+
+test('evento: o atalho da fila não pula quem terminou de publicar depois, quem falhou nem um tipo novo', async (t) => {
+  const db = await freshDb(t), got: number[] = [];
+  const post = (tx: Tx, type: string, n: number) => publish(tx, { type, version: 1, source: 'test', data: { n } });
+  const cursor = async (who: string) => (await db.query<{ p: number }>('SELECT position::int p FROM platform.event_cursor WHERE consumer = $1', [who])).rows[0]?.p;
+  const read = (who: string, types = ['a.x'], fail = 0) => consume(db, who, types, async (_tx, e) => { if (e.data['n'] === fail) throw new Error('defeito'); got.push(Number(e.data['n'])); });
+
+  // A posição 1 ainda não foi gravada quando a 2 é entregue: o atalho espera em vez de passar por cima dela.
+  const slow = await db.connect();
+  await slow.query('BEGIN'); await post(slow, 'a.x', 1);
+  await inTx(db, (tx) => post(tx, 'a.x', 2));
+  assert.equal(await read('um'), 1);
+  assert.equal(await cursor('um'), undefined);
+  await slow.query('COMMIT'); slow.release();
+  assert.equal(await read('um'), 1);
+  assert.deepEqual([got.splice(0), await cursor('um')], [[2, 1], 2]);
+
+  // Um evento com defeito segura o atalho logo antes dele, e é entregue quando o defeito acaba.
+  await inTx(db, async (tx) => { await post(tx, 'a.x', 3); await post(tx, 'a.x', 4); });
+  await assert.rejects(read('dois', ['a.x'], 3), /defeito/);
+  assert.equal(await cursor('dois'), 2);
+  assert.deepEqual((await pendingEvents(db, [['dois', ['a.x']]])).map((r) => r.pending), [2]);
+  await read('dois');
+  assert.deepEqual(got.splice(0), [1, 2, 3, 4]);
+
+  // Quem passa a pedir outro tipo recebe também os antigos dele, uma vez cada.
+  await inTx(db, (tx) => post(tx, 'b.y', 5));
+  await read('tres'); got.length = 0;
+  assert.equal(await cursor('tres'), 5);
+  assert.deepEqual((await pendingEvents(db, [['tres', ['a.x', 'b.y']]])).map((r) => r.pending), [1]);
+  await read('tres', ['a.x', 'b.y']);
+  assert.deepEqual(got.splice(0), [5]);
+
+  // Apagar as entregas pede tudo de novo, e só a quem as teve apagadas.
+  await db.query(`DELETE FROM platform.event_consumption WHERE consumer = 'dois'`);
+  assert.deepEqual([await cursor('dois'), await cursor('um')], [undefined, 2]);
+  await read('dois');
+  assert.deepEqual(got.splice(0), [1, 2, 3, 4]);
+  await db.query('TRUNCATE platform.event_consumption');
+  assert.equal(await cursor('um'), undefined);
 });

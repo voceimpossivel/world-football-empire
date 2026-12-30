@@ -62,7 +62,7 @@ test('banco: uma lesão aberta por vez, volta só na hora, histórico intocável
   await refuse('DELETE FROM medical.injury', /history/);
   await refuse('TRUNCATE medical.injury', /append-only/);
   const fixture = (await col(db, `INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,'2027-01-20') RETURNING id`, [s.universe, s.teams[0], s.teams[1]]))[0];
-  const match = (await col(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,4,1,60,5,105,68,'dry_grass') RETURNING id`, [fixture]))[0];
+  const match = (await col(db, `INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,5,1,60,5,105,68,'dry_grass') RETURNING id`, [fixture]))[0];
   const field = (p: string) => db.query('INSERT INTO matches.lineup VALUES ($1,0,$2,$3,7,4,0.5)', [match, Number(p) % 100, p]);
   await assert.rejects(field(a), /is injured/);
   await field(b);
@@ -203,7 +203,7 @@ test('caso extremo: o clube inteiro lesionado ainda joga nas três categorias, i
 test('quem se machuca em campo sai da partida direto para o departamento médico; expulso conta só o que jogou', async (t) => {
   fakeEngine(t, { cards: true });
   const db = await freshDb(t), u = await foundUniverse(db, TINY, 8);
-  await runTo(db, u.universeId, '2027-05-01');
+  await runTo(db, u.universeId, '2027-07-01');
   const { rows } = await db.query<{ match: string; type: string; player: string; day: string; id: string | null; again: boolean }>(
     `SELECT e.match_id "match", e.type, l.player_id player, f.world_day::text "day", i.id,
        EXISTS (SELECT 1 FROM medical.injury o WHERE o.player_id = l.player_id AND o.injured_on < f.world_day AND o.heals_on > f.world_day) again
