@@ -15,7 +15,8 @@ function Broken() {
   return <Notice kind="error"><p>{t('pitch.failed')}</p></Notice>;
 }
 // Sem rede ou com a página mais velha que o servidor, falta só o campo: o resto da tela continua.
-const view = () => { early(); return import('./view.tsx'); };
+// O código vem antes dos arquivos: dividindo a rede com eles, o quadro do campo demorava o dobro para aparecer.
+const view = () => { const code = import('./view.tsx'); void code.then(early, () => {}); return code; };
 const LiveView = lazy(() => view().then((m) => ({ default: m.LiveView })).catch(() => ({ default: Broken })));
 const ReplayView = lazy(() => view().then((m) => ({ default: m.ReplayView })).catch(() => ({ default: Broken })));
 function Loading() {
