@@ -26,7 +26,8 @@ test('acessibilidade: todas as telas, temas, contraste, idiomas, celular e texto
   await gate.locator('h1').waitFor();
   found.push(...await audit(gate, 'entrada'));
   const page = await s.signedIn('coach0');
-  const prefer = async (p: object) => { await page.evaluate((v) => localStorage.setItem('wfe.prefs', v), JSON.stringify(p)); await page.reload(); await page.locator('main h1').waitFor(); };
+  // O 3D fica desligado, como no resto dos testes: sem placa de vídeo ele prende a página. As telas com 3D são auditadas em athlete.test.ts e pitch.test.ts.
+  const prefer = async (p: object) => { await page.evaluate((v) => localStorage.setItem('wfe.prefs', v), JSON.stringify({ pitch: false, ...p })); await page.reload(); await page.locator('main h1').waitFor(); };
   for (const theme of ['light', 'dark']) for (const contrast of [false, true]) {
     await prefer({ theme, contrast });
     await visit(page, `${theme} ${contrast ? 'alto contraste' : 'normal'}`);

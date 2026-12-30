@@ -424,8 +424,10 @@ export const TransferAnswer = z.discriminatedUnion('action', [
   z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional() }),
 ]);
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
+const ceiling = price.transform(Number);
+/** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. */
 export const TargetsQuery = z.strictObject({
-  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), limit,
+  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), limit,
   cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
 });
 /** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono. */
@@ -474,7 +476,8 @@ export const ReleaseResult = z.strictObject({ playerId: id, contractId: id, rele
 export const NewMove = z.strictObject({ fromTeamId: id, toTeamId: id });
 /** inSavedLineup: ele está na escalação salva da equipe de onde saiu, que precisa ser refeita. */
 export const MoveResult = z.strictObject({ playerId: id, teamId: id, category: z.string(), startsOn: day, inSavedLineup: z.boolean(), replayed: z.boolean() });
-export const FreeAgentsQuery = TargetsQuery.omit({ country: true });
+/** maxWageCentsMonth compara com guideWageCentsMonth: o atleta pode pedir mais. */
+export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true }).extend({ maxWageCentsMonth: ceiling.optional() });
 /** level: faixa estimada pelos observadores do clube, nunca o valor real. guideWageCentsMonth: quanto o clube costuma pagar no profissional por esse nível, não o pedido do atleta. */
 export const FreeAgents = z.strictObject({
   currentDay: day, window: window.nullable(), canSign: z.boolean(),
