@@ -463,6 +463,7 @@ export const ptBR = {
   'stage.quadrangular': 'Quadrangular',
   'stage.permanencia': 'Permanência',
   'stage.titulo': 'Grupo do título',
+  'stage.playout': 'Play-out',
   'stage.europa': 'Grupo da vaga europeia',
   'stage.vaga1': 'Vaga europeia, primeiro jogo',
   'stage.vaga2': 'Vaga europeia, decisão',

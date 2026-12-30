@@ -464,6 +464,7 @@ export const en: Messages = {
   'stage.quadrangular': 'Second group stage',
   'stage.permanencia': 'Relegation stage',
   'stage.titulo': 'Championship group',
+  'stage.playout': 'Play-out',
   'stage.europa': 'European places group',
   'stage.vaga1': 'European play-off, first match',
   'stage.vaga2': 'European play-off, decider',

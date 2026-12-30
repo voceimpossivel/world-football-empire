@@ -64,9 +64,9 @@ export const DUTCH: NamePool = {
 
 /** Nome no jogo e quanto rende um clube de lá perto de um brasileiro de mesma reputação. A renda é estimativa nossa: só ordena os países pela receita das ligas. */
 const ABOUT: Readonly<Record<string, { titles: readonly [string, string, ...string[]]; wealth: number; names: NamePool }>> = {
-  ENG: { titles: ['Premier League', 'EFL Championship', 'EFL League One', 'EFL League Two'], wealth: 3, names: ENGLISH }, ESP: { titles: ['La Liga', 'Segunda División da Espanha'], wealth: 2, names: SPANISH },
-  ITA: { titles: ['Serie A da Itália', 'Serie B da Itália'], wealth: 1.8, names: ITALIAN }, GER: { titles: ['Bundesliga', '2. Bundesliga', '3. Liga'], wealth: 2, names: GERMAN },
-  FRA: { titles: ['Ligue 1', 'Ligue 2'], wealth: 1.5, names: FRENCH }, POR: { titles: ['Primeira Liga de Portugal', 'Liga Portugal 2'], wealth: 1, names: PORTUGUESE },
+  ENG: { titles: ['Premier League', 'EFL Championship', 'EFL League One', 'EFL League Two'], wealth: 3, names: ENGLISH }, ESP: { titles: ['La Liga', 'Segunda División da Espanha', 'Primera Federación'], wealth: 2, names: SPANISH },
+  ITA: { titles: ['Serie A da Itália', 'Serie B da Itália', 'Serie C da Itália'], wealth: 1.8, names: ITALIAN }, GER: { titles: ['Bundesliga', '2. Bundesliga', '3. Liga'], wealth: 2, names: GERMAN },
+  FRA: { titles: ['Ligue 1', 'Ligue 2', 'Ligue 3'], wealth: 1.5, names: FRENCH }, POR: { titles: ['Primeira Liga de Portugal', 'Liga Portugal 2', 'Liga 3'], wealth: 1, names: PORTUGUESE },
   NED: { titles: ['Eredivisie', 'Eerste Divisie'], wealth: 1, names: DUTCH },
 };
 /** Placares de 2026–27 já disputados quando o mundo nasce, pelos identificadores do catálogo: [mandante, visitante, gols, gols]. */

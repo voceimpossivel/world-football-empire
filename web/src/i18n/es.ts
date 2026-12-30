@@ -464,6 +464,7 @@ export const es: Messages = {
   'stage.quadrangular': 'Cuadrangular',
   'stage.permanencia': 'Fase de permanencia',
   'stage.titulo': 'Grupo por el título',
+  'stage.playout': 'Play-out',
   'stage.europa': 'Grupo por plazas europeas',
   'stage.vaga1': 'Plaza europea, primer partido',
   'stage.vaga2': 'Plaza europea, definición',

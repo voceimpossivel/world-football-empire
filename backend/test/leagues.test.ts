@@ -13,7 +13,7 @@ test('a escolha de ligas na linha de comando: padrão, todas ou siglas, e erro q
 });
 
 test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum clube do padrão sai', () => {
-  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 2058, 113]);
+  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 2239, 120]);
   const more = new Set(namesOf(all));
   assert.deepEqual(namesOf(base).filter((n) => !more.has(n)), []);
   assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x)));
@@ -29,7 +29,7 @@ test('cada sigla sozinha traz o país dela e mais nada, com os clubes anunciados
     const p = realUniverse(7, [code]), more = namesOf(p).filter((n) => !known.has(n));
     assert.deepEqual([...new Set(more.map((n) => n.slice(0, 3)))], [code]);
     const o = EXTRA_OPTIONS.find((x) => x.code === code)!, leagues = more.filter((n) => !n.endsWith(' copa')).length;
-    assert.deepEqual([p.clubs.length - base.clubs.length, leagues > 0, more.length > leagues], [o.clubs, o.adds.includes('league') || o.adds.includes('second'), o.adds.includes('cup')], code);
+    assert.deepEqual([p.clubs.length - base.clubs.length, leagues > 0, more.length > leagues], [o.clubs, o.adds.some((x) => ['league', 'second', 'third'].includes(x)), o.adds.includes('cup')], code);
   }
 });
 
