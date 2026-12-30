@@ -67,6 +67,8 @@ export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string
   'Copa dos Campeões da Concacaf': () => ({ fase1: y('02-17', '02-24'), oitavas: y('03-10', '03-17'), quartas: y('04-07', '04-14'), semifinal: y('04-28', '05-05'), final: y('06-05') }),
   // Fim da temporada 2026–27: na vida real cada rodada ocupa dois dias, as oitavas vão de 1 a 17 de março e as finais de 23 de abril a 1º de maio.
   'Liga dos Campeões da AFC 2027': () => ({ oeste: y('02-09', '02-15'), leste: y('02-10', '02-16'), ...AFC_KNOCKOUT }),
+  // As semanas da de 2026: a FIFA ainda não marcou a de 2027.
+  'Copa Intercontinental da FIFA': () => ({ pacifico_previa: y('08-25'), pacifico: y('09-18'), derbi: y('12-08'), challenger: y('12-11'), final: y('12-15') }),
   // Cada rodada ocupa três dias na vida real; a quarta, de 8 a 10 de janeiro, fica no dia em que o mundo abre. A final está anunciada entre 9 e 31 de maio.
   'Liga dos Campeões da CAF 2027': () => ({ grupos: y('01-10', '01-16', '01-23'), ...CAF_KNOCKOUT }),
   'Liga dos Campeões da CAF': () => ({ grupos: ['2026-11-28', '2026-12-05', '2026-12-19', ...y('01-09', '01-16', '01-23')], ...CAF_KNOCKOUT }),
