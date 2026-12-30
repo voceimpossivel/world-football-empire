@@ -258,7 +258,8 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
 
 test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {
   const name = 'Náutico Cadave', own = identityOf({ name }), sent = identityOf({ name, colours: { main: '#C8102E', second: '#000000' } });
-  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink }, own);
+  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink, wear: own.wear }, own);
+  assert.deepEqual(sent.wear, { main: '#C8102E', second: '#000000', pattern: 'plain' });
   assert.deepEqual([sent.main, sent.second], ['#C8102E', '#000000']);
   for (const main of ['#C8102E', '#000000', '#FFFFFF', '#F2B705', '#777777', '#1F2937']) for (const second of ['#000000', '#FFFFFF', '#C8102E']) {
     assert.ok(contrast(main, identityOf({ name, colours: { main, second } }).ink) >= 3, `${main} ${second}`);
