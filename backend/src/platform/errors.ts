@@ -30,6 +30,8 @@ export const ERRORS = {
   handle_taken: { status: 409, retry: false },
   /** Outra pessoa gravou antes: leia de novo antes de decidir. */
   version_conflict: { status: 409, retry: false },
+  /** Só um mundo é criado por vez na instalação. */
+  world_being_created: { status: 409, retry: false },
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
   already_has_club: { status: 409, retry: false },

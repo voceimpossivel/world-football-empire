@@ -54,6 +54,7 @@ export interface ClubPlan {
 export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean; /** Item da Wikidata que confirma quem é. */ wikidata?: string }
 export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number; /** Divisão disputada em fases, com regulamento próprio. */ regulation?: regulations.Published; /** Campeonato já em andamento: placares e pontos perdidos, por clube. Sem placares, só o segundo turno é jogado, do zero. Quem não entra por "clubes" vem no fim da lista. */ underway?: { played: [number, number, number, number][]; deductions: [number, number][] } }
 export interface RuleSetPlan { category: Category; name: string; version: number; halfSeconds: number; maxSubstitutions: number; length: number; width: number }
+interface Regions { oeste: number[]; leste: number[] }
 export interface UniversePlan {
   generator: 1; seed: string; config: UniverseConfig; season: string;
   confederations: { name: string }[];
@@ -70,6 +71,12 @@ export interface UniversePlan {
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
   /** Torneios da Uefa já em andamento, do mais importante ao menos importante. Os placares e jogos citam cada clube pela posição na lista, a partir de 1. */
+  /** Na ordem do sorteio. */
+  concacaf?: { fase1: number[]; oitavas: number[] };
+  /** Na ordem da tabela de cada região. */
+  afc?: { elite: Regions; dois: Regions };
+  /** Grupo a grupo, na ordem da tabela. */
+  caf?: { campeoes: number[]; confederacao: number[] };
   uefa?: { regulation: regulations.Published; clubs: number[]; opening: Opening }[];
   /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
   recopa?: [number, number];

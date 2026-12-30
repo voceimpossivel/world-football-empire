@@ -1,0 +1,94 @@
+{
+ "confederation": "AFC",
+ "readOn": "2026-12-28",
+ "sources": [
+  "https://en.wikipedia.org/wiki/2026%E2%80%9327_AFC_Champions_League_Elite",
+  "https://en.wikipedia.org/wiki/2026%E2%80%9327_AFC_Champions_League_Two_group_stage"
+ ],
+ "competitions": [
+  {
+   "competition": "Liga dos Campeões da AFC",
+   "season": 2027,
+   "entries": {
+    "oeste": [
+     "ksa-al-qadsiah",
+     "uae-al-ain",
+     "ksa-al-hilal",
+     "uae-al-wasl",
+     "ksa-al-nassr",
+     "ksa-al-ahli",
+     "irn-esteghlal",
+     "uae-shabab-al-ahli",
+     "qat-al-shamal",
+     "ksa-al-ittihad",
+     "uzb-neftchi",
+     "irq-al-quwa-al-jawiya",
+     "qat-al-sadd",
+     "uzb-pakhtakor",
+     "irn-tractor",
+     "qat-al-gharafa"
+    ],
+    "leste": [
+     "jpn-vissel-kobe",
+     "jpn-kashima-antlers",
+     "jpn-kashiwa-reysol",
+     "jpn-gamba-osaka",
+     "mas-johor-darul-ta-zim",
+     "chn-shanghai-port",
+     "jpn-kyoto-sanga",
+     "kor-jeonbuk-hyundai-motors",
+     "chn-beijing-guoan",
+     "kor-daejeon-hana-citizen",
+     "vie-cong-an-hanoi",
+     "tha-buriram-united",
+     "tha-ratchaburi",
+     "tha-port",
+     "kor-pohang-steelers",
+     "aus-newcastle-jets"
+    ]
+   }
+  },
+  {
+   "competition": "Segunda Liga dos Campeões da AFC",
+   "season": 2027,
+   "entries": {
+    "oeste": [
+     "uae-al-wahda",
+     "kuw-kuwait",
+     "uzb-nasaf",
+     "bhr-al-khaldiya",
+     "uae-al-jazira",
+     "tkm-arkadag",
+     "bhr-al-muharraq",
+     "irn-gol-gohar",
+     "ksa-al-taawoun",
+     "qat-al-rayyan",
+     "oma-al-nahda-club",
+     "jor-al-faisaly",
+     "irq-al-shorta",
+     "jor-al-hussein",
+     "oma-al-seeb-sc",
+     "ind-east-bengal"
+    ],
+    "leste": [
+     "idn-persib",
+     "kor-fc-seoul",
+     "aus-melbourne-victory",
+     "vie-the-cong-viettel",
+     "sgp-lion-city-sailors",
+     "tha-bg-pathum-united",
+     "aus-adelaide-united",
+     "hkg-tai-po",
+     "jpn-machida-zelvia",
+     "chn-shanghai-shenhua",
+     "cam-preah-khan-reach-svay-rieng",
+     "sgp-tampines-rovers",
+     "kor-gangwon-fc",
+     "cam-phnom-penh-crown",
+     "hkg-kitchee",
+     "mas-kuching-city"
+    ]
+   }
+  }
+ ]
+}

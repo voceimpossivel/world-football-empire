@@ -2,6 +2,9 @@ import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 import { deciderSwap, openCupSeason, openDecider, openStagedSeason } from './divisions.ts';
+import { openNextAfc } from './afc.ts';
+import { openNextCaf } from './caf.ts';
+import { openIntercontinental } from './intercontinental.ts';
 import { openNextUefa } from './uefa.ts';
 
 const { EUROPE, EUROPE_CUPS, AUTUMN_SINGLE } = regulations;
@@ -33,8 +36,8 @@ async function openCups(tx: Tx, c: Country, season: string, cups: readonly regul
      WHERE k.universe_id = $1 AND k.country_id = $2 AND t.category = 'men_first' ORDER BY x.tier NULLS LAST, x.seed, k.reputation DESC, k.name`, [c.universeId, c.countryId, season]);
   const teams = rows.filter((r) => r.pool !== 'reservas').map((r) => r.id);
   let made = 0;
-  for (const { next } of cups) {
-    const regulation = current(next, season);
+  for (const { next, before } of cups) {
+    const full = current(next, season), regulation = before && teams.length < Object.values(full.pools).reduce((a, b) => a + b, 0) ? before : full;
     let from = 0;
     const pools = Object.fromEntries(Object.entries(regulation.pools).map(([pool, size]) => [pool, teams.slice(from, from += size)]));
     if ((await openCupSeason(tx, { ...c, name: regulation.name, season, regulation, pools, drawSeed: BigInt(seedOf(c.seed, 'competitions', `${c.code}:${regulation.name}:${season}`)) })).created) made++;
@@ -51,7 +54,7 @@ export async function autumnCountries(tx: Tx, universeId: string): Promise<Set<s
 
 /**
  * Entre 21 de junho e 31 de julho, abre a temporada seguinte de cada país em que tudo acabou: quem subiu, quem caiu e quem ganhou o mata-mata
- * entre as duas divisões. Com todos os países abertos, abre também os torneios da Uefa. Repetir não cria nada. Devolve quantas edições abriu.
+ * entre as duas divisões. Com todos os países abertos, abre também os torneios da Uefa e os da AFC e da CAF, e a Copa Intercontinental do ano. Repetir não cria nada. Devolve quantas edições abriu.
  */
 export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string; day: string }): Promise<number> {
   const day = u.day.slice(5), season = u.day.slice(0, 4), next = String(Number(season) + 1);
@@ -94,5 +97,7 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
     await open(second, e.second, { clubes: [...down, ...stay], ...(reserves.length ? { reservas: reserves } : {}) });
     made += await openDecider(tx, c, next) + await openCups(tx, c, next, cups);
   }
+  const continent = { universeId: u.id, seed: u.seed, season, nextSeason: next, autumn: await autumnCountries(tx, u.id) };
+  made += await openNextAfc(tx, continent) + await openNextCaf(tx, continent) + await openIntercontinental(tx, continent);
   return made + await openNextUefa(tx, { universeId: u.id, seed: u.seed, season, nextSeason: next });
 }
