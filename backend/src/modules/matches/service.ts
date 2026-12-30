@@ -15,6 +15,7 @@ export interface MatchRow {
   id: string; fixture_id: string; status: string; engine_rules_version: number; seed: string; half_seconds: number; max_substitutions: number;
   pitch_length_m: number; pitch_width_m: number; surface: string; final_hash: string | null; universe_id: string; edition_id: string | null;
   state_format: number | null; engine_version: string | null; crowd: number; var: boolean; extra_time: boolean; shootout: boolean; aggregate_home: number; aggregate_away: number; final_tick: string | null;
+  home_score: number | null; away_score: number | null; home_regular_score: number | null; away_regular_score: number | null; home_penalties: number | null; away_penalties: number | null;
 }
 
 export async function lockMatch(tx: Tx, id: string): Promise<MatchRow> {
@@ -129,7 +130,7 @@ export function concludeOverdue(db: Db, matchId: string): Promise<{ hash: string
 export type ReplayCheck = { ok: true; hash: string } | {
   ok: false; expected: string; actual: string;
   /** wrong_engine: este motor não serve para conferir a partida; nada se conclui sobre ela. */
-  reason: 'wrong_engine' | 'state_diverged' | 'events_altered';
+  reason: 'wrong_engine' | 'state_diverged' | 'score_altered' | 'events_altered';
   /** O estado ainda era igual em afterTick e já não era em byTick. */
   window?: { afterTick: number; byTick: number };
 };
@@ -156,6 +157,10 @@ export function verifyReplay(db: Db, matchId: string): Promise<ReplayCheck> {
         window: { afterTick: Math.max(0, at - 1) * r.trackPeriod, byTick: Math.min(at * r.trackPeriod, r.ticks) },
       };
     }
+    // O placar das colunas é o que a tabela e a premiação usam; o hash é do estado da partida e não o cobre.
+    const [kept, played] = [[m.home_score, m.away_score, m.home_regular_score, m.away_regular_score, m.home_penalties, m.away_penalties],
+      [r.score, r.regularScore, r.penalties].flatMap((x) => x ?? [null, null])].map((x) => JSON.stringify(x)) as [string, string];
+    if (kept !== played) return { ok: false, reason: 'score_altered', expected: kept, actual: played };
     // A súmula gravada também precisa ser a que o motor produz.
     const stored = await tx.query(
       `SELECT tick::int, type, coalesce(side, -1)::int team, coalesce(command_seq, 0) seq, detail FROM matches.match_event WHERE match_id = $1 ORDER BY ordinal`, [m.id]);

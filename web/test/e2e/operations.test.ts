@@ -23,6 +23,11 @@ test('operação: só operador entra; alerta, investigação e registro vêm do 
   const alert = page.getByRole('row', { name: /Partida falhando/ });
   await alert.getByText('Crítico').waitFor();
   await alert.getByText('3 (limite 3)').waitFor();
+  await visible(page, 'Ainda não conferida.');
+  await s.db.query(`INSERT INTO platform.integrity_run (server, started_at, checks) VALUES ('servidor-a', now(), $1)`, [JSON.stringify([{ name: 'replay_mismatch', checked: 20, problems: [{ id: '7', detail: 'placar gravado' }] }])]);
+  await page.reload();
+  await visible(page, 'Partida que não se refaz igual: 1 (o primeiro: 7: placar gravado)');
+  await page.getByRole('row', { name: /Integridade falhou na conferência/ }).getByText('Crítico').waitFor();
   const looks = await audit(page, 'operação');
 
   // Quem treina um dos lados não vê a prancheta do rival com a bola rolando.
