@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inTx } from '../../../backend/src/platform/db.ts';
 import { kickOff, LiveMatches } from '../../../backend/src/modules/matches/contract.ts';
-import { audit, stack } from './stack.ts';
+import { audit, stack, pulse } from './stack.ts';
 
 /** Uma decisão curta e sem gols, jogada pelo motor de verdade: o relógio, os avisos e o placar da disputa vêm todos dele. */
 test('campo em 3D: acréscimos, prorrogação e disputa de pênaltis na repetição', async (t) => {
@@ -15,6 +15,7 @@ test('campo em 3D: acréscimos, prorrogação e disputa de pênaltis na repetiç
     await tx.query('UPDATE matches.match SET extra_time = true, shootout = true, half_seconds = 60 WHERE id = $1', [s.s.match]);
   });
   const page = await s.signedIn('coach0');
+  await pulse(t, page);
   await page.getByRole('link', { name: 'Ir para a partida' }).click();
   await kickOff(s.db, s.s.match);
   live.start(20);

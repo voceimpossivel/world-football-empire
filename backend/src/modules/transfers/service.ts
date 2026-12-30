@@ -22,8 +22,8 @@ export type Move =
   | { kind: 'accept'; side: 'buyer' | 'seller'; control: Control; actor?: string }
   | { kind: 'reject'; side: 'buyer' | 'seller'; control: Control; actor?: string; reason: Reason }
   | { kind: 'withdraw'; side: 'buyer'; control: Control; actor?: string }
-  /** O aceite do atleta conclui; na recusa, wageCentsMonth é o que ele aceitaria. */
-  | { kind: 'accept'; side: 'player' }
+  /** O aceite do atleta conclui, com wageCentsMonth quando o comprador subiu o salário até o que ele pedia; na recusa, é o que ele aceitaria. */
+  | { kind: 'accept'; side: 'player'; wageCentsMonth?: bigint }
   | { kind: 'reject'; side: 'player'; reason: Reason; wageCentsMonth: bigint }
   | { kind: 'expire' | 'cancel'; side: 'system'; reason: Reason };
 export type NewNegotiation = Terms & Pick<Negotiation, 'universeId' | 'playerId' | 'sellerClubId' | 'buyerClubId' | 'windowCode' | 'openedOn' | 'expiresOn' | 'toCategory'> & { control: Control; /** A pessoa que propôs; ausente na IA. */ actor?: string };
@@ -57,7 +57,7 @@ export async function advance(tx: Tx, n: Negotiation, day: string, m: Move): Pro
   if (n.state !== 'open') throw new AppError('negotiation_closed');
   const withdrawing = m.kind === 'withdraw';
   if ((m.side === 'buyer' || m.side === 'seller') && !withdrawing && n.awaiting !== m.side) throw new AppError('not_your_turn');
-  const terms: Terms = m.kind === 'counter' ? m.terms : n;
+  const terms: Terms = m.kind === 'counter' ? m.terms : m.kind === 'accept' && m.side === 'player' && m.wageCentsMonth ? { ...n, wageCentsMonth: m.wageCentsMonth } : n;
   const state = m.kind === 'counter' || (m.kind === 'accept' && m.side !== 'player') ? 'open'
     : m.kind === 'accept' ? 'completed' : ({ reject: 'rejected', withdraw: 'withdrawn', expire: 'expired', cancel: 'cancelled' } as const)[m.kind];
   const reason = 'reason' in m ? m.reason : null, open = state === 'open';
