@@ -119,5 +119,12 @@ export async function teamTotals(db: Db | Tx, teamId: string, playerIds: readonl
     `SELECT s.player_id player, ${TOTALS} ${FROM} WHERE s.player_id = ANY($2::bigint[]) AND t.id = $1 AND f.world_day BETWEEN $3::date AND $4::date GROUP BY 1`, [teamId, playerIds, from, to]);
   return new Map(rows.map(({ player, ...r }) => [player, r]));
 }
+/** Jogos, gols e assistências de cada um por clube no período, somando todas as equipes e competições. Quem não jogou não aparece. */
+export async function clubTotals(db: Db | Tx, playerIds: readonly string[], from: string, to: string): Promise<Map<string, { matches: number; goals: number; assists: number }>> {
+  const { rows } = await db.query<{ player: string; matches: number; goals: number; assists: number }>(
+    `SELECT s.player_id player, count(*)::int matches, sum(s.goals)::int goals, sum(s.assists)::int assists ${FROM}
+     WHERE s.player_id = ANY($1::bigint[]) AND t.club_id IS NOT NULL AND f.world_day BETWEEN $2::date AND $3::date GROUP BY 1`, [playerIds, from, to]);
+  return new Map(rows.map(({ player, ...r }) => [player, r]));
+}
 export const NO_GAMES: Totals = { matches: 0, starts: 0, minutes: 0, goals: 0, ownGoals: 0, assists: 0, yellows: 0, reds: 0, measured: 0, shots: null, shotsOnTarget: null, passes: null, passesCompleted: null, tackles: null, tacklesWon: null,
   interceptions: null, fouls: null, saves: null, conceded: null, cleanSheets: null, distanceM: null, rating: null };

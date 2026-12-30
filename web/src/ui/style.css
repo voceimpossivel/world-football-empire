@@ -254,6 +254,19 @@ tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 .events li { display: grid; grid-template-columns: 3.75rem 1.5rem minmax(0, 1fr); gap: .5rem; align-items: center; padding: .375rem .5rem; border-left: .25rem solid var(--line); } .events .num { white-space: nowrap; }
 .events [data-type='goal'] { border-color: var(--on); } .events [data-type='yellow_card'] { border-color: var(--flag-a); } .events [data-type='red_card'] { border-color: var(--flag-b); }
 .events .goal { background: var(--info-ground); font-size: 1.125rem; }
+.lance { width: 1.375rem; height: 1.375rem; flex: none; }
+/* Com largura, a súmula vira a linha do tempo dos dois times: mandante à esquerda, visitante à direita. */
+@container page (min-width: 52rem) {
+  .events { position: relative; } .events::before { content: ''; position: absolute; inset: 0 auto 0 calc(50% - 1px); width: 2px; background: var(--line); }
+  .events li { position: relative; grid-template-columns: minmax(0, 1fr) 2rem 5rem 2rem minmax(0, 1fr); padding-block: .3125rem; border: 0; background: none; } .events li > * { grid-row: 1; }
+  .events li > .num { grid-column: 3; justify-self: center; padding: .0625rem .5rem; border-radius: 999px; background: var(--ground); border: 1px solid var(--line); text-align: center; font-weight: 680; }
+  .events li > .lance { grid-column: 4; justify-self: center; } .events li > .lance + span { grid-column: 5; }
+  .events li[data-side='home'] > .lance { grid-column: 2; } .events li[data-side='home'] > .lance + span { grid-column: 1; text-align: end; }
+  .events li:not([data-side]) > .lance { display: none; }
+  .events [data-side] .of { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.scorers { align-self: start; list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; align-content: start; font-size: .9375rem; line-height: 1.3; color: var(--side-ink); grid-column: 1; } .scorers[data-side='away'] { grid-column: 3; }
+.scorers li { display: flex; gap: .375rem; justify-content: center; } .scorers .lance { width: 1.125rem; height: 1.125rem; } .scorers .num { color: var(--side-soft); font-weight: 680; }
 .roster li { display: flex; justify-content: space-between; gap: 1rem; }
 .roster .bench-start { border-top: max(1px, var(--border)) solid var(--line); padding-top: .5rem; }
 
