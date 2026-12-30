@@ -22,6 +22,14 @@ export async function clubHeads(db: Db | Tx, ids: string[]): Promise<ClubHead[]>
   return rows;
 }
 
+/** Ids dos clubes do universo com esses nomes, pela chave "país|nome". Nome repetido no mesmo país fica de fora: não se sabe qual é. */
+export async function clubsNamed(db: Db | Tx, universeId: string, of: { name: string; country: string }[]): Promise<Map<string, string>> {
+  const { rows } = await db.query<{ key: string; id: string }>(
+    `SELECT k.code || '|' || c.name key, min(c.id)::text id FROM clubs.club c JOIN world.country k ON k.id = c.country_id
+     WHERE c.universe_id = $1 AND c.name = ANY($2) AND k.code = ANY($3) GROUP BY 1 HAVING count(*) = 1`, [universeId, of.map((x) => x.name), of.map((x) => x.country)]);
+  return new Map(rows.map((r) => [r.key, r.id]));
+}
+
 export async function clubDetail(db: Db | Tx, id: string): Promise<ClubDetail | null> {
   const { rows } = await db.query<ClubDetail>(
     `SELECT ${HEAD}, c.control, json_build_object('id', k.id::text, 'code', k.code, 'name', k.name) country,

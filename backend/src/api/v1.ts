@@ -365,6 +365,7 @@ export const Standings = z.strictObject({
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });
+const spell = { from: z.int().nullable(), to: z.int().nullable(), matches: count.nullable(), goals: count.nullable() };
 export const NationalTeams = z.strictObject({ teams: z.array(z.strictObject({ teamId: id, country })) });
 export const NationalTeam = z.strictObject({
   teamId: id, country,
@@ -420,6 +421,16 @@ export const Player = z.strictObject({
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
   club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }).nullable(), team: z.strictObject({ id, category: z.string() }).nullable(),
   season: z.strictObject({ year: z.int(), matches: count, minutes: count }),
+  // O que o atleta real fez antes do jogo, até readOn; nulo: inventado ou sem dado. Números nulos são "não se sabe", nunca zero, e podem estar atrasados.
+  career: z.strictObject({
+    readOn: day, source: z.url().nullable(),
+    clubs: z.array(z.strictObject({ name: z.string(), country: z.string().nullable(), clubId: id.nullable(), loan: z.boolean(), ...spell })),
+    national: z.array(z.strictObject({ country: z.string(), level: z.string(), ...spell })),
+    lastSeason: z.strictObject({
+      leagues: z.array(z.strictObject({ league: z.string(), season: z.string(), goals: count, penalties: count })), assists: count.nullable(), cleanSheets: count.nullable(),
+    }).nullable(),
+    honours: z.array(z.strictObject({ name: z.string(), years: z.array(z.int()) })),
+  }).nullable(),
   // Nulo: o atleta não é de um clube em que você vê o elenco. Do mais novo ao mais antigo, até 200.
   attributeHistory: z.array(attributes).nullable(),
   // Mesmo sigilo: nulo não diz se o atleta está lesionado. Da mais nova à mais antiga, até 100; returnedOn nulo: ainda está fora.
