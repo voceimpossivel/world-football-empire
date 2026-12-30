@@ -6,11 +6,11 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 
 | Dado | Quantos | Fonte |
 |---|---|---|
-| Estádios | 617, 249 deles de clubes das duas primeiras divisões de sete países da Europa | Wikidata e Wikipédia; `source` guarda o endereço. 59 estão sem fonte própria: valem os dados do catálogo de clubes |
-| Clubes com casa | 642 | 214 donos, 174 administram estádio de outro dono, 254 jogam de aluguel |
-| Dono conhecido | 510 | 269 públicos, 215 de clube, 26 particulares. Os outros 107 aparecem como "não confirmado" |
-| Formato (`plan`) | 113 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
-| População da cidade | 584 | Wikidata; serve para estimar quantos shows a cidade recebe |
+| Estádios | 830, 462 deles na Europa: as duas primeiras divisões de sete países, a primeira de outros dez, a Copa da França e os clubes das copas da Uefa | Wikidata e Wikipédia; `source` guarda o endereço. 83 estão sem fonte própria: valem os dados do catálogo de clubes |
+| Clubes com casa | 862 | 256 donos, 283 administram estádio de outro dono, 323 jogam de aluguel |
+| Dono conhecido | 665 | 355 públicos, 257 de clube, 53 particulares. Os outros 165 aparecem como "não confirmado" |
+| Formato (`plan`) | 143 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
+| População da cidade | 791 | Wikidata; serve para estimar quantos shows a cidade recebe |
 
 Não há foto, escudo nem marca de patrocinador. Quando o texto e a foto divergem, vale o texto, menos na ponta aberta da Fonte Nova, que a foto mostra. Foto de baixa certeza não entrou.
 
@@ -32,10 +32,16 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 
 ## Limites conhecidos
 
-- 504 estádios sem formato, entre eles todos os europeus. Dos 113 com formato, 25 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
+- 687 estádios sem formato, entre eles quase todos os europeus. Dos 143 com formato, 55 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
 - Os contratos entre clubes e donos mudam; os daqui são os da data em `readOn`.
 - Capacidade: vale a do catálogo de clubes; quando ela e o artigo do estádio divergem, vale o artigo. Pode diferir do laudo do ano.
-- Sem casa, porque nenhuma fonte lida diz o estádio: 5 clubes: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC e Urumajó.
+- Sem casa, porque nenhuma fonte lida diz o estádio ou a capacidade: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC, Urumajó, Purmersteijn, US Endoume, CO Les Ulis e Inter Club d'Escaldes.
 - Nos estádios sem dono confirmado, a relação do clube com a casa é suposição.
 - Europa: nome e capacidade do catálogo de 30/12/2026, inclusive casas provisórias (Betis em La Cartuja, Rayo Vallecano em Butarque). Dono e administrador vêm da Wikipédia em inglês. Quando a página não cita o clube como administrador, ele entra como inquilino, o que pode subestimar concessões. Quatro estádios em cidades vizinhas usam a população da cidade principal (Lyon, Lille, Nancy, Brighton).
-- Ainda não há desgaste do gramado, obras nem notícia de show.
+- Ainda não há desgaste do gramado nem obras.
+
+## Centros de treinamento
+
+`backend/src/app/universe/training-centres.json`, lido por `training-centres.ts`: 105 centros de 96 clubes do Brasil e da Europa, lidos na Wikipédia em 30/12/2026. Cidade em 94, uso (profissional, base ou os dois) em 63, número de campos em 48 e ano de abertura em 55; o que a página não diz fica nulo. Entraram só centros em uso com nome conhecido: o do Botafogo (abandonado, segundo a página) e o do Paysandu (em obras) ficaram de fora, e também o Florya, do Galatasaray, que a página dá como fechando em 2025.
+
+É só cadastro: o jogo ainda não usa estes dados. O efeito na formação e no treino é da gestão da base.

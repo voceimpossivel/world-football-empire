@@ -19,9 +19,9 @@ const FIRST = `('men_first', 'women_first')`;
  * Sem rivalidade no banco, não há clássico; aperto financeiro é segredo do clube, e não vira notícia.
  */
 export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
-  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u)];
+  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await showsToday(tx, u)];
   if (games.played) list.push(...await titles(tx, u));
-  if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first));
+  if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first), ...await moved(tx, games.first));
   if (u.day.endsWith('-12-31')) list.push(...await champions(tx, u), ...await scorers(tx, u), ...await retirements(tx, u));
   // Por conteúdo, não por id: a mesma ordem em qualquer banco. A mais importante por último, para abrir o feed do dia.
   const keyed = list.map((n) => ({ n, key: JSON.stringify([n.code, Object.values(n.params)]) }));
@@ -52,6 +52,26 @@ function bigWin(g: Game): NewNews[] {
       code: 'big_win', importance: by >= PRESS.bigWin + 2 ? 2 : 1, ...about(g, own, rival),
       params: { club: own.club, other: rival.club, goalsFor: own.goals, goalsAgainst: rival.goals, competition: g.competition },
     }];
+  });
+}
+
+/** Show que começa hoje na casa de um clube. O valor do aluguel é segredo dele. */
+async function showsToday(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
+  const { rows } = await tx.query<{ id: string; clubId: string; club: string; stadium: string; nights: number }>(
+    `SELECT x.id, x.club_id "clubId", c.name club, s.name stadium, x.nights FROM infrastructure.show x JOIN infrastructure.stadium s ON s.id = x.stadium_id JOIN clubs.club c ON c.id = x.club_id
+     WHERE x.universe_id = $1 AND x.starts_on = $2 AND x.answer = 'accepted' ORDER BY x.id`, [u.id, u.day]);
+  return rows.map((r) => ({ code: 'stadium_show', importance: 1, category: 'men_first', clubId: r.clubId, showId: r.id, params: { club: r.club, stadium: r.stadium, count: r.nights } }));
+}
+
+/** Jogos oficiais que o mandante levou a outro estádio, por show ou por escolha. Casa dividida e campo neutro são rotina, e não notícia. */
+async function moved(tx: Tx, games: readonly Game[]): Promise<NewNews[]> {
+  const { rows } = await tx.query<{ match: string; reason: string; stadium: string }>(
+    `SELECT m.id "match", v.reason, s.name stadium FROM matches.match m JOIN infrastructure.venue v ON v.fixture_id = m.fixture_id JOIN infrastructure.stadium s ON s.id = v.stadium_id
+     WHERE m.id = ANY($1) AND v.reason IN ('show', 'chosen', 'demand') ORDER BY m.id`, [games.map((g) => g.matchId)]);
+  const at = new Map(games.map((g) => [g.matchId, g]));
+  return rows.map((r) => {
+    const g = at.get(r.match)!, [own, rival] = g.sides;
+    return { code: r.reason === 'show' ? 'moved_by_show' : 'moved_match', importance: 1, ...about(g, own, rival), params: { club: own.club, other: rival.club, stadium: r.stadium, competition: g.competition } };
   });
 }
 
