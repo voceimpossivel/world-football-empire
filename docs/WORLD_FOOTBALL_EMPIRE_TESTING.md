@@ -13,8 +13,8 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 381 testes: 380 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
-| Interface, unidade | 58 de 58 testes |
-| Interface no Chromium, com API e PostgreSQL reais | 47 de 47 testes |
+| Interface, unidade | 63 de 63 testes |
+| Interface no Chromium, com API e PostgreSQL reais | 47 testes, todos rodados no GitHub Actions |
 
 ### Motor de mentira
 
@@ -59,6 +59,7 @@
 - **Cartões e suspensões:** meia temporada com cartões de sobra, conferida jogo a jogo por uma conta feita só com a súmula; série de amarelos que zera na fase do regulamento, dois amarelos que viram vermelho, terceiro amarelo com vermelho no mesmo jogo, e o banco que recusa escalar suspenso. Os cartões do teste vêm do motor de mentira.
 - **Moral, vídeo e campo neutro** (`test/morale.test.ts`): a conta da moral sozinha; cinco meses de mundo com a moral congelada em toda escalação, sem inflar; árbitro de vídeo e campo neutro fase a fase em cada regulamento.
 - **Comissão técnica** (`test/crew.test.ts`): contratação e saída, candidatos estáveis no mês, e dois mundos iguais, um com comissão.
+- **Estatísticas do atleta** (`test/player-stats.test.ts`): conta da nota, soma dos gols igual ao placar com o motor real, a migração refazendo o mesmo pela súmula, e temporada, tabela da equipe e minutos concordando.
 - **Dia a dia do elenco** (`test/squad-life.test.ts`): as regras puras de papel, conversa, carga, risco e adaptação; permissões, prazos e limite semanal sob concorrência; a soma das partes igual à moral; a conta do banco igual à do modelo; exportação e importação. `bench/squad-lab.ts` mede condição, rodízio, lesões e moral com o motor real.
 - **Inscrição** (`test/registration.test.ts`): meio ano de mundo com um atleta trocado de clube entre clubes da mesma copa; ele joga a liga pelo clube novo e não joga a copa. O prazo é conferido na véspera e no dia.
 - **Economia:** repetição sem efeito, folha conferida contrato a contrato, caixa que acaba, atraso e recuperação; acordo aberto, rompido, refeito sem desconto e quitado; cinquenta anos de reputação sem inflar nem achatar.
@@ -76,6 +77,7 @@
 - Elegibilidade por idade, gênero, categoria e universo; travas da partida encerrada.
 - Interface, em navegador real: entrada, conta, aparelhos, presença, queda do servidor e uso só com teclado, conferindo o que ficou no banco. O provedor de login é local, com assinatura verdadeira.
 - Interface com um universo gerado que anda dia a dia: assumir e deixar clube, elenco, escalação, treino, jogos, súmula, classificação e caixa, comparados com o banco. O placar nesses testes vem do motor falso do backend.
+- Base na interface: filtro por degrau, subida de equipe conferida no banco, ficha de desenvolvimento e o que o coordenador da base não pode fazer.
 - Mercado e cargos na interface, com duas pessoas em navegadores separados: proposta, contraproposta, aceite, recusa do atleta, salário escondido do vendedor, convite, retirada de cargo e troca de proprietário. Contrato, caixa e cargos são conferidos no banco.
 - Uma temporada inteira passada, com aposentados, campeão e mercado fechado: todas as telas do clube nos três idiomas, sem violação do axe-core, chave crua ou código sem tradução.
 - Situação financeira do clube com meses fechados pelas regras de verdade: contas em dia, atraso com data do acordo e acordo que impede comprar. Notícias do clube e do mundo nos três idiomas.

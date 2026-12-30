@@ -1,17 +1,18 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
+import { lentBy } from '../modules/transfers/contract.ts';
 import { clubCards, clubDetail, clubHeads, clubProfile, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { candidates } from './world/lineup.ts';
 import { registrationIssues } from './world/registration.ts';
 import { moraleOn } from './world/morale.ts';
-import { conditionsOf, estimatesBy, playedBetween, squadOn, teamOn } from '../modules/academy/contract.ts';
+import { conditionsOf, estimatesBy, playedBetween, rating, seenPotential, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
-import { attendanceOf, matchesOfFixtures, matchView, scorelessByEdition } from '../modules/matches/contract.ts';
+import { attendanceOf, lastMatchesOf, matchesOfFixtures, matchView, NO_GAMES, scorelessByEdition, seasonsOfPlayer, teamTotals } from '../modules/matches/contract.ts';
 import { stagedProgress, bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
 import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf } from '../modules/world/contract.ts';
@@ -210,15 +211,42 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const clubId = (await employersOn(tx, [playerId], currentDay)).get(playerId) ?? current?.clubId;
   const c = clubId ? (await clubHeads(tx, [clubId]))[0]! : null;
   const viewer = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')).map((a) => a.clubId);
-  const ours = clubId !== undefined && viewer.includes(clubId);
+  // Emprestado, o atleta continua sendo do dono, que acompanha a evolução dele.
+  const owner = await lentBy(tx, playerId, currentDay), ours = (clubId !== undefined && viewer.includes(clubId)) || (owner !== null && viewer.includes(owner));
+  const history = ours ? await attributeHistory(tx, playerId, currentDay, 200) : null, estimates = await estimatesBy(tx, playerId, viewer, currentDay, 24);
+  const levelOn = (day: string): number => { const a = history?.find((x) => x.effectiveOn <= day); return a ? rating(a, card.position === 'GK') : 0; };
   return {
     ...card, club: c && { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours },
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,
     season: { year: Number(currentDay.slice(0, 4)), ...(await playedBetween(tx, playerId, `${currentDay.slice(0, 4)}-01-01`, currentDay)) },
-    attributeHistory: ours ? await attributeHistory(tx, playerId, currentDay, 200) : null,
+    attributeHistory: history,
     injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
-    potentialEstimates: await estimatesBy(tx, playerId, viewer, currentDay, 24),
+    potentialEstimates: estimates.map((e) => ({ ...e, ...seenPotential(e, levelOn(e.estimatedOn)) })),
   };
+});
+
+/** O que o atleta fez em campo, por temporada e nas últimas partidas. Público, como na vida real. */
+export const playerStats = (db: Db, userId: string, playerId: string) => snapshot(db, async (tx) => {
+  const card = await playerCard(tx, playerId);
+  if (!card) throw new AppError('player_not_found');
+  await mustSee(tx, userId, card.universeId, 'player_not_found');
+  const seasons = await seasonsOfPlayer(tx, playerId), last = await lastMatchesOf(tx, playerId, 10), lines = seasons.flatMap((s) => s.lines);
+  const teams = await teamLabels(tx, [...new Set([...lines.map((l) => l.teamId), ...last.flatMap((m) => [m.teamId, m.opponentTeamId])])]);
+  const editions = new Map((await editionHeads(tx, [...new Set([...lines, ...last].flatMap((l) => l.editionId ?? []))])).map((e) => [e.id, { id: e.competition.id, name: e.competition.name, season: e.season }]));
+  const competition = (id: string | null) => (id === null ? null : editions.get(id)!);
+  return {
+    playerId, currentDay: card.currentDay,
+    seasons: seasons.map((s) => ({ ...s, lines: s.lines.map(({ year: _y, teamId, clubId: _c, editionId, ...l }) => ({ team: teams.get(teamId)!, competition: competition(editionId), ...l })) })),
+    matches: last.map(({ teamId, opponentTeamId, editionId, ...m }) => ({ ...m, team: teams.get(teamId)!, opponent: teams.get(opponentTeamId)!, competition: competition(editionId) })),
+  };
+});
+
+export const teamStats = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
+  const team = await teamHead(tx, teamId);
+  if (!team) throw new AppError('team_not_found');
+  await mustSee(tx, userId, team.universeId, 'team_not_found');
+  const day = team.currentDay, year = day.slice(0, 4), ids = await squadOn(tx, teamId, day), done = await teamTotals(tx, teamId, ids, `${year}-01-01`, day);
+  return { teamId, currentDay: day, year: Number(year), players: (await playersOn(tx, ids, day)).map((p) => ({ playerId: p.id, name: p.name, position: p.position, ...(done.get(p.id) ?? NO_GAMES) })) };
 });
 
 export interface NewsFilter { locale?: Locale | undefined; minImportance: number; cursor?: string | undefined; limit: number }

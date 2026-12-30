@@ -5,6 +5,8 @@ import { CONTRACT, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
+import { gains, nextStep, overall, prospects } from '../src/app/academy.ts';
+import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
 import { ATTRIBUTES, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
@@ -244,6 +246,9 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
   assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', 'Nacional (URU)', 'Universidad Católica (ECU)', ''].map(initialsOf), ['AF', 'JU', 'RPM', 'NA', 'UC', '']);
   const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf({ name: `Clube ${i}` }); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
   assert.ok(looks.size > 150, `${looks.size} de 200`);
+  assert.deepEqual(['Virgil van Dijk', 'Alexis Mac Allister', 'Kevin De Bruyne', 'Marc-André ter Stegen', 'Micky van de Ven', 'Jan Paul van Hecke', 'Nicolás de la Cruz', 'Ben White Johnson'].map((n) => shirtName(n)),
+    ['V. van Dijk', 'A. Mac Allister', 'K. De Bruyne', 'M. ter Stegen', 'M. van de Ven', 'J. van Hecke', 'N. de la Cruz', 'B. Johnson']);
+  assert.deepEqual(['Virgil van Dijk', 'Giorgian de Arrascaeta'].map((n) => shirtName(n, 9)), ['van Dijk', 'Arrascaeta']);
   assert.deepEqual(['Emerson Royal', 'Vitão', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n, 9)), ['Royal', 'Vitão', 'Souza Júnior']);
   assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n)), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
 });
@@ -325,6 +330,17 @@ test('mais fortes do elenco: cada um na sua posição, sem goleiro nem lesionado
   const p = (id: string, position: string, level: number, more: object = {}) => ({ id, position, condition: 0.5, injury: null, attributes: Object.fromEntries(ATTRIBUTES.map((k) => [k, level])), ...more }) as unknown as Parameters<typeof strongest>[0][number];
   const squad = [p('gol', 'GK', 99), p('a', 'ST', 70), p('ferido', 'CB', 98, { injury: {} }), p('b', 'CB', 80, { condition: 0.1 }), p('c', 'CM', 75), p('d', 'LB', 60), p('oculto', 'ST', 0, { attributes: null })];
   assert.deepEqual(strongest(squad).map((x) => x.id), ['b', 'c', 'a']);
+});
+
+test('base: mesma conta de nível do servidor, degrau seguinte e comparação com o profissional', () => {
+  const some = Object.fromEntries(ATTRIBUTES.map((a, i) => [a, 30 + i * 5])) as Record<(typeof ATTRIBUTES)[number], number>;
+  for (const keeper of [true, false]) assert.ok(Math.abs(overall(some, keeper) - academyRating(some, keeper)) < 1e-9);
+  assert.deepEqual(['men_u17', 'men_u20', 'men_first', 'women_first'].map(nextStep), ['men_u20', 'men_first', null, null]);
+  const p = (id: string, position: string, n: number | null) => ({ id, position, attributes: n === null ? null : Object.fromEntries(ATTRIBUTES.map((a) => [a, n])) }) as never;
+  const [boy, unseen] = prospects([{ id: '1', category: 'men_first', players: [p('a', 'CB', 60), p('b', 'CB', 50), p('c', 'ST', 10)] }, { id: '2', category: 'men_u20', players: [p('d', 'CB', 55), p('e', 'GK', null)] }]);
+  assert.deepEqual([boy!.level, boy!.bar, boy!.rivals, boy!.passed], [55, 55, 2, 1]);
+  assert.deepEqual([unseen!.level, unseen!.bar, unseen!.rivals], [null, null, 0]);
+  assert.deepEqual(gains(some, { ...some, pace: some.pace + 2, passing: some.passing - 1 }, ATTRIBUTES), [{ attribute: 'pace', by: 2 }, { attribute: 'passing', by: -1 }]);
 });
 
 test('temporada que atravessa o ano leva os dois; a do ano civil, um só', () => {

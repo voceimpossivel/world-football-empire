@@ -7,6 +7,7 @@ import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section, type TeamSection } from '../app/paths.ts';
 import { ClubColours } from '../ui/club.tsx';
 import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
+import { AcademySection } from './academy.tsx';
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
 import { EndingContracts, Headlines, MiniTable, Pulse } from './dashboard.tsx';
@@ -25,7 +26,7 @@ import { PendingOffers, TransfersSection } from './transfers.tsx';
 
 type Club = Routes['getClub']['response'];
 /** O que cada tela pede. Sem a permissão, ela nem aparece no menu; o servidor recusa de qualquer forma. */
-const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
+const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', academy: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
 export const canOpen = (mine: MyClub | undefined, s: Section): boolean => { const need = NEEDS[s]; return !need || (mine?.permissions.includes(need) ?? false); };
 
 const SPAN = 90, SHOWN = 5;
@@ -128,6 +129,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
+              {section === 'academy' && <AcademySection club={club} mine={mine} />}
               {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
               {section === 'contracts' && <ContractsSection clubId={clubId} teams={club.teams} canMove={mine?.permissions.includes('squad.move') ?? false} />}
               {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}

@@ -1,4 +1,4 @@
-export const SECTIONS = ['overview', 'squad', 'lineup', 'training', 'fixtures', 'competitions', 'transfers', 'contracts', 'finance', 'stadium', 'news', 'history'] as const;
+export const SECTIONS = ['overview', 'squad', 'lineup', 'training', 'academy', 'fixtures', 'competitions', 'transfers', 'contracts', 'finance', 'stadium', 'news', 'history'] as const;
 export type Section = (typeof SECTIONS)[number];
 /** Telas que mostram uma equipe por vez. */
 export type TeamSection = 'squad' | 'lineup' | 'training';
@@ -17,7 +17,7 @@ export const href = {
 };
 
 const ID = '([1-9]\\d{0,17})';
-const CLUB = new RegExp(`^/club/${ID}(?:/(fixtures|competitions|transfers|contracts|finance|stadium|news|history)|/(squad|lineup|training)(?:/${ID})?)?$`);
+const CLUB = new RegExp(`^/club/${ID}(?:/(academy|fixtures|competitions|transfers|contracts|finance|stadium|news|history)|/(squad|lineup|training)(?:/${ID})?)?$`);
 const NATION = new RegExp(`^/nation/${ID}$`);
 const THING = new RegExp(`^/(player|edition|match)/${ID}$`), EDITION = new RegExp(`^/edition/${ID}/(games|leaders)$`);
 const OPERATIONS_MATCH = new RegExp(`^/operations/match/${ID}$`);

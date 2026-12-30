@@ -95,6 +95,8 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
   return players.map((p) => out.get(p)!);
 }
 
+/** Idade mínima sorteada na temporada para quem tem nome real e não tem data: com 19 no ano, já fez 18 no primeiro dia. O jogo não mostra nome real com menos que isso. */
+const NAMED_AGE = 19;
 function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
   const levelAt = (p: Position, age: number): number => {
@@ -103,7 +105,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
     return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? (33 - age) * .8 : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 4;
   };
   const real = players.map((p, i) => {
-    const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : r.weighted(FIRST_AGES);
+    const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
     const level = Math.min(94, levelAt(position, age) + (p.star ?? 0) * 5);
     // O nome sorteado é descartado: vale o verdadeiro.
     const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0 }, SEASON, BRAZILIAN, scratch);
@@ -172,7 +174,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   };
   const home = country(HOME), perDivision = REAL.clubs.filter((c) => c.tier === 1).length;
   const config: UniverseConfig = {
-    countries: countries.length, confederations: confederations.length, divisions: 4, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20 }, startDay: START,
+    countries: countries.length, confederations: confederations.length, divisions: 4, clubsPerDivision: perDivision, squads: { men_first: 24, men_u20: 20, men_u17: 20, men_u15: 18 }, startDay: START,
   };
   // A base é formada só em casa: uma origem basta.
   const origins = [{ pool: BRAZILIAN, confederation: countries[home]!.confederation }];
@@ -332,7 +334,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   return {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
-      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-20 do Brasil, Segunda Divisão', 'men_u20', 2, 2), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1), league('Liga Sub-17 do Brasil, Segunda Divisão', 'men_u17', 2, 2),
+      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-20 do Brasil, Segunda Divisão', 'men_u20', 2, 2), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1), league('Liga Sub-17 do Brasil, Segunda Divisão', 'men_u17', 2, 2), league('Liga Sub-15 do Brasil', 'men_u15', 1, 1), league('Liga Sub-15 do Brasil, Segunda Divisão', 'men_u15', 2, 2),
       ...abroad.flatMap((n): LeaguePlan[] => [{ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league },
         // As filiais vêm no fim: elas têm caminho próprio, porque não sobem.
         ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: [false, true].flatMap((b) => n.lower.filter((c) => (c.reserve === true) === b).map((c) => ids.get(c.id)!).sort(byStrength)), regulation: n.second.league }] : [])]),

@@ -4,7 +4,7 @@ import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import type { Category } from '../universe/generate.ts';
 
 /** As categorias de base que têm liga e copa. */
-export const YOUTH = ['men_u20', 'men_u17'] as const;
+export const YOUTH = ['men_u20', 'men_u17', 'men_u15'] as const;
 
 /**
  * Cria e marca a copa nacional de uma categoria, se o país ainda não tem uma nesta temporada. Chamar depois de marcar as ligas dela.

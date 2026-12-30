@@ -20,7 +20,7 @@ test('empréstimo contra ficar', async (t) => {
     await x.call('POST', `/v1/clubs/${mine}/claim`, { token });
     await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: '2027-01-10', description: 'a', idempotencyKey: 'a', entries: [{ account: 'cash', cents: 50_000_000_000n }, { account: 'equity', cents: -50_000_000_000n }] }));
     const chosen: string[] = [], roles: string[] = [];
-    for (const c of (await clubContracts(db, me, mine)).contracts.filter((c) => c.category === 'men_u20' && c.player.age >= 17 && !c.injured)) {
+    for (const c of (await clubContracts(db, me, mine)).contracts.filter((c) => c.category === 'men_u20' && c.player.age >= 18 && !c.injured)) {
       if (chosen.length === 5) break;
       const o = (await loanOptions(db, me, mine, c.player.id)).clubs[0];
       if (!o) continue;

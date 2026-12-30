@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
-import { academyOf, adviseOn, clubTryouts, holdTryout, setAcademyInvestment, signCandidate, TRYOUT, type Prospect } from '../src/app/academy.ts';
+import { grown, academyOf, adviseOn, clubTryouts, holdTryout, setAcademyInvestment, signCandidate, TRYOUT, type Prospect } from '../src/app/academy.ts';
 import { INVESTMENT, intakeOf, rating } from '../src/modules/academy/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
@@ -25,7 +25,7 @@ async function setup(t: TestContext) {
 }
 
 test('conselho: cada caso tem uma resposta e um motivo', () => {
-  const y = { position: 60, first: 62, u20: 50, own: 42 }, p: Prospect = { category: 'men_u17', age: 16, level: 44, potential: 55, growth: 2, lastYear: false, contractEnding: false, injured: false, share: 60 };
+  const y = { position: 60, first: 62, above: 50, own: 42 }, p: Prospect = { category: 'men_u17', age: 16, level: 44, potential: 55, growth: 2, lastYear: false, contractEnding: false, injured: false, share: 60 };
   assert.deepEqual(adviseOn({ ...p, level: 61 }, y), { action: 'promote', reasons: ['first_team_level'] });
   assert.equal(adviseOn({ ...p, level: 61, age: 15 }, y).action, 'keep');
   assert.deepEqual(adviseOn({ ...p, level: 51, lastYear: true }, y), { action: 'move_up', reasons: ['above_team', 'last_year'] });
@@ -63,6 +63,10 @@ test('investimento: quem pode, quando vale e o que acontece ao largar o clube', 
   assert.equal((await inTx(db, (tx) => intakeOf(tx, u, 2027))).get(mine), INVESTMENT[3].intake / 12);
 });
 
+test('peneira: ninguém aparece antes dos 14 anos completos', () => {
+  assert.deepEqual(['2013-01-10', '2013-01-11', '2012-12-31', '2012-02-29'].map((b) => grown(b, b === '2012-02-29' ? '2026-01-10' : '2027-01-10')), ['2013-01-10', '2012-01-11', '2012-12-31', '2011-02-28']);
+});
+
 test('peneira: paga uma vez, mostra só faixas, e o garoto assinado treina, joga e atravessa a virada', async (t) => {
   fakeEngine(t);
   const x = await setup(t), { db, u, me, mine, theirs, token } = x, price = (await clubTryouts(db, me, mine)).costCents;
@@ -72,7 +76,9 @@ test('peneira: paga uma vez, mostra só faixas, e o garoto assinado treina, joga
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual([t1.candidates.length, t1.signsLeft, t1.closesOn], [TRYOUT.group, TRYOUT.signs, '2027-01-31']);
   assert.ok(!JSON.stringify(r.body).includes('attributes') && !JSON.stringify(r.body).includes('pace'), 'os atributos verdadeiros não saem');
-  assert.ok(t1.candidates.every((c: { position: string; age: number }) => ['ST', 'RW', 'LW'].includes(c.position) && c.age >= 13 && c.age <= 16));
+  assert.ok(t1.candidates.every((c: { position: string; age: number }) => ['ST', 'RW', 'LW'].includes(c.position) && c.age >= 14 && c.age <= 16));
+  const usual = (await db.query(`SELECT percentile_disc(.5) WITHIN GROUP (ORDER BY c.wage_cents_month)::float8 n FROM contracts.contract c JOIN academy.squad_member m ON m.player_id = c.player_id AND upper_inf(m.period) JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u17'`, [mine])).rows[0].n;
+  assert.ok(t1.candidates.every((c: { age: number; wageCentsMonth: string }) => c.age > 15 || Number(c.wageCentsMonth) <= TRYOUT.stipend * usual * 1.1 + 1e5), 'bolsa de quem é novo não passa do teto');
   assert.equal((await holdTryout(db, me, mine, { focus: 'attack', costCents: price })).replayed, true);
   await assert.rejects(holdTryout(db, me, mine, { focus: 'defence', costCents: price }), code('tryout_limit', 'retry_on:2027-04-10'));
   assert.equal((await db.query(`SELECT 1 FROM finance.transaction WHERE idempotency_key LIKE 'tryout:%'`)).rowCount, 1);
