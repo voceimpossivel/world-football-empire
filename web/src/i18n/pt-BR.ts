@@ -1980,7 +1980,7 @@ export const ptBR = {
   'career.title': 'Carreira antes do jogo',
   'career.matches': 'jogos: {n}',
   'career.goals': 'gols: {n}',
-  'career.unknown': 'jogos e gols sem dado',
+  'career.unknown': 'Onde não aparecem jogos, a fonte não informa.',
   'career.noYears': 'sem data',
   'career.now': 'desde {from}, atual',
   'career.from': 'chegou em {from}',

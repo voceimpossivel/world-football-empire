@@ -1981,7 +1981,7 @@ export const es: Messages = {
   'career.title': 'Carrera antes del juego',
   'career.matches': 'partidos: {n}',
   'career.goals': 'goles: {n}',
-  'career.unknown': 'sin datos de partidos ni goles',
+  'career.unknown': 'Donde no aparecen partidos, la fuente no lo dice.',
   'career.noYears': 'sin fecha',
   'career.now': 'desde {from}, actual',
   'career.from': 'llegó en {from}',
