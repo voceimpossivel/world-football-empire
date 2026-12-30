@@ -73,7 +73,7 @@ if (part == 6 || part == 4) {
   // Rosto: a textura traz a pele clara à esquerda e a escura à direita; a cor é a do jogador.
   vec3 f = texture2D(uFields, vAtlas).rgb, d = mix(texture2D(uFace, vAtlas * vec2(0.5, 1.0)).rgb, texture2D(uFace, vAtlas * vec2(0.5, 1.0) + vec2(0.5, 0.0)).rgb, uDark) * 2.0;
   float thread = strands(vRest), much = hairiness(vRest, f.r), beard = (f.g - 0.5) / 20.0;
-  float chin = (1.0 - smoothstep(0.55, 1.12, length(vec2(vRest.x / (0.029 - 0.22 * max(0.0, vRest.y - 1.588)), (vRest.y - 1.586) / 0.026)) + 0.35 * (noise(vRest * 420.0) - 0.5))) * smoothstep(0.1, 0.12, vRest.z), lip = smoothstep(1.617, 1.622, vRest.y) * (1.0 - smoothstep(0.03, 0.036, abs(vRest.x)));
+  float chin = (1.0 - smoothstep(0.55, 1.12, length(vec2(vRest.x / (0.029 - 0.22 * max(0.0, vRest.y - 1.588)), (vRest.y - 1.586) / 0.026)) + 0.35 * (noise(vRest * 420.0) - 0.5))) * smoothstep(0.1, 0.12, vRest.z), lip = smoothstep(1.617, 1.622, vRest.y) * (1.0 - smoothstep(0.03, 0.036, abs(vRest.x))) * smoothstep(0.08, 0.10, vRest.z);
   float rough_ = smoothstep(-0.003, 0.016, beard + (uBeard.y > 0.001 ? 0.004 * (noise(vRest * 320.0) - 0.3) : 0.0)) * mix(uBeard.x * mix(1.0, chin, uBeard.z), uBeard.w, lip);
   if (part == 4) {
     bool jaw = vRegion > 4.2;

@@ -61,10 +61,12 @@ diffuseColor.rgb = mix(uHair, uTips, smoothstep(0.3, 0.9, vStrip.y) * step(0.0, 
     let total = 0;
     for (let t = 0; t < n / 3; t++) {
       const [a, b, c] = [index[from + t * 3]!, index[from + t * 3 + 1]!, index[from + t * 3 + 2]!], u = [0, 1, 2].map((k) => at(root, b, k) - at(root, a, k)), v = [0, 1, 2].map((k) => at(root, c, k) - at(root, a, k));
-      const long = [a, b, c].every((i) => Math.hypot(at(tip, i, 0) - at(root, i, 0), at(tip, i, 1) - at(root, i, 1), at(tip, i, 2) - at(root, i, 2)) > 0.0045) && region[a]! > 0;
+      const long = [a, b, c].every((i) => Math.hypot(at(tip, i, 0) - at(root, i, 0), at(tip, i, 1) - at(root, i, 1), at(tip, i, 2) - at(root, i, 2)) > 0.0068) && region[a]! > 0;
       total += long ? Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2 : 0; sum[t] = total;
     }
     const curly = smooth(0.4, 0.75, cut.curl), count = total ? Math.min(few ? MOST / 2 : MOST, Math.round(total * (curly ? 36000 : 30000) * (few ? 0.5 : 1))) : 0, p = [0, 0, 0], q = [0, 0, 0], out = [0, 0, 0], way = [0, 0, 0], side = [0, 0, 0];
+    // Onde o degradê já raspou (fadeAt, em players.ts), não nasce mecha.
+    const shaved = 0.03 * smooth(0.75, 1, cut.fade);
     for (let c = 0; c < count; c++) {
       const want = roll() * total; let lo = 0, hi = sum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (sum[m]! < want) lo = m + 1; else hi = m; }
       let u = roll(), v = roll(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
@@ -76,7 +78,7 @@ diffuseColor.rgb = mix(uHair, uTips, smoothstep(0.3, 0.9, vStrip.y) * step(0.0, 
       const up = smooth(0.55, 0.9, out[1]!), brow = smooth(0.35, 0.8, out[2]!), fringe = cut.fringe ?? 0, lift = (cut.lift ?? 0) * brow, sweep = (cut.sweep ?? 0) * up;
       way[0] = sweep * (p[0]! > -0.032 ? 1.2 : -0.8) + (roll() - 0.5) * 0.9; way[1] = -(1 - up) * 1.0 - (brow > 0.4 && roll() < (curly ? 0.35 : 0.12) ? 0.9 : 0); way[2] = up * (fringe ? (p[2]! > 0.0 ? 1 : -1) : -1) * (1 - sweep * 0.6) + (roll() - 0.5) * 0.3;
       if (fringe && brow > 0.3) { way[1] = -0.9; way[2] = 0.5; } if (lift > 0.2) { way[0]! *= 0.2; way[1]! += 0.12 * lift; way[2]! -= 1.3 * lift; }
-      const length = Math.min(curly ? 0.022 : 0.05, Math.max(0.011, high * (curly ? 1.6 : 2.6))) * (0.75 + 0.55 * roll()), wide = (curly ? 0.0036 : 0.0062) * (few ? 1.35 : 1) * (0.7 + 0.6 * roll()), turn = (roll() < 0.5 ? -1 : 1) * (6 + 4 * roll()), start = roll() * 6.28, mark = roll(), rise = high * (0.9 + (curly ? 0.22 : lift > 0.2 ? 0.12 : 0.7) * roll() ** 2), wave = curly * (0.0042 + 0.0034 * roll());
+      const length = Math.min(curly ? 0.022 : 0.05, Math.max(0.011, high * (curly ? 1.6 : 2.6))) * (0.75 + 0.55 * roll()), wide = (curly ? 0.0036 : 0.0062) * (few ? 1.35 : 1) * (0.7 + 0.6 * roll()) * (cut.fade > 0.5 && brow < 0.1 && smooth(1.672 + shaved, 1.752 + shaved * 0.6, p[1]!) < 0.55 ? 0 : 1), turn = (roll() < 0.5 ? -1 : 1) * (6 + 4 * roll()), start = roll() * 6.28, mark = roll(), rise = high * (0.9 + (curly ? 0.22 : lift > 0.2 ? 0.12 : 0.7) * roll() ** 2), wave = curly * (0.0042 + 0.0034 * roll());
       const now = [p[0]!, p[1]!, p[2]!];
       for (let s = 0; s <= STEPS; s++) {
         const t = s / STEPS; let r = 0, d = 0, w = 0;

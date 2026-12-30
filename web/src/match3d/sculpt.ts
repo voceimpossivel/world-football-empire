@@ -23,6 +23,8 @@ export class Sculptor {
   readonly #sum: Float32Array;
   /** Pontos perto da emenda do pescoço, quanto cada um cede e os vizinhos dos dois lados que dão a direção comum. */
   readonly #neck: { i: number; give: number; near: number[]; share: number[] }[];
+  /** Quanto cada ponto segue a forma da cabeça: a base da nuca fica onde encaixa por cima do pescoço. */
+  readonly #nape: Float32Array;
   /** Pele do rosto: cada lugar, os vizinhos dele e os pontos que moram ali. Serve para medir o que é fundo e o que é saliente. */
   readonly #skin: { spots: number[]; first: number[]; next: number[]; points: [number, number][] };
   constructor(asset: PlayerAsset, measures: Readonly<Record<string, Measure>>) {
@@ -34,6 +36,7 @@ export class Sculptor {
       if (old === undefined) first.set(key, i);
       return old ?? i;
     });
+    this.#nape = Float32Array.from({ length: asset.vertices }, (_, i) => 1 - smooth(0.04, -0.005, asset.position[i * 3 + 2]!) * smooth(1.735, 1.605, asset.position[i * 3 + 1]!));
     this.#neck = neckOf(asset);
     this.#skin = this.#nearby();
   }
@@ -47,7 +50,11 @@ export class Sculptor {
       const m = this.#measures[name];
       if (!m || !force) continue;
       const whole = (force * m.most) / m.full;
-      for (let i = 0; i < m.points.length; i++) { const p = m.points[i]! * 3; position[p]! += m.steps[i * 3]! * whole; position[p + 1]! += m.steps[i * 3 + 1]! * whole; position[p + 2]! += m.steps[i * 3 + 2]! * whole; }
+      const skull = name === 'scan' || name.startsWith('id');
+      for (let i = 0; i < m.points.length; i++) {
+        const p = m.points[i]! * 3, k = whole * (skull ? this.#nape[m.points[i]!]! : 1);
+        position[p]! += m.steps[i * 3]! * k; position[p + 1]! += m.steps[i * 3 + 1]! * k; position[p + 2]! += m.steps[i * 3 + 2]! * k;
+      }
     }
     this.#shade(position, normal, Object.keys(parts));
     this.#join(normal);
