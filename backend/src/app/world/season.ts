@@ -10,6 +10,7 @@ import { insert, reserve } from '../universe/save.ts';
 import { openNextContinental, openNextRecopa } from './continental.ts';
 import { openNextCups, openNextDivisions } from './divisions.ts';
 import { openCup } from './cup.ts';
+import { autumnCountries } from './europe-season.ts';
 import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
 
@@ -257,8 +258,10 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
      SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND (e.format = 'league' OR e.tier IS NOT NULL))::int "open" FROM e JOIN world.country k ON k.id = e.country_id
      WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
   let editions = await openNextRecopa(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
+  const autumn = await autumnCountries(tx, universeId);
   // men_first vem primeiro: a base depende de quem ficou em cada divisão.
   for (const g of rows.sort((a, b) => Number(b.category === 'men_first') - Number(a.category === 'men_first'))) {
+    if (autumn.has(g.country)) continue;
     if (g.open > 0) { held.push({ countryId: g.country, category: g.category, waitingSeason: g.season, openEditions: g.open }); continue; }
     const staged = g.category === 'men_first' ? await openNextDivisions(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed }) : null;
     editions += staged ?? 0;

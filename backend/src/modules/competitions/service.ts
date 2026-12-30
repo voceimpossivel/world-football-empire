@@ -18,7 +18,8 @@ export interface NewEdition {
 /** Jogo a marcar no calendário. */
 export interface Game { round: number; slot: number; /** 2: desempate de copa ou, em torneio com fases, jogo de volta. */ attempt: 1 | 2; homeTeamId: string; awayTeamId: string; /** Só em torneio com fases. */ stage?: string | null }
 export interface Draw { format: 'league' | 'cup' | 'staged'; rounds: number; games: Game[] }
-export interface GameResult extends Game { editionId: string; homeScore: number; awayScore: number }
+/** penalties: a disputa que o motor jogou, na ordem mandante e visitante. */
+export interface GameResult extends Game { editionId: string; homeScore: number; awayScore: number; penalties?: readonly [number, number] }
 
 /** Mesmo nome e versão com o mesmo conteúdo devolve o regulamento existente; com outro conteúdo, é recusado. */
 export async function createTableRule(tx: Tx, r: NewTableRule): Promise<string> {
@@ -108,7 +109,7 @@ export async function recordResult(tx: Tx, r: GameResult): Promise<OpenedGames[]
   if (old.rowCount) return [];
   if (e.state === 'scheduled') await tx.query(`UPDATE competitions.edition SET state = 'running' WHERE id = $1`, [e.id]);
   if (e.format === 'staged') return recordStaged(tx, e, r);
-  await tx.query('INSERT INTO competitions.result VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [r.editionId, r.round, r.slot, r.attempt, r.homeTeamId, r.awayTeamId, r.homeScore, r.awayScore]);
+  await tx.query('INSERT INTO competitions.result VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [r.editionId, r.round, r.slot, r.attempt, r.homeTeamId, r.awayTeamId, r.homeScore, r.awayScore, null, r.penalties?.[0] ?? null, r.penalties?.[1] ?? null]);
   if (e.format === 'cup') { const games = await advanceCup(tx, e, r); return games.length ? [{ editionId: e.id, games }] : []; }
   await closeEdition(tx, e.id);
   return [];
@@ -116,13 +117,13 @@ export async function recordResult(tx: Tx, r: GameResult): Promise<OpenedGames[]
 
 async function advanceCup(tx: Tx, e: EditionRow, r: GameResult): Promise<Game[]> {
   const seed = BigInt(e.draw_seed!);
-  const level = r.homeScore === r.awayScore;
-  // O motor ainda não tem prorrogação nem pênaltis: empate leva a um jogo de desempate com mando invertido.
+  const kicks = r.homeScore === r.awayScore ? r.penalties : undefined, level = r.homeScore === r.awayScore && !kicks;
+  // Partida que o motor não levou aos pênaltis (regras antigas): o empate leva a um jogo de desempate com mando invertido.
   if (level && r.attempt === 1) return [{ round: r.round, slot: r.slot, attempt: 2, homeTeamId: r.awayTeamId, awayTeamId: r.homeTeamId }];
   // Novo empate: sorteio com a semente da edição, e o banco registra que foi sorteio.
-  const winner = level ? coinToss(r.homeTeamId, r.awayTeamId, seed, r.round, r.slot) : r.homeScore > r.awayScore ? r.homeTeamId : r.awayTeamId;
+  const winner = level ? coinToss(r.homeTeamId, r.awayTeamId, seed, r.round, r.slot) : (kicks ? kicks[0] > kicks[1] : r.homeScore > r.awayScore) ? r.homeTeamId : r.awayTeamId;
   await tx.query('UPDATE competitions.tie SET winner_team_id = $4, decided_by = $5 WHERE (edition_id, round, slot) = ($1,$2,$3)',
-    [e.id, r.round, r.slot, winner, level ? 'lot' : r.attempt === 2 ? 'replay' : 'match']);
+    [e.id, r.round, r.slot, winner, level ? 'lot' : kicks ? 'penalties' : r.attempt === 2 ? 'replay' : 'match']);
   const winners = (await tx.query<{ w: string | null }>('SELECT winner_team_id w FROM competitions.tie WHERE edition_id = $1 AND round = $2 ORDER BY slot', [e.id, r.round])).rows.map((x) => x.w);
   if (winners.includes(null)) return [];
   if (winners.length === 1) { await finish(tx, e, winners[0]!); return []; }

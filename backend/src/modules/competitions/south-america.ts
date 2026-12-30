@@ -5,8 +5,7 @@ import type { Published } from './regulations.ts';
 /** Primeira divisão dos outros nove países da Conmebol em 2027. O nome é o do catálogo de clubes. */
 const TABLE: TableRule = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['goal_difference', 'goals_for', 'wins'] };
 const CONDUCT: Conduct = { yellows: 5, bench: 12 };
-const GAPS = ['cinco amarelos para suspensão e banco de 12 não foram conferidos na regra do país', 'o desempate da classificação segue a ordem mais comum: saldo, gols e vitórias',
-  'a disputa de pênaltis é sorteada, sem usar os atletas, até o motor jogar a dele'];
+const GAPS = ['cinco amarelos para suspensão e banco de 12 não foram conferidos na regra do país', 'o desempate da classificação segue a ordem mais comum: saldo, gols e vitórias'];
 const STAY = 'ninguém é rebaixado: a segunda divisão do país ainda não é jogada';
 const at = (stage: string, from: number, to = from): Source => ({ stage, from, to }), annual = (from: number, to = from): Source => ({ annual: true, from, to }), winners = (stage: string): Source => ({ stage, take: 'winners' });
 type Knockout = Extract<Stage, { kind: 'knockout' }>;
