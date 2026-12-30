@@ -19,6 +19,14 @@ export const LOAN = { /** O empréstimo é para o profissional de outro clube: a
 
 export type HostRefusal = 'host_not_available' | 'host_abroad' | 'host_debt' | 'host_full' | 'host_no_place';
 export interface HostView { role: LoanRole; subsidyCents: bigint; hostPaysCentsMonth: bigint }
+/** Onde o atleta entraria no profissional de quem o recebe, com todos descansados; nulo se não jogaria. */
+export function placeIn(p: Pick<MarketPlayer, 'id' | 'position'>, me: Candidate, fit: readonly Candidate[]): LoanRole | null {
+  const rested = [...fit, me].map((c) => ({ ...c, condition: 1 })), eleven = (from: Candidate[]): string[] => (pickLineup(from, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId);
+  const best = eleven(rested);
+  if (best.includes(p.id)) return 'starter';
+  // Goleiro reserva quase não joga: só vai para ser o titular.
+  return p.position !== 'GK' && eleven(rested.filter((c) => !best.includes(c.playerId))).includes(p.id) ? 'rotation' : null;
+}
 /**
  * O que um clube acha de receber o atleta. O dono mostra quem ele é, então o nível é o verdadeiro. O papel sai da mesma conta que escala os clubes da
  * IA, com todos descansados: titular se entra no melhor time, rodízio se entra no segundo. Mais atrás do que isso ele não jogaria, e o clube não o quer.
@@ -30,12 +38,10 @@ export function judge(days: number, owner: MarketClub, p: MarketPlayer, me: Cand
   if (host.recovering) return 'host_debt';
   const first = squad.filter((x) => x.category === 'men_first');
   if (first.length >= SQUAD.men_first.max) return 'host_full';
-  const rested = [...fit, me].map((c) => ({ ...c, condition: 1 })), eleven = (from: Candidate[]): string[] => (pickLineup(from, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId);
-  const best = eleven(rested), starter = best.includes(p.id);
-  // Goleiro reserva quase não joga: só vai para ser o titular.
-  if (!starter && (p.position === 'GK' || !eleven(rested.filter((c) => !best.includes(c.playerId))).includes(p.id))) return 'host_no_place';
+  const role = placeIn(p, me, fit);
+  if (!role) return 'host_no_place';
   const wage = BigInt(p.wage), usual = BigInt(Math.round(usualWage(squad, 'men_first', p.level, p.seasonAge))), hostPays = usual < wage ? usual : wage;
-  return { role: starter ? 'starter' : 'rotation', hostPaysCentsMonth: hostPays, subsidyCents: (wage - hostPays) * 12n * BigInt(days) / 365n };
+  return { role, hostPaysCentsMonth: hostPays, subsidyCents: (wage - hostPays) * 12n * BigInt(days) / 365n };
 }
 
 
