@@ -106,6 +106,7 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
 
   const planned = of(await putAthleteTraining(db, user, team, star.playerId, { load: 'rest', focus: null }), star.playerId);
   assert.deepEqual([planned.training.today.load, planned.training.tomorrow.load], ['auto', 'rest']);
+  await assert.rejects(putAthleteTraining(db, user, team, other.playerId, { load: 'auto', focus: 'goalkeeping' }), (e: { code?: string; fields?: string[] }) => e.code === 'invalid_request' && e.fields?.[0] === 'focus');
   await putAthleteTraining(db, user, team, other.playerId, { load: 'extra', focus: 'physical' });
   const lineupMorale = async (db: Db) => (await db.query<{ n: number }>(`SELECT count(*)::int n FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.world_day >= '2027-06-02' AND l.morale IS NULL`)).rows[0]!.n;
   await runTo(db, universe, '2027-06-15'); // atravessa dois domingos: a semana usa o plano individual
