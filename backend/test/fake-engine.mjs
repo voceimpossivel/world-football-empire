@@ -3,6 +3,7 @@
 // Não é futebol e nunca é usado fora de test/.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { RULES } from './rules.ts';
 const text = readFileSync(0, 'utf8');
 const m = /^MATCH (\S+) \S+ \S+ (\d+)(.*)/m.exec(text);
 const h = createHash('sha256').update(text).digest();
@@ -25,4 +26,4 @@ const cards = !process.env.WFE_FAKE_CARDS ? [] : [0, 1].flatMap((team) => {
 const injuries = [0, 1].flatMap((team) => (h[12 + team] < 51 ? [{ tick: ticks >> 1, type: 'injury', team, seq: 0, detail: `player=${1 + h[14 + team] % 10} kind=strain` }] : []));
 for (const e of [{ tick: 0, type: 'match_started', team: -1, seq: 0, detail: '' }, ...[...goals, ...cards, ...injuries].sort((a, b) => a.tick - b.tick), { tick: ticks, type: 'full_time', team: -1, seq: 0, detail: '' }]) console.log(JSON.stringify(e));
 const hash = h.toString('hex').slice(0, 16);
-console.log(JSON.stringify({ result: true, engineVersion: '0.0.0', engineBuild: 'fake-linux', rulesVersion: 5, stateFormat: 5, ticks, hash, trackPeriod: 500, track: hash, score, ...penalties }));
+console.log(JSON.stringify({ result: true, engineVersion: '0.0.0', engineBuild: 'fake-linux', rulesVersion: RULES, stateFormat: 5, ticks, hash, trackPeriod: 500, track: hash, score, ...penalties }));

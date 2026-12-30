@@ -38,7 +38,7 @@ test('as decisões vêm da partida oficial, inteiras ou por trecho, e batem com 
   assert.deepEqual(part.decisions, all.decisions.filter((d) => d.tick >= 6100 && d.tick <= 9000));
   assert.ok(part.decisions.length > 0);
   assert.equal(summarize(all.decisions).kinds.reduce((n, k) => n + k.count, 0), all.decisions.filter((d) => d.options.length).length);
-  for (const [a, b] of [[-1, 5], [10, 5], [0, 15001]] as const) await assert.rejects(p.decisions(s.match, a, b), /invalid_request/);
+  for (const [a, b] of [[-1, 5], [10, 5], [0, end.final_tick + 1]] as const) await assert.rejects(p.decisions(s.match, a, b), /invalid_request/);
   // Partida de antes de existir futebol não tem o que explicar.
   await tamper(db, 'UPDATE matches.match SET state_format = 2');
   await assert.rejects(p.decisions(s.match), /replay_unavailable/);

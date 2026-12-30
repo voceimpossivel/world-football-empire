@@ -17,6 +17,9 @@ export const ERRORS = {
   negotiation_not_found: { status: 404, retry: false },
   session_not_found: { status: 404, retry: false },
   invite_not_found: { status: 404, retry: false },
+  show_not_found: { status: 404, retry: false },
+  fixture_not_found: { status: 404, retry: false },
+  stadium_not_found: { status: 404, retry: false },
   idol_not_found: { status: 404, retry: false },
   post_not_found: { status: 404, retry: false },
   tryout_not_found: { status: 404, retry: false },
@@ -67,6 +70,10 @@ export const ERRORS = {
   player_not_transferable: { status: 409, retry: false },
   /** O atleta já respondeu três propostas deste clube no mês. fields: retry_on:<dia>. */
   offer_limit: { status: 409, retry: false },
+  /** Proposta de show já respondida ou vencida. */
+  offer_closed: { status: 409, retry: false },
+  /** O motivo vem em fields: show, other_game, neutral, too_late. */
+  venue_unavailable: { status: 409, retry: false },
   /** Cedo demais para repetir: conversa, papel no elenco ou capitão. fields: retry_on:<dia>; team quando o limite é da equipe. */
   too_soon: { status: 409, retry: false },
   /** O clube fez uma peneira há pouco. fields: retry_on:<dia>. */
