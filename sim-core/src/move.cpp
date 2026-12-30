@@ -28,6 +28,7 @@ constexpr double kReflex = 12;       // tiques
 constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la
 constexpr double kEarly = 0.05;      // s de sobra a partir dos quais ele espera
 constexpr double kTempt = -0.08;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
+constexpr double kHold = 0.1, kHoldReach = 1.5;  // quem ficou para trás segura o rival: quanto precisa valer a pena, e a que distância alcança (m)
 constexpr double kLunge = 9.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
 constexpr double kLineError = 4.5;  // m
 constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
@@ -208,6 +209,19 @@ void Match::tryTackles(int t) {
     if (exposed < kTempt) continue;
     tackle(t, i);
     return;
+  }
+  // Batido na corrida, com o rival embalado para o gol: segurar a camisa custa uma falta, e às vezes um cartão.
+  const double run = own(1 - t, a.vel).x;
+  if (run < 1.0) return;
+  for (int i = 1; i < kOnPitch; ++i) {
+    Runner& d = field_[t][i];
+    if (!canAct(t, i) || tick_ < d.busyUntil || lengthXY(d.pos - a.pos) > kHoldReach || own(1 - t, d.pos).x > q.x - 0.1) continue;
+    const double temper = 0.35 * rng_.gauss() * (1.3 - spec(t, i).composure);
+    const double worthIt = 0.06 * run + 0.004 * (tactics_[t].intensity - 50) + temper - (inOwnBox(t, a.pos) ? 1.2 : 0.0) - (d.yellows ? 0.45 : 0.0) - 2.0 * careful;
+    if (worthIt < kHold) continue;
+    d.busyUntil = tick_ + 20;
+    const double force = 0.62 + 0.04 * run + 0.12 * rng_.gauss();
+    return foul(t, i, {1 - t, play_.lastPlayer}, force);
   }
 }
 
