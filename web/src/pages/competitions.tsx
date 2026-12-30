@@ -2,11 +2,12 @@ import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { roundKey, seasonName } from '../app/game.ts';
+import { addDays, formOf, roundKey, seasonName } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href, type EditionView } from '../app/paths.ts';
 import { EditionGames, EditionLeaders } from './championships.tsx';
-import { Score } from './fixtures.tsx';
+import { Form, MiniTable, type DashClub } from './dashboard.tsx';
+import { Score, type Fixture } from './fixtures.tsx';
 import { ClubName, Crest } from '../ui/club.tsx';
 import { Empty, Icon, Loaded, Notice, PageTitle, Panel, Select, StandingHeads, TableWrap } from '../ui/kit.tsx';
 import { Legend, useZones, type Zone } from '../ui/zones.tsx';
@@ -54,15 +55,30 @@ function Past({ clubId }: { clubId: string }) {
   );
 }
 
+/** O que está em jogo vem antes do que ainda não começou. */
+const STATES = ['running', 'scheduled', 'finished'];
 const TEAMS = ['men_first', 'men_u20', 'men_u17', 'men_u15'];
 /** Um clube disputa liga e copa em cada categoria: cada equipe tem o seu bloco, o principal primeiro. */
 function byTeam(all: readonly Entry[]): [string, Entry[]][] {
   const at = (k: string) => (TEAMS.includes(k) ? TEAMS.indexOf(k) : TEAMS.length);
-  return [...new Set(all.map((c) => c.category))].sort((a, b) => at(a) - at(b) || a.localeCompare(b)).map((k) => [k, all.filter((c) => c.category === k)]);
+  return [...new Set(all.map((c) => c.category))].sort((a, b) => at(a) - at(b) || a.localeCompare(b)).map((k) => [k, all.filter((c) => c.category === k).sort((a, b) => STATES.indexOf(a.edition.state) - STATES.indexOf(b.edition.state))]);
+}
+
+/** Como vai a equipe neste campeonato: os últimos resultados e o próximo jogo. */
+function Games({ of }: { of: readonly Fixture[] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const played = of.filter((f) => formOf(f)).slice(-5), next = of.find((f) => !f.match);
+  return (
+    <>
+      {played.length > 0 && <div className="comp-form"><Form fixtures={played} /></div>}
+      {next && <p className="comp-next"><Crest club={next.opponent} /><span><span className="hint">{i18n.weekday(next.day)}, {t(next.venue === 'home' ? 'fixtures.home' : 'fixtures.away')}</span> <Link to={href.club(next.opponent.clubId)}>{next.opponent.name}</Link></span></p>}
+    </>
+  );
 }
 
 /** under: as fichas ficam sob o título da equipe, que já diz a categoria. */
-function Entries({ list, under }: { list: readonly Entry[]; under: boolean }) {
+function Entries({ list, under, games }: { list: readonly Entry[]; under: boolean; games: readonly Fixture[] }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const Title = under ? 'h3' : 'h2';
@@ -75,13 +91,21 @@ function Entries({ list, under }: { list: readonly Entry[]; under: boolean }) {
           <p className="hint">{!under && `${i18n.code('category', c.category)}, `}{seasonName(c.edition)}</p>
         </div>
         <p className="comp-now"><strong><Campaign c={c} /></strong><span className="hint">{t(`competitions.state.${c.edition.state}`)}{c.league && c.league.played > 0 && `. ${t('dash.points', { points: c.league.points, played: c.league.played })}`}</span></p>
+        <Games of={games.filter((f) => f.teamId === c.teamId && f.competition?.editionId === c.edition.id)} />
         {c.champion && <p className="comp-champion"><span className="hint">{t('competitions.champion')}</span> <Link to={href.side(c.champion)}><ClubName club={c.champion} /></Link></p>}
       </li>
     ))}</ul>
   );
 }
 
-export function CompetitionsSection({ clubId }: { clubId: string }) {
+/** Jogos da equipe principal de antes e depois de hoje: bastam para a forma e o próximo jogo de cada campeonato. */
+const BEHIND = 120, AHEAD = 120;
+function Now({ club, teamId, ...rest }: { club: DashClub; teamId: string; list: readonly Entry[]; under: boolean }) {
+  const d = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(club.currentDay, -BEHIND), to: addDays(club.currentDay, AHEAD), limit: '100', teamId } }, WORLD_REFRESH).data;
+  return <><Entries {...rest} games={d?.fixtures ?? []} /><MiniTable club={club} /></>;
+}
+export function CompetitionsSection({ club }: { club: DashClub }) {
+  const clubId = club.id;
   const { i18n } = useUi();
   const { t } = i18n;
   const [season, setSeason] = useState('');
@@ -94,7 +118,7 @@ export function CompetitionsSection({ clubId }: { clubId: string }) {
         byTeam(competitions).map(([category, own], _, teams) => (
           <section key={category} className="comps-team">
             {teams.length > 1 && <h2>{i18n.code('category', category)}</h2>}
-            <Entries list={own} under={teams.length > 1} />
+            {category === TEAMS[0] && !season ? <Now club={club} teamId={own[0]!.teamId} list={own} under={teams.length > 1} /> : <Entries list={own} under={teams.length > 1} games={[]} />}
           </section>
         ))
       ))}</Loaded>
