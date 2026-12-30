@@ -33,6 +33,18 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra.
 
 **Uma pessoa cuidando do elenco** contra a mesma pessoa parada (`backend/bench/manage-lab.ts`): em 1.194 jogos, nenhum ganho claro de pontos (-0,09 por jogo, erro de 0,06), e com comissão também não (-0,05, erro de 0,06). A comissão reduziu os dias de lesão de 632 para 535 e melhorou a evolução. Prometer papel de peça-chave a muitos piora a moral. É o ponto mais fraco desta parte do jogo.
 
+**Lesões contra a vida real.** Três mundos, um ano, todas as categorias, com o motor de regras 6 (30/12/2026). As taxas do modelo continuam suposições; a comparação diz onde ele se afasta. Nada foi mudado: em jogo há lesões demais, fora dele os desfalques são menos do que no real, e baixar só a primeira pioraria a segunda.
+
+| | No jogo | Referência |
+|---|---|---|
+| Lesões por mil horas de jogo | 33 a 37 | 19,8 ([UEFA 2016/17](https://www.uefa.com/MultimediaFiles/Download/uefaorg/Medical/02/49/97/62/2499762_DOWNLOAD.pdf)); 21 ([UEFA 2018/19](https://www.uefa.com/MultimediaFiles/Download/uefaorg/Medical/02/61/67/86/2616786_DOWNLOAD.pdf)); 24,3 ([Brasileiro de 2019](https://www.scielo.br/j/aob/a/DQRvNXvknXdjFSr9PZ4fCnp/)) |
+| Lesões por mil horas de treino | 3,5 a 3,7 | 3,4 ([UEFA 2013/14](https://www.uefa.com/MultimediaFiles/Download/uefaorg/Medical/02/19/04/32/2190432_DOWNLOAD.pdf)); 1,7 (UEFA 2018/19) |
+| Lesões por atleta no ano | 1,7 | pouco mais de 50 por clube e temporada ([capítulo sobre recaídas](https://link.springer.com/chapter/10.1007/978-3-662-55713-6_74)) |
+| Recaídas entre as lesões | 16% a 18% | 17% no mesmo capítulo; 8% e 9% nos relatórios da UEFA de 2013/14 e 2019/20 |
+| Elenco fora por lesão | 7% por dia | 14% dos jogos |
+
+As referências vieram dos resumos da busca, não dos textos completos. Dia e jogo não são a mesma medida na última linha.
+
 ## Banco
 
 Migrações 0090 a 0099 são desta frente.
