@@ -8,7 +8,15 @@ export function apart(a: string, b: string): number {
   const [x, y] = [rgb(a), rgb(b)], r = (x[0]! + y[0]!) / 2, [dr, dg, db] = [x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!];
   return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db);
 }
-const FAR = 220;
+/** Cor em L*a*b*, onde a distância acompanha o olho também no matiz: verde e cinza escuro são parecidos no brilho e não se confundem. */
+function lab(hex: string): number[] {
+  const [r, g, b] = rgb(hex).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }) as [number, number, number];
+  const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089].map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)) as [number, number, number];
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const tells = (a: string, b: string): number => { const [x, y] = [lab(a), lab(b)]; return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!); };
+/** A partir daqui dois times não se confundem. */
+const FAR = 34;
 const GRASS = '#3f7f37';
 const REFEREES = ['#10131a', '#e8f02c', '#ff5fa2', '#2fd0c8', '#ff7a1a'];
 const KEEPERS = ['#f2d21b', '#ff7a1a', '#19c2d1', '#d63fa6', '#2b2f36'];
@@ -25,11 +33,18 @@ function lettering(shirt: string, trim: string, busy: boolean): { ink: string; e
 const plain = (shirt: string, trim: string): Kit => ({ shirt, trim, ...lettering(shirt, trim, false), pattern: 0, shorts: shirt, socks: shirt });
 const first = (i: Identity): Kit => ({ shirt: i.main, trim: i.second, ...lettering(i.main, i.second, i.pattern !== 'plain'), pattern: PATTERNS.indexOf(i.pattern), shorts: apart(i.main, '#ffffff') < 90 ? i.second : i.pattern === 'plain' ? i.second : i.main, socks: i.main });
 
-/** O mandante joga com a primeira camisa. O visitante troca se de longe os dois se confundem. Goleiros não repetem cor nenhuma. */
+/** O mandante joga com a cor principal. O visitante só troca se de longe os dois se confundem, e a primeira opção é a segunda cor do próprio clube. Goleiros não repetem cor nenhuma. */
 export function kitsFor(home: ClubLook, away: ClubLook): { home: Kit; away: Kit; homeKeeper: Kit; awayKeeper: Kit; referee: Kit } {
-  const h = first(identityOf(home)), v = identityOf(away), far = (k: Kit) => Math.min(apart(seen(k), seen(h)), apart(k.shirt, h.shirt));
-  const options = [first(v), plain(v.second, v.main), plain('#f4f4f0', v.main), plain('#1b2a49', '#ffffff')];
-  const a = options.find((k) => far(k) >= FAR) ?? options.reduce((x, y) => (far(y) > far(x) ? y : x));
+  const own = identityOf(home), v = identityOf(away),
+    smooth = (i: Identity): Kit => ({ ...plain(i.main, i.second), shorts: i.second }),
+    
+    // Contra camisa de desenho, a segunda cor dela também conta, com folga menor: branco liso some diante de listras brancas.
+    second = (k: Kit, o: Kit) => (o.pattern > 0 && k.pattern === 0 ? tells(k.shirt, o.trim) * 1.4 : Infinity),
+    far = (k: Kit, h: Kit) => Math.min(tells(seen(k), seen(h)), tells(k.shirt, h.shirt), second(k, h), second(h, k));
+  // Primeiro as cores dos dois clubes, com o mandante de camisa lisa se o desenho dela for o que confunde; só depois branco ou azul-marinho.
+  const its = [first(v), smooth(v), plain(v.second, v.main)], any = [plain('#f4f4f0', v.main), plain('#1b2a49', '#ffffff')], homes = [first(own), smooth(own)];
+  const pairs = [...homes.flatMap((h) => its.map((k) => [h, k] as const)), ...any.map((k) => [homes[0]!, k] as const)];
+  const [h, a] = pairs.find(([h, k]) => far(k, h) >= FAR) ?? pairs.reduce((x, y) => (far(y[1], y[0]) > far(x[1], x[0]) ? y : x));
   const free = [...KEEPERS].sort((x, y) => distance(y) - distance(x));
   function distance(c: string): number { return Math.min(apart(c, seen(h)), apart(c, seen(a)), apart(c, GRASS)); }
   // Árbitro de preto, a não ser que alguém já jogue de escuro.
