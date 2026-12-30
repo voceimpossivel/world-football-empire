@@ -5,6 +5,7 @@ import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
 import { generateUniverse, type Category, type LeaguePlan, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
+import type { ExtraLeagues } from '../universe/leagues.ts';
 import { appointCoaches } from './coaches.ts';
 import { openContinental, openRecopa } from './continental.ts';
 import { openUefaSeason } from './uefa.ts';
@@ -25,8 +26,8 @@ function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway
 export const seasonWindow = (year: number | string) => ({ from: `${year}-02-01`, to: `${year}-11-30` });
 
 /** 'real': clubes e atletas verdadeiros; uma configuração: mundo inventado. Cria um universo pronto para andar: gravado, com inscrições, calendário e ritmo de evolução de cada atleta. */
-export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed: number | bigint | string, as: { name?: string; kind?: 'official' | 'custom' | 'competitive' } = {}): Promise<SavedUniverse> {
-  const plan = world === 'real' ? realUniverse(seed) : generateUniverse(world, seed), { config } = plan;
+export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed: number | bigint | string, as: { name?: string; kind?: 'official' | 'custom' | 'competitive'; /** Ligas além do padrão, só no mundo real. */ leagues?: ExtraLeagues } = {}): Promise<SavedUniverse> {
+  const plan = world === 'real' ? realUniverse(seed, as.leagues) : generateUniverse(world, seed), { config } = plan;
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);

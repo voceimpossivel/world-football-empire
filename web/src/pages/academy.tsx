@@ -8,8 +8,9 @@ import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
-import { Empty, Loaded, Panel, Select } from '../ui/kit.tsx';
+import { Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
+import { GroundPanel } from './ground.tsx';
 import { InvestmentPanel } from './investment.tsx';
 import { LoansPanel } from './loans.tsx';
 import { MoveButton, targets } from './move.tsx';
@@ -29,8 +30,9 @@ const compare: Record<Order, (a: Prospect, b: Prospect) => number> = {
   ends: (a, b) => (a.p.contract?.endsOn ?? '').localeCompare(b.p.contract?.endsOn ?? ''),
 };
 
+type Sizes = Routes['getAcademy']['response']['teams'];
 /** Os degraus que o clube tem, da equipe mais nova ao profissional, com os dois mais fortes de cada um. Tocar em um degrau mostra só ele. */
-function Ladder({ clubId, teams, shown, show }: { clubId: string; teams: readonly Team[]; shown: string; show: (c: string) => void }) {
+function Ladder({ clubId, teams, sizes, shown, show }: { clubId: string; teams: readonly Team[]; sizes: Sizes; shown: string; show: (c: string) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const club = useClubLook();
@@ -38,12 +40,13 @@ function Ladder({ clubId, teams, shown, show }: { clubId: string; teams: readonl
     <ol className="ladder">{LADDER.map((c: Step) => {
       const team = teams.find((x) => x.category === c);
       if (!team) return null;
+      const size = sizes.find((s) => s.category === c);
       const rank = [...team.players].sort((a, b) => (levelOf(b) ?? -1) - (levelOf(a) ?? -1)).slice(0, 2), level = mean(team.players.map(levelOf).filter((n) => n !== null));
       const inside = (
         <>
           <span className="ladder-kit" aria-hidden="true">{rank.map((p) => <Jersey key={p.id} id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} />)}</span>
           <strong>{i18n.code('academy.step', c)}</strong>
-          <span>{t('academy.count', { n: team.players.length })}</span>
+          <span>{size ? t('academy.countOf', { n: size.size, of: size.maximum }) : t('academy.count', { n: team.players.length })}</span>
           {level !== null && <span>{t('academy.meanLevel', { n: Math.round(level) })}</span>}
         </>
       );
@@ -53,10 +56,10 @@ function Ladder({ clubId, teams, shown, show }: { clubId: string; teams: readonl
 }
 
 /** O que decide fica à vista; o resto abre, para caber mais gente na tela do celular. */
-function Card({ club, today, x, mine, reload }: { club: Club; today: string; x: Prospect; mine: MyClub | undefined; reload: () => Promise<unknown> }) {
+function Card({ club, today, x, mine, sizes, reload }: { club: Club; sizes: Sizes; today: string; x: Prospect; mine: MyClub | undefined; reload: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const look = useClubLook(), { p, notes: n } = x, to = targets(mine, club.teams, x.category);
+  const look = useClubLook(), { p, notes: n } = x, to = targets(mine, club.teams, x.category), above = sizes.find((s) => s.category === nextStep(x.category));
   return (
     <li className="prospect">
       <div className="prospect-who">
@@ -78,14 +81,14 @@ function Card({ club, today, x, mine, reload }: { club: Club; today: string; x: 
           </dl>}
           <p className="hint">{p.contract ? t('academy.contract', { day: i18n.day(p.contract.endsOn) }) : t('squad.noContract')}</p>
         </details>
-        {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category }} to={to} onDone={reload} />}
+        {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
       </div>
     </li>
   );
 }
 
 const PAGE = 12;
-function List({ club, all, mine, shown, reload }: { club: Club; all: readonly Prospect[]; mine: MyClub | undefined; shown: string; reload: () => Promise<unknown> }) {
+function List({ club, all, mine, sizes, shown, reload }: { club: Club; sizes: Sizes; all: readonly Prospect[]; mine: MyClub | undefined; shown: string; reload: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [order, setOrder] = useState<Order>('advice'), [position, setPosition] = useState(''), [advice, setAdvice] = useState<Advice | ''>(''), [many, setMany] = useState(PAGE);
@@ -94,12 +97,12 @@ function List({ club, all, mine, shown, reload }: { club: Club; all: readonly Pr
   const list = among.filter((x) => !advice || x.notes?.advice?.action === advice).sort((a, b) => compare[order](a, b) || a.p.name.localeCompare(b.p.name, i18n.locale));
   return (
     <Panel title={t('academy.talents')} aside={<p className="hint" role="status">{t('squad.count', { n: list.length, total: all.length })}</p>}>
-      <div className="filters">
+      <Filters active={[t(`academy.order.${order}`), advice && t(`academy.filter.${advice}`), position && i18n.code('position', position)]}>
         <Select label={t('academy.order')} value={order} options={ORDERS.map((o) => [o, t(`academy.order.${o}`)] as const)} onChange={setOrder} />
         <Select label={t('academy.filter')} value={advice} options={[['', t('academy.filter.all')], ...ADVICE.filter((a) => a === advice || says(a) > 0).map((a) => [a, t('academy.filter.count', { what: t(`academy.filter.${a}`), n: says(a) })] as const)]} onChange={setAdvice} />
         <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
-      </div>
-      {!list.length ? <Empty title={t('academy.nobody')}><p>{t('academy.nobodyHint')}</p></Empty> : <><p className="reach-first">{t('academy.barKey')}</p><ul className="prospects">{list.slice(0, many).map((x) => <Card key={x.p.id} club={club} today={club.currentDay} x={x} mine={mine} reload={reload} />)}</ul></>}
+      </Filters>
+      {!list.length ? <Empty title={t('academy.nobody')}><p>{t('academy.nobodyHint')}</p></Empty> : <><p className="reach-first">{t('academy.barKey')}</p><ul className="prospects">{list.slice(0, many).map((x) => <Card key={x.p.id} club={club} today={club.currentDay} x={x} mine={mine} sizes={sizes} reload={reload} />)}</ul></>}
       {list.length > many && <div className="actions"><button type="button" className="btn plain" onClick={() => setMany(many + PAGE)}>{t('app.more')}</button></div>}
     </Panel>
   );
@@ -151,16 +154,19 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   return (
     <Loaded query={query}>{({ teams, notes }) => (
       <div className="stack">
-        <Ladder clubId={club.id} teams={teams} shown={shown} show={(c) => { show(c); open('players'); }} />
+        <Ladder clubId={club.id} teams={teams} sizes={notes.teams} shown={shown} show={(c) => { show(c); open('players'); }} />
         <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => x !== 'loans' || mine?.permissions.includes('contracts.view')).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
         {tab === 'players' && <>
           <p className="hint">{t('academy.invented')}</p>
-          <List key={shown} club={club} all={prospects(teams, notes.players)} mine={mine} shown={shown} reload={reload} />
+          <List key={shown} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />
           {mine?.permissions.includes('contracts.view') && <YearEnd clubId={club.id} />}
         </>}
         {tab === 'loans' && <LoansPanel clubId={club.id} onChange={reload} />}
         {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
-        {tab === 'investment' && <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />}
+        {tab === 'investment' && <>
+          {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} reload={academy.reload} />}
+          <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />
+        </>}
       </div>
     )}</Loaded>
   );

@@ -220,13 +220,13 @@ export function Range({ label, hint, value, onChange, disabled }: { label: strin
 }
 
 /** Confirmação de algo difícil de desfazer. */
-export function Confirm({ title, children, action, danger, busy, error, onConfirm, onClose }: { title: string; children: ReactNode; action: string; danger?: boolean; busy: boolean; error: unknown; onConfirm: () => void; onClose: () => void }) {
+export function Confirm({ title, children, action, danger, off, busy, error, onConfirm, onClose }: { title: string; children: ReactNode; action: string; danger?: boolean; /** Não dá para confirmar; o motivo está no texto. */ off?: boolean; busy: boolean; error: unknown; onConfirm: () => void; onClose: () => void }) {
   const { i18n: { t } } = useUi();
   return (
     <Dialog title={title} onClose={onClose}>
       <div className="stack">{children}</div>
       <Failure error={error} />
-      <div className="actions"><Button kind={danger ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>{action}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
+      <div className="actions"><Button kind={danger ? 'danger' : 'primary'} busy={busy} disabled={off} onClick={onConfirm}>{action}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
     </Dialog>
   );
 }

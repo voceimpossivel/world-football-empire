@@ -8,9 +8,10 @@ import { CalledUp, useCallUps } from './nations.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Morale } from '../ui/morale.tsx';
+import { TeamStats } from './stats.tsx';
 import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
-type View = 'attributes' | 'contracts';
+type View = 'attributes' | 'contracts' | 'stats';
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Valor de ordenação. Falta de dado vai sempre para o fim. */
@@ -84,13 +85,13 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
           <Filters active={[search.trim(), position && i18n.code('position', position), t(`squad.view.${view}`)]}>
             <Field label={t('squad.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
             <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
-            <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')]]} onChange={setView} />
-            <div className="narrow"><Select label={t('squad.sort')} value={sort.by} onChange={(by) => setSort({ by, down: !['name', 'position', 'ends'].includes(by) })}
-              options={[['position', t('squad.position')], ['name', t('squad.name')], ['age', t('squad.age')], ['condition', t('squad.condition')], ['morale', t('squad.morale')], ...(view === 'attributes' ? ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const) : [['ends', t('squad.contractEnds')] as const, ['wage', t('squad.wage')] as const])]} /></div>
+            <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')], ['stats', t('squad.view.stats')]]} onChange={setView} />
+            {view !== 'stats' && <div className="narrow"><Select label={t('squad.sort')} value={sort.by} onChange={(by) => setSort({ by, down: !['name', 'position', 'ends'].includes(by) })}
+              options={[['position', t('squad.position')], ['name', t('squad.name')], ['age', t('squad.age')], ['condition', t('squad.condition')], ['morale', t('squad.morale')], ...(view === 'attributes' ? ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const) : [['ends', t('squad.contractEnds')] as const, ['wage', t('squad.wage')] as const])]} /></div>}
           </Filters>
           <CalledUp list={away.filter((c) => players.some((p) => p.id === c.playerId))} />
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
-          <TableWrap><table className="squad stacked" role="table">
+          {view === 'stats' ? <TeamStats teamId={teamId} shown={new Set(list.map((p) => p.id))} /> : <TableWrap><table className="squad stacked" role="table">
             <thead role="rowgroup"><tr role="row">
               {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}
               {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
@@ -108,7 +109,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
                   <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}</td></>}
               </tr>
             ))}</tbody>
-          </table></TableWrap>
+          </table></TableWrap>}
           <Compare players={players} />
         </>
       );
