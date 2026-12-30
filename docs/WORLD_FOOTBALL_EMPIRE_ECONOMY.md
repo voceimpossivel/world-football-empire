@@ -335,6 +335,14 @@ Com as sete copas nacionais (691 clubes, mesma semente, até o fim de 2027), 22 
 
 Com os três torneios da Uefa (750 clubes, mesma semente e motor, até o fim de 2027), 28 dos 59 clubes que só jogam a Uefa terminaram em aperto: sem liga, eles recebem de agosto a maio e pagam o ano inteiro. Todos os torneios acabaram, e nenhum clube jogou com menos de três dias de descanso. Os campeões saem de placares sorteados e não dizem nada sobre a força de ninguém.
 
+Com mais dez ligas da Europa (860 clubes, semente 7, motor de teste, até 05/01/2028), 7 dos 142 clubes delas terminaram 2027 em aperto. Todos os campeonatos de 2027 acabaram, os seguintes abriram, e nenhum clube jogou com menos de três dias de descanso. A Copa do Brasil segue com jogos até 20 dias longe da data-base.
+
+Com México, Noruega, Suécia e Coreia do Sul (930 clubes, semente 7, motor de teste, até 05/01/2028), 2 dos 64 clubes delas terminaram 2027 em aperto, os dois da Noruega. Todos os campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. Um ano e uma semente não dizem nada sobre o longo prazo.
+
+Com as 14 ligas da Europa do Leste, da Ásia, da Austrália e da África (1.144 clubes, semente 7, motor de teste, até 05/01/2028), 22 dos 218 clubes delas terminaram 2027 em aperto, três em cada uma destas: Arábia Saudita, Emirados e África do Sul. Entre os brasileiros sem divisão, são 30 de 75. Os 79 campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. A maior distância entre a data-base e o jogo foi de 14 dias, na final da Liga Europa.
+
+Com a Major League Soccer e as seleções (1.174 clubes, mesma semente e motor, até 05/01/2028), 2 ou 3 dos 30 clubes da liga terminaram em aperto, conforme a data da medida, e 30 dos 75 brasileiros sem divisão. Os campeonatos de 2027 acabaram, nenhum clube jogou com menos de três dias de descanso, e o maior atraso, de 14 dias, continua na 3ª e na 4ª fase da Copa do Brasil. É uma simulação só, com placar sorteado.
+
 ### Abertura do mundo real: o mesmo clube, a mesma situação
 
 O perfil financeiro dos clubes do catálogo (todos menos os das Séries A e B) era sorteado a cada mundo, e a dívida saía dele. O Bayern abria um mundo
@@ -351,5 +359,23 @@ Folha de abertura sobre a que o clube sustenta, em dois mundos (`financialHealth
 | Everton | 119% e 231% | 137% e 140% |
 | Tottenham | 63% e 69% | 72% e 67% |
 
-Entre os 1.272 pares clube e mundo de fora do Brasil, os que abrem acima de 130% caem de 419 para 317. Os que sobram são quase todos clubes pequenos, por
-outra causa ainda não corrigida. As Séries A e B não mudaram: a dívida do Corinthians ainda varia de um mundo para outro.
+Entre os 1.272 pares clube e mundo de fora do Brasil, os que abrem acima de 130% caem de 419 para 317. Os que sobravam eram sobretudo clubes sem liga no
+jogo, caso da seção seguinte. As Séries A e B não mudaram: a dívida do Corinthians ainda varia de um mundo para outro.
+
+### Clubes sem liga no jogo
+
+São 139 no mundo real: 64 de fora (Estrela Vermelha, Slovan Bratislava, Bradford City) e 75 pequenos do Brasil. Recebiam só patrocínio, 45% da receita
+usual, e abriam com a folha de quem também tem TV e bilheteria. São dois casos diferentes:
+
+- **Jogam um campeonato nacional que o jogo não mostra.** `unseenLeague` estima a renda dele: cota e prêmio médios para o porte e 17 jogos em casa contra
+  times iguais. Entra todo mês, com descrição que diz que é de fora do jogo. Vale para quem não tem divisão em país com menos de quatro divisões no jogo.
+- **Não jogam campeonato nacional nenhum.** É o caso do Brasil abaixo da Série D. A folha e a dívida de abertura passam a caber no patrocínio.
+
+Medida: mundo real, semente 7, doze fechamentos de mês seguidos, sem partidas. Faltam, portanto, estaduais, copas, mercado e virada, com e sem a mudança.
+
+| Clubes sem liga no jogo | Em aperto no fim do ano, antes | Depois |
+|---|---|---|
+| Brasil (75) | 44 | 9 |
+| Outros países (64) | 28 | 0 |
+
+É uma semente e um ano. O nível dos atletas dos 75 pequenos não mudou, só o salário: alguns podem sair no mercado por ganharem menos do que outros pagariam.
