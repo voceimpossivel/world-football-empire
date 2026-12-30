@@ -127,6 +127,14 @@ export const SUDAMERICANA: Published = {
   champion: winners('final'),
   sources: ['https://libero.pe/futbol-internacional/2022/10/11/conmebol-confirmo-var-se-usara-fase-1-copa-libertadores-sudamericana-recopa-83665', 'https://canalshowsport.com.ar/como-se-jugara-la-copa-sudamericana-2027-el-nuevo-formato-y-las-claves-del-torneo/'], simplified: ['antes da semifinal, as trocas na lista não têm limite: no regulamento são sete nas oitavas e quatro nas quartas', 'não foi achado o limite de clubes por atleta', CONMEBOL_GAP, FINAL90, 'os potes seguem o caminho de entrada, e não o ranking da Conmebol', PENALTIES],
 };
+/** O campeão da Libertadores contra o da Sul-Americana do ano anterior. O da Libertadores decide em casa. */
+export const RECOPA: Published = {
+  name: 'Recopa Sul-Americana', version: 2027, pools: { campeoes: 2 }, stages: [{ key: 'final', from: [{ pool: 'campeoes' }], ...two, pairing: 'ranked', host: 'merit' }],
+  conduct: { yellows: 3, bench: 12, varFrom: 'final' },
+  champion: winners('final'),
+  sources: ['https://www.gazetaesportiva.com/times/palmeiras/palmeiras-x-boca-juniors-conmebol-define-detalhes-da-recopa-sul-americana/', 'https://libero.pe/futbol-internacional/2022/10/11/conmebol-confirmo-var-se-usara-fase-1-copa-libertadores-sudamericana-recopa-83665'],
+  simplified: ['empate na soma vai direto aos pênaltis: o motor ainda não joga prorrogação', 'não foram achados o prazo de inscrição, o tamanho do banco nem a regra dos cartões: valem os da Libertadores, sem prazo', PENALTIES],
+};
 
 /** Estados do Norte ao Sul, para formar grupos regionais. É uma vizinhança aproximada, não distância. */
 const NORTH_TO_SOUTH = ['RR', 'AP', 'AM', 'AC', 'RO', 'PA', 'TO', 'MA', 'PI', 'CE', 'RN', 'PB', 'PE', 'AL', 'SE', 'BA', 'MT', 'MS', 'GO', 'DF', 'MG', 'ES', 'RJ', 'SP', 'PR', 'SC', 'RS'];
@@ -167,4 +175,4 @@ export const WORLD_CUP: Published = {
   conduct: { yellows: 2, clearBefore: ['fase32', 'semifinal'], bench: 15, varFrom: 'grupos' },
   champion: winners('final'), sources: ['https://www.mlssoccer.com/news/2026-fifa-world-cup-tiebreakers-how-can-teams-advance', 'https://www.mlssoccer.com/news/2026-fifa-world-cup-yellow-card-and-suspension-rules'], simplified: WORLD48_GAPS,
 };
-export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups])];
+export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups])];

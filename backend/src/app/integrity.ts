@@ -49,7 +49,7 @@ export async function checkIntegrity(db: Db, sample = 20): Promise<Check[]> {
       const r = await verifyReplay(db, id);
       if (r.ok) continue;
       if (r.reason === 'wrong_engine') replay.inconclusive.push(id);
-      else replay.problems.push({ id, detail: r.window ? `estado diverge entre os ticks ${r.window.afterTick} e ${r.window.byTick}` : 'súmula gravada difere da refeita' });
+      else replay.problems.push({ id, detail: r.window ? `estado diverge entre os ticks ${r.window.afterTick} e ${r.window.byTick}` : r.reason === 'score_altered' ? `placar gravado ${r.expected}, refeito ${r.actual}` : 'súmula gravada difere da refeita' });
     } catch (e) {
       // O motor recusar a entrada gravada (código 2) também é sinal de adulteração. Erro do banco ou motor morto pelo sistema, não.
       if (!(e as Error).message.startsWith('match runner failed (2)')) throw e;

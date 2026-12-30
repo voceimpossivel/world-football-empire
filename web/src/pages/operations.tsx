@@ -52,6 +52,11 @@ function Now({ o }: { o: Overview }) {
       <Panel title={t('ops.serverTitle')}><p className="hint">{t('ops.serverHint')}</p><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
       <Grid title={t('ops.worlds')} head={[t('ops.world'), t('ops.day'), t('ops.status'), t('ops.late'), t('ops.failures'), t('ops.message')]} num={[3, 4]} empty={t('ops.noWorlds')}
         rows={o.worlds.map((w) => [w.name, i18n.day(w.day), t(w.paused ? 'ops.paused' : 'ops.running'), w.lateSeconds > 0 ? long(w.lateSeconds) : '–', w.failures, w.lastError ?? '–'])} />
+      <Panel title={t('ops.integrity')}>
+        <p>{!o.integrity ? t('ops.integrityNever') : o.integrity.checkedAt ? t('ops.integrityAt', { when: i18n.dateTime(o.integrity.checkedAt) }) : t('ops.integrityUnfinished')}</p>
+        {o.integrity?.error && <p role="alert">{t('ops.integrityError', { message: o.integrity.error })}</p>}
+        {o.integrity && o.integrity.checkedAt && (o.integrity.problems.length ? <ul>{o.integrity.problems.map((p) => <li key={p.check}>{t('ops.integrityProblem', { check: i18n.code('ops.check', p.check), n: p.count, first: p.first })}</li>)}</ul> : <p className="hint">{t('ops.integrityClean')}</p>)}
+      </Panel>
       <Grid title={t('ops.live')} head={[t('ops.matchHead'), t('ops.server'), t('ops.minute'), t('ops.recoveries'), t('ops.overdue'), t('ops.started')]} num={[2, 3, 4]} empty={none}
         rows={o.live.map((m) => [match(m.matchId), m.hasOwner ? m.server ?? '–' : <strong key="o">{t('ops.noOwner')}</strong>, matchMinute(m.tick), Math.max(0, m.recoveries), m.overdueSeconds > 0 ? long(m.overdueSeconds) : '–', i18n.dateTime(m.startedAt)])} />
       <Grid title={t('ops.failures')} note={t('ops.period', { n: o.days })} head={[t('ops.matchHead'), t('ops.count'), t('ops.lastHour'), t('ops.when'), t('ops.phase'), t('ops.message')]} num={[1, 2]} empty={none}

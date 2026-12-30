@@ -43,7 +43,6 @@
       {"name": "Pedrão", "pos": "DF", "birth": "2004-01-06", "wikidata": "Q136432101"},
       {"name": "Douglas Teixeira", "pos": "DF", "birth": "2001-03-29", "wikidata": "Q113169372"},
       {"name": "Reynaldo", "pos": "DF", "birth": "1997-01-03", "wikidata": "Q29349155", "height": 186},
-      {"name": "Mateus Quaresma", "pos": "DF", "birth": "1996-08-22", "wikidata": "Q107988709", "height": 181},
       {"name": "Gaspar", "pos": "FW", "birth": "2002-07-31", "wikidata": "Q115803615"},
       {"name": "Wenderson", "pos": "MF", "birth": "1999-04-27", "wikidata": "Q109440433", "height": 174}
     ]},
@@ -127,7 +126,6 @@
       {"name": "Marlyson", "pos": "FW", "birth": "1997-12-17", "wikidata": "Q63377247", "height": 178},
       {"name": "Petterson Novaes", "pos": "FW", "birth": "2004-01-04", "wikidata": "Q110884224"},
       {"name": "Adrianinho", "pos": "FW", "birth": "2004-06-14", "wikidata": "Q139494818"},
-      {"name": "Álvaro", "pos": "FW", "birth": "1997-09-09", "wikidata": "Q130741949"},
       {"name": "Ariel Palácio", "pos": "MF", "birth": "1998-07-04", "wikidata": "Q117469100"},
       {"name": "Udeh Clinton", "pos": "FW", "country": "NGA", "birth": "2002-01-15", "wikidata": "Q137716541"},
       {"name": "Leonardo Ataíde", "pos": "DF", "birth": "2004-01-19", "wikidata": "Q110914599"},
@@ -155,7 +153,10 @@
       {"name": "Felipe Garcia", "pos": "FW", "birth": "1990-11-06", "wikidata": "Q23664663", "height": 185},
       {"name": "Mirandinha", "pos": "FW", "birth": "1999-12-19", "wikidata": "Q137841980"},
       {"name": "Rafael Freitas", "pos": "FW", "birth": "2005-08-18", "wikidata": "Q129598669"},
-      {"name": "Rildo", "pos": "FW", "birth": "2000-01-21", "wikidata": "Q98099045", "height": 178}
+      {"name": "Rildo", "pos": "FW", "birth": "2000-01-21", "wikidata": "Q98099045", "height": 178},
+      {"name": "Gustavo Fagundes", "pos": "CB", "yearGuess": 2001},
+      {"name": "Igor Pereira", "pos": "DM", "yearGuess": 2001},
+      {"name": "Kewen", "pos": "FW", "yearGuess": 2005}
     ]},
     {"id": "bra-ypiranga-de-erechim", "squadAsOf": "2026-10-08", "source": "https://en.wikipedia.org/wiki/Ypiranga_Futebol_Clube", "players": [
       {"name": "Cleiton", "pos": "DF", "yearGuess": 1994},
@@ -206,7 +207,6 @@
     ]},
     {"id": "bra-barra-sc", "squadAsOf": "2026-09-01", "source": "https://en.wikipedia.org/wiki/Barra_Futebol_Clube_(SC)", "players": [
       {"name": "Fabian Volpi", "pos": "GK", "birth": "1997-07-11", "wikidata": "Q121637781"},
-      {"name": "Éverton Alemão", "pos": "DF", "birth": "1993-06-01", "wikidata": "Q123123290"},
       {"name": "Léo Duarte", "pos": "DF", "birth": "1999-03-23", "wikidata": "Q124694992"},
       {"name": "Guilherme Lazaroni", "pos": "DF", "birth": "1992-11-18", "wikidata": "Q3119563", "height": 179},
       {"name": "Barba", "pos": "MF", "birth": "1999-01-29", "wikidata": "Q131583770"},
@@ -230,7 +230,6 @@
       {"name": "Michel Douglas", "pos": "FW", "birth": "1992-01-16", "wikidata": "Q15831122", "height": 184}
     ]},
     {"id": "bra-confianca", "squadAsOf": "2026-11-01", "source": "https://en.wikipedia.org/wiki/Associação_Desportiva_Confiança", "players": [
-      {"name": "Ícaro", "pos": "DF", "birth": "1993-08-05", "wikidata": "Q27915101"},
       {"name": "Marcelo", "pos": "DF", "seenPro": "2024-11-17"},
       {"name": "Weriton", "pos": "DF", "birth": "1992-02-28", "wikidata": "Q26923891"},
       {"name": "Kelvyn", "pos": "DF", "birth": "1999-05-07", "wikidata": "Q100795784", "height": 175},
@@ -247,7 +246,6 @@
       {"name": "Caio Felipe", "pos": "DF", "birth": "1999-02-02", "wikidata": "Q94750961"},
       {"name": "Tito", "pos": "DF", "birth": "1997-03-05", "wikidata": "Q60685411"},
       {"name": "Ricardo Cerqueira", "pos": "MF", "birth": "2002-12-29", "wikidata": "Q118903044"},
-      {"name": "Renatinho", "pos": "MF", "birth": "1992-01-31", "wikidata": "Q43388524", "height": 172},
       {"name": "Rodrigo Alves", "pos": "FW", "birth": "1995-09-10", "wikidata": "Q55364038"}
     ]},
     {"id": "bra-portuguesa", "squadAsOf": "2026-12-27", "source": "https://en.wikipedia.org/wiki/Associação_Portuguesa_de_Desportos", "players": [
@@ -363,32 +361,28 @@
       {"name": "Rodolfo", "pos": "FW", "birth": "1992-05-21", "wikidata": "Q48847314", "height": 182},
       {"name": "Vinícius Popó", "pos": "FW", "birth": "2001-02-25", "wikidata": "Q62022586"}
     ]},
-    {"id": "bra-floresta", "squadAsOf": "2026-12-07", "source": "https://florestaesporteclube.com.br/elenco/", "players": [
+    {"id": "bra-floresta", "squadAsOf": "2026-12-23", "source": "https://florestaesporteclube.com.br/elenco/", "players": [
       {"name": "Dheimison", "pos": "GK", "birth": "1989-08-01", "height": 186},
-      {"name": "Jeferson", "pos": "GK", "birth": "1994-02-04", "height": 195},
       {"name": "Giovanni Tiepo", "pos": "GK", "birth": "1998-02-08", "height": 183},
-      {"name": "Islan", "pos": "CB", "birth": "1996-10-22", "height": 195},
-      {"name": "Eduardo", "pos": "CB", "birth": "2002-07-19", "height": 192},
-      {"name": "Afonso", "pos": "CB", "birth": "1993-12-01", "height": 186},
-      {"name": "Valdo", "pos": "CB", "birth": "1992-02-10", "height": 184},
-      {"name": "Zulu", "pos": "CB", "birth": "1998-02-16", "height": 185},
       {"name": "Cedric", "pos": "RB", "birth": "1998-02-14", "height": 174},
-      {"name": "Eliandro", "pos": "RB", "birth": "1998-12-02", "height": 174},
-      {"name": "Caíque", "pos": "LB", "birth": "1998-06-14", "height": 175},
-      {"name": "Diego Matos", "pos": "LB", "birth": "1997-01-08", "height": 160},
       {"name": "Jhony Douglas", "pos": "DM", "birth": "1997-02-19", "height": 180},
       {"name": "Nonato", "pos": "DM", "birth": "1996-01-22", "height": 179},
-      {"name": "Guilherme", "pos": "DM", "birth": "1999-11-27", "height": 182},
-      {"name": "Danrley", "pos": "DM", "birth": "2001-03-22", "height": 180},
-      {"name": "Buga", "pos": "DM", "birth": "2001-06-21", "height": 182},
-      {"name": "Matheusinho", "pos": "MF", "birth": "1998-07-29", "height": 175},
-      {"name": "Garraty", "pos": "MF", "birth": "1998-06-04", "height": 178},
-      {"name": "Thalisson Alves", "pos": "?", "birth": "2002-11-17", "height": 175},
-      {"name": "Daniel Baianinho", "pos": "FW", "birth": "1999-08-05", "height": 165},
-      {"name": "Thailor", "pos": "FW", "birth": "2001-01-24", "height": 190},
       {"name": "Rafinha", "pos": "FW", "birth": "1992-06-21", "height": 177},
-      {"name": "Gustavinho", "pos": "FW", "birth": "1993-08-31", "height": 175},
-      {"name": "Rafa Marcos", "pos": "FW", "birth": "1999-05-09", "height": 181}
+      {"name": "Rafa Marcos", "pos": "FW", "birth": "1999-05-09", "height": 181},
+      {"name": "Kelvin", "pos": "LB", "yearGuess": 1999},
+      {"name": "Eduardo Soares", "pos": "LB", "yearGuess": 2000},
+      {"name": "Felipe Albuquerque", "pos": "RB", "yearGuess": 1999},
+      {"name": "Gabriel Travassos", "pos": "CB", "yearGuess": 2001},
+      {"name": "Ianson", "pos": "CB", "yearGuess": 1995},
+      {"name": "Giva", "pos": "DM", "yearGuess": 1999},
+      {"name": "Randerson", "pos": "DM", "yearGuess": 2004},
+      {"name": "Cleiton", "pos": "MF", "yearGuess": 1998},
+      {"name": "Edinho", "pos": "MF", "yearGuess": 2001},
+      {"name": "Calyson", "pos": "FW", "yearGuess": 1993},
+      {"name": "Lucas Douglas", "pos": "FW", "yearGuess": 1994},
+      {"name": "Giovani Albuquerque", "pos": "FW", "yearGuess": 2001},
+      {"name": "Rafinha Potiguar", "pos": "DM", "birth": "1999-08-09"},
+      {"name": "Álvaro Vieira", "pos": "FW", "birth": "1997-09-09", "wikidata": "Q130741949"}
     ]},
     {"id": "bra-figueirense", "squadAsOf": "2026-01-16", "source": "https://figueirense.com.br/", "players": [
       {"name": "Flávio", "pos": "DM", "birth": "2000-06-15"},
@@ -406,11 +400,34 @@
       {"name": "Jorginho", "pos": "MF", "birth": "1991-01-05"},
       {"name": "Pablo", "pos": "FW", "birth": "1992-12-18"},
       {"name": "Paulo César", "pos": "CB", "birth": "1999-03-14"},
-      {"name": "Rafinha Potiguar", "pos": "DM", "birth": "1999-08-09"},
       {"name": "Raynan", "pos": "MF", "birth": "2001-06-12"},
       {"name": "Igo Gabriel", "pos": "GK", "birth": "2001-10-13"},
       {"name": "Silvinho", "pos": "FW", "birth": "1990-07-01"},
       {"name": "Wendel", "pos": "FW", "birth": "2006-03-06"}
+    ]},
+    {"id": "bra-caxias", "squadAsOf": "2026-12-23", "source": "https://sercaxias.com.br/futebol/elenco/", "players": [
+      {"name": "Gabriel Toebe", "pos": "GK", "yearGuess": 2002},
+      {"name": "Jean Drosny", "pos": "GK", "yearGuess": 1994},
+      {"name": "Omar", "pos": "GK", "yearGuess": 1989},
+      {"name": "Michel Custódio", "pos": "CB", "yearGuess": 2001},
+      {"name": "João Lima", "pos": "CB", "yearGuess": 2005},
+      {"name": "Thalys", "pos": "RB", "yearGuess": 2000},
+      {"name": "Vidal", "pos": "RB", "yearGuess": 1996},
+      {"name": "Enzo Rocha", "pos": "LB", "yearGuess": 2005},
+      {"name": "Matheus Nunes", "pos": "DM", "yearGuess": 2003},
+      {"name": "Gabriel Bispo", "pos": "DM", "yearGuess": 1997},
+      {"name": "Alex Paulino", "pos": "DM", "yearGuess": 2002},
+      {"name": "Matheus Melo", "pos": "AM", "yearGuess": 1999},
+      {"name": "Jhonatan Ribeiro", "pos": "FW", "yearGuess": 1993},
+      {"name": "Mateus Cantarelli", "pos": "FW", "yearGuess": 2005},
+      {"name": "Wermeson", "pos": "FW", "yearGuess": 2001},
+      {"name": "Renan Bernabé", "pos": "ST", "yearGuess": 2003},
+      {"name": "Gabriel Lyra", "pos": "ST", "yearGuess": 2004},
+      {"name": "Éverton Alemão", "pos": "CB", "birth": "1993-06-01", "wikidata": "Q123123290"},
+      {"name": "Ícaro", "pos": "CB", "birth": "1993-08-05", "wikidata": "Q27915101"},
+      {"name": "Mateus Quaresma", "pos": "LB", "birth": "1996-08-22", "wikidata": "Q107988709", "height": 181},
+      {"name": "Renatinho", "pos": "MF", "birth": "1992-01-31", "wikidata": "Q43388524", "height": 172},
+      {"name": "Caíque Silva", "pos": "LB", "birth": "1998-06-14", "height": 175}
     ]}
   ]
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audit, stack, visible } from './stack.ts';
+import { broadcast, audit, stack, visible } from './stack.ts';
 
 test('aviso de partida: título da aba, permissão do navegador e aviso único com a aba escondida', async (t) => {
   const s = await stack(t);
@@ -43,6 +43,7 @@ test('aviso de partida: título da aba, permissão do navegador e aviso único c
       SELECT f.universe_id, f.home_team_id, f.away_team_id, f.world_day + 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE m.id = $1 RETURNING id)
     INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface)
       SELECT f.id, m.engine_rules_version, m.seed, m.half_seconds, m.max_substitutions, m.pitch_length_m, m.pitch_width_m, m.surface FROM matches.match m, f WHERE m.id = $1 RETURNING id`, [s.s.match])).rows[0]!.id;
+  await broadcast(s.db, match);
   await titled('(ao vivo) Preferências · World Football Empire');
   await page.clock.runFor(10_500);
   await visible(page, /a partida está em andamento/);
