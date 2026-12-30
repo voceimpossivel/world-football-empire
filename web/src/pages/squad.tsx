@@ -9,6 +9,7 @@ import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Morale } from '../ui/morale.tsx';
 import { TeamStats } from './stats.tsx';
+import { Fresh } from '../ui/fresh.tsx';
 import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts' | 'stats';
@@ -101,7 +102,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
                 <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
                 <td role="cell" className="day at"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td role="cell" className="num" data-label={t('squad.age')}>{p.age}</td>
-                <td role="cell" className="num fresh" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Bar value={p.condition * 100} /></>}</td>
+                <td role="cell" className="num fresh" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Fresh value={p.condition} /></>}</td>
                 <td role="cell" data-label={t('squad.morale')}>{p.morale === null ? '–' : <Morale value={p.morale} />}</td>
                 {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td role="cell" className="day" data-label={t('squad.contractEnds')}>{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
