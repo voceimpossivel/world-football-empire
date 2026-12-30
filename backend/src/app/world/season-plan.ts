@@ -19,6 +19,8 @@ export interface Club {
   country: string; confederation: string | null; categories: ReadonlySet<Category>;
   /** Folha mensal de referência de cada categoria, em centavos. */
   budget: Readonly<Record<Category, number>>;
+  /** Pontos de nível que o investimento do ano na base soma à nova geração. Ausente: nenhum. */
+  intake?: number;
 }
 export interface Athlete {
   id: string;
@@ -93,7 +95,7 @@ const RETIREMENT = [.02, .03, .05, .08, .12, .18, .25, .33, .43, .55, .7];
  */
 export const rookieLevel = (aim: number, age: number): number => aim - 18 - (17 - age) * 3 + (aim > 60 ? .6 : .3) * (aim - 60);
 /** Um em cada doze jovens nasce bem acima da safra, em qualquer clube. Sem eles, as novas gerações não repunham os craques do começo. */
-const PRODIGY = { chance: .08, from: 8, extra: 12 };
+export const PRODIGY = { chance: .08, from: 8, extra: 12 };
 
 const digest = (seed: string, topic: string, key: string): Buffer => createHash('sha256').update(`${seed}:${topic}:${key}`).digest();
 export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(digest(seed, topic, key).toString('hex'));
@@ -338,7 +340,7 @@ export function planSeason(w: World): SeasonPlan {
   // 5. Nova geração: 14 a 16 anos, do país do clube. A safra de cada clube varia de um ano para o outro.
   for (const s of squads) if (has(s, 'men_u17')) {
     const r = rngOf(seed, `intake-${nextYear}`, s.club.name), l = s.roster.men_u17, { min, max, keepers } = SQUAD.men_u17;
-    const target = Math.min(max, Math.max(min, TASTE[s.club.profile].base + r.int(-1, 1))), crop = 1.5 * r.gauss(), academy = academyBonus(s.club.profile);
+    const target = Math.min(max, Math.max(min, TASTE[s.club.profile].base + r.int(-1, 1))), crop = 1.5 * r.gauss(), academy = academyBonus(s.club.profile), invested = s.club.intake ?? 0;
     const mine: Newborn[] = [], have = (p: Position): number => count(l, p) + mine.reduce((n, x) => n + (x.draft.position === p ? 1 : 0), 0);
     for (;;) {
       const goalkeepers = have('GK');
@@ -346,7 +348,7 @@ export function planSeason(w: World): SeasonPlan {
       if (l.length + mine.length >= max) leave(best(s, l.filter((m) => m.position !== 'GK')).at(-1)!, 'squad_limit');
       const position = goalkeepers < keepers ? 'GK' : [...POSITIONS].sort((a, b) => need('men_u17', target, b) - have(b) - (need('men_u17', target, a) - have(a)))[0]!;
       const age = r.weighted([[14, 3], [15, 4], [16, 3]] as const);
-      const level = rookieLevel(s.aim, age) + academy + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
+      const level = rookieLevel(s.aim, age) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
       const draft = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level, academy }, nextYear, poolOf(s.club), w.usedNames);
       mine.push(born(s, 'men_u17', r, draft, r.int(2, 3)));
     }

@@ -6,7 +6,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 
 | Schema | Tabelas | Garante |
 |---|---|---|
-| platform | event, event_consumption, audit | eventos imutáveis; efeito único por consumidor |
+| platform | event, event_consumption, event_cursor, audit | eventos imutáveis; efeito único por consumidor; event_cursor é só um atalho até onde cada um já recebeu tudo, e apagar entregas o zera |
 | world | universe, confederation, country, season_turn | universos oficial, personalizado e competitivo separados; relógio que só anda um dia; semente imutável; resumo de cada virada |
 | world | pace | ritmo de cada universo em tempo real: duração do dia, prazo da escalação, horários, velocidade e falhas |
 | world | universe_version, universe_version_change | versão de cada universo e histórico imutável das mudanças |
@@ -29,6 +29,8 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | matches | match, lineup, command, match_event, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
 | matches | preferred_lineup, preferred_player | escalação que a pessoa deixou pronta, com versão |
 | academy | squad_member, potential_estimate, training_plan, training_session | potencial é faixa com confiança; plano semanal de cada equipe |
+| academy | investment, tryout, tryout_candidate | investimento só muda no futuro, em meses inteiros; candidato de peneira assina uma vez, e seus atributos são ocultos |
+| transfers | loan | acordo de empréstimo; só muda uma vez, na volta antecipada; o atleta não tem dois empréstimos ao mesmo tempo |
 | academy | clock, growth_profile, progress, condition, match_minutes | dia e semana não se repetem nem se pulam; perfil de crescimento oculto |
 | staff | coach, match_plan, idol, post_term | ídolos reais do clube e os cargos que ocupam no jogo: um por cargo e um cargo por pessoa em cada universo, falecido nunca, sempre até o fim de um mês; um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
 | medical | injury | uma lesão aberta por atleta; ninguém lesionado na escalação; data real de volta oculta |
@@ -65,10 +67,11 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0001 a 0005 | base: modelo, contas, determinismo, integridade, continuidade da partida |
 | 0006 a 0019 | mundo |
 | 0020 a 0039 | consolidação: versões, operação, replay, transmissão, operador |
-| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), divisão nacional em fases (0051), estaduais (0052), torneios em fases (0048; a 0047 é dos clubes reais); janela de transferência por país (0053); campeonato que entra no mundo já em andamento e mata-mata que só decide vaga (0054) |
+| 0040 em diante | mundo: imprensa (0040), índices (0041), ritmo (0042), contratos pela pessoa (0043), notícia de zebra na copa (0044), carência, tetos e limites do mercado (0045), treinadores (0046), cartões e suspensões (0050), divisão nacional em fases (0051), estaduais (0052), torneios em fases (0048; a 0047 é dos clubes reais); janela de transferência por país (0053); campeonato que entra no mundo já em andamento e mata-mata que só decide vaga (0054); três e quatro turnos na mesma fase (0055) |
 | 0070 | o que pesa na partida: moral e fôlego na escalação, torcida e VAR na partida |
 | 0071 | mata-mata: prorrogação, pênaltis e gols da ida; placar dos 90 minutos e da disputa |
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |
+| 0090 | dia a dia do elenco: plano individual de treino, papel combinado, capitão e conversas (0091 a 0099 reservadas à gestão do elenco) |
 
 Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
 

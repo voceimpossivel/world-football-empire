@@ -1,11 +1,14 @@
 {
   "country": "UGA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391310523"
+    "https://en.wikipedia.org/w/index.php?oldid=1391310523",
+    "https://kawowo.com/2026/11/05/clubs-eye-improved-performances-as-match-day-7-kicks-off-fufa-big-league-2026-27/",
+    "https://kawowo.com/2026/12/06/fufa-big-league-2026-27-kiyinda-boys-paidha-black-angels-record-home-victories-remain-neck-to-neck-in-promotional-race/"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["uga-entebbe-uppc", "uga-express", "uga-kitara", "uga-updf", "uga-ura", "uga-vipers", "uga-blacks-power-fc", "uga-kataka-fc", "uga-kcca", "uga-nec", "uga-sc-villa", "uga-kigezi-homeboys", "uga-lugazi", "uga-maroons", "uga-ntugasaze-fc", "uga-bul-fc", "uga-police", "uga-mbarara-city"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["uga-entebbe-uppc", "uga-express", "uga-kitara", "uga-updf", "uga-ura", "uga-vipers", "uga-blacks-power-fc", "uga-kataka-fc", "uga-kcca", "uga-nec", "uga-sc-villa", "uga-kigezi-homeboys", "uga-lugazi", "uga-maroons", "uga-ntugasaze-fc", "uga-bul-fc", "uga-police", "uga-mbarara-city"]}},
+    {"competition": "Big League", "season": 2027, "tier": 2, "entries": {"clubes": ["uga-kiyinda-boys", "uga-paidha-black-angels", "uga-rwenzori-lions", "uga-iganga-united", "uga-catda", "uga-onduparaka", "uga-pakwach-young-stars", "uga-buwambo-united", "uga-young-elephant-academy", "uga-kaaro-karungi", "uga-amus-college", "uga-calvary", "uga-sc-volcanoes"]}}
   ],
   "clubs": [
     {"id": "uga-entebbe-uppc", "name": "Entebbe UPPC", "short": "ENT", "region": "C", "city": "Kampala", "founded": 2017, "stadium": "Hamz Stadium", "capacity": 35000, "colours": ["#00A650", "#FFF200"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q124314015"},
@@ -25,6 +28,19 @@
     {"id": "uga-ntugasaze-fc", "name": "Ntugasaze FC", "short": "NTU", "region": "C", "city": "Kampala", "founded": null, "stadium": "Kira Road Police Arena", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "uga-bul-fc", "name": "BUL FC", "short": "BUL", "region": "C", "city": "Njeru", "founded": 2007, "stadium": "FUFA Technical Centre", "capacity": 3000, "colours": ["#FFFF00", "#008000"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q16837082"},
     {"id": "uga-police", "name": "Police", "short": "POL", "region": "E", "city": "Jinja", "founded": 1965, "stadium": "Star Times Stadium", "capacity": 3000, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1895698"},
-    {"id": "uga-mbarara-city", "name": "Mbarara City", "short": "MBA", "region": "W", "city": "Mbarara", "founded": 2016, "stadium": "Kakyeka Stadium", "capacity": 1500, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q28447659"}
+    {"id": "uga-mbarara-city", "name": "Mbarara City", "short": "MBA", "region": "W", "city": "Mbarara", "founded": 2016, "stadium": "Kakyeka Stadium", "capacity": 1500, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q28447659"},
+    {"id": "uga-kiyinda-boys", "name": "Kiyinda Boys", "short": "KIY", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-paidha-black-angels", "name": "Paidha Black Angels", "short": "PBA", "region": null, "city": "Paidha", "founded": 1979, "stadium": "Bar Okoro Stadium", "capacity": 6000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q55628363"},
+    {"id": "uga-rwenzori-lions", "name": "Rwenzori Lions", "short": "RWE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-iganga-united", "name": "Iganga United", "short": "IGA", "region": null, "city": "Iganga", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-catda", "name": "CATDA", "short": "CAT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-onduparaka", "name": "Onduparaka", "short": "OND", "region": null, "city": "Arua", "founded": 2011, "stadium": "AbaBet Greenlight Stadium", "capacity": 2000, "colours": ["#007D33", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q29569933"},
+    {"id": "uga-pakwach-young-stars", "name": "Pakwach Young Stars", "short": "PYS", "region": null, "city": "Pakwach", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-buwambo-united", "name": "Buwambo United", "short": "BUW", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q131363340"},
+    {"id": "uga-young-elephant-academy", "name": "Young Elephant Academy", "short": "YEA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-kaaro-karungi", "name": "Kaaro Karungi", "short": "KAA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-amus-college", "name": "Amus College", "short": "AMU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "uga-calvary", "name": "Calvary", "short": "CAL", "region": null, "city": null, "founded": 2008, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q130756059"},
+    {"id": "uga-sc-volcanoes", "name": "SC Volcanoes", "short": "SVO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null}
   ]
 }
