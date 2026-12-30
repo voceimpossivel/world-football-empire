@@ -159,17 +159,19 @@ const lesser = (c: { format: string; tier: number | null; region: string | null 
 
 /** Edições encerradas com os jogos de hoje: campeões e, no profissional, acesso e queda. A base segue a divisão do profissional; lá, ninguém sobe nem cai. */
 async function titles(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
-  const { rows } = await tx.query<{ id: string; category: string; first: boolean; season: string; competition: string; format: 'league' | 'cup' | 'staged'; tier: number | null; region: string | null; clubId: string; club: string; points: number | null; table: boolean }>(
-    `SELECT e.id, e.category, e.category IN ${FIRST} "first", e.season, c.name competition, c.format, c.tier, c.region, c.format = 'league' OR c.format = 'staged' AND g.body->'champion'->>'take' IS NULL "table", k.id "clubId", k.name club, s.points
+  const { rows } = await tx.query<{ id: string; category: string; first: boolean; season: string; competition: string; format: 'league' | 'cup' | 'staged'; tier: number | null; region: string | null; clubId: string; club: string; points: number | null; table: boolean; lostId: string | null; lost: string | null }>(
+    `SELECT e.id, e.category, e.category IN ${FIRST} "first", e.season, c.name competition, c.format, c.tier, c.region, c.format = 'league' OR c.format = 'staged' AND g.body->'champion'->>'take' IS NULL "table", k.id "clubId", k.name club, s.points, v.id "lostId", v.name lost
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = e.champion_team_id JOIN clubs.club k ON k.id = t.club_id
      LEFT JOIN competitions.final_standing s ON s.edition_id = e.id AND s.team_id = t.id LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
+     LEFT JOIN clubs.team vt ON vt.id = press.runner_up_of(e.id) LEFT JOIN clubs.club v ON v.id = vt.club_id
      WHERE e.state = 'finished' AND NOT c.decider AND e.id IN (SELECT f.edition_id FROM calendar.fixture f JOIN competitions.result r ON (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)
        WHERE f.universe_id = $1 AND f.world_day = $2)
        AND NOT EXISTS (SELECT 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE f.edition_id = e.id AND f.world_day > $2) ORDER BY e.id`, [u.id, u.day]);
   const list = rows.flatMap((e): NewNews[] => {
     const { club, competition, season } = e, rest = { importance: !e.first ? 1 : lesser(e) ? 2 : 3, category: e.category, clubId: e.clubId, editionId: e.id } as const;
     // Campeão por pontos corridos ou por mata-mata: a notícia só fala em pontos no primeiro caso.
-    return !e.table ? [{ code: 'title_cup', ...rest, params: { club, competition, season } }]
+    const second: NewNews[] = e.lostId === null ? [] : [{ code: 'runner_up', ...rest, importance: rest.importance === 3 ? 2 : 1, clubId: e.lostId, otherClubId: e.clubId, params: { club: e.lost!, other: club, competition, season } }];
+    return !e.table ? [{ code: 'title_cup', ...rest, params: { club, competition, season } }, ...second]
       : e.points === null ? [] : [{ code: 'title_league', ...rest, params: { club, competition, season, points: e.points } }];
   });
   const moves = (await tx.query<{ code: 'promoted' | 'relegated'; edition: string; category: string; season: string; clubId: string; club: string; from: string; to: string }>(
