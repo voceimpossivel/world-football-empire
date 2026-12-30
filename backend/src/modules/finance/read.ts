@@ -78,3 +78,10 @@ export async function balanceDrift(db: Db | Tx): Promise<{ accountId: string; st
     `SELECT a.id "accountId", a.balance_cents::text stored, coalesce(sum(e.amount_cents), 0)::text entries FROM finance.account a
      LEFT JOIN finance.entry e ON e.account_id = a.id GROUP BY a.id HAVING a.balance_cents <> coalesce(sum(e.amount_cents), 0) ORDER BY a.id`)).rows;
 }
+
+/** Soma de cada conta desde um dia, com o sinal do livro: receita é negativa. */
+export async function earned(db: Db | Tx, clubId: string, from: string, codes: readonly string[]): Promise<Map<string, bigint>> {
+  const { rows } = await db.query<{ code: string; cents: string }>(`SELECT a.code, sum(e.amount_cents)::text cents FROM finance.account a JOIN finance.entry e ON e.account_id = a.id JOIN finance.transaction t ON t.id = e.transaction_id
+    WHERE a.club_id = $1 AND a.code = ANY($3) AND t.world_day >= $2 GROUP BY a.code`, [clubId, from, codes]);
+  return new Map(rows.map((r) => [r.code, BigInt(r.cents)]));
+}

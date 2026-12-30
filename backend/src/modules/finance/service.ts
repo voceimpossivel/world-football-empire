@@ -16,8 +16,8 @@ export interface Posted { id: string; replayed: boolean }
 const CHART = [
   ['cash', 'asset'], ['stadium', 'asset'], ['loans', 'liability'], ['payables', 'liability'], ['equity', 'equity'],
   ['settlement', 'liability'],
-  ['tickets', 'revenue'], ['broadcasting', 'revenue'], ['sponsorship', 'revenue'], ['prizes', 'revenue'], ['player_sales', 'revenue'], ['debt_relief', 'revenue'],
-  ['wages', 'expense'], ['maintenance', 'expense'], ['operations', 'expense'], ['academy', 'expense'], ['interest', 'expense'], ['player_purchases', 'expense'],
+  ['tickets', 'revenue'], ['broadcasting', 'revenue'], ['sponsorship', 'revenue'], ['prizes', 'revenue'], ['player_sales', 'revenue'], ['debt_relief', 'revenue'], ['events', 'revenue'], ['stadium_rental', 'revenue'],
+  ['wages', 'expense'], ['maintenance', 'expense'], ['operations', 'expense'], ['academy', 'expense'], ['interest', 'expense'], ['player_purchases', 'expense'], ['rent', 'expense'],
 ] as const;
 
 /** Cria as contas que faltarem. Repetir não tem efeito. */
