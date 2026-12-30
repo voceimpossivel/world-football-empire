@@ -12,7 +12,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 1.349 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, 286 dos outros nove países da Conmebol, 105 da Ásia e da Austrália, 84 da África, 48 da América do Norte e 591 da Europa. Na Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, as duas da Noruega e da Suécia, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia, Croácia, Hungria, Ucrânia, Sérvia e Romênia, no formato de cada uma, 37 clubes de divisões mais baixas e os de outros países, nos torneios da Uefa; os 37 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais. São 4.675 profissionais com nome verdadeiro: 1.959 do Brasil e 2.716 da primeira divisão de Inglaterra, Espanha, Itália, Alemanha, França, Holanda e Portugal; atributos, salários e quase toda a base são gerados pela semente; o sub-20 de cinco clubes tem 103 atletas reais, todos com 18 anos ou mais. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 1.349 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, 286 dos outros nove países da Conmebol, 105 da Ásia e da Austrália, 84 da África, 48 da América do Norte e 591 da Europa. Na Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, as duas da Noruega e da Suécia, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia, Croácia, Hungria, Ucrânia, Sérvia e Romênia, no formato de cada uma, 37 clubes de divisões mais baixas e os de outros países, nos torneios da Uefa; os 37 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais. São mais de 4.700 profissionais com nome verdadeiro, do Brasil e da primeira divisão de Inglaterra, Espanha, Itália, Alemanha, França, Holanda e Portugal; atributos, salários e quase toda a base são gerados pela semente; o sub-20 de cinco clubes tem 103 atletas reais, todos com 18 anos ou mais. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 13.776 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
 - **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada vai aos pênaltis na própria partida. O jogo extra com mando invertido, e o sorteio se empatar de novo, só valem se a partida não jogou a disputa.
@@ -93,31 +93,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O dia a dia do elenco
 
-`GET /v1/teams/{teamId}/squad-life` reúne o que quem treina precisa ver, e quatro ações mudam o grupo. Regras em `src/modules/squad/rules.ts`; os números são **suposições de projeto**.
-
-- **Moral explicada.** Cada atleta mostra as partes da própria moral: fase da equipe, minutos, papel, conversas, braçadeira e o quanto o capitão segura.
-- **Fase da equipe.** Vale a surpresa: o placar contra o que a diferença de reputação costuma dar. O que se espera saiu de 3.269 jogos do mundo real com o motor (`bench/mood-lab.ts`): quem tem 20 pontos ou mais de vantagem faz 69% dos pontos possíveis, com empate valendo meio, e não os 91% que a conta antiga esperava; por isso os clubes grandes viviam em baixa mesmo ganhando. Vencer ou perder por um gol pesa menos do que por três.
-- **Papel combinado** (peça-chave, titular, rodízio, reserva ou promessa). Prometer mais do que ele se acha anima na hora e cobra minutos depois. Rebaixar abate, e ele só aceita metade da redução. Um papel novo só depois de 30 dias.
-- **Conversas** (elogiar, cobrar, encorajar, explicar): três por semana em cada equipe e uma a cada 14 dias com o mesmo atleta. O efeito depende do momento, passa em 28 dias e perde força quando o assunto se repete. Cada atleta responde melhor a um assunto, que só aparece depois da primeira conversa.
-- **Capitão.** Calma, experiência e tempo de clube fazem um líder, que segura até um quarto da moral ruim da equipe. Quem perde a braçadeira se abate.
-- **Teto.** Papel, conversas e braçadeira, juntos, mexem no máximo 0,25 na moral, de -1 a 1. Conversar não substitui jogar bem.
-- **Consequências.** A moral vai a campo, muda a evolução da semana em até 10% e pesa no salário pedido na renovação.
-- **Adaptação.** Quem sobe da base com até 21 anos passa e se posiciona pior no começo, até 6%. O efeito some em 180 dias ou 1.350 minutos.
-- **Comissão técnica** (`GET /v1/clubs/{clubId}/crew`). Quem gere cargos contrata, por mês, um preparador físico (1 a 3 pontos a mais de recuperação por noite, de meio em meio conforme o nível, em todas as equipes), um fisioterapeuta (4% a 20% menos tempo fora e menos recaída) e um auxiliar (evolução do profissional 1% a 5% melhor). São pessoas inventadas, de nível 1 a 5, com três candidatos por função a cada mês; clube de mais nome atrai gente melhor.
-- **Estatísticas do atleta** (`GET /v1/players/{playerId}/stats` e `GET /v1/teams/{teamId}/stats`). O motor conta por atleta e o servidor guarda por partida: minutos, gols, assistências, chutes, passes, desarmes, interceptações, faltas, defesas, gols sofridos com ele em campo, distância e cartões. A nota vai de 0 a 10, parte de 6,55 e só existe a partir de 10 minutos; compara o volume com o normal da função. Em 120 partidas do motor com elencos reais, a média ficou perto de 6,7, quem marca perto de 8 e o melhor em campo perto de 8,4. Partidas anteriores à migração 0092 têm só o que a súmula diz: o resto vem nulo, nunca zero. Tudo é público para quem enxerga o universo.
-- **Clubes de IA** não contratam comissão, não conversam nem combinam papéis; o capitão é o atleta mais indicado.
-
-**Medido** com o motor real, só com clubes de IA (`backend/bench/squad-lab.ts`): três mundos, as mesmas sementes, a segunda temporada, 597 jogos adultos.
-
-| | Antes | Depois |
-|---|---|---|
-| Titulares que entram com menos de 75% de condição | 1,3% | 0,3% |
-| Desvio da moral dos titulares; pior caso | 0,27; -1 | 0,23; -0,8 |
-| Lesões em jogo por mil horas | 33,0 | 32,5 |
-| Pontos ganhos por atleta de até 23 anos no ano | 1,40 | 1,41 |
-| Gols por jogo; vitórias do mandante | 2,30; 42,9% | 2,21; 40,2% |
-
-As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito de uma pessoa usando papel, conversa e plano individual durante uma temporada ainda não foi medido.
+Treino individual, moral, papel, conversas, capitão, mentor, adaptação, comissão técnica e estatísticas do atleta: regras, números e medidas em [GESTAO_DO_ELENCO.md](GESTAO_DO_ELENCO.md).
 
 ## Quem decide o quê no clube
 

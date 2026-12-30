@@ -37,15 +37,19 @@ bool Match::inOwnBox(int team, Vec3 p) const {
 
 double Match::topSpeed(int t, int i) const { return spec(t, i).maxSpeed * (0.72 + 0.28 * field_[t][i].energy) * (field_[t][i].hurt ? 0.45 : 1.0); }
 
-double Match::timeTo(int t, int i, Vec3 p) const {
+Match::Pace Match::paceOf(int t, int i) const {
   const Runner& r = field_[t][i];
-  if (!r.active) return 1e9;
+  if (!r.active) return {};
   const double a = spec(t, i).accel, top = topSpeed(t, i);
-  // O embalo atual já conta: onde estaria em 0,3 s sem mudar nada.
-  const double d = std::max(0.0, lengthXY(p - (r.pos + r.vel * 0.3)) - 0.7);
-  const double ramp = top * top / (2 * a);
   const double wait = std::max(0.0, static_cast<double>(r.downUntil - tick_) * kDt);
-  return wait + 0.12 + (d < ramp ? std::sqrt(2 * d / a) : d / top + top / (2 * a));
+  // O embalo atual já conta: onde estaria em 0,3 s sem mudar nada.
+  return {true, r.pos + r.vel * 0.3, a, top, top * top / (2 * a), wait + 0.12, top / (2 * a)};
+}
+
+double Match::timeTo(const Pace& r, Vec3 p) {
+  if (!r.active) return 1e9;
+  const double d = std::max(0.0, lengthXY(p - r.from) - 0.7);
+  return r.wait + (d < r.ramp ? std::sqrt(2 * d / r.accel) : d / r.top + r.tail);
 }
 
 double Match::pressureOn(int t, int i) const {
@@ -118,6 +122,8 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
   const double k = kAir.drag, decel = cfg_.surface.rollDecel;
   double v = v0, time = 0, s = 0;
   const double ds = std::max(1.5, dist / 9);
+  std::array<Pace, kOnPitch> rivals;
+  for (int o = 0; o < kOnPitch; ++o) rivals[o] = paceOf(1 - t, o);
   if (!lofted) {
     while (s < dist) {
       const double step = std::min(ds, dist - s);
@@ -130,7 +136,7 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
         if (!r.active) continue;
         const Vec3 gap = p - r.pos;
         if (dotXY(gap, gap) > 144) continue;
-        margin = std::min(margin, timeTo(1 - t, o, p) - time);
+        margin = std::min(margin, timeTo(rivals[o], p) - time);
       }
     }
   } else {
@@ -146,7 +152,7 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
   }
   const double mine = timeTo(t, j, to);
   double theirs = 1e9;
-  for (int o = 0; o < kOnPitch; ++o) theirs = std::min(theirs, timeTo(1 - t, o, to));
+  for (int o = 0; o < kOnPitch; ++o) theirs = std::min(theirs, timeTo(rivals[o], to));
   const double arrive = std::max(mine, time);
   margin = std::min(margin, theirs - arrive + (lofted ? -0.05 : kFree));
   if (mine > time + 1.2) margin = std::min(margin, 0.5 - (mine - time - 1.2));  // corre demais e a bola vai embora

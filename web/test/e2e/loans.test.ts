@@ -16,6 +16,7 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
   await page.getByRole('button', { name: 'Emprestados' }).click();
   await visible(page, 'Ninguém emprestado neste ano');
   await page.getByRole('button', { name: 'Atletas', exact: true }).click();
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   await page.getByLabel('Mostrar primeiro').selectOption({ label: 'Maior nível hoje' });
   const cards = page.locator('.prospect'), names = await cards.locator('h3 a').evaluateAll((all) => all.map((a) => [a.textContent!, a.getAttribute('href')!] as const));
   let name = '', id = '';

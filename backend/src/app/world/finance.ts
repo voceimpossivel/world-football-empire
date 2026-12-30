@@ -1,7 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { cupRounds, stagedProgress, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
-import { INVESTMENT, investmentAt, investmentsOn, setInvestment, USUAL_LEVEL } from '../../modules/academy/contract.ts';
+import { GROUND, INVESTMENT, investmentAt, investmentsOn, orderPitch, pitchesOn, setInvestment, USUAL_LEVEL, usualPitches, worksOn } from '../../modules/academy/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
@@ -189,16 +189,32 @@ export async function academyCosts(tx: Tx, universeId: string, clubId: string, d
   return INVESTMENT.map((i) => cents(academyCost({ ...c, academy: i.cost }) / 12));
 }
 
-/** Em 31/12, cada clube da IA decide o investimento na base do ano que vem. Só grava quando o nível muda. */
+/** Um campo de treino custa parte do gasto usual da base num ano, seja qual for o investimento. */
+export const pitchPrice = (costs: readonly bigint[]): bigint => costs[USUAL_LEVEL - 1]! * 12n * BigInt(Math.round(GROUND.price * 100)) / 100n;
+/** Quantos campos além dos usuais para o seu tamanho cada perfil quer. O limite impede que o mundo inteiro acabe com o centro cheio. */
+const MORE_PITCHES: Record<Profile, number> = { developer: 2, investor: 2, seller: 1, buyer: 1, traditional: 1, conservative: 0, rebuilding: 0, indebted: 0 };
+
+/** Em 31/12, cada clube da IA decide o investimento na base do ano que vem, e se constrói um campo. Só grava quando o nível muda. */
 export async function turnAcademies(tx: Tx, universeId: string, day: string): Promise<void> {
   const { clubs } = await economy(tx, universeId, day, false), now = await investmentsOn(tx, universeId, day), startsOn = `${Number(day.slice(0, 4)) + 1}-01-01`;
   const ai = (await tx.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND control = 'ai' ORDER BY id`, [universeId])).rows.map((r) => r.id);
-  const money = await financialHealth(tx, ai);
+  const money = await financialHealth(tx, ai), pitches = await pitchesOn(tx, universeId, day), building = await worksOn(tx, universeId, day), works: { id: string; cost: bigint }[] = [];
   for (const id of ai) {
     const c = clubs.get(id)!, h = money.get(id)!, costs = INVESTMENT.map((i) => academyCost({ ...c, academy: i.cost }) / 12);
     const level = INVESTMENT[academyChoice(c.profile, costs, USUAL_LEVEL - 1, { base: Number(h.baseCents) / 100, cash: Number(h.cashCents) / 100, troubled: h.payablesCents > 0n || h.recovery !== null })]!.level;
     if (level !== (now.get(id) ?? USUAL_LEVEL)) await setInvestment(tx, { universeId, clubId: id, startsOn, level });
+    const have = pitches.get(id), cost = pitchPrice(costs.map((x) => cents(x)));
+    if (have === undefined || building.has(id) || have >= Math.min(GROUND.most, usualPitches(c.reputation) + MORE_PITCHES[c.profile]) || h.payablesCents > 0n || h.recovery !== null) continue;
+    // Com a mesma folga que pede para investir mais na base.
+    if (Number(h.cashCents - cost) / 100 >= Number(h.baseCents) / 100 * RULES.ambitionReserve) works.push({ id, cost });
   }
+  if (!works.length) return;
+  await openAccounts(tx, works.map((w) => w.id));
+  await lockAccounts(tx, works.map((w) => w.id));
+  const paid = await postMany(tx, works.map((w) => ({ clubId: w.id, worldDay: day, description: 'Novo campo no centro de treinamento da base', idempotencyKey: `pitch:${day}`, entries: [{ account: 'academy', cents: w.cost }, { account: 'cash', cents: -w.cost }] })));
+  if (paid.some((p) => p.replayed)) throw new Error(`pitches of ${day} were already paid`);
+  const readyOn = new Date(Date.parse(`${day}T00:00:00Z`) + GROUND.days * 86_400_000).toISOString().slice(0, 10);
+  for (const w of works) await orderPitch(tx, { clubId: w.id, orderedOn: day, readyOn, costCents: String(w.cost) });
 }
 
 const booksOf = (b: Position, deal: Recovery | undefined): Books => ({ cash: b.cashCents, loans: b.loansCents, payables: b.payablesCents, settlement: b.settlementCents, deal: deal ?? null });
