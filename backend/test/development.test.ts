@@ -215,7 +215,7 @@ test('universos isolados, perfil repetido ignorado e desempenho com 10 mil atlet
     assert.ok(n > 4000 && n < 10_000);
   });
   t.diagnostic(`10 mil atletas, ms: ${JSON.stringify(took)}`);
-  assert.ok(took['processDay']! < 3000 && took['processWeek']! < 5000 && took['updateEstimates', 'usualPitches']! < 5000);
+  assert.ok(took['processDay']! < 3000 && took['processWeek']! < 5000 && took['updateEstimates']! < 5000);
   // O universo pequeno não se mexeu: seu relógio nem existe ainda.
   const mine = await db.query('SELECT 1 FROM academy.condition WHERE universe_id = $1 AND fatigue > 0', [w.universe]);
   assert.equal(mine.rowCount, 0);
