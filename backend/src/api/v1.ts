@@ -697,7 +697,7 @@ export const SquadLife = z.strictObject({
       expectedShare: share.nullable(), playedShare: share.nullable(), games: z.int().min(0),
     }),
     // reasons: as partes da moral, da maior para a menor; a soma pode passar um pouco do total, que tem limites.
-    morale: mood.nullable(), reasons: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'armband']), effect: z.number() })), leadership: share.nullable(),
+    morale: mood.nullable(), reasons: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'armband', 'unrest', 'row']), effect: z.number() })), leadership: share.nullable(),
     // Garoto que subiu da base e ainda não rende tudo no profissional.
     /** Rende menos por enquanto. academy: subiu da base. signing: chegou de fora. */
     settling: z.strictObject({ since: day, kind: z.enum(['academy', 'signing']), percent: pct }).nullable(),
@@ -777,6 +777,22 @@ export const DeclineLoan = z.strictObject({ requestId: id });
 export const LoanDeclined = z.strictObject({ requestId: id, replayed: z.boolean() });
 export const LoanResult = z.strictObject({ loanId: id, playerId: id, hostClubId: id, role: loanRole, startsOn: day, endsOn: day, subsidyCents: cents, recalled: z.boolean(), replayed: z.boolean() });
 /** recallFrom: primeiro dia em que o dono pode chamar de volta, se a janela estiver aberta. growth: quanto o nível mudou desde o acordo. */
+const roomPlayer = { id, name: z.string(), position: z.string() };
+/** O vestiário do profissional. causes: do que mais pesa ao que menos pesa. sidelinedUntil: o primeiro dia em que volta a poder jogar. fineCents: a multa que answerQuarrel espera. */
+export const DressingRoom = z.strictObject({
+  clubId: id, currentDay: day, canLead: z.boolean(), canManage: z.boolean(), sidelineDays: z.int(), exitDays: z.int(),
+  players: z.array(z.strictObject({
+    player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined'])),
+    exitPromisedUntil: day.nullable(), sidelinedUntil: day.nullable(), canSideline: z.boolean(),
+  })),
+  quarrels: z.array(z.strictObject({
+    id, on: day, kind: z.enum(['teammates', 'coach']), answerUntil: day.nullable(), players: z.array(z.strictObject({ ...roomPlayer, fineCents: cents.nullable() })),
+    ruling: z.strictObject({ on: day, kind: z.enum(['mediate', 'fine']), worked: z.boolean().nullable(), blamedId: id.nullable(), fineCents: cents.nullable() }).nullable(),
+  })),
+});
+/** Com fine, blamedId e fineCents são obrigatórios. */
+export const NewRuling = z.strictObject({ kind: z.enum(['mediate', 'fine']), blamedId: id.optional(), fineCents: cents.optional() });
+export const NewSideline = z.strictObject({ sidelined: z.boolean() });
 export const ClubLoans = z.strictObject({
   currentDay: day, canManage: z.boolean(), window: window.nullable(),
   // Pedidos de clubes da IA que dá para aceitar hoje: aceitar é lendPlayer com contractId, host.id e subsidyCents daqui. answerUntil: último dia.
@@ -844,6 +860,10 @@ export const routes = {
   getTryouts: route('GET', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, null, Tryouts),
   holdTryout: route('POST', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, NewTryout, TryoutResult),
   signCandidate: route('POST', '/v1/clubs/{clubId}/tryouts/{tryoutId}/candidates/{number}/sign', 200, z.strictObject({ clubId: id, tryoutId: id, number: z.string().regex(/^[1-9][0-9]?$/) }), null, CandidateSigned),
+  getDressingRoom: route('GET', '/v1/clubs/{clubId}/dressing-room', 200, ClubParams, null, DressingRoom),
+  promiseExit: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/exit-promise', 200, ClubPlayerParams, null, DressingRoom),
+  setSidelined: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/sidelined', 200, ClubPlayerParams, NewSideline, DressingRoom),
+  answerQuarrel: route('PUT', '/v1/clubs/{clubId}/quarrels/{quarrelId}', 200, z.strictObject({ clubId: id, quarrelId: id }), NewRuling, DressingRoom),
   getClubLoans: route('GET', '/v1/clubs/{clubId}/loans', 200, ClubParams, null, ClubLoans),
   getLoanOptions: route('GET', '/v1/clubs/{clubId}/players/{playerId}/loan-options', 200, ClubPlayerParams, null, LoanOptions),
   lendPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/loan', 200, ClubPlayerParams, NewLoan, LoanResult),
