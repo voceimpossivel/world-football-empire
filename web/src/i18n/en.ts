@@ -392,6 +392,8 @@ export const en: Messages = {
   'pitch.camera.near': 'Close to the ball',
   'pitch.camera.tactical': 'Tactical',
   'pitch.camera.goal': 'Behind the goal',
+  'pitch.camera.air': 'Stadium from above',
+  'pitch.capacity': 'Capacity: {n}.',
   'pitch.light': 'Light',
   'pitch.light.auto': 'By kick-off time',
   'pitch.light.day': 'Day',

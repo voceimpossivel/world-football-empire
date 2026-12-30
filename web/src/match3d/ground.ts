@@ -59,13 +59,14 @@ export class Bowl {
   /** Onde cortar o contorno para os cantos saírem redondos. */
   cuts(): number[] { return [...this.#sides.flatMap((s) => { const n = Math.max(1, Math.round(s.long / (s.round ? 1.6 : 9))); return Array.from({ length: n }, (_, k) => s.from + (s.long * k) / n); }), this.length - 1e-6]; }
   /** Faixa contínua que segue um perfil de pontos (afastamento, altura), com quinas vivas. uv: metros andados e metros de perfil. */
-  sweep(profile: readonly [number, number][], /** Só nestes trechos. */ only?: (part: number) => boolean): BufferGeometry {
+  sweep(profile: readonly [number, number][], /** Só nestes trechos. */ only?: (part: number, u: number) => boolean): BufferGeometry {
     const at: number[] = [], uv: number[] = [], u = this.cuts();
     let v = 0;
     profile.slice(1).forEach((b, k) => {
       const a = profile[k]!, tall = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let i = 0; i + 1 < u.length; i++) {
-        if (only && !only(this.part((u[i]! + u[i + 1]!) / 2))) continue;
+        const mid = (u[i]! + u[i + 1]!) / 2;
+        if (only && !only(this.part(mid), mid)) continue;
         const [p, q] = [u[i]!, u[i + 1]!], A = this.at(p, a[0]), B = this.at(q, a[0]), C = this.at(p, b[0]), D = this.at(q, b[0]);
         at.push(A[0], a[1], A[1], C[0], b[1], C[1], B[0], a[1], B[1], B[0], a[1], B[1], C[0], b[1], C[1], D[0], b[1], D[1]);
         uv.push(p, v, p, v + tall, q, v, q, v, p, v + tall, q, v + tall);
@@ -81,7 +82,7 @@ export class Bowl {
 /** Um anel: afastamento e altura da primeira fileira, número de fileiras, fundura e degrau de cada uma. */
 export interface Tier { d: number; h: number; rows: number; deep: number; rise: number }
 /** Um trecho do contorno: quantos anéis tem, onde acaba, até que altura vai e onde começa a cobertura. */
-export interface Part { tiers: number; end: number; top: number; roof: { d: number; y: number } | null }
+export interface Part { tiers: number; end: number; top: number; roof: { d: number; y: number } | null; /** Canto coberto só em parte, na curva que continua o lado vizinho: de `a` a `b`, de 0 a 1 do canto. */ brim?: { d: number; y: number; a: number; b: number } }
 export interface Layout { /** Até onde vai a grama: meias medidas e raio dos cantos. */ lawn: { x: number; z: number; r: number }; bowl: Bowl; tiers: Tier[]; parts: Part[]; opening: Opening; track: boolean; seats: string[] | null; /** Lugares do desenho. */ places: number; /** Revestimento de fora: 0 andares de concreto abertos, 1 chapas de metal em pé, 2 vidro escuro com faixas claras. É sorteado pelo nome: as fichas não dizem como é a fachada. */ style: number; /** Onde fica a câmera de transmissão. */ desk: { y: number; z: number } }
 
 export const AISLE = 13, GAP = 1.3;
@@ -132,6 +133,11 @@ export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] 
     const end = t.d + t.rows * t.deep, top = t.h + t.rows * t.rise;
     return { tiers: s.tiers, end, top, roof: s.roof === 'none' ? null : { d: end * (s.roof === 'full' ? 0.39 : 0.66), y: top + Math.min(6.6, 3 + end * 0.12) } };
   });
+  // No oval o lado reto é curto: a cobertura de um lado segue pela curva até o meio do canto.
+  if (bowl.r > 20) for (let i = 0; i < 8; i += 2) {
+    const p = parts[i]!, before = parts[(i + 7) % 8]!, after = parts[i + 1]!, side = before.roof ? before : after;
+    if (p.tiers && !p.roof && !before.roof !== !after.roof && side.tiers === p.tiers) p.brim = { ...side.roof!, a: side === before ? 0 : 0.5, b: side === before ? 0.5 : 1 };
+  }
   const total = Math.round(places(tiers));
   if (venue?.wall && venue.wall.length > 2) bowl.fit(venue.wall, Math.max(1, ...parts.map((s) => s.end)));
   // A sombra sai de um retângulo de cantos redondos: a borda da cobertura, ou o alto da arquibancada onde não há cobertura.
