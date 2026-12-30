@@ -549,3 +549,13 @@ test('quadro novo: quem tocou e quem é o dono vêm do motor, e não de quem est
   assert.equal(track.sample(8, m), true); assert.equal(m.owner, 7); assert.equal(holder(track, m), 7);
   track.sample(2, m); assert.equal(m.owner, -1); assert.equal(holder(track, m), -1);
 });
+
+test('estádio: a arquibancada acompanha o muro verdadeiro, lado a lado, e a cabine fica dentro dele', () => {
+  const pitch = { length: 105, width: 68 }, all = { tiers: 3, roof: 'none' as const }, plan = { outline: 'rounded' as const, track: false, corners: 'closed' as const, stands: { main: all, opposite: all, left: all, right: all } };
+  const wall = [[95, 50], [-95, 50], [-95, -80], [95, -80]] as const, venue = { name: 'Muro', capacity: 54000, plan }, land = layoutOf(pitch, { ...venue, wall }), old = layoutOf(pitch, venue);
+  const edge = (o: typeof land, k: number) => { const p = o.bowl.parts[k]!; return o.bowl.at(p.from + p.long / 2, o.parts[k]!.end); };
+  assert.ok(Math.abs(edge(land, 1)[1] - 78.5) < 1.5, `câmera ${edge(land, 1)[1]}`); assert.ok(edge(land, 5)[1] > -55 && edge(land, 5)[1] < -46, `bancos ${edge(land, 5)[1]}`);
+  assert.ok(Math.abs(edge(land, 7)[0] - 93.5) < 1.5); assert.ok(land.desk.z < 80); assert.equal(land.places, old.places);
+  // Muro que não serve (curto demais) não muda nada.
+  assert.deepEqual(edge(layoutOf(pitch, { ...venue, wall: [[0, 0]] }), 1), edge(old, 1));
+});
