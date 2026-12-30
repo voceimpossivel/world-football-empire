@@ -33,7 +33,7 @@ export const RULES = {
   /** Na virada, a folha de um clube com contas em atraso ou em acordo não desce disto, em fração da receita: abaixo não se monta um elenco. */
   payrollFloor: .3,
   /** Caixa, em receitas anuais, acima do qual o clube aumenta a folha, e até quantas vezes a de referência. */
-  ambitionReserve: .5, ambitionCap: 1.4,
+  ambitionReserve: .25, ambitionCap: 2,
 };
 
 /** Acordo de dívida: regras fixas e iguais para todos os clubes, de pessoa ou não. */
@@ -201,7 +201,7 @@ export function payrollTarget(reference: number, opening: Size, now: Size & { pr
 type Size = Pick<ClubEconomy, 'reputation' | 'tier'>;
 const size = (c: Size): number => referenceRevenue({ reputation: c.reputation, tier: c.tier, profile: 'conservative', capacity: null, market: 1 });
 /** Parte do caixa parado que o clube põe em salários a cada ano. Contrato dura mais que o caixa: é assim que clube rico também se complica. */
-const AMBITION: Record<Profile, number> = { developer: .12, buyer: .3, seller: .12, indebted: .3, investor: .35, traditional: .2, rebuilding: .15, conservative: .08 };
+const AMBITION: Record<Profile, number> = { developer: .36, buyer: .9, seller: .36, indebted: .9, investor: 1, traditional: .6, rebuilding: .45, conservative: .24 };
 export const creditLimit = (base: bigint): bigint => base * BigInt(Math.round(RULES.creditLimit * 1000)) / 1000n;
 
 // ===== acordo de dívida =====
@@ -273,7 +273,8 @@ export function closeBooks(b: Books, m: Month): Draft[] {
   const settled = min(b.payables, cash);
   add(key('arrears'), 'Quitação de contas em atraso', ['payables', settled], ['cash', -settled]);
   cash -= settled;
-  const owed = b.settlement ?? 0n, installment = min(m.installment ?? 0n, owed, cash);
+  // Quem já adiantou parcelas está à frente do prazo: a diferença é negativa e não é dinheiro a receber de volta.
+  const owed = b.settlement ?? 0n, installment = min(max0(m.installment ?? 0n), owed, cash);
   add(key('installment'), 'Parcela do acordo de dívida', ['settlement', installment], ['cash', -installment]);
   cash -= installment;
   // Quem tomou empréstimo neste mês está sem caixa, e o limite abaixo já dá zero.
