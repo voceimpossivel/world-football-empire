@@ -171,10 +171,10 @@ export async function loadsOn(tx: Tx, universeId: string, day: string, wanted: (
 
 /**
  * Recupera e cansa todos os atletas do universo em um dia. Repetir um dia já feito não muda nada; pular um dia é erro.
- * injured: quem passou o dia parado por lesão; não treina e perde ritmo.
+ * injured: quem passou o dia parado por lesão; não treina e perde ritmo. recoveryByTeam: pontos inteiros a mais que a noite recupera, pelo preparador físico.
  * Depois de processDay(D), a condição é a do fim do dia D: a escalação de D+1 a usa.
  */
-export async function processDay(tx: Tx, universeId: string, day: string, injured: readonly string[] = []): Promise<{ replayed: boolean }> {
+export async function processDay(tx: Tx, universeId: string, day: string, injured: readonly string[] = [], recoveryByTeam: ReadonlyMap<string, number> = new Map()): Promise<{ replayed: boolean }> {
   dayNumber(day);
   const { last_day } = await lockClock(tx, universeId);
   if (last_day !== null && day <= last_day) return { replayed: true };
@@ -182,12 +182,13 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
   await tx.query(
     `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)}), own AS (${OWN_PLANS('$1', '$2::date')}),
      played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on = $2::date GROUP BY 1),
-     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * (rest.pct + CASE WHEN c.player_id = ANY($9::bigint[]) OR coalesce(m.minutes, 0) > 0 THEN 0 ELSE mine.rest END) + 99) / 100
+     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * (rest.pct + coalesce(crew.points, 0) + CASE WHEN c.player_id = ANY($9::bigint[]) OR coalesce(m.minutes, 0) > 0 THEN 0 ELSE mine.rest END) + 99) / 100
          + CASE WHEN c.player_id = ANY($9::bigint[]) THEN $8::int WHEN coalesce(m.minutes, 0) > 0 THEN m.minutes * $5::int / 90
                 WHEN t.team_id IS NULL THEN 0 ELSE least(100, coalesce(p.intensity, $7::int) * mine.training / 100) * $6::int / 100 END) fatigue
        FROM academy.condition c JOIN academy.growth_profile g USING (player_id) JOIN players.player pl ON pl.id = c.player_id
        LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true
        LEFT JOIN plan p ON p.team_id = t.team_id LEFT JOIN played m ON m.player_id = c.player_id LEFT JOIN own o ON o.team_id = t.team_id AND o.player_id = c.player_id
+       LEFT JOIN unnest($16::bigint[], $17::int[]) crew (team_id, points) ON crew.team_id = t.team_id
        CROSS JOIN LATERAL (${MINE('o.load', 'c.fatigue')}) mine
        -- A mesma conta de recoveryOf; a divisão inteira do banco também corta para zero.
        CROSS JOIN LATERAL (SELECT least($15::int, greatest($14::int, $4::int + (coalesce((SELECT a.stamina FROM players.attribute_history a
@@ -196,7 +197,7 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
        WHERE c.universe_id = $1 AND g.starts_on <= $2::date AND (pl.retired_on IS NULL OR pl.retired_on > $2::date))
      UPDATE academy.condition c SET fatigue = n.fatigue FROM n WHERE n.player_id = c.player_id AND n.fatigue <> c.fatigue`,
     [universeId, day, FATIGUE.max, RECOVERY.base, FATIGUE.match, FATIGUE.training, DEFAULT_PLAN.intensity, FATIGUE.injured, injured,
-      RECOVERY.stamina, RECOVERY.perPoint, RECOVERY.prime, RECOVERY.perYear, RECOVERY.min, RECOVERY.max]);
+      RECOVERY.stamina, RECOVERY.perPoint, RECOVERY.prime, RECOVERY.perYear, RECOVERY.min, RECOVERY.max, [...recoveryByTeam.keys()], [...recoveryByTeam.values()]]);
   await tx.query('UPDATE academy.clock SET last_day = $2 WHERE universe_id = $1', [universeId, day]);
   return { replayed: false };
 }

@@ -84,6 +84,7 @@ export const ERRORS = {
   loan_refused: { status: 409, retry: false },
   /** O cargo tem alguém sem data para sair: encerre antes. */
   post_taken: { status: 409, retry: false },
+  candidate_gone: { status: 409, retry: false },
   /** O motivo vem em fields: deceased, other_post. */
   idol_unavailable: { status: 409, retry: false },
   conflict: { status: 409, retry: true },

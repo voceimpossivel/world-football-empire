@@ -98,6 +98,20 @@ Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão
 
 **Medido com `market-lab`, 10 temporadas, com e sem mercado, antes do acordo de dívida e da copa:** o talento se espalha mais entre os clubes e a folha sobe de 3 a 8 pontos percentuais da receita. É um universo pequeno e sem o motor real; serve para comparar regras, não para prever o jogo.
 
+### Estádios, shows e aluguel no mundo real
+
+`bench/seasons.ts --real --seed=1 --seasons=5` com o motor de mentira (só o dinheiro vale, os placares não), com e sem os estádios, antes da comissão técnica (0091). Receita em bilhões da moeda do jogo.
+
+| Ano | Receita sem / com | Caixa sobre a receita sem / com | Clubes no vermelho sem / com | Transferências sem / com |
+|---|---|---|---|---|
+| 2027 | 54,4 / 55,5 | 24,8% / 25,5% | 69 / 49 | 249 / 283 |
+| 2028 | 54,3 / 55,5 | 27,8% / 29,2% | 71 / 61 | 196 / 254 |
+| 2029 | 53,9 / 55,1 | 29,9% / 32,4% | 84 / 56 | 289 / 359 |
+| 2030 | 53,8 / 54,9 | 34,7% / 36,6% | 60 / 36 | 309 / 410 |
+| 2031 | 53,8 / 54,9 | 37,6% / 40,5% | 39 / 32 | 377 / 467 |
+
+A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já crescia, cresce um pouco mais: 3 pontos a mais em cinco anos. Foi uma semente só, com as 14 primeiras ligas da Europa e sem as dez seguintes.
+
 ### 25 temporadas com o motor real
 
 Regras do `main` em `da18c51`, 14.448 partidas, nenhum universo parou. Dados em `docs/load/temporadas-25-da18c51.json`; a primeira medição, com regras anteriores, em `temporadas-25.json`. A, B e C têm 2 países e divisões de 4 clubes; D tem 1 país e divisões de 8. Todos têm 16 clubes.

@@ -18,6 +18,7 @@ import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { turnSeason } from './season.ts';
+import { assistantEnvironment, crewDay } from './crew.ts';
 import { moraleOn, motivation } from './morale.ts';
 import { settlingOn } from './settling.ts';
 import { unregisteredIn } from './registration.ts';
@@ -86,9 +87,9 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     const { hurt, ...games } = await closeMatches(tx, u, stuck);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
-    const { absent } = await processInjuries(tx, u, hurt);
-    await processDay(tx, u.id, u.day, absent);
-    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: await youthEnvironment(tx, u), motivationByPlayer: await motivation(tx, u.id, u.day) });
+    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care);
+    await processDay(tx, u.id, u.day, absent, crew.recoveryByTeam);
+    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);

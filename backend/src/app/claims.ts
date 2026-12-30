@@ -7,7 +7,7 @@ import { actingAs, cancelInvites, dropRoles, grantRole, lockClubRoles, ownedClub
 import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
 import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
-import { endTerms } from '../modules/staff/contract.ts';
+import { endCrew, endTerms } from '../modules/staff/contract.ts';
 import { lockDay } from '../modules/world/contract.ts';
 
 /** Primeiro dia do mês seguinte. */
@@ -53,6 +53,7 @@ async function release(tx: Tx, userId: string, clubId: string, reason: 'released
   const day = await lockDay(tx, universeId);
   await dropNegotiations(tx, clubId, day);
   await endTerms(tx, clubId, day); // a IA não mantém ídolos em cargos
+  await endCrew(tx, clubId, day); // nem comissão contratada
   const base = await investmentOf(tx, clubId, day);
   if (base.level !== USUAL_LEVEL || base.next) await setInvestment(tx, { universeId, clubId, startsOn: monthAfter(day), level: USUAL_LEVEL }); // nem investimento que ninguém decidiu
   if (reason === 'released') await recordDeparture(tx, userId, universeId, clubId);

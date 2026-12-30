@@ -5,14 +5,14 @@ import { INVESTMENT, investmentAt, investmentsOn, USUAL_LEVEL } from '../../modu
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
-import { clubsWithPost, monthlyPosts, POST_EFFECT, POSTS, type Post } from '../../modules/staff/contract.ts';
+import { clubsWithPost, LEVELS, monthlyCrew, monthlyPosts, POST_EFFECT, POSTS, type Level, type Post } from '../../modules/staff/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
 import { venuesOf } from '../../modules/infrastructure/contract.ts';
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 
@@ -146,13 +146,13 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
   }
   const prizes = await leaguePrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam);
   for (const [id, list] of await cupPrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam)) prizes.set(id, [...(prizes.get(id) ?? []), ...list]);
-  const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay), posts = await monthlyPosts(tx, universeId, firstDay, lastDay);
+  const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay), posts = await monthlyPosts(tx, universeId, firstDay, lastDay), crew = await monthlyCrew(tx, universeId, firstDay, lastDay);
   const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r])), ends: MonthEnd[] = [];
   const postings = ids.flatMap((id): Posting[] => {
     const c = clubs.get(id)!, b = books.get(id)!, league = c.editionId ? leagues.get(c.editionId)! : null;
     const deal = deals.get(id), base = revenueBase(b.revenueCents, fullYear(b.firstDay, lastDay), projected(c, leagues));
     const drafts = closeBooks(booksOf(b, deal), {
-      label, wages: wages.get(id) ?? 0n, posts: posts.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
+      label, wages: wages.get(id) ?? 0n, posts: posts.get(id) ?? 0n, crew: crew.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
       tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, sponsorship: cents(sponsorship(c) / 12),
       stadium: cents(stadiumUpkeep(c) / 12), operations: cents(operatingCost(c) / 12), academy: cents(academyCost(c) / 12),
       creditLimit: deal ? 0n : creditLimit(base), ...(deal ? { installment: b.settlementCents - scheduled(deal, monthsBetween(deal.since, lastDay)) } : {}),
@@ -276,4 +276,9 @@ export async function financialHealth(tx: Tx, clubIds: string[]): Promise<Map<st
     }
   }
   return out;
+}
+/** O que alguém da comissão técnica pede hoje neste clube, por nível, em centavos por mês. */
+export async function crewWages(tx: Tx, universeId: string, clubId: string, day: string): Promise<Record<Level, bigint>> {
+  const c = (await economy(tx, universeId, day, false)).clubs.get(clubId)!;
+  return Object.fromEntries(LEVELS.map((l) => [l, BigInt(crewWage(l, c)) * 100n])) as Record<Level, bigint>;
 }
