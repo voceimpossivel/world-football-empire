@@ -61,7 +61,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   await shot('celular');
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${s.origin}/club/${inter}/stadium`);
-  await visible(page, 'Ainda não há dados do formato');
+  await visible(page, 'Oval.');
   await shot('beira-rio');
 
   // O treinador vê a casa, mas não o dinheiro. Em inglês, nenhum código fica sem tradução.
