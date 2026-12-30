@@ -49,7 +49,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 05 Universo geográfico | gerador por semente: confederações, países, ligas e divisões; acesso e descenso; copa nacional | torneios entre países; federações como instituição |
 | 06 Clubes | identidade, reputação que muda com os resultados, perfil, estádio, três equipes, finanças, cargos e histórico | departamentos, estrutura do clube e outras categorias |
 | 07 Jogadores | 10.752 no padrão: atributos, contratos e histórico; renovar, mover, dispensar e contratar livre | personalidade |
-| 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com regulamentos reais: Brasil, dez estaduais, nove ligas da Conmebol, Libertadores e Sul-Americana; prazo de inscrição; suspensão por cartões em todas as competições | listas de inscritos; seleções; os demais campeonatos; suspensão por cartão |
+| 08 Competições | ligas, copa nacional todo ano, desempates, calendário com no máximo um jogo por equipe por dia; torneios em fases com regulamentos reais: Brasil, dezessete estaduais, nove ligas da Conmebol, Libertadores e Sul-Americana; prazo de inscrição; suspensão por cartões em todas as competições | listas de inscritos; seleções; os demais campeonatos; suspensão por cartão |
 | 09 Mundo persistente | o servidor anda sozinho no ritmo de cada universo; relógio que resiste a quedas em qualquer fase | escolher o ritmo oficial; anos do universo padrão com o motor real |
 | 10 Interface principal | telas em React em `web/`, inclusive contratos, copas, notícias e prazos (ver Etapa 10) | login real, uso por pessoas, painéis configuráveis |
 | 11 a 14 Unreal, estádios, jogadores 3D, locomoção | partida em 3D no navegador, ao vivo e na repetição (`web/src/match3d`) | revisão da pessoa, medida em aparelhos reais, estádios diferentes; Unreal |
@@ -114,9 +114,12 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Cargos e convites, mercado de transferências e lesões na interface
 - [x] Notícias do clube e do mundo; situação financeira, aviso de atraso e plano de recuperação
 - [x] Partida em 3D no navegador: ao vivo, melhores momentos e partida inteira, com quatro câmeras, no PC e no celular
+- [x] Campo em 3D com acréscimos, prorrogação, vantagem, disputa de pênaltis, lesões e saída a pé de quem deixa o jogo (`web/test/match3d.test.ts`, `web/test/e2e/penalties3d.test.ts`)
 - [x] Visual mais realista na partida em 3D (pedido de 29/12/2026): sombras, sombra da cobertura no campo, gramado, estádio com torcida, pele e tecido. Falta medir em aparelho real
 - [x] Partida em 3D: jogo à noite, número nas camisas, luvas e mergulho do goleiro, corpo que inclina e cabeça que segue a bola, rede que estica, autor do gol de perto e gol em câmera lenta. Falta medir em aparelho real
 - [x] Partida em 3D: corpo, rosto, cabelo e barba próprios de cada jogador, com a altura do cadastro. 3 atletas aproximados de foto com licença livre (`web/public/match3d/APARENCIAS.md`); os demais têm rosto inventado. Falta medir em aparelho real
+- [ ] Estádio de cada clube na partida em 3D: `ground.ts` ergue o estádio por medidas (contorno, anéis, cobertura, pista, capacidade e lotação); faltam os dados reais e a ligação com a partida, então hoje todos usam o estádio comum
+- [x] Segunda reforma da imagem da partida (pedido de 29/12/2026: "estão péssimos nada realistas"): acabamento de câmera de TV (`lens.ts`), corrida do autor do gol com os companheiros (`revel.ts`), postura natural, grama com volume de perto, torcida sentada e variada. Aparelho fraco perde acabamento e sombra, não nitidez. No celular, opções pouco usadas ficam atrás de um botão. Conferida só a olho e sem placa de vídeo; falta medir em aparelho real
 - [x] Som da partida em 3D, gerado no aparelho e ligado por botão, e telões com o placar no estádio
 - [x] Árbitro e assistentes na partida em 3D, com cartão e bandeira nos lances do motor; reservas no banco e técnico na área, todos figuras genéricas. A posição da arbitragem é só imagem: o motor não a simula
 - [x] Revisão do VAR, com o lance repetido, e linha de impedimento no campo em 3D; aparecem quando o motor novo (PR 9) entrar
@@ -182,11 +185,15 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: notícias e situação financeira na interface.
 - 29/12/2026: tabelas no celular deixaram de partir nomes ao meio, avisam que há colunas ao lado e rolam pelo teclado.
 - 29/12/2026: `scripts/play.sh` abre o jogo na máquina da pessoa.
+- 29/12/2026: Série A nas 38 datas publicadas pela CBF; jogo da liga ou da primeira fase do estadual é remarcado quando cai junto de copa ou torneio continental.
+- 29/12/2026: mais sete estaduais de 2027 no mundo real (PA, MA, MS, RN, PB, ES e AL), com 37 clubes a mais.
+- 29/12/2026: Recopa Sul-Americana no mundo real, nas datas de 2027; na simulação até abril, os jogos do Paulista e da Copa do Brasil do Palmeiras cederam o lugar.
 - 29/12/2026: primeira divisão dos outros nove países da Conmebol, Libertadores e Sul-Americana no mundo real, com 158 clubes a mais e as vagas de cada ano.
 - 29/12/2026: dez campeonatos estaduais de 2027 no mundo real, com 24 clubes a mais (migração 0052).
 - 29/12/2026: Copa do Brasil e Supercopa reais no mundo, no lugar da copa nacional inventada.
 - 29/12/2026: Séries A, B, C e D do Brasil no mundo real, com 174 clubes, calendário de 2027 e acesso e queda (migração 0051).
 - 29/12/2026: atletas reais em 17 clubes da Série C e 8 da D, 361 com prova de maioridade (`real-lower-2027.json`).
+- 29/12/2026: elencos de 2027 do Caxias e do Floresta, pelos anúncios dos clubes, e reforços do Guarani; 376 atletas reais em 26 clubes das Séries C e D.
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.

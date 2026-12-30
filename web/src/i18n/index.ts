@@ -32,6 +32,7 @@ export function createI18n(locale: Locale) {
   const parts = dayParts.map((p) => new Intl.DateTimeFormat(locale, { ...p, timeZone: 'UTC' }));
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 });
+  const price = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' });
   const hour = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
   const plain = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { style: 'percent' });
@@ -51,6 +52,8 @@ export function createI18n(locale: Locale) {
     month: (d: string) => month.format(new Date(d)),
     /** Centavos em texto. O jogo não usa moeda real, por isso não há símbolo. */
     money: (cents: string) => money.format(decimal(cents) as Intl.StringNumericLiteral),
+    /** Valor cheio, sem os centavos quando são zero: para fichas e destaques. */
+    price: (cents: string) => price.format(decimal(cents) as Intl.StringNumericLiteral),
     names: (all: readonly string[]) => list.format(all),
     number: (n: number) => plain.format(n),
     percent: (n: number) => percent.format(n),

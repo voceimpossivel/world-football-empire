@@ -60,6 +60,7 @@ export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeo
   const db = await freshDb(t);
   const s = await seed(db);
   for (const [i, u] of s.users.entries()) await db.query('INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ($1,$2,$3)', ['test', `coach${i}`, u]);
+  await broadcast(db, s.match);
   const logged: unknown[] = [];
   const noMatch = async (): Promise<never> => { throw new AppError('match_server_unavailable'); };
   const api = createApi({
@@ -101,6 +102,9 @@ export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeo
   return { db, s, logged, login, origin, open, enter, signedIn, problems, setDown: (v: boolean) => { down = v; if (v) for (const r of flowing) r.destroy(); } };
 }
 
+/** Marca a partida para ser transmitida, com a hora já passada. Sem isto o servidor a joga de uma vez, sem plateia. */
+export const broadcast = (db: Awaited<ReturnType<typeof freshDb>>, match: string) => db.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) VALUES ($1, now() - interval '1 minute', 1, now() + interval '1 day')`, [match]);
+
 export const visible = (page: Page, text: string | RegExp) => page.getByText(text).first().waitFor();
 export const toast = (page: Page) => page.locator('.toast');
 
@@ -127,4 +131,19 @@ export async function audit(page: Page, where: string): Promise<string[]> {
   }));
   if (broken.length) found.push(`palavras partidas na tabela: ${[...new Set(broken)].slice(0, 5).join(', ')}`);
   return found.map((f) => `${where}: ${f}`);
+}
+
+/** Anota no relatório do teste onde a página parou de responder. Só mede: não espera nem perdoa nada. */
+export async function pulse(t: TestContext, page: Page): Promise<void> {
+  page.on('console', (m) => { if (m.type() === 'debug' && m.text().startsWith('pulso')) t.diagnostic(m.text()); });
+  await page.evaluate(() => {
+    const g = document.createElement('canvas').getContext('webgl2'), i = g?.getExtension('WEBGL_debug_renderer_info');
+    console.debug(`pulso: ${navigator.hardwareConcurrency} núcleos, ${navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0]}, ${g && i ? g.getParameter(i.UNMASKED_RENDERER_WEBGL) : 'sem WebGL'}`);
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+    let frame = performance.now(), task = frame;
+    const seconds = (ms: number) => (ms / 1000).toFixed(1);
+    const beat = (at: number) => { const now = performance.now(); if (now - frame > 1200) console.debug(`pulso: ${seconds(now - frame)} s sem quadro, até ${seconds(now)} s`); frame = now; requestAnimationFrame(beat); void at; };
+    requestAnimationFrame(beat);
+    setInterval(() => { const now = performance.now(); if (now - task > 1200) console.debug(`pulso: ${seconds(now - task)} s com a página ocupada, até ${seconds(now)} s`); task = now; }, 100);
+  });
 }

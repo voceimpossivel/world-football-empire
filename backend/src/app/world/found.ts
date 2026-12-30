@@ -6,7 +6,7 @@ import { createGrowthProfiles, openClock } from '../../modules/academy/contract.
 import { generateUniverse, type UniverseConfig } from '../universe/generate.ts';
 import { realUniverse } from '../universe/real.ts';
 import { appointCoaches } from './coaches.ts';
-import { openContinental } from './continental.ts';
+import { openContinental, openRecopa } from './continental.ts';
 import { openCupSeason, openStagedSeason } from './divisions.ts';
 import { openCup } from './cup.ts';
 import { measureMarkets } from './finance.ts';
@@ -23,6 +23,10 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     await openClock(tx, u.universeId);
     await appointCoaches(tx, u.universeId, plan.seed, plan.names, new Map(plan.clubs.flatMap((c) => (c.coach ? [[c.name, c.coach]] : []))), plan.abroad);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
+    if (plan.recopa) {
+      const [a, b] = await Promise.all(plan.recopa.map(async (c) => (await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [u.clubIds[c]!])).rows[0]!.id));
+      await openRecopa(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, champions: [a!, b!] });
+    }
     for (const [i, l] of u.leagues.entries()) {
       const { regulation } = plan.leagues[i]!;
       if (regulation) {

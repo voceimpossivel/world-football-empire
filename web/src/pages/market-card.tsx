@@ -5,7 +5,7 @@ import { href } from '../app/paths.ts';
 import { Position, Shirt } from '../ui/club.tsx';
 import { Bar } from '../ui/kit.tsx';
 
-interface OnMarket { id: string; name: string; age: number; position: string; level: { low: number; high: number } }
+interface OnMarket { id: string; name: string; age: number; position: string; country?: string | undefined; level: { low: number; high: number } }
 
 /** Ficha de um atleta à venda ou livre. O nível é sempre a faixa que os observadores enxergam, nunca um número exato. */
 export function MarketCard({ player: p, club, from, price, action }: { player: OnMarket; club: ClubLook; from: ReactNode; price: readonly [string, string]; action: ReactNode }) {
@@ -14,7 +14,7 @@ export function MarketCard({ player: p, club, from, price, action }: { player: O
   return (
     <li className="card" data-line={lineOf(p.position)}>
       <div className="card-top"><Shirt club={club} keeper={p.position === 'GK'} /><div className="card-level"><span className="hint">{t('transfers.level')}</span><strong>{t('player.between', { low: p.level.low, high: p.level.high })}</strong><Bar value={p.level.high} low={p.level.low} /></div></div>
-      <div className="card-who"><h3><Link to={href.player(p.id)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('transfers.years', { n: p.age })}</p><p className="card-from">{from}</p></div>
+      <div className="card-who"><h3><Link to={href.player(p.id)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('transfers.years', { n: p.age })}{p.country && `, ${p.country}`}</p><p className="card-from">{from}</p></div>
       <div className="card-price"><span className="hint">{price[0]}</span><strong>{price[1]}</strong></div>
       {action}
     </li>
