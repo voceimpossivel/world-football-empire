@@ -2,10 +2,12 @@
   "country": "MAS",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1393546943"
+    "https://en.wikipedia.org/w/index.php?oldid=1393546943",
+    "https://en.wikipedia.org/w/index.php?oldid=1393518870"
   ],
   "competitions": [
-    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mas-johor-darul-ta-zim", "mas-melaka", "mas-sabah", "mas-terengganu", "mas-dpmm", "mas-kelantan-red-warrior", "mas-negeri-sembilan", "mas-kuala-lumpur-city", "mas-kuching-city", "mas-penang", "mas-star-city", "mas-selangor"]}}
+    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mas-johor-darul-ta-zim", "mas-melaka", "mas-sabah", "mas-terengganu", "mas-dpmm", "mas-kelantan-red-warrior", "mas-negeri-sembilan", "mas-kuala-lumpur-city", "mas-kuching-city", "mas-penang", "mas-star-city", "mas-selangor"]}},
+    {"competition": "A1 Semi-Pro League", "season": 2027, "tier": 2, "entries": {"clubes": ["mas-aak-unisel", "mas-armed-forces", "mas-bunga-raya", "mas-johor-darul-ta-zim-ii", "mas-kedah-fa", "mas-kelantan-city", "mas-malaysian-university-uitm", "mas-manjung-city", "mas-negeri-sembilan-ii", "mas-perak-fa", "mas-selangor-ii", "mas-um-damansara-united", "mas-usm"]}}
   ],
   "clubs": [
     {"id": "mas-johor-darul-ta-zim", "name": "Johor Darul Ta'zim", "short": "JDT", "region": "01", "city": "Iskandar Puteri", "founded": 1972, "stadium": "Sultan Ibrahim Stadium", "capacity": 40000, "colours": ["#002366", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q72521"},
@@ -19,6 +21,19 @@
     {"id": "mas-kuching-city", "name": "Kuching City", "short": "KUC", "region": "13", "city": "Kuching", "founded": 2015, "stadium": "Taha Ariffin Stadium", "capacity": 17584, "colours": ["#FFFFFF", "#00573F"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q24908591"},
     {"id": "mas-penang", "name": "Penang", "short": "PEN", "region": "07", "city": "George Town", "founded": 1920, "stadium": "City Stadium", "capacity": 20000, "colours": null, "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q918609"},
     {"id": "mas-star-city", "name": "Star City", "short": "STA", "region": "09", "city": "Kangar", "founded": 2015, "stadium": "Tuanku Syed Putra Stadium", "capacity": 20000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q96381982"},
-    {"id": "mas-selangor", "name": "Selangor", "short": "SEL", "region": "10", "city": "Petaling Jaya", "founded": 1906, "stadium": "MBPJ Stadium", "capacity": 10661, "colours": ["#EF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q1835695"}
+    {"id": "mas-selangor", "name": "Selangor", "short": "SEL", "region": "10", "city": "Petaling Jaya", "founded": 1906, "stadium": "MBPJ Stadium", "capacity": 10661, "colours": ["#EF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q1835695"},
+    {"id": "mas-aak-unisel", "name": "AAK-UNISEL", "short": "AAK", "region": null, "city": "Kuala Selangor", "founded": 2014, "stadium": "Kuala Selangor Stadium", "capacity": 10000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q65085213"},
+    {"id": "mas-armed-forces", "name": "Armed Forces", "short": "ARM", "region": null, "city": "Kampung Datuk Keramat", "founded": 1920, "stadium": "Mindef Stadium", "capacity": 5000, "colours": ["#ED1B24", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q1849295"},
+    {"id": "mas-bunga-raya", "name": "Bunga Raya", "short": "BUN", "region": null, "city": "Bandar Sri Sendayan", "founded": 2002, "stadium": "IRC Arena Sendayan", "capacity": 500, "colours": ["#FFE000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q125635525"},
+    {"id": "mas-johor-darul-ta-zim-ii", "name": "Johor Darul Ta'zim II", "short": "JOH", "region": null, "city": "Larkin", "founded": 1955, "stadium": "Tan Sri Dato' Haji Hassan Yunos Stadium", "capacity": 30000, "colours": ["#293461", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q16504430", "reserve": true},
+    {"id": "mas-kedah-fa", "name": "Kedah FA", "short": "KED", "region": null, "city": "Alor Setar", "founded": 1924, "stadium": "Darul Aman Stadium", "capacity": 32387, "colours": ["#FDFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q135192930"},
+    {"id": "mas-kelantan-city", "name": "Kelantan City", "short": "KEL", "region": null, "city": "Kota Bharu", "founded": 2014, "stadium": "Sultan Muhammad IV Stadium", "capacity": 30000, "colours": ["#E34234", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q125784988"},
+    {"id": "mas-malaysian-university-uitm", "name": "Malaysian University-UiTM", "short": "MUU", "region": null, "city": "Shah Alam", "founded": 2021, "stadium": "UiTM Stadium", "capacity": 10000, "colours": ["#FFDB00", "#002387"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q122963834"},
+    {"id": "mas-manjung-city", "name": "Manjung City", "short": "MAN", "region": null, "city": "Seri Manjung", "founded": 2013, "stadium": "Manjung Municipal Council Stadium", "capacity": 15000, "colours": ["#000000", "#FEDF00"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q65076691"},
+    {"id": "mas-negeri-sembilan-ii", "name": "Negeri Sembilan II", "short": "NSI", "region": null, "city": "Tampin", "founded": 2026, "stadium": "Tampin Mini Stadium", "capacity": 3000, "colours": null, "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q140611236", "reserve": true},
+    {"id": "mas-perak-fa", "name": "Perak FA", "short": "PER", "region": null, "city": "Chemor", "founded": 1921, "stadium": "Chepor SSI Mini Stadium, Perak Football Complex", "capacity": 1000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q135206117"},
+    {"id": "mas-selangor-ii", "name": "Selangor II", "short": "SEI", "region": null, "city": "Shah Alam", "founded": 1967, "stadium": "UiTM Stadium", "capacity": 10000, "colours": ["#CC3333", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q7119520", "reserve": true},
+    {"id": "mas-um-damansara-united", "name": "UM-Damansara United", "short": "UDU", "region": null, "city": "Kuala Lumpur", "founded": 2025, "stadium": "UM Arena Stadium", "capacity": 1500, "colours": ["#1F305E", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q135742137"},
+    {"id": "mas-usm", "name": "USM", "short": "USM", "region": null, "city": "George Town", "founded": 2008, "stadium": "USM Stadium", "capacity": 1500, "colours": ["#1E90FF", "#FFDB00"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q7894434"}
   ]
 }

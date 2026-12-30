@@ -68,9 +68,13 @@ struct MatchTest {
     r.offside = flagged; r.offsideReal = real; r.offsideClose = true; r.offsideX = r.pos.x;
     m.play_.offsideLine = r.pos.x + (real ? -0.3 : 0.3); m.play_.offsideTick = m.tick_;
   }
+  void injure(int t, int i) { m.injure(t, i, "contact"); }
+  void subs(int most) { m.cfg_.maxSubs = most; }
+  double top(int t, int i) const { return m.topSpeed(t, i); }
+  void stop() { m.beginRestart(Restart::ThrowIn, 0, {0, 0, 0}, 16); }
   bool reviewing() const { return m.play_.phase == Phase::Review; }
   void decide() { while (reviewing()) { m.updateRestart(); ++m.tick_; } }
-  void second() { m.tick_ = m.totalTicks() / 2; }
+  void second() { m.tick_ = m.totalTicks() / 2; m.period_ = 1; m.periodEnd_ = 2 * m.tick_; }
   bool offside(int t, int i) const { return m.field_[t][i].offsideReal; }
   int count(const std::string& type) const { int n = 0; for (const Event& e : m.events_) n += e.type == type; return n; }
   const Event& last(const std::string& type) const { for (std::size_t k = m.events_.size(); k-- > 0;) if (m.events_[k].type == type) return m.events_[k]; throw std::runtime_error("no " + type); }
@@ -349,7 +353,7 @@ static Totals season(int n, std::uint64_t first, const Setup& setup) {
         while (!m.finished()) {
           m.step();
           if (m.tick() % 500 || m.play().phase != Phase::Play) continue;
-          const double d = m.tick() < m.totalTicks() / 2 ? 1 : -1;
+          const double d = m.period() % 2 == 0 ? 1 : -1;
           for (int i = 1; i <= 4; ++i) s.defenceX += m.player(0, i).pos.x * d / 4;
           s.width += std::abs(m.player(0, 5).pos.y - m.player(0, 8).pos.y);
           ++samples;
@@ -642,6 +646,153 @@ static void videoReferee(int matches) {
   else if (matches) CHECK(checks > 0 && resumed > 0);
 }
 
+// Lei da vantagem: segue quem sofreu a falta; se perde a bola logo, o árbitro volta.
+static void advantageLaw() {
+  const auto scene = [] {
+    MatchTest a;
+    a.put(1, 0, 51, 0); a.put(1, 3, 20, 0); a.put(1, 2, 45, 0); a.put(0, 9, 20.5, 0); a.put(0, 8, 23, 1);
+    a.ball({23.5, 1, 0}, {}, 0, 9);
+    return a;
+  };
+  {
+    MatchTest a = scene();
+    a.foul(1, 3, 9, 1.2);
+    CHECK(a.m.play().phase == Phase::Play && a.count("foul") == 1 && a.count("advantage") == 1 && a.last("advantage").team == 0);
+    CHECK(a.count("yellow_card") == 0 && a.m.player(1, 3).owed);
+    a.stop();
+    CHECK(a.count("yellow_card") == 1 && a.m.player(1, 3).yellows == 1 && !a.m.player(1, 3).owed);
+  }
+  {  // o rival fica com a bola: volta a falta, no lugar dela
+    MatchTest a = scene();
+    a.foul(1, 3, 9, 0.2);
+    a.ball({30, 0, 0}, {}, 1, 2);
+    a.m.step();
+    CHECK(a.restart(Restart::DirectFreeKick, 0) && std::abs(a.m.play().spot.x - 20.5) < 1e-9);
+  }
+  {  // pênalti nunca espera
+    MatchTest a;
+    a.put(1, 0, 51, 0); a.put(1, 3, 42, 5); a.put(1, 2, 48, 0); a.put(0, 9, 42, 5.5); a.put(0, 8, 43, 6);
+    a.ball({43, 6, 0}, {}, 0, 9);
+    a.foul(1, 3, 9, 0.2);
+    CHECK(a.count("advantage") == 0 && a.restart(Restart::Penalty, 0));
+  }
+}
+
+// Machucado manca até a próxima parada; sai trocado ou deixa a equipe com um a menos.
+static void injuries() {
+  const auto full = [] { MatchTest a; for (int t = 0; t < 2; ++t) for (int i = 0; i < kOnPitch; ++i) a.put(t, i, t ? 10 + i : -10 - i, 3.0 * i - 15); a.ball({0, 0, 0}, {}, 0, 9); return a; };
+  {
+    MatchTest a = full();
+    const double before = a.top(0, 9);
+    a.injure(0, 9);
+    a.injure(0, 9);  // só conta uma vez
+    CHECK(a.count("injury") == 1 && a.top(0, 9) < 0.5 * before && a.count("substitution") == 0);
+    a.stop();
+    CHECK(a.count("substitution") == 1 && a.m.player(0, 9).roster >= kOnPitch && a.m.player(0, 9).roster != 11 && !a.m.player(0, 9).hurt && a.m.player(0, 9).active);
+  }
+  {  // goleiro por goleiro
+    MatchTest a = full();
+    a.injure(1, 0);
+    a.stop();
+    CHECK(a.m.player(1, 0).roster == 11);
+  }
+  {  // sem trocas: um a menos, e alguém vai para o gol
+    MatchTest a = full();
+    a.subs(0);
+    a.injure(1, 0);
+    a.injure(0, 4);
+    a.stop();
+    int on[2]{};
+    for (int t = 0; t < 2; ++t) for (int i = 0; i < kOnPitch; ++i) on[t] += a.m.player(t, i).active;
+    CHECK(on[0] == 10 && on[1] == 10 && a.count("withdrawn") == 2 && a.count("outfield_goalkeeper") == 1 && a.m.player(1, 0).active && a.count("substitution") == 0);
+  }
+}
+
+// Ordem condicional: vale ou é pulada pelo que o jogo mostra na hora, e o registro diz qual das duas.
+static void conditionalOrders() {
+  const auto run = [](int home, int away, int goneHome, When when) {
+    MatchTest a;
+    for (int t = 0; t < 2; ++t) for (int i = 0; i < kOnPitch - (t == 0 ? goneHome : 0); ++i) a.put(t, i, t ? 10 + i : -10 - i, 3.0 * i - 15);
+    for (int k = 0; k < home; ++k) a.score(0);
+    for (int k = 0; k < away; ++k) a.score(1);
+    CHECK(a.m.submit({0, 0, 1, CommandType::SetLine, 77, 0, when}));
+    for (int k = 0; k < 10; ++k) a.m.step();
+    CHECK(a.count("command_applied") + a.count("command_skipped") == 1 && (a.m.tactics(0).line == 77) == (a.count("command_applied") == 1));
+    return a.m.tactics(0).line == 77;
+  };
+  CHECK(run(0, 0, 0, When::Always) && run(0, 0, 0, When::Drawing) && !run(1, 0, 0, When::Drawing));
+  CHECK(run(0, 1, 0, When::Losing) && !run(1, 1, 0, When::Losing) && run(1, 0, 0, When::Winning) && !run(0, 1, 0, When::Winning));
+  CHECK(run(0, 2, 0, When::LosingByTwo) && !run(0, 1, 0, When::LosingByTwo) && run(2, 0, 0, When::WinningByTwo) && !run(1, 0, 0, When::WinningByTwo));
+  CHECK(run(0, 0, 1, When::FewerPlayers) && !run(0, 0, 0, When::FewerPlayers) && !run(0, 0, 1, When::MorePlayers));
+}
+
+// Acréscimos, prorrogação e pênaltis em partidas inteiras, e retomadas no meio de cada período.
+static void longerMatches(int matches) {
+  const auto count = [](const Match& m, const std::string& type) { int n = 0; for (const Event& e : m.events()) n += e.type == type; return n; };
+  int extra = 0, shootouts = 0, stopped = 0, goals = 0, kicks = 0;
+  for (std::uint64_t seed = 1; seed <= static_cast<std::uint64_t>(matches); ++seed) {
+    MatchConfig c = MatchTest::config(seed);
+    c.halfSeconds = 900;
+    c.extraTime = c.shootout = true;
+    if (seed % 4 == 0) c.aggregate = {0, 2};
+    const std::array<TeamSheet, 2> sheets{squad(seed * 2, 0.6), squad(seed * 2 + 1, 0.6)};
+    Match m(c, sheets);
+    std::array<std::vector<std::uint8_t>, 5> saved;
+    std::int64_t known = m.totalTicks();
+    std::array<int, 2> at90{};
+    bool grows = true;
+    while (!m.finished()) {
+      m.step();
+      grows = grows && m.totalTicks() >= known;
+      known = m.totalTicks();
+      if (m.period() < 2) at90 = {m.score(0), m.score(1)};
+      auto& s = saved[static_cast<std::size_t>(m.period())];
+      if (s.empty() && m.tick() % kDecisionPeriod == 0 && m.tick() % 997 < 5) s = m.checkpoint();
+    }
+    CHECK(grows);
+    const bool tied90 = at90[0] + c.aggregate[0] == at90[1] + c.aggregate[1];
+    const bool tied = m.score(0) + c.aggregate[0] == m.score(1) + c.aggregate[1];
+    CHECK((count(m, "extra_time") == 1) == tied90 && (m.period() == 4) == tied && m.regularScore(0) == at90[0] && m.regularScore(1) == at90[1] && m.events().back().type == "full_time");
+    stopped += count(m, "stoppage_time");
+    extra += tied90;
+    if (m.period() == 4) {
+      ++shootouts;
+      const int a = m.shootoutGoals(0), b = m.shootoutGoals(1), ka = m.shootoutKicks(0), kb = m.shootoutKicks(1);
+      CHECK(a != b && ka - kb <= 1 && kb - ka <= 1 && (std::max(ka, kb) <= 5 || ka == kb));
+      CHECK(count(m, "shootout_goal") == a + b && count(m, "shootout_miss") == ka + kb - a - b);
+      CHECK(has(m.events().back().detail, "penalties=" + std::to_string(a) + "-" + std::to_string(b)));
+      goals += a + b;
+      kicks += ka + kb;
+    }
+    // Os gols dos pênaltis não entram no placar nem nas estatísticas.
+    std::uint32_t scored = 0;
+    int own = 0;
+    for (int t = 0; t < 2; ++t) for (const PlayerStats& s : m.stats(t)) scored += s.goals;
+    for (const Event& e : m.events()) own += e.type == "goal" && has(e.detail, "own=1");
+    CHECK(static_cast<int>(scored) + own == m.score(0) + m.score(1));
+    if (tied90 && seed % 2)
+      for (const auto& s : saved) {
+        if (s.empty()) continue;
+        Match again = Match::restore(c, sheets, s);
+        again.run();
+        CHECK(again.hash() == m.hash() && again.tick() == m.tick());
+      }
+  }
+  if (matches >= 48) CHECK(extra >= 5 && shootouts >= 3 && stopped > 40 && goals > kicks / 2 && goals < kicks);
+  else if (matches) CHECK(extra > 0);
+  // Fora do mata-mata o empate vale, e só os acréscimos alongam o jogo.
+  MatchConfig c = MatchTest::config(4);
+  c.halfSeconds = 600;
+  Match m(c, {squad(1, 0.6), squad(2, 0.6)});
+  m.run();
+  CHECK(count(m, "extra_time") == 0 && m.period() == 1 && m.tick() >= 60000 && m.tick() < 60000 + 2 * 240 * kTickHz);
+  // Ordem dada nos acréscimos vale.
+  Match late(c, {squad(1, 0.6), squad(2, 0.6)});
+  CHECK(late.submit({m.tick() - 200, 0, 1, CommandType::SetLine, 80, 0}));
+  late.run();
+  CHECK(count(late, "command_applied") == 1 && late.tactics(0).line == 80);
+}
+
 static void statistics() {
   const Setup even = [](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>&) {};
   const Totals s = season(48, 1, even);
@@ -711,5 +862,9 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   if (wholeMatches) wholeMatch();
   conditions();
   videoReferee(withStatistics ? 24 : wholeMatches ? 5 : 0);
+  advantageLaw();
+  injuries();
+  conditionalOrders();
+  longerMatches(withStatistics ? 48 : wholeMatches ? 8 : 0);
   if (withStatistics) statistics();
 }

@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { openingOrders, type NewMatch } from '../../modules/matches/contract.ts';
-import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planSwaps, STYLES, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
+import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planReactions, planSwaps, STYLES, WHEN, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
 import { geography } from '../universe/generate.ts';
 import { namePool, personName, plain, type NamePool } from '../universe/names.ts';
 import type { Rng } from '../universe/rng.ts';
@@ -10,7 +10,7 @@ import { FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts
  * Dá treinador a todo clube que ainda não tem. Vale para a fundação e para universo antigo ou importado: o sorteio só depende da semente
  * do universo, do nome do clube e da ordem do país; a reputação parte da que o clube tem agora. real: por clube, o nome de quem o treina de verdade.
  */
-export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool, real: ReadonlyMap<string, string> = new Map()): Promise<void> {
+export async function appointCoaches(tx: Tx, universeId: string, seed: string, pool?: NamePool, real: ReadonlyMap<string, string> = new Map(), abroad?: { names: NamePool; countries: readonly number[] }): Promise<void> {
   const clubs = await clubsWithoutCoach(tx, universeId);
   if (!clubs.length) return;
   const countries = (await tx.query<{ id: string }>('SELECT id FROM world.country WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((c) => c.id);
@@ -19,7 +19,7 @@ export async function appointCoaches(tx: Tx, universeId: string, seed: string, p
     const r = root.fork(`coach/${c.name}`), n = pool ? null : namePool(r, cultures[countries.indexOf(c.countryId) % cultures.length]!, 1, 1);
     const known = real.get(c.name);
     if (known) return { clubId: c.id, name: known, ...character(r, c.reputation), real: true };
-    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, pool!, used), ...character(r, c.reputation) };
+    return { clubId: c.id, name: n ? `${n.given[0]} ${n.family[0]}` : personName(r, abroad?.countries.includes(countries.indexOf(c.countryId)) ? abroad.names : pool!, used), ...character(r, c.reputation) };
   }));
 }
 
@@ -57,12 +57,14 @@ export function coachSide(coach: Coach, squad: Candidate[], benchSize: number, o
   const options: Swap[] = [];
   for (let i = 1; i < slots.length; i++) for (let b = slots.length; b < xi.length; b++) if (xi[b]!.position !== 'GK')
     options.push({ out: i, in: b, stamina: Math.round(xi[i]!.skills.stamina * (.6 + .4 * xi[i]!.condition)), outRating: cents(rating(xi[i]!, slots[i]!)), inRating: cents(rating(xi[b]!, slots[i]!)) });
-  const swaps = planSwaps(coach.style, options, rules.maxSubstitutions), ticks = rules.halfSeconds * 2 * 50;
+  const reactions = planReactions(plan), at = (minute: number): number => Math.floor(rules.halfSeconds * 100 * minute / 90 / 5) * 5;
+  const swaps = planSwaps(coach.style, options, rules.maxSubstitutions);
   return {
-    xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...swaps] },
+    xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...reactions, ...swaps] },
     commands: [
       ...openingOrders(plan),
-      ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: Math.floor(ticks * Number(s['minute']) / 90 / 5) * 5 })),
+      ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])) })),
+      ...reactions.flatMap((r) => ([[1, r.line], [3, r.intensity]] as const).flatMap(([type, a]) => (a === undefined ? [] : [{ type, a, b: 0, tick: at(r.minute), when: WHEN[r.when] }]))),
     ],
   };
 }

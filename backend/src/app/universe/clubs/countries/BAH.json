@@ -1,0 +1,20 @@
+{
+  "country": "BAH",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tablesb/bahama2026.html"
+  ],
+  "competitions": [
+    {"competition": "BFA Senior League", "season": 2026, "tier": 1, "entries": {"clubes": ["bah-univ-of-the-bahamas-mingoes", "bah-westside-sc-renegades-fc", "bah-dynamos-fc", "bah-western-warriors-titans", "bah-united-fc", "bah-inter-nassau-fc-bls", "bah-future-stars", "bah-cavalier-fc"]}}
+  ],
+  "clubs": [
+    {"id": "bah-univ-of-the-bahamas-mingoes", "name": "Univ. of the Bahamas Mingoes", "short": "UOT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bah-westside-sc-renegades-fc", "name": "Westside SC-Renegades FC", "short": "WSR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "bah-dynamos-fc", "name": "Dynamos FC", "short": "DYN", "region": null, "city": "The Bahamas", "founded": 1957, "stadium": "Roscow A. L. Davies Soccer Field", "capacity": 700, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q20180294"},
+    {"id": "bah-western-warriors-titans", "name": "Western Warriors Titans", "short": "WWT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bah-united-fc", "name": "United FC", "short": "UNI", "region": null, "city": "The Bahamas", "founded": 1974, "stadium": "Roscow A. L. Davies Soccer Field", "capacity": 700, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q25427220"},
+    {"id": "bah-inter-nassau-fc-bls", "name": "Inter Nassau FC BLS", "short": "INF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "bah-future-stars", "name": "Future Stars", "short": "FUT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "bah-cavalier-fc", "name": "Cavalier FC", "short": "CAV", "region": null, "city": "The Bahamas", "founded": 1981, "stadium": "Thomas Robinson Stadium", "capacity": 15023, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q5054774"}
+  ]
+}
