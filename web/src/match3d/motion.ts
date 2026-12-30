@@ -21,6 +21,8 @@ export interface Step {
   /** Onde o corpo é desenhado no campo, para o pé de apoio não escorregar. */ px?: number; py?: number;
   /** Toque na bola com o pé. */ foot?: { x: number; y: number; z: number; w: number; key: number } | null;
   /** Machucado: pisa mal com uma das pernas. */ limp?: boolean;
+  /** De 0 a 1: bote na bola do rival, com o corpo baixo. */ low?: number;
+  /** Protege a bola: direção até o rival que aperta, e quanto. */ guard?: { x: number; y: number; w: number } | null;
 }
 
 /** Ângulo em torno do eixo vertical para olhar na direção (x, y) do campo. */
@@ -71,6 +73,7 @@ export class Motion {
   /** Para onde a cabeça se vira, a partir do peito. */ #gaze = 0;
   /** De 0 a 1: corpo baixo e braços abertos ao frear ou cortar. */ #brace = 0;
   /** De 0 a 1: pés à frente do corpo, segurando a corrida. */ #brake = 0;
+  /** Proteção da bola: força, e de que lado está o rival. */ #guard = 0; #rival = 0;
   readonly #neck: number;
   readonly #head: number;
   /** Jeito próprio de cada um, de 0 a 1. */ readonly #own = Math.random();
@@ -96,6 +99,8 @@ export class Motion {
     this.#move(s);
     this.#plant(s);
     if (this.#brace > 0.05 && !s.action) for (const n of ['L', 'R'] as const) this.#arm(n, [0.75, -0.7, -0.05], [0.35, -0.35, 0.8], this.#brace * 0.45);
+    // Braço de quem protege a bola: aberto para o lado do rival, na altura do peito dele.
+    if (this.#guard > 0.05 && !s.action) { const n = Math.sin(this.#rival) > 0 ? 'L' : 'R', back = Math.cos(this.#rival); this.#arm(n, [0.9, -0.42, 0.55 * back], [0.55, -0.1, 0.35 + 0.3 * back], this.#guard * 0.8); }
     this.#act(s);
     // No chão de verdade: o movimento gravado de se levantar deixava o corpo no ar.
     const rises = s.action?.kind === 'fall' ? smooth(0, 0.3, s.action.at) * (1 - smooth(2.3, 2.9, s.action.at)) : s.action?.kind === 'dive' ? smooth(1.3, 1.75, s.action.at) * (1 - smooth(2.2, 2.8, s.action.at)) : 0;
@@ -121,7 +126,8 @@ export class Motion {
     this.pitch += ((down ? 0 : clamp(front * 0.03, -0.12, 0.17)) - this.pitch) * soft;
     this.tilt += ((down ? 0 : clamp(-left * 0.032, -0.2, 0.2)) - this.tilt) * soft;
     // Freada e corte: a força fora da linha da corrida ou contra ela abaixa o corpo e abre os braços.
-    const pace = Math.hypot(s.vx, s.vy), push = pace > 0.3 ? (ax * s.vx + ay * s.vy) / pace : 0, turn = pace > 0.3 ? Math.abs(ax * s.vy - ay * s.vx) / pace : 0, hard = down ? 0 : smooth(3, 10, Math.hypot(Math.max(0, -push), turn)) * smooth(0.6, 2.4, pace);
+    const pace = Math.hypot(s.vx, s.vy), push = pace > 0.3 ? (ax * s.vx + ay * s.vy) / pace : 0, turn = pace > 0.3 ? Math.abs(ax * s.vy - ay * s.vx) / pace : 0, hard = down ? 0 : Math.max(s.low ?? 0, 0.55 * (s.guard?.w ?? 0), smooth(3, 10, Math.hypot(Math.max(0, -push), turn)) * smooth(0.6, 2.4, pace));
+    const g = down ? null : s.guard; if (g) this.#rival = turnBetween(h, headingOf(g.x, g.y)); this.#guard += ((g?.w ?? 0) - this.#guard) * soft;
     this.#brace += (hard - this.#brace) * (hard > this.#brace ? soft : this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
     this.#brake += ((down ? 0 : smooth(3, 9, -push) * smooth(0.8, 2.5, pace)) - this.#brake) * soft;
     if (live || this.#fresh) this.#was = [s.vx, s.vy];
