@@ -1,13 +1,15 @@
 {
   "country": "AZE",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393165062",
-    "https://en.wikipedia.org/w/index.php?oldid=1393655601"
+    "https://en.wikipedia.org/w/index.php?oldid=1393655601",
+    "https://www.rsssf.org/tablesa/azer2026.html"
   ],
   "competitions": [
     {"competition": "Premier Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["aze-sabah", "aze-qarabag", "aze-kapaz", "aze-neftchi", "aze-araz-naxcivan", "aze-imishli", "aze-shafa", "aze-sumgayit", "aze-turan-tovuz", "aze-qabala", "aze-shamakhi", "aze-zira"]}},
-    {"competition": "Primeira Divisão", "season": 2026, "tier": 2, "entries": {"clubes": ["aze-shafa", "aze-mingcevir", "aze-cbrayil", "aze-difai-agsu", "aze-sabail", "aze-zaqatala", "aze-shahdag-qusar", "aze-baku-sporting", "aze-moik", "aze-shimal"]}}
+    {"competition": "Primeira Divisão", "season": 2026, "tier": 2, "entries": {"clubes": ["aze-shafa", "aze-mingcevir", "aze-cbrayil", "aze-difai-agsu", "aze-sabail", "aze-zaqatala", "aze-shahdag-qusar", "aze-baku-sporting", "aze-moik", "aze-shimal"]}},
+    {"competition": "Segunda Liga", "season": 2026, "tier": 3, "entries": {"clubes": ["aze-fc-xankndi", "aze-qaradag", "aze-fc-quba", "aze-fc-sirvan", "aze-fc-smkir", "aze-dinamo-baki", "aze-sheki-city", "aze-fc-agdas", "aze-kur-araz", "aze-fc-goygol", "aze-gnclri", "aze-araz-saatli"]}}
   ],
   "clubs": [
     {"id": "aze-sabah", "name": "Sabah", "short": "SAB", "region": "ABS", "city": "Absheron", "founded": 2017, "stadium": "Bank Respublika Arena", "capacity": 8969, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q43082535"},
@@ -30,6 +32,18 @@
     {"id": "aze-shahdag-qusar", "name": "Shahdag Qusar", "short": "SHQ", "region": "SMI", "city": "Shamakhi", "founded": 1950, "stadium": "Shamakhi OSC Stadium", "capacity": 2000, "colours": ["#FF8811", "#000000"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q1389136"},
     {"id": "aze-baku-sporting", "name": "Baku Sporting", "short": "BAK", "region": "BA", "city": "Baku", "founded": 2018, "stadium": "Baku Sporting Arena", "capacity": 600, "colours": ["#0000CD", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q132159662"},
     {"id": "aze-moik", "name": "MOİK", "short": "MOI", "region": "BA", "city": "Baku", "founded": 1961, "stadium": "Bine Stadium", "capacity": 1800, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q385177"},
-    {"id": "aze-shimal", "name": "Shimal", "short": "SHI", "region": "SIY", "city": "Siyazan", "founded": null, "stadium": "Siyazan City Stadium", "capacity": 980, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null}
+    {"id": "aze-shimal", "name": "Shimal", "short": "SHI", "region": "SIY", "city": "Siyazan", "founded": null, "stadium": "Siyazan City Stadium", "capacity": 980, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null},
+    {"id": "aze-fc-xankndi", "name": "FC Xankəndi", "short": "FCX", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-qaradag", "name": "Qaradağ", "short": "QAA", "region": null, "city": "Lökbatan", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-fc-quba", "name": "FC Quba", "short": "FCQ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-fc-sirvan", "name": "FC Şirvan", "short": "FCS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-fc-smkir", "name": "FC Şəmkir", "short": "FSM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-dinamo-baki", "name": "Dinamo Bakı", "short": "DIN", "region": null, "city": "Bakı", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-sheki-city", "name": "Sheki City", "short": "SHE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-fc-agdas", "name": "FC Ağdaş", "short": "FCA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-kur-araz", "name": "Kür-Araz", "short": "KUR", "region": null, "city": "İmişli", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-fc-goygol", "name": "FC Göygöl", "short": "FCG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-gnclri", "name": "Gəncləri", "short": "GNC", "region": null, "city": "Ağstafa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "aze-araz-saatli", "name": "Araz Saatlı", "short": "ARS", "region": null, "city": "Saatlı", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 19, "wikidata": null}
   ]
 }
