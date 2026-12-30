@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 
 const SCRIPT = resolve(import.meta.dirname, '../../../scripts/play.sh');
 
-test('abrir o jogo na própria máquina: do banco vazio a um dia que passa, e fechar sem deixar nada rodando', { timeout: 150_000 }, async (t) => {
+test('abrir o jogo na própria máquina: do banco vazio a um dia que passa, e fechar sem deixar nada rodando', { timeout: 240_000 }, async (t) => { // dez dias de 28 ligas adultas com o motor de verdade
   const dir = mkdtempSync(join(tmpdir(), 'wfe-play-'));
   chmodSync(dir, 0o755); // o PostgreSQL pode rodar com outro usuário
   const probe = createServer().listen(0, 'localhost');

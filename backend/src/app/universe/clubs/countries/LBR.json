@@ -25,6 +25,6 @@
     {"id": "lbr-shaita-fc", "name": "Shaita FC", "short": "SHA", "region": null, "city": "Careysburg City", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "lbr-wologizi-fc", "name": "Wologizi FC", "short": "WOL", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "lbr-watanga-fc", "name": "Watanga FC", "short": "WAT", "region": "MO", "city": "Monróvia", "founded": 1997, "stadium": "SKD Practice Pitch", "capacity": 1000, "colours": ["#FFDF00", "#000000"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q3920962"},
-    {"id": "lbr-district-17-academy", "name": "District 17 Academy", "short": "DIA", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null, "reserve": true}
+    {"id": "lbr-district-17-academy", "name": "District 17 Academy", "short": "DIA", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null}
   ]
 }

@@ -45,7 +45,7 @@
 - **Checkpoint:** retomar de sete pontos em cada partida de referência dá o mesmo hash; cada byte alterado e cada corte é recusado.
 - **Replay:** qualquer trecho pelo quadro-chave é igual, byte a byte, ao da partida refeita do começo; cache estragado, registro adulterado, motor antigo, vagas e quem pode ver o quê.
 - **Universo gerado:** mesma semente, mesmo mundo; elencos, contratos e finanças coerentes; nomes longe dos reais.
-- **Competições:** tabela, descanso, desempates um a um, copa com jogo extra e sorteio, dois jogos no mesmo dia recusados também em corrida.
+- **Competições:** tabela, descanso, desempates um a um, copa decidida nos pênaltis da partida, ou com jogo extra e sorteio, dois jogos no mesmo dia recusados também em corrida.
 - **Relógio do mundo:** um ano com mais de 200 quedas provocadas, em todas as fases, conta a mesma história de um ano sem quedas; dois processos no mesmo dia avançam um só.
 - **Ritmo do mundo:** um dia por vez, sem recuperar atraso; dois servidores disputando; universo com defeito não para os outros; história igual com ritmo e por comando; processo do mundo morto e substituído.
 - **Partida do calendário ao vivo:** duas pessoas simuladas jogam, o servidor cai no meio e o placar chega ao mundo; partida abandonada é concluída no prazo.
