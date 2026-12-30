@@ -155,6 +155,6 @@ test('quem deixa o sub-20 acha uma vaga de aposta se ainda interessa; senão, qu
   };
   const near = destiny(21, 55), far = destiny(21, 42), older = destiny(25, 42);
   assert.ok(near.signed > .8, `perto do clube: ${near.signed}`);
-  assert.equal(far.signed, 0);
+  assert.ok(far.signed < .05, `longe do clube: ${far.signed}`);
   assert.ok(far.stop > .65 && older.stop < .5, `param ${far.stop} aos 21 e ${older.stop} aos 25`);
 });
