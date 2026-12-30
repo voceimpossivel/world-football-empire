@@ -3511,6 +3511,11 @@
                     "season": {
                       "type": "string"
                     },
+                    "seasonStartsYear": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "state": {
                       "type": "string",
                       "enum": [
@@ -3577,6 +3582,7 @@
                   "required": [
                     "id",
                     "season",
+                    "seasonStartsYear",
                     "state",
                     "championTeamId",
                     "competition"
@@ -5349,6 +5355,11 @@
                 "season": {
                   "type": "string"
                 },
+                "seasonStartsYear": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "competitions": {
                   "type": "array",
                   "items": {
@@ -5540,6 +5551,7 @@
               },
               "required": [
                 "season",
+                "seasonStartsYear",
                 "competitions",
                 "reputation"
               ],
@@ -6698,6 +6710,11 @@
               "season": {
                 "type": "string"
               },
+              "seasonStartsYear": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               "state": {
                 "type": "string",
                 "enum": [
@@ -6764,6 +6781,7 @@
             "required": [
               "id",
               "season",
+              "seasonStartsYear",
               "state",
               "championTeamId",
               "competition"

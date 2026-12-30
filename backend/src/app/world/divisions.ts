@@ -79,7 +79,7 @@ export function windowOf(reg: Published, season: string, remaining?: number): Wi
   const clubs = Object.values(reg.pools).reduce((a, b) => a + b, 0), europe = europeanDates(reg.name, clubs, remaining), dates = DATES[reg.name] ?? (europe && (() => europe));
   if (!dates) throw new Error(`${reg.name}: sem calendário`);
   const shift = Math.round((time(`${season}-01-01`) - time('2027-01-01')) / (7 * DAY)) * 7 * DAY;
-  const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();
+  const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).filter(([k]) => reg.stages.some((s) => s.key === k)).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();
   return { from: all[0]!, to: all.at(-1)!, minRestDays: 3, stages };
 }
 
@@ -134,14 +134,14 @@ export async function openNextDivisions(tx: Tx, n: { universeId: string; country
 const COPA = regulations.COPA_DO_BRASIL, SUPERCOPA = regulations.SUPERCOPA;
 
 /** Cria a competição, se ainda não existe. As regras de campo são as da divisão principal do país na temporada, ou na última já aberta; entre países, as da primeira liga do mundo. */
-export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: torneio entre países. */ countryId: string | null; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string; /** Só decide uma vaga: ganhar não é título. */ decider?: true }): Promise<{ editionId: string; created: boolean }> {
+export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: torneio entre países. */ countryId: string | null; name: string; season: string; regulation: Published; pools: StagedSeason['pools']; drawSeed: bigint; /** Estado, num estadual. */ region?: string; opening?: Opening; /** Só decide uma vaga: ganhar não é título. */ decider?: true }): Promise<{ editionId: string; created: boolean }> {
   const { rows } = await tx.query<{ id: string }>(`SELECT id FROM competitions.competition WHERE universe_id = $1 AND country_id IS NOT DISTINCT FROM $2 AND name = $3 AND category = 'men_first' AND format = 'staged'`, [c.universeId, c.countryId, c.name]);
   const competitionId = rows[0]?.id ?? (await tx.query<{ id: string }>(
     `INSERT INTO competitions.competition (universe_id, country_id, name, category, format, region, decider) VALUES ($1, $2, $3, 'men_first', 'staged', $4, $5) RETURNING id`, [c.universeId, c.countryId, c.name, c.region ?? null, c.decider ?? false])).rows[0]!.id;
   const ruleSetId = (await tx.query<{ r: string }>(
     `SELECT e.rule_set_id r FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      WHERE c.universe_id = $1 AND ($2::bigint IS NULL OR c.country_id = $2) AND c.category = 'men_first' AND c.tier = 1 AND e.season <= $3 ORDER BY e.season DESC, c.id LIMIT 1`, [c.universeId, c.countryId, c.season])).rows[0]!.r;
-  return openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools });
+  return openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools, ...(c.opening ? { opening: c.opening } : {}) });
 }
 
 /**
