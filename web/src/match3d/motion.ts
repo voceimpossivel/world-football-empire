@@ -256,6 +256,8 @@ export class Motion {
     this.#set(`clavicle${side}`, clav, w); this.#set(`arm${side}`, arm, w); const axis = along('forearm', 'hand'), twist = (a: number): Q => { const h = (-a * out) / 2; return [axis[0] * Math.sin(h), axis[1] * Math.sin(h), axis[2] * Math.sin(h), Math.cos(h)]; };
     this.#set(`forearm${side}`, times(low, twist(turn * 0.55)), w); this.#set(`hand${side}`, twist(turn * 0.45), w);
   }
+  /** Bola recolhida: cotovelos junto do corpo, antebraços fechados em volta dela na altura do peito. */
+  #hug(w: number): void { if (w <= 0) return; this.#relax(w); for (const n of ['L', 'R'] as const) this.#arm(n, [0.16, -0.86, 0.3], [-0.36, 0.42, 0.78], w); }
   /** Em pé, à vontade: pernas firmes, peso em uma delas, braços soltos, respirando. No trecho gravado os joelhos ficavam dobrados e as mãos abertas para os lados. */
   #relax(w: number, legs = w): void {
     const breath = Math.sin(this.#idle * 1.5 + this.#own * 9) * 0.015, bend = (x: number, y = 0): Q => { const l = Math.hypot(x, y) || 1, s = Math.sin(l / 2); return [(x / l) * s, (y / l) * s, 0, Math.cos(l / 2)]; }, close = (x: number, z: number, y: number): Q => times([0, 0, Math.sin(z / 2), Math.cos(z / 2)], bend(x, y)), lazy = this.#own > 0.5 ? 'L' : 'R', loose = 0.1 + 0.12 * ((this.#own * 7) % 1);
@@ -377,15 +379,16 @@ export class Motion {
           // Bola baixa: joelhos e tronco dobram; as luvas vão juntas até a altura dela.
           const feet = this.ankles();
           for (const n of ['hips', 'waist', 'spine', 'chest']) this.#set(n, [0, 0, 0, 1], w);
-          this.hips[1]! -= 0.17 * low * w; this.hips[2]! -= 0.12 * low * w;
+          const deep = smooth(0.55, 1, low); this.hips[1]! -= (0.17 * low + 0.24 * deep) * w; this.hips[2]! -= 0.12 * low * w;
           for (const n of ['hips', 'waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.32 * low * w);
           // Pés embaixo do corpo, um pouco separados: sem isso ele parecia sentado no ar.
-          for (const n of ['L', 'R'] as const) this.#leg(n, [(n === 'L' ? 1 : -1) * 0.13, feet[n][1], this.hips[2]! + 0.12 * low + (n === 'L' ? 0.05 : -0.05)], w, undefined, [0, 0, 1]);
+          for (const n of ['L', 'R'] as const) this.#leg(n, [(n === 'L' ? 1 : -1) * 0.13, feet[n][1], this.hips[2]! + 0.12 * low + (n === 'L' ? 0.05 + 0.1 * deep : -0.05 - 0.3 * deep)], w, undefined, [0, 0, 1]);
           const { ats: was, turns } = this.#stand(), chest = turns[this.#at('chest')]!, up = z - was[this.#at('armL')]![1], reach = 0.5, ahead = Math.sqrt(Math.max(0.05, reach * reach - Math.min(reach * reach, up * up))), [, dy, dz] = rotate([-chest[0], -chest[1], -chest[2], chest[3]], [0, clamp(up, -reach, reach), ahead]) as V3;
           for (const n of ['L', 'R'] as const) this.#arm(n, [0.1, dy / reach - 0.25, dz / reach], [-0.42, dy / reach + 0.25, dz / reach], w);
           const { ats } = this.#stand(), glove = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3;
           this.shift[0] = clamp(l - glove[0], -0.9, 0.9) * w; this.shift[1] = clamp(f - glove[2] - 0.1, -1.3, 1.3) * w;
           if (z > 1.7) this.lift = clamp(z - glove[1], 0, 0.5) * w;
+          this.#hug(smooth(0.22, 0.7, a.at));
           return;
         }
         const clip = c['catch']!; this.#over('catch', (1.35 + a.at * 1.5) / clip.seconds, smooth(-0.5, -0.25, a.at) * (1 - smooth(0.4, 0.9, a.at))); return; }
@@ -411,7 +414,7 @@ export class Motion {
       }
       case 'fall': this.#over('getup', 0.12 + 0.88 * smooth(0.5, 2.6, a.at), smooth(0, 0.3, a.at) * (1 - smooth(2.3, 2.9, a.at))); return;
       case 'throw': { const gone = a.gone ?? 0; this.#over('reach', 0.5 - 0.36 * smooth(0, 0.25, gone), smooth(0, 0.2, a.at) * (1 - smooth(0.15, 0.5, gone)), true); return; }
-      case 'hold': this.#over('reach', 0.12, smooth(0, 0.2, a.at), true); return;
+      case 'hold': this.#hug(smooth(0, 0.2, a.at)); return;
       case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
       case 'sit': return;
       case 'wings': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(7, 8, a.at)), true); return;

@@ -132,6 +132,7 @@ export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] 
     const end = t.d + t.rows * t.deep, top = t.h + t.rows * t.rise;
     return { tiers: s.tiers, end, top, roof: s.roof === 'none' ? null : { d: end * (s.roof === 'full' ? 0.39 : 0.66), y: top + Math.min(6.6, 3 + end * 0.12) } };
   });
+  const total = Math.round(places(tiers));
   if (venue?.wall && venue.wall.length > 2) bowl.fit(venue.wall, Math.max(1, ...parts.map((s) => s.end)));
   // A sombra sai de um retângulo de cantos redondos: a borda da cobertura, ou o alto da arquibancada onde não há cobertura.
   const reach = (i: number) => (parts[i]!.roof?.d ?? (parts[i]!.tiers ? parts[i]!.end : 60)) * bowl.deep(bowl.parts[i]!.from + bowl.parts[i]!.long / 2), y = Math.max(6, ...parts.map((s) => s.roof?.y ?? s.top)), [front, left, back, right] = [reach(1), reach(3), reach(5), reach(7)];
@@ -139,7 +140,7 @@ export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] 
   // A cabine fica no alto da arquibancada da câmera, sem ninguém na frente.
   const k = bowl.deep(bowl.parts[1]!.from + bowl.parts[1]!.long / 2), z = Math.min(p.width / 2 + 38, parts[1]!.tiers ? W + Math.max(14, parts[1]!.end * k - 1) : Infinity), d = (z - W) / k, near = tiers.slice(0, parts[1]!.tiers).reduce((h, t) => (d >= t.d ? t.h + Math.min(t.rows, (d - t.d) / t.deep) * t.rise : h), 0);
   const edge = track ? 10.6 : 0.4, lawn = { x: L - edge, z: W - edge, r: Math.max(1, bowl.r - edge) };
-  return { lawn, bowl, tiers, parts, opening, track, seats: plan.seats?.length ? plan.seats : null, places: Math.round(places(tiers)), style: capacity < 22000 ? 0 : [...(venue?.name ?? '')].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 997, 0) % 3, desk: { y: Math.max(24, near + 2.1), z } };
+  return { lawn, bowl, tiers, parts, opening, track, seats: plan.seats?.length ? plan.seats : null, places: total, style: capacity < 22000 ? 0 : [...(venue?.name ?? '')].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 997, 0) % 3, desk: { y: Math.max(24, near + 2.1), z } };
 }
 
 /** Mais gente que isso não muda a imagem, só pesa. */
