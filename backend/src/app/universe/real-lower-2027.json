@@ -111,7 +111,6 @@
       {"name": "Matheus Régis", "pos": "FW", "birth": "1999-08-11", "wikidata": "Q124850138"},
       {"name": "Lucas Rocha", "pos": "CB", "birth": "1995-06-19", "wikidata": "Q63283662"},
       {"name": "Henrique Silva", "pos": "MF", "seenPro": "2024-11-28"},
-      {"name": "Lucas Souza", "pos": "CB", "birth": "1998-01-06"},
       {"name": "Guty", "pos": "AM", "yearGuess": 2003},
       {"name": "Guilherme Pires", "pos": "FW", "yearGuess": 2002}
     ]},
@@ -807,7 +806,15 @@
       {"name": "Igor Sanchs", "pos": "DF", "yearGuess": 1998},
       {"name": "Patrick", "pos": "DM", "yearGuess": 1995},
       {"name": "Lawan", "pos": "FW", "birth": "2005-05-25"},
-      {"name": "Marcão", "pos": "DM", "yearGuess": 1999}
+      {"name": "Marcão", "pos": "DM", "yearGuess": 1999},
+      {"name": "Kaleo", "pos": "GK", "yearGuess": 2005},
+      {"name": "Da Silva", "pos": "RB", "yearGuess": 1998},
+      {"name": "Lucas Souza", "pos": "CB", "birth": "1998-01-06"},
+      {"name": "Itambé", "pos": "CB", "yearGuess": 2001},
+      {"name": "Felipe Cauã", "pos": "CB", "yearGuess": 2004},
+      {"name": "Ciro China", "pos": "DM", "yearGuess": 2004},
+      {"name": "Maxuell Cardoso", "pos": "AM", "yearGuess": 2006},
+      {"name": "Zé Andrade", "pos": "FW", "yearGuess": 1998}
     ]},
     {"id": "bra-north", "squadAsOf": "2026-12-10", "source": "https://10frames.com.br/", "players": [
       {"name": "Yago Oliveira", "pos": "GK", "yearGuess": 2000},
@@ -1220,6 +1227,52 @@
       {"name": "Felipinho", "pos": "FW", "birth": "2003-08-19"},
       {"name": "Cassiano", "pos": "FW", "birth": "2001-05-16"},
       {"name": "Iacovelli", "pos": "ST", "birth": "1998-03-13"}
+    ]},
+    {"id": "bra-retro", "squadAsOf": "2026-12-02", "source": "https://meusport.com/noticias-do-sport-recife/ex-sport-fut-pernambucano/", "players": [
+      {"name": "Davi Gabriel", "pos": "LB", "yearGuess": 1997},
+      {"name": "Diego Matos", "pos": "LB", "birth": "1997-01-08", "height": 160},
+      {"name": "Ricardo Luz", "pos": "RB", "birth": "1995-02-23", "height": 176},
+      {"name": "Kayque Luiz", "pos": "DM", "birth": "2000-07-12", "height": 176},
+      {"name": "Alexandre Aruá", "pos": "AM", "seenPro": "2024-07-14"},
+      {"name": "Thiaguinho", "pos": "FW", "yearGuess": 1998}
+    ]},
+    {"id": "bra-iguatu", "squadAsOf": "2026-12-13", "source": "https://www.jornalapraca.com.br/iguatu-anuncia-24-atletas-e-seleciona-mais-quatro-jogadores-em-peneira-para-temporada-2027/", "players": [
+      {"name": "Geferson", "pos": "GK", "yearGuess": 2005},
+      {"name": "Rayr", "pos": "GK", "yearGuess": 1999},
+      {"name": "Bruno Eduardo", "pos": "CB", "yearGuess": 1999},
+      {"name": "Tawan", "pos": "CB", "yearGuess": 1997},
+      {"name": "Luiz Fernando", "pos": "CB", "yearGuess": 1990},
+      {"name": "Leandro Soares", "pos": "CB", "yearGuess": 2005},
+      {"name": "João Pedro", "pos": "DF", "yearGuess": 2005},
+      {"name": "Samuel Santos", "pos": "DM", "yearGuess": 2003},
+      {"name": "Weltinho", "pos": "DM", "yearGuess": 1997},
+      {"name": "Emanuel Guará", "pos": "MF", "yearGuess": 2002},
+      {"name": "Saulinho", "pos": "AM", "yearGuess": 2007},
+      {"name": "Gabriel Costa", "pos": "AM", "yearGuess": 2006},
+      {"name": "Alisson Araçoiaba", "pos": "FW", "yearGuess": 1998},
+      {"name": "Mateuzinho", "pos": "FW", "yearGuess": 2003},
+      {"name": "Clayvert", "pos": "FW", "yearGuess": 2004},
+      {"name": "Diego Costa", "pos": "FW", "yearGuess": 2002},
+      {"name": "Gustavo Gaúcho", "pos": "FW", "yearGuess": 1999},
+      {"name": "Miguel Arias", "pos": "FW", "country": "COL", "yearGuess": 2005},
+      {"name": "Otacílio Marcos", "pos": "FW", "birth": "1995-12-28"},
+      {"name": "Caxito", "pos": "FW", "seenPro": "2023-07-16"}
+    ]},
+    {"id": "bra-horizonte", "squadAsOf": "2026-12-09", "source": "https://horizontefc.com.br/horizonte-anuncia-contratacao-do-atacante-testinha-para-a-temporada-2027/", "players": [
+      {"name": "Anderson Sobral", "pos": "CB", "seenPro": "2024-03-08"},
+      {"name": "Matheus Maranguape", "pos": "LB", "seenPro": "2024-12-01"},
+      {"name": "Vinícius Canindé", "pos": "AM", "yearGuess": 1999},
+      {"name": "Felipe Marques", "pos": "FW", "birth": "1990-01-27", "height": 166},
+      {"name": "Testinha", "pos": "FW", "yearGuess": 1992}
+    ]},
+    {"id": "bra-madureira", "squadAsOf": "2026-12-28", "source": "https://madureiraec.com.br/noticias", "players": [
+      {"name": "João Amancio", "pos": "CB", "yearGuess": 2001},
+      {"name": "Vitor Hugo", "pos": "CB", "yearGuess": 2006},
+      {"name": "Rodrigo Lindoso", "pos": "DM", "birth": "1989-06-06"},
+      {"name": "Cavi", "pos": "DM", "yearGuess": 1995},
+      {"name": "Matheus Taumaturgo", "pos": "FW", "yearGuess": 1999},
+      {"name": "Léo Pedro", "pos": "FW", "yearGuess": 2002},
+      {"name": "Octávio", "pos": "FW", "yearGuess": 1997}
     ]}
   ]
 }
