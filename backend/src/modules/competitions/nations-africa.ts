@@ -75,5 +75,5 @@ export const AFRICA_DATES: Readonly<Record<string, Readonly<Record<string, reado
   [AFRICA_QUALIFIERS.name]: Object.fromEntries(AFRICA_GROUPS.map((g) => [g.key, ['2027-03-24', '2027-03-28']])),
   [AFRICA_CUP.name]: { grupos: ['2027-06-19', '2027-06-24', '2027-06-29'], oitavas: ['2027-07-04'], quartas: ['2027-07-09'], semifinal: ['2027-07-13'], terceiro: ['2027-07-16'], final: ['2027-07-17'] },
 };
-/** As 48 dos grupos, da mais forte à mais fraca pela tabela depois de quatro rodadas: a colocação, os pontos e o saldo. As sedes entram onde a campanha as põe. */
-export const AFRICA_RANKING = 'MAR MLI SEN CMR RSA GNB CIV COD ANG BEN BFA EGY GUI MOZ ZIM GAM COM NGA ALG UGA TOG GAB RWA GHA LBY ZAM BOT TUN MWI EQG BDI ETH KEN CPV LBR NAM MTN TAN MAD NIG LES SDN CGO SLE ERI SOM CTA SSD'.split(' ');
+/** As 54 da África pelo ranking da FIFA de novembro de 2026: https://panafricafootball.com/article/morocco-libya-fifa-rankings-11-26 */
+export const AFRICA_RANKING = 'MAR SEN EGY CIV NGA ALG COD CMR MLI RSA BFA TUN GHA CPV GUI ANG BEN GAB UGA ZAM MOZ COM LBY GAM EQG MAD TAN TOG NIG KEN MTN GNB SDN RWA ZIM NAM MWI SLE CGO BDI BOT LBR ETH LES CTA SWZ SSD MRI CHA ERI STP DJI SOM SEY'.split(' ');

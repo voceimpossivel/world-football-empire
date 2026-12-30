@@ -22,7 +22,7 @@ export { intercontinentalOf, OCEANIA } from './intercontinental.ts';
 export { AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING } from './nations-africa.ts';
 export { CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS } from './nations-concacaf.ts';
 export { ASIA_CUP, ASIA_GROUPS, ASIA_RANKING } from './nations-asia.ts';
-export { ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES } from './nations-world.ts';
+export { AFRICA_NEXT, ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES } from './nations-world.ts';
 export { EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, LATE_ENTRIES, LEAGUE_WINNERS, NATION_DATES, NATIONS, NATIONS_LEAGUE, QUARTERS } from './nations.ts';
 export { EURO, EURO_HEADS, EURO_HOSTS, EURO_PLAYOFFS_2, EURO_PLAYOFFS_3, EURO_PLAYOFFS_4 } from './euro.ts';
 export type { EuropeanCup } from './europe-cups.ts';

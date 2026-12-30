@@ -1,7 +1,7 @@
 import { AFRICA_CUP, AFRICA_DATES, AFRICA_QUALIFIERS } from './nations-africa.ts';
 import { CONCACAF_DATES, CONCACAF_FINALS, GOLD_CUP, GOLD_PRELIMS } from './nations-concacaf.ts';
 import { ASIA_CUP, ASIA_DATES } from './nations-asia.ts';
-import { ASIA_WORLD, CONCACAF_WORLD, WORLD_DATES } from './nations-world.ts';
+import { AFRICA_NEXT, ASIA_WORLD, CONCACAF_WORLD, WORLD_DATES } from './nations-world.ts';
 import { EURO_DATES } from './euro.ts';
 import type { GroupStage, KnockoutStage, Source } from './tournament.ts';
 import type { Published } from './regulations.ts';
@@ -102,4 +102,4 @@ export const EURO_RANKING = 'ENG POR FRA GER ESP BEL NED NOR GRE ITA DEN CRO WAL
 /** Quem venceu o grupo na Liga das Nações de 2026–27, na ordem dela: Ligas A, B e C, e o melhor da D. */
 export const LEAGUE_WINNERS = 'ENG POR FRA GER SUI SWE AUT NIR MNE ALB ISL SVK MLT'.split(' ');
 /** Os que abrem junto com o mundo. */
-export const NATIONS: readonly Published[] = [NATIONS_LEAGUE, EURO_QUALIFIERS, AFRICA_QUALIFIERS, AFRICA_CUP, CONCACAF_FINALS, GOLD_PRELIMS, GOLD_CUP, ASIA_CUP, ASIA_WORLD, CONCACAF_WORLD];
+export const NATIONS: readonly Published[] = [NATIONS_LEAGUE, EURO_QUALIFIERS, AFRICA_QUALIFIERS, AFRICA_CUP, CONCACAF_FINALS, GOLD_PRELIMS, GOLD_CUP, ASIA_CUP, ASIA_WORLD, CONCACAF_WORLD, AFRICA_NEXT];

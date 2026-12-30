@@ -15,7 +15,7 @@ import { editionStandings } from '../src/app/reads.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
-const { EURO, ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES, ASIA_CUP, ASIA_GROUPS, ASIA_RANKING, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING, CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS, EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
+const { EURO, AFRICA_NEXT, ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES, ASIA_CUP, ASIA_GROUPS, ASIA_RANKING, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING, CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS, EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
 
 test('eliminatórias da Euro: 54 seleções, 192 jogos, cada uma joga uma vez por rodada e pega cada rival em casa e fora', () => {
   const known = EURO_GROUPS.flatMap((g) => g.teams.split(' ')), all = [...known, ...QUARTERS.flatMap((q) => q.teams)];
@@ -125,10 +125,15 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
   assert.deepEqual((await inTx(db, (tx) => freePlayers(tx, u, '2027-07-01', {}))).filter((x) => outside.includes(x.id)), []);
   // Eliminatórias da Copa: quem entra na segunda fase da Concacaf é chamado em setembro antes de haver sorteio, e não marca amistoso.
   const { rows: world } = await db.query<{ name: string; stage: string; games: number; teams: number }>(`SELECT c.name, f.stage, count(DISTINCT f.id)::int games, count(DISTINCT t)::int teams
-     FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id, unnest(ARRAY[f.home_team_id, f.away_team_id]) t WHERE c.name = ANY($1) GROUP BY 1, 2 ORDER BY 1, 2`, [[ASIA_WORLD.name, CONCACAF_WORLD.name]]);
-  assert.deepEqual(new Set(world.map((x) => [x.name, x.stage, x.games, x.teams].join(' '))), new Set([[CONCACAF_WORLD.name, 'primeira', 22, 22], [CONCACAF_WORLD.name, 'segunda', 72, 24], [ASIA_WORLD.name, 'primeira', 20, 20], [ASIA_WORLD.name, 'segunda', 108, 36]].map((x) => x.join(' '))));
+     FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id, unnest(ARRAY[f.home_team_id, f.away_team_id]) t WHERE c.name = ANY($1) GROUP BY 1, 2 ORDER BY 1, 2`, [[ASIA_WORLD.name, CONCACAF_WORLD.name, AFRICA_NEXT.name]]);
+  assert.deepEqual(new Set(world.map((x) => [x.name, x.stage, x.games, x.teams].join(' '))), new Set([[CONCACAF_WORLD.name, 'primeira', 22, 22], [CONCACAF_WORLD.name, 'segunda', 72, 24], [ASIA_WORLD.name, 'primeira', 20, 20], [ASIA_WORLD.name, 'segunda', 108, 36], [AFRICA_NEXT.name, 'primeira', 12, 12], [AFRICA_NEXT.name, 'segunda', 144, 48]].map((x) => x.join(' '))));
   assert.equal((await db.query(`SELECT 1 FROM calendar.fixture f JOIN calendar.fixture g ON g.world_day = f.world_day AND g.id > f.id AND ARRAY[f.home_team_id, f.away_team_id] && ARRAY[g.home_team_id, g.away_team_id]
      JOIN clubs.team t ON t.id = f.home_team_id AND t.club_id IS NULL`)).rowCount, 0);
+  // A Copa Africana de 2028 tem as 24 vagas decididas em 16 de novembro, duas por grupo, sempre nos dias marcados.
+  const { rows: next } = await db.query<{ state: string; through: number; off: number }>(`SELECT e.state, (SELECT count(*)::int FROM competitions.award a WHERE a.edition_id = e.id) through,
+     (SELECT count(*)::int FROM calendar.fixture f JOIN calendar.stage_days s ON s.edition_id = f.edition_id AND s.stage = f.stage WHERE f.edition_id = e.id AND NOT f.world_day = ANY(s.days)) off
+     FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = $1`, [AFRICA_NEXT.name]);
+  assert.deepEqual(next, [{ state: 'finished', through: 24, off: 0 }]);
   // O mês fecha com torneio de seleções em andamento: nenhum clube recebe prêmio por ele.
   await inTx(db, (tx) => closeMonth(tx, u, '2027-11-30'));
   // A Copa da Ásia atravessa a virada do ano, com as seleções reunidas desde 17 de dezembro.
@@ -157,7 +162,8 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
 
 test('África: as tabelas de novembro saem dos placares, a sede fica fora da conta e passam 21; na Concacaf, sete da repescagem', () => {
   const codes = AFRICA_GROUPS.flatMap((g) => g.teams.split(' '));
-  assert.deepEqual([...codes].sort(), [...AFRICA_RANKING].sort());
+  // As seis que caíram na preliminar de março de 2026 não estão nos grupos.
+  assert.deepEqual([...codes, 'CHA', 'DJI', 'MRI', 'SEY', 'STP', 'SWZ'].sort(), [...AFRICA_RANKING].sort());
   assert.equal(new Set(codes).size, 48);
   const pools = Object.fromEntries(AFRICA_GROUPS.flatMap((g) => { const t = g.teams.split(' '); return g.host ? [[g.key, t.slice(0, -1)], [`${g.key}_sede`, t.slice(-1)]] : [[g.key, t]]; })) as Record<string, string[]>;
   let seed = 0;
@@ -190,8 +196,8 @@ test('Copa da Ásia: a chave é a publicada, com o adversário dos terceiros con
   assert.throws(() => progress(bad({ ABCD: 'BDAC' }), entrants, 7n, play(groups)), /terceiros de ACDF/);
 });
 
-test('eliminatórias da Copa: 46 seleções na Ásia e 35 na Concacaf, o ranking monta os confrontos e passam 18 e 12', () => {
-  for (const [r, total, groups, out] of [[ASIA_WORLD, 46, 9, 18], [CONCACAF_WORLD, 35, 6, 12]] as const) {
+test('eliminatórias: 46 seleções na Ásia, 35 na Concacaf e 54 na África, o ranking monta os confrontos e passam 18, 12 e 24', () => {
+  for (const [r, total, groups, out] of [[ASIA_WORLD, 46, 9, 18], [CONCACAF_WORLD, 35, 6, 12], [AFRICA_NEXT, 54, 12, 24]] as const) {
     const w = WORLD_ENTRIES[r.name]!, list = [...w.segunda, ...w.primeira], entrants: Entrant[] = list.map((teamId, i) => ({ teamId, pool: w.segunda.includes(teamId) ? 'segunda' : 'primeira', seed: i + 1, country: teamId }));
     assert.equal(new Set(list).size, total);
     // Sempre ganha quem vem antes no ranking.

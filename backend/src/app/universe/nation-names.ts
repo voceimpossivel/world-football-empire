@@ -96,10 +96,13 @@ const BHUTANESE = pool(`Tshering Karma Sonam Pema Kinley Ugyen Jigme Dorji Chenc
 const PAKISTANI = pool(`Ali Usman Bilal Hamza Adnan Faisal Imran Kamran Zain Shahid Waqas Asad Junaid Tariq`, `Khan Ahmed Butt Malik Iqbal Hussain Shah Baloch Akram Riaz Mehmood Javed Bashir Rehman`);
 const TIMORESE = pool(`João José Domingos Paulo Agostinho Filomeno Osório Elias Nataniel Rufino Januário Mário Filipe António`, `da-Costa Soares Pereira Ximenes Gusmão Belo Amaral Guterres da-Cruz Freitas Sarmento Martins Araújo Tilman`);
 const GUAMANIAN = pool(`Jason Ryan Travis Marcus Dylan Shane Ian Kyle John Mark Justin Devan Alexander Anthony`, `Cruz Santos Perez Camacho Guerrero Blas Taitano Quichocho Mendiola Borja Leon-Guerrero Aguon Duenas Salas`);
+const SWAZI = pool(`Sibusiso Mandla Themba Sipho Bongani Mduduzi Musa Sifiso Nkosinathi Lindani Sabelo Mthunzi Wandile Banele`, `Dlamini Nkambule Simelane Mamba Shongwe Ndzinisa Magagula Matsebula Mavuso Tsabedze Hlophe Gamedze Kunene Maseko`);
+const MAURITIAN = pool(`Jean Kevin Jonathan Fabrice Adrien Christopher Ashley Ravi Vikash Yannick Damien Emmanuel Jordan Dylan`, `Ramdin Joseph François Perticots Baptiste Louis Edouard Ramasamy Pierre Li Seechurn Nabab Gopaul Félicité`);
+const SEYCHELLOIS = pool(`Jean Steve Dean Marcus Ryan Brandon Nigel Damien Gervais Trevor Alvin Carl Darrel Patrick`, `Hoareau Esparon Marie Rose Payet Labrosse Laporte Mathiot Bibi Esther Barra Henriette Camille Monthy`);
 export const NATION_NAMES: Readonly<Record<string, NamePool>> = {
   SEN: SENEGALESE, GAM: SENEGALESE, MLI: SAHEL, GUI: SAHEL, MTN: both(SENEGALESE, SAHEL), BFA: BURKINABE, CIV: IVORIAN, BEN: GULF_OF_GUINEA, TOG: GULF_OF_GUINEA, GHA: GHANAIAN, NGA: NIGERIAN, NIG: NIGERIEN,
   CMR: CAMEROONIAN, CTA: both(CAMEROONIAN, CONGOLESE), CGO: CONGOLESE, COD: CONGOLESE, GAB: GABONESE, EQG: GUINEAN_SPANISH, TAN: SWAHILI, KEN: KENYAN, UGA: UGANDAN, RWA: GREAT_LAKES, BDI: GREAT_LAKES,
-  ETH: ETHIOPIAN, ERI: ETHIOPIAN, SOM: SOMALI, SDN: SUDANESE, SSD: SOUTH_SUDANESE, LBY: LIBYAN, ZAM: SOUTHERN, ZIM: SOUTHERN, MWI: SOUTHERN, BOT: TSWANA, LES: TSWANA, NAM: NAMIBIAN,
+  CHA: SAHEL, DJI: SOMALI, STP: LUSO_AFRICAN, SWZ: SWAZI, MRI: MAURITIAN, SEY: SEYCHELLOIS, ETH: ETHIOPIAN, ERI: ETHIOPIAN, SOM: SOMALI, SDN: SUDANESE, SSD: SOUTH_SUDANESE, LBY: LIBYAN, ZAM: SOUTHERN, ZIM: SOUTHERN, MWI: SOUTHERN, BOT: TSWANA, LES: TSWANA, NAM: NAMIBIAN,
   ANG: ANGOLAN, MOZ: LUSO_AFRICAN, CPV: LUSO_AFRICAN, GNB: LUSO_AFRICAN, COM: COMORIAN, MAD: MALAGASY, LBR: LIBERIAN, SLE: LIBERIAN,
   PAN: SPANISH, CRC: SPANISH, HON: SPANISH, GUA: SPANISH, SLV: SPANISH, NCA: SPANISH, DOM: SPANISH, CUB: SPANISH, PUR: SPANISH, CAN: both(ENGLISH, FRENCH), JAM: JAMAICAN, TRI: EAST_CARIBBEAN, GUY: EAST_CARIBBEAN, LCA: EAST_CARIBBEAN, VIN: EAST_CARIBBEAN,
   JOR: LEVANT, SYR: LEVANT, PLE: LEVANT, OMA: GULF, KUW: GULF, BHR: GULF, YEM: YEMENI, IRQ: IRAQI, IRN: IRANIAN, UZB: UZBEK, TJK: TAJIK, KGZ: KYRGYZ, CHN: CHINESE, PRK: NORTH_KOREAN, VIE: VIETNAMESE, THA: THAI, IDN: INDONESIAN, SGP: SINGAPOREAN,
@@ -110,7 +113,7 @@ export const NATION_NAMES: Readonly<Record<string, NamePool>> = {
 };
 /** Países de fora da Europa que só têm seleção no jogo. */
 export const FAR_NATIONS: Readonly<Record<string, { name: string; confederation: string }>> = Object.fromEntries([
-  ...Object.entries({ UGA: 'Uganda', TOG: 'Togo', RWA: 'Ruanda', LBY: 'Líbia', BOT: 'Botsuana', MWI: 'Malaui', ETH: 'Etiópia', KEN: 'Quênia', LBR: 'Libéria', NAM: 'Namíbia', MAD: 'Madagascar', NIG: 'Níger', LES: 'Lesoto', SDN: 'Sudão', SLE: 'Serra Leoa', ERI: 'Eritreia', SOM: 'Somália', SSD: 'Sudão do Sul' })
+  ...Object.entries({ UGA: 'Uganda', TOG: 'Togo', RWA: 'Ruanda', LBY: 'Líbia', BOT: 'Botsuana', MWI: 'Malaui', ETH: 'Etiópia', KEN: 'Quênia', LBR: 'Libéria', NAM: 'Namíbia', MAD: 'Madagascar', NIG: 'Níger', LES: 'Lesoto', SDN: 'Sudão', SLE: 'Serra Leoa', ERI: 'Eritreia', SOM: 'Somália', SSD: 'Sudão do Sul', CHA: 'Chade', DJI: 'Djibuti', STP: 'São Tomé e Príncipe', SWZ: 'Essuatíni', MRI: 'Maurício', SEY: 'Seicheles' })
     .map(([code, name]) => [code, { name, confederation: 'África' }]),
   ...Object.entries({ HON: 'Honduras', GUA: 'Guatemala', TRI: 'Trinidad e Tobago', SLV: 'El Salvador', GUF: 'Guiana Francesa', NCA: 'Nicarágua', PUR: 'Porto Rico', ARU: 'Aruba', CUB: 'Cuba', GUY: 'Guiana', VIN: 'São Vicente e Granadinas', LCA: 'Santa Lúcia' })
     .map(([code, name]) => [code, { name, confederation: 'América do Norte e Central' }]),
