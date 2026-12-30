@@ -18,8 +18,8 @@
     {"competition": "Coupe de France", "season": 2027, "entries": {"clubes": ["fra-us-endoume", "fra-co-les-ulis"]}}
   ],
   "clubs": [
-    {"id": "fra-paris-saint-germain", "name": "Paris Saint-Germain", "short": "PSG", "region": "IDF", "city": "Paris", "founded": 1970, "stadium": "Parc des Princes", "capacity": 47926, "colours": ["#0000CC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 83, "wikidata": "Q483020"},
-    {"id": "fra-lille", "name": "Lille", "short": "LIL", "region": "HDF", "city": "Villeneuve-d'Ascq", "founded": 1944, "stadium": "Decathlon Arena – Stade Pierre-Mauroy", "capacity": 50186, "colours": ["#FE0000", "#221F64"], "tier": 1, "ranking": null, "reputation": 80, "wikidata": "Q19516"},
+    {"id": "fra-paris-saint-germain", "name": "Paris Saint-Germain", "short": "PSG", "region": "IDF", "city": "Paris", "founded": 1970, "stadium": "Parc des Princes", "capacity": 47926, "colours": ["#0000CC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 96, "wikidata": "Q483020"},
+    {"id": "fra-lille", "name": "Lille", "short": "LIL", "region": "HDF", "city": "Villeneuve-d'Ascq", "founded": 1944, "stadium": "Decathlon Arena – Stade Pierre-Mauroy", "capacity": 50186, "colours": ["#FE0000", "#221F64"], "tier": 1, "ranking": null, "reputation": 83, "wikidata": "Q19516"},
     {"id": "fra-lyon", "name": "Lyon", "short": "LYO", "region": "V", "city": "Décines-Charpieu", "founded": 1950, "stadium": "Groupama Stadium", "capacity": 59186, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 80, "wikidata": "Q704"},
     {"id": "fra-marseille", "name": "Marseille", "short": "MAR", "region": "PAC", "city": "Marseille", "founded": 1899, "stadium": "CEPAC Vélodrome", "capacity": 67394, "colours": ["#FFFFFF", "#1450A0"], "tier": 1, "ranking": null, "reputation": 79, "wikidata": "Q132885"},
     {"id": "fra-monaco", "name": "Monaco", "short": "MON", "region": null, "city": "Monaco", "founded": 1924, "stadium": "Stade Louis II", "capacity": 16360, "colours": ["#FE0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 78, "wikidata": "Q180305"},
