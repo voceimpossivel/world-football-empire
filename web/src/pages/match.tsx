@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
+import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
@@ -13,6 +13,7 @@ import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
+import { LanceMark } from '../ui/lance.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Match = Routes['getMatch']['response'];
@@ -47,14 +48,14 @@ function useWho(match: Match): (e: Event) => string {
   };
 }
 
-/** Lances e números de uma partida, encerrada ou não. Ao vivo, o mais novo vem primeiro. */
+/** Lances e números de uma partida, encerrada ou não. Ao vivo, o mais novo vem primeiro, e a ordem cumprida aparece; depois ela só enche a súmula. */
 function Report({ match, events, live = false }: { match: Match; events: readonly Event[]; live?: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const who = useWho(match);
   const [all, setAll] = useState(false);
   const clocks = clocksOf(events, match.halfSeconds), at = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
-  const timed = events.map((e, i) => [e, i] as const), key = timed.filter(([e]) => KEY_EVENTS.has(e.type)), numbers = countEvents(events);
+  const timed = events.map((e, i) => [e, i] as const), key = timed.filter(([e]) => KEY_EVENTS.has(e.type) && (live || e.type !== 'command_applied')), numbers = countEvents(events);
   if (!events.length) return <Panel title={t('match.events')}><Empty title={t('match.noEvents')}><p>{t(live ? 'live.noEvents' : 'match.noEventsHint')}</p></Empty></Panel>;
   const line = (e: Event) => `${i18n.code('event', e.type)}${e.side ? ` (${match[e.side].name})` : ''}`;
   const shown = [...(all ? timed : key)];
@@ -64,9 +65,9 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
       <Panel title={t('match.events')}>
         {key.length < events.length && <Check label={t('match.allEvents', { n: events.length })} checked={all} onChange={setAll} />}
         <ol className="events">{(live ? shown.reverse() : shown).map(([e, i]) => (
-          <li key={i} className={e.type === 'goal' ? 'goal' : undefined} data-type={e.type}>
-            <span className="num">{at(clocks[i]!)}</span>{e.side ? <Crest club={match[e.side]} size="s" /> : <span />}
-            <span><strong>{i18n.code('event', e.type)}</strong>{e.side && ` (${match[e.side].name})`}{who(e) && `: ${who(e)}`}</span>
+          <li key={i} className={e.type === 'goal' ? 'goal' : undefined} data-type={e.type} data-side={e.side ?? undefined}>
+            <span className="num">{at(clocks[i]!)}</span><LanceMark type={e.type} />
+            <span><strong>{i18n.code('event', e.type)}</strong>{e.side && <span className="of"> ({match[e.side].name})</span>}{who(e) && `: ${who(e)}`}</span>
           </li>
         ))}</ol>
         {live && <p className="sr" role="status">{last && `${at(clocks[last[1]]!)} ${line(last[0])} ${who(last[0])}`}</p>}
@@ -83,6 +84,15 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
   );
 }
 
+/** Quem marcou e quem foi expulso, embaixo do nome do time, como no placar da televisão. */
+function Scorers({ match, events, side }: { match: Match; events: readonly Event[]; side: 'home' | 'away' }) {
+  const { i18n: { t } } = useUi();
+  const rows = scorersOf(events, side, match.halfSeconds).filter((r) => r.player !== null);
+  if (!rows.length) return null;
+  const name = (r: (typeof rows)[number]) => match[r.from].lineup.find((p) => p.rosterIndex === r.player)?.name ?? String(r.player);
+  return <ul className="scorers" data-side={side} aria-label={match[side].name}>{rows.map((r) => <li key={`${r.type}${r.from}${r.player}`}><LanceMark type={r.type} /><span>{r.type === 'red_card' && <span className="sr">{t('match.sentOff')} </span>}{shirtName(name(r), 18)}{r.own && ` (${t('match.own')})`} <span className="num">{r.at.map((c) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'))).join(', ')}</span></span></li>)}</ul>;
+}
+
 function Result({ match: m, score, events = m.events, children }: { match: Match; score: Match['score']; events?: readonly Event[]; children?: ReactNode }) {
   const { i18n: { t } } = useUi();
   const kicks = m.penalties ?? shootoutOf(events);
@@ -95,6 +105,7 @@ function Result({ match: m, score, events = m.events, children }: { match: Match
         {children}
       </div>
       <p><Crest club={m.away} size="xl" /><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
+      <Scorers match={m} events={events} side="home" /><Scorers match={m} events={events} side="away" />
     </div>
   );
 }
