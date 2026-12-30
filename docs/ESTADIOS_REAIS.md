@@ -9,8 +9,10 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 | Estádios | 830, 462 deles na Europa: as duas primeiras divisões de sete países, a primeira de outros dez, a Copa da França e os clubes das copas da Uefa | Wikidata e Wikipédia; `source` guarda o endereço. 83 estão sem fonte própria: valem os dados do catálogo de clubes |
 | Clubes com casa | 862 | 256 donos, 283 administram estádio de outro dono, 323 jogam de aluguel |
 | Dono conhecido | 665 | 355 públicos, 257 de clube, 53 particulares. Os outros 165 aparecem como "não confirmado" |
-| Formato (`plan`) | 143 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
+| Formato (`plan`) | 169 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
 | População da cidade | 791 | Wikidata; serve para estimar quantos shows a cidade recebe |
+
+Na Europa o contorno sai do texto, por três regras: arquibancada contínua ("bowl") ou cantos fechados viram retângulo de cantos arredondados; quatro arquibancadas separadas ou planta retangular viram retângulo reto; quem tem pista de atletismo, ou cujo texto diz oval, vira oval. É uma simplificação: o Emirates, por exemplo, é mais curvo do que o desenho.
 
 Não há foto, escudo nem marca de patrocinador. Quando o texto e a foto divergem, vale o texto, menos na ponta aberta da Fonte Nova, que a foto mostra. Foto de baixa certeza não entrou.
 
@@ -30,15 +32,26 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 | Morumbi | R$ 2,15 milhões por dia de locação ([BNews](https://www.bnews.com.br/noticias/esporte/gigante-da-serie-a-deve-faturar-cerca-de-r16-milhoes-com-os-shows-do-bts-no-brasil.html)); cerca de R$ 20 milhões em seis eventos de 2025, com bebida e produtos ([Lance!](https://www.lance.com.br/sao-paulo/sao-paulo-projeta-quase-um-terco-da-bilheteria-de-2025-com-shows-saiba-quanto.html)) | show internacional em torno de 2,5 milhões por noite, nacional 1,5 milhão, antes do tamanho do mercado |
 | Monumental de Núñez | US$ 650 mil a 750 mil por noite internacional, carta de intenção de 2023 ([La Página Millonaria](https://lapaginamillonaria.com/riverplate/Mas-de-15-millones-de-dolares-la-fortuna-que-cobrara-River-por-20-recitales-en-el-Monumental-20230302-0010.html)) | menor, porque o jogo reduz pelo mercado do país |
 
+## Obras
+
+Só o clube dono da casa amplia o estádio, uma obra por vez, paga à vista. O gasto vira patrimônio (conta `stadium`), e não despesa. Regras em `stadium-rules.ts`, todas estimativas do jogo:
+
+- **Custo.** 10 mil por lugar novo vezes o tamanho do mercado do país. É bem menos que o real: o Anfield Road End custou cerca de £80 milhões por 7 mil lugares. O valor foi escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o presidente do Liverpool citou em 2016, já que a bilheteria do jogo também é menor que a real.
+- **Prazo.** 150 dias e mais um a cada 50 lugares. Até a entrega ficam fechados lugares em número igual à metade dos novos, no máximo 15% da casa.
+- **Tamanho.** Nenhuma obra leva a casa além de 1,3 vez o que o tamanho do clube pede. A bilheteria de quem já joga num estádio grande não muda: limitar o público tirava até 31% da receita de clubes como Santa Cruz e Kaizer Chiefs.
+- **Clube da IA.** Amplia um quarto da casa por vez, só se a torcida enche e se o gasto volta em 18 anos. Faz a parte que o dinheiro livre paga: guarda em caixa 20% da receita de um ano. Quem tem conta em atraso, acordo de dívida ou empréstimo acima de metade da receita não constrói.
+
+O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a casa inteira.
+
 ## Limites conhecidos
 
-- 687 estádios sem formato, entre eles quase todos os europeus. Dos 143 com formato, 55 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
+- 669 estádios sem formato, a maior parte na Europa. Dos 161 com formato, 41 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
 - Os contratos entre clubes e donos mudam; os daqui são os da data em `readOn`.
 - Capacidade: vale a do catálogo de clubes; quando ela e o artigo do estádio divergem, vale o artigo. Pode diferir do laudo do ano.
 - Sem casa, porque nenhuma fonte lida diz o estádio ou a capacidade: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC, Urumajó, Purmersteijn, US Endoume, CO Les Ulis e Inter Club d'Escaldes.
 - Nos estádios sem dono confirmado, a relação do clube com a casa é suposição.
 - Europa: nome e capacidade do catálogo de 30/12/2026, inclusive casas provisórias (Betis em La Cartuja, Rayo Vallecano em Butarque). Dono e administrador vêm da Wikipédia em inglês. Quando a página não cita o clube como administrador, ele entra como inquilino, o que pode subestimar concessões. Quatro estádios em cidades vizinhas usam a população da cidade principal (Lyon, Lille, Nancy, Brighton).
-- Ainda não há desgaste do gramado nem obras.
+- Ainda não há desgaste do gramado.
 
 ## Centros de treinamento
 
@@ -50,6 +63,8 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 
 O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.
 
+- 30/12/2026: contorno de 37 grandes estádios da Europa, a partir do texto da Wikipédia.
+- 30/12/2026: obras no estádio próprio (migração 0082), até onde a torcida pede.
 - 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
 - 30/12/2026: 830 estádios (eram 617), 862 clubes com casa, formato de 143 deles e 105 centros de treinamento.
 - 30/12/2026: primeira parte, com dono, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela (migração 0080).
