@@ -6,7 +6,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 
 | Schema | Tabelas | Garante |
 |---|---|---|
-| platform | event, event_consumption, audit | eventos imutáveis; efeito único por consumidor |
+| platform | event, event_consumption, event_cursor, audit | eventos imutáveis; efeito único por consumidor; event_cursor é só um atalho até onde cada um já recebeu tudo, e apagar entregas o zera |
 | world | universe, confederation, country, season_turn | universos oficial, personalizado e competitivo separados; relógio que só anda um dia; semente imutável; resumo de cada virada |
 | world | pace | ritmo de cada universo em tempo real: duração do dia, prazo da escalação, horários, velocidade e falhas |
 | world | universe_version, universe_version_change | versão de cada universo e histórico imutável das mudanças |

@@ -245,6 +245,26 @@ Médias de quatro sementes, 24 clubes e 15 viradas, contando da oitava em diante
 
 O nível médio não mudou (62,7). Ainda há menos atletas de 36 ou mais do que na vida real. A coluna "Antes" usa três sementes.
 
+### 50 e 100 temporadas
+**100 viradas de gerações**, quatro sementes, 24 clubes, sem partidas nem mercado (`bench/generations-lab.ts <semente> 100`): o nível médio dos
+profissionais sobe de 60 para 63 nos primeiros 20 anos e fica entre 62,6 e 63,7 até o ano 100. A distância entre clubes (desvio) cai de 6,5 para 4,6 no mesmo começo e
+depois não cai mais. O melhor atleta fica entre 78 e 89. Não há inflação de atributos nem falta de renovação.
+
+**50 temporadas de dinheiro e mercado**, três sementes, 24 clubes, placar do motor de mentira (`bench/market-lab.ts --seasons 50 --json`), médias do período:
+
+| Período | Receita | Caixa, sobre a receita | Folha, sobre a receita | Clubes no vermelho | Transferências por ano | Quarto mais forte e mais modesto |
+|---|---|---|---|---|---|---|
+| 2027 | 1.353 mi | 31% | 74% | 1,7 | 8 | 66,6 e 51,2 |
+| 2028 a 2036 | 1.311 mi | 42% | 69% | 1,9 | 11 | 66,4 e 55,4 |
+| 2037 a 2046 | 1.282 mi | 56% | 74% | 0,4 | 13 | 66,0 e 57,5 |
+| 2047 a 2056 | 1.316 mi | 60% | 76% | 0,7 | 13 | 66,8 e 58,0 |
+| 2057 a 2066 | 1.282 mi | 64% | 75% | 0,8 | 11 | 67,0 e 57,6 |
+| 2067 a 2076 | 1.267 mi | 71% | 75% | 0,7 | 13 | 66,4 e 57,5 |
+
+A receita não infla e não há quebra em série: 11 alarmes de insolvência em 150 anos somados, quase todos nos primeiros dez. **Em aberto:** o caixa parado ainda cresce
+devagar, de 31% para 71% da receita; os clubes modestos se aproximam dos fortes; e há poucas compras, cerca de uma a cada dois anos por clube. Com o motor de mentira,
+isto não diz nada sobre títulos.
+
 ## Séries A a D no primeiro ano
 
 Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
