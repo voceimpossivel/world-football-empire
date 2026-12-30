@@ -20,6 +20,7 @@ import * as crew from '../app/crew.ts';
 import * as academy from '../app/academy.ts';
 import * as loans from '../app/loans.ts';
 import * as posts from '../app/posts.ts';
+import * as stadium from '../app/stadium.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
@@ -166,6 +167,9 @@ export function createApi(deps: Deps): Server {
     getClubPosts: ({ auth, params }) => posts.clubPosts(db, auth.userId, params.clubId),
     appointIdol: ({ auth, params, body }) => posts.appointIdol(db, auth.userId, params.clubId, body),
     endPost: ({ auth, params }) => posts.endPost(db, auth.userId, params.clubId, params.termId),
+    getClubStadium: ({ auth, params }) => stadium.clubStadium(db, auth.userId, params.clubId),
+    answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
+    chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
     putAcademyInvestment: ({ auth, params, body }) => academy.setAcademyInvestment(db, auth.userId, params.clubId, body),
     getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
