@@ -8,6 +8,8 @@ import { MatchPage } from '../pages/match.tsx';
 import { OperationsAuditPage, OperationsMatchPage, OperationsPage } from '../pages/operations.tsx';
 import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
+import { ChampionshipsPage } from '../pages/championships.tsx';
+import { NationPage, NationsPage } from '../pages/nations.tsx';
 import { UniversesPage } from '../pages/universes.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { Dialog, Flag, Icon, Notice, PageTitle, Select, type IconName } from '../ui/kit.tsx';
@@ -15,6 +17,7 @@ import { Link, navigate, usePath, useSession, useUi } from './context.tsx';
 import { LiveNow } from './live-now.tsx';
 import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
+import { plain } from './game.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
 const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', stadium: 'stadium', news: 'news', history: 'history' };
@@ -56,13 +59,12 @@ function Palette({ onClose }: { onClose: () => void }) {
   const all: Destination[] = [
     { to: href.home(), label: t('nav.home'), icon: 'home' },
     ...clubs.flatMap((c) => sections(c).map((d): Destination => ({ ...d, label: d.to === href.club(c.id) ? c.name : `${c.name}: ${d.label}` }))),
-    { to: href.universes(), label: t('universes.title'), icon: 'world' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
+    { to: href.championships(), label: t('champs.title'), icon: 'competitions' }, { to: href.nations(), label: t('nations.title'), icon: 'nations' }, { to: href.universes(), label: t('universes.title'), icon: 'world' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
     ...(profile.operator ? [{ to: href.operations(), label: t('ops.title'), icon: 'operations' } as const] : []),
   ];
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
-  const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const found = all.filter((d) => plain(d.label).includes(plain(query.trim())));
+  const found = all.filter((d) => plain(d.label).includes(plain(query)));
   const go = (d: Destination | undefined) => { if (d) { onClose(); navigate(d.to); } };
   return (
     <Dialog title={t('palette.title')} onClose={onClose} className="palette">
@@ -181,6 +183,8 @@ function Frame() {
                 })}</ul></li>
                 : item({ to: href.club(c.id), label: c.name, icon: 'club' })))}
               <li><p className="nav-group">{t('nav.group.game')}</p><ul>
+                {item({ to: href.championships(), label: t('champs.title'), icon: 'competitions' }, path === href.championships() || path.startsWith('/edition/'))}
+                {item({ to: href.nations(), label: t('nations.title'), icon: 'nations' }, path === href.nations() || path.startsWith('/nation/'))}
                 {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
                 {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}
                 {item({ to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' })}
@@ -200,9 +204,12 @@ function Frame() {
         <LiveNow />
         {route.page === 'home' && <HomePage />}
         {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}
+        {route.page === 'championships' && <ChampionshipsPage />}
+        {route.page === 'nations' && <NationsPage />}
+        {route.page === 'nation' && <NationPage key={route.teamId} teamId={route.teamId} />}
         {route.page === 'universes' && <UniversesPage />}
         {route.page === 'player' && <PlayerPage key={route.playerId} playerId={route.playerId} />}
-        {route.page === 'edition' && <EditionPage key={route.editionId} editionId={route.editionId} />}
+        {route.page === 'edition' && <EditionPage key={route.editionId} editionId={route.editionId} view={route.view} />}
         {route.page === 'match' && <MatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'account' && <AccountPage />}
         {route.page === 'preferences' && <PreferencesPage />}

@@ -264,3 +264,16 @@ type Table = NonNullable<Routes['getStandings']['response']['table']>;
 export function tableOf(d: Pick<Routes['getStandings']['response'], 'table' | 'stages'> | null | undefined, teamId: string): Table | null {
   return d?.table ?? d?.stages?.flatMap((s) => s.groups).findLast((g) => g.some((r) => r.team.teamId === teamId)) ?? null;
 }
+
+/** Texto sem acento nem maiúscula, para busca. */
+export const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+type Placed = { name: string; country: { id: string; name: string; code?: string } | null; region: string | null; tier: number | null; decider: boolean };
+/** Campeonatos por país: primeiro o de casa, depois os internacionais, depois os demais em ordem alfabética. Em cada um: divisões, copas, repescagens; os regionais à parte. */
+export function byCountry<C extends Placed>(list: readonly C[], home: string | null, locale: string): { country: C['country']; list: C[]; regional: C[] }[] {
+  const groups = new Map<string, C[]>();
+  for (const c of list) { const k = c.country?.id ?? '', of = groups.get(k); if (of) of.push(c); else groups.set(k, [c]); }
+  const rank = (c: C['country']) => (c === null ? 1 : c.id === home ? 0 : 2), order = (c: C) => c.tier ?? (c.decider ? 99 : 90);
+  return [...groups.values()].map((of) => { const sorted = of.toSorted((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, locale)); return { country: of[0]!.country, list: sorted.filter((c) => c.region === null), regional: sorted.filter((c) => c.region !== null) }; })
+    .sort((a, b) => rank(a.country) - rank(b.country) || (a.country?.name ?? '').localeCompare(b.country?.name ?? '', locale));
+}

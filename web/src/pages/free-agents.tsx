@@ -12,7 +12,7 @@ type Category = NonNullable<Routes['signFreeAgent']['body']['category']>;
 const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
 
 /** Atletas sem clube: não há com quem negociar além deles. */
-export function FreeAgents({ clubId, universeId }: { clubId: string; universeId: string }) {
+export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cabe na folha por mês. */ wages: string | null; clubId: string; universeId: string }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   type Position = Routes['getFreeAgents']['query']['position'];
@@ -20,18 +20,20 @@ export function FreeAgents({ clubId, universeId }: { clubId: string; universeId:
   const [maxAge, setMaxAge] = useState('');
   const [target, setTarget] = useState<Free | null>(null);
   const [category, setCategory] = useState<Category>('men_first');
+  const [within, setWithin] = useState<'wages' | 'any'>(wages ? 'wages' : 'any'), maxWageCentsMonth = within === 'wages' ? wages : null;
   const countries = useQuery('getUniverses', {}).data?.universes.find((u) => u.id === universeId)?.countries ?? [];
-  const list = usePages('getFreeAgents', { params: { clubId }, query: { position, limit: '25', ...(maxAge && { maxAge }) } });
+  const list = usePages('getFreeAgents', { params: { clubId }, query: { position, limit: '12', ...(maxAge && { maxAge }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('free.title')}>
       <p className="hint">{t('free.hint')}</p>
       <div className="filters">
         <Select label={t('free.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
         <Select label={t('free.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
+        {wages && <Select label={t('free.wage')} value={within} options={[['wages', t('free.upTo', { value: i18n.money(wages) })], ['any', t('transfers.any')]] as const} onChange={setWithin} />}
       </div>
       <Loaded query={list.first}>{(first) => {
         const players = list.pages.flatMap((p) => p.players), can = first.canSign && (first.window?.open ?? false);
-        if (!players.length) return <p role="status">{t('free.none')}</p>;
+        if (!players.length) return <p role="status">{t(maxWageCentsMonth ? 'free.noneWithin' : 'free.none')}</p>;
         return (
           <ul className="market">{players.map((p) => (
             <MarketCard key={p.id} player={p} club={{ name: '' }} price={[t('free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
