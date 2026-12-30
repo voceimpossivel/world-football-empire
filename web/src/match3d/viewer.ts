@@ -17,7 +17,7 @@ import { lookFor, lookOf } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { recapOf, reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
-import { Crowd } from './crowd.ts';
+import { Crowd, heatOf } from './crowd.ts';
 import { town, walkers } from './town.ts';
 import { MOODS, plainSky, reveal, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import { LATER, bytes, picture } from './files.ts';
@@ -500,7 +500,7 @@ export class Viewer {
       });
       this.#streaks.instanceMatrix.needsUpdate = true;
     }
-    this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03); this.#bench.step(dt, party === 'home' ? 1 : 0, party === 'away' ? 1 : 0);
+    this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03, heatOf(b.x, this.#pitch.length, Math.sign(this.#men[0]!.figure.root.position.x))); this.#bench.step(dt, party === 'home' ? 1 : 0, party === 'away' ? 1 : 0);
     const from = this.#ball.position.clone();
     // Do chão para as mãos, e das mãos para o jogo, a bola faz o caminho em vez de saltar.
     const ground = new Vector3(b.x, Math.max(0, b.z - BALL) + BALL * SEEN, -b.y), held = inHands && hold >= 0;

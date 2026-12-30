@@ -10,6 +10,7 @@ Registro próprio desta frente. Complementa `docs/WORLD_FOOTBALL_EMPIRE_MASTER_P
 - [x] Quem leva o carrinho reage: correndo, pula a perna do rival; devagar, tropeça e se segura (`#dodges` em `actions.ts`, `#hop` em `motion.ts`). Precisa das regras 7 do motor, que dizem quem está no chão.
 - [x] Uniformes: a distância entre cores leva o matiz em conta, e o visitante só troca quando confunde, primeiro para cores do próprio clube (`kit.ts`).
 - [x] Uma revelação só (`REVEAL` em `light.ts`), com ou sem o acabamento de câmera: o celular recebia uma curva mais escura, e pele escura contra a luz virava silhueta. A grama e a arquibancada também devolvem mais claridade.
+- [x] Torcida: poses variadas (braços à frente, palmas, sentados) e quem ataca perto do gol levanta a própria torcida (`heatOf` em `crowd.ts`). Sem placa de vídeo ficam só as duas poses de antes.
 
 ## Arquitetura
 
