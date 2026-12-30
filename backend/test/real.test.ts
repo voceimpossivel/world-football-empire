@@ -45,15 +45,15 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
   assert.equal(new Set(items).size, items.length, 'mesmo item da Wikidata em dois atletas');
 });
 
-test('Europa: elencos reais da primeira divisão de cinco países, todos com nascimento de maior de idade', () => {
-  const leagues: [string, string, string][] = [['ENG', 'Premier League', 'eng-'], ['ESP', 'La Liga', 'esp-'], ['ITA', 'Serie A', 'ita-'], ['FRA', 'Ligue 1', 'fra-'], ['GER', 'Bundesliga', 'ger-']], countries = new Set(REAL.countries.map((c) => c.code));
+test('Europa: elencos reais da primeira divisão de sete países, todos com nascimento de maior de idade', () => {
+  const leagues: [string, string, string][] = [['ENG', 'Premier League', 'eng-'], ['ESP', 'La Liga', 'esp-'], ['ITA', 'Serie A', 'ita-'], ['FRA', 'Ligue 1', 'fra-'], ['GER', 'Bundesliga', 'ger-'], ['NED', 'Eredivisie', 'ned-'], ['POR', 'Primeira Liga', 'por-']], countries = new Set(REAL.countries.map((c) => c.code));
   const ids = leagues.flatMap(([code, name]) => entrants(code, name, 2027).map((c) => c.id));
   assert.equal(countries.size, REAL.countries.length, 'país repetido');
   assert.deepEqual(ABROAD.clubs.map((c) => c.id).sort(), [...ids].sort());
   const born = new Map(plan.players.filter((p) => p.origin === 'public').map((p) => [`${plan.clubs[p.club]!.country}|${p.fullName}|${p.birthDate}`, p] as const));
   for (const c of ABROAD.clubs) {
     assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= ABROAD.readOn && c.source.startsWith('https://'), c.id);
-    assert.ok(c.players.length >= 11 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
+    assert.ok(c.players.length >= 5 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
     const at = plan.countries.findIndex((x) => x.code === leagues.find((l) => c.id.startsWith(l[2]))![0]);
     const squads = new Set<number>();
     for (const p of c.players) {

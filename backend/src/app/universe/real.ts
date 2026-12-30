@@ -16,7 +16,7 @@ import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
- * O mundo com clubes reais do Brasil, a primeira divisão dos outros nove países da Conmebol, as duas primeiras de sete da Europa e, de outros países de lá, quem disputa os torneios da Uefa. Atletas reais nas quatro séries do Brasil e na primeira divisão de Inglaterra, Espanha, Itália, Alemanha e França. Os nomes vêm dos arquivos real-*.json; as fontes estão em docs/DADOS_REAIS.md.
+ * O mundo com clubes reais do Brasil, a primeira divisão dos outros nove países da Conmebol, as duas primeiras de sete da Europa e, de outros países de lá, quem disputa os torneios da Uefa. Atletas reais nas quatro séries do Brasil e na primeira divisão de Inglaterra, Espanha, Itália, Alemanha, França, Holanda e Portugal. Os nomes vêm dos arquivos real-*.json; as fontes estão em docs/DADOS_REAIS.md.
  * Real é só o que está no arquivo. Atributos, salários, contratos, pé, caixa e, onde o arquivo não traz, posição exata, idade e altura são
  * sorteados pela semente: não são informação sobre a pessoa. As equipes de base são inventadas de propósito: o jogo não usa nomes de menores.
  */

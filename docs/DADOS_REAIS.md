@@ -35,7 +35,7 @@ O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe
 
 ## Elencos da Europa
 
-`real-europe-squads.json` tem 2.058 atletas de 96 clubes, com `squadAsOf` e `source` em cada clube.
+`real-europe-squads.json` tem 2.604 atletas de 132 clubes, com `squadAsOf` e `source` em cada clube.
 
 | Liga | Quem está no elenco | Data |
 |---|---|---|
@@ -44,12 +44,14 @@ O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe
 | Serie A | [Diretta](https://www.diretta.it/news/calcio-serie-a-serie-a-2026-27-tutte-le-rose-complete-le-20-squadre-divise-per-ruolo/8UPVU78M/) | página sem data, lida em 29/12/2026 |
 | Ligue 1 | [Flashscore](https://www.flashscore.fr/actualites/football-ligue-1-les-effectifs-complets-des-clubs-de-ligue-1-pour-la-saison-2026-2027/OOK8A1bs/) | elencos "provisórios", sem data, lidos em 29/12/2026 |
 | Bundesliga | página de cada clube no [site da liga](https://www.bundesliga.com/de/bundesliga/clubs) | lida em 29/12/2026 |
+| Eredivisie | [pouletips.nl](https://pouletips.nl/eredivisie/spelers/), lista de todos os jogadores | lida em 29/12/2026 |
+| Primeira Liga | página de cada clube na Wikipédia em inglês (só os fatos) | de junho a setembro de 2026; Braga, Gil Vicente e Casa Pia não dizem a data (`squadAsOf` é o dia da leitura) e o da Casa Pia parece ser da temporada anterior |
 
-- **Só entra quem tem nascimento** em [openfootball](https://github.com/openfootball) (domínio público, CC0): a base de jogadores ou os convocados da Copa de 2026. Dali vêm também a nacionalidade e a altura. Outros 395 nomes ficaram de fora até a idade ser provada, entre eles titulares; por isso Le Mans e Toulouse têm só 11 e 12 reais.
+- **Só entra quem tem nascimento** em [openfootball](https://github.com/openfootball) (domínio público, CC0): a base de jogadores ou os convocados da Copa de 2026. Dali vêm também a nacionalidade e a altura. Mais de seiscentos nomes ficaram de fora até a idade ser provada, entre eles titulares; por isso alguns clubes têm poucos reais: Santa Clara 5, Moreirense e Telstar 7, Cambuur e Estrela da Amadora 8.
 - A ligação é pelo nome. Homônimos foram separados à mão por país, posição e clube, mas algum pode ter passado.
-- Quem aparecia em dois clubes ficou num só: vale primeiro o do Brasil, depois Espanha, Alemanha, Inglaterra, Itália e França.
+- Quem aparecia em dois clubes ficou num só: vale primeiro o do Brasil, depois Espanha, Alemanha, Holanda, Inglaterra, Itália, França e Portugal.
 - Posição exata e destaque (`star`) são conhecimento do assistente, sem fonte conferida. Em quem tem só o setor (`DF`, `MF`, `FW`), o jogo escolhe a posição.
-- Em dezessete atletas a nacionalidade da base estava errada ou antiga e foi trocada à mão, também sem fonte conferida.
+- Em 25 atletas a nacionalidade da base estava errada ou antiga e foi trocada à mão, também sem fonte conferida.
 - As seleções possíveis de quem tem mais de uma nacionalidade não foram conferidas.
 
 ## De onde vem cada coisa
