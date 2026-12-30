@@ -112,6 +112,8 @@ Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão
 
 A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já crescia, cresce um pouco mais: 3 pontos a mais em cinco anos. Foi uma semente só, com as 14 primeiras ligas da Europa e sem as dez seguintes.
 
+Com a casa de mais 220 clubes, uma temporada medida do mesmo jeito (2027, `dc5df7a` contra `27afbef`): receita de 68,2 para 68,4 bilhões, caixa de 25,5% para 25,8% da receita e clubes no vermelho de 76 para 70. Diferença pequena, de uma semente só.
+
 ### 25 temporadas com o motor real
 
 Regras do `main` em `da18c51`, 14.448 partidas, nenhum universo parou. Dados em `docs/load/temporadas-25-da18c51.json`; a primeira medição, com regras anteriores, em `temporadas-25.json`. A, B e C têm 2 países e divisões de 4 clubes; D tem 1 país e divisões de 8. Todos têm 16 clubes.
