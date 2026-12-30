@@ -21,8 +21,9 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
   let falls = 0;
   await Promise.all([
     runTo(a, ua.universeId, '2028-02-02'),
+    // E joga as partidas de cada dia de trás para a frente: quem acaba primeiro não pode mudar nada.
     // Quem cai repete o mesmo dia: de cada nove tentativas, quatro morrem, uma em cada fase.
-    runTo(b, ub.universeId, '2028-02-02', (n) => ({ checkpoint: (p) => { if (p === phases[n % 9]) { falls++; throw new Error('queda'); } } })),
+    runTo(b, ub.universeId, '2028-02-02', (n) => ({ order: (m) => m.reverse(), checkpoint: (p) => { if (p === phases[n % 9]) { falls++; throw new Error('queda'); } } })),
   ]);
   assert.ok(falls > 200, `${falls} quedas`);
   const s = await story(a, ua.universeId);
