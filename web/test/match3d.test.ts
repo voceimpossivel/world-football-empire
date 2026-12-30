@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ApiError } from '../src/api/client.ts';
 import { Actions } from '../src/match3d/actions.ts';
-import { readPlayer } from '../src/match3d/asset.ts';
+import { readFaces, readPlayer } from '../src/match3d/asset.ts';
+import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
+import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
@@ -247,4 +249,52 @@ test('arquivo do jogador: completo, com todos os movimentos e pesos que somam um
   for (let i = 0; i < p.weight.length; i += 4) assert.equal(p.weight[i]! + p.weight[i + 1]! + p.weight[i + 2]! + p.weight[i + 3]!, 255);
   assert.ok(p.index.every((i) => i < p.position.length / 3));
   assert.ok(p.bone.every((i) => i < p.bones.length));
+});
+
+const file = (name: string): ArrayBuffer => { const b = readFileSync(new URL(`../public/match3d/${name}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+test('corpo: proporção de atleta adulto, conferida em números', () => {
+  const p = readPlayer(file('player.bin')), at = (n: string) => p.bones.find((b) => b.name === n)!.at, far = (a: string, b: string) => Math.hypot(...[0, 1, 2].map((k) => at(a)[k]! - at(b)[k]!));
+  const near = (what: string, got: number, want: number, give: number) => assert.ok(Math.abs(got - want) <= give, `${what}: ${got.toFixed(3)} m, o certo é ${want} ± ${give}`);
+  near('entre os ombros', at('armL')[0]! - at('armR')[0]!, 0.375, 0.02); near('braço', far('armL', 'forearmL'), 0.305, 0.02); near('antebraço', far('forearmL', 'handL'), 0.265, 0.015);
+  near('coxa', far('thighL', 'shinL'), 0.44, 0.025); near('canela', far('shinL', 'footL'), 0.435, 0.025); near('altura do quadril', at('thighL')[1]!, 0.93, 0.03);
+  // Mão esticada: 19 cm. A envergadura de um adulto fica perto da altura.
+  near('envergadura', at('armL')[0]! - at('armR')[0]! + 2 * (far('armL', 'forearmL') + far('forearmL', 'handL') + 0.19), 1.86, 0.05);
+});
+test('aparência: a inventada é sempre a mesma, a real vale pelo nome e pelo clube, e um só botão desliga todas', () => {
+  assert.deepEqual(lookOf('a1'), lookOf('a1'));
+  assert.notDeepEqual(lookOf('a1').shape, lookOf('a2').shape);
+  const real = { skin: '#101010', hair: '#202020', cut: 'bald', beard: 'full', shape: { noseLong: 0.5 } } as const;
+  const known: Portraits = { enabled: true, players: { Um: [{ club: 'A', ...real }], Dois: [{ club: 'A', ...real }, { club: 'B', ...real, skin: '#303030' }] } }, p = (name: string) => ({ playerId: 'a1', name, heightCm: 189 });
+  assert.equal(lookFor(p('Um Só'), 'Outro clube', { ...known, players: { 'Um Só': known.players['Um']! } }).skin, '#101010');
+  assert.deepEqual(lookFor(p('Um'), 'Outro clube', known).shape, lookOf('a1').shape, 'nome de uma palavra não passa para outro clube');
+  assert.deepEqual(lookFor(p('Um Só'), 'Outro clube', { ...known, players: { 'Um Só': [{ ...known.players['Um']![0]!, only: true }] } }).shape, lookOf('a1').shape, 'homônimo conhecido só vale no clube da coleta');
+  assert.equal(lookFor(p('Dois'), 'B', known).skin, '#303030');
+  assert.deepEqual(lookFor(p('Dois'), 'C', known).shape, lookOf('a1').shape, 'homônimo de outro clube não herda rosto');
+  assert.deepEqual(lookFor(p('Um'), 'A', { ...known, enabled: false }).shape, lookOf('a1').shape);
+  const heavy = lookFor(p('Dois'), 'C', { ...known, builds: { Dois: [{ club: 'C', kg: 95, cm: 180 }] } });
+  assert.ok(heavy.shape['weight']! > 0.5 && heavy.shape['noseLong'] === lookOf('a1').shape['noseLong'], 'o peso só muda o corpo');
+  assert.ok(Math.abs(lookFor(p('Um'), 'A', known).height * 1.8 - 1.89) < 1e-9);
+});
+test('aparência: looks.json só usa medidas, cortes e barbas que existem', () => {
+  const measures = readFaces(file('faces.bin')), known = JSON.parse(new TextDecoder().decode(file('looks.json'))) as Portraits;
+  for (const [name, all] of Object.entries(known.players)) for (const x of all) {
+    assert.ok(x.cut in CUTS, name); assert.match(x.skin + x.hair, /^(#[0-9a-f]{6}){2}$/, name);
+    for (const [k, v] of Object.entries(x.shape)) assert.ok(k in measures && Math.abs(v) <= 1, `${name}: ${k} ${v}`);
+  }
+});
+test('escultura: cada um fica diferente, sem ponto perdido, e a costura da textura não abre', () => {
+  const asset = readPlayer(file('player.bin')), sculptor = new Sculptor(asset, readFaces(file('faces.bin'))), make = (id: string) => { const p = new Float32Array(asset.vertices * 3), n = new Int8Array(asset.vertices * 3); sculptor.carve(lookOf(id), p, n); return p; };
+  const a = make('a1'), b = make('a2');
+  assert.deepEqual(make('a1'), a, 'esculpir outro não deixa resto');
+  let far = 0;
+  for (let i = 0; i < a.length; i++) { assert.ok(Number.isFinite(a[i]!)); far = Math.max(far, Math.abs(a[i]! - asset.position[i]!)); }
+  assert.ok(far < 0.15, `ponto andou ${far} m`);
+  assert.ok(a.some((v, i) => Math.abs(v - b[i]!) > 0.003));
+  const first = new Map<string, number>(); let open = 0;
+  const [from, count] = asset.parts['face']!;
+  for (const i of new Set(asset.index.subarray(from, from + count))) {
+    const at = (p: Float32Array, j: number) => [0, 1, 2].map((k) => p[j * 3 + k]!), key = at(asset.position, i).map((v) => Math.round(v * 20000)).join(), old = first.get(key);
+    if (old === undefined) first.set(key, i); else open = Math.max(open, Math.hypot(...at(a, i).map((v, k) => v - at(a, old)[k]!)));
+  }
+  assert.ok(open < 0.001, `costura abriu ${open} m`);
 });
