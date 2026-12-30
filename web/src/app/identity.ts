@@ -59,12 +59,20 @@ export function identityOf({ name, colours }: ClubLook): Identity {
 export type Line = 'gk' | 'def' | 'mid' | 'att';
 export const lineOf = (position: string): Line => (position === 'GK' ? 'gk' : ['RB', 'CB', 'LB'].includes(position) ? 'def' : ['DM', 'CM', 'AM'].includes(position) ? 'mid' : 'att');
 const FAMILY = new Set(['júnior', 'junior', 'jr', 'jr.', 'neto', 'filho', 'sobrinho']);
+// Partículas que fazem parte do sobrenome: "van Dijk", "Mac Allister", "De Bruyne". O "de" minúsculo, como em "de Arrascaeta", fica de fora, a não ser em "van de Ven" e "de la Cruz".
+const PARTICLES = new Set(['van', 'von', 'der', 'den', 'ter', 'ten', 'le', 'la', 'el', 'al', 'ben', 'di', 'del', 'mac', 'st.', 'saint']);
+const joins = (words: readonly string[], i: number): boolean => {
+  const w = words[i]!;
+  return PARTICLES.has(w.toLowerCase()) || w === 'De' || w === 'Da' || (w === 'de' && (words[i - 1]!.toLowerCase() === 'van' || words[i + 1] === 'la'));
+};
 /** Nome que cabe na camisa fica inteiro ("Alan Patrick"); "Cleclino Vatreira Nunes" vira "C. Nunes". O nome inteiro fica no seletor e na ficha. */
 export function shirtName(name: string, max = 13): string {
   const words = name.split(/\s+/).filter(Boolean);
   const whole = words.join(' ');
   if (words.length < 2 || whole.length <= max) return whole;
-  const last = words.length > 2 && FAMILY.has(words.at(-1)!.toLowerCase()) ? words.slice(-2).join(' ') : words.at(-1);
+  let from = words.length > 2 && FAMILY.has(words.at(-1)!.toLowerCase()) ? words.length - 2 : words.length - 1;
+  while (from > 1 && joins(words, from - 1)) from--;
+  const last = words.slice(from).join(' ');
   // Na vaga estreita do celular fica só o sobrenome.
-  return max < 13 ? last! : `${[...words[0]!][0]}. ${last}`;
+  return max < 13 ? last : `${[...words[0]!][0]}. ${last}`;
 }
