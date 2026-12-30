@@ -293,8 +293,12 @@ class Match {
   bool canAct(int t, int i) const { const Runner& r = field_[t][i]; return r.active && tick_ >= r.downUntil; }
   bool barred(int t, int i) const { return play_.barredTeam == t && play_.barredPlayer == i; }
   double topSpeed(int t, int i) const;
-  double timeTo(int t, int i, Vec3 p) const;  // segundos para chegar ao alcance de p
   double turnedAway(int t, int i, Vec3 to) const;  // 0 de frente para to, 1 de costas
+  // Tudo de timeTo que não depende do destino, para quem pergunta por vários no mesmo instante.
+  struct Pace { bool active; Vec3 from; double accel, top, ramp, wait, tail; };
+  Pace paceOf(int t, int i) const;
+  static double timeTo(const Pace& r, Vec3 p);
+  double timeTo(int t, int i, Vec3 p) const { return timeTo(paceOf(t, i), p); }  // segundos para chegar ao alcance de p
   double pressureOn(int t, int i) const;      // 0 livre .. 1 cercado
   double offsideLine(int team) const;         // no referencial da equipe que ataca
 

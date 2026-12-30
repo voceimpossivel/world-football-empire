@@ -7,6 +7,7 @@
 
 namespace wfe {
 
+constexpr double kSlip = 2.0;  // m/s
 constexpr double kAim = 0.72, kSlide = 5.0, kStretched = 1.15, kCut = 14.0, kBump = 0.0;
 constexpr int kStumble = 26;
 constexpr double kFoot = 0.50;  // m do centro do corpo ao pé que domina
@@ -95,6 +96,8 @@ void Match::resolveContacts(Vec3 from) {
   const bool controlled = ballControlled();
   const Vec3 seg = flat(ball_.pos - from);
   const double segLen2 = dotXY(seg, seg);
+  // Quem está mais longe que isto do ponto de partida não chega à distância de 1,6 m do caminho. A folga cobre o arredondamento.
+  const double far = 1.6 + std::sqrt(segLen2) + 0.01, far2 = far * far;
   double best = 1e9;
   Id who{};
   bool body = false;
@@ -104,6 +107,7 @@ void Match::resolveContacts(Vec3 from) {
       const Runner& r = field_[t][i];
       if (!r.active) continue;
       const Vec3 rel = flat(r.pos - from);
+      if (dotXY(rel, rel) > far2) continue;
       const double s = segLen2 > 0 ? clamp(dotXY(rel, seg) / segLen2, 0, 1) : 0;
       const double d = lengthXY(rel - seg * s);
       if (d > 1.6) continue;
@@ -246,7 +250,13 @@ void Match::control(int t, int i, double difficulty) {
     if (o.active && l < 4 && l > 1e-6) away = away + d * ((4 - l) / (4 * l));
   }
   const Vec3 step = keepIn(ball_.pos, r.vel * 0.7 + away * 1.6);
-  ball_.vel = {step.x + rng_.gauss() * error, step.y + rng_.gauss() * error, 0};
+  // Domínio ruim escapa um ou dois metros, não sete: mesmo errado, o corpo amortece a bola.
+  Vec3 slip;
+  slip.x = rng_.gauss() * error;
+  slip.y = rng_.gauss() * error;
+  const double loose = lengthXY(slip);
+  if (loose > kSlip) slip = slip * (kSlip / loose);
+  ball_.vel = {step.x + slip.x, step.y + slip.y, 0};
   ball_.vel = around(r, ball_.vel);
   if (ball_.pos.z > kBallRadius + 0.05) ball_.vel.z = std::min(0.0, ball_.vel.z) * 0.2;
   ball_.spin = {};

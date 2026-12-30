@@ -964,6 +964,17 @@ static void statistics() {
   within("time melhor: vitórias a mais", strong.wins[0] - strong.wins[1], 0.2, 1.0);
   within("time melhor: gols a mais", strong.goals[0] - strong.goals[1], 0.5, 6.0);
 
+  // Nem o centroavante de um clube dominante, sozinho na frente no 4-3-3, faz uma temporada de outro mundo.
+  int nine = 0;
+  constexpr int kGames = 40;
+  for (std::uint64_t seed = 1; seed <= kGames; ++seed) {
+    Match m(MatchTest::config(seed * 31), {squad(seed * 2, 0.85), squad(seed * 2 + 1, 0.55)});
+    m.submit({0, 0, 1, CommandType::SetFormation, 1, 0});
+    m.run();
+    nine += m.stats(0)[10].goals;
+  }
+  within("gols por jogo do centroavante de um time dominante", nine / static_cast<double>(kGames), 0.3, 1.7);  // eram 2,3 nas regras 7
+
   // Mesmos atributos: um time descansado e confiante contra um cansado e abatido.
   const Totals fresh = season(48, 900, [](std::uint64_t, TeamSheet& home, TeamSheet& away, std::vector<Command>&) {
     for (PlayerSpec& p : home.roster) p.morale = 0.8;

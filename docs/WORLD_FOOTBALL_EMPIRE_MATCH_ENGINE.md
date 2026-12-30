@@ -119,19 +119,29 @@ O quadro diz quem é o dono, quem tocou por último e quando: a tela não precis
 - **Último homem.** Segura o bote perto da própria área, porque ali a falta é vermelho.
 - **Quadro.** Mais 3 bytes dizem quem está no chão.
 
-**Gols mais espalhados e zagueiro mais seguro (regras 8).** A causa da concentração foi achada olhando onde cada um está e recebe a bola: os laterais ficavam a 30 m da jogada, o centroavante chutava de costas para o gol sem perder nada, e o zagueiro que conduzia na própria área perdia a bola para ele. Mesma medida nas duas versões; as quatro primeiras linhas são de 40 partidas no 4-3-3, as outras de 80 partidas entre elencos iguais:
+**Gols mais espalhados e zagueiro mais seguro (regras 8).** A causa da concentração foi achada olhando onde cada um está e recebe a bola: os laterais ficavam a 30 m da jogada, o centroavante chutava de costas para o gol sem perder nada, e o zagueiro que conduzia na própria área perdia a bola para ele. Mesma medida nas duas versões; as três primeiras linhas são de 40 partidas no 4-3-3, as outras de 80 partidas entre elencos iguais:
 
 | Medida, por partida | Regras 7 | Regras 8 |
 |---|---|---|
-| Finalizações do centroavante, elencos iguais | 7,2 (55% do time) | 4,5 (37%) |
-| Finalizações do centroavante, elenco muito melhor | 13,5 (54%) | 7,5 (35%) |
-| Gols do centroavante, elenco muito melhor | 2,3 | 1,1 |
-| Gols com assistência, elencos iguais | 46% | 72% |
-| Roubos dentro da própria área, de quem conduz | 15 | menos de 1 * |
-| Idas ao chão | 93 | 60 |
-| Interceptações, os dois times | 137 | 15 |
+| Finalizações do centroavante, elencos iguais | 7,2 (55% do time) | 6,4 (45%) |
+| Finalizações do centroavante, elenco muito melhor | 13,5 (54%) | 7,7 (34%) |
+| Gols do centroavante, elenco muito melhor | 2,3 | 1,05 |
+| Gols com assistência, elencos iguais | 46% | 61% (80 partidas) |
+| Assistências do goleiro | 3% a 5% do total; 13% no teste geral | nenhuma em 80 partidas |
+| Idas ao chão | 93 | 44 |
+| Interceptações, os dois times | 137 | 16 |
 
-\* Medido com 80 partidas durante a calibração, antes dos últimos ajustes.
+**A bola no pé (regras 8).** Média de 16 partidas entre elencos iguais, com as mesmas contas nas duas versões. A primeira linha repete a conta do medidor da tela 3D:
+
+| Defeito, por partida | Regras 7 | Regras 8 |
+|---|---|---|
+| Bola a mais de 1,8 m de quem conduz | 42 | 26 |
+| ... com rival a menos de 3 m | 29 | 15 |
+| ... no domínio | 7,9 | 6,9 |
+| Bola passa a menos de 1 m de um rival livre, sem corte | 35 | 19 |
+| Condução arriscada com passe seguro à mão | 60 | 53 |
+
+Quem conduz corre para trás da bola, e não para cima dela; com rival perto o toque encurta; driblar com risco custa conforme o risco. O domínio errado escapa no máximo a 2 m/s. O que ainda foge a mais de 4 m (0,4 por jogo) é, nos casos vistos, passe curto que o próprio passador recupera.
 
 - **Corpo.** Quem corre está virado para onde corre; quem espera a bola, para ela. De costas para o gol, a finalização vale menos para quem escolhe e sai pior para quem executa.
 - **Laterais.** O do lado da bola sobe para dar apoio, 9 m atrás dela; o do outro lado fecha a sobra.
@@ -139,6 +149,7 @@ O quadro diz quem é o dono, quem tocou por último e quando: a tela não precis
 - **Condução.** Quem conduz olha onde o rival estará no próximo toque, não se demora na própria área, e a bola que ele adiantou é dele: o goleiro não a disputa.
 - **Desarme.** Bote de pé sem falta não derruba mais ninguém; carrinho, só em velocidade ou esticado. Interceptação só conta em passe forte cortado, e o desvio de raspão do rival não apaga a assistência.
 - **Barreira.** De 2 a 5 homens, ombro a ombro, conforme a distância e o ângulo. Quem está no chão ocupa 1 m.
+- **Chutão do goleiro.** A defesa recua quando o goleiro rival tem a bola na mão. Antes esperava no meio-campo e o chutão a pegava de costas.
 - **Escanteio.** O defensor apertado perto da própria linha de fundo manda a bola para fora.
 
 **Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 45% dos jogos e perderia 25% (200 partidas, regras 8; nas regras 7, 43% e 28%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
@@ -150,27 +161,27 @@ Não existe ordem de treinador que peça esse jogo, mas isso precisa ser resolvi
 
 ## Comparação com o futebol real
 
-Turno e returno da Série A com os elencos, o cansaço, a moral e a torcida guardados do mundo, regras 8: média de três temporadas de 380 partidas (`backend/bench/season-lab.ts`). As linhas com * são das regras 8, em 80 a 120 partidas; as com †, das regras 7, em 200 partidas, entre elencos fictícios iguais (`wfe_lab`).
+Turno e returno da Série A com os elencos, o cansaço, a moral e a torcida guardados do mundo, regras 8: média de duas temporadas de 380 partidas (`backend/bench/season-lab.ts`). As linhas com * são das regras 8, em 80 a 120 partidas; as com †, das regras 7, em 200 partidas, entre elencos fictícios iguais (`wfe_lab`).
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,43 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 41%, 26%, 33% | sem fonte conferida | |
-| Finalizações | 21,0 | cerca de 25 | sem fonte conferida |
+| Gols | 2,50 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 43%, 22%, 35% | sem fonte conferida | |
+| Finalizações | 26,4 | cerca de 25 | sem fonte conferida |
 | No alvo | 36% † | cerca de um terço | sem fonte conferida |
-| Passes | 1.161 * | 849 a 941 | [2] |
+| Passes | 1.183 * | 849 a 941 | [2] |
 | Acerto de passe | 71% * | 78% a 85% | sem fonte conferida |
-| Faltas | 21,9 * | 25,9 na La Liga | [1] |
-| Amarelos | 4,2 * | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,25 | menos | sem fonte conferida |
-| Escanteios | 9,8 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 3,5 | 3 a 4 | sem fonte conferida |
+| Faltas | 16,1 * | 25,9 na La Liga | [1] |
+| Amarelos | 2,4 * | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,19 | menos | sem fonte conferida |
+| Escanteios | 11,4 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 3,3 | 3 a 4 | sem fonte conferida |
 | Bola em jogo | 54,4 min † | cerca de 55 min | [1] |
 | Distância por jogador de linha | 10,2 km † | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
-**Fora do real, a corrigir:** o centroavante de um time muito superior ainda finaliza demais (7,5 por jogo; o real fica perto de 4), e nas três temporadas o artilheiro fez 25, 38 e 27 gols; finalizações agora de menos; passes errados demais e passes demais; bola pouco tempo no pé de alguém (30% do tempo em jogo); poucos cabeceios. A Série B sai com 2,25 gols por jogo e a D com 2,14 (200 partidas cada). Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
+**Fora do real, a corrigir:** o centroavante ainda finaliza demais (de 6 a 8 por jogo; o real de um artilheiro fica perto de 4); o melhor artilheiro fez 29 e 22 gols nas duas temporadas; faltas e amarelos agora de menos; passes errados demais e passes demais; bola pouco tempo no pé de alguém (perto de 31% do tempo em jogo). Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
 
 ## O nível dos elencos e a diferença entre eles
 
@@ -194,7 +205,7 @@ Outro turno e returno, com outro universo e já com o main de 29/12, deu 2,72 go
 
 Sem as ordens dos treinadores saem menos gols que no mundo. Ainda há alguma subida com o nível.
 
-**Quanto o favorito vence.** Chegam ao campo 88% da diferença entre os elencos (75% nas regras 6, 55% nas 5). Duas temporadas guardadas das Séries A, B e D, 1.560 partidas; força é a média dos atributos dos onze titulares, de 0 a 100:
+**Quanto o favorito vence.** Chegam ao campo 68% da diferença entre os elencos (88% nas regras 7, 75% nas 6, 55% nas 5): com a bola mais colada ao pé, o melhor passou a render mais, e 88% faria o favorito vencer demais. Nas regras 8 o saldo por ponto de força ficou em 0,093 e 0,113. Duas temporadas guardadas das Séries A, B e D, 1.560 partidas; força é a média dos atributos dos onze titulares, de 0 a 100:
 
 | Força a mais (regras 7) | Partidas | Vence | Perde |
 |---|---|---|---|

@@ -311,6 +311,22 @@ dos dias (`STYLE`, em `market-rules.ts`); comprador e investidor não mudaram. M
 
 São 24 clubes: cada um passa de uma compra a cada dois ou três anos para duas a cada três. Ainda é menos do que na vida real.
 
+### Nove anos com o motor real, depois das correções do caixa e do mercado
+
+`bench/seasons.ts --countries=1 --clubs=12 --full-squads`, sementes 1 a 3, regras do mundo de 30/12/2026 e motor 0.8.0. Três mundos inventados de 24
+clubes, 861 partidas por ano em cada. Os oito primeiros anos têm o balanço completo.
+
+| | 2027 | 2030 | 2034 |
+|---|---|---|---|
+| Caixa parado, sobre a receita do ano | 23% a 29% | 29% a 34% | 32% a 41% |
+| Clubes no vermelho, de 24 | 0 a 2 | 0 a 1 | 0 |
+| Transferências pagas | 10 a 16 | 9 a 12 | 8 a 25 |
+
+- Nenhum mundo quebrou, e em nenhum ano houve mais de 3 clubes no vermelho.
+- **Títulos:** em nove anos, o maior campeão da primeira divisão ganhou 3, 4 e 4.
+- **O caixa ainda sobe,** 2 pontos por ano em média. Nas décadas simuladas sem o motor ele para perto de 40%; aqui isso ainda não foi visto.
+- Gols por jogo entre 1,87 e 2,25: são clubes médios. Não vale para as ligas reais.
+
 ## Séries A a D no primeiro ano
 
 Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
@@ -335,6 +351,14 @@ Com as sete copas nacionais (691 clubes, mesma semente, até o fim de 2027), 22 
 
 Com os três torneios da Uefa (750 clubes, mesma semente e motor, até o fim de 2027), 28 dos 59 clubes que só jogam a Uefa terminaram em aperto: sem liga, eles recebem de agosto a maio e pagam o ano inteiro. Todos os torneios acabaram, e nenhum clube jogou com menos de três dias de descanso. Os campeões saem de placares sorteados e não dizem nada sobre a força de ninguém.
 
+Com mais dez ligas da Europa (860 clubes, semente 7, motor de teste, até 05/01/2028), 7 dos 142 clubes delas terminaram 2027 em aperto. Todos os campeonatos de 2027 acabaram, os seguintes abriram, e nenhum clube jogou com menos de três dias de descanso. A Copa do Brasil segue com jogos até 20 dias longe da data-base.
+
+Com México, Noruega, Suécia e Coreia do Sul (930 clubes, semente 7, motor de teste, até 05/01/2028), 2 dos 64 clubes delas terminaram 2027 em aperto, os dois da Noruega. Todos os campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. Um ano e uma semente não dizem nada sobre o longo prazo.
+
+Com as 14 ligas da Europa do Leste, da Ásia, da Austrália e da África (1.144 clubes, semente 7, motor de teste, até 05/01/2028), 22 dos 218 clubes delas terminaram 2027 em aperto, três em cada uma destas: Arábia Saudita, Emirados e África do Sul. Entre os brasileiros sem divisão, são 30 de 75. Os 79 campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. A maior distância entre a data-base e o jogo foi de 14 dias, na final da Liga Europa.
+
+Com a Major League Soccer e as seleções (1.174 clubes, mesma semente e motor, até 05/01/2028), 2 ou 3 dos 30 clubes da liga terminaram em aperto, conforme a data da medida, e 30 dos 75 brasileiros sem divisão. Os campeonatos de 2027 acabaram, nenhum clube jogou com menos de três dias de descanso, e o maior atraso, de 14 dias, continua na 3ª e na 4ª fase da Copa do Brasil. É uma simulação só, com placar sorteado.
+
 ### Abertura do mundo real: o mesmo clube, a mesma situação
 
 O perfil financeiro dos clubes do catálogo (todos menos os das Séries A e B) era sorteado a cada mundo, e a dívida saía dele. O Bayern abria um mundo
@@ -352,7 +376,22 @@ Folha de abertura sobre a que o clube sustenta, em dois mundos (`financialHealth
 | Tottenham | 63% e 69% | 72% e 67% |
 
 Entre os 1.272 pares clube e mundo de fora do Brasil, os que abrem acima de 130% caem de 419 para 317. Os que sobravam eram sobretudo clubes sem liga no
-jogo, caso da seção seguinte. As Séries A e B não mudaram: a dívida do Corinthians ainda varia de um mundo para outro.
+jogo, caso da seção seguinte. As Séries A e B ficaram de fora aqui; estão na seção seguinte.
+
+### Dívida das Séries A e B
+
+A dívida de abertura vinha de um sorteio por mundo sobre o perfil: um clube endividado abria devendo de 0,9 a 1,7 ano de receita, acima do que o jogo
+empresta (0,6). Agora `openingDebt` parte da dívida publicada de 36 dos 40 clubes (fonte em `docs/dados-reais/atletas.md`). A proporção entre eles é a
+publicada; o tamanho é do jogo: dois anos de receita ou mais viram meio ano, porque aqui não há os acordos de décadas que sustentam a dívida real.
+
+| Clube | Dívida de abertura, em anos de receita |
+|---|---|
+| Atlético Mineiro, Botafogo, Corinthians, São Paulo | 0,50 (teto) |
+| Internacional, Santos, Vasco da Gama | 0,45, 0,42 e 0,39 |
+| Palmeiras, Flamengo, Bahia, Mirassol | 0,31, 0,24, 0,12 e 0,01 |
+
+Doze fechamentos de mês sem partidas, sementes 7 e 8. Clubes das Séries A e B em aperto no fim: 7 e 7 antes, 2 e 2 depois (Botafogo e Internacional, que
+caíram para a Série B com dívida de Série A). Sem bilheteria nem prêmios, o aperto é maior do que num ano jogado: serve para comparar, não para prever.
 
 ### Clubes sem liga no jogo
 

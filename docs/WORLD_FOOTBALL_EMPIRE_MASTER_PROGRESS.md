@@ -81,7 +81,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 48 Social | nada | tudo |
 | 49 Imprensa e torcida | notícias só de fatos gravados, em três idiomas; reputação | torcida, entrevistas, rumores e reações |
 | 50 História | títulos, acessos, quedas, posições e reputação por temporada | recordes, gerações e museus |
-| 51 a 53 Carreiras e seleções | nada | tudo |
+| 51 a 53 Carreiras e seleções | convocação e amistosos das seleções principais nas datas FIFA, com API e sem tela | eliminatórias, torneios, seleções de base e femininas, treinador de seleção, carreiras |
 | 54 Futebol feminino | o banco aceita as categorias | criar clubes, atletas e ligas; calibrar |
 | 55 Expansão mundial | número de países e divisões ajustável ao criar o universo | mais países em uso e medidos |
 | 56 Governança e economia avançada | nada | tudo |
@@ -107,6 +107,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Escalação, reservas e ordens iniciais, com conflito de versão e motivo da recusa em cada vaga
 - [x] Plano de treino da próxima semana e condição física
 - [x] Jogos por mês, súmula com lances e números, competições e classificação; partida sem placar aparece como sem placar
+- [x] Na API: todos os campeonatos do universo com o último campeão, jogos de qualquer rodada e, por edição, artilheiros, cartões e jogos sem sofrer gol; a artilharia diz quantos gols ficaram sem autor na súmula
 - [x] Partida ao vivo: placar, minuto e lances pela transmissão do servidor, com retomada depois de queda
 - [x] Ordens durante a partida: formação, defesa, largura, intensidade e substituição, para quem tem o cargo
 - [x] Finanças pelo razão do clube, com o caixa ao longo do tempo
@@ -181,13 +182,19 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: jogos do mesmo dia são preparados em ordem fixa; antes, a mesma semente podia contar histórias diferentes quando um atleta servia a duas equipes no dia.
+- 30/12/2026: elencos de Palmeiras, Flamengo, Botafogo, Atlético Mineiro, Atlético Goianiense, Goiás, Chapecoense e Cuiabá atualizados com voltas de empréstimo, saídas e anúncios de dezembro.
+- 30/12/2026: carreira real de 1.819 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
+- 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.849 fichas em `real-quality.json`; mais 113 atletas da Europa.
+- 30/12/2026: a moral da equipe espera do favorito o que ele faz em campo; clube grande deixou de viver em baixa.
+- 30/12/2026: estatísticas e nota de cada atleta por partida e por temporada (migração 0092).
 - 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
 - 30/12/2026: estádios reais (617), com dono, formato de 113 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
-- 30/12/2026: motor 0.10.0 (regras 8): gols e finalizações mais espalhados, assistência em perto de 70% dos gols, laterais que sobem, zagueiro que não perde a bola na própria área, menos carrinhos e barreira de até cinco homens.
+- 30/12/2026: motor 0.10.0 (regras 8): bola mais colada ao pé, gols e finalizações mais espalhados, assistência em perto de 60% dos gols, laterais que sobem, zagueiro que não perde a bola na própria área, menos carrinhos e barreira de até cinco homens.
 - 30/12/2026: motor 0.9.0 (regras 7): corridas à área, escanteio que vira gol, chute de longe, artilheiros menos exagerados, carrinho que desliza, menos vermelhos, favorito e divisões fracas mais perto do real.
 - 30/12/2026: motor 0.8.0 (regras 6): escanteios, impedimentos e laterais mais perto do real, favorito vence mais; quem está na frente corta o passe, a bola vai mais colada ao pé e o drible sem necessidade caiu a um terço; o quadro diz quem tem a bola.
 - 30/12/2026: motor 0.7.0 (regras 5): goleiro e finalizador pesam mais, menos pênaltis, gols contra na medida e estilos dos treinadores equilibrados.
@@ -202,7 +209,12 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: mata-mata empatado é decidido na própria partida, com prorrogação onde o regulamento manda; acabou o jogo de desempate nas copas.
 - 29/12/2026: Série A nas 38 datas publicadas pela CBF; jogo da liga ou da primeira fase do estadual é remarcado quando cai junto de copa ou torneio continental.
 - 30/12/2026: sete copas nacionais da Europa (duas da Inglaterra, e Espanha, Itália, Alemanha, Portugal e Holanda) no mundo real, a partir dos confrontos já sorteados em 2026/27, com 26 clubes a mais (691); reabrem todo ano com as ligas. Falta a da França.
+- 30/12/2026: seleções principais, com convocação de 26 e amistosos nas datas FIFA (migração 0056), e nomes em português para as repescagens de Alemanha, França e Portugal (0057). A API lista seleções, convocados, jogos e quem cada clube perde. Ainda sem tela, eliminatórias ou torneios.
 - 30/12/2026: primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia no mundo real, com 110 clubes a mais (860), a partir dos placares reais de 2026/27; ligas de três e quatro turnos, grupos que continuam a tabela e disputa de vaga europeia (migração 0055). Sem queda, porque a segunda divisão desses países ainda não é jogada.
+- 30/12/2026: Coupe de France e escala única de reputação dos clubes europeus, pelo coeficiente da Uefa (871 clubes). Primeira divisão de México, Noruega, Suécia e Coreia do Sul, as primeiras ligas fora da América do Sul com temporada no ano civil (930 clubes, 43 ligas), sem queda e com janelas estimadas.
+- 30/12/2026: segunda divisão de dez países (Argentina, Uruguai, Chile, Colômbia, Equador, Peru, Paraguai, Noruega, Suécia e Coreia do Sul), com acesso, queda e, em três deles, mata-mata entre as divisões (1.349 clubes, 72 ligas).
+- 30/12/2026: Major League Soccer nos dois formatos (1.174 clubes, 58 ligas): a temporada curta de 2027 e, a partir de julho, cinco divisões, 34 rodadas e mata-mata. Sem teto salarial nem jogadores designados, e a ordem dos classificados no mata-mata é suposição, porque a liga ainda não a publicou.
+- 30/12/2026: mais quatorze ligas, já em andamento com os placares reais até 30/12/2026: Hungria, Ucrânia, Sérvia, Romênia, Japão, Arábia Saudita, Catar, Emirados, Austrália, Egito, Marrocos, África do Sul, Tunísia e Argélia (1.144 clubes, 57 ligas). Sem queda, sem copas e sem os torneios continentais de clubes de Ásia e África. O que difere da vida real está em `simplified`, por regulamento.
 - 30/12/2026: Liga dos Campeões, Liga Europa e Liga Conferência em andamento no mundo real, com 324 placares conferidos, tabela única de 36 clubes sorteada por potes, repescagem e chave da Uefa, e 59 clubes de 32 países sem liga no jogo (750 clubes). Reabrem todo ano com vagas vindas das ligas e copas. Os clubes desses 32 países repetem a cada ano.
 - 30/12/2026: as duas primeiras divisões de sete países da Europa no mundo real, com 272 clubes a mais (665), a partir dos placares reais de 2026/27; a temporada vira em junho, com acesso, queda e mata-mata entre divisões (migração 0054).
 - 29/12/2026: mais sete estaduais de 2027 no mundo real (PA, MA, MS, RN, PB, ES e AL), com 37 clubes a mais.
@@ -219,6 +231,9 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 811 atletas reais em 61 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 de Goiatuba, Agro, Tombense, Humaitá, Brasiliense e Santa Catarina, o do Anápolis completo e 67 datas de nascimento; 866 atletas reais em 67 clubes, com os 24 da Série C entre eles.
 - 30/12/2026: elenco do Joinville retirado, porque era o de 2019; 839 atletas reais em 66 clubes das Séries C e D.
+- 30/12/2026: elencos de Joinville (2026), Crac, Pouso Alegre, Tuna Luso, Cametá, Capital e Sobradinho; 886 atletas reais em 73 clubes das Séries C e D.
+- 30/12/2026: elenco da URT e 23 datas de nascimento; 891 atletas reais em 74 clubes das Séries C e D.
+- 30/12/2026: elencos gaúchos de 2027 (São José-RS novo, Ypiranga trocado, reforços de cinco clubes) e a Juazeirense, mais seis atletas que saíram das Séries A e B; 947 atletas reais em 76 clubes das Séries C e D.
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.

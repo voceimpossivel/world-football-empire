@@ -10,9 +10,12 @@ namespace wfe {
 
 constexpr double kBackSeen = 1.0, kBackError = 1.0;  // finalizar de costas: quanto tira do valor e soma ao erro
 constexpr double kMarked = 0.5;  // parte do valor que o marcador colado tira
+constexpr double kShort = 0.8;  // com rival perto o toque encurta
+constexpr double kPushOn = 1.0, kPushOff = 0.4;  // m/s que o toque de condução dá a mais que a corrida
+constexpr double kDare = 0.020;  // em gols: driblar com risco só compensa quando leva a algum lugar
 constexpr double kNextTouch = 0.7;  // s
 constexpr double kLinger = 0.015;  // em gols, por toque de condução na própria área
-constexpr double kCarryCost = 0.0015, kTurnCost = 0.002;  // em gols: conduzir sem ganhar nada vale menos que passar
+constexpr double kCarryCost = -0.0035, kTurnCost = 0.001;  // em gols: com espaço, ficar com a bola vale um pouco mais que passar por passar
 constexpr double kScramble = 0.01;  // em gols: o que vale a bola disputada na área em um escanteio
 constexpr double kHeader = 0.7;    // o que uma cabeçada vale perto do mesmo chute com o pé
 constexpr double kFree = 0.0;  // s de vantagem que ele dá ao companheiro sobre o marcador
@@ -41,15 +44,19 @@ bool Match::inOwnBox(int team, Vec3 p) const {
 
 double Match::topSpeed(int t, int i) const { return spec(t, i).maxSpeed * (0.72 + 0.28 * field_[t][i].energy) * (field_[t][i].hurt ? 0.45 : 1.0); }
 
-double Match::timeTo(int t, int i, Vec3 p) const {
+Match::Pace Match::paceOf(int t, int i) const {
   const Runner& r = field_[t][i];
-  if (!r.active) return 1e9;
+  if (!r.active) return {};
   const double a = spec(t, i).accel, top = topSpeed(t, i);
-  // O embalo atual já conta: onde estaria em 0,3 s sem mudar nada.
-  const double d = std::max(0.0, lengthXY(p - (r.pos + r.vel * 0.3)) - 0.7);
-  const double ramp = top * top / (2 * a);
   const double wait = std::max(0.0, static_cast<double>(r.downUntil - tick_) * kDt);
-  return wait + 0.12 + (d < ramp ? std::sqrt(2 * d / a) : d / top + top / (2 * a));
+  // O embalo atual já conta: onde estaria em 0,3 s sem mudar nada.
+  return {true, r.pos + r.vel * 0.3, a, top, top * top / (2 * a), wait + 0.12, top / (2 * a)};
+}
+
+double Match::timeTo(const Pace& r, Vec3 p) {
+  if (!r.active) return 1e9;
+  const double d = std::max(0.0, lengthXY(p - r.from) - 0.7);
+  return r.wait + (d < r.ramp ? std::sqrt(2 * d / r.accel) : d / r.top + r.tail);
 }
 
 // Para onde o corpo aponta: quem corre, para onde corre; quem espera a bola, para ela.
@@ -130,6 +137,8 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
   const double k = kAir.drag, decel = cfg_.surface.rollDecel;
   double v = v0, time = 0, s = 0;
   const double ds = std::max(1.5, dist / 9);
+  std::array<Pace, kOnPitch> rivals;
+  for (int o = 0; o < kOnPitch; ++o) rivals[o] = paceOf(1 - t, o);
   if (!lofted) {
     while (s < dist) {
       const double step = std::min(ds, dist - s);
@@ -142,7 +151,7 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
         if (!r.active) continue;
         const Vec3 gap = p - r.pos;
         if (dotXY(gap, gap) > 144) continue;
-        margin = std::min(margin, timeTo(1 - t, o, p) - time);
+        margin = std::min(margin, timeTo(rivals[o], p) - time);
       }
     }
   } else {
@@ -158,7 +167,7 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
   }
   const double mine = timeTo(t, j, to);
   double theirs = 1e9;
-  for (int o = 0; o < kOnPitch; ++o) theirs = std::min(theirs, timeTo(1 - t, o, to));
+  for (int o = 0; o < kOnPitch; ++o) theirs = std::min(theirs, timeTo(rivals[o], to));
   const double arrive = std::max(mine, time);
   margin = std::min(margin, theirs - arrive + (lofted ? -0.05 : kFree));
   if (mine > time + 1.2) margin = std::min(margin, 0.5 - (mine - time - 1.2));  // corre demais e a bola vai embora
@@ -312,7 +321,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     safe *= grip * 0.985 * (1.0 - 0.22 * pressure);
     // Mudar de rumo custa tempo e deixa a bola para trás; seguir a corrida, não.
     const double turn = lengthXY(running) > 1.0 ? 1.0 - dotXY(unitXY(running, {}), way) : 0.5;
-    const double cost = kCarryCost + kTurnCost * turn + linger, win = worth(to) - cost, lose = std::min(lost(at), lost(to)) - cost;
+    const double cost = kCarryCost + kTurnCost * turn + linger + kDare * (1.0 - safe), win = worth(to) - cost, lose = std::min(lost(at), lost(to)) - cost;
     offer({Option::Carry, safe * win + (1 - safe) * lose, own(t, to), 0, -1, safe, win, lose});
   }
 
@@ -366,7 +375,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     const Vec3 way = unitXY(d, {dir(t), 0, 0});
     const double top = topSpeed(t, i) * (0.72 + 0.16 * p.dribbling);
     const double now = std::max(0.0, dotXY(r.vel, way));
-    const double pace = std::min(top, now + 1.2) + 0.6;
+    const double pace = std::min(top, now + kPushOn * (1.0 - kShort * pressure)) + kPushOff;
     const double err = (0.06 + 0.16 * (1 - p.dribbling)) * strain;
     // Um sorteio por comando: a ordem entre operandos de uma mesma conta varia de compilador para compilador.
     const double aside = rng_.gauss() * err;
@@ -387,7 +396,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     if (!head && dist < 12) power *= 0.88;
     // Pênalti: bola parada, sem pressa e sem marcação. O erro é bem menor que o de uma finalização em jogo.
     const bool penalty = play_.phase == Phase::Restart && play_.restart == Restart::Penalty;
-    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.040) + (head ? 0.15 : 0.190) * (1.0 - p.finishing);
+    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.036) + (head ? 0.14 : 0.170) * (1.0 - p.finishing);
     const double back = 1.0 + (head || play_.phase == Phase::Restart ? 0.0 : kBackError * turnedAway(t, i, from + d));
     const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * back * std::min(strain, 4.0));
     const double time = dist / (power * 0.93);

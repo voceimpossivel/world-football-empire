@@ -9,6 +9,8 @@ Registro próprio desta frente. Complementa `docs/WORLD_FOOTBALL_EMPIRE_MASTER_P
 - [x] Movimentos da partida em 3D: dono da bola pelo último toque, pé que vai até a bola e pé de apoio preso ao gramado (`touch.ts`, `motion.ts`), peito e coxa, arremesso com as mãos, finta, carrinho e quedas quando o motor informa quem está no chão, goleiro atento que se abaixa e recolhe a bola, barreira que protege o corpo e salta com a cobrança, jeito próprio de correr e cansaço no corpo (`web/test/match3d.test.ts`). O cansaço é só aparência, calculado da corrida desenhada. Falta a revisão da pessoa e a medida em aparelho real
 - [x] Quem leva o carrinho reage: correndo, pula a perna do rival; devagar, tropeça e se segura (`#dodges` em `actions.ts`, `#hop` em `motion.ts`). Precisa das regras 7 do motor, que dizem quem está no chão.
 - [x] Uniformes: a distância entre cores leva o matiz em conta, e o visitante só troca quando confunde, primeiro para cores do próprio clube (`kit.ts`).
+- [x] Uma revelação só (`REVEAL` em `light.ts`), com ou sem o acabamento de câmera: o celular recebia uma curva mais escura, e pele escura contra a luz virava silhueta. A grama e a arquibancada também devolvem mais claridade.
+- [x] Torcida: poses variadas (braços à frente, palmas, sentados) e quem ataca perto do gol levanta a própria torcida (`heatOf` em `crowd.ts`). Sem placa de vídeo ficam só as duas poses de antes.
 
 ## Arquitetura
 

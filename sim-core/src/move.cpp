@@ -21,11 +21,13 @@ constexpr double kAhead = 25.0;
 constexpr double kRunFrom = 0.0, kRunShare = 1.0, kSupport = 1.0;  // m além do meio, e quanto da corrida à área ele faz
 constexpr double kOverlap = 0.8, kBehind = 9.0;  // quanto da subida o lateral faz, e a que distância da bola fica (m)
 constexpr double kTight = 0.4;      // esforço a mais de quem marca perto do próprio gol
+constexpr double kDropLine = -10.0;    // m, no referencial da equipe
+constexpr double kBehindBall = 0.35;  // m
 constexpr double kOwnBall = 0.8;     // s
 constexpr double kReflex = 12;       // tiques
 constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la
 constexpr double kEarly = 0.05;      // s de sobra a partir dos quais ele espera
-constexpr double kTempt = 0.15;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
+constexpr double kTempt = -0.08;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
 constexpr double kLunge = 9.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
 constexpr double kLineError = 4.5;  // m
 constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
@@ -41,8 +43,10 @@ Vec3 Match::anchor(int team, int slot, bool attacking) const {
   if (slot == 0) return {-halfL() + 4 * u, 0, 0};
   const Vec3 b = own(team, ball_.pos);
   const double push = (t.line - 50) * 0.16 * u;
+  // Goleiro rival com a bola na mão ou tiro de meta: a linha recua antes do chutão, em vez de esperar no meio-campo.
+  const bool longBall = !attacking && play_.team == 1 - team && (play_.phase == Phase::KeeperHolds || (play_.phase == Phase::Restart && play_.restart == Restart::GoalKick));
   const double back = attacking ? clamp(0.72 * b.x - 17 * u + push, -halfL() + 11 * u, 9 * u + push)
-                                : clamp(0.72 * b.x - 23 * u + push, -halfL() + 7 * u, 3 * u + push);
+                                : clamp(0.72 * b.x - 23 * u + push, -halfL() + 7 * u, (longBall ? kDropLine : 3.0) * u + push);
   const double depth = (attacking ? 45 : 34) * u;
   const double x = back + (s.x - kBackLine) / kDepth * depth;
   const double y = s.y * cfg_.pitchWidth * (attacking ? 1.0 : 0.66) * (0.7 + 0.006 * t.width) + b.y * (attacking ? 0.12 : 0.36);
@@ -79,14 +83,15 @@ Match::Reach Match::reachBall(int t, int i) const {
   const double extra = field_[t][i].offside ? 0.6 : 0.0;
   // Quem acabou de tocar precisa de um instante para tocar de novo.
   const double ready = static_cast<double>(field_[t][i].busyUntil - tick_) * kDt;
+  const Pace pace = paceOf(t, i);
   for (const Future& f : future_) {
     if (f.t < ready) continue;
     if (f.pos.z > (i == 0 ? 2.4 : kReach)) continue;
-    const double need = timeTo(t, i, f.pos) + extra;
+    const double need = timeTo(pace, f.pos) + extra;
     if (need <= f.t || &f == &future_.back()) return {std::max(need, f.t), f.pos, f.vel};
   }
   out.point = future_.back().pos;
-  out.time = 5.0 + timeTo(t, i, out.point);
+  out.time = 5.0 + timeTo(pace, out.point);
   return out;
 }
 
@@ -152,7 +157,9 @@ void Match::decideMovement() {
     const Vec3 way = unitXY(reach[t].point - field_[t][best[t]].pos, {});
     // Quem corta não freia para esperar: ataca a bola antes que ela chegue ao destinatário.
     const double charge = t == without && !controlled && hurried(t, best[t], reach[t]) ? kCharge : 0.0;
-    order(t, best[t], reach[t].point, 1.0, std::max(charge, dotXY(reach[t].vel, way)));
+    // Quem conduz corre para trás da bola, não para cima dela: assim ela fica à frente do pé, e não dentro do corpo.
+    const Vec3 at = controlled && t == play_.lastTeam ? reach[t].point - way * std::min(kBehindBall, lengthXY(reach[t].point - field_[t][best[t]].pos)) : reach[t].point;
+    order(t, best[t], at, 1.0, std::max(charge, dotXY(reach[t].vel, way)));
   };
   if (best[with] >= 0) chase(with);
   if (best[without] >= 0) {
@@ -484,7 +491,8 @@ void Match::movePlayers() {
       const double dist = lengthXY(d);
       const double top = topSpeed(t, i) * r.effort;
       // Freia a tempo de chegar ao alvo na velocidade pedida: v^2 = u^2 + 2 a d.
-      double want = std::min(top, std::sqrt(r.arrive * r.arrive + 2.0 * p.accel * dist));
+      const double room = r.arrive * r.arrive + 2.0 * p.accel * dist;
+      double want = room > top * top * 1.0001 ? top : std::min(top, std::sqrt(room));  // com espaço de sobra, dispensa a raiz
       if (tick_ < r.downUntil) want = 0;
       const Vec3 dv = (dist > 1e-6 ? d * (want / dist) : Vec3{}) - r.vel;
       const double mag = lengthXY(dv);
