@@ -153,7 +153,7 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const p = (id: string, position: string, condition: number | null) => ({ id, position, condition });
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
-  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'RW', 'sem meia de ofício ali, entra alguém da mesma linha, e não na defesa nem no ataque');
+  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'CM', 'o meia de ofício joga no meio, não aberto nem na defesa');
   assert.ok(full.bench.includes('10'), 'goleiro não joga na linha');
   assert.equal(fillByPosition({ ...d, starters: Array<null>(11).fill(null) }, [p('30', 'CB', 1)]).starters[0], null, 'nem o zagueiro vai para o gol');
   const men = ['GK', 'GK', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'ST', 'ST', 'ST', 'LW', 'RB', 'LB', 'LB', 'RW', 'CM', 'CB', 'CM', 'GK'].map((position, i) => p(`m${i}`, position, 1 - i / 100));
