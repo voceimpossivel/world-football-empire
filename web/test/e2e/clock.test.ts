@@ -24,6 +24,9 @@ test('súmula com acréscimos, prorrogação e pênaltis nos três idiomas', asy
   const rows = await page.locator('.events > li').evaluateAll((l) => l.map((x) => [x.querySelector('.num')!.textContent, x.querySelector('strong')!.textContent].join(' ')));
   assert.deepEqual(rows, ['1’ Início de jogo', '45’ Acréscimos', '45+2’ Gol', '45+3’ Intervalo', '46’ Gol', '90+4’ Começa a prorrogação', '105+1’ Cartão amarelo', '105+1’ Segundo tempo da prorrogação', '120’ Disputa de pênaltis', 'Pên. Pênalti convertido', 'Pên. Pênalti perdido', 'Pên. Fim de jogo']);
   assert.match(await page.locator('.events > li').nth(1).innerText(), /3 min/);
+  // Embaixo do placar, quem marcou, pelo mesmo relógio da súmula.
+  assert.match(await page.locator('.scorers[data-side=home]').innerText(), /45\+2’$/);
+  assert.match(await page.locator('.scorers[data-side=away]').innerText(), /46’$/);
   await page.getByLabel(/todos os/i).check();
   await visible(page, 'Vantagem');
   for (const locale of ['pt-BR', 'en', 'es']) {
