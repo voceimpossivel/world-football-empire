@@ -2,11 +2,11 @@
 import { parseDetail } from '../app/game.ts';
 import { emptyMoment, PHASE, PLAYERS, RESTART, TICKS, type Moment, type Strike, type Track } from './frames.ts';
 import { holder, keeperNear } from './touch.ts';
-import { headingOf, turnBetween, type Action } from './motion.ts';
+import { headingOf, turnBetween, type Action, type Spot } from './motion.ts';
 
 export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' | null; detail: string }
 /** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
-interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number }
+interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number; ball?: Spot }
 
 interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null }
 
@@ -29,7 +29,7 @@ export class Actions {
       if (e.tick > tick + 4 * TICKS || e.tick < tick - 32 * TICKS) return true;
       if ((this.#track.reach(e.tick) ?? -1) < e.tick) return true;
       this.#track.sample(e.tick, this.#now);
-      const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0) => { if (player >= 0) this.#cues.push({ tick: e.tick, kind, player, side, home, high: this.#now.ball.z }); };
+      const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0, tick = e.tick, ball?: Spot) => { if (player >= 0) this.#cues.push({ tick, kind, player, side, home, high: ball?.z ?? this.#now.ball.z, ...(ball && { ball }) }); };
       if (e.type === 'foul') cue('fall', slot(this.#now, !home, d('victim') ?? -1));
       else if (e.type === 'injury') cue('fall', slot(this.#now, home, d('player') ?? -1));
       else if (e.type !== 'save') {
@@ -38,19 +38,28 @@ export class Actions {
         const own = d('own') === 1, i = home === own ? 0 : 11;
         this.#track.sample(Math.max(this.#track.first, e.tick - TICKS / 2), this.#before); this.#track.sample(e.tick - 2, this.#now);
         const was = this.#before.players[i]!, away = this.#now.ball.y - was.y;
-        if (was.on && Math.abs(away) > 0.9 && Math.abs(away) < 5 && Math.abs(this.#now.ball.x - was.x) < 6) cue('dive', i, Math.sign(away * -Math.sign(was.x || 1)));
+        if (was.on && Math.abs(away) > 0.9 && Math.abs(away) < 5 && Math.abs(this.#now.ball.x - was.x) < 6) { const [tick, ball] = this.#meets(i, e.tick); cue('dive', i, Math.sign(away * -Math.sign(was.x || 1)), tick, ball); }
       } else {
         // Defesa: mergulha se a bola foi longe de onde o goleiro estava meio segundo antes.
         const i = slot(this.#now, home, d('player') ?? -1);
         if (i >= 0) {
           this.#track.sample(Math.max(this.#track.first, e.tick - TICKS / 2), this.#before);
           const was = this.#before.players[i]!, away = this.#now.ball.y - was.y;
-          if (Math.abs(away) > 0.9 && Math.abs(this.#now.ball.x - was.x) < 6) cue('dive', i, Math.sign(away * -Math.sign(was.x || 1)));
+          if (Math.abs(away) > 0.9 && Math.abs(this.#now.ball.x - was.x) < 6) { const [tick, ball] = this.#meets(i, e.tick + 1); cue('dive', i, Math.sign(away * -Math.sign(was.x || 1)), tick, ball); }
           else cue('catch', i);
         }
       }
       return false;
     });
+  }
+
+  /** Quando e onde a bola chega ao goleiro no segundo antes de `end`: no toque dele ou, se passou, quando cruza a linha do corpo. */
+  #meets(i: number, end: number): [number, Spot] {
+    const m = this.#now, t = this.#track.touchesNear(end - 30, 32).filter((x) => x.player === i && x.at <= end + 1).at(-1);
+    if (t) { this.#track.sample(t.at, m); const p = m.players[i]!; return [t.at, { x: p.x + t.rx, y: p.y + t.ry, z: t.z, miss: false }]; }
+    let best = Infinity, tick = end, ball: Spot = { x: 0, y: 0, z: 0, miss: true };
+    for (let k = end - 2; k > end - 60 && k > this.#track.first; k -= 2) { this.#track.sample(k, m); const d = Math.abs(m.ball.x - m.players[i]!.x); if (d < best) { best = d; tick = k; ball = { x: m.ball.x, y: m.ball.y, z: m.ball.z, miss: true }; } }
+    return [tick, ball];
   }
 
   /** stretch: na partida acelerada o gesto dura mais tempo de jogo, para o olho alcançar. goal: gol em exibição, com a imagem parada. */
@@ -63,7 +72,7 @@ export class Actions {
       for (let i = c.home ? 0 : 11, end = i + 11; i < end; i++) out[i]!.action = { kind: i === c.player ? 'wings' : 'cheer', at: goal.for };
     }
     if (goal) {
-      for (const c of this.#cues) if (c.kind === 'dive' && c.tick === goal.tick) out[c.player] = { action: { kind: 'dive', at: goal.for, side: c.side, high: c.high }, aim: null };
+      for (const c of this.#cues) if (c.kind === 'dive' && c.tick <= goal.tick && c.tick > goal.tick - 62) out[c.player] = { action: { kind: 'dive', at: goal.for + (goal.tick - c.tick) / TICKS, side: c.side, high: c.high, ...(c.ball && { ball: c.ball }) }, aim: null };
       return this.#limping(m, out);
     }
     // Bola nas mãos: goleiro com ela, ou lateral por cobrar.
@@ -94,7 +103,7 @@ export class Actions {
       const at = since(c.tick);
       if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;
       if (c.kind === 'fall') { if (at >= 0) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
-      else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high }, aim: null };
+      else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high, ...(c.kind === 'dive' && c.ball && { ball: c.ball }) } as Action, aim: null };
     }
     return this.#limping(m, out);
   }

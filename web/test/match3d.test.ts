@@ -520,3 +520,19 @@ test('giro parado: os pés pisam de novo em vez de escorregar, um de cada vez', 
   }
   assert.ok(lifted > 8, `os pés saíram do chão em ${lifted} quadros`); assert.equal(both, 0); assert.ok(slid < 0.45, `escorregou ${slid.toFixed(2)} m`);
 });
+
+const dummy = () => { const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)); return new Motion(readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))); };
+test('domínio na coxa: o joelho sobe até a bola e a outra perna fica no chão', () => {
+  const m = dummy(), step = (w: number) => m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0.1, by: -0.35, keeper: false, action: null, aim: null, px: 0, py: 0, foot: { x: 0.1, y: -0.35, z: 0.9, w, key: 1, thigh: true } });
+  for (let i = 0; i < 40; i++) step(Math.min(1, i / 10));
+  const knees = ['shinL', 'shinR'].map((n) => m.joint(n)[1]).sort((a, b) => a - b), feet = Object.values(m.ankles()).map((a) => a[1]).sort((a, b) => a - b);
+  assert.ok(knees[1]! > 0.68, `joelho a ${knees[1]!.toFixed(2)} m`); assert.ok(feet[0]! < 0.13 && feet[1]! > 0.2);
+});
+test('defesa: no instante em que a bola chega, as luvas estão nela', () => {
+  for (const [side, z] of [[1, 0.3], [-1, 0.3], [1, 1.2], [-1, 2]] as const) {
+    const m = dummy(), px = -50, ball = { x: -49.4, y: side * 1.4, z, miss: false };
+    for (let i = -40; i <= 0; i++) m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: ball.x - px, by: ball.y, keeper: true, action: { kind: 'dive', at: i / 60, side, ball }, aim: null, px, py: 0 });
+    const lean = Math.sin(m.roll), h = m.heading, left = lean * 0.85 + m.shift[0], gap = Math.min(...['handL', 'handR'].map((n) => { const [a, b, c] = m.joint(n), l = a * Math.cos(m.roll) - b * lean + left, up = a * lean + b * Math.cos(m.roll) + Math.abs(lean) * 0.16 + m.lift, f = c + m.shift[1]; return Math.hypot(px + l * Math.cos(h) + f * Math.sin(h) - ball.x, l * Math.sin(h) - f * Math.cos(h) - ball.y, up - z); }));
+    assert.ok(gap < 0.25, `bola a ${z} m do chão: luva a ${gap.toFixed(2)} m`);
+  }
+});

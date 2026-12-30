@@ -2,9 +2,11 @@
 import type { Clip, PlayerAsset } from './asset.ts';
 
 /** O que um jogador está fazendo além de andar. Depende só do tick: voltar a repetição mostra o mesmo. */
+/** Ponto do campo que as luvas buscam; miss: ele se joga, mas a bola passa. */
+export interface Spot { x: number; y: number; z: number; miss: boolean }
 export type Action =
   | { kind: 'kick'; /** Segundos de jogo desde o toque; negativo antes dele. */ at: number; power: number; left: boolean }
-  | { kind: 'head' | 'fall' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number }
+  | { kind: 'head' | 'fall' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number; /** Onde a bola estava quando o goleiro chegou nela, no campo. */ ball?: Spot }
   | { kind: 'raise'; at: number; /** Segundos que faltam para baixar o braço. */ left: number }
   | { kind: 'chest'; at: number }
   | { kind: 'throw'; at: number; /** Segundos desde que a bola saiu das mãos. */ gone?: number }
@@ -19,7 +21,7 @@ export interface Step {
   /** Para onde o corpo se vira durante o chute, se importa. */ aim: { x: number; y: number } | null;
   /** Passo a mais para alcançar a bola: mexe as pernas, não o rumo. */ sx?: number; sy?: number;
   /** Onde o corpo é desenhado no campo, para o pé de apoio não escorregar. */ px?: number; py?: number;
-  /** Toque na bola com o pé. */ foot?: { x: number; y: number; z: number; w: number; key: number } | null;
+  /** Toque na bola com o pé. */ foot?: { x: number; y: number; z: number; w: number; key: number; thigh?: boolean } | null;
   /** Machucado: pisa mal com uma das pernas. */ limp?: boolean;
   /** De 0 a 1: bote na bola do rival, com o corpo baixo. */ low?: number;
   /** Protege a bola: direção até o rival que aperta, e quanto. */ guard?: { x: number; y: number; w: number } | null;
@@ -57,6 +59,8 @@ export class Motion {
   heading = 0;
   /** Inclinação lateral do corpo inteiro, no mergulho. */ roll = 0;
   /** Quanto o corpo sai do chão no mergulho, em metros. */ lift = 0;
+  /** Quanto o corpo inteiro sai do ponto da simulação para as luvas chegarem na bola: esquerda e frente, em metros. */ readonly shift: [number, number] = [0, 0];
+  /** Bola do mergulho, vista do corpo: esquerda, altura e frente. */ #save: V3 | null = null;
   /** Corpo jogado para a frente ao arrancar e para trás ao frear. */ pitch = 0;
   /** Corpo inclinado para dentro da curva. */ tilt = 0;
   readonly #a: PlayerAsset;
@@ -90,6 +94,8 @@ export class Motion {
     const travel = headingOf(s.vx, s.vy), ball = headingOf(s.bx, s.by), runs = smooth(s.keeper ? 3 : 0.9, s.keeper ? 4.5 : 1.8, speed);
     let want = runs > 0 ? ball + turnBetween(ball, travel) * runs : ball;
     if (s.aim) { const aim = headingOf(s.aim.x, s.aim.y); want = speed > 2 ? travel + clamp(turnBetween(travel, aim), -0.9, 0.9) : aim; }
+    // No mergulho o goleiro fica de frente para o campo, para onde quer que tenha corrido.
+    if (s.action?.kind === 'dive' && s.px !== undefined) want = headingOf(-Math.sign(s.px) || 1, 0);
     const turn = turnBetween(this.heading, want);
     this.heading += this.#fresh ? turn : clamp(turn, -1, 1) * Math.min(1, s.dt * 9) + (Math.abs(turn) > 1 ? turn - clamp(turn, -1, 1) : 0) * Math.min(1, s.dt * 5);
     this.#speed += (pace - this.#speed) * ease;
@@ -115,7 +121,7 @@ export class Motion {
     if (s.limp) { const sink = Math.max(0, Math.sin(2 * Math.PI * this.#phase)) * smooth(0.3, 1.2, this.#speed); this.roll += 0.13 * sink; this.hips[1]! -= 0.05 * sink; }
     // Quatérnios somados precisam voltar ao tamanho 1.
     for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
-    if (s.foot && s.foot.w > 0 && (!s.action || s.action.kind === 'kick')) this.#touch(s.foot, s.action && Math.abs(s.action.at) < 0.1 ? (s.action as { left: boolean }).left : null);
+    if (s.foot && s.foot.w > 0 && (!s.action || s.action.kind === 'kick' || s.action.kind === 'chest')) this.#touch(s.foot, s.action?.kind === 'kick' && Math.abs(s.action.at) < 0.1 ? (s.action as { left: boolean }).left : null);
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
     if (s.action?.kind === 'sit') this.#sit();
     const party = s.action?.kind === 'wings' || s.action?.kind === 'cheer' ? smooth(0.4, 0.9, s.action.at) : 0;
@@ -160,10 +166,19 @@ export class Motion {
   /** Tornozelos vistos do corpo: x para a esquerda, y para cima, z para a frente. */
   ankles(): { L: V3; R: V3 } { const { ats } = this.#stand(); return { L: ats[this.#at('footL')]!, R: ats[this.#at('footR')]! }; }
 
+  /** Onde está um osso, visto do corpo em pé. */
+  joint(name: string): V3 { return this.#stand().ats[this.#at(name)]!; }
   /** Leva o pé até a bola na hora do toque, dobrando quadril e joelho. */
   #touch(f: NonNullable<Step['foot']>, kick: boolean | null): void {
     const h = this.heading, ahead = f.x * Math.sin(h) - f.y * Math.cos(h), side = f.x * Math.cos(h) + f.y * Math.sin(h), { ats } = this.#stand();
     if (this.#foot.key !== f.key) this.#foot = { key: f.key, left: kick ?? (Math.abs(side) > 0.09 ? side > 0 : ats[this.#at('footL')]![2] > ats[this.#at('footR')]![2]) };
+    if (f.thigh) {
+      // Domínio na coxa: o joelho sobe para debaixo da bola e a canela fica pendurada.
+      const n = this.#foot.left ? 'L' : 'R', at = ats[this.#at(`thigh${n}`)]!, knee = ats[this.#at(`shin${n}`)]!, long = Math.hypot(knee[0] - at[0], knee[1] - at[1], knee[2] - at[2]), dx = side - at[0], away = Math.hypot(dx, ahead) || 1, high = clamp(f.z - 0.16, at[1] - 0.34, at[1] + 0.02), out = Math.sqrt(Math.max(0.01, long * long - (high - at[1]) ** 2));
+      this.#leg(n, [at[0] + (dx / away) * (out - 0.07), high - 0.4, at[2] + (ahead / away) * (out - 0.07)], f.w, undefined, [dx / away, 0.3, ahead / away]); 
+      // A outra perna aguenta o corpo.
+      const o = n === 'L' ? 'R' : 'L', base = ats[this.#at(`thigh${o}`)]!; this.#leg(o, [base[0], 0.1, base[2] - 0.04], f.w); return;
+    }
     // O bico do pé encosta na bola; o tornozelo fica atrás dele.
     const hip = ats[this.#at(`thigh${this.#foot.left ? 'L' : 'R'}`)]!, flat = Math.hypot(side - hip[0], ahead) || 1, back = TOE + 0.11;
     this.#leg(this.#foot.left ? 'L' : 'R', [side - ((side - hip[0]) / flat) * back, Math.max(0.1, f.z), ahead - (ahead / flat) * back], f.w);
@@ -180,11 +195,11 @@ export class Motion {
     return { turns, ats, ids };
   }
   /** Põe o tornozelo em `goal`, visto do corpo, dobrando quadril e joelho. O pé mantém a inclinação que tinha. */
-  #leg(s: 'L' | 'R', goal: V3, w: number, { turns, ats } = this.#chain(s)): void {
+  #leg(s: 'L' | 'R', goal: V3, w: number, { turns, ats } = this.#chain(s), /** Para onde o joelho aponta, se não for para onde já estava. */ toward: V3 | null = null): void {
     const [, a, b, c] = ats as [V3, V3, V3, V3], sub = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], add = (p: V3, q: V3, m = 1): V3 => [p[0] + q[0] * m, p[1] + q[1] * m, p[2] + q[2] * m], dot = (p: V3, q: V3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
     const one = Math.hypot(...sub(b, a)), two = Math.hypot(...sub(c, b)), line = sub(goal, a), far = Math.min((one + two) * 0.995, Math.max(Math.abs(one - two) + 0.05, Math.hypot(...line))), to = unit(line);
     // Joelho para o lado em que já estava, ou para a frente.
-    const knee = sub(b, a), off = add(knee, to, -dot(knee, to)), bent = Math.hypot(...off) > 0.03 ? off : [0, 0, 1] as V3, pole = unit(add(bent, to, -dot(bent, to))), along = (one * one + far * far - two * two) / (2 * far), out = Math.sqrt(Math.max(0, one * one - along * along));
+    const knee = sub(b, a), off = add(knee, to, -dot(knee, to)), bent = toward ?? (Math.hypot(...off) > 0.03 ? off : [0, 0, 1] as V3), pole = unit(add(bent, to, -dot(bent, to))), along = (one * one + far * far - two * two) / (2 * far), out = Math.sqrt(Math.max(0, one * one - along * along));
     const nb = add(add(a, to, along), pole, out), nc = add(a, to, far), inv = (q: Q): Q => [-q[0], -q[1], -q[2], q[3]];
     const r1 = between(unit(knee), unit(sub(nb, a))), thigh = times(r1, turns[1]!), r2 = between(unit(rotate(r1, sub(c, b))), unit(sub(nc, nb))), shin = times(times(r2, r1), turns[2]!);
     this.#set(`thigh${s}`, times(inv(turns[0]!), thigh), w); this.#set(`shin${s}`, times(inv(thigh), shin), w); this.#set(`foot${s}`, times(inv(shin), turns[3]!), w);
@@ -328,7 +343,7 @@ export class Motion {
 
   #act(s: Step): void {
     const a = s.action;
-    this.roll = this.lift = 0;
+    this.roll = this.lift = 0; this.shift[0] = this.shift[1] = 0; if (a?.kind !== 'dive') this.#save = null;
     if (!a) return;
     const c = this.#a.clips;
     switch (a.kind) {
@@ -361,6 +376,17 @@ export class Motion {
         this.#over('jump', 0.38, smooth(-0.6, -0.4, a.at) * (1 - smooth(-0.35, -0.1, a.at)) * 0.8);
         this.#over('reach', 0.5, w);
         this.#over('getup', 0.4 + 0.55 * smooth(1.1, 2.5, a.at), smooth(1.0, 1.5, a.at) * (1 - smooth(2.2, 2.8, a.at)));
+        if (a.ball && s.px !== undefined && s.py !== undefined) {
+          const h = this.heading, x = a.ball.x - s.px, y = a.ball.y - s.py, side = a.side ?? 1;
+          // Até a bola chegar ele mira nela; depois o corpo cai onde estava indo.
+          if (a.at <= 0.03 || !this.#save) this.#save = [x * Math.cos(h) + y * Math.sin(h), clamp(a.ball.z, 0.12, 2.5), x * Math.sin(h) - y * Math.cos(h)];
+          for (const n of ['L', 'R'] as const) this.#arm(n, [0.12, 1, 0.3], [-0.16, 1, 0.12], w);
+          const [l, z, f] = this.#save, { ats } = this.#stand(), hands = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3, long = Math.max(1, hands[1] + 0.08), tilt = Math.acos(clamp((z - 0.45) / long, 0.14, 0.95)), most = a.ball.miss ? 0.5 : 1.7;
+          const jump = clamp(z - 0.16 * Math.sin(tilt) - long * Math.cos(tilt), 0.02, 0.8), stay = smooth(-0.4, 0, a.at) * (1 - smooth(1.2, 2.8, a.at));
+          this.roll = -side * tilt * w; this.lift = (Math.sin(Math.PI * up) / 0.95) * jump;
+          this.shift[0] = clamp(l - side * (long - 0.85) * Math.sin(tilt), -most, most) * stay; this.shift[1] = clamp(f - hands[2] - 0.06, -most, most) * stay;
+          return;
+        }
         this.roll = (a.side ?? 1) * -1.42 * w; this.lift = Math.sin(Math.PI * up) * clamp(0.18 + (a.high ?? 0.6) * 0.42, 0.2, 0.95);
         return;
       }

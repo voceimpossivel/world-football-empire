@@ -1,12 +1,12 @@
 /** Quem tocou na bola e com o quê, visto nos quadros do servidor, e quanto o desenho se ajeita para o pé chegar nela. Só apresentação: a bola fica onde a simulação diz. */
 import { nearest } from './actions.ts';
-import { PHASE, TICKS, type Moment, type Track } from './frames.ts';
+import { PHASE, TICKS, type Moment, type Touch, type Track } from './frames.ts';
 
 const smooth = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** O que o corpo faz por causa de um toque. */
 export interface Reach { /** Quanto o corpo se aproxima da bola, em metros do campo. */ x: number; y: number; /** Pé no ponto do toque, visto do corpo já deslocado. Nulo entre um toque e outro. */ foot: Foot | null }
-export interface Foot { x: number; y: number; z: number; /** De 0 a 1: quanto o pé já está lá. */ w: number; /** O mesmo do começo ao fim do toque, para não trocar de pé no meio. */ key: number }
+export interface Foot { x: number; y: number; z: number; /** De 0 a 1: quanto o pé já está lá. */ w: number; /** O mesmo do começo ao fim do toque, para não trocar de pé no meio. */ key: number; /** Bola na altura da coxa: quem sobe é o joelho. */ thigh?: boolean }
 
 /** Distância do meio do corpo à bola em que o pé a toca sem se esticar. O motor deixa tocar a quase um metro. */
 const NEAR = 0.34, FAR = 0.56, MOST = 0.6;
@@ -14,30 +14,33 @@ const NEAR = 0.34, FAR = 0.56, MOST = 0.6;
 const CLEAR = 0.3;
 /** Segundos em volta do toque em que o corpo já se ajeita, e em que o pé vai até lá. */
 const LEAN = 0.5, SWING = 0.15;
-/** Acima disto a bola é do peito ou da cabeça. */
-const KNEE = 0.85;
+/** Acima disto a bola é amaciada na coxa; de primeira, o pé ainda alcança até a altura do quadril. */
+const KNEE = 0.68, VOLLEY = 1.05;
 
 /** Para cada um que toca na bola perto de `tick`, para onde o corpo e o pé vão. Depende só do tick: voltar a repetição mostra o mesmo. */
 export function reaches(track: Track, tick: number): Map<number, Reach> {
   const out = new Map<number, Reach>(), sums = new Map<number, { x: number; y: number; w: number; most: number }>();
   const near = track.touchesNear(tick, LEAN * TICKS).filter((t) => t.kind === 'foot' || t.kind === 'body');
   for (const t of near) {
-    const s = shift(t.rx, t.ry), d = Math.abs(t.at - tick) / TICKS, most = 1 - smooth(0.12, LEAN, d), w = most / (d * d + 0.0009), o = sums.get(t.player) ?? { x: 0, y: 0, w: 0, most: 0 };
+    const s = reach(t), d = Math.abs(t.at - tick) / TICKS, most = 1 - smooth(0.12, LEAN, d), w = most / (d * d + 0.0009), o = sums.get(t.player) ?? { x: 0, y: 0, w: 0, most: 0 };
     o.x += s.x * w; o.y += s.y * w; o.w += w; o.most = Math.max(o.most, most); sums.set(t.player, o);
   }
   for (const [p, s] of sums) out.set(p, s.w > 0 ? { x: (s.x / s.w) * s.most, y: (s.y / s.w) * s.most, foot: null } : { x: 0, y: 0, foot: null });
   for (const t of near) {
-    if (t.kind !== 'foot' || t.z > KNEE) continue;
-    const d = (tick - t.at) / TICKS, w = d < 0 ? smooth(-SWING, -0.01, d) : 1 - smooth(0.03, SWING, d), r = out.get(t.player)!, s = shift(t.rx, t.ry);
-    if (w > (r.foot?.w ?? 0)) r.foot = { x: t.rx - s.x, y: t.ry - s.y, z: t.z, w, key: t.tick };
+    if (t.kind !== 'foot' || t.z > VOLLEY) continue;
+    const thigh = onThigh(t), swing = thigh ? 0.24 : SWING, d = (tick - t.at) / TICKS, w = d < 0 ? smooth(-swing, -0.01, d) : 1 - smooth(0.03, swing, d), r = out.get(t.player)!, s = reach(t);
+    if (w > (r.foot?.w ?? 0)) r.foot = { x: t.rx - s.x, y: t.ry - s.y, z: t.z, w, key: t.tick, thigh };
   }
   return out;
 }
+const onThigh = (t: Touch): boolean => t.kind === 'foot' && t.strike === null && t.z > KNEE;
+/** A coxa é mais curta que a perna: para ela o corpo chega mais perto. */
+const reach = (t: Touch) => shift(t.rx, t.ry, onThigh(t) ? 0.36 : FAR);
 /** Longe demais, o corpo vai até a bola; embaixo do corpo, ele sai de cima dela. */
-function shift(rx: number, ry: number): { x: number; y: number } {
+function shift(rx: number, ry: number, far = FAR): { x: number; y: number } {
   const d = Math.hypot(rx, ry);
   if (d < 0.02) return { x: 0, y: 0 };
-  const by = Math.min(MOST, d - Math.min(FAR, Math.max(NEAR, d)));
+  const by = Math.min(MOST, d - Math.min(far, Math.max(NEAR, d)));
   return { x: (rx / d) * by, y: (ry / d) * by };
 }
 
