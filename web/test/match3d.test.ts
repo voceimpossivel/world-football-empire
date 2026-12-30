@@ -601,3 +601,11 @@ test('carrinho e queda: o motor diz quem está no chão, e o corpo fica no grama
   }
   assert.ok(low < 0.35, `quadril a ${low}`);
 });
+
+test('goleiro atento: com a bola perto ele se abaixa de luvas à frente, com os pés no gramado; longe, relaxa', () => {
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const at = (bx: number) => { const m = new Motion(a); for (let i = 0; i < 100; i++) m.step({ dt: 0.02, game: 0.02, vx: 0, vy: 0, bx, by: 0, keeper: true, action: null, aim: null }); return m; };
+  const near = at(12), far = at(60);
+  assert.ok(near.joint('hips')[1] < far.joint('hips')[1] - 0.04, 'quadril mais baixo'); assert.ok(near.joint('handL')[2] > far.joint('handL')[2] + 0.2, 'luvas à frente');
+  assert.ok(Math.abs(near.lowest()) < 0.03, `pés a ${near.lowest()}`);
+});

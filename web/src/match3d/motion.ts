@@ -122,7 +122,7 @@ export class Motion {
     this.#front += (Math.cos(off) - this.#front) * ease;
     this.#side += (Math.sin(off) - this.#side) * ease;
     this.#weigh(s, ease);
-    this.#move(s); this.#tire(s); this.#gait(s); this.#fresh = false;
+    this.#move(s); this.#tire(s); this.#gait(s); this.#alert(s); this.#fresh = false;
     if (this.#drive > 0.05) this.#over('sprint', this.#phase, this.#drive * 0.7, true);
     this.#plant(s);
     // Giro parado: cintura e peito vão à frente das pernas.
@@ -365,6 +365,17 @@ export class Motion {
     else { for (const n of ['spine', 'chest']) this.#lift(this.#at(n), (-0.02 + breath * 0.022) * r); for (const n of ['L', 'R'] as const) this.#arm(n, [0.74, -0.66, -0.16], [-0.8, -0.5, 0.32], r); }
   }
   #rest = 0;
+  /** Goleiro com a bola perto: joelhos dobrados, tronco à frente e luvas abertas, também enquanto se ajeita com passos curtos. */
+  #watch = 0;
+  #alert(s: Step): void {
+    const w = !s.keeper || s.action ? 0 : (1 - smooth(16, 28, Math.hypot(s.bx, s.by))) * (1 - smooth(3, 4.5, this.#speed));
+    this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
+    const k = this.#watch, bob = Math.sin(this.#idle * 5 + this.#own * 6) * 0.015; if (k < 0.02) return;
+    for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.1 * k);
+    this.#lift(this.#neck, 0.24 * k); this.hips[1]! -= (0.075 + bob) * k;
+    for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.42 * k); this.#bend(this.#at(`shin${n}`), 0.72 * k); this.#bend(this.#at(`foot${n}`), -0.3 * k); this.#arm(n, [0.6, -0.5, 0.5 + bob], [0.12, 0.2 + bob * 2, 0.95], k * 0.9); }
+    this.hips[1]! -= this.lowest() * k;
+  }
   /** Gira um osso para o lado, no plano do peito. */
   #roll(bone: number, angle: number): void {
     const q = this.quat, o = bone * 4, [c, z] = [Math.cos(angle / 2), Math.sin(angle / 2)], [a, b, d, w] = [q[o]!, q[o + 1]!, q[o + 2]!, q[o + 3]!];
