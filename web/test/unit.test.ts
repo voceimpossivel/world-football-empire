@@ -180,6 +180,8 @@ test('caixa no tempo e marcas do gráfico', () => {
     [['2027-01-10', '900'], ['2027-02-10', '900'], ['2027-02-28', '700']]);
   assert.deepEqual(niceTicks(31, 32, 20), [20, 25, 30, 35, 40, 45], 'mudança de um ponto não vira um salto');
   assert.deepEqual(niceTicks(56, 63), [56, 58, 60, 62, 64]);
+  assert.deepEqual(createI18n('pt-BR').axis([1_440_000, 1_460_000, 1_480_000]).map((x) => x.replace(/\s/g, ' ')), ['1,44 mi', '1,46 mi', '1,48 mi'], 'nenhum número repetido no eixo');
+  assert.deepEqual(createI18n('en').axis([1e6, 1.5e6, 2e6]), ['1M', '1.5M', '2M']);
   for (const [a, b] of [[5, 5], [0, 0], [-3, 12], [4.1e7, 4.7e7], [99, 100]] as const) {
     const k = niceTicks(a, b);
     assert.ok(k[0]! <= a && k.at(-1)! >= b && k.length >= 3 && k.length <= 7, `${a} a ${b}: ${k}`);

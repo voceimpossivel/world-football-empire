@@ -21,7 +21,7 @@ function Evolution({ history, today, position }: { history: History; today: stri
   return (
     <Panel title={t('player.evolution')}>
       <Select label={t('player.attribute')} value={attribute} options={ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const)} onChange={pick} />
-      <Timeline key={attribute} label={t(`attribute.${attribute}`)} points={points} until={today} text={(p) => String(p.value)} tick={i18n.compact} least={20} />
+      <Timeline key={attribute} label={t(`attribute.${attribute}`)} points={points} until={today} text={(p) => String(p.value)} least={20} />
       <details><summary>{t('player.evolutionTable')}</summary><TableWrap><table>
         <thead><tr><th scope="col">{t('fixtures.day')}</th><th scope="col" className="num">{t(`attribute.${attribute}`)}</th></tr></thead>
         <tbody>{[...points].reverse().map((p) => <tr key={p.day}><th scope="row">{i18n.day(p.day)}</th><td className="num">{p.value}</td></tr>)}</tbody>

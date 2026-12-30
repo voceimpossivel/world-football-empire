@@ -77,7 +77,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
           <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
           <HealthPanel health={health} />
-          {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} tick={i18n.compact} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
+          {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
           <div className="books">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div>
           <Panel title={t('finance.transactions')}>
             {list.pages.some((p) => p.transactions.length) ? <Transactions list={list.pages.flatMap((p) => p.transactions)} /> : <Empty title={t('finance.empty')}><p>{t('finance.emptyHint')}</p></Empty>}

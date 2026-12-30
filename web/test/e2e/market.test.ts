@@ -86,7 +86,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   const wanted = Number(await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id JOIN players.player p ON p.id = m.player_id WHERE c.universe_id = $1 AND c.id <> $2 AND p.position = 'GK' AND m.period @> '2027-01-11'::date`, [s.u.universeId, mine]));
   // Abre no que cabe no caixa; escolher qualquer valor mostra todos.
   const search = buyer.locator('.panel', { hasText: 'Procurar atletas' }), price = search.getByLabel('Valor de referência');
-  assert.match((await price.locator('option:checked').textContent())!, /^Cabe no caixa: até /);
+  assert.match((await price.locator('option:checked').textContent())!, /^Até [\d.]+ \(o caixa\)$/);
   await rows.first().waitFor();
   const limit = BigInt(await cash(mine)), prices = await rows.locator('.card-price strong').allTextContents();
   assert.ok(prices.length > 0 && prices.every((x) => BigInt(Math.round(whole(x) * 100)) <= limit), `${prices.join(' ')} em ${limit}`);
