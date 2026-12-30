@@ -168,7 +168,7 @@ test('todas as rotas não públicas recusam quem não entrou', async (t) => {
     const path = r.path.replace(/\{\w+\}/g, '1');
     for (const token of [null, 'x', `wfe_s_${'A'.repeat(43)}`]) assert.equal((await call(r.method, path, { token })).status, 401, `${r.method} ${path}`);
   }
-  assert.equal(n, 104);
+  assert.equal(n, 105);
 });
 
 test('processo real: entra, reinicia e a sessão continua valendo', async (t) => {
