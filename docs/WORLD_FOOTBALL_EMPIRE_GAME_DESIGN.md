@@ -101,6 +101,18 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 - **Adaptação.** Quem sobe da base com até 21 anos passa e se posiciona pior no começo, até 6%. O efeito some em 180 dias ou 1.350 minutos.
 - **Clubes de IA** não conversam nem combinam papéis; o capitão é o atleta mais indicado.
 
+**Medido** com o motor real, só com clubes de IA (`backend/bench/squad-lab.ts`): três mundos, as mesmas sementes, a segunda temporada, 597 jogos adultos.
+
+| | Antes | Depois |
+|---|---|---|
+| Titulares que entram com menos de 75% de condição | 1,3% | 0,3% |
+| Desvio da moral dos titulares; pior caso | 0,27; -1 | 0,23; -0,8 |
+| Lesões em jogo por mil horas | 33,0 | 32,5 |
+| Pontos ganhos por atleta de até 23 anos no ano | 1,40 | 1,41 |
+| Gols por jogo; vitórias do mandante | 2,30; 42,9% | 2,21; 40,2% |
+
+As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito de uma pessoa usando papel, conversa e plano individual durante uma temporada ainda não foi medido.
+
 ## Quem decide o quê no clube
 
 | Papel | Pode |
