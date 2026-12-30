@@ -19,7 +19,7 @@ const BODIES: Record<string, unknown> = {
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' },
   putAthleteTraining: { load: 'rest', focus: null }, putSquadRole: { role: 'key' }, talkToPlayer: { topic: 'praise' }, putMentor: { mentorId: '1' }, putCaptain: { playerId: '1' }, hireCrewMember: { job: 'physio', name: 'Ana Lima', wageCentsMonth: '100000' },
 };
-const QUERY: Record<string, string> = { searchPeople: '?handle=coach', getFreeAgents: '?position=ST', getTransferTargets: '?position=ST' };
+const QUERY: Record<string, string> = { searchPeople: '?handle=coach', getFreeAgents: '?position=ST', getTransferTargets: '?position=ST', quoteSectors: '?popular=20&premium=8&box=2' };
 
 test('universo particular: para quem não tem cargo nele, toda rota responde como se nada existisse', async (t) => {
   const x = await start(t), { db, s } = x, one = async (sql: string) => String(Object.values((await db.query(sql)).rows[0]!)[0]);
