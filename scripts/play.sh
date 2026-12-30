@@ -75,7 +75,7 @@ export WFE_DATABASE_URL="postgresql://wfe@127.0.0.1:$db/postgres"
 echo "$WFE_DATABASE_URL" > "$dir/url"
 if [ ! -s "$dir/universe" ]; then
   # Sem medidas, nasce o mundo com os clubes e atletas reais.
-  (cd backend && node src/app/universe/create.ts --name "Meu mundo" --seed "$RANDOM$RANDOM") > "$dir/founded"; head -1 "$dir/founded"
+  (cd backend && node src/app/universe/create.ts --name "Meu mundo" --ligas "${WFE_PLAY_LIGAS:-padrao}" --seed "$RANDOM$RANDOM") > "$dir/founded"; head -1 "$dir/founded"
   id=$(sed -n 's/^universo \([0-9]*\) .*/\1/p' "$dir/founded"); [ -n "$id" ] || exit 1
   echo "$id" > "$dir/universe"
 fi

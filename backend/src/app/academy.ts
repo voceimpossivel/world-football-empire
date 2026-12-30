@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { publish } from '../platform/events.ts';
 import {
-  conditionsOf, createGrowthProfiles, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutDraft, type TryoutFocus,
+  conditionsOf, createGrowthProfiles, GROUND, groundGrowth, groundOf, orderPitch, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutDraft, type TryoutFocus,
   seenPotential,
 } from '../modules/academy/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
@@ -111,10 +111,11 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
   const condition = await conditionsOf(tx, ids), injured = await injuriesOn(tx, ids, day);
   const levels = (of: Category, position?: Position): number[] => rows.filter((r) => r.category === of && (!position || r.position === position)).map((r) => levelOf(r, r.position)).sort((a, b) => b - a);
   const typical = (of: Category): number => tenth(middle(rows.filter((r) => r.category === of).map((r) => shown(r, r.position))));
-  const first = middle(levels('men_first')), u20 = middle(levels('men_u20')), { level, next } = await investmentOf(tx, clubId, day), costs = await academyCosts(tx, c.universeId, clubId, day);
+  const first = middle(levels('men_first')), u20 = middle(levels('men_u20')), { level, next } = await investmentOf(tx, clubId, day), costs = await academyCosts(tx, c.universeId, clubId, day), ground = await groundOf(tx, clubId, day);
   return {
     currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
     investment: { level, next, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError })) },
+    ground: ground && { ...ground, growth: groundGrowth(ground.pitches), next: ground.pitches >= GROUND.most ? null : { growth: groundGrowth(ground.pitches + 1), costCents: String(pitchPrice(costs)), days: GROUND.days } },
     teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: SQUAD[t.category].max, level: typical(t.category), played: t.played })),
     players: young.map((r) => {
       const now = levelOf(r, r.position), seen = shown(r, r.position), growth = r.before && seen - shown(r.before, r.position), base = r.category !== 'men_first', until = base ? yearOf(r.birthDate) + MAX_AGE[r.category] : null;
@@ -148,6 +149,30 @@ async function manage<T>(db: Db, userId: string, clubId: string, permission: str
     return work({ tx, universeId: u.id, seed: u.seed, day: u.day });
   });
 }
+
+/** Um campo custa parte do gasto usual da base num ano, seja qual for o investimento. */
+const pitchPrice = (costs: readonly bigint[]): bigint => costs[USUAL_LEVEL - 1]! * 12n * BigInt(Math.round(GROUND.price * 100)) / 100n;
+
+/** Encomenda mais um campo no centro de treinamento. pitches: quantos a pessoa viu prontos. Repetir no mesmo dia não cobra de novo. */
+export const buildPitch = (db: Db, userId: string, clubId: string, p: { pitches: number; costCents: string }) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, day }) => {
+  const ground = await groundOf(tx, clubId, day), readyOn = shift(day, GROUND.days);
+  if (!ground) throw new AppError('version_conflict');
+  if (ground.pitches !== p.pitches) throw new AppError('version_conflict', [`pitches:${ground.pitches}`]);
+  if (ground.work?.readyOn === readyOn) return { ...ground.work, replayed: true };
+  if (ground.work) throw new AppError('work_limit', [`retry_on:${ground.work.readyOn}`]);
+  if (ground.pitches >= GROUND.most) throw new AppError('work_limit');
+  const cost = pitchPrice(await academyCosts(tx, universeId, clubId, day));
+  if (cost !== BigInt(p.costCents)) throw new AppError('version_conflict', [`cost:${cost}`]);
+  if ((await recoveries(tx, [clubId], { open: true })).length) throw new AppError('insufficient_funds', ['debt_agreement']);
+  await openAccounts(tx, [clubId]);
+  await lockAccounts(tx, [clubId]);
+  if ((await balance(tx, clubId, 'cash')) < cost) throw new AppError('insufficient_funds');
+  const paid = await postTransaction(tx, { clubId, worldDay: day, description: 'Novo campo no centro de treinamento da base', idempotencyKey: `pitch:${day}`, entries: [{ account: 'academy', cents: cost }, { account: 'cash', cents: -cost }] });
+  if (paid.replayed) throw new Error(`pitch of club ${clubId} on ${day} was already paid`);
+  await orderPitch(tx, { clubId, orderedOn: day, readyOn, costCents: String(cost) });
+  await audit(tx, userId, 'academy.build', `club:${clubId}`, { readyOn, costCents: String(cost) });
+  return { readyOn, replayed: false };
+});
 
 /** Vale do primeiro dia do mês seguinte em diante. costCentsMonth é o custo que a pessoa leu. */
 export const setAcademyInvestment = (db: Db, userId: string, clubId: string, p: { level: number; costCentsMonth: string }) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, day }) => {

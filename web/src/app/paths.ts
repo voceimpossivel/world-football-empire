@@ -2,27 +2,36 @@ export const SECTIONS = ['overview', 'squad', 'lineup', 'daily', 'training', 'ac
 export type Section = (typeof SECTIONS)[number];
 /** Telas que mostram uma equipe por vez. */
 export type TeamSection = 'squad' | 'lineup' | 'daily' | 'training';
-export type Page = { page: 'home' } | { page: 'universes' } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' } | { page: 'operations' } | { page: 'operationsAudit' } | { page: 'operationsMatch'; matchId: string }
+/** O que a página de um campeonato mostra. */
+export type EditionView = 'table' | 'games' | 'leaders';
+export type Page = { page: 'home' } | { page: 'universes' } | { page: 'championships' } | { page: 'nations' } | { page: 'nation'; teamId: string } | { page: 'account' } | { page: 'preferences' } | { page: 'notFound' } | { page: 'operations' } | { page: 'operationsAudit' } | { page: 'operationsMatch'; matchId: string }
   | { page: 'club'; clubId: string; section: Section; teamId: string | null }
-  | { page: 'player'; playerId: string } | { page: 'edition'; editionId: string } | { page: 'match'; matchId: string };
+  | { page: 'player'; playerId: string } | { page: 'edition'; editionId: string; view: EditionView } | { page: 'match'; matchId: string };
 
 export const href = {
-  home: () => '/', universes: () => '/universes', account: () => '/account', preferences: () => '/preferences',
+  home: () => '/', universes: () => '/universes', championships: () => '/championships', nations: () => '/nations', nation: (teamId: string) => `/nation/${teamId}`, account: () => '/account', preferences: () => '/preferences',
+  /** A página do clube ou, numa seleção, a dela. */
+  side: (x: { teamId: string; clubId: string | null }): string => (x.clubId === null ? `/nation/${x.teamId}` : `/club/${x.clubId}`),
   club: (id: string, section: Section = 'overview') => (section === 'overview' ? `/club/${id}` : `/club/${id}/${section}`),
   team: (clubId: string, section: TeamSection, teamId: string) => `/club/${clubId}/${section}/${teamId}`,
-  player: (id: string) => `/player/${id}`, edition: (id: string) => `/edition/${id}`, match: (id: string) => `/match/${id}`,
+  player: (id: string) => `/player/${id}`, edition: (id: string, view: EditionView = 'table') => (view === 'table' ? `/edition/${id}` : `/edition/${id}/${view}`), match: (id: string) => `/match/${id}`,
   operations: () => '/operations', operationsAudit: () => '/operations/audit', operationsMatch: (id: string) => `/operations/match/${id}`,
 };
 
 const ID = '([1-9]\\d{0,17})';
 const CLUB = new RegExp(`^/club/${ID}(?:/(academy|fixtures|competitions|transfers|contracts|finance|stadium|news|history)|/(squad|lineup|daily|training)(?:/${ID})?)?$`);
-const THING = new RegExp(`^/(player|edition|match)/${ID}$`);
+const NATION = new RegExp(`^/nation/${ID}$`);
+const THING = new RegExp(`^/(player|edition|match)/${ID}$`), EDITION = new RegExp(`^/edition/${ID}/(games|leaders)$`);
 const OPERATIONS_MATCH = new RegExp(`^/operations/match/${ID}$`);
 
 export function matchPath(path: string): Page {
   const p = path.length > 1 ? path.replace(/\/+$/, '') : path;
   if (p === '/') return { page: 'home' };
   if (p === '/universes') return { page: 'universes' };
+  if (p === '/championships') return { page: 'championships' };
+  if (p === '/nations') return { page: 'nations' };
+  const nation = NATION.exec(p);
+  if (nation) return { page: 'nation', teamId: nation[1]! };
   if (p === '/account') return { page: 'account' };
   if (p === '/preferences') return { page: 'preferences' };
   if (p === '/operations') return { page: 'operations' };
@@ -31,7 +40,9 @@ export function matchPath(path: string): Page {
   if (watched) return { page: 'operationsMatch', matchId: watched[1]! };
   const club = CLUB.exec(p);
   if (club) return { page: 'club', clubId: club[1]!, section: (club[2] ?? club[3] ?? 'overview') as Section, teamId: club[4] ?? null };
+  const edition = EDITION.exec(p);
+  if (edition) return { page: 'edition', editionId: edition[1]!, view: edition[2] as EditionView };
   const [, kind, id] = THING.exec(p) ?? [];
   if (!id) return { page: 'notFound' };
-  return kind === 'player' ? { page: 'player', playerId: id } : kind === 'edition' ? { page: 'edition', editionId: id } : { page: 'match', matchId: id };
+  return kind === 'player' ? { page: 'player', playerId: id } : kind === 'edition' ? { page: 'edition', editionId: id, view: 'table' } : { page: 'match', matchId: id };
 }

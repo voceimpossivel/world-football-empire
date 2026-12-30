@@ -12,7 +12,9 @@ export interface TeamHead {
   maxAge: number | null;
 }
 
-const COLOURS = `json_build_object('main', c.primary_color, 'second', c.secondary_color) colours`;
+const COLOURS_OF = `json_build_object('main', c.primary_color, 'second', c.secondary_color)`, COLOURS = `${COLOURS_OF} colours`;
+/** As cores de cada seleção ainda não estão no jogo: todas usam as mesmas. */
+const NATION_COLOURS = `json_build_object('main', '#24415F', 'second', '#FFFFFF')`;
 const HEAD = `c.id, c.name, c.short_name "shortName", ${COLOURS}, c.universe_id "universeId", u.current_day::text "currentDay"`;
 
 /** Em ordem de id. Clube inexistente simplesmente não aparece. */
@@ -50,10 +52,12 @@ export async function teamHeads(db: Db | Tx, ids: readonly string[]): Promise<Te
 }
 export const teamHead = async (db: Db | Tx, id: string): Promise<TeamHead | null> => (await teamHeads(db, [id]))[0] ?? null;
 
-export interface TeamLabel { teamId: string; clubId: string; name: string; shortName: string; colours: Colours }
+/** Seleção: clubId nulo, com o nome e o código do país. */
+export interface TeamLabel { teamId: string; clubId: string | null; name: string; shortName: string; colours: Colours }
 export async function teamLabels(db: Db | Tx, teamIds: readonly string[]): Promise<Map<string, TeamLabel>> {
   const { rows } = await db.query<TeamLabel>(
-    `SELECT t.id "teamId", c.id "clubId", c.name, c.short_name "shortName", ${COLOURS} FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1) ORDER BY t.id`, [teamIds]);
+    `SELECT t.id "teamId", c.id "clubId", coalesce(c.name, k.name) name, coalesce(c.short_name, k.code) "shortName", CASE WHEN c.id IS NULL THEN ${NATION_COLOURS} ELSE ${COLOURS_OF} END colours
+     FROM clubs.team t LEFT JOIN clubs.club c ON c.id = t.club_id LEFT JOIN world.country k ON k.id = t.country_id WHERE t.id = ANY($1) ORDER BY t.id`, [teamIds]);
   return new Map(rows.map((r) => [r.teamId, r]));
 }
 

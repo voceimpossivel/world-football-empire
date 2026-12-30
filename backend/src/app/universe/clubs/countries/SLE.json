@@ -1,11 +1,13 @@
 {
   "country": "SLE",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568374"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568374",
+    "https://www.rsssf.org/tabless/sier2026.html"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["sle-east-end-lions-fc", "sle-kallon-fc", "sle-mighty-blackpool-fc", "sle-old-edwardians-fc", "sle-ports-authority-fc", "sle-diamond-stars-fc", "sle-wusum-stars-fc", "sle-bai-bureh-warriors", "sle-bhantal-fc", "sle-bullom-stars-fc", "sle-waterloo-fc", "sle-western-united-fc", "sle-wilberforce-strikers-fc", "sle-bo-rangers-fc", "sle-kamboi-eagles-fc", "sle-star-sport-academy"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["sle-east-end-lions-fc", "sle-kallon-fc", "sle-mighty-blackpool-fc", "sle-old-edwardians-fc", "sle-ports-authority-fc", "sle-diamond-stars-fc", "sle-wusum-stars-fc", "sle-bai-bureh-warriors", "sle-bhantal-fc", "sle-bullom-stars-fc", "sle-waterloo-fc", "sle-western-united-fc", "sle-wilberforce-strikers-fc", "sle-bo-rangers-fc", "sle-kamboi-eagles-fc", "sle-star-sport-academy"]}},
+    {"competition": "Ligas regionais", "season": 2026, "tier": 2, "entries": {"Noroeste": ["sle-great-scarcies-united", "sle-marampa-stars-fc", "sle-thorn-thorn-fc", "sle-shrewsbury-fc", "sle-mambolo-young-stars-fc", "sle-tornado-fc", "sle-cheltenham-town-fc", "sle-barcelona-fc", "sle-konta-united-fc", "sle-sella-rangers-fc"], "Área Oeste, zona leste": ["sle-wellington-people-fc", "sle-waterloo-fc", "sle-luawa-fc", "sle-rslaf", "sle-aik-freetong", "sle-scott-fc", "sle-dolly-fc", "sle-royal-park-rangers", "sle-slp", "sle-jalal-fc"], "Área Oeste, zona oeste": ["sle-goderich-fc", "sle-western-united-fc", "sle-brookfields-city", "sle-regents-olympic", "sle-star-sport-academy-jr", "sle-real-republicans", "sle-aberdeen-community", "sle-real-mack", "sle-kallon-fc-junior", "sle-real-friends-fc"]}}
   ],
   "clubs": [
     {"id": "sle-east-end-lions-fc", "name": "East End Lions FC", "short": "EEL", "region": "W", "city": "Freetown", "founded": 1928, "stadium": "National Stadium", "capacity": 36000, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q283669"},
@@ -23,6 +25,34 @@
     {"id": "sle-wilberforce-strikers-fc", "name": "Wilberforce Strikers FC", "short": "WSF", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "sle-bo-rangers-fc", "name": "Bo Rangers FC", "short": "BRF", "region": "S", "city": "Bo", "founded": 1954, "stadium": "Bo Stadium", "capacity": 4000, "colours": ["#00B293", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q3510039"},
     {"id": "sle-kamboi-eagles-fc", "name": "Kamboi Eagles FC", "short": "KEF", "region": "E", "city": "Kenema", "founded": null, "stadium": "Kenema City Field", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": null},
-    {"id": "sle-star-sport-academy", "name": "Star Sport Academy", "short": "SSA", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null}
+    {"id": "sle-star-sport-academy", "name": "Star Sport Academy", "short": "SSA", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
+    {"id": "sle-great-scarcies-united", "name": "Great Scarcies United", "short": "GSU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-marampa-stars-fc", "name": "Marampa Stars FC", "short": "MSF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-thorn-thorn-fc", "name": "Thorn Thorn FC", "short": "TTF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-shrewsbury-fc", "name": "Shrewsbury FC", "short": "SHR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-mambolo-young-stars-fc", "name": "Mambolo Young Stars FC", "short": "MYS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-tornado-fc", "name": "Tornado FC", "short": "TOR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-cheltenham-town-fc", "name": "Cheltenham Town FC", "short": "CTF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-barcelona-fc", "name": "Barcelona FC", "short": "BAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-konta-united-fc", "name": "Konta United FC", "short": "KUF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-sella-rangers-fc", "name": "Sella Rangers FC", "short": "SRF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-wellington-people-fc", "name": "Wellington People FC", "short": "WPF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-luawa-fc", "name": "Luawa FC", "short": "LUA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-rslaf", "name": "RSLAF", "short": "RSL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-aik-freetong", "name": "AIK Freetong", "short": "AIK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-scott-fc", "name": "Scott FC", "short": "SCO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-dolly-fc", "name": "Dolly FC", "short": "DOL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-royal-park-rangers", "name": "Royal Park Rangers", "short": "RPR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-slp", "name": "SLP", "short": "SLP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-jalal-fc", "name": "Jalal FC", "short": "JAL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-goderich-fc", "name": "Goderich FC", "short": "GOD", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-brookfields-city", "name": "Brookfields City", "short": "BRO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-regents-olympic", "name": "Regents Olympic", "short": "REG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-star-sport-academy-jr", "name": "Star Sport Academy Jr.", "short": "STA", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null, "reserve": true},
+    {"id": "sle-real-republicans", "name": "Real Republicans", "short": "REA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-aberdeen-community", "name": "Aberdeen Community", "short": "ABE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-real-mack", "name": "Real Mack", "short": "REM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "sle-kallon-fc-junior", "name": "Kallon FC Junior", "short": "KFJ", "region": "W", "city": "Freetown", "founded": null, "stadium": null, "capacity": null, "colours": ["#02923E", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": null, "reserve": true},
+    {"id": "sle-real-friends-fc", "name": "Real Friends FC", "short": "RFF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null}
   ]
 }

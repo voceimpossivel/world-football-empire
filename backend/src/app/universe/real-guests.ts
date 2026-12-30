@@ -55,3 +55,14 @@ export const GUESTS: Readonly<Record<string, GuestCountry>> = {
   SCO: { name: 'Escócia', wealth: 1, names: ENGLISH }, SRB: { name: 'Sérvia', wealth: .5, names: SOUTH_SLAVIC }, SUI: { name: 'Suíça', wealth: .9, names: both(GERMAN, FRENCH, ITALIAN) }, SVK: { name: 'Eslováquia', wealth: .5, names: SLOVAK },
   SVN: { name: 'Eslovênia', wealth: .4, names: SLOVENE }, SWE: { name: 'Suécia', wealth: .7, names: SWEDISH }, TUR: { name: 'Turquia', wealth: 1.2, names: TURKISH }, UKR: { name: 'Ucrânia', wealth: .6, names: UKRAINIAN },
 };
+
+const MOLDOVAN = both(ROMANIAN, pool(`Artur Vadim Veaceslav Serghei Igor Victor`, `Rusu Ceban Cebotari Munteanu Ciobanu Rotaru Lungu Cojocaru`));
+const MALTESE = pool(`Joseph Matthew Luke Andrew Ryan Jake Paul Zach Kurt Steve Mark Neil Clayton Ian Karl Jean Nicholas Gabriel Daniel Owen`, `Borg Camilleri Vella Farrugia Zammit Galea Micallef Grech Attard Spiteri Azzopardi Mifsud Caruana Muscat Agius Pace Schembri Abela Sammut Fenech`);
+
+/** Países que só têm seleção no jogo: nenhum clube deles joga ainda. */
+export const NATION_ONLY = { LIE: 'Liechtenstein', SMR: 'San Marino', MLT: 'Malta', MDA: 'Moldávia' } as const;
+const SMALL: Readonly<Record<string, NamePool>> = {
+  LIE: GERMAN, SMR: ITALIAN, MLT: MALTESE, MDA: MOLDOVAN, NIR: ENGLISH, WAL: ENGLISH, MKD: SOUTH_SLAVIC, MNE: SOUTH_SLAVIC, KVX: ALBANIAN, LUX: both(FRENCH, GERMAN),
+};
+/** Nomes para completar a seleção de um país com poucos atletas no jogo. Nulo: país sem lista. */
+export const nationNames = (code: string): NamePool | null => SMALL[code] ?? GUESTS[code]?.names ?? null;

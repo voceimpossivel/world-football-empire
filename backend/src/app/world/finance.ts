@@ -12,10 +12,12 @@ import { venuesOf } from '../../modules/infrastructure/contract.ts';
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 
+/** Divisões nacionais de um país que o jogo mostra por inteiro. */
+const PYRAMID = 4;
 interface Club extends ClubEconomy { id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
 interface League { context: LeagueContext; /** Do cabeça de chave 1 em diante. */ clubs: Club[] }
 
@@ -38,7 +40,11 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
     }));
   }, save);
   const grounds = await groundsOf(tx, universeId);
+  // Abaixo da quarta divisão não há campeonato nacional: é o caso dos pequenos do Brasil. Nos outros países, quem está sem liga joga uma que o jogo não mostra.
+  const depth = new Map<string, number>();
+  for (const c of all) depth.set(c.countryId, Math.max(depth.get(c.countryId) ?? 0, c.tier ?? 0));
   for (const c of all) {
+    if (c.tier === null && c.teamId !== null) c.unseenLeague = depth.get(c.countryId)! < PYRAMID;
     c.market = sizes.get(c.countryId)!;
     const { upkeep, rent } = groundOf(grounds, c.id);
     Object.assign(c, { upkeep, rent, shows: showIncome(grounds, c.id, c.market) });
@@ -149,11 +155,11 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
   const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay), posts = await monthlyPosts(tx, universeId, firstDay, lastDay), crew = await monthlyCrew(tx, universeId, firstDay, lastDay);
   const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r])), ends: MonthEnd[] = [];
   const postings = ids.flatMap((id): Posting[] => {
-    const c = clubs.get(id)!, b = books.get(id)!, league = c.editionId ? leagues.get(c.editionId)! : null;
+    const c = clubs.get(id)!, unseen = unseenLeague(clubs.get(id)!), b = books.get(id)!, league = c.editionId ? leagues.get(c.editionId)! : null;
     const deal = deals.get(id), base = revenueBase(b.revenueCents, fullYear(b.firstDay, lastDay), projected(c, leagues));
     const drafts = closeBooks(booksOf(b, deal), {
       label, wages: wages.get(id) ?? 0n, posts: posts.get(id) ?? 0n, crew: crew.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
-      tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, sponsorship: cents(sponsorship(c) / 12),
+      tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, unseen: { tv: cents(unseen.tv / 12), tickets: cents(unseen.tickets / 12) }, sponsorship: cents(sponsorship(c) / 12),
       stadium: cents(stadiumUpkeep(c) / 12), operations: cents(operatingCost(c) / 12), academy: cents(academyCost(c) / 12),
       creditLimit: deal ? 0n : creditLimit(base), ...(deal ? { installment: b.settlementCents - scheduled(deal, monthsBetween(deal.since, lastDay)) } : {}),
     });
@@ -237,7 +243,8 @@ async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<st
   // Quem joga para não cair não recebe por isso.
   for (const r of rows.filter((x) => !paid.has(key(x)) && (!x.regulation || !x.reached || titlePath(x.regulation).includes(x.reached)))) {
     const path = r.regulation && titlePath(r.regulation);
-    const entrants = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [r.e])).rows.map((x) => byTeam.get(x.t)!);
+    const entrants = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [r.e])).rows.flatMap((x) => byTeam.get(x.t) ?? []);
+    if (!entrants.length) continue; // torneio de seleções: nenhum clube recebe
     const rounds = path?.length ?? cupRounds(r.n), { pot } = leagueContext(entrants);
     // Com entrada em fases diferentes, vale a mesma conta: cada fase custa igual, dividida por quem chegou a ela.
     const amount = cents(r.regulation === null ? cupPrize(pot, rounds, r.reached || rounds + 1) : pot * RULES.cupPrizes / rounds / r.teams.length);
