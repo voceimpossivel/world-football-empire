@@ -83,6 +83,10 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
   assert.ok(table.every((r) => r.played === 24));
   const starts = async (name: string): Promise<number> => (await editionHeads(db, [await edition(name)]))[0]!.seasonStartsYear;
   assert.deepEqual([await starts('EFL Championship'), await starts('FA Cup'), await starts('Série A do Brasil')], [2026, 2026, 2027]);
+  // As copas daqui começaram em agosto: em andamento, mesmo a que só volta a ter jogo em fevereiro. As que ainda vão começar, não.
+  const state = async (name: string): Promise<string> => (await editionHeads(db, [await edition(name)]))[0]!.state;
+  for (const c of cups) assert.equal(await state(c.now.name), 'running', c.now.name);
+  assert.deepEqual([await state('Copa do Brasil'), await state('Repescagem da Bundesliga')], ['scheduled', 'scheduled']);
   assert.deepEqual(new Map(table.map((r) => [r.team.name, r.points])), new Map([...table].map((r) => [r.team.name, points(entrants('ENG', 'EFL Championship', 2027).find((c) => c.name === r.team.name)!.id)])));
 
   // Liga dos Campeões depois de seis rodadas, com as duas últimas nas datas da Uefa e os jogos reais.

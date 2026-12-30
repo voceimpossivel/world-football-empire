@@ -365,6 +365,8 @@ export const NationalTeam = z.strictObject({
   teamId: id, country,
   /** A convocação mais nova: pode ser de uma data FIFA que ainda vem, está em curso ou já passou. Nula se o país nunca convocou. club é o de hoje. */
   callUp: z.strictObject({ from: day, to: day, players: z.array(z.strictObject({ playerId: id, name: z.string(), position: z.string(), club: z.strictObject({ id, name: z.string() }).nullable() })) }).nullable(),
+  /** A data FIFA cuja lista ainda não saiu: calledOn é o dia da lista. Vale para todos; país com poucos profissionais pode não ser convocado. */
+  nextWindow: z.strictObject({ calledOn: day, from: day, to: day }),
   /** Até 40, do mais novo ao mais antigo, com os que ainda vão acontecer. */
   fixtures: z.array(z.strictObject({ id, day, home: z.strictObject({ teamId: id, country }), away: z.strictObject({ teamId: id, country }), status: matchStatus.nullable(), score })),
 });
