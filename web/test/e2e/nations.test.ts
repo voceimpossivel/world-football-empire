@@ -35,6 +35,10 @@ test('seleções: a lista, os convocados e os amistosos, e o clube avisado de qu
   await nations.filter({ hasText: called.country }).click();
   await page.getByRole('heading', { level: 1, name: called.country }).waitFor();
   assert.equal(await page.locator('.called li').count(), 26);
+  // Com os de março já chamados, a próxima data é a seguinte.
+  const next = await page.locator('.bio dd').allTextContents();
+  assert.equal(next.length, 2);
+  assert.doesNotMatch(next.join(), /mar\. de 2027/);
   await visible(page, 'de 22 de mar. de 2027 a 30 de mar. de 2027');
   assert.equal(await page.getByText('A jogar').count(), 2);
 
