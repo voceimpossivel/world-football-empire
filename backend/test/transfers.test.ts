@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PROFILES, smallUniverse, squadPositions, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, MARKET, observe, pickFree, purse, wageRoom, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, wageRoom, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
@@ -331,6 +331,11 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
     const c = club(profile), appraise = appraiser({ ...base, club: c });
     return { profile, garoto: appraise(young, rival)?.max ?? 0, veterano: appraise(old, rival)?.max ?? 0, pede: askingPrice({ ...base, club: c, day: '2027-01-10' }, squad[21]!) };
   });
+  // Todo perfil aparece no mercado: o mais calmo, uns três dias por janela. O clube de uma pessoa nunca procura sozinho.
+  const days = (c: MarketClub): number => Array.from({ length: 2000 }, (_, i) => lookingToday('1', c, `dia${i}`)).filter(Boolean).length / 2000;
+  for (const profile of PROFILES) assert.ok(days(club(profile)) > .09, profile);
+  assert.ok(days(club('investor')) > 1.5 * days(club('conservative')));
+  assert.equal(days({ ...club('investor'), control: 'human' }), 0);
   const by = Object.fromEntries(table.map((r) => [r.profile, r])) as Record<Profile, (typeof table)[number]>;
   assert.equal(new Set(table.map(({ profile: _, ...r }) => JSON.stringify(r))).size, PROFILES.length, JSON.stringify(table));
   assert.ok(by.investor.garoto > by.buyer.garoto && by.buyer.garoto > by.conservative.garoto, JSON.stringify(table));

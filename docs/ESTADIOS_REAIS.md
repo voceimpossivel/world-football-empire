@@ -58,3 +58,13 @@ O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a
 `backend/src/app/universe/training-centres.json`, lido por `training-centres.ts`: 105 centros de 96 clubes do Brasil e da Europa, lidos na Wikipédia em 30/12/2026. Cidade em 94, uso (profissional, base ou os dois) em 63, número de campos em 48 e ano de abertura em 55; o que a página não diz fica nulo. Entraram só centros em uso com nome conhecido: o do Botafogo (abandonado, segundo a página) e o do Paysandu (em obras) ficaram de fora, e também o Florya, do Galatasaray, que a página dá como fechando em 2025.
 
 É só cadastro: o jogo ainda não usa estes dados. O efeito na formação e no treino é da gestão da base.
+
+## Registro desta frente
+
+O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.
+
+- 30/12/2026: contorno de 32 grandes estádios da Europa, a partir do texto da Wikipédia.
+- 30/12/2026: obras no estádio próprio (migração 0082) e bilheteria limitada ao tamanho da torcida.
+- 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
+- 30/12/2026: 830 estádios (eram 617), 862 clubes com casa, formato de 143 deles e 105 centros de treinamento.
+- 30/12/2026: primeira parte, com dono, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela (migração 0080).
