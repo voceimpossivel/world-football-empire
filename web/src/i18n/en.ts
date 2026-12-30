@@ -1337,7 +1337,7 @@ export const en: Messages = {
   'stadium.as.tenant': 'tenant',
   'stadium.source': 'Data source',
   'stadium.shapeOf': '{name} from above',
-  'stadium.shapeHint': 'Simplified drawing, based on written descriptions.',
+  'stadium.shapeHint': 'Simplified drawing, based on written descriptions and photos.',
   'stadium.noShape': 'There is no data on the shape of this stadium yet.',
   'stadium.outline.oval': 'Oval.',
   'stadium.outline.rounded': 'Rectangular with rounded corners.',

@@ -9,10 +9,10 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 | Estádios | 368 | Wikidata e Wikipédia; `source` guarda o endereço. 57 estão sem fonte própria: valem os dados do catálogo de clubes |
 | Clubes com casa | 388 | 115 donos, 110 administram estádio de outro dono, 163 jogam de aluguel |
 | Dono conhecido | 278 | 155 públicos, 116 de clube, 7 particulares. Os outros 90 aparecem como "não confirmado" |
-| Formato (`plan`) | 48 | texto da Wikipédia: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
+| Formato (`plan`) | 55 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
 | População da cidade | 336 | Wikidata; serve para estimar quantos shows a cidade recebe |
 
-Não há foto, escudo nem marca de patrocinador. Nenhuma foto foi consultada para o formato.
+Não há foto, escudo nem marca de patrocinador. Quando o texto e a foto divergem, vale o texto, menos na ponta aberta da Fonte Nova, que a foto mostra. Foto de baixa certeza não entrou.
 
 ## Regras do jogo
 
@@ -32,7 +32,7 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 
 ## Limites conhecidos
 
-- 320 estádios sem formato. O desenho dos outros é simplificado, e em 40 deles o contorno não foi confirmado.
+- 313 estádios sem formato. O desenho dos outros é simplificado, e em 30 deles o contorno não foi confirmado, então a tela não desenha.
 - Os contratos entre clubes e donos mudam; os daqui são os da data em `readOn`.
 - Capacidade: vale a do catálogo de clubes; quando ela e o artigo do estádio divergem, vale o artigo. Pode diferir do laudo do ano.
 - Sem casa, porque nenhuma fonte lida diz o estádio: 5 clubes: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC e Urumajó.

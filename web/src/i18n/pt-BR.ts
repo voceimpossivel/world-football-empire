@@ -1336,7 +1336,7 @@ export const ptBR = {
   'stadium.as.tenant': 'de aluguel',
   'stadium.source': 'Fonte dos dados',
   'stadium.shapeOf': '{name} visto de cima',
-  'stadium.shapeHint': 'Desenho simplificado, feito a partir de descrições escritas.',
+  'stadium.shapeHint': 'Desenho simplificado, feito a partir de descrições escritas e fotos.',
   'stadium.noShape': 'Ainda não há dados do formato deste estádio.',
   'stadium.outline.oval': 'Oval.',
   'stadium.outline.rounded': 'Retangular com cantos arredondados.',
