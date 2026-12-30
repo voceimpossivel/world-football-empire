@@ -67,7 +67,7 @@ O que continua **estimado**: a reputação dos clubes, que diz o tamanho deles; 
 
 ## Carreira dos atletas
 
-A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 1.819 dos 4.783 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Cerca de 1.400 têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá.
+A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 1.819 dos 4.818 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Cerca de 1.400 têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá.
 
 - **Os números são de liga e costumam estar atrasados**, porque voluntários os atualizam. Valem como "pelo menos", até a leitura. Falta clube, principalmente recente: por isso a ficha não soma nada como total de carreira. Nulo é "não se sabe", nunca zero.
 - Só entra quem foi ligado à Wikidata por nome e nascimento iguais. Trinta ligações mais fracas ficaram de fora, e quem não tem data de nascimento também.

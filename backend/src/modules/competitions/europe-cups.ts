@@ -21,15 +21,16 @@ const FILES = 'a lista de inscritos, o prazo dela e a proibição de jogar por d
 const LOWER = 'só entram os clubes que existem no jogo: na vida real, clubes de divisões mais baixas disputam fases anteriores', HOST = 'o mando é sorteado, sem a preferência que o regulamento dá ao clube de divisão inferior';
 const COMMON = [CARDS, FILES];
 
-export interface EuropeanCup { code: string; now: Published; next: Published }
+/** `before`: a da temporada seguinte num mundo criado antes de o país ter segunda divisão, com menos clubes. */
+export interface EuropeanCup { code: string; now: Published; next: Published; before?: Published }
 interface Texts { now?: string[]; next?: string[]; both?: string[] }
-const cup = (code: string, name: string, sources: string[], rules: Conduct, now: Pick<Published, 'pools' | 'stages'>, next: Pick<Published, 'pools' | 'stages'>, t: Texts): EuropeanCup => {
+const cup = (code: string, name: string, sources: string[], rules: Conduct, now: Pick<Published, 'pools' | 'stages'>, next: Pick<Published, 'pools' | 'stages'>, t: Texts, before?: Pick<Published, 'pools' | 'stages'>): EuropeanCup => {
   const make = (version: number, body: Pick<Published, 'pools' | 'stages'>, more: string[]): Published => {
     // Regra que começa numa fase já passada vale desde a primeira que falta.
     const has = (k: string): boolean => body.stages.some((s) => s.key === k), { clearBefore, varFrom, ...rest } = rules, clear = clearBefore?.filter(has);
     return { name, version, ...body, champion: winners('final'), sources, simplified: [...more, ...(t.both ?? []), ...COMMON], conduct: { ...rest, ...(varFrom ? { varFrom: has(varFrom) ? varFrom : body.stages[0]!.key } : {}), ...(clear?.length ? { clearBefore: clear } : {}) } };
   };
-  return { code, now: make(2027, now, t.now ?? []), next: make(2028, next, [LOWER, ...(t.next ?? [])]) };
+  return { code, now: make(2027, now, t.now ?? []), next: make(2028, next, [LOWER, ...(t.next ?? [])]), ...(before ? { before: make(2028, before, [LOWER, ...(t.next ?? [])]) } : {}) };
 };
 /** A chave principal, de 32 se nada for dito: os mais fracos decidem as últimas vagas num jogo a mais. */
 const entry = (clubs: number, size = 32): Record<string, number> => ({ principais: 2 * size - clubs, preliminar: 2 * (clubs - size) });
@@ -166,13 +167,15 @@ export const EUROPE_CUPS: readonly EuropeanCup[] = [
       extra('regioes_quartas', [winners('regioes_etapa2')], { beside: true }), extra('regioes_quartas2', [winners('regioes_quartas'), losers('liga_quartas')], { pairing: 'duos', beside: true }),
       extra('liga_semifinal', [winners('liga_quartas')], { legs: 2, beside: true }), extra('regioes_semifinal', [winners('regioes_quartas2')], { beside: true }),
       extra('final', [winners('liga_semifinal'), winners('regioes_semifinal')], NEUTRAL)] },
-    { pools: entry(20, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
-    { now: ['quem perde no caminho da liga cai para o das regiões: é a regra das edições anteriores, não conferida nesta', 'depois das oitavas os confrontos são sorteados'], next: ['mata-mata simples: na vida real há fase de grupos e dois caminhos'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR] }),
+    { pools: entry(35), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['quem perde no caminho da liga cai para o das regiões: é a regra das edições anteriores, não conferida nesta', 'depois das oitavas os confrontos são sorteados'], next: ['mata-mata simples: na vida real há fase de grupos e dois caminhos'], both: ['a prorrogação não foi conferida em fonte', BENCH, VAR] },
+    { pools: entry(20, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] }),
   cup('BUL', 'Copa da Bulgária', ['https://www.poluvreme.bg/futbol/kupa-na-balgariya-chetvartfinalite-sa-na-2-i-3-mart-2027-koy-sreshtu-kogo-igrae/', 'https://www.bta.bg/bg/news/sport/1267330-tsska-si-osiguri-sreshta-s-cherno-more-na-chetvartfinalite-za-kupata-na-balgariy'],
     conduct(3, 9, 'semifinal'),
     { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
-    { pools: entry(14, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
-    { now: ['as datas da semifinal e da final são suposição'], both: ['a semifinal em ida e volta é a regra da edição anterior', 'a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] }),
+    { pools: entry(30, 16), stages: [extra('preliminar', [pool('preliminar')]), extra('oitavas', [pool('principais'), winners('preliminar')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['as datas da semifinal e da final são suposição'], both: ['a semifinal em ida e volta é a regra da edição anterior', 'a prorrogação não foi conferida em fonte', BENCH, VAR, BERTH] },
+    { pools: entry(14, 8), stages: [extra('preliminar', [pool('preliminar')]), extra('quartas', [pool('principais'), winners('preliminar')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] }),
   cup('SVK', 'Copa da Eslováquia', ['https://futbalsfz.sk/slovnaft-cup-pozname-stvrtfinalove-dvojice-dohravka-pohronia-so-slovanom-ma-novy-termin/', 'https://www.teraz.sk/sport/slovan-moze-prist-do-skalice-obhajc/1014696-clanok.html'],
     conduct(3, 9, 'semifinal'),
     { pools: { quartas: 7, oitavas: 1, preliminar: 2 }, stages: [extra('preliminar', [pool('preliminar')], DRAWN), extra('oitavas', [pool('oitavas'), winners('preliminar')], { host: 'merit' }), extra('quartas', [pool('quartas'), winners('oitavas')], { pairing: 'ranked', host: 'merit' }), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
