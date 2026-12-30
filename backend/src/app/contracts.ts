@@ -55,7 +55,7 @@ const act = async <T>(db: Db, userId: string, clubId: string, playerId: string, 
     const u = await lockUniverse(tx, c.universeId);
     if (u.day.endsWith('-12-31')) throw new AppError('window_closed', ['season_turn']);
     const clubs = await marketClubs(tx, u.id, false);
-    return work({ tx, universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: yearOf(u.day), club: clubs.get(clubId)!, clubs, can, squad: await marketPlayers(tx, u.id, u.day, null, null, clubId) });
+    return work({ tx, universeId: u.id, seed: u.seed, day: u.day, tomorrow: shift(u.day, 1), year: yearOf(u.day), club: clubs.get(clubId)!, clubs, can, squad: await marketPlayers(tx, u.id, u.day, null, clubId) });
   });
 };
 const manages = (can: string[]): boolean => can.includes('contracts.manage');
@@ -142,7 +142,7 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   const o: Draft = { playerId: s.playerId, kind: 'free_agent', contractId: null, category: s.category, oldWageCentsMonth: '0', wageCentsMonth: s.wageCentsMonth, contractUntil: contractEnd(d.year, s.seasons) };
   const { past, same } = await repeated(d, o), deal = await dealOn(d.tx, s.playerId, d.tomorrow);
   if (same && (same.outcome === 'refused' || deal?.clubId === clubId)) return offerView(same, same.outcome === 'accepted' ? deal!.id : null, true);
-  if (!(await currentWindow(d.tx, d.universeId, d.day))?.open) throw new AppError('window_closed');
+  if (!(await currentWindow(d.tx, d.universeId, d.day, clubId))?.open) throw new AppError('window_closed');
   if (deal) throw new AppError('player_not_transferable', [deal.clubId === clubId ? 'own_player' : 'has_contract']);
   const found = (await freePlayers(d.tx, d.universeId, d.day, { playerId: s.playerId }))[0];
   if (!found) {
@@ -177,7 +177,7 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('transfers.view')) throw new AppError('forbidden');
   const day = c.currentDay, year = yearOf(day), seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
-  const club = (await marketClubs(tx, c.universeId, false)).get(clubId)!, squad = await marketPlayers(tx, c.universeId, day, null, null, clubId);
+  const club = (await marketClubs(tx, c.universeId, false)).get(clubId)!, squad = await marketPlayers(tx, c.universeId, day, null, clubId);
   const found = (await freePlayers(tx, c.universeId, day, { position: f.position })).flatMap((p) => {
     if (p.released || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit(p, p.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
@@ -186,7 +186,7 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
   }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1);
   return {
-    currentDay: day, window: await currentWindow(tx, c.universeId, day), canSign: can.includes('contracts.manage') && !club.recovering,
+    currentDay: day, window: await currentWindow(tx, c.universeId, day, clubId), canSign: can.includes('contracts.manage') && !club.recovering,
     players: page.map(({ p, low, high, sum }) => ({
       id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
       guideWageCentsMonth: String(Math.round(usualWage(squad, 'men_first', sum / 2, p.seasonAge) / 1e4) * 1e4),
@@ -258,7 +258,7 @@ async function reader(tx: Tx, userId: string, clubId: string) {
 export const clubContracts = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
   const me = await reader(tx, userId, clubId), deals = await clubDeals(tx, clubId, me.tomorrow), ids = deals.map((x) => x.playerId);
   const people = new Map((await playersOn(tx, ids, me.day)).map((p) => [p.id, p])), hurt = await injuriesOn(tx, ids, me.tomorrow), offers = await offersOf(tx, clubId, ids, me.day);
-  const category = new Map((await marketPlayers(tx, me.universeId, me.day, null, null, clubId)).map((p) => [p.id, p.category]));
+  const category = new Map((await marketPlayers(tx, me.universeId, me.day, null, clubId)).map((p) => [p.id, p.category]));
   const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
   return {
     currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(await payrollCeiling(tx, clubId)), debtAgreement: recovering,

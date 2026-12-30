@@ -1742,5 +1742,1252 @@
     "wikidata": "Q2449294"
    }
   ]
+ },
+ {
+  "club": "América Mineiro",
+  "foundedOn": "1912-04-30",
+  "source": "https://pt.wikipedia.org/wiki/América_Futebol_Clube_(Belo_Horizonte)",
+  "history": "O nome saiu de um sorteio entre os fundadores, em 1912. O Coelho ganhou dez Campeonatos Mineiros seguidos, de 1916 a 1925, marca nacional que divide com o ABC. Venceu a Série B em 1997 e 2017 e a Série C em 2009, e revelou Tostão, Gilberto Silva e Fred.",
+  "idols": [
+   {
+    "name": "Tostão",
+    "line": "FW",
+    "fromYear": 1962,
+    "toYear": 1963,
+    "wikidata": "Q311407"
+   },
+   {
+    "name": "Éder Aleixo",
+    "line": "FW",
+    "fromYear": 1975,
+    "toYear": 1976,
+    "wikidata": "Q273766"
+   },
+   {
+    "name": "Gilberto Silva",
+    "line": "MF",
+    "fromYear": 1997,
+    "toYear": 2000,
+    "wikidata": "Q190142"
+   },
+   {
+    "name": "Euller",
+    "line": "FW",
+    "fromYear": 1988,
+    "toYear": 2011,
+    "wikidata": "Q197563"
+   },
+   {
+    "name": "Milagres",
+    "line": "GK",
+    "wikidata": "Q10330004"
+   },
+   {
+    "name": "Jair Bala",
+    "line": "FW",
+    "deceased": true,
+    "wikidata": "Q10304980"
+   },
+   {
+    "name": "Tupãzinho",
+    "line": "FW",
+    "fromYear": 1997,
+    "toYear": 1999,
+    "wikidata": "Q4000541"
+   },
+   {
+    "name": "Satyro Taboada",
+    "line": "FW",
+    "deceased": true,
+    "wikidata": "Q16940998"
+   }
+  ]
+ },
+ {
+  "club": "Paysandu",
+  "foundedOn": "1914-02-02",
+  "source": "https://pt.wikipedia.org/wiki/Paysandu_Sport_Club",
+  "history": "Nasceu em Belém em 1914, depois de uma polêmica com o resultado de um jogo do Norte Club. O Papão da Curuzu venceu a Série B em 1991 e 2001 e a Copa dos Campeões de 2002, que o levou à Libertadores do ano seguinte.",
+  "idols": [
+   {
+    "name": "Vandick",
+    "line": "FW",
+    "wikidata": "Q16941005"
+   },
+   {
+    "name": "Robgol",
+    "line": "FW",
+    "fromYear": 2003,
+    "toYear": 2007,
+    "wikidata": "Q1255932"
+   },
+   {
+    "name": "Cacaio",
+    "line": "FW",
+    "fromYear": 1991,
+    "toYear": 1992,
+    "wikidata": "Q21005248"
+   },
+   {
+    "name": "Suíço",
+    "line": "DF",
+    "deceased": true,
+    "wikidata": "Q48865897"
+   },
+   {
+    "name": "Sandro Goiano",
+    "line": "MF",
+    "fromYear": 2001,
+    "toYear": 2011,
+    "wikidata": "Q7416862"
+   },
+   {
+    "name": "Vélber",
+    "line": "MF",
+    "wikidata": "Q10392674"
+   }
+  ]
+ },
+ {
+  "club": "Avaí",
+  "foundedOn": "1923-09-01",
+  "source": "https://pt.wikipedia.org/wiki/Avaí_Futebol_Clube",
+  "history": "Fundado em Florianópolis como Avahy, venceu o primeiro Campeonato Catarinense, em 1924. Estreou no Campeonato Brasileiro em 1974, ganhou a Série C em 1998 e foi vice da Série B em 2016.",
+  "idols": [
+   {
+    "name": "Zenon",
+    "line": "MF",
+    "fromYear": 1973,
+    "toYear": 1975,
+    "wikidata": "Q1747611"
+   },
+   {
+    "name": "Saul",
+    "line": "FW",
+    "deceased": true,
+    "wikidata": "Q10368639"
+   },
+   {
+    "name": "Adílson Heleno",
+    "line": "MF",
+    "wikidata": "Q16143427"
+   },
+   {
+    "name": "Balduíno",
+    "line": "MF",
+    "wikidata": "Q10311294"
+   },
+   {
+    "name": "Juti",
+    "line": "FW",
+    "wikidata": "Q10312664"
+   }
+  ]
+ },
+ {
+  "club": "Ponte Preta",
+  "foundedOn": "1900-08-11",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Atlética_Ponte_Preta",
+  "history": "Criada por estudantes de Campinas em 1900, leva o nome do bairro onde nasceu. Foi vice-campeã paulista em 1970 e terceira colocada no Campeonato Brasileiro de 1981. Em 2013, chegou à final da Copa Sul-Americana.",
+  "idols": [
+   {
+    "name": "Dicá",
+    "line": "MF",
+    "wikidata": "Q10266153"
+   },
+   {
+    "name": "Polozzi",
+    "line": "DF",
+    "fromYear": 1974,
+    "toYear": 1978,
+    "wikidata": "Q2608403"
+   },
+   {
+    "name": "Juninho Fonseca",
+    "line": "DF",
+    "fromYear": 1974,
+    "toYear": 1989,
+    "wikidata": "Q1355555"
+   },
+   {
+    "name": "Waldir Peres",
+    "line": "GK",
+    "fromYear": 1970,
+    "toYear": 1989,
+    "deceased": true,
+    "wikidata": "Q954475"
+   },
+   {
+    "name": "Mineiro",
+    "line": "MF",
+    "fromYear": 1998,
+    "toYear": 2003,
+    "wikidata": "Q312687"
+   },
+   {
+    "name": "Washington",
+    "line": "FW",
+    "fromYear": 1998,
+    "toYear": 2002,
+    "wikidata": "Q467194"
+   }
+  ]
+ },
+ {
+  "club": "Londrina",
+  "foundedOn": "1956-04-05",
+  "source": "https://pt.wikipedia.org/wiki/Londrina_Esporte_Clube",
+  "history": "Fundado em 1956, ganhou o apelido de Tubarão vinte anos depois, nas manchetes dos jornais. Venceu a Série B de 1980 com goleada de 4 a 0 na final, foi campeão paranaense em 1981, 1992 e 2014 e levou a Primeira Liga em 2017.",
+  "idols": [
+   {
+    "name": "Élber",
+    "line": "FW",
+    "fromYear": 1990,
+    "toYear": 1991,
+    "wikidata": "Q44815"
+   }
+  ]
+ },
+ {
+  "club": "Amazonas",
+  "foundedOn": "2019-05-23",
+  "source": "https://pt.wikipedia.org/wiki/Amazonas_Futebol_Clube",
+  "history": "Um dos clubes mais jovens do país: nasceu em Manaus em 2019 e já ganhou a segunda divisão estadual naquele ano. Subiu da Série D em 2022 e, em 2023, foi campeão amazonense e da Série C. A onça-pintada é o mascote.",
+  "idols": []
+ },
+ {
+  "club": "Volta Redonda",
+  "foundedOn": "1976-02-09",
+  "source": "https://pt.wikipedia.org/wiki/Volta_Redonda_Futebol_Clube",
+  "history": "Surgiu em 1976, logo após a fusão do Rio de Janeiro com a Guanabara, com as cores da cidade do aço. O Voltaço venceu a Copa Rio pela primeira vez em 1994, a Série D invicto em 2016 e a Série C em 2024.",
+  "idols": [
+   {
+    "name": "Túlio Maravilha",
+    "line": "FW",
+    "fromYear": 2005,
+    "toYear": 2006,
+    "wikidata": "Q714354"
+   },
+   {
+    "name": "Cláudio Adão",
+    "line": "FW",
+    "fromYear": 1993,
+    "toYear": 1996,
+    "wikidata": "Q2348982"
+   },
+   {
+    "name": "Júnior Baiano",
+    "line": "DF",
+    "fromYear": 2008,
+    "toYear": 2009,
+    "wikidata": "Q440945"
+   },
+   {
+    "name": "Sérgio Manoel",
+    "line": "MF",
+    "fromYear": 2005,
+    "toYear": 2007,
+    "wikidata": "Q197553"
+   }
+  ]
+ },
+ {
+  "club": "Brusque",
+  "foundedOn": "1987-10-12",
+  "source": "https://en.wikipedia.org/wiki/Brusque_Futebol_Clube",
+  "history": "Resultado da união, em 1987, dos rivais Paysandu e Carlos Renaux, ideia que se vê no apelido Quadricolor. Foi campeão catarinense em 1992 e, trinta anos depois, em 2022. Em 2019, ganhou a Série D do Campeonato Brasileiro.",
+  "idols": []
+ },
+ {
+  "club": "Ituano",
+  "foundedOn": "1947-05-24",
+  "source": "https://pt.wikipedia.org/wiki/Ituano_Futebol_Clube",
+  "history": "Começou em 1947 como Associação Atlética Sorocabana, ligada à estrada de ferro. O apelido de Galo vem dos anos 1950. Foi campeão paulista em 2002 e em 2014, quando bateu o Santos nos pênaltis, e venceu a Série C em 2003 e 2021.",
+  "idols": [
+   {
+    "name": "Juninho Paulista",
+    "line": "MF",
+    "fromYear": 1992,
+    "toYear": 2010,
+    "wikidata": "Q318184"
+   }
+  ]
+ },
+ {
+  "club": "Guarani",
+  "foundedOn": "1911-04-02",
+  "source": "https://pt.wikipedia.org/wiki/Guarani_Futebol_Clube",
+  "history": "O nome homenageia a ópera de Carlos Gomes, filho de Campinas. Em 1978, o Bugre se tornou o primeiro clube do interior campeão brasileiro. Venceu também a Série B em 1981 e revelou Careca.",
+  "idols": [
+   {
+    "name": "Careca",
+    "line": "FW",
+    "fromYear": 1978,
+    "toYear": 1982,
+    "wikidata": "Q342489"
+   },
+   {
+    "name": "Zenon",
+    "line": "MF",
+    "fromYear": 1976,
+    "toYear": 1990,
+    "wikidata": "Q1747611"
+   },
+   {
+    "name": "Amaral",
+    "line": "DF",
+    "fromYear": 1971,
+    "toYear": 1978,
+    "deceased": true,
+    "wikidata": "Q2563823"
+   },
+   {
+    "name": "João Paulo",
+    "line": "FW",
+    "fromYear": 1983,
+    "toYear": 2002,
+    "wikidata": "Q180724"
+   },
+   {
+    "name": "Evair",
+    "line": "FW",
+    "fromYear": 1985,
+    "toYear": 1988,
+    "wikidata": "Q195426"
+   },
+   {
+    "name": "Amoroso",
+    "line": "FW",
+    "fromYear": 1992,
+    "toYear": 2009,
+    "wikidata": "Q309731"
+   },
+   {
+    "name": "Luizão",
+    "line": "FW",
+    "fromYear": 1993,
+    "toYear": 1995,
+    "wikidata": "Q350756"
+   },
+   {
+    "name": "Djalminha",
+    "line": "MF",
+    "fromYear": 1993,
+    "toYear": 1995,
+    "wikidata": "Q47489"
+   },
+   {
+    "name": "Júlio César",
+    "line": "DF",
+    "fromYear": 1979,
+    "toYear": 1986,
+    "wikidata": "Q603190"
+   },
+   {
+    "name": "Ricardo Rocha",
+    "line": "DF",
+    "fromYear": 1985,
+    "toYear": 1988,
+    "wikidata": "Q428431"
+   },
+   {
+    "name": "Zuza",
+    "line": "FW",
+    "deceased": true,
+    "wikidata": "Q10320864"
+   },
+   {
+    "name": "Jorge Mendonça",
+    "line": "FW",
+    "fromYear": 1980,
+    "toYear": 1982,
+    "deceased": true,
+    "wikidata": "Q1345151"
+   },
+   {
+    "name": "Mauro Silva",
+    "line": "MF",
+    "fromYear": 1987,
+    "toYear": 1989,
+    "wikidata": "Q342457"
+   }
+  ]
+ },
+ {
+  "club": "Ypiranga de Erechim",
+  "foundedOn": "1924-08-18",
+  "source": "https://pt.wikipedia.org/wiki/Ypiranga_Futebol_Clube_(Erechim)",
+  "history": "O nome e o verde e amarelo lembram a Independência do Brasil. O Canarinho venceu a divisão de acesso gaúcha em 1967, 2008, 2014 e 2019 e, em 2015, chegou à semifinal da Série D, que lhe deu a vaga na Série C.",
+  "idols": [
+   {
+    "name": "Aílton",
+    "line": "FW",
+    "fromYear": 1993,
+    "toYear": 1994,
+    "wikidata": "Q160363"
+   },
+   {
+    "name": "Paulo Baier",
+    "line": "MF",
+    "fromYear": 2015,
+    "toYear": 2015,
+    "wikidata": "Q3898221"
+   }
+  ]
+ },
+ {
+  "club": "Botafogo-PB",
+  "foundedOn": "1931-09-28",
+  "source": "https://pt.wikipedia.org/wiki/Botafogo_Futebol_Clube_(João_Pessoa)",
+  "history": "Fundado em João Pessoa em 1931, foi campeão paraibano pela primeira vez em 1936. Em 1980, venceu Flamengo e Internacional e foi chamado de Matador de Tricampeões. Em 2013, deu à Paraíba seu primeiro título nacional, a Série D.",
+  "idols": [
+   {
+    "name": "Warley",
+    "line": "FW",
+    "wikidata": "Q1459686"
+   }
+  ]
+ },
+ {
+  "club": "Figueirense",
+  "foundedOn": "1921-06-12",
+  "source": "https://pt.wikipedia.org/wiki/Figueirense_Futebol_Clube",
+  "history": "Batizado em homenagem ao bairro da Figueira, em Florianópolis, onde os fundadores se reuniam. Ganhou cinco estaduais nos anos 1930, foi sétimo no Campeonato Brasileiro de 2006 e vice-campeão da Copa do Brasil em 2007.",
+  "idols": [
+   {
+    "name": "Fernandes",
+    "line": "MF",
+    "fromYear": 1999,
+    "toYear": 2012,
+    "wikidata": "Q7357330"
+   },
+   {
+    "name": "Albeneir",
+    "line": "FW",
+    "deceased": true,
+    "wikidata": "Q120109384"
+   }
+  ]
+ },
+ {
+  "club": "ABC",
+  "foundedOn": "1915-06-29",
+  "source": "https://pt.wikipedia.org/wiki/ABC_Futebol_Clube",
+  "history": "O nome homenageia o pacto entre Argentina, Brasil e Chile, de 1915. Ganhou dez estaduais seguidos, de 1932 a 1941, e em 2020 chegou ao 56º título potiguar. Em 2010, conquistou a Série C no Frasqueirão.",
+  "idols": []
+ },
+ {
+  "club": "Caxias",
+  "foundedOn": "1935-04-10",
+  "source": "https://pt.wikipedia.org/wiki/Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul",
+  "history": "Nasceu em 1935 como Grêmio Esportivo Flamengo, da fusão de Rio Branco e Ruy Barbosa. Em 1976, foi o primeiro clube do interior gaúcho no Campeonato Brasileiro. O maior título é o Campeonato Gaúcho de 2000.",
+  "idols": [
+   {
+    "name": "Washington",
+    "line": "FW",
+    "fromYear": 1991,
+    "toYear": 1999,
+    "wikidata": "Q467194"
+   },
+   {
+    "name": "Tite",
+    "line": "MF",
+    "fromYear": 1978,
+    "toYear": 1984,
+    "wikidata": "Q40652"
+   },
+   {
+    "name": "Paulo Turra",
+    "line": "DF",
+    "fromYear": 1994,
+    "toYear": 2000,
+    "wikidata": "Q10346857"
+   },
+   {
+    "name": "Luciano Almeida",
+    "line": "DF",
+    "wikidata": "Q6696774"
+   }
+  ]
+ },
+ {
+  "club": "Barra-SC",
+  "foundedOn": "2013-01-18",
+  "source": "https://pt.wikipedia.org/wiki/Barra_Futebol_Clube_(Santa_Catarina)",
+  "history": "Clube jovem de Balneário Camboriú, estreou como profissional em 2013. Foi campeão invicto da terceira divisão catarinense em 2015 e da segunda em 2021. Abriu o próprio estádio em 2025.",
+  "idols": []
+ },
+ {
+  "club": "Floresta",
+  "foundedOn": "1954-11-09",
+  "source": "https://pt.wikipedia.org/wiki/Floresta_Esporte_Clube",
+  "history": "Começou em 1954 com o nome Ás de Ouro e só virou profissional em 2015. Dois anos depois, ganhou a Copa Fares Lopes e subiu à elite cearense. Foi vice-campeão da Série D em 2020 e chegou à Série C.",
+  "idols": []
+ },
+ {
+  "club": "Anápolis",
+  "foundedOn": "1946-05-01",
+  "source": "https://pt.wikipedia.org/wiki/Anápolis_Futebol_Clube",
+  "history": "Fundado por carroceiros no Dia do Trabalho de 1946, como União Esportiva Operária, adotou o nome da cidade em 1951. Foi campeão goiano em 1965 e, no ano seguinte, disputou a Taça Brasil. Em 2024, foi vice da Série D.",
+  "idols": []
+ },
+ {
+  "club": "Maranhão",
+  "foundedOn": "1932-09-24",
+  "source": "https://pt.wikipedia.org/wiki/Maranhão_Atlético_Clube",
+  "history": "Surgiu em 1932, quando parte dos atletas deixou o Syrio Brasileiro. Foi campeão maranhense pela primeira vez em 1937. As boas atuações no Campeonato Brasileiro de 1979 lhe renderam o apelido de Demolidor de Cartazes.",
+  "idols": [
+   {
+    "name": "Clemer",
+    "line": "GK",
+    "fromYear": 1990,
+    "toYear": 1992,
+    "wikidata": "Q1132464"
+   },
+   {
+    "name": "Jackson",
+    "line": "MF",
+    "fromYear": 1993,
+    "toYear": 1995,
+    "wikidata": "Q2657324"
+   }
+  ]
+ },
+ {
+  "club": "ASA",
+  "foundedOn": "1952-09-25",
+  "source": "https://pt.wikipedia.org/wiki/Agremiação_Sportiva_Arapiraquense",
+  "history": "Campeão alagoano logo em 1953, ficou conhecido como Fantasma das Alagoas pelas excursões que fez no Nordeste nos anos 1960. Voltou a vencer o estadual em 2000 e foi finalista da Copa do Nordeste em 2013.",
+  "idols": []
+ },
+ {
+  "club": "Uberlândia",
+  "foundedOn": "1922-11-01",
+  "source": "https://pt.wikipedia.org/wiki/Uberlândia_Esporte_Clube",
+  "history": "Fundado em 1922 como Uberabinha, antigo nome da cidade, mudou junto com ela. Foi nono no Campeonato Brasileiro de 1979 e, em 1984, venceu a Taça CBF, a segunda divisão da época, em final contra o Remo.",
+  "idols": [
+   {
+    "name": "Vivinho",
+    "line": "FW",
+    "fromYear": 1983,
+    "toYear": 1994,
+    "deceased": true,
+    "wikidata": "Q7937912"
+   }
+  ]
+ },
+ {
+  "club": "Nacional",
+  "foundedOn": "1913-01-13",
+  "source": "https://pt.wikipedia.org/wiki/Nacional_Futebol_Clube_(Manaus)",
+  "history": "Nasceu em Manaus como Onze Nacional, um time só de brasileiros. Em 1972, foi o primeiro clube do Amazonas no Campeonato Brasileiro. Ganhou seis estaduais seguidos, de 1976 a 1981, e foi às oitavas da Copa do Brasil em 2013.",
+  "idols": [
+   {
+    "name": "Dadá Maravilha",
+    "line": "FW",
+    "wikidata": "Q517914"
+   }
+  ]
+ },
+ {
+  "club": "Gama",
+  "foundedOn": "1975-11-15",
+  "source": "https://pt.wikipedia.org/wiki/Sociedade_Esportiva_do_Gama",
+  "history": "Fundado em 1975, venceu o Campeonato Brasiliense pela primeira vez em 1979, de virada. Em 1998, foi campeão da Série B. A disputa na Justiça para ficar na Série A, em 1999 e 2000, marcou o futebol brasileiro.",
+  "idols": [
+   {
+    "name": "Rodrigo Beckham",
+    "line": "MF",
+    "fromYear": 1998,
+    "toYear": 1998,
+    "wikidata": "Q7357358"
+   },
+   {
+    "name": "Márcio Santos",
+    "line": "DF",
+    "fromYear": 2001,
+    "toYear": 2001,
+    "wikidata": "Q1526974"
+   }
+  ]
+ },
+ {
+  "club": "Goiatuba",
+  "foundedOn": "1970-05-05",
+  "source": "https://pt.wikipedia.org/wiki/Goiatuba_Esporte_Clube",
+  "history": "Criado por desportistas da cidade em 1970, tem o azulão como mascote. Em 1992, foi campeão goiano, feito raro para o interior. Ficou parado de 2011 a 2018, voltou em 2019 e venceu a Divisão de Acesso em 2023.",
+  "idols": []
+ },
+ {
+  "club": "Confiança",
+  "foundedOn": "1936-05-01",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Desportiva_Confiança",
+  "history": "Criado no Dia do Trabalho de 1936 por operários da fábrica Confiança, em Aracaju, começou no basquete e no vôlei. O Dragão foi campeão sergipano em 1991, 1992, 2001 e 2008 e subiu para a Série B em 2019.",
+  "idols": []
+ },
+ {
+  "club": "CSA",
+  "foundedOn": "1913-09-07",
+  "source": "https://pt.wikipedia.org/wiki/Centro_Sportivo_Alagoano",
+  "history": "Nasceu em 7 de setembro de 1913 com o nome da data e virou Centro Sportivo Alagoano em 1918. O Azulão foi vice da Copa Conmebol em 1999, ganhou a Série C em 2017 e, no ano seguinte, subiu para a Série A.",
+  "idols": []
+ },
+ {
+  "club": "Tombense",
+  "foundedOn": "1914-09-07",
+  "source": "https://pt.wikipedia.org/wiki/Tombense_Futebol_Clube",
+  "history": "Fundado por garotos de 13 e 14 anos em Tombos, no interior de Minas, em 1914. O Gavião Carcará venceu a Série D em 2014, foi vice-campeão mineiro em 2020 e, em 2021, subiu para a Série B.",
+  "idols": []
+ },
+ {
+  "club": "Retrô",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Retrô_Futebol_Clube_Brasil",
+  "history": "Clube novo de Camaragibe, criado em 2016 com foco na formação de atletas. Estreou como profissional em 2019 e subiu à elite pernambucana no mesmo ano. Em 2024, conseguiu o primeiro acesso à Série C.",
+  "idols": []
+ },
+ {
+  "club": "Sampaio Corrêa",
+  "foundedOn": "1923-03-25",
+  "source": "https://pt.wikipedia.org/wiki/Sampaio_Corrêa_Futebol_Clube",
+  "history": "O nome vem de um hidroavião que pousou em São Luís em 1922. A Bolívia Querida ganhou a segunda divisão nacional em 1972, a Série C em 1997, a Série D invicta em 2012 e a Copa do Nordeste em 2018.",
+  "idols": []
+ },
+ {
+  "club": "Nova Iguaçu",
+  "foundedOn": "1990-04-01",
+  "source": "https://pt.wikipedia.org/wiki/Nova_Iguaçu_Futebol_Clube",
+  "history": "A camisa laranja lembra as plantações que fizeram a fama da cidade nos anos 1930 e rendeu o apelido de Carrossel da Baixada. Venceu a Copa Rio em 2008 e foi vice-campeão carioca em 2024, depois de eliminar o Vasco.",
+  "idols": []
+ },
+ {
+  "club": "Águia de Marabá",
+  "foundedOn": "1982-01-22",
+  "source": "https://pt.wikipedia.org/wiki/Águia_de_Marabá_Futebol_Clube",
+  "history": "Fundado em Marabá em 1982, como Águia Esporte Clube. O Azulão ganhou a Copa Maranhão-Pará-Tocantins em 2002 e, em 2023, foi campeão paraense pela primeira vez, nos pênaltis, contra o Remo.",
+  "idols": []
+ },
+ {
+  "club": "América de Natal",
+  "foundedOn": "1915-07-14",
+  "source": "https://pt.wikipedia.org/wiki/América_Futebol_Clube_(Rio_Grande_do_Norte)",
+  "history": "Fundado em 1915 na casa de um juiz, em Natal, ganhou o primeiro estadual em 1919. O Mecão subiu para a Série A em 1996, venceu a Copa do Nordeste em 1998 e foi campeão da Série D em 2022.",
+  "idols": []
+ },
+ {
+  "club": "Aparecidense",
+  "foundedOn": "1985-10-22",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Atlética_Aparecidense",
+  "history": "Fundada em 1985 em Aparecida de Goiânia, virou profissional em 1992. O Camaleão venceu a terceira divisão goiana em 2002, a Divisão de Acesso em 2010 e a Série D do Campeonato Brasileiro em 2021.",
+  "idols": []
+ },
+ {
+  "club": "Jacuipense",
+  "foundedOn": "1965-04-21",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_Jacuipense",
+  "history": "De Riachão do Jacuípe, o Leão do Sisal nasceu em 1965 e venceu a segunda divisão baiana em 1989. Em 2015, eliminou o Paraná na Copa do Brasil e, em 2019, conseguiu o primeiro acesso à Série C.",
+  "idols": []
+ },
+ {
+  "club": "Manaus",
+  "foundedOn": "2013-05-05",
+  "source": "https://pt.wikipedia.org/wiki/Manaus_Futebol_Clube",
+  "history": "Fundado em 2013 para levar o nome da cidade, que não tinha um clube assim. O Gavião do Norte foi campeão amazonense em 2017, 2018 e 2019, ano em que também foi vice da Série D e subiu para a Série C.",
+  "idols": []
+ },
+ {
+  "club": "Ferroviário",
+  "foundedOn": "1933-05-09",
+  "source": "https://pt.wikipedia.org/wiki/Ferroviário_Atlético_Clube_(Fortaleza)",
+  "history": "Criado em 1933 por operários da Rede de Viação Cearense, a partir de dois times de trabalhadores, o Matapasto e o Jurubeba. O Ferrão foi campeão cearense pela primeira vez em 1945 e bicampeão em 1994 e 1995.",
+  "idols": []
+ },
+ {
+  "club": "Sousa",
+  "foundedOn": "1991-07-10",
+  "source": "https://pt.wikipedia.org/wiki/Sousa_Esporte_Clube",
+  "history": "O dinossauro do escudo lembra o Vale dos Dinossauros, sítio paleontológico da cidade. Em 1994, foi o primeiro clube do Sertão campeão paraibano. Repetiu o título em 2009 e em 2024, quando também venceu o Cruzeiro na Copa do Brasil.",
+  "idols": []
+ },
+ {
+  "club": "São José-RS",
+  "foundedOn": "1913-05-24",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_São_José",
+  "history": "Fundado em 1913 por alunos do Colégio São José, em Porto Alegre. O Zequinha ficou famoso por viajar de hidroavião para um jogo em Pelotas, em 1927. Venceu a segunda divisão gaúcha em 1981 e subiu para a Série C em 2018.",
+  "idols": []
+ },
+ {
+  "club": "Itabaiana",
+  "foundedOn": "1938-07-10",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Olímpica_de_Itabaiana",
+  "history": "Surgiu em 1938 da fusão de dois times amadores e chegou a se chamar Botafogo. O Tricolor da Serra foi cinco vezes seguidas campeão sergipano, de 1978 a 1982, e voltou a vencer o estadual em 2005 e 2023.",
+  "idols": []
+ },
+ {
+  "club": "Altos",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Associação_Atlética_de_Altos",
+  "history": "Criado em 2013, depois de uma chamada da prefeitura da cidade. O Jacaré venceu a segunda divisão piauiense na estreia como profissional, em 2015, foi campeão estadual em 2017 e subiu para a Série C em 2021.",
+  "idols": []
+ },
+ {
+  "club": "Gazin Porto Velho",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Porto_Velho_Esporte_Clube",
+  "history": "Clube jovem da capital de Rondônia, chamou-se 14 Bis no começo. A Locomotiva foi campeã rondoniense em 2020, 2021 e 2024 e, na Copa do Brasil de 2025, eliminou o Cuiabá nos pênaltis.",
+  "idols": []
+ },
+ {
+  "club": "Portuguesa-RJ",
+  "foundedOn": "1924-12-17",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Atlética_Portuguesa_(Rio_de_Janeiro)",
+  "history": "Fundada em 1924 por comerciantes, na maioria portugueses. Tem a zebra como símbolo, por causa da frase de Gentil Cardoso, seu técnico em 1964. Voltou à elite carioca em 2015 e foi terceira colocada no estadual de 2021.",
+  "idols": []
+ },
+ {
+  "club": "Tocantinópolis",
+  "foundedOn": "1989-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Tocantinópolis_Esporte_Clube",
+  "history": "Fundado em 1989, a partir da seleção da cidade. O Verdão do Bico venceu, em 1993, o primeiro campeonato profissional do Tocantins e, no ano seguinte, foi o primeiro clube do estado em uma competição nacional.",
+  "idols": []
+ },
+ {
+  "club": "Tuna Luso",
+  "foundedOn": "1903-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Tuna_Luso_Brasileira",
+  "history": "Nasceu em Belém em 1903 como grupo musical da comunidade portuguesa e entrou no esporte em 1906. A Águia Guerreira venceu a Série B em 1985, primeira conquista nacional de um clube do Norte, e a Série C em 1992.",
+  "idols": []
+ },
+ {
+  "club": "Ceilândia",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Ceilândia_Esporte_Clube",
+  "history": "Começou em 1963 como Dom Bosco e adotou o nome da cidade em 1979. O Gato Preto foi campeão do Distrito Federal em 2010 e 2012 e chegou à terceira fase da Copa do Brasil em 2022.",
+  "idols": []
+ },
+ {
+  "club": "Trem",
+  "foundedOn": "1947-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Trem_Desportivo_Clube",
+  "history": "O nome lembra o bairro de Macapá onde nasceu e o ofício dos fundadores, ferroviários. A Locomotiva venceu o Copão da Amazônia em 1988 e foi campeã amapaense em 2007, 2010 e 2011.",
+  "idols": []
+ },
+ {
+  "club": "Portuguesa",
+  "foundedOn": "1920-08-14",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Portuguesa_de_Desportos",
+  "history": "Nasceu em 1920 da união de cinco sociedades da comunidade portuguesa de São Paulo. Ganhou o Rio-São Paulo em 1952 e 1955 e o Paulista em 1935, 1936 e 1973. Foi vice-campeã brasileira em 1996 e venceu a Série B em 2011.",
+  "idols": []
+ },
+ {
+  "club": "Capital",
+  "foundedOn": "2005-07-05",
+  "source": "https://pt.wikipedia.org/wiki/Capital_Clube_de_Futebol",
+  "history": "Clube do Distrito Federal, venceu a terceira divisão local em 2009 e a segunda, invicto, em 2018. Foi vice-campeão do Candangão em 2024 e, no ano seguinte, eliminou a Portuguesa-RJ na Copa do Brasil.",
+  "idols": []
+ },
+ {
+  "club": "Maracanã-CE",
+  "foundedOn": "2005-01-31",
+  "source": "https://pt.wikipedia.org/wiki/Maracanã_Esporte_Clube",
+  "history": "Fundado em 2005 em Maracanaú, na região metropolitana de Fortaleza. O nome vem das aves que também batizam a cidade. Disputa a primeira divisão do Campeonato Cearense e a Série D.",
+  "idols": []
+ },
+ {
+  "club": "FC Cascavel",
+  "foundedOn": "2008-01-16",
+  "source": "https://pt.wikipedia.org/wiki/Futebol_Clube_Cascavel",
+  "history": "Fundado em 2008, subiu do terceiro para o primeiro nível do Paraná com dois títulos seguidos, em 2013 e 2014. A Serpente foi vice-campeã paranaense em 2021 e 2023 e estreou na Copa do Brasil em 2021.",
+  "idols": []
+ },
+ {
+  "club": "Operário-MS",
+  "foundedOn": "1938-08-21",
+  "source": "https://pt.wikipedia.org/wiki/Operário_Futebol_Clube",
+  "history": "Fundado em Campo Grande em 1938 por trabalhadores da construção civil. Chegou à semifinal do Campeonato Brasileiro de 1977, contra o São Paulo, e venceu um torneio na Coreia do Sul em 1982. Voltou ao futebol profissional em 2014.",
+  "idols": []
+ },
+ {
+  "club": "Brasil de Pelotas",
+  "foundedOn": "1911-09-07",
+  "source": "https://pt.wikipedia.org/wiki/Grêmio_Esportivo_Brasil",
+  "history": "Fundado em Pelotas em 1911, foi o primeiro campeão gaúcho da história, em 1919. O Xavante terminou em terceiro no Campeonato Brasileiro de 1985 e, trinta anos depois, subiu para a Série B.",
+  "idols": []
+ },
+ {
+  "club": "Pouso Alegre",
+  "foundedOn": "1913-11-15",
+  "source": "https://pt.wikipedia.org/wiki/Pouso_Alegre_Futebol_Clube",
+  "history": "Fundado em 1913 no sul de Minas, passou décadas no futebol amador e chegou à elite estadual em 1988. O Dragão das Alterosas foi quinto colocado no Mineiro de 1990 e campeão invicto da Segunda Divisão em 2019.",
+  "idols": []
+ },
+ {
+  "club": "Manauara",
+  "foundedOn": "2020-11-30",
+  "source": "https://pt.wikipedia.org/wiki/Manauara_Esporte_Clube",
+  "history": "O nome é como se chama quem nasce em Manaus. Fundado no fim de 2020, o Robô venceu a segunda divisão amazonense em 2021, foi vice-campeão estadual em 2023 e estreou na Copa do Brasil em 2024.",
+  "idols": []
+ },
+ {
+  "club": "Humaitá",
+  "foundedOn": "2003-03-15",
+  "source": "https://pt.wikipedia.org/wiki/Sport_Clube_Humaitá",
+  "history": "Fundado em Porto Acre em 2003, só virou profissional em 2015. No ano seguinte, venceu a segunda divisão estadual e, em 2022, o Tourão conquistou o Campeonato Acriano pela primeira vez.",
+  "idols": []
+ },
+ {
+  "club": "Cianorte",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Cianorte_Futebol_Clube",
+  "history": "Criado em 2002, herdou as cores do antigo Cianorte Esporte Clube. O Leão do Vale foi terceiro no Paranaense de 2004 e, no ano seguinte, surpreendeu o Corinthians ao vencer por 3 a 0 na Copa do Brasil.",
+  "idols": []
+ },
+ {
+  "club": "Iguatu",
+  "foundedOn": "2010-03-11",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Desportiva_Iguatu",
+  "history": "Fundado em 2010 no centro-sul do Ceará, venceu a terceira divisão estadual em 2012 e a segunda em 2017. O Azulão chegou à semifinal cearense em 2022 e eliminou o América de Natal na Copa do Brasil de 2023.",
+  "idols": []
+ },
+ {
+  "club": "Fluminense-PI",
+  "foundedOn": "1938-01-31",
+  "source": "https://pt.wikipedia.org/wiki/Fluminense_Esporte_Clube",
+  "history": "Nasceu em Teresina em 1938 como Automóvel Esporte Clube, porque havia motoristas entre os fundadores, e virou Fluminense em 1949. Voltou à elite do Piauí depois de mais de quarenta anos e foi campeão estadual em 2022.",
+  "idols": []
+ },
+ {
+  "club": "Brasiliense",
+  "foundedOn": "2000-08-01",
+  "source": "https://pt.wikipedia.org/wiki/Brasiliense_Futebol_Clube",
+  "history": "Criado em Taguatinga em 2000, cresceu depressa: foi vice da Copa do Brasil em 2002, campeão da Série C em 2003 e da Série B em 2004. O Jacaré também venceu a Copa Verde, na edição decidida em 2021.",
+  "idols": []
+ },
+ {
+  "club": "Sergipe",
+  "foundedOn": "1909-10-17",
+  "source": "https://pt.wikipedia.org/wiki/Club_Sportivo_Sergipe",
+  "history": "Nasceu em Aracaju em 1909, voltado para as regatas. No futebol, foi campeão sergipano pela primeira vez em 1922 e seis vezes seguidas entre 1991 e 1996. Estreou no Campeonato Brasileiro em 1972.",
+  "idols": []
+ },
+ {
+  "club": "São Luiz",
+  "foundedOn": "1938-02-20",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_São_Luiz",
+  "history": "Fundado em Ijuí em 1938, orgulha-se de uma vitória sobre o Peñarol em Montevidéu, em 1970. Voltou à elite gaúcha em 1991 e foi terceiro colocado no Campeonato Gaúcho de 2013.",
+  "idols": []
+ },
+ {
+  "club": "Guarany de Bagé",
+  "foundedOn": "1907-04-19",
+  "source": "https://pt.wikipedia.org/wiki/Guarany_Futebol_Clube",
+  "history": "Fundado em Bagé em 1907, quase se chamou Internacional. O Índio foi campeão gaúcho em 1920 e 1938, venceu invicto a terceira divisão em 2019 e foi quinto colocado no Gauchão de 2024.",
+  "idols": []
+ },
+ {
+  "club": "Mixto",
+  "foundedOn": "1934-05-20",
+  "source": "https://pt.wikipedia.org/wiki/Mixto_Esporte_Clube",
+  "history": "O nome vem da ideia de reunir homens e mulheres no mesmo clube, em Cuiabá, em 1934. O Tigre da Vargas ganhou quatro estaduais seguidos duas vezes, de 1951 a 1954 e de 1979 a 1982.",
+  "idols": []
+ },
+ {
+  "club": "Juazeirense",
+  "foundedOn": "2006-12-12",
+  "source": "https://pt.wikipedia.org/wiki/Sociedade_Desportiva_Juazeirense",
+  "history": "Criada em Juazeiro em 2006, subiu à elite baiana com o título da segunda divisão, em 2011. O Cancão de Fogo conseguiu o acesso à Série C em 2017 e chegou às oitavas de final da Copa do Brasil em 2021.",
+  "idols": []
+ },
+ {
+  "club": "São Raimundo-RR",
+  "foundedOn": "1963-01-02",
+  "source": "https://pt.wikipedia.org/wiki/São_Raimundo_Esporte_Clube_(Roraima)",
+  "history": "Criado em Boa Vista em 1963 por gente vinda de Manaus, homenageia o São Raimundo do Amazonas. O Mundão passou da primeira fase da Série D em 2019 e venceu o Cuiabá na Copa do Brasil de 2023.",
+  "idols": []
+ },
+ {
+  "club": "Treze",
+  "foundedOn": "1925-09-07",
+  "source": "https://pt.wikipedia.org/wiki/Treze_Futebol_Clube",
+  "history": "Treze pessoas estavam na reunião de fundação, em Campina Grande, e daí saiu o nome. O Galo da Borborema foi campeão paraibano invicto em 1966 e chegou às quartas de final da Copa do Brasil em 2005.",
+  "idols": []
+ },
+ {
+  "club": "GAS",
+  "foundedOn": "1965-06-11",
+  "source": "https://pt.wikipedia.org/wiki/Grêmio_Atlético_Sampaio",
+  "history": "Nasceu em um quartel de Boa Vista, em 1965, e homenageia o general Sampaio. O Leão Dourado foi vice-campeão estadual em 1996 e conquistou o Campeonato Roraimense pela primeira vez em 2024.",
+  "idols": []
+ },
+ {
+  "club": "Azuriz",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Azuriz_Futebol_Clube",
+  "history": "Criado em 2018 no sudoeste do Paraná, estreou no ano seguinte e joga em Pato Branco. Venceu a terceira divisão estadual em 2020 e saiu da Copa do Brasil de 2022 sem perder, nos pênaltis, contra o Bahia.",
+  "idols": []
+ },
+ {
+  "club": "Joinville",
+  "foundedOn": "1976-01-29",
+  "source": "https://pt.wikipedia.org/wiki/Joinville_Esporte_Clube",
+  "history": "Nasceu em 1976 da união dos departamentos de futebol de América e Caxias, rivais da cidade. O JEC foi oito vezes seguidas campeão catarinense, até 1985, e venceu a Série C em 2011 e a Série B em 2014.",
+  "idols": []
+ },
+ {
+  "club": "Marcílio Dias",
+  "foundedOn": "1919-03-17",
+  "source": "https://pt.wikipedia.org/wiki/Clube_Náutico_Marcílio_Dias",
+  "history": "O nome homenageia o marinheiro que lutou na Batalha do Riachuelo. O Marinheiro, de Itajaí, foi campeão catarinense de 1963 e venceu a Copa Santa Catarina e a Recopa Sul-Brasileira em 2007.",
+  "idols": []
+ },
+ {
+  "club": "Imperatriz",
+  "foundedOn": "1962-01-04",
+  "source": "https://pt.wikipedia.org/wiki/Sociedade_Imperatriz_de_Desportos",
+  "history": "Nasceu em 1962 como Sociedade Atlética Imperatriz e mudou de nome em 2000. O Cavalo de Aço foi campeão maranhense em 2005, 2015 e 2019 e terminou em quarto na Série D de 2018, que lhe deu a vaga na Série C.",
+  "idols": []
+ },
+ {
+  "club": "CRAC",
+  "foundedOn": "1931-07-13",
+  "source": "https://pt.wikipedia.org/wiki/Clube_Recreativo_e_Atlético_Catalano",
+  "history": "A sigla vem de Clube Recreativo e Atlético Catalano, da cidade de Catalão. O Leão do Sul foi campeão goiano em 1967 e em 2004, nos pênaltis, e eliminou o Náutico na Copa do Brasil de 2013.",
+  "idols": []
+ },
+ {
+  "club": "Luverdense",
+  "foundedOn": "2004-01-24",
+  "source": "https://pt.wikipedia.org/wiki/Luverdense_Esporte_Clube",
+  "history": "Fundado em Lucas do Rio Verde em 2004, venceu a Copa Governador de Mato Grosso já no ano de estreia. O Verdão do Norte disputou a Série B a partir de 2014 e foi campeão invicto da Copa Verde em 2017.",
+  "idols": []
+ },
+ {
+  "club": "Madureira",
+  "foundedOn": "1914-08-08",
+  "source": "https://pt.wikipedia.org/wiki/Madureira_Esporte_Clube",
+  "history": "Leva o nome de um bairro do subúrbio do Rio e reúne a história de vários clubes que se fundiram ao longo do século. O Tricolor Suburbano foi vice-campeão carioca em 2006 e venceu a Copa Rio em 2011.",
+  "idols": []
+ },
+ {
+  "club": "Santa Catarina",
+  "foundedOn": "1998-12-11",
+  "source": "https://en.wikipedia.org/wiki/Santa_Catarina_Clube",
+  "history": "Fundado no fim de 1998 e hoje em Rio do Sul, no Alto Vale do Itajaí. A Águia voltou a jogar em 2008, depois de cinco anos parada, venceu a terceira divisão catarinense em 2022 e chegou à semifinal estadual em 2025.",
+  "idols": []
+ },
+ {
+  "club": "Boavista",
+  "foundedOn": "1961-10-14",
+  "source": "https://pt.wikipedia.org/wiki/Boavista_Sport_Club",
+  "history": "De Saquarema, chamava-se Esporte Clube Barreira até 2004. O Verdão subiu à elite do Rio em 2006, venceu a Taça Rio em 2014 e a Copa Rio em 2017 e foi vice da Taça Guanabara em 2020.",
+  "idols": []
+ },
+ {
+  "club": "União-TO",
+  "foundedOn": "1992-05-27",
+  "source": "https://en.wikipedia.org/wiki/União_Atlético_Clube",
+  "history": "Nasceu em Araguaína em 1992 como União Araguainense e foi campeão tocantinense dois anos depois. Voltou ao futebol em 2021, como União Carmolandense, e ganhou o segundo estadual em 2024, já com o nome atual.",
+  "idols": []
+ },
+ {
+  "club": "Guaporé",
+  "foundedOn": "2014-04-21",
+  "source": "https://pt.wikipedia.org/wiki/Guaporé_Futebol_Clube",
+  "history": "Clube jovem de Rolim de Moura, no interior de Rondônia. Foi fundado em 2014 e começou nos campeonatos amadores da região antes de chegar à disputa do Campeonato Rondoniense.",
+  "idols": []
+ },
+ {
+  "club": "Betim",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Betim_Futebol",
+  "history": "Surgiu em 2019, a partir de um projeto que já trabalhava com categorias de base. No primeiro ano, foi vice da Segunda Divisão mineira. Em 2024, venceu o Módulo II e, em 2025, garantiu a primeira vaga na Série D.",
+  "idols": []
+ },
+ {
+  "club": "Ivinhema",
+  "foundedOn": "2006-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Ivinhema_Futebol_Clube",
+  "history": "Fundado em 2006 na cidade de mesmo nome, em Mato Grosso do Sul, precisou de só dois anos para ser campeão estadual, em 2008. O Azulão também foi vice-campeão em 2009 e 2015.",
+  "idols": []
+ },
+ {
+  "club": "Maguary",
+  "foundedOn": "1971-05-01",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Atlética_Maguary",
+  "history": "Nasceu em Bonito, no agreste de Pernambuco, em 1971, para os funcionários de uma fábrica de sucos. O Azulão ganhou a primeira Série A2 estadual, em 1977, parou por décadas e voltou à ativa em 2021.",
+  "idols": []
+ },
+ {
+  "club": "Velo Clube",
+  "foundedOn": "1910-08-28",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Esportiva_Velo_Clube_Rioclarense",
+  "history": "O nome vem do francês para bicicleta: o clube de Rio Claro nasceu em 1910 para o ciclismo. No futebol, o Galo Vermelho chegou à elite paulista em 1978 e voltou a ela com o título da Série A2 de 2024.",
+  "idols": []
+ },
+ {
+  "club": "São Joseense",
+  "foundedOn": "2015-05-22",
+  "source": "https://pt.wikipedia.org/wiki/Independente_Futebol_São_Joseense",
+  "history": "Fundado em São José dos Pinhais em 2015, venceu a terceira divisão paranaense em 2017 e a segunda em 2021, resultado que o levou à elite estadual no ano seguinte.",
+  "idols": []
+ },
+ {
+  "club": "XV de Piracicaba",
+  "foundedOn": "1913-11-15",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_XV_de_Novembro_(Piracicaba)",
+  "history": "O nome homenageia a Proclamação da República. Em 1948, conquistou em campo a vaga na elite paulista e, em 1976, foi vice-campeão estadual. O Nhô Quim venceu a Série C em 1995 e a Copa Paulista em 2016 e 2022.",
+  "idols": []
+ },
+ {
+  "club": "Porto Vitória",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Porto_Vitória_Futebol_Clube",
+  "history": "Criado em 2014 na capital capixaba, com foco nas categorias de base, entrou no futebol profissional em 2021. A Força Verde subiu à elite estadual em 2022 e ganhou a Copa Espírito Santo em 2024.",
+  "idols": []
+ },
+ {
+  "club": "Castanhal",
+  "foundedOn": "1924-09-07",
+  "source": "https://pt.wikipedia.org/wiki/Castanhal_Esporte_Clube",
+  "history": "Fundado em 7 de setembro de 1924, leva o nome da cidade e tem o pássaro japiim como símbolo. Virou profissional em 1975, voltou à ativa em 1998 e foi vice-campeão paraense em 2000.",
+  "idols": []
+ },
+ {
+  "club": "Rio Branco-AC",
+  "foundedOn": "1919-06-08",
+  "source": "https://pt.wikipedia.org/wiki/Rio_Branco_Football_Club",
+  "history": "Fundado em um cinema da capital acriana, em 1919, homenageia a cidade e o Barão do Rio Branco. O Estrelão venceu a Copa Norte em 1997 e, com isso, disputou a Copa Conmebol.",
+  "idols": []
+ },
+ {
+  "club": "IAPE",
+  "foundedOn": null,
+  "source": "https://en.wikipedia.org/wiki/Instituto_de_Administração_de_Projetos_Educacionais_Futebol_Clube",
+  "history": "Fundado em São Luís em 2008, venceu a segunda divisão maranhense no mesmo ano. O Canário da Ilha ganhou a Copa FMF em 2010 e, em 2026, foi campeão maranhense e estreou na Série D.",
+  "idols": []
+ },
+ {
+  "club": "Piauí",
+  "foundedOn": "1948-08-15",
+  "source": "https://pt.wikipedia.org/wiki/Piauí_Esporte_Clube",
+  "history": "Fundado em Teresina em 1948, chamava-se Buenos Aires, como o bairro onde nasceu. O Enxuga-Rato foi campeão estadual quatro vezes seguidas, de 1966 a 1969, e venceu a segunda divisão em 2024.",
+  "idols": []
+ },
+ {
+  "club": "Serra Branca",
+  "foundedOn": "2005-07-07",
+  "source": "https://pt.wikipedia.org/wiki/Serra_Branca_Esporte_Clube",
+  "history": "Nasceu no sertão da Paraíba em 2005 como Paraíba Sport Clube e virou profissional dois anos depois. Subiu à elite estadual em 2011, voltou às disputas em 2021 e adotou o nome atual em 2022, já perto de Campina Grande.",
+  "idols": []
+ },
+ {
+  "club": "Jequié",
+  "foundedOn": "1969-11-20",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Desportiva_Jequié",
+  "history": "Fundado em 1969 para que a seleção da cidade pudesse disputar o Campeonato Baiano. O Jipão foi campeão da segunda divisão em 1992 e 2017, terceiro colocado no estadual de 1994 e semifinalista em 2024.",
+  "idols": []
+ },
+ {
+  "club": "Campinense",
+  "foundedOn": "1915-04-12",
+  "source": "https://pt.wikipedia.org/wiki/Campinense_Clube",
+  "history": "Fundado por 29 pessoas em Campina Grande, em 1915, foi campeão paraibano pela primeira vez em 1960, invicto. A Raposa subiu para a Série B em 2008 e venceu a Copa do Nordeste em 2013.",
+  "idols": []
+ },
+ {
+  "club": "Potiguar de Mossoró",
+  "foundedOn": "1945-02-11",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Cultural_e_Desportiva_Potiguar",
+  "history": "Surgiu em Mossoró em 1945, da fusão de dois clubes da cidade. O Time Macho estreou no Campeonato Potiguar em 1974, disputou o Campeonato Brasileiro de 1979 e foi campeão estadual pela primeira vez em 2004.",
+  "idols": []
+ },
+ {
+  "club": "Agro",
+  "foundedOn": null,
+  "source": "https://tribunadoplanalto.com.br/saf-transforma-a-abecat-em-agro-esporte-clube/",
+  "history": "Era a Abecat, de Ouvidor, no sudeste goiano, até se unir a investidores do agronegócio e trocar de nome, escudo e cores para a temporada de 2027. As categorias de base ficam na vizinha Catalão.",
+  "idols": []
+ },
+ {
+  "club": "Decisão Goiana",
+  "foundedOn": "1996-10-28",
+  "source": "https://en.wikipedia.org/wiki/Decisão_Goiana_Futebol_Clube",
+  "history": "Fundado no Recife em 1996, jogou em várias cidades de Pernambuco até se mudar para Goiana, em 2025. O Falcão foi vice da Copa Pernambuco em 2001 e campeão da segunda divisão estadual em 2019.",
+  "idols": []
+ },
+ {
+  "club": "Novo Hamburgo",
+  "foundedOn": "1911-05-01",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_Novo_Hamburgo",
+  "history": "Fundado no Dia do Trabalho de 1911 por funcionários de uma fábrica de calçados. O Anilado, também chamado de Nóia, foi campeão gaúcho em 2017, nos pênaltis, contra o Internacional.",
+  "idols": []
+ },
+ {
+  "club": "Camboriú",
+  "foundedOn": "2003-04-11",
+  "source": "https://pt.wikipedia.org/wiki/Camboriú_Futebol_Clube",
+  "history": "Fundado em 2003 como Sociedade Desportiva Camboriuense, adotou o nome atual em 2009. Subiu à elite catarinense em 2011 e chegou à final do estadual pela primeira vez em 2022. O Homem-Pedra é o mascote.",
+  "idols": []
+ },
+ {
+  "club": "Horizonte",
+  "foundedOn": "2004-03-27",
+  "source": "https://pt.wikipedia.org/wiki/Horizonte_Futebol_Clube",
+  "history": "Da cidade cearense de mesmo nome, venceu a segunda divisão estadual em 2007 e a Copa Fares Lopes em 2010. O Galo do Tabuleiro empatou com o Flamengo na Copa do Brasil de 2011 e venceu o Fluminense na de 2014.",
+  "idols": []
+ },
+ {
+  "club": "Rio Branco-VN",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Rio_Branco_Futebol_Clube",
+  "history": "Criado por um grupo de amigos em Venda Nova do Imigrante, na serra capixaba. O Brancão Polenteiro venceu a segunda divisão estadual em 1993 e o Campeonato Capixaba em 2020. Em 2025, passou de fase na Copa do Brasil.",
+  "idols": []
+ },
+ {
+  "club": "Cametá",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Cametá_Sport_Club",
+  "history": "Primeiro clube profissional da cidade, surgiu depois de uma parceria com o Vila Rica, de Belém. O Mapará Elétrico disputou a Série D de 2010 e conquistou o Campeonato Paraense em 2012.",
+  "idols": []
+ },
+ {
+  "club": "São José-SP",
+  "foundedOn": "1933-08-13",
+  "source": "https://pt.wikipedia.org/wiki/São_José_Esporte_Clube",
+  "history": "Fundado em São José dos Campos em 1933, chegou à elite paulista com o título de 1980. A Águia do Vale viveu o auge em 1989, quando foi vice-campeã paulista e vice-campeã da Série B.",
+  "idols": []
+ },
+ {
+  "club": "Murici",
+  "foundedOn": "1974-09-07",
+  "source": "https://pt.wikipedia.org/wiki/Murici_Futebol_Clube",
+  "history": "Fundado em 7 de setembro de 1974, chegou à elite alagoana em 1999. O Verdão das Matas foi campeão estadual em 2010, com vitória sobre o ASA na final, e alcançou a terceira fase da Copa do Brasil em 2017.",
+  "idols": []
+ },
+ {
+  "club": "Primavera",
+  "foundedOn": "1927-01-27",
+  "source": "https://pt.wikipedia.org/wiki/Esporte_Clube_Primavera",
+  "history": "Surgiu em Indaiatuba em 1927, da união de dois clubes, e homenageia o primeiro time da cidade, de 1908. O Fantasma ganhou o primeiro título em 1977 e voltou à Série A2 paulista em 2021, depois de 34 anos.",
+  "idols": []
+ },
+ {
+  "club": "URT",
+  "foundedOn": "1939-07-09",
+  "source": "https://pt.wikipedia.org/wiki/União_Recreativa_dos_Trabalhadores",
+  "history": "A União Recreativa dos Trabalhadores nasceu em Patos de Minas em 1939. O Trovão Azul venceu a Taça Minas Gerais em 1999 e 2000 e foi terceiro colocado no Campeonato Mineiro de 2005.",
+  "idols": []
+ },
+ {
+  "club": "Baré",
+  "foundedOn": "1946-10-26",
+  "source": "https://pt.wikipedia.org/wiki/Baré_Esporte_Clube",
+  "history": "Fundado em Boa Vista em 1946. O Índio da Consolata venceu o Torneio de Integração da Amazônia em 1983 e foi campeão roraimense em 1996 e 2006.",
+  "idols": []
+ },
+ {
+  "club": "Anapolina",
+  "foundedOn": "1948-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Atlética_Anapolina",
+  "history": "Nasceu em Anápolis em 1948. A Rubra, ou Xata, foi vice-campeã da Série B em 1981 e, no ano seguinte, terminou em 11º lugar no Campeonato Brasileiro, com vitória sobre o São Paulo. Subiu à elite goiana em 2013.",
+  "idols": []
+ },
+ {
+  "club": "Atlético-PI",
+  "foundedOn": "2019-11-14",
+  "source": "https://pt.wikipedia.org/wiki/Clube_Atlético_Piauiense",
+  "history": "Clube novo de Teresina, fundado em 2019. Estreou como profissional em 2024, com vitória, e já naquele ano foi vice-campeão da segunda divisão, nos pênaltis, e subiu à elite do Piauí.",
+  "idols": []
+ },
+ {
+  "club": "Bangu",
+  "foundedOn": "1904-04-17",
+  "source": "https://pt.wikipedia.org/wiki/Bangu_Atlético_Clube",
+  "history": "Nasceu em 1904 ligado à fábrica de tecidos do bairro, na zona oeste do Rio. Foi campeão carioca pela primeira vez em 1933, venceu um torneio internacional em Nova York em 1960 e foi vice-campeão brasileiro em 1985, nos pênaltis.",
+  "idols": []
+ },
+ {
+  "club": "Bataguassu",
+  "foundedOn": "2006-01-26",
+  "source": "https://en.wikipedia.org/wiki/Associação_Atlética_Bataguassu",
+  "history": "Fundada em 2006 no leste de Mato Grosso do Sul, voltou ao futebol profissional em 2025 e foi campeã da segunda divisão estadual. No ano seguinte, chegou à final do estadual pela primeira vez.",
+  "idols": []
+ },
+ {
+  "club": "Capivariano",
+  "foundedOn": "1918-10-12",
+  "source": "https://pt.wikipedia.org/wiki/Capivariano_Futebol_Clube",
+  "history": "Fundado em Capivari em 1918, tem o leão como símbolo por causa do apelido do fundador. O Leão da Sorocabana venceu a Série A2 paulista em 2014 e chegou à elite pela primeira vez. Em 2023, ganhou a Série A3.",
+  "idols": []
+ },
+ {
+  "club": "Desportiva Aracaju",
+  "foundedOn": "2023-12-05",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Desportiva_Aracaju",
+  "history": "Um dos clubes mais novos do país, fundado na capital sergipana no fim de 2023. A Arara Atômica fez a primeira temporada na segunda divisão estadual de 2024 e terminou a fase inicial sem derrota.",
+  "idols": []
+ },
+ {
+  "club": "Foz do Iguaçu",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Foz_do_Iguaçu_Futebol_Clube",
+  "history": "Representa a cidade das cataratas, na fronteira com a Argentina e o Paraguai. O Azulão da Fronteira foi quarto colocado no Paranaense de 2015 e terceiro no de 2018. Em 2022, venceu a segunda divisão estadual.",
+  "idols": []
+ },
+ {
+  "club": "Gramadense",
+  "foundedOn": "1929-12-22",
+  "source": "https://pt.wikipedia.org/wiki/Centro_Esportivo_Gramadense",
+  "history": "Fundado em Gramado em 1929, passou quase um século no futebol amador. Virou profissional em 2022 e, dois anos depois, ganhou o primeiro título na nova fase, a terceira divisão gaúcha.",
+  "idols": []
+ },
+ {
+  "club": "Jataiense",
+  "foundedOn": "1952-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Associação_Esportiva_Jataiense",
+  "history": "Fundada em 1952 na sala de projeção de um cinema de Jataí. A Raposa do sudoeste goiano chegou à elite estadual depois do vice da segunda divisão em 1989, venceu essa divisão em 2002 e voltou a subir em 2023.",
+  "idols": []
+ },
+ {
+  "club": "North",
+  "foundedOn": "2022-06-27",
+  "source": "https://pt.wikipedia.org/wiki/North_Esporte_Clube",
+  "history": "Clube de Montes Claros, no norte de Minas, fundado em 2022. Foi campeão da Segunda Divisão mineira logo na estreia. O escudo tem uma fênix e sete estrelas, que representam regiões do norte do estado.",
+  "idols": []
+ },
+ {
+  "club": "Rondoniense",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/wiki/Rondoniense_Social_Clube",
+  "history": "Começou como projeto social em um sítio de Porto Velho, por volta de 2007, e se tornou clube profissional em 2010. Estreou em competições profissionais em 2016, quando ganhou o primeiro turno do estadual.",
+  "idols": []
+ },
+ {
+  "club": "Santa Cruz-AC",
+  "foundedOn": "2022-11-01",
+  "source": "https://en.wikipedia.org/wiki/Santa_Cruz_Esporte_Clube_(AC)",
+  "history": "Fundado em Rio Branco em 2022, já como empresa. Começou pelas categorias de base, venceu a segunda divisão acriana em 2025 e, em 2026, foi campeão estadual na primeira participação, contra o Rio Branco.",
+  "idols": []
+ },
+ {
+  "club": "Santos-AP",
+  "foundedOn": "1973-05-11",
+  "source": "https://pt.wikipedia.org/wiki/Santos_Futebol_Clube_(Macapá)",
+  "history": "Fundado em Macapá em 1973, foi campeão amapaense pela primeira vez como profissional em 2000. O Peixe da Amazônia venceu cinco estaduais seguidos, de 2013 a 2017, e enfrentou o xará paulista em 2016.",
+  "idols": []
+ },
+ {
+  "club": "São José-AP",
+  "foundedOn": "1946-08-26",
+  "source": "https://pt.wikipedia.org/wiki/Sociedade_Esportiva_e_Recreativa_São_José",
+  "history": "Leva o nome do padroeiro de Macapá e tem raízes no bairro do Laguinho. O Tricolor parou o futebol em 1988, voltou mais tarde e, em 2010, eliminou o América de Natal na Copa do Brasil, fora de casa.",
+  "idols": []
+ },
+ {
+  "club": "Sobradinho",
+  "foundedOn": "1975-01-01",
+  "source": "https://pt.wikipedia.org/wiki/Sobradinho_Esporte_Clube",
+  "history": "Fundado em 1975 como Campineira, adotou em 1978 o nome da cidade, no Distrito Federal. O Leão da Serra foi campeão brasiliense em 1985 e em 2018, depois de mais de trinta anos de espera.",
+  "idols": []
  }
 ]

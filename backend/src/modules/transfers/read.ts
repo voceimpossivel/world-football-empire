@@ -2,9 +2,21 @@ import type { Db, Tx } from '../../platform/db.ts';
 import type { Negotiation } from './service.ts';
 
 export interface OpenWindow { code: string; opensOn: string; closesOn: string; open: boolean }
-/** A janela em curso ou, fora delas, a próxima. Nulo: o universo não tem mercado. */
-export async function currentWindow(db: Db | Tx, universeId: string, day: string): Promise<OpenWindow | null> {
-  const { rows } = await db.query<{ code: string; opens: string; closes: string }>('SELECT code, opens, closes FROM transfers.season_window WHERE universe_id = $1 ORDER BY opens, code', [universeId]);
+interface Span { code: string; opens: string; closes: string }
+/** A janela em curso ou, fora delas, a próxima, para quem compra pelo clube: a do país dele, se ele tem a sua. Nulo: o universo não tem mercado. */
+export async function currentWindow(db: Db | Tx, universeId: string, day: string, clubId: string | null = null): Promise<OpenWindow | null> {
+  const own = clubId === null ? [] : (await db.query<Span>(
+    'SELECT w.code, w.opens, w.closes FROM transfers.country_window w JOIN clubs.club c ON c.country_id = w.country_id WHERE w.universe_id = $1 AND c.id = $2 ORDER BY w.opens, w.code', [universeId, clubId])).rows;
+  return windowOn(own.length ? own : (await db.query<Span>('SELECT code, opens, closes FROM transfers.season_window WHERE universe_id = $1 ORDER BY opens, code', [universeId])).rows, day);
+}
+/** A janela de cada país que tem a sua, em curso ou a próxima. */
+export async function countryWindows(db: Db | Tx, universeId: string, day: string): Promise<Map<string, OpenWindow>> {
+  const spans = new Map<string, Span[]>();
+  for (const { country, ...w } of (await db.query<Span & { country: string }>('SELECT country_id country, code, opens, closes FROM transfers.country_window WHERE universe_id = $1 ORDER BY country_id, opens, code', [universeId])).rows) spans.set(country, [...(spans.get(country) ?? []), w]);
+  return new Map([...spans].map(([k, l]) => [k, windowOn(l, day)!]));
+}
+/** rows: em ordem de abertura. */
+function windowOn(rows: readonly Span[], day: string): OpenWindow | null {
   if (!rows.length) return null;
   const year = Number(day.slice(0, 4)), md = day.slice(5), w = rows.find((x) => x.closes >= md) ?? rows[0]!;
   const y = w.closes >= md ? year : year + 1;
@@ -52,8 +64,8 @@ export async function dealsBetween(db: Db | Tx, a: string, b: string, season: nu
 }
 
 /** Quem já mudou de clube nesta janela: um atleta só é transferido uma vez em cada uma. */
-export async function movedInWindow(db: Db | Tx, universeId: string, season: number, windowCode: string): Promise<Set<string>> {
-  return new Set((await db.query<{ p: string }>('SELECT player_id p FROM transfers.transfer WHERE universe_id = $1 AND season = $2 AND window_code = $3 ORDER BY player_id', [universeId, season, windowCode])).rows.map((r) => r.p));
+export async function movedInWindow(db: Db | Tx, universeId: string, season: number, windowCodes: readonly string[]): Promise<Set<string>> {
+  return new Set((await db.query<{ p: string }>('SELECT player_id p FROM transfers.transfer WHERE universe_id = $1 AND season = $2 AND window_code = ANY($3) ORDER BY player_id', [universeId, season, windowCodes])).rows.map((r) => r.p));
 }
 
 /** Pares comprador/atleta que já conversaram desde o dia dado. */
