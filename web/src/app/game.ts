@@ -111,9 +111,9 @@ export const instant = (m: { status: string; kickoffAt: string | null }): boolea
 /** Quantas fases faltam para a final: 0 é a final, 1 a semifinal. */
 export const roundKey = (round: number, rounds: number | null): 'final' | 'semi' | 'quarter' | null => (rounds === null ? null : (['final', 'semi', 'quarter'] as const)[rounds - round] ?? null);
 
-/** O que o placar significou para a equipe da lista. Nulo sem placar. */
-export function formOf(f: { venue: 'home' | 'away'; match: { score: { home: number; away: number } | null } | null }): 'win' | 'draw' | 'loss' | null {
-  const s = f.match?.score;
+/** O que o placar significou para a equipe da lista: empate decidido nos pênaltis vale o que os pênaltis disseram. Nulo sem placar. */
+export function formOf(f: { venue: 'home' | 'away'; match: { score: { home: number; away: number } | null; penalties?: { home: number; away: number } | null } | null }): 'win' | 'draw' | 'loss' | null {
+  const m = f.match, s = m?.score && m.score.home === m.score.away ? m.penalties ?? m.score : m?.score;
   return !s ? null : s.home === s.away ? 'draw' : (s.home > s.away) === (f.venue === 'home') ? 'win' : 'loss';
 }
 /** `size` linhas seguidas com a escolhida o mais no meio possível; sem ela, as primeiras. */

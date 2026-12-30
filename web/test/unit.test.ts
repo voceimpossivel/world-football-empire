@@ -7,7 +7,7 @@ import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
-import { ATTRIBUTES, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -362,4 +362,9 @@ test('campeonatos do mundo: a casa primeiro, divisões antes das copas, regionai
   assert.deepEqual(seen[0]!.list.map((x) => x.name), ['Série A', 'Série B', 'Copa', 'Repescagem']);
   assert.deepEqual(seen[0]!.regional.map((x) => x.name), ['Paulista']);
   assert.deepEqual(byCountry(all, null, 'pt-BR').map((g) => g.country?.name ?? '-'), ['-', 'Argentina', 'Brasil']);
+});
+
+test('resultado para a equipe da lista: empate decidido nos pênaltis vale o que eles disseram; jogo de volta vencido continua vitória', () => {
+  const of = (venue: 'home' | 'away', score: [number, number], kicks?: [number, number]) => formOf({ venue, match: { score: { home: score[0], away: score[1] }, penalties: kicks ? { home: kicks[0], away: kicks[1] } : null } });
+  assert.deepEqual([of('home', [0, 0], [0, 2]), of('away', [0, 0], [0, 2]), of('home', [1, 0], [2, 4]), of('away', [1, 1]), formOf({ venue: 'home', match: null })], ['loss', 'win', 'win', 'draw', null]);
 });
