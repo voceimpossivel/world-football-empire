@@ -20,6 +20,11 @@ export async function loansOf(db: Db | Tx, ownerClubId: string, since: string): 
   return (await db.query<Loan>(`SELECT ${LOAN} FROM transfers.loan WHERE owner_club_id = $1 AND coalesce(recalled_on, ends_on) > $2::date ORDER BY starts_on DESC, id DESC`, [ownerClubId, since])).rows;
 }
 
+/** Quem estará no clube amanhã emprestado por outro: atleta e dono. */
+export async function hostedBy(db: Db | Tx, hostClubId: string, day: string): Promise<Map<string, string>> {
+  return new Map((await db.query<{ p: string; o: string }>('SELECT player_id p, owner_club_id o FROM transfers.loan WHERE host_club_id = $1 AND starts_on <= $2::date + 1 AND coalesce(recalled_on, ends_on) > $2::date + 1', [hostClubId, day])).rows.map((r) => [r.p, r.o]));
+}
+
 /** Dono do atleta que joga hoje por outro clube, ou nulo. */
 export async function lentBy(db: Db | Tx, playerId: string, day: string): Promise<string | null> {
   return (await db.query<{ c: string }>('SELECT owner_club_id c FROM transfers.loan WHERE player_id = $1 AND starts_on <= $2::date AND coalesce(recalled_on, ends_on) > $2::date', [playerId, day])).rows[0]?.c ?? null;
@@ -38,4 +43,18 @@ export async function recordLoan(tx: Tx, l: NewLoan): Promise<string> {
 export async function recallLoan(tx: Tx, l: Loan, on: string): Promise<void> {
   await tx.query('UPDATE transfers.loan SET recalled_on = $2 WHERE id = $1', [l.id, on]);
   await publish(tx, { type: 'transfers.loan_recalled', version: 1, source: 'transfers', universeId: l.universeId, dedupeKey: `loan-recalled:${l.id}`, data: { loanId: l.id, playerId: l.playerId, ownerClubId: l.ownerClubId, hostClubId: l.hostClubId, on } });
+}
+
+/** Pedido de um clube da IA por um atleta do clube de uma pessoa. validUntil: último dia para responder. */
+export interface LoanRequest { id: string; playerId: string; ownerClubId: string; hostClubId: string; askedOn: string; validUntil: string; declined: boolean }
+const REQUEST = `id, player_id "playerId", owner_club_id "ownerClubId", host_club_id "hostClubId", asked_on::text "askedOn", valid_until::text "validUntil", declined_on IS NOT NULL declined`;
+/** Pedidos feitos em `since` ou depois, do mais novo ao mais antigo. */
+export async function loanRequestsOf(db: Db | Tx, ownerClubId: string, since: string): Promise<LoanRequest[]> {
+  return (await db.query<LoanRequest>(`SELECT ${REQUEST} FROM transfers.loan_request WHERE owner_club_id = $1 AND asked_on >= $2::date ORDER BY asked_on DESC, id DESC`, [ownerClubId, since])).rows;
+}
+export async function askLoan(tx: Tx, r: { universeId: string; playerId: string; ownerClubId: string; hostClubId: string; askedOn: string; validUntil: string }): Promise<void> {
+  await tx.query('INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until) VALUES ($1,$2,$3,$4,$5,$6)', [r.universeId, r.playerId, r.ownerClubId, r.hostClubId, r.askedOn, r.validUntil]);
+}
+export async function declineLoanRequest(tx: Tx, id: string, day: string): Promise<void> {
+  await tx.query('UPDATE transfers.loan_request SET declined_on = $2 WHERE id = $1', [id, day]);
 }

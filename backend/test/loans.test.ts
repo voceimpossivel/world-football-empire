@@ -2,8 +2,8 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
-import { clubLoans, lend, loanOptions, recall } from '../src/app/loans.ts';
+import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
+import { clubLoans, decline, lend, loanOptions, recall } from '../src/app/loans.ts';
 import { judge, LENDING, LOAN } from '../src/app/world/lending.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
@@ -21,8 +21,8 @@ import { fakeEngine, runTo } from './world-support.ts';
 const CONFIG: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
 const code = (c: string, ...fields: string[]) => (e: unknown) => { assert.ok(e instanceof AppError, String(e)); assert.deepEqual([e.code, e.fields], [c, fields]); return true; };
 
-async function setup(t: TestContext) {
-  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7);
+async function setup(t: TestContext, config = CONFIG, seed = 7) {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, config, seed);
   const mine = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id LIMIT 1', [u])).rows[0]!.id;
   const token = await x.login('dono'), me = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
   assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
@@ -81,7 +81,10 @@ test('empréstimo: sai amanhã, joga lá, ninguém o negocia, e volta antes da v
   assert.ok(l.minutes > 0, 'jogou pelo clube que o recebeu');
   // O dono segue vendo o atleta por dentro; quem não é de nenhum dos dois, não.
   const page = (await x.call('GET', `/v1/players/${id}`, { token })).body, outside = (await x.call('GET', `/v1/players/${id}`, { token: stranger })).body;
-  assert.deepEqual([page['club'].id, page['attributeHistory'].length > 1, outside['attributeHistory']], [host.club.id, true, null]);
+  // Quem já está perto do próprio teto pode não ter mudado: a página mostra o que está gravado, sem esconder nada do dono.
+  const { n } = (await db.query(`SELECT count(*)::int n FROM players.attribute_history WHERE player_id = $1`, [id])).rows[0];
+  t.diagnostic(`${n} registros de atributos`);
+  assert.deepEqual([page['club'].id, page['attributeHistory'].length, outside['attributeHistory']], [host.club.id, n, null]);
   assert.deepEqual(l.host, page['club']);
   await runTo(db, u, '2028-01-03');
   const after = await spells(db, id), now = after[1].at(-1)!;
@@ -154,4 +157,67 @@ test('clubes da IA emprestam entre si: só titular garantido, dentro dos limites
   assert.deepEqual((await checkIntegrity(db)).filter((c) => c.problems.length), []);
   await runTo(db, u, '2028-01-02');
   assert.equal((await rows(`SELECT 1 FROM transfers.loan l JOIN academy.squad_member m ON m.player_id = l.player_id AND m.period @> DATE '2027-12-31' JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id <> l.owner_club_id`)).length, 0, 'todos voltaram');
+});
+
+test('clube da IA pede um garoto da pessoa: poucos pedidos, resposta uma vez, e aceitar é emprestar', async (t) => {
+  fakeEngine(t);
+  const x = await setup(t, { ...CONFIG, clubsPerDivision: 6 }, 8), { db, u, me, mine, token } = x, page = async () => (await x.call('GET', `/v1/clubs/${mine}/loans`, { token })).body;
+  assert.deepEqual((await page())['requests'], []);
+  await runTo(db, u, '2027-01-14'); // a primeira quarta-feira é 13/01
+  const [q] = (await page())['requests'];
+  assert.ok(q, 'alguém pediu');
+  assert.deepEqual([q.askedOn, q.answerUntil, q.startsOn, q.endsOn, q.role, q.player.age >= LOAN.youngest], ['2027-01-13', '2027-01-19', '2027-01-15', '2027-12-30', 'starter', true]);
+  const facts = (await db.query(`SELECT b.control, b.reputation <= a.reputation down FROM clubs.club a, clubs.club b WHERE a.id = $1 AND b.id = $2`, [mine, q.host.id])).rows[0];
+  assert.deepEqual(facts, { control: 'ai', down: true });
+  const path = `/v1/clubs/${mine}/players/${q.player.id}`, body = { requestId: q.requestId }, stranger = await x.login('outra');
+  assert.equal((await x.call('POST', `${path}/decline-loan`, { token: stranger, body })).status, 403);
+  assert.deepEqual((await x.call('POST', `${path}/decline-loan`, { token, body })).body, { requestId: q.requestId, replayed: false });
+  assert.deepEqual((await x.call('POST', `${path}/decline-loan`, { token, body })).body, { requestId: q.requestId, replayed: true });
+  await assert.rejects(decline(db, me, mine, q.player.id, { requestId: '999999' }), code('loan_not_found'));
+  assert.deepEqual((await page())['requests'], []);
+  await assert.rejects(db.query('UPDATE transfers.loan_request SET declined_on = NULL WHERE id = $1', [q.requestId]), /only be declined, once/);
+
+  let day = '2027-01-14', r = undefined as typeof q;
+  for (const next of ['2027-01-21', '2027-01-28', '2027-02-04', '2027-02-11']) { if (r) break; await runTo(db, u, day = next); [r] = (await page())['requests']; }
+  assert.ok(r && r.player.id !== q.player.id, 'quem foi negado não é pedido de novo logo em seguida');
+  const done = await x.call('POST', `/v1/clubs/${mine}/players/${r.player.id}/loan`, { token, body: { contractId: r.contractId, hostClubId: r.host.id, subsidyCents: r.subsidyCents } });
+  assert.deepEqual([done.status, done.body['role'], done.body['hostClubId']], [200, 'starter', r.host.id], JSON.stringify(done.body));
+  const after = await page();
+  assert.deepEqual([after['requests'], after['loans'].map((l: { player: { id: string } }) => l.player.id)], [[], [r.player.id]]);
+  await runTo(db, u, '2027-04-01');
+  // Cada empréstimo vira uma notícia, com quem recebe na frente; o pedido e o recusado não aparecem para ninguém.
+  const news = (await db.query(`SELECT n.loan_id, n.club_id host, n.other_club_id owner, n.world_day::text d FROM press.news n WHERE code = 'loan' ORDER BY loan_id`)).rows;
+  assert.deepEqual(news, (await db.query('SELECT id loan_id, host_club_id host, owner_club_id owner, agreed_on::text d FROM transfers.loan ORDER BY id')).rows);
+  assert.ok(news.some((n: { owner: string; d: string }) => n.owner === mine && n.d === day));
+  // Quem empresta não pode aparecer como quem recebe.
+  await assert.rejects(db.query(`INSERT INTO press.news (universe_id, world_day, code, importance, category, club_id, other_club_id, player_id, loan_id, params)
+    SELECT universe_id, world_day, code, importance, category, other_club_id, club_id, player_id, loan_id, params FROM press.news WHERE code = 'loan' LIMIT 1`), /does not match its source/);
+  const { rows } = await db.query<{ n: number; open: number }>(`SELECT count(*)::int n, max(k)::int open FROM (SELECT (SELECT count(*) FROM transfers.loan_request b WHERE b.owner_club_id = a.owner_club_id AND a.asked_on BETWEEN b.asked_on AND b.valid_until) k FROM transfers.loan_request a) z`);
+  t.diagnostic(`${rows[0]!.n} pedidos até abril`);
+  assert.ok(rows[0]!.open <= LENDING.asks);
+  assert.deepEqual((await checkIntegrity(db)).filter((c) => c.problems.length), []);
+});
+
+test('contrato que acaba no ano: renova antes de emprestar; e quem recebe vê de quem ele é, sem poder mexer no contrato', async (t) => {
+  fakeEngine(t);
+  const x = await setup(t), { db, u, me, mine, token } = x;
+  const all = (await clubContracts(db, me, mine)).contracts.filter((c) => c.category === 'men_u20' && c.player.age >= 18 && !c.injured), ending = all.find((c) => c.endsThisSeason);
+  assert.ok(ending, 'há contrato acabando');
+  const no = await loanOptions(db, me, mine, ending.player.id);
+  assert.deepEqual([no.blocked, no.clubs], [{ code: 'loan_refused', fields: ['contract_ending'] }, []]);
+  await assert.rejects(lend(db, me, mine, ending.player.id, { contractId: ending.contractId, hostClubId: x.offers[0]!.o.clubs[0]!.club.id, subsidyCents: '0' }), code('loan_refused', 'contract_ending'));
+
+  // Empresta outro e olha do lado de quem recebe, depois que uma pessoa assume aquele clube.
+  const { deal, o } = x.offers[0]!, to = o.clubs[0]!;
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/players/${deal.player.id}/loan`, { token, body: { contractId: deal.contractId, hostClubId: to.club.id, subsidyCents: to.subsidyCents } })).status, 200);
+  await runTo(db, u, '2027-01-14');
+  const other = await x.login('outra'), them = (await x.call('GET', '/v1/me', { token: other })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${to.club.id}/claim`, { token: other })).status, 200);
+  const page = await x.call('GET', `/v1/clubs/${to.club.id}/contracts`, { token: other }), guests = page.body['contracts'].filter((c: { loanedFrom: unknown }) => c.loanedFrom), g = guests.find((c: { player: { id: string } }) => c.player.id === deal.player.id);
+  assert.deepEqual([page.status, g.loanedFrom.id, g.category, g.severanceCents, g.offersLeft], [200, mine, 'men_first', null, 0]);
+  assert.ok(guests.length < page.body['contracts'].length);
+  await assert.rejects(renewContract(db, them, to.club.id, g.player.id, { contractId: g.contractId, wageCentsMonth: '900000000', seasons: 3 }), code('player_not_transferable', 'no_contract'));
+  const teams = (await db.query<{ id: string; category: string }>('SELECT id, category FROM clubs.team WHERE club_id = $1', [to.club.id])).rows, team = (k: string) => teams.find((x) => x.category === k)!.id;
+  await assert.rejects(reassignPlayer(db, them, to.club.id, g.player.id, { fromTeamId: team('men_first'), toTeamId: team('men_u20') }), code('player_not_found'));
+  await assert.rejects(dismissPlayer(db, them, to.club.id, g.player.id, { contractId: g.contractId, severanceCents: '900000000' }), code('player_not_transferable', 'no_contract'));
 });

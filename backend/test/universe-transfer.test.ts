@@ -114,6 +114,9 @@ async function rich(t: TestContext, db: Db) {
     assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
   });
 
+  // Um pedido de empréstimo recusado: no mundo inventado pequeno, nenhum clube menor teria lugar para os garotos dela.
+  await db.query(`INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until, declined_on)
+    SELECT c.universe_id, min(c.player_id), c.club_id, $2, '2027-01-13', '2027-01-19', '2027-01-14' FROM contracts.contract c WHERE c.club_id = $1 GROUP BY 1, 3`, [game.club, clubIds[2]]);
   // Uma renovação aceita e uma dispensa, pela pessoa.
   const deals = (await clubContracts(db, home, game.club)).contracts.filter((x) => x.category === 'men_first' && x.player.position !== 'GK' && x.player.age > 20 && x.player.age < 28 && !x.injured).sort((a, b) => Number(a.wageCentsMonth) - Number(b.wageCentsMonth));
   const renewed = deals.find((x) => x.endsThisSeason)!, fired = deals.find((x) => x !== renewed)!;
@@ -151,6 +154,8 @@ async function rich(t: TestContext, db: Db) {
   // O universo inventado não diz o tamanho das cidades, e sem ele não há show: um já combinado e um pedido de outro estádio.
   await db.query(`INSERT INTO infrastructure.show (universe_id, stadium_id, kind, starts_on, nights, offered_on, answer_by, fee_cents, club_id, answer, answered_on)
     SELECT h.universe_id, h.stadium_id, 'national', '2028-03-10', 2, '2028-01-01', '2028-01-15', 5000, h.club_id, 'accepted', '2028-01-02' FROM infrastructure.home h WHERE h.club_id = $1`, [clubIds[1]]);
+  await db.query(`INSERT INTO infrastructure.work (universe_id, stadium_id, club_id, seats, closed_seats, cost_cents, started_on, ready_on)
+    SELECT h.universe_id, h.stadium_id, h.club_id, 500, 250, 500000000, '2028-01-02', '2028-06-01' FROM infrastructure.home h WHERE h.club_id = $1`, [clubIds[1]]);
   await db.query(`INSERT INTO infrastructure.venue_request (fixture_id, stadium_id, requested_on)
     SELECT f.id, (SELECT stadium_id FROM infrastructure.home WHERE club_id = $2), '2028-01-02' FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id WHERE f.universe_id = $1 AND t.category = 'men_first' AND t.club_id <> $2 AND f.world_day > '2028-01-05' ORDER BY f.world_day, f.id LIMIT 1`, [u, clubIds[1]]);
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);

@@ -255,7 +255,8 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
 
 test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {
   const name = 'Náutico Cadave', own = identityOf({ name }), sent = identityOf({ name, colours: { main: '#C8102E', second: '#000000' } });
-  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink }, own);
+  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink, wear: own.wear }, own);
+  assert.deepEqual(sent.wear, { main: '#C8102E', second: '#000000', pattern: 'plain' });
   assert.deepEqual([sent.main, sent.second], ['#C8102E', '#000000']);
   for (const main of ['#C8102E', '#000000', '#FFFFFF', '#F2B705', '#777777', '#1F2937']) for (const second of ['#000000', '#FFFFFF', '#C8102E']) {
     assert.ok(contrast(main, identityOf({ name, colours: { main, second } }).ink) >= 3, `${main} ${second}`);
@@ -388,6 +389,14 @@ test('alcance da busca: parte do caixa e da folha, nunca mais do que a folha ain
   assert.equal(capsOf({ ...m, wages: '100' }, 'sensible')!.wage, '100');
   assert.deepEqual(capsOf({ ...m, wages: null }, 'sensible'), { fee: '46261290', wage: null });
   assert.equal(capsOf({ ...m, cash: null }, 'sensible'), null);
+});
+
+test('todo país do catálogo tem nome na tela, e não a sigla', async () => {
+  const { countryName } = await import('../src/app/country.ts');
+  const codes = readdirSync(new URL('../../backend/src/app/universe/clubs/countries', import.meta.url)).map((f) => f.replace('.json', ''));
+  assert.ok(codes.length > 200);
+  for (const locale of ['pt-BR', 'en', 'es']) assert.deepEqual(codes.filter((c) => countryName(c, locale) === c), [], locale);
+  assert.deepEqual(['BOL', 'RSA', 'TAN'].map((c) => countryName(c, 'pt-BR')), ['Bolívia', 'África do Sul', 'Tanzânia']);
 });
 
 test('placar: gols do mesmo autor numa linha, gol contra com o autor do outro time e expulso no fim', () => {
