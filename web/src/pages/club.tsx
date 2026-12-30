@@ -132,7 +132,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
               {section === 'academy' && <AcademySection club={club} mine={mine} />}
-              {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
+              {section === 'transfers' && <TransfersSection clubId={clubId} countryId={club.country.id} universeId={club.universeId} />}
               {section === 'contracts' && <ContractsSection clubId={clubId} teams={club.teams} canMove={mine?.permissions.includes('squad.move') ?? false} />}
               {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
               {page && stray && <Empty title={t('notFound.title')}><p><Link to={href.club(clubId, section)}>{t('club.backToTeams')}</Link></p></Empty>}

@@ -48,6 +48,7 @@ test('seleções: a lista, os convocados e os amistosos, e o clube avisado de qu
   await page.reload();
   await away.getByRole('link', { name: called.name }).waitFor();
   assert.ok(await page.locator('option', { hasText: 'na seleção' }).count() > 0);
+  assert.equal(await page.getByRole('button', { name: 'Limpar o campo' }).count(), 0, 'com o elenco curto pela convocação, a comissão não tem onze: o campo abre vazio');
   await page.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   const seated = await page.locator('.field-map select, .bench select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
   assert.ok(seated.some(Boolean) && !seated.includes(called.player), 'completar não chama quem está fora');

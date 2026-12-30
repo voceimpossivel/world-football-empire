@@ -84,30 +84,32 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.getByLabel('Posição', { exact: true }).selectOption({ label: 'Goleiro' });
   const rows = buyer.locator('.panel', { hasText: 'Procurar atletas' }).locator('.market > li');
   const wanted = Number(await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id JOIN players.player p ON p.id = m.player_id WHERE c.universe_id = $1 AND c.id <> $2 AND p.position = 'GK' AND m.period @> '2027-01-11'::date`, [s.u.universeId, mine]));
-  // Abre no que cabe no caixa; escolher qualquer valor mostra todos.
-  const search = buyer.locator('.panel', { hasText: 'Procurar atletas' }), price = search.getByLabel('Valor de referência');
-  assert.match((await price.locator('option:checked').textContent())!, /^Até [\d.]+ \(o caixa\)$/);
+  // Abre em quem é do tamanho do clube, do próprio país; ampliar mostra o que cabe, e depois todos.
+  const search = buyer.locator('.panel', { hasText: 'Procurar atletas' }), scope = search.getByLabel('Alcance');
+  const limits = async () => [...(await scope.locator('option:checked').textContent())!.matchAll(/\d[\d.,]*/g)].map((x) => whole(x[0].replace(/[.,]$/, '')));
+  const within = async () => {
+    await buyer.waitForFunction(() => !document.querySelector('.loading'));
+    const [fee, wage = Infinity] = await limits() as [number, number?], prices = await rows.locator('.card-price strong').allTextContents(), notes = await rows.locator('.card-note').allTextContents();
+    assert.equal(notes.length, prices.length);
+    assert.ok(prices.every((x) => whole(x) <= fee), `${prices.join(' ')} em ${fee}`);
+    // Cada ficha diz o que o atleta responderia, com o número do servidor.
+    for (const n of notes) { assert.match(n, /^(Viria por|Acha o clube pequeno: só viria por) [\d.,]+ por mês\.|^Não viria/); const w = /por ([\d.,]+) por mês/.exec(n); assert.ok(!w || whole(w[1]!) <= wage, `${n} em ${wage}`); }
+    return fee;
+  };
+  assert.match((await scope.locator('option:checked').textContent())!, /^Do nosso tamanho/);
+  const small = await within();
+  await search.getByLabel('País').selectOption({ label: 'Todos' });
+  await scope.selectOption('affordable');
   await rows.first().waitFor();
-  const limit = BigInt(await cash(mine)), prices = await rows.locator('.card-price strong').allTextContents();
-  assert.ok(prices.length > 0 && prices.every((x) => BigInt(Math.round(whole(x) * 100)) <= limit), `${prices.join(' ')} em ${limit}`);
-  // Cada ficha diz o que o atleta responderia, com o número do servidor, e a proposta já vem com o salário que basta.
-  const notes = await rows.locator('.card-note').allTextContents();
-  assert.equal(notes.length, prices.length);
-  assert.ok(notes.every((x) => /^(Viria por|Acha o clube pequeno: só viria por) [\d.,]+ por mês\.|^Não viria/.test(x)), notes.join(' | '));
+  assert.ok(await within() > small);
+  // A proposta já vem com o salário que basta, e a ficha diz quanto do clube ele leva.
   const willing = rows.filter({ hasText: /iria por/ }).first(), [, asked] = /por ([\d.,]+) por mês/.exec((await willing.locator('.card-note').textContent())!)!;
+  await willing.getByText(/% do caixa e .*% da folha/).waitFor();
   await willing.getByRole('button', { name: /^Fazer proposta/ }).click();
   assert.equal(whole(await buyer.getByLabel('Salário por mês').inputValue()), whole(asked!));
   looks.push(...await audit(buyer, 'proposta com o salário sugerido'));
   await buyer.keyboard.press('Escape');
-  await price.selectOption({ label: 'Qualquer' });
-  // E no salário que a folha sustenta, quando sobra algum.
-  const pay = search.getByLabel('Salário por mês');
-  if (await pay.count()) {
-    const room = whole(/[\d.,]+/.exec((await pay.locator('option:checked').textContent())!)![0]);
-    await rows.first().waitFor();
-    for (const n of await rows.locator('.card-note').allTextContents()) { const w = /por ([\d.,]+) por mês/.exec(n); assert.ok(!w || whole(w[1]!) <= room, `${n} em ${room}`); }
-    await pay.selectOption({ label: 'Qualquer' });
-  }
+  await scope.selectOption('any');
   // Doze por vez, para não encher a tela do celular; "Mostrar mais" traz os seguintes, sem repetir.
   const PAGE = 12, more = buyer.locator('.panel', { hasText: 'Procurar atletas' }).getByRole('button', { name: 'Mostrar mais' });
   await rows.nth(Math.min(wanted, PAGE) - 1).waitFor();

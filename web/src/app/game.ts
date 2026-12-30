@@ -300,3 +300,13 @@ export function mainLeague(list: readonly Entry[] | undefined): Entry | undefine
   const best = (l: readonly Entry[]) => l.find((c) => c.edition.competition.tier !== null) ?? l[0];
   return best(all.filter((c) => c.edition.state === 'running')) ?? best(all);
 }
+
+export const SCOPES = ['sensible', 'affordable', 'any'] as const;
+export type Scope = (typeof SCOPES)[number];
+/** Tetos da busca no mercado, em centavos. `sensible`: até 30% do caixa e 10% da folha, sem passar do que ela ainda sustenta; `affordable`: tudo o que cabe. Folha já cheia não vira teto: a ficha avisa. */
+export function capsOf(m: { cash: string | null; wages: string | null; payroll: string | null }, scope: Scope): { fee: string; wage: string | null } | null {
+  if (scope === 'any' || !m.cash) return null;
+  if (scope === 'affordable') return { fee: m.cash, wage: m.wages };
+  const cash = BigInt(m.cash), room = m.wages && BigInt(m.wages), part = m.payroll && BigInt(m.payroll) / 10n;
+  return { fee: String(cash * 3n / 10n || 1n), wage: room ? String((part && part < room ? part : room) || 1n) : null };
+}
