@@ -1,6 +1,6 @@
 {
   "country": "NIG",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568083",
     "https://www.lesahel.org/football-lancement-de-la-saison-2026-2027-de-la-ligue-nationale/"
@@ -30,7 +30,7 @@
     {"id": "nig-js-ader", "name": "JS Ader", "short": "JSA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "nig-akokana-fc", "name": "Akokana FC", "short": "AKO", "region": null, "city": "Arlit", "founded": null, "stadium": "Stade d'Arlit", "capacity": 7000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q4701500"},
     {"id": "nig-national-dendi", "name": "National Dendi", "short": "NAT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "nig-jangorzo-fc", "name": "Jangorzo FC", "short": "JAN", "region": null, "city": "Maradi", "founded": null, "stadium": "Stade de Maradi", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q2369630"},
+    {"id": "nig-jangorzo-fc", "name": "Jangorzo FC", "short": "JAN", "region": null, "city": "Maradi", "founded": null, "stadium": "Stade de Maradi", "capacity": 10000, "colours": ["#0174DF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q2369630"},
     {"id": "nig-nassara-tes", "name": "Nassara Tes", "short": "NAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "nig-zumunta-ac", "name": "Zumunta AC", "short": "ZUM", "region": null, "city": "Niamey", "founded": null, "stadium": "Stade Général Seyni Kountché", "capacity": 35000, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q3576286"},
     {"id": "nig-rcl", "name": "RCL", "short": "RCL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},

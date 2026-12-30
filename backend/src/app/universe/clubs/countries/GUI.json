@@ -1,6 +1,6 @@
 {
   "country": "GUI",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=239004341",
     "https://nextafrique.com/guinee-la-reprise-de-la-l2-a-partir-du-13-septembre/"
@@ -35,7 +35,7 @@
     {"id": "gui-kaloum-fc", "name": "Kaloum FC", "short": "KAL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "gui-nabaya-sc", "name": "Nabaya SC", "short": "NAB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "gui-satellite-fc", "name": "Satellite FC", "short": "SAT", "region": null, "city": "Conakry", "founded": 2000, "stadium": "Stade du 28 Septembre", "capacity": 25000, "colours": ["#FFFF00", "#0000FF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q2490247"},
-    {"id": "gui-soar-academie", "name": "Soar Académie", "short": "SOA", "region": null, "city": "Ratoma", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q106432449"},
+    {"id": "gui-soar-academie", "name": "Soar Académie", "short": "SOA", "region": null, "city": "Ratoma", "founded": 2019, "stadium": "Stade du 28 Septembre", "capacity": 25000, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q106432449"},
     {"id": "gui-tembou-fc", "name": "Tembou FC", "short": "TEM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "gui-union-fc", "name": "Union FC", "short": "UNI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null}
   ]
