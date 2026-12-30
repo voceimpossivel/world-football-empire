@@ -12,7 +12,6 @@ const SKIP: Record<string, string> = {
   'permissions.operator': 'papel da instalação de origem', 'permissions.role_permission': 'vem das migrações', 'clubs.team_category': 'vem das migrações',
   'multiplayer.presence': 'descartável e pessoal',
   'matches.preferred_lineup': 'escolha de uma pessoa; sem dono no destino, vale a mesma regra de quando o clube é largado', 'matches.preferred_player': 'idem',
-  'academy.investment': 'escolha de uma pessoa; sem dono no destino, vale o usual',
   'matches.live': 'só existe com partida em andamento', 'matches.checkpoint': 'só existe com partida em andamento', 'matches.live_event': 'só existe com partida em andamento',
   'world.pace': 'hora real da instalação de origem; no destino, quem opera define o ritmo', 'matches.kickoff': 'idem',
   'matches.replay_cache': 'refeito a partir do registro', 'matches.replay_keyframe': 'refeito a partir do registro',

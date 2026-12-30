@@ -4,8 +4,8 @@ import { claimClub } from '../src/app/claims.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { Rng } from '../src/app/universe/rng.ts';
 import { proposeTransfer } from '../src/app/transfers.ts';
-import { closeBooks, dealState, newDeal, payrollTarget, RECOVERY, scheduled, suggestedPayroll, type Books, type ClubEconomy, type Month } from '../src/app/world/economy.ts';
-import { closeMonth } from '../src/app/world/finance.ts';
+import { academyChoice, closeBooks, dealState, newDeal, payrollTarget, RECOVERY, scheduled, suggestedPayroll, type Books, type ClubEconomy, type Month } from '../src/app/world/economy.ts';
+import { closeMonth, turnAcademies } from '../src/app/world/finance.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { payrollFactors, turnReputation } from '../src/app/world/health.ts';
 import { openMarket } from '../src/app/world/market.ts';
@@ -94,6 +94,10 @@ test('acordo: prazo cabe na receita, desconto não paga gastança, parcelas saem
   assert.equal(payrollTarget(60, now, now, calm), 60, 'sem dívida nem sobra, a folha de referência');
   assert.ok(payrollTarget(60, now, { ...now, tier: 2 }, calm) === 45 && payrollTarget(60, now, { ...now, reputation: 70 }, calm) > 80);
   assert.ok(payrollTarget(60, now, now, { ...calm, cash: 1200 }) > 60);
+  // O teto é o dobro da folha, menos para quem tem muitos anos de receita guardados.
+  const buyer = { ...now, profile: 'buyer' as const };
+  assert.equal(payrollTarget(60, now, buyer, { ...calm, cash: 3000 }), 120);
+  assert.ok(payrollTarget(60, now, buyer, { ...calm, cash: 24_000 }) > 250);
   assert.deepEqual([payrollTarget(60, now, now, { ...calm, suggested: 40, troubled: true }), payrollTarget(60, now, now, { ...calm, troubled: true })], [40, 30]);
 });
 
@@ -214,4 +218,23 @@ test('virada: a reputação só muda pelo histórico, e a folha acompanha o club
   const hard = await factors();
   assert.ok(hard.get(debtor)! < calm.get(debtor)!, `${hard.get(debtor)} ${calm.get(debtor)}`);
   for (const c of clubIds) if (c !== debtor) assert.equal(hard.get(c), calm.get(c));
+});
+
+test('investimento na base da IA: só com sobra, conforme o perfil, e volta ao usual sem ela', async (t) => {
+  const costs = [.5, 1, 1.5, 2.2, 3], pick = (profile: 'developer' | 'conservative' | 'buyer', cash: number, troubled = false) => academyChoice(profile, costs, 1, { base: 200, cash, troubled });
+  assert.deepEqual([0, 50, 73, 75, 110, 150, 5000].map((c) => pick('conservative', c)), [1, 1, 1, 2, 3, 4, 4]);
+  assert.deepEqual([pick('developer', 80), pick('conservative', 80), pick('buyer', 80)], [3, 2, 1]);
+  assert.equal(pick('developer', 5000, true), 1);
+
+  const db = await freshDb(t), { universeId: u, clubIds } = await foundUniverse(db, TINY, 5), [rich, owned, poor] = clubIds as [string, string, string];
+  await db.query('UPDATE clubs.club SET control = $2 WHERE id = $1', [owned, 'human']);
+  await walkTo(db, u, '2027-12-31');
+  const cash = (club: string, key: string, cents: bigint) => inTx(db, (tx) => postTransaction(tx, { clubId: club, worldDay: '2027-12-31', description: key, idempotencyKey: key, entries: [{ account: 'cash', cents }, { account: 'operations', cents: -cents }] }));
+  const held = BigInt((await rows<{ b: string }>(db, `SELECT balance_cents b FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [poor]))[0]!.b);
+  await cash(rich, 'a', 10n ** 12n); await cash(owned, 'b', 10n ** 12n); if (held) await cash(poor, 'c', -held);
+  const turn = () => inTx(db, (tx) => turnAcademies(tx, u, '2027-12-31')), list = () => rows<{ club_id: string; d: string; level: number }>(db, 'SELECT club_id, starts_on::text d, level FROM academy.investment WHERE club_id = ANY($1) ORDER BY club_id', [[rich, owned, poor]]);
+  await turn();
+  assert.deepEqual(await list(), [{ club_id: rich, d: '2028-01-01', level: 5 }], 'a pessoa decide pelo próprio clube, e quem não tem sobra não grava nada');
+  await turn();
+  assert.equal((await list()).length, 1);
 });

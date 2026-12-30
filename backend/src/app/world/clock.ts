@@ -12,7 +12,7 @@ import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../m
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { appointCoaches, benches, coachSide } from './coaches.ts';
-import { closeMonth, matchdayRevenue } from './finance.ts';
+import { closeMonth, matchdayRevenue, turnAcademies } from './finance.ts';
 import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
@@ -91,7 +91,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await matchdayRevenue(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
-    if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
+    if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
     const day = await nextDay(tx, u.id, u.day);

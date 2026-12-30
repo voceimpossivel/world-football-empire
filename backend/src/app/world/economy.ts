@@ -34,6 +34,8 @@ export const RULES = {
   payrollFloor: .3,
   /** Caixa, em receitas anuais, acima do qual o clube aumenta a folha, e até quantas vezes a de referência. */
   ambitionReserve: .25, ambitionCap: 2,
+  /** O teto acima cede a quem ficou rico demais para o próprio porte: pode gastar em salários, a cada ano, esta parte do excedente. */
+  windfall: .125,
 };
 
 /** Acordo de dívida: regras fixas e iguais para todos os clubes, de pessoa ou não. */
@@ -198,12 +200,25 @@ export function suggestedPayroll(c: ClubEconomy, base: bigint, b: Books): bigint
 export function payrollTarget(reference: number, opening: Size, now: Size & { profile: Profile }, money: { suggested: number; base: number; cash: number; troubled: boolean }): number {
   const target = reference * size(now) / size(opening);
   if (money.troubled) return Math.min(target, Math.max(money.suggested, money.base * RULES.payrollFloor / 12));
-  return Math.min(target * RULES.ambitionCap, target + AMBITION[now.profile] * Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12);
+  const spare = Math.max(0, money.cash - money.base * RULES.ambitionReserve) / 12;
+  return Math.min(Math.max(target * RULES.ambitionCap, target + spare * RULES.windfall), target + AMBITION[now.profile] * spare);
 }
 type Size = Pick<ClubEconomy, 'reputation' | 'tier'>;
 const size = (c: Size): number => referenceRevenue({ reputation: c.reputation, tier: c.tier, profile: 'conservative', capacity: null, market: 1 });
 /** Parte do caixa parado que o clube põe em salários a cada ano. Contrato dura mais que o caixa: é assim que clube rico também se complica. */
 const AMBITION: Record<Profile, number> = { developer: .36, buyer: .9, seller: .36, indebted: .9, investor: 1, traditional: .6, rebuilding: .45, conservative: .24 };
+/** Anos de gasto a mais na base que o clube quer ter guardados antes de subir o investimento: quem vive de formar sobe mais cedo. */
+const ACADEMY_YEARS: Record<Profile, number> = { developer: 2, seller: 3, investor: 4, traditional: 4, rebuilding: 4, conservative: 4, buyer: 6, indebted: 6 };
+/**
+ * Nível de investimento na base que um clube da IA escolhe para o ano: o maior que o caixa acima da reserva sustenta por esses anos. costs é o custo
+ * mensal de cada nível e usual, o índice do nível de quem não decide nada. Em aperto, ou sem sobra, fica no usual.
+ */
+export function academyChoice(profile: Profile, costs: readonly number[], usual: number, money: { base: number; cash: number; troubled: boolean }): number {
+  const spare = money.troubled ? 0 : Math.max(0, money.cash - money.base * RULES.ambitionReserve) / ACADEMY_YEARS[profile];
+  let best = usual;
+  for (let i = usual + 1; i < costs.length; i++) if ((costs[i]! - costs[usual]!) * 12 <= spare) best = i;
+  return best;
+}
 export const creditLimit = (base: bigint): bigint => base * BigInt(Math.round(RULES.creditLimit * 1000)) / 1000n;
 
 // ===== acordo de dívida =====

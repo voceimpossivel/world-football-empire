@@ -43,7 +43,12 @@ try {
     if (day.endsWith('-12-31') && v.json) {
       // Um ano por linha: uma medida longa interrompida não perde o que já rodou.
       const y = Number(day.slice(0, 4)), now = await report(db, u, y, y);
-      console.error(JSON.stringify({ seed: v.seed, seconds: Math.round(performance.now() / 1000), strength: strength.at(-1), year: now.years[0], signals: now.signals.map((x) => x.rule) }));
+      // Os cinco de maior caixa: sem eles, a soma não diz se o dinheiro parado é de todos ou de poucos.
+      const rich = (await db.query(
+        `SELECT c.name, c.reputation rep, c.profile, round(a.balance_cents / 1e8, 1)::float8 cash, coalesce((SELECT i.level FROM academy.investment i WHERE i.club_id = c.id AND i.starts_on <= $2 ORDER BY i.starts_on DESC LIMIT 1), 2) academy,
+           (SELECT round(sum(k.wage_cents_month) * 12 / 1e8, 1)::float8 FROM contracts.contract k WHERE k.club_id = c.id AND k.period @> $2::date) wages
+         FROM clubs.club c JOIN finance.account a ON a.club_id = c.id AND a.code = 'cash' WHERE c.universe_id = $1 ORDER BY a.balance_cents DESC LIMIT 5`, [u, day])).rows;
+      console.error(JSON.stringify({ seed: v.seed, rich, seconds: Math.round(performance.now() / 1000), strength: strength.at(-1), year: now.years[0], signals: now.signals.map((x) => x.rule) }));
     }
     day = (await advanceDay(db, u, { parallel: 2 })).day;
   }
