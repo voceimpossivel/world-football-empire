@@ -7,6 +7,8 @@ import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { ABROAD, COACHES, LOWER, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
+import { CAREERS, careerOf, honour } from '../src/app/universe/real-career.ts';
+import { player as readPlayer } from '../src/app/reads.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
 import { EUROPE, SINGLE } from '../src/app/universe/real-europe.ts';
 import { NEIGHBOURS } from '../src/app/universe/real-neighbours.ts';
@@ -85,6 +87,27 @@ test('qualidades: cada ficha é de um atleta do arquivo, e quem fez mais joga ma
   const pedro = named('Flamengo', 'Pedro'), attack = pros(REAL.clubs.findIndex((c) => c.name === 'Flamengo')).filter((x) => x.position === 'ST');
   assert.ok(factsOf(REAL.clubs.find((c) => c.name === 'Flamengo')!.players.find((x) => x.name === 'Pedro')!)!.season![0]![1] === 21);
   assert.equal(Math.max(...attack.map((x) => x.attributes.finishing)), pedro.attributes.finishing);
+});
+
+test('carreira: só de atleta do arquivo, com anos em ordem e números possíveis, e homônimo não herda', () => {
+  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`))), keys = CAREERS.players.map((p) => `${p.name}|${p.birth}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.length > 1700, String(keys.length));
+  for (const p of CAREERS.players) {
+    assert.ok(pros.has(`${p.name}|${p.birth}`) && /^Q\d+$/.test(p.item) && p.clubs.length + p.national.length > 0, p.name);
+    for (const r of [...p.clubs.map((c) => c.slice(3, 7)), ...p.national.map((n) => n.slice(2))] as (number | null)[][]) {
+      const [from, to, matches, goals] = r as [number | null, number | null, number | null, number | null];
+      assert.ok((!from || from >= Number(p.birth.slice(0, 4)) + 7) && (!from || !to || from <= to) && (matches ?? 0) >= 0 && (goals ?? 0) >= 0 && (matches === null || goals === null || goals <= matches * 1.5 + 4), `${p.name}: ${r.join()}`);
+    }
+  }
+  const neymar = careerOf('Neymar', '1992-02-05')!;
+  assert.equal(neymar.source, 'https://www.wikidata.org/wiki/Q142794');
+  assert.ok(neymar.clubs.some((c) => c.name === 'Paris Saint-Germain' && c.country === 'FRA' && c.matches! >= 112) && neymar.national.some((n) => n.level === 'A' && n.goals! >= 79));
+  assert.equal(careerOf('Neymar', '1992-02-06'), null);
+  assert.deepEqual(['Bola de Prata em 2022, 2024 e 2026', 'seleção mundial da FIFPRO de 2023 a 2026', 'melhor da Serie A em 2023/24', 'artilheiro da Série A em 2025, com 21 gols', 'seleção da Série B de 2026 (SportyNet)'].map(honour), [
+    { name: 'Bola de Prata', years: [2022, 2024, 2026] }, { name: 'Seleção mundial da FIFPRO', years: [2023, 2024, 2025, 2026] }, { name: 'Melhor da Serie A', years: [2024] },
+    { name: 'Artilheiro da Série A', years: [2025] }, { name: 'Seleção da Série B', years: [2026] }]);
+  for (const f of QUALITY.players) for (const a of f.awards ?? []) assert.ok(!/\d{4}/.test(honour(a.what).name) && honour(a.what).years.length, a.what);
 });
 
 test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, sem repetir o profissional', () => {
@@ -240,6 +263,12 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   assert.deepEqual([about.city, about.region, about.foundedOn, about.stadium?.name], ['Rio de Janeiro', 'RJ', '1895-11-17', 'Maracanã']);
   assert.match(about.history!.text, /Zico/);
   assert.deepEqual((await idolsOf(db, fla)).map((p) => p.name), STORIES.find((s) => s.club === 'Flamengo')!.idols.map((p) => p.name));
+  // A ficha de quem lê: a carreira do atleta real leva aos clubes do mundo; a do inventado é nula.
+  const reader = (await one(`INSERT INTO identity.app_user (handle) VALUES ('leitor') RETURNING id n`))[0]!;
+  const [real, made] = [(await one(`SELECT id n FROM players.player WHERE full_name = 'Neymar' AND content_origin = 'public'`))[0]!, (await one(`SELECT id n FROM players.player WHERE content_origin = 'procedural' ORDER BY id LIMIT 1`))[0]!];
+  const card = await readPlayer(db, reader, real);
+  assert.equal(card.career!.clubs.find((c) => c.name === 'Santos' && c.from === 2009)!.clubId, u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Santos')]);
+  assert.equal((await readPlayer(db, reader, made)).career, null);
   await runTo(db, u.universeId, '2027-02-03');
   assert.ok(Number((await one(`SELECT count(*) n FROM matches.match WHERE status = 'completed'`))[0]) >= 10);
 });

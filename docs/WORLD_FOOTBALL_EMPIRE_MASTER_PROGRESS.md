@@ -180,7 +180,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
-- 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.861 fichas em `real-quality.json`; mais 113 atletas da Europa.
+- 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.857 fichas em `real-quality.json`; mais 113 atletas da Europa.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
 - 30/12/2026: motor 0.7.0 (regras 5): goleiro e finalizador pesam mais, menos pênaltis, gols contra na medida e estilos dos treinadores equilibrados.
