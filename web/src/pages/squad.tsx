@@ -4,7 +4,8 @@ import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Position, Shirt, useClubLook } from '../ui/club.tsx';
+import { Jersey } from '../ui/athlete.tsx';
+import { Position, useClubLook } from '../ui/club.tsx';
 import { Morale } from '../ui/morale.tsx';
 import { Bar, Empty, Field, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
@@ -94,7 +95,7 @@ export function SquadSection({ teamId }: { teamId: string }) {
             </tr></thead>
             <tbody role="rowgroup">{list.map((p) => (
               <tr key={p.id} role="row">
-                <th scope="row" role="rowheader"><span className="with-shirt"><Shirt club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
+                <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
                 <td role="cell" className="day at"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td role="cell" className="num" data-label={t('squad.age')}>{p.age}</td>
                 <td role="cell" className="num fresh" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Bar value={p.condition * 100} /></>}</td>
