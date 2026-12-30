@@ -72,6 +72,11 @@ async function rich(t: TestContext, db: Db) {
     await linkAward(tx, staged[0]!, 'caidos', staged[1]!, 'vindos');
     await setTrainingPlan(tx, { teamId: game.team, weekStart: '2027-01-18', focus: 'physical', intensity: 70 });
     const best = pickLineup((await candidates(tx, [game.team], '2027-01-10')).get(game.team)!, 7)!;
+    const at = { universeId: u, teamId: game.team, clubId: game.club, playerId: best[0]!.playerId, day: '2027-01-10' };
+    await tx.query(`INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4::date + 1,'extra','physical')`, [u, at.teamId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.captain (universe_id, team_id, player_id, named_on) VALUES ($1,$2,$3,$4)`, [u, at.teamId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.talk (universe_id, team_id, player_id, talked_on, topic, reaction, reason, effect) VALUES ($1,$2,$3,$4,'praise','good','fits',8)`, [u, at.teamId, at.playerId, at.day]);
     await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
   });
   await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','02-10')`, [u, country]);

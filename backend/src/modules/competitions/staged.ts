@@ -71,14 +71,16 @@ export async function createStagedEdition(tx: Tx, n: NewStagedEdition): Promise<
   return { editionId, created: true };
 }
 
-/** O que já foi jogado e o que falta têm de somar o turno e o returno inteiros, sem jogo repetido; na fase com potes, as rodadas dela para cada clube, sem rival repetido. Sem placares anteriores, vale também um turno só. */
+/** O que já foi jogado e o que falta têm de somar todos os turnos, com cada par se enfrentando o número certo de vezes e o mando dividido; na fase com potes, as rodadas dela para cada clube, sem rival repetido. Sem placares anteriores, vale também um turno só. */
 function checkOpening(reg: Regulation, o: Opening): void {
   const first = reg.stages[0]!, n = stageSizes(reg).get(first.key)!, pots = first.kind === 'groups' && first.meet === 'pots', all = [...o.played.map(([h, a]) => `${h}/${a}`), ...o.rounds.flat().map(([h, a]) => `${h}/${a}`)];
   const inside = [...o.played.flatMap(([h, a]) => [h, a]), ...o.rounds.flat(2)].every((s) => Number.isInteger(s) && s >= 1 && s <= n);
   const pairs = new Set([...(pots ? o.played : []), ...o.rounds.flat()].map(([h, a]) => `${Math.min(h, a)}/${Math.max(h, a)}`)).size, each = pots ? roundsOf(first, n) : 0, count = new Map<number, number>();
   for (const s of [...o.played.flatMap(([h, a]) => [h, a]), ...o.rounds.flat(2)]) count.set(s, (count.get(s) ?? 0) + 1);
-  const whole = pots ? pairs === all.length && count.size === n && [...count.values()].every((c) => c === each) : all.length === n * (n - 1) || (!o.played.length && all.length === n * (n - 1) / 2 && pairs === all.length);
-  if (first.kind !== 'groups' || (!pots && (first.groups !== 1 || first.legs !== 2 || first.meet)) || first.rounds || !inside || !whole || new Set(all).size !== all.length
+  const legs = first.kind === 'groups' ? first.legs : 0, hosted = new Map<string, number>(), meetings = new Map<string, number>();
+  for (const g of all) { const [h, a] = g.split('/').map(Number) as [number, number], k = `${Math.min(h, a)}/${Math.max(h, a)}`; hosted.set(g, (hosted.get(g) ?? 0) + 1); meetings.set(k, (meetings.get(k) ?? 0) + 1); }
+  const whole = pots ? pairs === all.length && count.size === n && [...count.values()].every((c) => c === each) : (all.length === n * (n - 1) / 2 * legs && [...meetings.values()].every((c) => c === legs) && [...hosted.values()].every((c) => c <= Math.ceil(legs / 2))) || (!o.played.length && all.length === n * (n - 1) / 2 && pairs === all.length);
+  if (first.kind !== 'groups' || (!pots && (first.groups !== 1 || legs < 2 || first.meet)) || first.rounds || !inside || !whole || (pots && new Set(all).size !== all.length)
     || o.rounds.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2)) throw new AppError('invalid_request', ['opening']);
 }
 
@@ -122,7 +124,8 @@ const toGames = (p: Progress, from: number): Game[] =>
 /** Sorteia o que já dá para sortear. Fases que esperam vaga de outro torneio ficam para depois. */
 export async function openStaged(tx: Tx, e: EditionRow): Promise<Draw> {
   const s = await load(tx, e), sizes = stageSizes(s.regulation);
-  await tx.query('UPDATE competitions.edition SET entrants = $2 WHERE id = $1', [e.id, Object.values(s.regulation.pools).reduce((a, b) => a + b, 0)]);
+  // Campeonato que entra com jogos já disputados está em andamento desde o primeiro dia.
+  await tx.query(`UPDATE competitions.edition SET entrants = $2, state = CASE WHEN $3 THEN 'running' ELSE state END WHERE id = $1`, [e.id, Object.values(s.regulation.pools).reduce((a, b) => a + b, 0), !!s.opening?.played.length]);
   const p = run(s);
   await saveTies(tx, e.id, p);
   return { format: 'staged', rounds: s.regulation.stages.reduce((t, x, i) => t + roundsOf(x, sizes.get(x.key)!, i ? null : s.opening), 0), games: toGames(p, 0) };
@@ -163,7 +166,7 @@ async function settle(tx: Tx, e: EditionRow, before: Progress, after: Progress):
     if (to) out.push(...(await receive(tx, to.id, to.pool, teams, e.id)));
   }
   if (after.championTeamId) {
-    if (e.tier !== null) await saveStandings(tx, e, finalTable(after));
+    if (e.tier !== null) await saveStandings(tx, e, finalTable(after, (await load(tx, e)).regulation));
     await finish(tx, e, after.championTeamId);
   }
   return out;

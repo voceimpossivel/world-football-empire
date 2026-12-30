@@ -77,6 +77,8 @@ O mundo real passa de 7.646 para 8.422 jogos marcados na fundação, 10% a mais,
 
 - Cada equipe tem um plano semanal: foco (equilibrado, físico, técnico, tático ou goleiros) e intensidade de 0 a 100. Mudança vale a partir da semana seguinte.
 - O cansaço sobe com jogo e treino e baixa toda noite, de 18% a 34%: mais fôlego recupera antes, e a idade pesa a partir dos 28. Quem só treina em intensidade 50 fica perto de 94%; depois de 90 minutos, um atleta comum volta a uns 90% em uma semana. Os valores são **supostos**. Atleta cansado perde posição na escalação da IA e entra em campo com menos fôlego.
+- **Plano individual** (`academy.athlete_plan`), do dia seguinte em diante, em qualquer equipe: carga automática, descanso, leve, normal ou extra, e um foco próprio. Descansar recupera mais e evolui menos; treinar mais cansa e aumenta o risco. Na automática, a comissão alivia quem chega ao dia com cansaço de 30% ou mais, também nos clubes de IA.
+- **Risco de lesão** mostrado em quatro níveis, com o motivo: cansaço, idade, histórico ou volta recente. É uma leitura do mesmo modelo que sorteia as lesões, não uma previsão.
 
 ## Lesões
 
