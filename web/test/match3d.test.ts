@@ -508,3 +508,15 @@ test('quem protege a bola abre o braço para o lado do rival e abaixa o corpo', 
   assert.ok(moved(left, 'armL') + moved(left, 'armR') > 0.02 && moved(right, 'armL') + moved(right, 'armR') > 0.02);
   assert.ok((moved(left, 'armL') > moved(left, 'armR')) !== (moved(right, 'armL') > moved(right, 'armR')), 'cada lado usa um braço');
 });
+
+test('giro parado: os pés pisam de novo em vez de escorregar, um de cada vez', () => {
+  const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), m = new Motion(readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)));
+  const spot = (n: 'L' | 'R') => { const a = m.ankles()[n], h = m.heading; return { x: a[2] * Math.sin(h) + a[0] * Math.cos(h), y: -a[2] * Math.cos(h) + a[0] * Math.sin(h), z: a[1] }; };
+  let was = { L: spot('L'), R: spot('R') }, slid = 0, lifted = 0, both = 0;
+  for (let i = 0; i < 240; i++) {
+    const back = i > 60; m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0, by: back ? 10 : -10, keeper: false, action: null, aim: null, px: 0, py: 0 });
+    const now = { L: spot('L'), R: spot('R') }; if (i > 50) { const up = { L: now.L.z > 0.14, R: now.R.z > 0.14 }; for (const n of ['L', 'R'] as const) { if (up[n]) lifted += 1; else slid += Math.hypot(now[n].x - was[n].x, now[n].y - was[n].y); } if (up.L && up.R) both += 1; }
+    was = now;
+  }
+  assert.ok(lifted > 8, `os pés saíram do chão em ${lifted} quadros`); assert.equal(both, 0); assert.ok(slid < 0.45, `escorregou ${slid.toFixed(2)} m`);
+});

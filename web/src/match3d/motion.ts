@@ -73,6 +73,8 @@ export class Motion {
   /** Para onde a cabeça se vira, a partir do peito. */ #gaze = 0;
   /** De 0 a 1: corpo baixo e braços abertos ao frear ou cortar. */ #brace = 0;
   /** De 0 a 1: pés à frente do corpo, segurando a corrida. */ #brake = 0;
+  /** De 0 a 1: arrancada, com o corpo à frente, passos curtos e braços fortes. */ #drive = 0;
+  /** Quanto falta para o corpo olhar para onde quer: o tronco chega antes das pernas. */ #lead = 0;
   /** Proteção da bola: força, e de que lado está o rival. */ #guard = 0; #rival = 0;
   readonly #neck: number;
   readonly #head: number;
@@ -91,13 +93,17 @@ export class Motion {
     const turn = turnBetween(this.heading, want);
     this.heading += this.#fresh ? turn : clamp(turn, -1, 1) * Math.min(1, s.dt * 9) + (Math.abs(turn) > 1 ? turn - clamp(turn, -1, 1) : 0) * Math.min(1, s.dt * 5);
     this.#speed += (pace - this.#speed) * ease;
+    this.#lead += ((s.action ? 0 : clamp(turnBetween(this.heading, want), -1.2, 1.2) * (1 - smooth(2, 4, speed))) - this.#lead) * ease;
     const off = pace > 0.2 ? turnBetween(this.heading, headingOf(wx, wy)) : 0;
     this.#front += (Math.cos(off) - this.#front) * ease;
     this.#side += (Math.sin(off) - this.#side) * ease;
     this.#weigh(s, ease);
     this.#fresh = false;
     this.#move(s);
+    if (this.#drive > 0.05) this.#over('sprint', this.#phase, this.#drive * 0.7, true);
     this.#plant(s);
+    // Giro parado: cintura e peito vão à frente das pernas.
+    if (Math.abs(this.#lead) > 0.05) for (const n of ['waist', 'spine', 'chest']) this.#twist(this.#at(n), this.#lead * 0.16);
     if (this.#brace > 0.05 && !s.action) for (const n of ['L', 'R'] as const) this.#arm(n, [0.75, -0.7, -0.05], [0.35, -0.35, 0.8], this.#brace * 0.45);
     // Braço de quem protege a bola: aberto para o lado do rival, na altura do peito dele.
     if (this.#guard > 0.05 && !s.action) { const n = Math.sin(this.#rival) > 0 ? 'L' : 'R', back = Math.cos(this.#rival); this.#arm(n, [0.9, -0.42, 0.55 * back], [0.55, -0.1, 0.35 + 0.3 * back], this.#guard * 0.8); }
@@ -123,7 +129,8 @@ export class Motion {
     let ax = live ? (s.vx - ox) / s.game : 0, ay = live ? (s.vy - oy) / s.game : 0;
     if (Math.hypot(ax, ay) > 25) ax = ay = 0;
     const front = ax * Math.sin(h) - ay * Math.cos(h), left = ax * Math.cos(h) + ay * Math.sin(h), down = s.action?.kind === 'fall' || s.action?.kind === 'dive';
-    this.pitch += ((down ? 0 : clamp(front * 0.03, -0.12, 0.17)) - this.pitch) * soft;
+    this.#drive += ((down || s.keeper ? 0 : smooth(2.5, 6, front) * (1 - smooth(4, 6.5, Math.hypot(s.vx, s.vy)))) - this.#drive) * soft;
+    this.pitch += ((down ? 0 : clamp(front * 0.03, -0.12, 0.17) + 0.13 * this.#drive) - this.pitch) * soft;
     this.tilt += ((down ? 0 : clamp(-left * 0.032, -0.2, 0.2)) - this.tilt) * soft;
     // Freada e corte: a força fora da linha da corrida ou contra ela abaixa o corpo e abre os braços.
     const pace = Math.hypot(s.vx, s.vy), push = pace > 0.3 ? (ax * s.vx + ay * s.vy) / pace : 0, turn = pace > 0.3 ? Math.abs(ax * s.vy - ay * s.vx) / pace : 0, hard = down ? 0 : Math.max(s.low ?? 0, 0.55 * (s.guard?.w ?? 0), smooth(3, 10, Math.hypot(Math.max(0, -push), turn)) * smooth(0.6, 2.4, pace));
@@ -183,27 +190,40 @@ export class Motion {
     this.#set(`thigh${s}`, times(inv(turns[0]!), thigh), w); this.#set(`shin${s}`, times(inv(thigh), shin), w); this.#set(`foot${s}`, times(inv(shin), turns[3]!), w);
   }
   /** Cada pé: onde o movimento gravado o punha no quadro anterior, no campo, e quanto ele está fora disso para não escorregar. */
-  readonly #soles = { L: { x: 0, y: 0, ox: 0, oy: 0, set: false }, R: { x: 0, y: 0, ox: 0, oy: 0, set: false } };
+  readonly #soles = { L: { x: 0, y: 0, ox: 0, oy: 0, set: false, /** Bico do pé que ficou para trás no giro. */ yaw: 0, /** Passo no lugar, de 0 a 1; 0 é pé no chão. */ go: 0 }, R: { x: 0, y: 0, ox: 0, oy: 0, set: false, yaw: 0, go: 0 } };
+  #faced = 0;
   /** Passada do tamanho da velocidade, e pé de apoio firme no gramado enquanto o corpo passa por cima. */
   #plant(s: Step): void {
     const a = s.action, free = s.px === undefined || s.py === undefined || s.game <= 1e-4 || s.game > s.dt * 3 || (a !== null && a.kind !== 'kick' && a.kind !== 'hold' && a.kind !== 'raise' && a.kind !== 'throw' && a.kind !== 'chest' && !(a.kind === 'head' && (a.high ?? 9) < 1.8));
     if (free) { if (s.game > 1e-4) for (const f of Object.values(this.#soles)) f.set = false; else for (const n of ['L', 'R'] as const) if (this.#soles[n].set && s.px !== undefined) this.#shift(n, this.#soles[n].ox, this.#soles[n].oy, 1); return; }
     const h = this.heading, sin = Math.sin(h), cos = Math.cos(h), wx = s.vx + (s.sx ?? 0), wy = s.vy + (s.sy ?? 0), v = Math.hypot(wx, wy), long = clamp(this.#reach, 0.6, 1.7) - 1;
     // Direção da corrida, vista do corpo: esquerda e frente.
-    const tl = v > 0.1 ? (wx * cos + wy * sin) / v : 0, tf = v > 0.1 ? (wx * sin - wy * cos) / v : 0, sink = 0.085 * this.#brace, ahead = 0.13 * this.#brake;
+    const tl = v > 0.1 ? (wx * cos + wy * sin) / v : 0, tf = v > 0.1 ? (wx * sin - wy * cos) / v : 0, sink = 0.085 * this.#brace + 0.04 * this.#drive, ahead = 0.13 * this.#brake;
     // O quadril desce e os pés ficam onde estavam: quem dobra são os joelhos.
+    const stands = v < 0.6 && !a, spun = turnBetween(this.#faced, h); this.#faced = h;
     const feet = { L: this.#chain('L').ats[3]![1], R: this.#chain('R').ats[3]![1] };
     this.hips[1]! -= sink;
     for (const n of ['L', 'R'] as const) {
       const leg = this.#chain(n), at = leg.ats[3]!, hip = leg.ats[0]!, f = this.#soles[n], far = ((at[0] - hip[0]) * tl + (at[2] - hip[2]) * tf) * long + ahead, l = at[0] + tl * far, z = at[2] + tf * far;
       const x = s.px! + z * sin + l * cos, y = s.py! - z * cos + l * sin, pace = f.set ? Math.hypot(x - f.x, y - f.y) / s.game : 0;
-      if (!f.set || pace > 14) { f.ox = f.oy = 0; }
-      else if (feet[n] < 0.17 && pace < 0.45 * v + 0.45) {
+      let up = 0;
+      if (!f.set || pace > 14) { f.ox = f.oy = f.yaw = f.go = 0; }
+      else if (f.go > 0) {
+        // Passo no lugar: o pé sai do chão e vai para debaixo do corpo.
+        const was = 1 - smooth(0, 1, f.go); f.go = Math.min(1, f.go + s.game / 0.26); const k = was > 1e-3 ? (1 - smooth(0, 1, f.go)) / was : 0; f.ox *= k; f.oy *= k; f.yaw *= k; up = 0.075 * Math.sin(Math.PI * f.go); if (f.go >= 1) f.go = 0;
+      } else if (stands && feet[n] < 0.17 && pace < 3.5) {
+        // Parado, os pés ficam onde estão enquanto o corpo gira; quando a perna torce demais, um de cada vez se ajeita.
+        f.ox += f.x - x; f.oy += f.y - y; f.yaw -= spun; const o = Math.hypot(f.ox, f.oy), other = this.#soles[n === 'L' ? 'R' : 'L'];
+        if ((o > 0.13 || Math.abs(f.yaw) > 0.45) && other.go === 0) f.go = 1e-3;
+        if (o > 0.3) { f.ox *= 0.3 / o; f.oy *= 0.3 / o; } f.yaw = clamp(f.yaw, -0.9, 0.9);
+      } else if (feet[n] < 0.17 && pace < 0.45 * v + 0.45) {
         // No chão: fica onde pisou, até a perna não alcançar mais.
         f.ox += f.x - x; f.oy += f.y - y; const o = Math.hypot(f.ox, f.oy), most = 0.3; if (o > most) { f.ox *= most / o; f.oy *= most / o; }
       } else { const k = Math.exp(-s.game * 11); f.ox *= k; f.oy *= k; }
+      if (!stands && f.go === 0) f.yaw *= Math.exp(-s.game * 11);
+      if (Math.abs(f.yaw) > 0.01) leg.turns[3] = times([0, Math.sin(f.yaw / 2), 0, Math.cos(f.yaw / 2)], leg.turns[3]!);
       f.x = x; f.y = y; f.set = true;
-      if (Math.hypot(f.ox, f.oy) > 0.004 || Math.abs(far) > 0.004 || sink > 0.004) this.#leg(n, [l + f.ox * cos + f.oy * sin, feet[n], z + f.ox * sin - f.oy * cos], 1, leg);
+      if (Math.hypot(f.ox, f.oy) > 0.004 || Math.abs(far) > 0.004 || sink > 0.004 || up > 0.002 || Math.abs(f.yaw) > 0.01) this.#leg(n, [l + f.ox * cos + f.oy * sin, feet[n] + up, z + f.ox * sin - f.oy * cos], 1, leg);
     }
   }
   #shift(n: 'L' | 'R', ox: number, oy: number, w: number): void { const h = this.heading, leg = this.#chain(n), at = leg.ats[3]!; this.#leg(n, [at[0] + ox * Math.cos(h) + oy * Math.sin(h), at[1], at[2] + ox * Math.sin(h) - oy * Math.cos(h)], w, leg); }
@@ -274,7 +294,7 @@ export class Motion {
     // Passada: quantos metros cabem em um ciclo da mistura.
     let stride = 0, cycle = 0, sum = 0;
     for (const [clip, w] of set) { stride += clip.speed * clip.seconds * w; cycle += clip.seconds * w; sum += w; }
-    if (sum > 0) { stride /= sum; cycle /= sum; const real = s.dt > 0 ? s.game / s.dt : 1; const slow = Math.max(0, 1 - ahead / all), pace = Math.min((1.45 + 0.75 * slow) / cycle, v / Math.max(0.3, stride)), steps = Math.min(FASTEST, pace * real); this.#reach = moving > 0.3 ? v / Math.max(0.2, stride * pace) : 1; this.#phase = (this.#phase + steps * s.dt) % 1; }
+    if (sum > 0) { stride /= sum; cycle /= sum; const real = s.dt > 0 ? s.game / s.dt : 1; const slow = Math.max(0, 1 - ahead / all), pace = Math.min((1.45 + 0.75 * slow + 0.4 * this.#drive) / cycle, (v / Math.max(0.3, stride)) * (1 + 0.4 * this.#drive)), steps = Math.min(FASTEST, pace * real); this.#reach = moving > 0.3 ? v / Math.max(0.2, stride * pace) : 1; this.#phase = (this.#phase + steps * s.dt) % 1; }
     this.#idle += s.dt;
     set.push([still, 1 - moving]);
     this.quat.fill(0); this.hips.fill(0);
