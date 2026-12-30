@@ -3,6 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValues } from '../players/contract.ts';
 import { advanceWeek, drawTraits, MODIFIER, rating, type Athlete, type Focus } from './growth.ts';
 import { conditionOf, FATIGUE, RECOVERY } from './condition.ts';
+import { MINE, OWN_PLANS, OWN_WEEK } from './individual.ts';
 import { estimatePotential } from './estimate.ts';
 import { derive, textKey } from './random.ts';
 
@@ -158,11 +159,12 @@ export async function loadsOn(tx: Tx, universeId: string, day: string, wanted: (
     `SELECT id, full_name || '|' || birth_date "key" FROM players.player WHERE universe_id = $1 AND (retired_on IS NULL OR retired_on > $2::date) ORDER BY id`, [universeId, day])).rows
     .filter((p) => wanted(p.key, played.get(p.id)?.minutes ?? 0, p.id));
   const { rows } = await tx.query<Omit<DayLoad, 'minutes' | 'matchId'>>(
-    `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)})
+    `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)}), own AS (${OWN_PLANS('$1', '$2::date')})
      SELECT c.player_id "playerId", pl.full_name || '|' || pl.birth_date "key", $2::date - pl.birth_date "ageDays", c.fatigue,
-       CASE WHEN t.team_id IS NULL THEN 0 ELSE coalesce(p.intensity, $3::int) END intensity
+       CASE WHEN t.team_id IS NULL THEN 0 ELSE least(100, coalesce(p.intensity, $3::int) * mine.training / 100) END intensity
      FROM academy.condition c JOIN academy.growth_profile g USING (player_id) JOIN players.player pl ON pl.id = c.player_id
-     LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true LEFT JOIN plan p ON p.team_id = t.team_id
+     LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true LEFT JOIN plan p ON p.team_id = t.team_id LEFT JOIN own o ON o.team_id = t.team_id AND o.player_id = c.player_id
+     CROSS JOIN LATERAL (${MINE('o.load', 'c.fatigue')}) mine
      WHERE c.player_id = ANY($4::bigint[]) AND g.starts_on <= $2::date ORDER BY c.player_id`, [universeId, day, DEFAULT_PLAN.intensity, people.map((p) => p.id)]);
   return rows.map((r) => ({ ...r, minutes: played.get(r.playerId)?.minutes ?? 0, matchId: played.get(r.playerId)?.matchId ?? null }));
 }
@@ -178,14 +180,15 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
   if (last_day !== null && day <= last_day) return { replayed: true };
   if (last_day !== null && day !== addDays(last_day, 1)) throw new Error(`universe ${universeId}: day ${day} cannot follow ${last_day}`);
   await tx.query(
-    `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)}),
+    `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)}), own AS (${OWN_PLANS('$1', '$2::date')}),
      played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on = $2::date GROUP BY 1),
-     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * rest.pct + 99) / 100
+     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * (rest.pct + CASE WHEN c.player_id = ANY($9::bigint[]) OR coalesce(m.minutes, 0) > 0 THEN 0 ELSE mine.rest END) + 99) / 100
          + CASE WHEN c.player_id = ANY($9::bigint[]) THEN $8::int WHEN coalesce(m.minutes, 0) > 0 THEN m.minutes * $5::int / 90
-                WHEN t.team_id IS NULL THEN 0 ELSE coalesce(p.intensity, $7::int) * $6::int / 100 END) fatigue
+                WHEN t.team_id IS NULL THEN 0 ELSE least(100, coalesce(p.intensity, $7::int) * mine.training / 100) * $6::int / 100 END) fatigue
        FROM academy.condition c JOIN academy.growth_profile g USING (player_id) JOIN players.player pl ON pl.id = c.player_id
        LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true
-       LEFT JOIN plan p ON p.team_id = t.team_id LEFT JOIN played m ON m.player_id = c.player_id
+       LEFT JOIN plan p ON p.team_id = t.team_id LEFT JOIN played m ON m.player_id = c.player_id LEFT JOIN own o ON o.team_id = t.team_id AND o.player_id = c.player_id
+       CROSS JOIN LATERAL (${MINE('o.load', 'c.fatigue')}) mine
        -- A mesma conta de recoveryOf; a divisão inteira do banco também corta para zero.
        CROSS JOIN LATERAL (SELECT least($15::int, greatest($14::int, $4::int + (coalesce((SELECT a.stamina FROM players.attribute_history a
            WHERE a.player_id = c.player_id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1), $10::int) - $10::int) / $11::int
@@ -198,7 +201,7 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
   return { replayed: false };
 }
 
-type WeekRow = { player_id: string; age_days: number; team_id: string | null; focus: Focus | null; intensity: number | null; minutes: number } & Record<string, unknown>;
+type WeekRow = { player_id: string; age_days: number; team_id: string | null; focus: Focus | null; intensity: number | null; share: number; minutes: number } & Record<string, unknown>;
 
 function modifier(map: ReadonlyMap<string, number> | undefined, key: string | null): number {
   const x = (key === null ? undefined : map?.get(key)) ?? 1;
@@ -224,15 +227,15 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
          SELECT g.*, $3::date - pl.birth_date age_days FROM academy.growth_profile g JOIN players.player pl ON pl.id = g.player_id
          WHERE g.universe_id = $1 AND g.player_id > $5 AND g.starts_on <= $2::date AND (pl.retired_on IS NULL OR pl.retired_on > $2::date)
          ORDER BY g.player_id LIMIT $6),
-       plan AS (${PLANS('$1', '$2::date')}),
+       plan AS (${PLANS('$1', '$2::date')}), own AS (${OWN_WEEK('$1', '$2::date')}),
        played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on BETWEEN $2::date AND $3::date GROUP BY 1)
        SELECT b.player_id, b.age_days, b.seed::float8 seed, b.goalkeeper, b.maturation_days "maturationDays", b.learning_days "learningDays",
-         b.physical, b.technical, b.mental, b.longevity, t.team_id, plan.focus, plan.intensity, coalesce(played.minutes, 0) minutes,
+         b.physical, b.technical, b.mental, b.longevity, t.team_id, coalesce(own.focus, plan.focus) focus, plan.intensity, coalesce(own.share, 1)::float8 share, coalesce(played.minutes, 0) minutes,
          ${ATTRIBUTES.map((a) => `h.${a} v_${a}, r.${a} r_${a}`).join(', ')}
        FROM b JOIN academy.progress r ON r.player_id = b.player_id
        LEFT JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = b.player_id AND h.effective_on < $4::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
        LEFT JOIN LATERAL (${TEAM_ON('b.player_id', '$3::date')}) t ON true
-       LEFT JOIN plan ON plan.team_id = t.team_id LEFT JOIN played ON played.player_id = b.player_id
+       LEFT JOIN plan ON plan.team_id = t.team_id LEFT JOIN own ON own.team_id = t.team_id AND own.player_id = b.player_id LEFT JOIN played ON played.player_id = b.player_id
        ORDER BY b.player_id`, [universeId, weekStart, sunday, effectiveOn, after, batch]);
     if (!rows.length) break;
     after = rows.at(-1)!.player_id;
@@ -244,7 +247,7 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
       const out = advanceWeek(r as unknown as Athlete, {
         ageDays: r.age_days, week, minutes: r.minutes,
         focus: r.focus ?? DEFAULT_PLAN.focus, // Semana toda parado e sem jogo: o modelo já tira um pouco do físico, e é por aí que a lesão longa cobra.
-        intensity: r.team_id === null ? 0 : ((r.intensity ?? DEFAULT_PLAN.intensity) * (7 - missed)) / 7,
+        intensity: r.team_id === null ? 0 : (Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share) * (7 - missed)) / 7,
         environment: modifier(modifiers.environmentByTeam, r.team_id), motivation: modifier(modifiers.motivationByPlayer, r.player_id),
       }, pick(r, 'v_'), pick(r, 'r_'));
       ids.push(r.player_id); carries.push(out.carry);

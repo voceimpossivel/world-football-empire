@@ -2,7 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { publishMany } from '../../platform/events.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { loadsOn } from '../academy/contract.ts';
-import { baseRisk, diagnose, MAX_PAST_FACTOR, maxRisk, pastFactor, type InjuryType, type Past } from './risk.ts';
+import { baseRisk, diagnose, MAX_PAST_FACTOR, maxRisk, outlook, pastFactor, type InjuryType, type Outlook, type Past } from './risk.ts';
 import { OUT } from './read.ts';
 
 const uniform = (...key: string[]): number => seedOf(...key) / 2 ** 53;
@@ -48,6 +48,11 @@ export async function processInjuries(tx: Tx, u: { id: string; day: string; seed
     ...back.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1)).map((i) => ({ ...head, type: 'medical.player_returned', dedupeKey: `returned:${i.id}`, data: { injuryId: i.id, playerId: i.player_id, returnedOn: i.on } })),
   ]);
   return { absent, injured: made.length, returned: back.length };
+}
+
+export async function outlooks(tx: Tx, people: readonly { playerId: string; ageDays: number; fatigue: number }[], day: string): Promise<Map<string, Outlook>> {
+  const past = await pastOf(tx, people.map((p) => p.playerId), day);
+  return new Map(people.map((p) => [p.playerId, outlook(p.ageDays, p.fatigue, past.get(p.playerId) ?? NEVER)]));
 }
 
 async function pastOf(tx: Tx, playerIds: string[], day: string): Promise<Map<string, Past>> {
