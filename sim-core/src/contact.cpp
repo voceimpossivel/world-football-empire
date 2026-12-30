@@ -157,12 +157,17 @@ void Match::deflect(int t, int i, Vec3 n) {
   }
 }
 
-// A bola entraria no gol desta equipe se ninguém tocasse nela?
+// A bola entraria no gol desta equipe se ninguém tocasse nela? Segue o voo de verdade: queda, efeito, quique e atrito.
 bool Match::headingIn(int defending) const {
-  const Vec3 b = own(defending, ball_.pos), v = own(defending, ball_.vel);
-  if (v.x > -1.0) return false;
-  const double time = (b.x + halfL()) / -v.x;
-  return std::fabs(b.y + v.y * time) < kGoalHalf + 0.05 && b.z + v.z * time - 0.5 * kGravity * time * time < kGoalHeight + 0.05;
+  if (own(defending, ball_.vel).x > -1.0) return false;
+  Ball b = ball_;
+  for (int k = 0; k < 100; ++k) {
+    stepBall(b, cfg_.surface, kAir, 0.02);
+    const Vec3 p = own(defending, b.pos);
+    if (p.x < -halfL() - kBallRadius) return std::fabs(p.y) < kGoalHalf && p.z < kGoalHeight;
+    if (own(defending, b.vel).x > -0.2) return false;
+  }
+  return false;
 }
 
 void Match::touch(int t, int i, double miss) {
@@ -221,8 +226,13 @@ void Match::keeperTouch(int t, int i, double miss) {
   const double pace = lengthXY(ball_.vel - r.vel);
   const Vec3 b = own(t, ball_.pos), v = own(t, ball_.vel);
   // A finalização só se resolve depois de saber para onde a bola foi.
-  const Id shooter{play_.shotTeam, play_.shotPlayer};
-  const bool onTarget = shooter.team == 1 - t && headingIn(t);
+  // Cruzamento ou toque do rival que ia entrar também foi ao gol: vale como finalização de quem mandou a bola.
+  Id shooter{play_.shotTeam, play_.shotPlayer};
+  const bool onTarget = (shooter.team == 1 - t || (shooter.team < 0 && play_.lastTeam == 1 - t)) && headingIn(t);
+  if (onTarget && shooter.team < 0) {
+    shooter = {play_.lastTeam, play_.lastPlayer};
+    ++stat(shooter.team, shooter.i).shots;
+  }
   const std::string where = who(t, i);
   play_.shotTeam = play_.shotPlayer = -1;
   noteTouch(t, i, true, false);
@@ -246,8 +256,11 @@ void Match::keeperTouch(int t, int i, double miss) {
   const double room = b.x + halfL(), need = kGoalHalf + 0.7 - side * b.y;
   const double past = need > 0.1 ? std::fabs(out.y) * room / need : 1e9;
   if (firm > 0.35 && past > 2.5) out.x = -std::min(past, 0.45 * std::fabs(v.x));
+  const Vec3 before = ball_.vel;
   ball_.vel = own(t, out);
   ball_.spin = {};
+  // Bola que ia para fora: ele recolhe a mão em vez de empurrá-la para o próprio gol, a não ser que leia mal o lance.
+  if (!onTarget && headingIn(t) && rng_.gauss() < 1.0 + 1.5 * p.goalkeeping) ball_.vel = before * 0.95;
   r.busyUntil = tick_ + 20;
   r.downUntil = std::max(r.downUntil, tick_ + 15);
   if (onTarget && headingIn(t)) {  // só raspou: continua entrando, e o gol é de quem chutou
