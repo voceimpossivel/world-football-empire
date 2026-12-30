@@ -23,6 +23,10 @@ float noise(vec3 x) {
 /** Degradê: quanto mais forte, mais alto os lados ficam raspados. */
 float fadeAt(float y) { float up = 0.030 * smoothstep(0.75, 1.0, uCut.y); return smoothstep(1.672 + up, 1.752 + up * 0.6, y); }
 /** Entradas: o recuo é maior nas têmporas do que no meio da testa. */
+vec3 throat(vec3 p) {
+  vec3 c = uSkin * 0.74 * mix(vec3(1.0, 0.955, 0.94), vec3(1.0, 0.97, 0.96), uDark); c = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.80) * vec3(1.0, 0.985, 1.04);
+  return c * mix(vec3(1.0), vec3(0.70, 0.62, 0.60), smoothstep(1.50, 1.56, p.y) * (1.0 - smoothstep(1.62, 1.66, p.y)) * smoothstep(0.0, 0.05, p.z) * (1.0 - smoothstep(0.05, 0.10, abs(p.x))) * 0.7);
+}
 float recess(vec3 p) { return (uCut.x + 0.0045) * smoothstep(0.09, 0.14, p.z + 0.03 * smoothstep(0.03, 0.05, abs(p.x))) * mix(0.75, 1.0, smoothstep(0.012, 0.040, abs(p.x))) + 0.0055 * smoothstep(0.070, 0.095, p.z) * smoothstep(0.036, 0.052, abs(p.x)) * (1.0 - smoothstep(0.062, 0.072, abs(p.x))) + 0.0055 * (noise(vec3(p.x * 95.0, 4.0, 7.0)) - 0.5) * smoothstep(0.09, 0.11, p.z); }
 /** Quanto cabelo há no ponto, de 0 a 1: fields.r é a distância da linha; uCut traz recuo, degradê, cobertura e crespo. */
 float hairiness(vec3 p, float line) {
@@ -56,7 +60,7 @@ const COLOUR = /* glsl */ `
 vec3 tint = texture2D(uAtlas, vAtlas).rgb * 2.0; float shade = tint.g;
 // A parte vem inteira; na camisa, a sobra diz quanto falta para a gola ou o punho.
 int part = int(vRegion + 0.5);
-vec3 tone = uSkin * 0.78 * tint; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, 0.86); float rough = 0.52; float bump = 0.0; float veil = 1.0;
+vec3 tone = uSkin * 0.78 * tint; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, 0.80) * vec3(1.0, 0.985, 1.04); float rough = 0.52; float bump = 0.0; float veil = 1.0, glint = 0.0; vec2 slope = vec2(0.0);
 if (part == 6 || part == 4) {
   // Rosto: a textura traz a pele clara à esquerda e a escura à direita; a cor é a do jogador.
   vec3 f = texture2D(uFields, vAtlas).rgb, d = mix(texture2D(uFace, vAtlas * vec2(0.5, 1.0)).rgb, texture2D(uFace, vAtlas * vec2(0.5, 1.0) + vec2(0.5, 0.0)).rgb, uDark) * 2.0;
@@ -132,18 +136,19 @@ if (part == 6 || part == 4) {
     skin *= mix(vec3(1.0), vec3(0.55, 0.47, 0.44), smoothstep(1.578, 1.562, vRest.y - 0.18 * (0.13 - vRest.z)) * smoothstep(-0.02, 0.05, vRest.z) * 0.75);
     // Barba feita: sombra fria no queixo e no maxilar de todo adulto, mais forte em quem tem o cabelo escuro.
     skin *= mix(vec3(1.0), vec3(0.84, 0.87, 0.90), smoothstep(-0.002, 0.014, beard) * (1.0 - uDark) * (0.35 + 0.65 * fract(uSeed * 13.0)));
-    tone = uSkin * mix(vec3(0.76, 0.755, 0.80), vec3(0.95, 0.93, 0.95), uDark) * skin; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, 0.86);
+    tone = uSkin * mix(vec3(0.76, 0.755, 0.80), vec3(0.95, 0.93, 0.95), uDark) * skin; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, 0.80) * vec3(1.0, 0.985, 1.04);
     float mouth = length(vec2(vRest.x / 0.0262, (vRest.y - 1.6138) / (vRest.y > 1.6138 ? 0.0098 : 0.0112))), lips = (1.0 - smoothstep(0.72, 1.12, mouth)) * smoothstep(0.13, 0.14, vRest.z);
     tone *= mix(vec3(1.0), mix(vec3(1.02, 0.76, 0.76), vec3(1.0, 0.78, 0.8), uDark) * (0.92 + 0.22 * noise(vec3(vRest.x * 1500.0, vRest.y * 160.0, 3.0))) * (vRest.y > 1.6142 ? 0.80 : 1.06), lips);
     // Boca fechada: a linha entre os lábios fica na sombra.
     tone *= 1.0 - 0.60 * exp(-pow((vRest.y - 1.6142 - 0.0006 * cos(vRest.x * 130.0)) / 0.0007, 2.0)) * (1.0 - smoothstep(0.022, 0.028, ax)) * smoothstep(0.13, 0.14, vRest.z);
     float within = (1.0 - smoothstep(-0.0012, 0.0002, vRest.z - 0.1580 + 17.0 * vRest.x * vRest.x)) * smoothstep(1.6115, 1.6126, vRest.y) * (1.0 - smoothstep(1.6162, 1.6172, vRest.y)) * smoothstep(0.13, 0.14, vRest.z) * (1.0 - smoothstep(0.024, 0.027, ax));
     tone *= 1.0 - 0.75 * within;
+    tone = mix(tone, throat(vRest), neck);
     // Cílios: escuros e cerrados em cima, ralos embaixo.
     float lid = smoothstep(0.1, 0.12, vRest.z) * (1.0 - smoothstep(0.55, 0.95, clip_)), above = smoothstep(1.6865, 1.6885, vRest.y);
     // De longe um pixel cobre a pálpebra inteira: cílio e sombra cheios virariam uma venda.
     float near_ = 1.0 - 0.75 * smoothstep(0.0009, 0.0035, fwidth(vRest.y));
-    tone *= 1.0 - lid * mix(0.16, 0.66, above) * near_;
+    tone *= 1.0 - lid * mix(0.30, 0.86, above) * near_;
     // Dobra da pálpebra: funda em uns, quase nenhuma em outros; a altura dela também muda.
     float fold = 1.6955 + 0.0022 * uLid.y, crease = exp(-pow((vRest.y - fold + 9.0 * (ax - 0.029) * (ax - 0.029)) / 0.0011, 2.0)) * (1.0 - smoothstep(0.013, 0.018, abs(ax - 0.030))) * smoothstep(0.1, 0.12, vRest.z);
     tone *= mix(vec3(1.0), vec3(0.44, 0.34, 0.32), crease * (0.35 + 0.65 * uLid.x) * near_);
@@ -174,12 +179,15 @@ if (part == 6 || part == 4) {
     tone = mix(tone, mix(uBrows, tone, 0.18) * (0.75 + 0.6 * hairs), clamp(brow, 0.0, 0.84) * mix(0.62, 1.0, near_));
     // Testa, nariz e lábios brilham mais que a bochecha, e o brilho quebra nos poros.
     float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.70, 0.52, clamp(oily, 0.0, 1.0)) + pore * 0.30 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); float sweat = (brow_ * front_ + nose + cheek * 0.5) * smoothstep(0.42, 0.72, noise(vRest * 95.0 + uSeed * 7.0)) * (1.0 - max(cover, brow)); rough = mix(rough, 0.30, clamp(sweat, 0.0, 1.0) * 0.6); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
-    bump = (d.g * 0.6 + fine * 1.3 + pore * 0.12 + (hairs - 0.5) * brow * 0.8) * (1.0 - neck);
+    // O relevo dos poros sai da textura lida um passo ao lado: medido entre pontos da tela, ele viraria quadradinhos.
+    vec2 stepX = dFdx(vAtlas), stepY = dFdy(vAtlas); float deep_ = (0.34 + 0.45 * uAge * uAge) * 2.6 * (1.0 - neck) * (1.0 - max(cover, brow) * 0.6);
+    slope = vec2(texture2D(uLines, vAtlas + stepX).r, texture2D(uLines, vAtlas + stepY).r) * deep_ - texture2D(uLines, vAtlas).r * deep_;
+    bump = (hairs - 0.5) * brow * 0.35 * (1.0 - neck);
 #endif
   }
 } else if (part == 0) {
-  tone = mix(tone, uSkin * 0.78 * vec3(0.94), smoothstep(1.5, 1.55, vRest.y) * (1.0 - smoothstep(0.08, 0.11, abs(vRest.x))));
-  tone *= mix(vec3(1.0), vec3(0.62, 0.54, 0.50), smoothstep(1.50, 1.56, vRest.y) * smoothstep(0.0, 0.05, vRest.z) * (1.0 - smoothstep(0.05, 0.10, abs(vRest.x))) * 0.7);
+  // O pescoço é a emenda de duas malhas: as duas usam a mesma cor e a mesma sombra (throat), para não se ver onde uma passa por cima da outra.
+  tone = mix(tone, throat(vRest), smoothstep(1.5, 1.55, vRest.y) * (1.0 - smoothstep(0.08, 0.11, abs(vRest.x))));
   float leg = edge(uSock - vRest.y) * step(abs(vRest.x), 0.5);
   vec3 sock = mix(uSocks, uTrim, 1.0 - edge(abs(vRest.y - uSock + 0.03) - 0.012));
   // Luvas do goleiro: do punho para a ponta dos dedos.
@@ -211,11 +219,17 @@ else {
 #else
   // Olho: branco com veias e canto rosado, íris com fibras e borda escura, pupila, e a sombra da pálpebra e dos cílios em cima.
   vec2 at = vec2(abs(vRest.x) - 0.0324, vRest.y - 1.6856); float r = length(at) / uLid.w, turn_ = atan(at.y, at.x), ray = noise(vec3(turn_ * 14.0, r * 700.0, 1.0)) * 0.6 + noise(vec3(turn_ * 5.0, r * 300.0, 4.0)) * 0.4;
-  vec3 iris = uEye * mix(2.0, 0.85, smoothstep(0.01, 0.12, dot(uEye, vec3(0.33)))) * (0.5 + 1.0 * ray) * mix(1.45, 0.75, smoothstep(0.0026, 0.0058, r)) * (1.0 - 0.75 * smoothstep(0.0052, 0.0061, r));
+  vec3 iris = uEye * mix(1.35, 0.72, smoothstep(0.01, 0.12, dot(uEye, vec3(0.33)))) * (0.5 + 1.0 * ray) * mix(1.45, 0.75, smoothstep(0.0026, 0.0058, r)) * (1.0 - 0.75 * smoothstep(0.0052, 0.0061, r));
   float vein = smoothstep(0.62, 0.8, noise(vec3(at * 520.0, 2.0) + noise(vec3(at * 1100.0, 7.0)))) * smoothstep(0.007, 0.013, r);
-  vec3 white = mix(vec3(0.47, 0.42, 0.39), vec3(0.40, 0.25, 0.215), clamp(vein * 0.35 + smoothstep(-0.0105, -0.0145, at.x) * 0.8 + smoothstep(0.008, 0.015, r) * 0.2, 0.0, 1.0));
-  tone = mix(mix(vec3(0.004), iris, smoothstep(0.0019, 0.0024, r)), white, smoothstep(0.0056, 0.0067, r));
-  tone *= mix(mix(0.22, 0.65, smoothstep(0.0009, 0.0035, fwidth(vRest.y))), 1.0, smoothstep(0.0044, -0.0012, at.y)) * mix(0.42, 1.0, smoothstep(-0.0058, -0.0010, at.y)) * mix(1.0, 0.72, smoothstep(0.0062, 0.0125, r));
+  vec3 white = mix(vec3(0.44, 0.42, 0.43), vec3(0.40, 0.25, 0.23), clamp(vein * 0.35 + smoothstep(-0.0105, -0.0145, at.x) * 0.8 + smoothstep(0.008, 0.015, r) * 0.2, 0.0, 1.0));
+  // O globo escurece para os cantos, e a borda da íris se desmancha no branco.
+  white *= mix(vec3(1.0), vec3(0.50, 0.42, 0.40), smoothstep(0.0075, 0.0150, abs(at.x)));
+  // A luz entra por cima e acende o lado de baixo da íris.
+  iris *= 0.75 + 0.9 * smoothstep(0.0015, -0.0048, at.y) * (1.0 - smoothstep(0.0046, 0.0058, r));
+  tone = mix(mix(vec3(0.004), iris, smoothstep(0.0020, 0.0027, r)), white, smoothstep(0.0050, 0.0068, r));
+  tone *= mix(mix(0.22, 0.65, smoothstep(0.0009, 0.0035, fwidth(vRest.y))), 1.0, smoothstep(0.0044, -0.0012, at.y)) * mix(0.42, 1.0, smoothstep(-0.0058, -0.0010, at.y)) * mix(1.0, 0.80, smoothstep(0.0062, 0.0125, r));
+  // Reflexo do céu na córnea, do lado da luz: é o que dá vida ao olhar.
+  vec2 spot_ = vec2(vRest.x - sign(vRest.x) * 0.0324, at.y) - vec2(0.0016, 0.0019); glint = (1.0 - smoothstep(0.0004, 0.0009, length(spot_ * vec2(1.0, 0.85)))) + 0.22 * (1.0 - smoothstep(0.0004, 0.0009, length(spot_ + vec2(0.0034, 0.0042))));
 #endif
 }
 if (part == 1 || part == 2) rough = 0.74; else if (part == 3) rough = vRegion > 3.2 ? 0.9 : 0.34; else if (part == 5) rough = 0.05;
@@ -231,18 +245,24 @@ if (part == 1 || part == 2) {
   if (k > 0.0) { k = inversesqrt(k) * -sign(dot(cross(px, py), normal)); normal = normalize(T * (n.x * k) + B * (n.y * k) + normal * n.z); }
 }
 #ifndef LITE
-else if (bump > 0.0) {
+else if (bump != 0.0 || part == 6) {
   // Relevo dos fios e dos poros, tirado do claro e escuro.
   vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1), h = part == 4 ? 0.0016 : 0.0009, lod = 1.0 - smoothstep(0.0006, 0.003, length(px));
-  normal = normalize(abs(det) * normal - sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2) * h * lod);
+  normal = normalize(abs(det) * normal - sign(det) * ((dFdx(bump) + slope.x) * r1 + (dFdy(bump) + slope.y) * r2) * h * lod);
 }
 #endif`;
 
 /** Luz que entra na pele e sai ao lado: na passagem da luz para a sombra o vermelho vai mais longe, e a borda contra a luz acende. */
 const FLESH = /* glsl */ `
+#ifndef LITE
+if (part == 5) reflectedLight.directSpecular += vec3(1.0, 0.98, 0.94) * glint * 0.9;
+#endif
 #if NUM_DIR_LIGHTS > 0 && !defined(LITE)
 if ((part == 6 || (part == 0 && vRest.y > uSock)) && uHair.r >= 0.0) {
   float lit = dot(geometryNormal, directLight.direction), wrap = max(0.0, (lit + 0.42) / 1.42) - max(0.0, lit), shine = pow(1.0 - max(0.0, dot(geometryNormal, geometryViewDir)), 4.0);
+  // O verde do gramado sobe fraco no rosto: a pele devolve quase só o quente.
+  float around = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, around * diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)), 0.001), 0.7);
+  float gleam = dot(reflectedLight.indirectSpecular, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectSpecular = vec3(gleam) * mix(0.25, 1.0, smoothstep(-0.55, 0.15, dot(geometryNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
   reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * wrap * vec3(0.52, 0.22, 0.15) + directLight.color * diffuseColor.rgb * shine * 0.05 * max(0.0, lit + 0.3);
 }
 #endif`;

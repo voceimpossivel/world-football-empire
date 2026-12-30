@@ -54,7 +54,12 @@ for it,(lam,far) in enumerate([(3,0)]*2+[(1,.02)]*4+[(.3,.015)]*6+[(.08,.01)]*8+
     if far:
         q,d,k=closest_point(TM,X);b=TM.faces[k];nn=gn[b].mean(1);ok=(d<far)&((vn(X,W)*nn).sum(1)>.55);m=ok*fade*.6;H=H+diags(m);r+=m[:,None]*(q-V)
     X=V+splu(H.tocsc()).solve(r)
-mi=cKDTree(V).query(V*[-1,1,1])[1];dd=X-V;left=V[:,0]>1e-4;dd[left]=dd[mi[left]]*[-1,1,1];dd[np.abs(V[:,0])<=1e-4,0]=0;X=V+dd  # os dois lados iguais
+mi=cKDTree(V).query(V*[-1,1,1])[1];dd=X-V;left=V[:,0]>1e-4;dd[left]=dd[mi[left]]*[-1,1,1];dd[np.abs(V[:,0])<=1e-4,0]=0;
+# Atrás não há marco nenhum, e um ponto ou outro escapa para longe: ali vale o andar médio dos vizinhos.
+for _ in range(2):
+    front=np.clip((V[:,2]-.02)/.05,0,1);near_=cKDTree(V).query(V,13)[1][:,1:];off=np.linalg.norm(dd-np.median(dd[near_],axis=1),axis=1);trust=np.where(off>.003,0,1.)*(.02+.98*front)+front*1e-3
+    dd=splu((diags(trust+1e-6)+.25*LL+.02*LAP).tocsc()).solve(trust[:,None]*dd)
+X=V+dd;print('atrás, maior salto entre vizinhos mm',np.linalg.norm(dd[near_]-dd[:,None],axis=2).max()*1e3)
 q,d,k=closest_point(TM,X);ok=(d<.0025)&((vn(X,W)*gn[TM.faces[k]].mean(1)).sum(1)>.5);print('na superfície',ok.mean(),'dist mediana mm',np.median(d[ok])*1e3)
 G_=G;tri=S[k];bc=points_to_barycentric(TM.triangles[k],q)
 e=np.unique(np.sort(np.vstack([W[:,[0,1]],W[:,[1,2]],W[:,[0,2]]]),1),axis=0);ln=np.maximum(np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1),5e-4)

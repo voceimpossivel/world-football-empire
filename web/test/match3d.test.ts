@@ -282,6 +282,14 @@ test('aparência: looks.json só usa medidas, cortes e barbas que existem', () =
     for (const [k, v] of Object.entries(x.shape)) assert.ok(k in measures && Math.abs(v) <= 1, `${name}: ${k} ${v}`);
   }
 });
+test('escultura: nenhum ponto da cabeça escapa dos vizinhos', () => {
+  const a = readPlayer(file('player.bin')), measures = readFaces(file('faces.bin')), step = new Float32Array(a.vertices * 3), scan = measures['scan']!, [from, n] = a.parts['face']!;
+  scan.points.forEach((v, i) => { for (let k = 0; k < 3; k++) step[v * 3 + k] = (scan.steps[i * 3 + k]! * scan.most) / scan.full; });
+  // Um ponto solto na nuca virava um chifre, que de frente não aparecia.
+  let worst = 0;
+  for (let i = from; i < from + n; i += 3) for (const [p, q] of [[0, 1], [1, 2], [2, 0]] as const) { const x = a.index[i + p]! * 3, y = a.index[i + q]! * 3; worst = Math.max(worst, Math.hypot(...[0, 1, 2].map((k) => step[x + k]! - step[y + k]!))); }
+  assert.ok(worst < 0.016, `vizinhos se afastam ${worst} m`);
+});
 test('escultura: cada um fica diferente, sem ponto perdido, e a costura da textura não abre', () => {
   const asset = readPlayer(file('player.bin')), sculptor = new Sculptor(asset, readFaces(file('faces.bin'))), make = (id: string) => { const p = new Float32Array(asset.vertices * 3), n = new Int8Array(asset.vertices * 3); sculptor.carve(lookOf(id), p, n); return p; };
   const a = make('a1'), b = make('a2');
