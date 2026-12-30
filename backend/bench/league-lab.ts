@@ -26,7 +26,7 @@ if (teams.length !== 20) throw new Error(`primeira divisão com ${teams.length} 
     for (let g; (g = queue.shift());) {
       const side = (me: string, it: string, home: boolean) => { const b = coach.get(me)!; return coachSide(b.coach!, squads.get(me)!, 12, { reputation: b.public.reputation, home }, coach.get(it)!.public, rules)!; };
       const s = [side(g.h.id, g.a.id, true), side(g.a.id, g.h.id, false)] as const;
-      const input: EngineInput = { seed: g.seed, pitchLength: 105, pitchWidth: 68, halfSeconds: rules.halfSeconds, maxSubs: rules.maxSubstitutions, surface: 'dry_grass', rosters: [s[0].xi.map((c) => toEngine(c)), s[1].xi.map((c) => toEngine(c))],
+      const input: EngineInput = { seed: g.seed, pitchLength: 105, pitchWidth: 68, crowd: 1, halfSeconds: rules.halfSeconds, maxSubs: rules.maxSubstitutions, surface: 'dry_grass', rosters: [s[0].xi.map((c) => toEngine(c)), s[1].xi.map((c) => toEngine(c))],
         commands: s.flatMap((x, team) => x.commands.map((c, n) => ({ ...c, receivedTick: String(c.tick ?? 0), team: team as 0 | 1, seq: n + 1 }))) as EngineInput['commands'] };
       const r = await simulate(input), [x, y] = r.score!, h = table.get(g.h.id)!, a = table.get(g.a.id)!;
       for (const e of r.events) count[e.type] = (count[e.type] ?? 0) + 1;

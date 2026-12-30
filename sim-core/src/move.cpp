@@ -493,19 +493,32 @@ void Match::movePlayers() {
 // Corpos não se atravessam. O mais forte cede menos.
 void Match::keepApart() {
   constexpr double kBody = 0.55;
-  for (int a = 0; a < 2 * kOnPitch; ++a)
-    for (int b = a + 1; b < 2 * kOnPitch; ++b) {
+  constexpr int kAll = 2 * kOnPitch;
+  // São 231 pares por tick, quase todos longe: a triagem lê só estas posições, que acompanham cada empurrão.
+  double x[kAll], y[kAll];
+  for (int i = 0; i < kAll; ++i) {
+    const Vec3& at = field_[i / kOnPitch][i % kOnPitch].pos;
+    x[i] = at.x;
+    y[i] = at.y;
+  }
+  for (int a = 0; a < kAll; ++a)
+    for (int b = a + 1; b < kAll; ++b) {
+      const double dx = x[b] - x[a], dy = y[b] - y[a], d2 = dx * dx + dy * dy;
+      if (d2 >= kBody * kBody) continue;
       Runner& p = field_[a / kOnPitch][a % kOnPitch];
       Runner& q = field_[b / kOnPitch][b % kOnPitch];
+      if (!p.active || !q.active) continue;
       const Vec3 d = q.pos - p.pos;
-      const double d2 = dotXY(d, d);
-      if (d2 >= kBody * kBody || !p.active || !q.active) continue;
       const double dist = std::sqrt(d2);
       const Vec3 n = dist > 1e-6 ? d * (1.0 / dist) : Vec3{0, 1, 0};
       const double sp = spec(a / kOnPitch, a % kOnPitch).strength, sq = spec(b / kOnPitch, b % kOnPitch).strength;
       const double share = clamp(0.5 + 0.4 * (sq - sp), 0.1, 0.9);
       p.pos = p.pos - n * ((kBody - dist) * share);
       q.pos = q.pos + n * ((kBody - dist) * (1 - share));
+      x[a] = p.pos.x;
+      y[a] = p.pos.y;
+      x[b] = q.pos.x;
+      y[b] = q.pos.y;
     }
 }
 
