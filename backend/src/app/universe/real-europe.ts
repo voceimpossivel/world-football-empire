@@ -75,10 +75,11 @@ export const resultsOf = (code: string): Results => JSON.parse(readFileSync(new 
 
 /** Quem ainda estava em cada copa nacional, pelo nome dela e pelo caminho de entrada. */
 const alive = (JSON.parse(readFileSync(new URL('./clubs/results/cups-2027.json', import.meta.url), 'utf8')) as { cups: Record<string, Record<string, string[]>> }).cups;
-export const EUROPE = regulations.EUROPE.map((e) => ({ ...e, ...ABOUT[e.code]!, cups: regulations.EUROPE_CUPS.filter((c) => c.code === e.code).map((c) => ({ regulation: c.now, pools: alive[c.now.name]! })) }));
+const cupsOf = (code: string) => regulations.EUROPE_CUPS.filter((c) => c.code === code).map((c) => ({ regulation: c.now, pools: alive[c.now.name]! }));
+export const EUROPE = regulations.EUROPE.map((e) => ({ ...e, ...ABOUT[e.code]!, cups: cupsOf(e.code) }));
 
 /** Países de que o jogo disputa só a primeira divisão. Nomes e renda de cada um ficam com os dos convidados, em real-guests.ts. */
-export const SINGLE = regulations.EUROPE_SINGLE.map((e) => ({ ...e, results: resultsOf(e.code) }));
+export const SINGLE = regulations.EUROPE_SINGLE.map((e) => ({ ...e, results: resultsOf(e.code), cups: cupsOf(e.code) }));
 
 /** Os torneios da Uefa em andamento: placares da fase de liga e os jogos que faltavam, por rodada. */
 export const UEFA = (JSON.parse(readFileSync(new URL('./clubs/results/uefa-2027.json', import.meta.url), 'utf8')) as { competitions: { competition: string; results: [string, string, number, number][]; fixtures: [string, string][][] }[] }).competitions
