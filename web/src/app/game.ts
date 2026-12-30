@@ -106,6 +106,8 @@ export function countEvents(events: readonly { type: string; side: 'home' | 'awa
 
 /** Partida marcada que ainda não começou: o servidor já a criou, com as escalações fechadas, mas a bola não rolou. */
 export const upcoming = (m: { status: string; kickoffAt: string | null }, now: number): string | null => (m.status === 'live' && m.kickoffAt && Date.parse(m.kickoffAt) > now ? m.kickoffAt : null);
+/** Sem hora marcada, o servidor joga a partida de uma vez: não há transmissão nem ordens, só o resultado logo depois. */
+export const instant = (m: { status: string; kickoffAt: string | null }): boolean => m.status === 'live' && !m.kickoffAt;
 /** Quantas fases faltam para a final: 0 é a final, 1 a semifinal. */
 export const roundKey = (round: number, rounds: number | null): 'final' | 'semi' | 'quarter' | null => (rounds === null ? null : (['final', 'semi', 'quarter'] as const)[rounds - round] ?? null);
 

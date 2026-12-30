@@ -358,6 +358,8 @@ export const en: Messages = {
   'match.noScore': 'No score',
   'match.noScoreHint': 'The match engine used here did not record goals. The match took place but does not count in the table.',
   'match.scheduled': 'Scheduled',
+  'match.playing': 'Being played now',
+  'match.playingHint': 'This match is not broadcast. The result will be out shortly.',
   'match.status.live': 'Live',
   'match.status.completed': 'Finished',
   'match.status.void': 'Void',

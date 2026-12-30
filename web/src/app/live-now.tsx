@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Notice } from '../ui/kit.tsx';
 import { Link, usePath, useUi } from './context.tsx';
 import { useNow, useQuery } from './data.ts';
-import { addDays, upcoming } from './game.ts';
+import { addDays, instant, upcoming } from './game.ts';
 import { useMe, type MyClub } from './me.tsx';
 import type { Fixture } from '../pages/fixtures.tsx';
 import { href } from './paths.ts';
@@ -22,13 +22,13 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
   // Relê também com a aba escondida: é quando o aviso faz mais falta.
   const { data } = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(club.currentDay, -1), to: addDays(club.currentDay, 1), limit: '100' } }, REFRESH, true);
   const now = useNow();
-  const open = data?.fixtures.filter((f) => f.match?.status === 'live') ?? [];
+  const open = data?.fixtures.filter((f) => f.match?.status === 'live' && !instant(f.match)) ?? [];
   // Com hora marcada, a partida existe antes do apito: até lá é um lembrete, não um aviso de jogo em andamento.
   const live = open.filter((f) => !upcoming(f.match!, now)), soon = open.filter((f) => upcoming(f.match!, now)), count = live.length;
   useEffect(() => { onCount(club.id, count); return () => onCount(club.id, 0); }, [club.id, count, onCount]);
   useEffect(() => {
     for (const f of data?.fixtures ?? []) {
-      if (f.match?.status !== 'live' || upcoming(f.match, now) || known.current.has(f.match.id)) continue;
+      if (f.match?.status !== 'live' || instant(f.match) || upcoming(f.match, now) || known.current.has(f.match.id)) continue;
       known.current.add(f.match.id);
       if (!document.hidden || !prefs.notify || !('Notification' in window) || Notification.permission !== 'granted') continue;
       // A mesma etiqueta em outra aba substitui o aviso em vez de repetir.
