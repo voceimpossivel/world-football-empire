@@ -13,8 +13,8 @@ export function remainingRounds(clubs: number, played: Opening['played'], seed: 
   if (!games.length) return [];
   const left = new Array<number>(clubs + 1).fill(0);
   for (const [h, a] of games) { left[h]!++; left[a]!++; }
-  // Todos os que ainda têm o máximo de jogos entram em toda rodada; com um jogo a mais para uns do que para outros, às vezes sobra uma rodada.
-  for (let rounds = Math.max(...left); ; rounds++) for (let attempt = 0; attempt < 40; attempt++) {
+  const least = Math.max(...left, Math.ceil(games.length / Math.floor(clubs / 2)));
+  for (let rounds = least; ; rounds++) for (let attempt = 0; attempt < 8; attempt++) {
     const slate = colour(clubs, games, rounds, hash64(seed, 21, rounds * 100 + attempt));
     if (slate) return alternate(clubs, slate);
   }
@@ -42,36 +42,41 @@ function colour(clubs: number, games: readonly Pair[], rounds: number, seed: big
     return true;
   };
   let budget = games.length * 60;
-  const queue = [...order];
+  const pick = (n: number): number => Number(hash64(seed, 2, budget) % BigInt(n)), queue = [...order];
   while (queue.length) {
     if (--budget < 0) return null;
-    const g = queue.shift()!, [h, v] = games[g]!, fh = free(h), fv = new Set(free(v)), shared = fh.find((c) => fv.has(c));
-    if (shared !== undefined) { put(g, shared); continue; }
+    const g = queue.shift()!, [h, v] = games[g]!, fh = free(h), fv = free(v), shared = fh.filter((c) => fv.includes(c));
+    if (shared.length) { put(g, shared[pick(shared.length)]!); continue; }
     let ok = false;
     for (const a of fv) { for (const b of fh) if (swap(h, a, b, v)) { put(g, a); ok = true; break; } if (ok) break; }
     if (ok) continue;
-    // Beco sem saída: tira o jogo que um dos dois tem numa rodada livre do outro e tenta de novo depois.
-    if (!fh.length || !fv.size) return null;
-    const c = fh[Number(hash64(seed, 2, budget) % BigInt(fh.length))]!, out = at[v]![c]!;
-    for (const t of games[out]!) at[t]![c] = -1;
-    of[out] = -1;
-    put(g, c);
-    queue.push(out);
+    // Beco sem saída: mexe em outro canto, trocando duas rodadas a partir de um clube que só joga numa delas, e tenta de novo depois.
+    const ends: [number, number, number][] = [];
+    for (let t = 1; t <= clubs; t++) if (t !== h && t !== v) { const f = free(t); for (const b of f) for (const a of fv) if (at[t]![a]! >= 0) ends.push([t, a, b]); }
+    if (ends.length) swap(...ends[pick(ends.length)]!, 0);
+    queue.push(g);
   }
   const slate: Pair[][] = Array.from({ length: rounds }, () => []);
   games.forEach((x, g) => slate[of[g]!]!.push(x));
   return slate.filter((r) => r.length);
 }
 
-/** Ordena as rodadas para ninguém jogar muitas seguidas em casa ou fora, com as mais vazias primeiro: são os jogos atrasados. */
+/** Ordena as rodadas para ninguém jogar muitas seguidas em casa ou fora. As incompletas vêm primeiro: são os jogos atrasados. */
 function alternate(clubs: number, slate: Pair[][]): Pair[][] {
-  const full = Math.max(...slate.map((r) => r.length)), out = slate.filter((r) => r.length < full).sort((a, b) => a.length - b.length), rest = slate.filter((r) => r.length === full);
-  const streak = new Array<number>(clubs + 1).fill(0), play = (r: Pair[]): void => { for (const [h, a] of r) { streak[h] = Math.max(0, streak[h]!) + 1; streak[a] = Math.min(0, streak[a]!) - 1; } };
-  out.forEach(play);
-  const cost = (r: Pair[]): number => r.reduce((n, [h, a]) => n + 4 ** Math.max(0, streak[h]!) + 4 ** Math.max(0, -streak[a]!), 0);
-  while (rest.length) {
-    const i = rest.reduce((best, r, k) => (cost(r) < cost(rest[best]!) ? k : best), 0), [r] = rest.splice(i, 1);
-    play(r!); out.push(r!);
+  const full = Math.max(...slate.map((r) => r.length)), late = slate.filter((r) => r.length < full).sort((a, b) => a.length - b.length), out = [...late, ...slate.filter((r) => r.length === full)];
+  const cost = (): number => {
+    const streak = new Array<number>(clubs + 1).fill(0);
+    let n = 0;
+    for (const r of out) for (const [h, a] of r) { streak[h] = Math.max(0, streak[h]!) + 1; streak[a] = Math.min(0, streak[a]!) - 1; n += 4 ** streak[h]! + 4 ** -streak[a]!; }
+    return n;
+  };
+  for (let best = cost(), better = true; better;) {
+    better = false;
+    for (let i = late.length; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      [out[i], out[j]] = [out[j]!, out[i]!];
+      const now = cost();
+      if (now < best) { best = now; better = true; } else [out[i], out[j]] = [out[j]!, out[i]!];
+    }
   }
   return out;
 }
