@@ -2,7 +2,7 @@
 
 `./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`. `check.sh servidor` ou `check.sh interface` roda só essa parte; o GitHub roda as duas em paralelo.
 
-## Resultado em 30/12/2026 
+## Resultado em 30/12/2026
 
 | Conjunto | Resultado |
 |---|---|
@@ -13,7 +13,7 @@
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
 | Backend com PostgreSQL 16 | 352 testes: 351 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
-| Interface, unidade | 43 de 43 testes |
+| Interface, unidade | 47 de 47 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 38 de 38 testes |
 
 ### Motor de mentira
