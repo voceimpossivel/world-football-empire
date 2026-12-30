@@ -18,7 +18,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Limites entre módulos no código e no banco
 - [x] Núcleo de simulação com tempo fixo e replay
 - [x] Primeira medição de custo por tick e tamanho de snapshot
-- [x] Contrato de API versionado (`docs/api/v1.json`) e política de erros
+- [x] Contrato de API versionado (`docs/api/v1/`) e política de erros
 - [x] Integração contínua no GitHub, em Linux e Windows
 - [x] Hash de referência conferido no Windows (MSVC), idêntico ao do Linux
 - [ ] Revisão do dono do projeto
@@ -90,7 +90,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 59 Otimização, segurança e testes | carga medida em uma máquina, revisões internas, alertas | rede e máquina reais, revisão por terceiros; as pendências de SECURITY |
 | 60 Lançamento | nada | tudo |
 
-Rotas em `docs/api/v1.json`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
+Rotas em `docs/api/v1/`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
 
 ## Etapa 10
 

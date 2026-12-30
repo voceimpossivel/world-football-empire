@@ -13,7 +13,7 @@ import { TERMS_REASONS } from '../modules/transfers/contract.ts';
 import { CATEGORIES, POSITIONS } from '../app/universe/generate.ts';
 import { MARKET } from '../app/world/market-rules.ts';
 
-/** Contrato público v1. Mudança incompatível exige v2; docs/api/v1.json é conferido por teste. */
+/** Contrato público v1. Mudança incompatível exige v2; docs/api/v1/, um arquivo por rota, é conferido por teste. */
 const id = z.string().regex(/^[1-9][0-9]{0,17}$/); // bigint como texto: JSON perde precisão acima de 2^53
 const pct = z.int().min(0).max(100);
 const side = z.enum(['home', 'away']);

@@ -1,0 +1,234 @@
+{
+  "method": "GET",
+  "path": "/v1/universes/{universeId}/competitions",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "universeId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "universeId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "competitions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "country": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "region": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "category": {
+              "type": "string"
+            },
+            "tier": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "league",
+                "cup",
+                "staged"
+              ]
+            },
+            "decider": {
+              "type": "boolean"
+            },
+            "edition": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "season": {
+                  "type": "string"
+                },
+                "seasonStartsYear": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "scheduled",
+                    "running",
+                    "finished"
+                  ]
+                },
+                "championTeamId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "season",
+                "seasonStartsYear",
+                "state",
+                "championTeamId"
+              ],
+              "additionalProperties": false
+            },
+            "lastChampion": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "type": "string"
+                    },
+                    "team": {
+                      "type": "object",
+                      "properties": {
+                        "teamId": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        "clubId": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "shortName": {
+                          "type": "string"
+                        },
+                        "colours": {
+                          "type": "object",
+                          "properties": {
+                            "main": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            },
+                            "second": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-F]{6}$"
+                            }
+                          },
+                          "required": [
+                            "main",
+                            "second"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "teamId",
+                        "clubId",
+                        "name",
+                        "shortName",
+                        "colours"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "season",
+                    "team"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "country",
+            "region",
+            "category",
+            "tier",
+            "format",
+            "decider",
+            "edition",
+            "lastChampion"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "competitions"
+    ],
+    "additionalProperties": false
+  }
+}
