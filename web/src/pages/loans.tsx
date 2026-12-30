@@ -13,6 +13,7 @@ import '../ui/academy.css';
 type Options = Routes['getLoanOptions']['response'];
 type Loans = Routes['getClubLoans']['response'];
 type Loan = Loans['loans'][number];
+type Ask = Loans['requests'][number];
 /** Antes disso o servidor recusa sempre: o botão nem aparece. */
 export const LOAN_AGE = 18;
 export interface Lent { id: string; name: string; contractId: string }
@@ -103,6 +104,53 @@ export function OwnLoan({ clubId, playerId, onChange, children }: { clubId: stri
   if (!x) return <>{children}</>;
   const done = async () => { await Promise.all([query.reload(), onChange()]); };
   return <Panel title={t('loan.own')}><div className="own-loan"><LoanFacts x={x} d={d} onRecall={bring} /></div>{back && <Recall clubId={clubId} x={back} onDone={done} onClose={() => bring(null)} />}</Panel>;
+}
+
+function Answer({ clubId, x, yes, onDone, onClose }: { clubId: string; x: Ask; yes: boolean; onDone: () => Promise<unknown>; onClose: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const { busy, error, run } = useAction(), who = { player: x.player.name, club: x.host.name };
+  const confirm = async () => {
+    const params = { clubId, playerId: x.player.id };
+    const ok = await run(async (call) => {
+      // Recusado pelo servidor, o pedido pode ter vencido ou mudado: relê a lista por trás do diálogo.
+      try { await (yes ? call('lendPlayer', { params, body: { contractId: x.contractId, hostClubId: x.host.id, subsidyCents: x.subsidyCents } }) : call('declineLoan', { params, body: { requestId: x.requestId } })); }
+      catch (e) { if (e instanceof ApiError) await onDone(); throw e; }
+      await onDone();
+    });
+    if (ok) { say(yes ? t('loan.done', { ...who, day: i18n.day(x.startsOn) }) : t('loan.declined', who)); onClose(); }
+  };
+  return (
+    <Confirm title={t(yes ? 'loan.acceptTitle' : 'loan.declineTitle', who)} action={t(yes ? 'loan.accept' : 'loan.decline')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
+      {yes ? <><p>{t('loan.explain', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })}</p>{x.subsidyCents !== '0' && <p>{t('loan.pays', { value: i18n.price(x.subsidyCents) })} {t('loan.noRefund')}</p>}<p>{t('loan.recallHint')}</p></> : <p>{t('loan.declineText')}</p>}
+    </Confirm>
+  );
+}
+
+/** Clubes que pediram um atleta meu. Sem pedido, não ocupa a tela. */
+export function LoanRequests({ clubId, onChange }: { clubId: string; onChange?: () => Promise<unknown> }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const look = useClubLook(), query = useQuery('getClubLoans', { params: { clubId } }, WORLD_REFRESH), [answer, set] = useState<{ x: Ask; yes: boolean } | null>(null), d = query.data;
+  const done = async () => { await Promise.all([query.reload(), onChange?.()]); };
+  if (!d?.requests.length && !answer) return null;
+  return (
+    <Panel title={t('loan.requests')}>
+      <ul className="prospects">{d?.requests.map((x) => (
+        <li key={x.requestId} className="prospect">
+          <div className="prospect-who">
+            <Jersey id={x.player.id} name={x.player.name} club={look} keeper={x.player.position === 'GK'} />
+            <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('academy.who', { age: x.player.age, team: i18n.code('academy.step', x.category) })}</p></div>
+          </div>
+          <p className="loan-at"><ClubName club={x.host} /> <span className="hint">{t(`loan.role.${x.role}`)}</span></p>
+          <p className="prospect-say">{t('loan.wants', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })} {x.subsidyCents === '0' ? t('loan.free') : `${t('loan.hostPays', { value: i18n.price(x.hostPaysCentsMonth) })} ${t('loan.pays', { value: i18n.price(x.subsidyCents) })}`}</p>
+          <p className="hint">{t('loan.answerBy', { day: i18n.day(x.answerUntil) })}</p>
+          {d.canManage && <div className="actions"><Button kind="primary" aria-label={`${t('loan.accept')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: true })}>{t('loan.accept')}</Button><Button aria-label={`${t('loan.decline')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: false })}>{t('loan.decline')}</Button></div>}
+        </li>
+      ))}</ul>
+      {answer && <Answer clubId={clubId} x={answer.x} yes={answer.yes} onDone={done} onClose={() => set(null)} />}
+    </Panel>
+  );
 }
 
 /** Quem está emprestado neste ano, quanto joga e quanto evoluiu lá fora. */
