@@ -182,6 +182,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: mundos de pessoas, solo ou com amigos por convite (código e link), com ritmo à mão ou com hora marcada; migração 0130. Testado no navegador com duas pessoas ao mesmo tempo, com login de teste; o login real do Supabase segue sem teste.
 - 30/12/2026: 255 atletas reais com posição mais exata (Wikidata); pontas deixam de virar centroavantes, goleiro reserva não passa do titular e o sorteio dos inventados tem teto.
 - 30/12/2026: jogos do mesmo dia são preparados em ordem fixa; antes, a mesma semente podia contar histórias diferentes quando um atleta servia a duas equipes no dia.
 - 30/12/2026: elencos de Palmeiras, Flamengo, Botafogo, Atlético Mineiro, Atlético Goianiense, Goiás, Chapecoense e Cuiabá atualizados com voltas de empréstimo, saídas e anúncios de dezembro.
