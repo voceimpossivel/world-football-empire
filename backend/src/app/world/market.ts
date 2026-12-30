@@ -1,8 +1,9 @@
 import type { Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
-import { ATTRIBUTES } from '../../modules/players/contract.ts';
+import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
 import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
 import { movePlayer } from '../../modules/academy/contract.ts';
+import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
   advance, countryWindows, currentWindow, dealsBetween, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
@@ -325,4 +326,13 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
     else if (n.expiresOn <= u.day || closesOn <= u.day) { await advance(tx, n, u.day, { kind: 'expire', side: 'system', reason: closesOn <= u.day ? 'window_closed' : 'deadline' }); out.expired++; }
   }
   return out;
+}
+
+export interface MarketProfile { secondaryPositions: string[]; preferredFoot: 'left' | 'right' | 'both'; heightCm: number; year: { matches: number; goals: number; assists: number } }
+/** O que as listas do mercado mostram além do nível: posições, pé, altura e os jogos por clube no ano, até hoje. */
+export async function profilesOf(tx: Tx, ids: readonly string[], day: string): Promise<Map<string, MarketProfile>> {
+  const done = await clubTotals(tx, ids, `${day.slice(0, 4)}-01-01`, day);
+  return new Map((await playersOn(tx, [...ids], day)).map((c) => [c.id, {
+    secondaryPositions: c.secondaryPositions, preferredFoot: c.preferredFoot as MarketProfile['preferredFoot'], heightCm: c.heightCm, year: done.get(c.id) ?? { matches: 0, goals: 0, assists: 0 },
+  }]));
 }
