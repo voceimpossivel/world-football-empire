@@ -28,7 +28,7 @@ class Studio {
     const r = this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
     r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.setClearColor(0, 0);
     // Longe de qualquer cobertura: a luz do estúdio chega inteira.
-    const roof: Opening = { x: 70, z: 50, r: 20, y: 40, night: { value: 1 } };
+    const roof: Opening = { x: 70, z: 50, r: 20, y: 40, cx: 0, cz: 0, inner: { x: 70, z: 50, r: 20 }, night: { value: 1 } };
     const maps = Object.fromEntries(Object.entries(model.maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     this.#squad = new Squad(model.asset, model.measures, maps, roof, false);
     this.#figure = this.#squad.create(); this.#motion = new Motion(model.asset);
