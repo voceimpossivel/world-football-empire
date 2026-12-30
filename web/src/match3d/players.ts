@@ -191,6 +191,8 @@ export class Figure {
   trousers(): void { this.#u['uSock']!.value = this.#hem + 0.06; }
   /** Prende um objeto na mão direita: cartão, bandeira. */
   carry(o: Object3D): void { this.#bones.find((b) => b.name === 'handR')!.add(o); }
+  /** Meio do rosto, no campo. */
+  head(out: Vector3): Vector3 { this.root.updateMatrixWorld(); return this.#bones.find((b) => b.name === 'head')!.localToWorld(out.set(0, 0.09, 0)); }
   /** Meio das duas mãos, no campo. */
   hands(out: Vector3): Vector3 {
     this.root.updateMatrixWorld();

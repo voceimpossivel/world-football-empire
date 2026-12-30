@@ -4,7 +4,8 @@ import { Link, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Bar, Button, Failure, Loaded, Notice, Panel, Range, Select, TableWrap } from '../ui/kit.tsx';
+import { Shirt, useClubLook } from '../ui/club.tsx';
+import { Bar, Button, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
 type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
@@ -38,22 +39,21 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
 export function TrainingSection({ teamId }: { teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const query = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH);
+  const query = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH), club = useClubLook();
   return (
     <Loaded query={query}>{(d) => (
       <div className="stack">
+        <div className="columns">
         <Panel title={t('training.current', { day: i18n.day(d.current.weekStart) })} aside={<p className="hint">{t(`training.source.${d.current.source}`)}</p>}>
           <dl className="facts"><div><dt>{t('training.focus')}</dt><dd>{t(`training.focus.${d.current.focus}`)}</dd></div><div><dt>{t('training.intensity')}</dt><dd>{d.current.intensity}</dd></div></dl>
         </Panel>
         <NextWeek key={d.next.weekStart} teamId={teamId} data={d} reload={query.reload} />
+        </div>
         <Panel title={t('training.condition')}>
           <p className="hint">{t('training.conditionHint')}</p>
-          <TableWrap><table>
-            <thead><tr><th scope="col">{t('squad.name')}</th><th scope="col">{t('squad.condition')}</th></tr></thead>
-            <tbody>{[...d.players].sort((a, b) => (a.condition ?? 2) - (b.condition ?? 2) || a.name.localeCompare(b.name, i18n.locale)).map((p) => (
-              <tr key={p.playerId}><th scope="row"><Link to={href.player(p.playerId)}>{p.name}</Link></th><td className="with-bar">{p.condition === null ? t('training.noCondition') : <><span className="num">{i18n.percent(p.condition)}</span><Bar value={p.condition * 100} /></>}</td></tr>
-            ))}</tbody>
-          </table></TableWrap>
+          <ul className="fit">{[...d.players].sort((a, b) => (a.condition ?? 2) - (b.condition ?? 2) || a.name.localeCompare(b.name, i18n.locale)).map((p) => (
+            <li key={p.playerId}><Shirt club={club} /><span><Link to={href.player(p.playerId)}>{p.name}</Link>{p.condition !== null && <Bar value={p.condition * 100} />}</span>{p.condition === null ? <span className="hint">{t('training.noCondition')}</span> : <strong>{i18n.percent(p.condition)}</strong>}</li>
+          ))}</ul>
         </Panel>
       </div>
     )}</Loaded>
