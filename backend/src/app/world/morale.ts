@@ -1,6 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import type { Regulation } from '../../modules/competitions/contract.ts';
-import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, ownRole, promisesOf, roleEffect, talkEffect, talksOf, type OwnRole, type SquadRole } from '../../modules/squad/contract.ts';
+import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, ownRole, promisesOf, roleEffect, talkEffect, talksOf, type OwnRole, type SquadRole } from '../../modules/squad/contract.ts';
 import { candidates, rating, type Candidate } from './lineup.ts';
 
 /**
@@ -143,5 +143,6 @@ export async function motivation(tx: Tx, universeId: string, day: string): Promi
   const teams = (await tx.query<{ id: string }>('SELECT id FROM clubs.team WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((r) => r.id), out = new Map<string, number>();
   const squads = await candidates(tx, teams, day), morale = await moraleOn(tx, squads, day);
   for (const [team, squad] of squads) for (const c of squad) { const m = morale.of(team, c.playerId); if (m) out.set(c.playerId, 1 + MOTIVATION * m); }
+  for (const m of await mentorsOf(tx, teams, day)) if (m.days >= 7) out.set(m.playerId, (out.get(m.playerId) ?? 1) * LIFE.mentor.growth); // a semana inteira com ele
   return out;
 }
