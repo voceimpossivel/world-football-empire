@@ -6,7 +6,7 @@
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.926 de 3.926 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.956 de 3.956 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência; em ARM os sanitizers jogam só as partidas de referência curtas e os lances montados (`--brief`), porque o conjunto inteiro passa de 13 minutos |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
