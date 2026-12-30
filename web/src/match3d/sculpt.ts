@@ -47,8 +47,8 @@ export class Sculptor {
   carve(look: Look, position: Float32Array, normal: Int8Array, /** Recebe a pele antes do cabelo: é onde cada fio nasce. */ root?: Float32Array): void {
     const { tufts, parts } = this.#asset;
     position.set(this.#asset.position);
-    // O modelo nasce de olho arregalado: em repouso, a pálpebra cobre a borda de cima da íris. A sobrancelha média também nasce caída, com ar de tristeza; em quem foi medido por foto a correção é maior.
-    for (const [name, force] of Object.entries({ ...look.shape, eyeOpen: (look.shape['eyeOpen'] ?? 0) - (look.mould ? 0.7 : 0.5), browAngle: (look.shape['browAngle'] ?? 0) * (look.mould ? 1 : 0.6) - (look.mould ? 0.68 : 0.42), browHigh: (look.shape['browHigh'] ?? 0) - 0.25, browOut: (look.shape['browOut'] ?? 0) + 0.35, eyeSize: (look.shape['eyeSize'] ?? 0) + 0.3, lipTop: (look.shape['lipTop'] ?? 0) + 0.35, lipBottom: (look.shape['lipBottom'] ?? 0) + 0.4 })) {
+    // O modelo nasce de olho arregalado: em repouso, a pálpebra cobre a borda de cima da íris. A sobrancelha média também nasce caída, com ar de tristeza.
+    for (const [name, force] of Object.entries({ ...look.shape, eyeOpen: (look.shape['eyeOpen'] ?? 0) - (look.mould ? 0.7 : 0.5), browAngle: (look.shape['browAngle'] ?? 0) * 0.6 - 0.42, eyeSize: (look.shape['eyeSize'] ?? 0) + 0.3, lipTop: (look.shape['lipTop'] ?? 0) + 0.35, lipBottom: (look.shape['lipBottom'] ?? 0) + 0.4 })) {
       const m = this.#measures[name];
       if (!m || !force) continue;
       const whole = (force * m.most) / 127, tilt = (hash(Math.floor(look.seed * 1e6), name.length, name.charCodeAt(0) + name.charCodeAt(name.length - 1)) - 0.5) * 0.5;

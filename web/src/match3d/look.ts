@@ -13,6 +13,7 @@ export interface Look {
   /** 0 a 1: manchas, pintas e a diferença entre os dois lados do rosto. */ seed: number; /** 0 a 1: linhas da pele. */ age: number;
   mould?: Mould;
   /** Olho: dobra da pálpebra (0 a 1), altura dela (-1 a 1), sombra na pálpebra (0 a 1) e tamanho da íris (1 é o médio). */ lid: Lid;
+  /** Desenho da sobrancelha: altura (-1 a 1), arco (-1 a 1), grossura e comprimento (1 é o médio). */ arch: Lid;
   cut: Cut; beard: Beard; /** Espessura da sobrancelha, de 0 a 1. */ brow: number; /** Cor da sobrancelha, quando não é a do cabelo. */ brows?: string; /** Cor das pontas no alto, quando descoloridas. */ tips?: string;
 }
 export const MODEL_HEIGHT = 1.8;
@@ -57,13 +58,13 @@ export function lookOf(playerId: string): Look {
   const chosen = CUTS[of(cuts)], curl = dark ? Math.max(chosen.curl, 0.55) : chosen.curl;
   return {
     skin: SKINS[skin]!, hair: HAIRS[Math.floor(roll() * (dark ? 3 : HAIRS.length))]!, eyes: EYES[Math.floor(roll() * (dark ? 3 : EYES.length))]!, boots: of(BOOTS), height: 0.965 + roll() * 0.08, shape,
-    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'none', 'stubble', 'stubble', 'stubble', 'stubble', 'trim', 'trim', 'short', 'full'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6, lid: [0.15 + roll() * 0.8, roll() * 2 - 1, roll(), 0.94 + roll() * 0.12],
+    cut: { ...chosen, curl }, beard: BEARDS[of<BeardName>(['none', 'none', 'none', 'stubble', 'stubble', 'stubble', 'stubble', 'trim', 'trim', 'short', 'full'])], brow: 0.45 + roll() * 0.45, seed: roll(), age: 0.15 + roll() * 0.6, lid: [0.15 + roll() * 0.8, roll() * 2 - 1, roll(), 0.94 + roll() * 0.12], arch: [roll() * 1.6 - 0.8, roll() * 2 - 1, 0.8 + roll() * 0.4, 0.9 + roll() * 0.2],
   };
 }
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];
+  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; arch?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
 export interface Build { club: string; /** Há homônimo em outro clube. */ only?: boolean; kg: number; cm: number }
@@ -85,7 +86,7 @@ export function lookFor(p: Person, club: string, known: Portraits): Look {
   if (!real) return { ...base, height };
   const cut = CUTS[real.cut];
   return {
-    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, brows: real.brows ?? real.hair, ...(real.tips ? { tips: real.tips } : {}), cut: { ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede }, beard: BEARDS[real.beard],
+    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, arch: real.arch ?? base.arch, brows: real.brows ?? real.hair, ...(real.tips ? { tips: real.tips } : {}), cut: { ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede }, beard: BEARDS[real.beard],
     ...(real.mould && known.handles ? { mould: { at: known.handles, by: real.mould } } : {}),
     shape: { ...Object.fromEntries(Object.entries(base.shape).filter(([k]) => BODY.has(k))), ...real.shape },
   };
