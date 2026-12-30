@@ -13,6 +13,8 @@ import { Rng } from './rng.ts';
 import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
 import { EUROPE, resultsOf, SINGLE, UEFA } from './real-europe.ts';
 import { GUESTS, NATION_ONLY } from './real-guests.ts';
+import { QUALITY, factsOf, merit, shaped } from './real-quality.ts';
+import { strengthOf } from './real-strength.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
@@ -95,22 +97,36 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
   return players.map((p) => out.get(p)!);
 }
 
+/** Quanto do mérito vira nível: o melhor do mundo fica uns dez pontos acima do elenco de um clube gigante. */
+const MERIT = .5;
+
+/** Inventado num clube real fica perto do nível dele: com o sorteio do mundo fictício, clubes da segunda divisão europeia tinham atletas do nível de Haaland. */
+const INVENTED = { spread: 3.2, known: { noise: .7, wear: 1 } };
+
 /** Idade mínima sorteada na temporada para quem tem nome real e não tem data: com 19 no ano, já fez 18 no primeiro dia. O jogo não mostra nome real com menos que isso. */
 const NAMED_AGE = 19;
-function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }): (Draft & { origin?: 'public' })[] {
+function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }, /** Se sabe quem mais jogou por ele em 2026. */ covered = false): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
-  const levelAt = (p: Position, age: number): number => {
+  const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99): number => {
     const depth = seen.get(p) ?? 0;
     seen.set(p, depth + 1);
-    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? (33 - age) * .8 : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 4;
+    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * noise;
   };
-  const real = players.map((p, i) => {
+  // O mérito separa os atletas do elenco sem mudar a média dele, que vem da força do clube: por isso desconta a média dos colegas.
+  const facts = players.map(factsOf);
+  // Onde se sabe quem mais jogou em 2026, quem não tem mérito nenhum entra como reserva; o goleiro reserva, mais ainda.
+  const unproven = (i: number): number => (!covered || facts[i]?.regular || merit(facts[i], positions[i]!) >= 1 || players[i]!.star ? 0 : positions[i] === 'GK' ? 6 : 3);
+  const worth = players.map((p, i) => merit(facts[i], positions[i]!) * MERIT + (p.star ?? 0) - unproven(i));
+  const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+  const shift = mean(players.map((p) => (p.star ?? 0) * 5)) - mean(worth);
+  const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || a.i - b.i).map(({ p, i }) => {
     const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
-    const level = Math.min(94, levelAt(position, age) + (p.star ?? 0) * 5);
+    // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram; nada se é goleiro titular).
+    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
     // O nome sorteado é descartado: vale o verdadeiro.
-    const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0 }, SEASON, BRAZILIAN, scratch);
-    return { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, heightCm: p.height ?? d.heightCm, origin: 'public' as const };
-  });
+    const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0, ...(p.height ? { height: p.height } : {}), ...(facts[i] ? { known: facts[i]!.source ? { noise: .3, wear: .6 } : { noise: .7, wear: .8 } } : covered ? { known: { noise: .5, wear: 1 } } : {}) }, SEASON, BRAZILIAN, scratch);
+    return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };
+  }).sort((a, b) => a.i - b.i).map((x) => x.draft);
   const missing: Position[] = Array.from({ length: Math.max(0, MINIMUM.keepers - positions.filter((p) => p === 'GK').length) }, () => 'GK');
   const count = (list: readonly Position[], x: Position): number => list.filter((p) => p === x).length, shape = squadPositions(size ?? 0, 'men_first');
   while (real.length + missing.length < (size ?? MINIMUM.players))
@@ -122,7 +138,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   return [...real, ...missing.map((position) => {
     // Quem só completa um elenco quase inteiro é jovem e mais fraco; quando falta meio elenco, é gente como a dos outros.
     const age = size ? r.weighted(FIRST_AGES) : r.int(18, 23);
-    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age) - (size ? 0 : 2), academy: 0 }, SEASON, fill?.pool ?? BRAZILIAN, used);
+    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age, INVENTED.spread) - (size ? 0 : 2), academy: 0, known: INVENTED.known }, SEASON, fill?.pool ?? BRAZILIAN, used);
   })];
 }
 
@@ -200,7 +216,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       const s = q.fork(category);
       const invented = category === 'men_first' ? [] : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
       const real = category === 'men_u20' ? REAL_U20.find((x) => x.club === c.name)?.players : undefined;
-      const drafts = category === 'men_first' ? professionals(s, c.players, mind, country, used) : real ? under20(s, invented, real, mind, country) : invented;
+      const drafts = category === 'men_first' ? professionals(s, c.players, { ...mind, reputation: strengthOf(c.name), profile: 'traditional' }, country, used, undefined, undefined, QUALITY.covered.includes(c.name)) : real ? under20(s, invented, real, mind, country) : invented;
       for (const p of sign(s, drafts, mind, category, SEASON)) { players.push(p); payroll += p.contract.wageCents; }
     }
     clubs.push({
@@ -218,7 +234,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
     const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
     const known = [LOWER, ABROAD].flatMap((x) => x.clubs).find((x) => x.id === c.id);
-    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
+    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used, INVENTED.spread, INVENTED.known).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
     const signed = sign(s, drafts, mind, 'men_first', SEASON);
     players.push(...signed);
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];

@@ -38,6 +38,7 @@ export async function traitsOf(db: Db | Tx, ids: readonly string[]): Promise<Map
 export interface PlayerCard {
   id: string; name: string; position: string; secondaryPositions: string[]; birthDate: string; age: number; preferredFoot: string; heightCm: number;
   country: { id: string; code: string; name: string }; universeId: string; currentDay: string; retired: boolean;
+  /** Atleta de verdade, dos arquivos reais; os demais são inventados. */ real: boolean;
 }
 /** Dados públicos do atleta no dia do universo dele. */
 export async function playerCard(db: Db | Tx, id: string): Promise<PlayerCard | null> {
@@ -45,7 +46,7 @@ export async function playerCard(db: Db | Tx, id: string): Promise<PlayerCard | 
     `SELECT p.id, p.full_name name, p.position, p.secondary_positions "secondaryPositions", p.birth_date::text "birthDate",
        extract(year FROM age(u.current_day, p.birth_date))::int age, p.preferred_foot "preferredFoot", p.height_cm "heightCm",
        json_build_object('id', k.id::text, 'code', k.code, 'name', k.name) country, u.id "universeId", u.current_day::text "currentDay",
-       coalesce(p.retired_on <= u.current_day, false) retired
+       coalesce(p.retired_on <= u.current_day, false) retired, p.content_origin = 'public' real
      FROM players.player p JOIN world.universe u ON u.id = p.universe_id JOIN world.country k ON k.id = p.country_id WHERE p.id = $1`, [id]);
   return rows[0] ?? null;
 }
