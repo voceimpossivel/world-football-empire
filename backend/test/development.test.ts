@@ -67,7 +67,7 @@ test('semana: igual ao modelo puro, aplicada uma vez mesmo repetida ou em corrid
   for (const r of rows) {
     const i = w.all.indexOf(r.player_id), first = i < 16, who = { ...drawTraits(1000 + i), seed: 1000 + i, goalkeeper: i % 16 === 0 };
     const expected = advanceWeek({ ...who, ceiling: drawCeiling(who, 50, r.age) },
-      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, environment: 1, motivation: 1 }, constant(50), constant(0));
+      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, senior: true, environment: 1, motivation: 1 }, constant(50), constant(0));
     assert.deepEqual(Object.fromEntries(ATTRIBUTES.map((a) => [a, r[a]])), expected.carry);
     if (expected.changed) changed++;
   }

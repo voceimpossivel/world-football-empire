@@ -34,6 +34,8 @@ export interface Week {
   environment: number;
   /** 1 é neutro. */
   motivation: number;
+  /** Joga entre profissionais: até os 22 anos, cada minuto ensina mais do que contra garotos. */
+  senior?: boolean;
 }
 
 /** Progresso ainda não convertido em ponto inteiro, em milionésimos de ponto. */
@@ -66,6 +68,8 @@ const KEEPER_DELAY: Record<Group, number> = { physical: 1, technical: 3, mental:
 const TRAINING: Curve = [[17, 1], [22, 0.75]], MATCH: Curve = [[17, 1], [22, 1.5]];
 /** Quanto 90 minutos de jogo valem perto de uma semana de treino no máximo. */
 const MATCH_VALUE: Record<Group, number> = { physical: 0.35, technical: 0.5, mental: 0.8 };
+/** Quanto mais um minuto entre profissionais ensina a quem tem até 20 anos; some aos 23, quando todos jogam ali. */
+const SENIOR: Curve = [[20, 1.35], [23, 1]];
 /** Pontos perdidos por semana sem treino nem jogo, para quem está em 60. */
 const IDLE_LOSS: Record<Group, number> = { physical: 0.12, technical: 0.03, mental: 0.01 };
 const FOCUS: Record<Focus, Record<Group, number>> = {
@@ -130,7 +134,7 @@ export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry:
   for (const [i, g] of GROUPS.entries()) {
     const delay = a.goalkeeper ? KEEPER_DELAY[g] : 0;
     const own = (g === 'physical' ? a.maturationDays : a.learningDays) / 365.25;
-    const load = (w.intensity / 100) * FOCUS[w.focus][g] * at(TRAINING, age) + (at(MATCH, age) * MATCH_VALUE[g] * Math.min(w.minutes, 180)) / 90;
+    const load = (w.intensity / 100) * FOCUS[w.focus][g] * at(TRAINING, age) + (at(MATCH, age) * (w.senior ? at(SENIOR, age) : 1) * MATCH_VALUE[g] * Math.min(w.minutes, 180)) / 90;
     const s = stimulus(load);
     state[g] = {
       gain: BASE * brake * at(GROWTH[g], age + own - delay) * pacing((a[g] / 1000) * s * w.environment * w.motivation
