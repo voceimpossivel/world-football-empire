@@ -37,13 +37,15 @@ const LITHUANIAN = pool(`Lukas Mantas Tomas Domantas Paulius Karolis Justas Roka
 
 /** País dos convidados: o jogo ainda não disputa a liga dele. wealth: como em real-europe.ts, estimativa nossa. */
 export interface GuestCountry { name: string; wealth: number; names: NamePool }
+const RUSSIAN = pool(`Aleksandr Aleksey Andrey Anton Artyom Bogdan Daniil Denis Dmitri Yegor Yevgeni Georgi Gleb Ivan Igor Ilya Kirill Konstantin Maksim Matvei Mikhail Nikita Nikolai Oleg Pavel Roman Ruslan Sergei Stanislav Stepan Timofei Vadim Viktor Vladimir Vladislav Yaroslav Yuri`,
+  `Ivanov Smirnov Kuznetsov Popov Vasilyev Petrov Sokolov Mikhailov Novikov Fyodorov Morozov Volkov Alekseyev Lebedev Semyonov Yegorov Pavlov Kozlov Stepanov Nikolayev Orlov Andreyev Makarov Nikitin Zakharov Zaytsev Solovyov Borisov Yakovlev Grigoryev Romanov Vorobyov Sergeyev Kuzmin Frolov Aleksandrov Dmitriyev Korolyov Gusev Kiselyov Ilyin Maksimov Polyakov Sorokin Vinogradov Kovalyov Belov Medvedev Antonov Tarasov`);
 export const GUESTS: Readonly<Record<string, GuestCountry>> = {
   ALB: { name: 'Albânia', wealth: .3, names: ALBANIAN }, AND: { name: 'Andorra', wealth: .3, names: SPANISH }, ARM: { name: 'Armênia', wealth: .3, names: ARMENIAN }, AUT: { name: 'Áustria', wealth: .9, names: GERMAN },
   AZE: { name: 'Azerbaijão', wealth: .5, names: AZERI }, BEL: { name: 'Bélgica', wealth: 1, names: both(DUTCH, FRENCH) }, BIH: { name: 'Bósnia e Herzegovina', wealth: .3, names: SOUTH_SLAVIC }, BUL: { name: 'Bulgária', wealth: .4, names: BULGARIAN },
   CRO: { name: 'Croácia', wealth: .6, names: SOUTH_SLAVIC }, CYP: { name: 'Chipre', wealth: .5, names: GREEK }, CZE: { name: 'Tchéquia', wealth: .7, names: CZECH }, DEN: { name: 'Dinamarca', wealth: .8, names: DANISH },
   FIN: { name: 'Finlândia', wealth: .4, names: FINNISH }, GEO: { name: 'Geórgia', wealth: .3, names: GEORGIAN }, GIB: { name: 'Gibraltar', wealth: .3, names: both(ENGLISH, SPANISH) }, GRE: { name: 'Grécia', wealth: .8, names: GREEK },
   HUN: { name: 'Hungria', wealth: .6, names: HUNGARIAN }, ISR: { name: 'Israel', wealth: .6, names: HEBREW }, KAZ: { name: 'Cazaquistão', wealth: .5, names: KAZAKH }, LTU: { name: 'Lituânia', wealth: .3, names: LITHUANIAN },
-  LVA: { name: 'Letônia', wealth: .3, names: LATVIAN }, NOR: { name: 'Noruega', wealth: .7, names: NORWEGIAN }, POL: { name: 'Polônia', wealth: .8, names: POLISH }, ROU: { name: 'Romênia', wealth: .5, names: ROMANIAN },
+  LVA: { name: 'Letônia', wealth: .3, names: LATVIAN }, NOR: { name: 'Noruega', wealth: .7, names: NORWEGIAN }, POL: { name: 'Polônia', wealth: .8, names: POLISH }, ROU: { name: 'Romênia', wealth: .5, names: ROMANIAN }, RUS: { name: 'Rússia', wealth: 1.1, names: RUSSIAN },
   SCO: { name: 'Escócia', wealth: 1, names: ENGLISH }, SRB: { name: 'Sérvia', wealth: .5, names: SOUTH_SLAVIC }, SUI: { name: 'Suíça', wealth: .9, names: both(GERMAN, FRENCH, ITALIAN) }, SVK: { name: 'Eslováquia', wealth: .5, names: SLOVAK },
   SVN: { name: 'Eslovênia', wealth: .4, names: SLOVENE }, SWE: { name: 'Suécia', wealth: .7, names: SWEDISH }, TUR: { name: 'Turquia', wealth: 1.2, names: TURKISH }, UKR: { name: 'Ucrânia', wealth: .6, names: UKRAINIAN },
 };

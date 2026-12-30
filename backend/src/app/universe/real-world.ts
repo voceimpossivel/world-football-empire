@@ -42,6 +42,30 @@ const SOUTH_AFRICAN: NamePool = {
   family: w(`Nkosi Dlamini Ndlovu Khumalo Mokoena Sithole Mahlangu Zulu Mthembu Mkhize Radebe Molefe Ngcobo Cele Buthelezi Zwane Gumede Mabaso Maseko Mbatha Mhlongo Modise Mofokeng Mokwena Motaung Moloi Mtshali Naidoo Nene Ngwenya Nhlapo Ntuli
     Nxumalo Phiri Pillay Sebola Shabalala Shongwe Sibiya Tau Tshabalala Vilakazi Xaba Zungu Botha Jacobs Williams Adams Petersen Fortuin`),
 };
+const PERSIAN: NamePool = {
+  given: w(`Mohammad Ali Reza Hossein Mehdi Amir Saeed Hamid Majid Milad Morteza Mojtaba Vahid Omid Ehsan Farshad Farhad Siamak Shahin Shahab Sina Soroush Peyman Payam Pouya Ramin Rouzbeh Saman Sajjad Siavash Arash Ario Armin Babak Behnam
+    Behzad Danial Davoud Ebrahim Iman Kaveh Kamran Masoud Meysam Mostafa Navid Nima Aref Yasin`),
+  family: w(`Hosseini Mohammadi Ahmadi Karimi Moradi Rezaei Jafari Rahimi Hashemi Mousavi Ebrahimi Heydari Ghasemi Sadeghi Akbari Kazemi Rostami Soltani Najafi Bagheri Norouzi Shirazi Tehrani Esfahani Tabrizi Yazdani Zamani Nazari Salehi
+    Amiri Abbasi Asadi Bahrami Darvishi Eskandari Fallah Ghorbani Habibi Jalali Khosravi Lotfi Maleki Nouri Parsa Ranjbar Safari Sharifi Taheri Yousefi Zare`),
+};
+const INDIAN: NamePool = {
+  given: w(`Arjun Rahul Rohit Amit Vikram Anil Sunil Suresh Rajesh Manoj Sandeep Deepak Ajay Vijay Sanjay Nikhil Karan Aditya Akash Ankit Ashish Abhishek Gaurav Harish Kiran Lalit Mohit Naveen Pankaj Pranav Rakesh Ravi Sachin Saurabh Shubham
+    Siddharth Varun Vishal Vivek Yash Dinesh Ganesh Jithin Rohan Sahil Tarun Uday Bikash Subhash Prasanth`),
+  family: w(`Singh Kumar Sharma Das Roy Ghosh Bose Mondal Sarkar Nair Menon Pillai Thomas Mathew Fernandes DSouza Pereira Gomes Naik Desai Patil Jadhav Shinde Reddy Rao Naidu Gupta Verma Yadav Chauhan Rana Thapa Chettri Tamang Rai Gurung
+    Bora Kalita Saikia Meitei Khan Ansari Sheikh Mishra Mukherjee Banerjee Chatterjee Dutta Paul Biswas`),
+};
+const THAI: NamePool = {
+  given: w(`Somchai Anan Anucha Apichat Arthit Chaiwat Chanon Chatchai Decha Ekachai Jakkrit Kittisak Komsan Kritsada Manop Nattapong Narong Nattawut Nopadon Panupong Phanuwat Pichai Pongsakorn Prasert Rattana Sakda Sarawut Sittichai Somsak
+    Supachai Surasak Suriya Tawan Teerapat Thanakorn Thanawat Theerathon Tossapol Veerapong Watchara Weerachai Wichai Wuttichai Yuttana Peerapat Kasem Krit Phuwadol Siwakorn Worapong`),
+  family: w(`Saetang Chaiyasit Srisuk Wongsa Boonmee Thongchai Kaewmanee Phromma Rattanakorn Suksawat Chaichana Jaidee Kongkaew Intharat Boonsong Saelim Somboon Thongdee Srisai Panyawong Khamdee Chanthara Singthong Phonsawan Rungrueang
+    Sukprasert Wattana Meesuk Promsiri Nakprasit Yodkaew Tangtong Bunyarit Chuenjai Laohakul Maneerat Norasing Pattanakul Siriwat Thepsut Kamolrat Klinhom Noikaew Phetcharat Sangthong Sornchai Suwannarat Tongchai Udomsak Wisetsri`),
+};
+const INDONESIAN: NamePool = {
+  given: w(`Agus Budi Andi Bagus Bayu Dedi Dimas Eko Fajar Firman Galih Hendra Heri Ilham Imam Indra Irfan Joko Kurniawan Lukman Muhammad Nanda Rizky Rian Rudi Satria Taufik Wahyu Yanto Yoga Yudi Zainal Aditya Ahmad Aldi Angga Ari Arif
+    Ferdi Gilang Hanif Iqbal Rendi Reza Rifki Ricky Septian Surya Tegar Yusuf`),
+  family: w(`Santoso Wijaya Saputra Pratama Hidayat Setiawan Nugroho Susanto Wibowo Purnomo Kusuma Hartono Gunawan Suryadi Siregar Nasution Lubis Harahap Simanjuntak Sitorus Hutapea Situmorang Ramadhan Maulana Firmansyah Permana Prasetyo
+    Suharto Mulyadi Haryanto Wahyudi Rahman Utomo Ardiansyah Kurnia Lestaluhu Rumbiak Wanggai Pattinama Sihombing Tambunan Purba Ginting Sembiring Mahendra Putra Suprapto Budiman Irawan Hasibuan`),
+};
 /** País com liga fora da América do Sul e das ligas da Europa que viram em junho. title: nome no jogo. wealth: estimativa nossa, como nos vizinhos. foreign: de onde vêm os estrangeiros. */
 interface About { name: string; confederation: string; title: string; /** Da segunda divisão. */ second?: string; wealth: number; names: NamePool; foreign: readonly string[] }
 const europe = (code: string, title: string, second: string): About => ({ ...GUESTS[code]!, confederation: 'Europa', title, second, foreign: ['DEN', 'NED', 'ENG', 'BRA'] });
@@ -63,6 +87,10 @@ const FAR_ABOUT: Readonly<Record<string, Omit<About, 'title' | 'second'>>> = {
   RSA: { name: 'África do Sul', confederation: 'África', wealth: .5, names: SOUTH_AFRICAN, foreign: ['BRA', 'FRA'] },
   TUN: { name: 'Tunísia', confederation: 'África', wealth: .35, names: MAGHREB, foreign: ['ALG', 'FRA'] },
   ALG: { name: 'Argélia', confederation: 'África', wealth: .4, names: MAGHREB, foreign: ['TUN', 'FRA'] },
+  IRN: { name: 'Irã', confederation: 'Ásia', wealth: .5, names: PERSIAN, foreign: ['BRA', 'POR', 'CRO'] },
+  IND: { name: 'Índia', confederation: 'Ásia', wealth: .3, names: INDIAN, foreign: ['ESP', 'BRA', 'AUS'] },
+  THA: { name: 'Tailândia', confederation: 'Ásia', wealth: .35, names: THAI, foreign: ['BRA', 'JPN', 'KOR'] },
+  IDN: { name: 'Indonésia', confederation: 'Ásia', wealth: .4, names: INDONESIAN, foreign: ['BRA', 'POR', 'NED'] },
 };
 export const FAR = regulations.WORLD_AUTUMN.map((n) => ({ ...FAR_ABOUT[n.code]!, ...n, title: n.first.name, results: resultsOf(n.code) }));
 /** Estado ou província dos clubes da MLS: diz a divisão e a conferência de cada um. */

@@ -15,6 +15,9 @@ const SPLIT_AUT = ['2027-03-13', '2027-03-20', '2027-04-03', '2027-04-10', '2027
 const SPLIT_DEN = ['2027-03-20', '2027-04-03', '2027-04-10', '2027-04-17', '2027-04-21', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23'];
 const SPLIT_SRB = ['2027-04-10', '2027-04-17', '2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15', '2027-05-22'];
 const SPLIT_ROU = ['2027-03-20', '2027-04-03', '2027-04-10', '2027-04-17', '2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15', '2027-05-22', '2027-05-29'];
+const SPLIT_BUL = ['2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15', '2027-05-22', '2027-05-29'], SPLIT_SVK = ['2027-03-06', '2027-03-13', '2027-03-20', '2027-04-03', '2027-04-10', '2027-04-17', '2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15'];
+const SPLIT_ISR = ['2027-04-03', '2027-04-10', '2027-04-17', '2027-04-21', '2027-04-24', '2027-05-01', '2027-05-05', '2027-05-08', '2027-05-15', '2027-05-22'];
+const SPLIT_CYP = ['2027-03-21', '2027-04-04', '2027-04-11', '2027-04-18', '2027-04-21', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23'];
 const SPLIT_EGY = ['2027-03-09', '2027-03-13', '2027-03-17', '2027-03-20', '2027-04-03', '2027-04-07', '2027-04-11', '2027-04-17', '2027-04-21', '2027-04-25', '2027-05-01', '2027-05-08', '2027-05-15'];
 const LEAGUES: Readonly<Record<string, Season>> = {
   // Na Inglaterra, o fim de semana de 10 de janeiro é da terceira fase da FA Cup.
@@ -46,6 +49,13 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Premier Liga da Ucrânia': { from: '2026-07-31', to: '2027-06-04', resume: '2027-02-26', pause: ['2026-12-14', '2027-02-25'] },
   'Superliga da Sérvia': { from: '2026-07-17', to: '2027-04-04', resume: '2027-02-06', pause: ['2026-12-11', '2027-02-05'], knockout: { titulo: SPLIT_SRB.slice(2), permanencia: SPLIT_SRB } },
   'Liga I da Romênia': { from: '2026-07-18', to: '2027-03-14', resume: '2027-01-16', pause: ['2026-12-21', '2027-01-15'], knockout: { titulo: SPLIT_ROU, permanencia: SPLIT_ROU.slice(0, 9), vaga1: ['2027-06-01'], vaga2: ['2027-06-05'] } },
+  'Premier Liga da Rússia': { from: '2026-07-24', to: '2027-05-29', resume: '2027-02-27', pause: ['2026-12-07', '2027-02-26'] },
+  'Primeira Liga da Bulgária': { from: '2026-07-17', to: '2027-04-17', resume: '2027-02-12', pause: ['2026-12-14', '2027-02-11'], knockout: { titulo: SPLIT_BUL, europa: SPLIT_BUL, permanencia: SPLIT_BUL.slice(1) } },
+  // A volta e o começo da segunda fase são os anunciados.
+  'Primeira Liga da Eslováquia': { from: '2026-07-25', to: '2027-02-27', resume: '2027-02-06', pause: ['2026-12-14', '2027-02-05'], knockout: { titulo: SPLIT_SVK, permanencia: SPLIT_SVK } },
+  'PrvaLiga da Eslovênia': { from: '2026-07-17', to: '2027-05-22', resume: '2027-02-06', pause: ['2026-12-14', '2027-02-05'] },
+  'Ligat ha’Al de Israel': { from: '2026-08-22', to: '2027-03-20', knockout: { titulo: SPLIT_ISR, permanencia: SPLIT_ISR.filter((d) => !['2027-04-03', '2027-04-21', '2027-05-05'].includes(d)) } },
+  'Primeira Divisão de Chipre': { from: '2026-08-28', to: '2027-03-14', knockout: { titulo: SPLIT_CYP, permanencia: SPLIT_CYP.filter((d) => !['2027-03-21', '2027-04-04', '2027-04-21'].includes(d)) } },
   // Fora da Europa. No Golfo, a parada é a da Copa da Ásia.
   'J1 League do Japão': { from: '2026-08-07', to: '2027-06-06', resume: '2027-02-13', pause: ['2026-12-21', '2027-02-12'] },
   'Saudi Pro League': { from: '2026-08-13', to: '2027-05-29', resume: '2027-02-08', pause: ['2026-12-24', '2027-02-07'] },
@@ -57,6 +67,10 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Premiership da África do Sul': { from: '2026-08-01', to: '2027-05-22' },
   'Ligue 1 da Tunísia': { from: '2026-08-22', to: '2027-05-30', resume: '2027-02-02', pause: ['2027-01-04', '2027-02-01'] },
   'Ligue 1 da Argélia': { from: '2026-09-03', to: '2027-05-29', resume: '2027-01-28', pause: ['2027-01-01', '2027-01-27'] },
+  'Pro League do Irã': { from: '2026-08-18', to: '2027-05-28', resume: '2027-02-12', pause: ['2026-12-28', '2027-02-11'] },
+  'Super League da Índia': { from: '2026-10-10', to: '2027-04-17', knockout: { eliminatoria: ['2027-04-21'], semifinal: ['2027-04-25', '2027-05-01'], final: ['2027-05-08'] } },
+  'Thai League 1': { from: '2026-09-04', to: '2027-05-30', resume: '2027-02-13', pause: ['2026-12-28', '2027-02-12'] },
+  'Super League da Indonésia': { from: '2026-09-04', to: '2027-05-30', resume: '2027-02-13', pause: ['2026-12-28', '2027-02-12'] },
   // Segundas divisões de europe-lower.ts. Só o fim da escocesa, da turca, da austríaca e da polonesa foi achado em fonte.
   'Challenger Pro League': { from: '2026-08-07', to: '2027-05-02', resume: '2027-01-16', winter: true, knockout: { semifinal: ['2027-05-06', '2027-05-09'], final: ['2027-05-15', '2027-05-22'] } },
   '1. Lig da Turquia': { from: '2026-08-07', to: '2027-05-08', resume: '2027-01-16', winter: true, knockout: { eliminatoria: ['2027-05-13'], semifinal: ['2027-05-17', '2027-05-21'], final: ['2027-05-26'] } },
