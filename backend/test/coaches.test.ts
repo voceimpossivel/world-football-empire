@@ -5,9 +5,10 @@ import { club } from '../src/app/reads.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { advanceDay, openDay } from '../src/app/world/clock.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { candidates, pickLineup } from '../src/app/world/lineup.ts';
+import { rested } from '../src/app/world/coaches.ts';
+import { candidates, pickLineup, type Candidate } from '../src/app/world/lineup.ts';
 import { completeMatch, LiveMatch, kickOff, rollback, savePreferred, verifyReplay, type LineupOrders } from '../src/modules/matches/contract.ts';
-import { planMatch, planReactions, planSwaps, WHEN, plansOfMatch, STYLES, type OwnTeam, type Rival } from '../src/modules/staff/contract.ts';
+import { planMatch, planReactions, planSwaps, restCount, WHEN, plansOfMatch, STYLES, type OwnTeam, type Rival } from '../src/modules/staff/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { freshDb, seed, walkTo } from './support.ts';
 
@@ -47,6 +48,19 @@ test('reações: atrás no placar o time avança, na frente recua, e nenhum valo
   assert.deepEqual([of('drawing', 75).line, of('drawing', 75).intensity], [50, 54], 'empatou: volta ao plano');
   for (const extreme of [{ line: 0, width: 0, intensity: 0 }, { line: 100, width: 100, intensity: 100 }])
     for (const r of at(extreme)) for (const v of [r.line, r.intensity]) assert.ok(v === undefined || (Number.isInteger(v) && v >= 0 && v <= 100));
+});
+
+test('poupar: só contra rival bem mais fraco, os mais cansados antes, e nunca a ponto de desmontar o time', () => {
+  const rival: Rival = { reputation: 40, points: 0, games: 0 };
+  assert.deepEqual([40, 59, 60, 67, 95, 100].map((reputation) => restCount({ reputation }, rival)), [0, 0, 1, 1, 5, 6]);
+  const skills = (v: number) => Object.fromEntries(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'composure', 'goalkeeping'].map((k) => [k, v])) as unknown as Candidate['skills'];
+  const positions = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
+  const squad = (reserve: number): Candidate[] => [70, reserve].flatMap((level, half) => positions.map((position, i) => ({ playerId: String(100 * half + i + 1), position, secondary: [], heightCm: 180, condition: half === 0 && i === 7 ? .95 : 1, skills: skills(level) }) as unknown as Candidate));
+  const ids = (n: number, reserve: number) => rested(squad(reserve), n).map((c) => c.playerId);
+  assert.deepEqual([ids(0, 68), ids(1, 68)], [[], ['8']], 'o cansado sai primeiro');
+  assert.equal(ids(5, 68).length, 5);
+  assert.ok(!ids(8, 68).includes('1'), 'o goleiro joga');
+  assert.ok(ids(8, 30).length < 4, 'reserva fraca demais: poupa menos');
 });
 
 test('todo clube nasce com treinador; universo antigo ganha os mesmos ao abrir o dia', async (t) => {

@@ -48,6 +48,25 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   await card.waitFor();
   await visible(page, 'Treino próprio amanhã: descanso.');
 
+  // Mentor: um garoto recebe um veterano livre; a escolha vale na hora, trava a troca por um mês e pode acabar antes.
+  await page.reload();
+  await page.getByRole('button', { name: 'Mostrar mais' }).click();
+  const kid = await s.one(`SELECT p.id::text v FROM players.player p JOIN academy.squad_member m ON m.player_id = p.id AND upper_inf(m.period) JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_first' ORDER BY p.birth_date DESC LIMIT 1`, [club]);
+  const kidCard = page.locator('.man', { has: page.locator(`a[href$="/player/${kid}"]`) });
+  await kidCard.getByRole('button', { name: /^Cuidar/ }).click();
+  await dialog.getByText('Ninguém cuida dele de perto.').waitFor();
+  const veteran = dialog.getByLabel('Escolher mentor'), pickedId = (await veteran.locator('option').nth(1).getAttribute('value'))!;
+  await veteran.selectOption(pickedId);
+  looks.push(...await audit(page, 'mentor 390'));
+  await dialog.getByRole('button', { name: 'Confirmar mentor' }).click();
+  await dialog.getByText(/cuida dele desde 4 de fev/).waitFor();
+  assert.equal(await s.one('SELECT mentor_id::text v FROM squad.mentor WHERE player_id = $1', [kid]), pickedId);
+  await dialog.getByRole('button', { name: 'Encerrar' }).click();
+  await dialog.getByText('Ninguém cuida dele de perto.').waitFor();
+  assert.equal(await s.one('SELECT mentor_id::text v FROM squad.mentor WHERE player_id = $1', [kid]), null);
+  // No mesmo dia da escolha ainda dá para corrigir; o prazo começa no dia seguinte.
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+
   // A página dele junta o mesmo dia a dia, o contrato e as decisões.
   await page.goto(`${s.origin}/player/${id}`);
   const desk = page.locator('.panel', { has: page.getByRole('heading', { name: 'Gestão', exact: true }) });

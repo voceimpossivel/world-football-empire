@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { openingOrders, type NewMatch } from '../../modules/matches/contract.ts';
-import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planReactions, planSwaps, STYLES, WHEN, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
+import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planReactions, planSwaps, restCount, PLAN_RULES, STYLES, WHEN, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
 import { geography } from '../universe/generate.ts';
 import { namePool, personName, plain, type NamePool } from '../universe/names.ts';
 import type { Rng } from '../universe/rng.ts';
@@ -43,8 +43,27 @@ export async function benches(tx: Tx, teamIds: readonly string[], day: string): 
 export interface CoachedSide { xi: Candidate[]; plan: MatchPlan; coachId: string; commands: NonNullable<NewMatch['orders'][0]>['commands'] }
 const cents = (n: number): number => Math.round(n * 100);
 
-/** Escalação, instruções e trocas do treinador da IA, do elenco que ele tem hoje. Nulo se não há onze atletas. */
-export function coachSide(coach: Coach, squad: Candidate[], benchSize: number, own: { reputation: number; home: boolean }, rival: Rival, rules: { halfSeconds: number; maxSubstitutions: number }): CoachedSide | null {
+const average = (xi: readonly Candidate[], slots: readonly string[]): number => slots.reduce((n, s, i) => n + rating(xi[i]!, s), 0) / slots.length;
+
+/**
+ * Quem o treinador poupa contra rival muito mais fraco: primeiro os mais cansados e, entre iguais, os melhores. O goleiro joga.
+ * Poupado não vai nem para o banco. Se o time que sobra for fraco demais, poupa menos.
+ */
+export function rested(squad: Candidate[], count: number): Candidate[] {
+  const slots = FORMATION_SLOTS['4-4-2'], usual = count > 0 ? pickLineup(squad, 0, undefined, slots) : null;
+  if (!usual) return [];
+  const full = average(usual, slots), order = usual.map((c, i) => ({ c, condition: Math.round(100 * c.condition), value: cents(rating(c, slots[i]!)), i })).slice(1)
+    .sort((a, b) => a.condition - b.condition || b.value - a.value || a.i - b.i).map((x) => x.c);
+  for (let n = count; n > 0; n--) {
+    const out = order.slice(0, n), xi = pickLineup(squad.filter((c) => !out.includes(c)), 0, undefined, slots);
+    if (xi && average(xi, slots) * 100 >= full * PLAN_RULES.rest.worth) return out;
+  }
+  return [];
+}
+
+/** Escalação, instruções e trocas do treinador da IA, do elenco que ele tem hoje. Nulo se não há onze atletas. easy: jogo em que se pode poupar. */
+export function coachSide(coach: Coach, all: Candidate[], benchSize: number, own: { reputation: number; home: boolean }, rival: Rival, rules: { halfSeconds: number; maxSubstitutions: number }, easy = false): CoachedSide | null {
+  const spared = easy ? rested(all, restCount(own, rival)) : [], squad = all.filter((c) => !spared.includes(c));
   const picks = {} as Record<Formation, Candidate[]>, fit = {} as Record<Formation, number>;
   for (const [f, slots] of Object.entries(FORMATION_SLOTS) as [Formation, readonly string[]][]) {
     const xi = pickLineup(squad, benchSize, undefined, slots);
@@ -60,7 +79,7 @@ export function coachSide(coach: Coach, squad: Candidate[], benchSize: number, o
   const reactions = planReactions(plan), at = (minute: number): number => Math.floor(rules.halfSeconds * 100 * minute / 90 / 5) * 5;
   const swaps = planSwaps(coach.style, options, rules.maxSubstitutions);
   return {
-    xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...reactions, ...swaps] },
+    xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...(spared.length ? [{ code: 'rest' as const, count: spared.length, own: own.reputation, rival: rival.reputation }] : []), ...reactions, ...swaps] },
     commands: [
       ...openingOrders(plan),
       ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])) })),
