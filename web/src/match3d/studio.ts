@@ -1,7 +1,7 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
 import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
-import { kitsFor } from './kit.ts';
+import { kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
 import { lookFor, portraitOf } from './look.ts';
 import { image, load, type Model } from './model.ts';
@@ -43,10 +43,10 @@ class Studio {
   }
   /** Diz se o rosto veio de foto com licença livre. Se não veio, é inventado, e a página diz isso. */
   sit(p: Sitter, garment = false): boolean {
-    const kits = kitsFor(p.club, { name: '' }), sheet = nameSheet([{ name: shirtName(p.name), number: null }]);
+    const kits = kitOf(p.club), sheet = nameSheet([{ name: shirtName(p.name), number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
     const who = { playerId: p.id, name: p.name, ...(p.heightCm ? { heightCm: p.heightCm } : {}) }, { portraits } = this.#model, look = lookFor(who, p.club.name, portraits);
-    this.#figure.dress(p.keeper ? kits.homeKeeper : kits.home, look, sheet.texture, sheet.cell(0), p.keeper);
+    this.#figure.dress(p.keeper ? kits.keeper : kits.home, look, sheet.texture, sheet.cell(0), p.keeper);
     this.#figure.detail('close'); if (garment) this.#figure.garment(); this.#tall = 1.8 * look.height;
     this.#motion.reset();
     return portraitOf(who, p.club.name, portraits) !== null;
