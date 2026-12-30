@@ -132,13 +132,13 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
 
 type Found = Routes['getTransferTargets']['response']['players'][number];
 /** A resposta que o atleta daria hoje a este clube. É conta do servidor, a mesma de quando a proposta chega. */
-function useReply(): (p: Found) => { good: boolean; text: string } {
+function useReply(payroll: string | null): (p: Found) => { good: boolean; text: string } {
   const { i18n } = useUi();
   const { t } = i18n;
   return (p) => {
     if (p.interest === 'no') return { good: false, text: t('transfers.reply.no') };
     const value = i18n.price(p.guideWageCentsMonth), key = p.interest === 'likely' ? 'likely' : 'unlikely';
-    return { good: key === 'likely' && p.fitsPayroll, text: `${t(`transfers.reply.${key}`, { value })}${p.fitsPayroll ? '' : ` ${t('transfers.reply.noRoom')}`}` };
+    return { good: key === 'likely' && p.fitsPayroll, text: `${t(`transfers.reply.${key}`, { value })}${payroll && payroll !== '0' ? ` ${t('transfers.ofPayroll', { share: i18n.percent(Number(p.guideWageCentsMonth) / Number(payroll)) })}` : ''}${p.fitsPayroll ? '' : ` ${t('transfers.reply.noRoom')}`}` };
   };
 }
 
@@ -155,10 +155,10 @@ function Targets({ means, home, clubId, universeId, canPropose, reload }: { mean
   const [scope, setScope] = useState<Scope>(means.cash ? 'sensible' : 'any');
   const caps = capsOf(means, scope), maxFeeCents = caps?.fee, maxWageCentsMonth = caps?.wage;
   const worlds = useQuery('getUniverses', {}), countries = worlds.data?.universes.find((u) => u.id === universeId)?.countries ?? [];
-  const reply = useReply();
+  const reply = useReply(means.payroll);
   const reach = (x: Scope) => { const c = capsOf(means, x); return c ? t(`transfers.scope.${x as 'sensible' | 'affordable'}`, { most: c.wage ? t('transfers.scope.both', { fee: i18n.money(c.fee), wage: i18n.money(c.wage) }) : i18n.money(c.fee) }) : t('transfers.scope.any'); };
   // Quanto do clube este atleta leva: o preço sozinho não diz se é caro para quem compra.
-  const weight = (p: Found) => (means.cash && means.payroll && p.interest !== 'no' ? t('transfers.weight', { cash: i18n.percent(Number(p.guideFeeCents) / Number(means.cash)), wages: i18n.percent(Number(p.guideWageCentsMonth) / Number(means.payroll)) }) : undefined);
+  const share = (part: string, whole: string | null) => (whole && whole !== '0' ? i18n.percent(Number(part) / Number(whole)) : null);
   const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('transfers.search')}>
@@ -173,7 +173,7 @@ function Targets({ means, home, clubId, universeId, canPropose, reload }: { mean
       </Filters>
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{(caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
-          <MarketCard key={p.id} note={reply(p)} weight={weight(p)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
+          <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
             action={canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>} />
         ))}</ul>
       ); }}</Loaded>

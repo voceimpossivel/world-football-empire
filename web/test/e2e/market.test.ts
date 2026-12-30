@@ -104,7 +104,8 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   assert.ok(await within() > small);
   // A proposta já vem com o salário que basta, e a ficha diz quanto do clube ele leva.
   const willing = rows.filter({ hasText: /iria por/ }).first(), [, asked] = /por ([\d.,]+) por mês/.exec((await willing.locator('.card-note').textContent())!)!;
-  await willing.getByText(/% do caixa e .*% da folha/).waitFor();
+  await willing.getByText(/^\d+% do caixa$/).waitFor();
+  assert.match((await willing.locator('.card-note').textContent())!, /É \d+% da folha\./);
   await willing.getByRole('button', { name: /^Fazer proposta/ }).click();
   assert.equal(whole(await buyer.getByLabel('Salário por mês').inputValue()), whole(asked!));
   looks.push(...await audit(buyer, 'proposta com o salário sugerido'));
