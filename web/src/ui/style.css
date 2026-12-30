@@ -645,6 +645,19 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .posts > li + li { padding-top: 1.25rem; border-top: var(--border) solid var(--line); }
 .term { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
 
+/* ----- estádio ----- */
+.ground { display: grid; gap: 1.25rem; align-items: start; }
+@container page (min-width: 48rem) { .ground:has(> figure) { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); } }
+.ground figure { margin: 0; display: grid; gap: .5rem; }
+.ground-shape { width: 100%; max-width: 26rem; height: auto; border-radius: var(--radius); background: var(--raised); border: var(--border) solid var(--line); }
+.ground-shape .seats { fill: #6b83a3; } .ground-shape .stairs { fill: none; stroke: #55698a; stroke-dasharray: 1.2 7; } .ground-shape .aisle { fill: none; stroke: #22334d; stroke-width: 1.5; }
+.ground-shape .roof { fill: #dbe3ec; } .ground-shape .wall { fill: none; stroke: #22334d; stroke-width: 1.5; }
+.ground-shape .gaps { stroke: var(--raised); stroke-width: 9; } .ground-shape .track { fill: #a5533c; }
+.ground-shape .turf { fill: var(--grass); stroke: #fff; stroke-width: 1; } .ground-shape .lines { fill: none; stroke: #fff; stroke-opacity: .75; stroke-width: .8; }
+.tenants { list-style: none; display: grid; gap: .375rem; margin: 0; padding: 0; }
+.venues { gap: 0; } .venues > li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: .25rem 1rem; padding-block: .75rem; }
+.venues > li + li { padding-top: .75rem; } .venues [data-moved] { font-weight: 700; color: var(--busy); }
+@container page (max-width: 36rem) { .venues > li { grid-template-columns: minmax(0, 1fr) auto; } .venues > li > p { grid-column: 1; } .venues > li > .btn { grid-column: 2; grid-row: 1 / 3; } }
 /* Elenco no celular: cada atleta é uma ficha, com moral e atributos à vista em vez de escondidos numa tabela que rola. */
 @container page (max-width: 44rem) {
   .narrow { display: contents; }
