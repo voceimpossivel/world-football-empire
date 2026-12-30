@@ -14,6 +14,7 @@ const BODIES: Record<string, unknown> = {
   lendPlayer: { contractId: '1', hostClubId: '1', subsidyCents: '0' }, recallPlayer: { loanId: '1' },
   putAcademyInvestment: { level: 3, costCentsMonth: '1' }, holdTryout: { focus: 'any', costCents: '1' },
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' },
+  putAthleteTraining: { load: 'rest', focus: null }, putSquadRole: { role: 'key' }, talkToPlayer: { topic: 'praise' }, putCaptain: { playerId: '1' },
 };
 const QUERY: Record<string, string> = { searchPeople: '?handle=coach', getFreeAgents: '?position=ST', getTransferTargets: '?position=ST' };
 
