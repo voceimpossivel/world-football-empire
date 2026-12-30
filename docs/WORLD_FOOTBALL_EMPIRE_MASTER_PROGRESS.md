@@ -181,9 +181,8 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
-- 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
-- 30/12/2026: estádios reais (830), com dono, formato de 143 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
+- 30/12/2026: estádios reais (617), com dono, formato de 113 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
