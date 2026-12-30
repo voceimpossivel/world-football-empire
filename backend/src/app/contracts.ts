@@ -76,7 +76,8 @@ export async function own(d: Desk, playerId: string, contractId: string): Promis
   if (deal.startsOn > d.day) throw new AppError('player_not_transferable', ['not_started']);
   const p = d.squad.find((x) => x.id === playerId);
   // Já assinou com outro clube para o ano que vem: joga aqui até o fim do contrato, e nada mais se decide sobre ele.
-  if (!p) { const ahead = await dealOn(d.tx, playerId, nextTurn(d.day)); throw new AppError('player_not_transferable', [ahead && ahead.clubId !== d.club.id ? 'pre_contract' : 'no_contract']); }
+  // O emprestado também não está no elenco de mercado de quem o recebe: só o pré-contrato daqui diz que ele já saiu.
+  if (!p) throw new AppError('player_not_transferable', [(await preContractsFor(d.tx, d.universeId, nextTurn(d.day), d.club.id)).some((x) => x.playerId === playerId && x.fromClubId === d.club.id) ? 'pre_contract' : 'no_contract']);
   return { p, deal };
 }
 
