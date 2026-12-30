@@ -7,6 +7,8 @@ import type { Candidate } from '../src/app/world/lineup.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
+import { ClubCallUps, NationalTeam, NationalTeams } from '../src/api/v1.ts';
+import { clubCallUps, nationalTeam, nationalTeams } from '../src/app/national-reads.ts';
 
 test('datas FIFA: a lista sai sete dias antes, nas mesmas semanas em qualquer ano', () => {
   assert.deepEqual(windowCalledOn('2027-03-15'), { from: '2027-03-22', games: ['2027-03-26', '2027-03-30'] });
@@ -45,7 +47,18 @@ test('no mundo: convoca, tira os convocados dos clubes, joga os amistosos e devo
     `SELECT c.team_id team, c.player_id player, p.country_id = t.country_id same, c.period::text p FROM academy.call_up c JOIN clubs.team t ON t.id = c.team_id JOIN players.player p ON p.id = c.player_id`)).rows;
   assert.equal(called.length, 4 * 26);
   assert.ok(called.every((c) => c.same && c.p === '[2027-03-22,2027-03-31)'));
+  // Na API, já convocados e ainda sem jogar: a lista, os jogos marcados e quem o clube vai perder.
+  const me = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('torcida') RETURNING id`)).rows[0]!.id;
+  const { teams } = NationalTeams.parse(await nationalTeams(db, me, u)), before = NationalTeam.parse(await nationalTeam(db, me, teams[0]!.teamId));
+  assert.equal(teams.length, 4);
+  assert.deepEqual([before.callUp!.from, before.callUp!.to, before.callUp!.players.length, before.callUp!.players[0]!.position], ['2027-03-22', '2027-03-30', 26, 'GK']);
+  assert.deepEqual(before.fixtures.map((f) => [f.day, f.status, f.score]), [['2027-03-30', null, null], ['2027-03-26', null, null]]);
+  const first = before.callUp!.players[0]!, lost = ClubCallUps.parse(await clubCallUps(db, me, first.club!.id)).callUps;
+  assert.ok(lost.some((c) => c.playerId === first.playerId && c.teamId === before.teamId && c.from === '2027-03-22'));
+  await assert.rejects(nationalTeam(db, me, (await db.query<{ id: string }>('SELECT min(id) id FROM clubs.team WHERE club_id IS NOT NULL')).rows[0]!.id), /team_not_found/);
   await runTo(db, u, '2027-04-02');
+  assert.ok(NationalTeam.parse(await nationalTeam(db, me, before.teamId)).fixtures.every((f) => f.status === 'completed' && f.score));
+  assert.deepEqual((await clubCallUps(db, me, first.club!.id)).callUps, []);
   const games = (await db.query<{ day: string; status: string; goals: number | null; n: number }>(
     `SELECT f.world_day::text "day", m.status, m.home_score + m.away_score goals, (SELECT count(*)::int FROM matches.lineup l WHERE l.match_id = m.id) n
      FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id AND t.country_id IS NOT NULL LEFT JOIN matches.match m ON m.fixture_id = f.id ORDER BY 1, f.id`)).rows;

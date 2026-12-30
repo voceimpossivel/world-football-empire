@@ -81,7 +81,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 48 Social | nada | tudo |
 | 49 Imprensa e torcida | notícias só de fatos gravados, em três idiomas; reputação | torcida, entrevistas, rumores e reações |
 | 50 História | títulos, acessos, quedas, posições e reputação por temporada | recordes, gerações e museus |
-| 51 a 53 Carreiras e seleções | convocação e amistosos das seleções principais nas datas FIFA, sem tela | eliminatórias, torneios, seleções de base e femininas, treinador de seleção, carreiras |
+| 51 a 53 Carreiras e seleções | convocação e amistosos das seleções principais nas datas FIFA, com API e sem tela | eliminatórias, torneios, seleções de base e femininas, treinador de seleção, carreiras |
 | 54 Futebol feminino | o banco aceita as categorias | criar clubes, atletas e ligas; calibrar |
 | 55 Expansão mundial | número de países e divisões ajustável ao criar o universo | mais países em uso e medidos |
 | 56 Governança e economia avançada | nada | tudo |
@@ -191,7 +191,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: mata-mata empatado é decidido na própria partida, com prorrogação onde o regulamento manda; acabou o jogo de desempate nas copas.
 - 29/12/2026: Série A nas 38 datas publicadas pela CBF; jogo da liga ou da primeira fase do estadual é remarcado quando cai junto de copa ou torneio continental.
 - 30/12/2026: sete copas nacionais da Europa (duas da Inglaterra, e Espanha, Itália, Alemanha, Portugal e Holanda) no mundo real, a partir dos confrontos já sorteados em 2026/27, com 26 clubes a mais (691); reabrem todo ano com as ligas. Falta a da França.
-- 30/12/2026: seleções principais, com convocação de 26 e amistosos nas datas FIFA (migração 0056), e nomes em português para as repescagens de Alemanha, França e Portugal (0057). Ainda sem tela, eliminatórias ou torneios.
+- 30/12/2026: seleções principais, com convocação de 26 e amistosos nas datas FIFA (migração 0056), e nomes em português para as repescagens de Alemanha, França e Portugal (0057). A API lista seleções, convocados, jogos e quem cada clube perde. Ainda sem tela, eliminatórias ou torneios.
 - 30/12/2026: primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia no mundo real, com 110 clubes a mais (860), a partir dos placares reais de 2026/27; ligas de três e quatro turnos, grupos que continuam a tabela e disputa de vaga europeia (migração 0055). Sem queda, porque a segunda divisão desses países ainda não é jogada.
 - 30/12/2026: Coupe de France e escala única de reputação dos clubes europeus, pelo coeficiente da Uefa (871 clubes). Primeira divisão de México, Noruega, Suécia e Coreia do Sul, as primeiras ligas fora da América do Sul com temporada no ano civil (930 clubes, 43 ligas), sem queda e com janelas estimadas.
 - 30/12/2026: Major League Soccer nos dois formatos (1.174 clubes, 58 ligas): a temporada curta de 2027 e, a partir de julho, cinco divisões, 34 rodadas e mata-mata. Sem teto salarial nem jogadores designados, e a ordem dos classificados no mata-mata é suposição, porque a liga ainda não a publicou.
