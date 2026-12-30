@@ -91,6 +91,13 @@ export class Track {
     return this.#ticks[i]!;
   }
 
+  /** Desde quando a bola está parada em `tick`. Nulo se está rolando. */
+  stopped(tick: number): number | null {
+    let i = this.#find(tick + 1) - 1, since: number | null = null;
+    for (; i >= 0; i--) { const f = this.#frames[i]!; if (f.byteLength < BASE + 7 || f.getUint8(BASE + 2) !== PHASE.restart) break; since = this.#ticks[i]!; }
+    return since;
+  }
+
   #look(from: number, to: number): Strike[] {
     const out: Strike[] = [];
     for (let i = from; i < to; i++) {

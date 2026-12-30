@@ -14,7 +14,7 @@ import { leaversAt, MOST } from './leavers.ts';
 import { Motion } from './motion.ts';
 import { lookFor, lookOf, NO_PORTRAITS, type Portraits } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
-import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
+import { recapOf, reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
 import { town, walkers } from './town.ts';
@@ -126,6 +126,8 @@ export class Viewer {
   readonly #show = new GoalShow();
   #stills: Still[] = [];
   #reviews: Review[] = [];
+  /** Revendo o último lance enquanto a bola está parada, ao vivo. */
+  #recap = false;
   /** Tick mostrado no último desenho. */
   #shown = 0;
   /** Impedimento em exibição: a imagem do passe e há quanto tempo está na tela. */
@@ -352,7 +354,7 @@ export class Viewer {
     // Na repetição, bola parada sem nada acontecendo é cortada, como nos resumos da TV: quase metade de uma partida é espera.
     if (!this.live && this.playing && !this.#hold && !this.#still) { const now = this.clock.tick, back = this.track.resumes(now), to = back !== null && this.track.resumes(now - 3 * TICKS) === back ? skipTo(this.#list, now, back) : null; if (to !== null) { this.clock.tick = to; this.#jump(); } }
     const tick = this.clock.tick, waiting = reach === null || (!this.live && this.playing && tick >= reach);
-    if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null, again: (this.#hold?.again ?? null) !== null }); }
+    if (at - this.#told > 150) { this.#told = at; const shown = this.#hold?.tick ?? tick; this.onStatus({ tick: shown, score: this.#hold && this.track.sample(shown + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, waiting, still: this.#still !== null, again: this.#recap || (this.#hold?.again ?? null) !== null }); }
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     if (!this.#seen || reach === null) this.#sound?.step(false, 0, false, []);
     if (!this.#seen || reach === null || !this.track.sample(this.#screen(tick), this.#now)) return;
@@ -392,7 +394,12 @@ export class Viewer {
   #screen(tick: number): number {
     if (this.#still) return this.#still.of.pass;
     if (this.#hold?.again) return Math.min(this.#hold.again, this.#hold.tick - FRAME);
+    this.#recap = false;
     const r = this.#hold || this.speed > CALM ? undefined : this.#reviews.find((x) => tick >= x.from + TICKS && tick < x.to), at = r ? reviewed(r, tick) : tick;
+    if (!r && this.live && !this.#hold && this.speed <= CALM) {
+      const past = recapOf(this.#list, tick, this.track.stopped(tick));
+      if (past !== null && this.track.reach(past) !== null) { this.#recap = true; return past; }
+    }
     return r && this.track.reach(at) === null ? tick : at;
   }
   #draw(dt: number, game: number): void {
@@ -512,7 +519,7 @@ export class Viewer {
     // Um pouco à frente da bola, para onde a jogada vai.
     const lead = 7 * Math.min(1, v.aspect / 1.2), x = limit(b.x + limit(b.vx * 0.35, lead), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
-    switch (this.#hold?.again ? 'goal' : this.camera) {
+    switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
       case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
       case 'near': eye.set(x * 0.97, 4.4, Math.min(W + 7, z + 19)); look.set(x, 1.1, z); wide = 15; break;
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;

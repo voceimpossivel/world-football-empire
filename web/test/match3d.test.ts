@@ -15,7 +15,7 @@ import { benchSeats } from '../src/match3d/stadium.ts';
 import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
 import { town } from '../src/match3d/town.ts';
 import { layoutOf, seatsOf } from '../src/match3d/ground.ts';
-import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
+import { recapOf, reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
 import { darkAt } from '../src/match3d/daylight.ts';
 import { CHEER, CLOSE, FACE, GoalShow, KICK } from '../src/match3d/goalshow.ts';
@@ -411,4 +411,16 @@ test('repetição pula a espera da bola parada, e nunca um lance, um aviso ou a 
   assert.equal(skipTo([e(900, 'foul')], 1000, 2000), null, 'o aviso ainda está na tela');
   assert.equal(skipTo([e(700, 'foul'), e(1500, 'yellow_card')], 1000, 2000), 1450, 'para antes do cartão');
   assert.equal(skipTo([e(100, 'shootout_started')], 1000, 2000), null);
+});
+
+test('ao vivo, bola parada mostra o último lance em câmera lenta, e qualquer novidade interrompe', () => {
+  const e = (tick: number, type: string) => ({ tick, type, side: 'home' as const, detail: '' }), list = [e(1000, 'shot'), e(1050, 'goal_kick')];
+  assert.equal(recapOf(list, 1300, null), null, 'bola rolando');
+  assert.equal(recapOf(list, 1200, 1050), null, 'primeiro se vê o jogo parar');
+  assert.equal(recapOf(list, 1225, 1050), 850); assert.equal(recapOf(list, 1425, 1050), 950, 'metade da velocidade');
+  assert.equal(recapOf(list, 1650, 1050), null, 'volta ao vivo depois do lance');
+  assert.equal(recapOf([...list, e(1300, 'yellow_card')], 1310, 1050), null);
+  assert.equal(recapOf([e(1000, 'shot'), e(1010, 'penalty')], 1300, 1010), null);
+  assert.equal(recapOf([e(1000, 'shot'), e(1010, 'goal')], 1300, 1010), null, 'o gol tem repetição própria');
+  assert.equal(recapOf([e(100, 'shot'), e(1050, 'throw_in')], 1300, 1050), null, 'lance antigo demais');
 });
