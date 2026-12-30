@@ -62,7 +62,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 27 Entrosamento | nada | tudo |
 | 28 a 30 Servidor, comandos, sincronização | servidor autoritativo, ordens simultâneas, retomada e replay; jogo do calendário ao vivo | rede real, cliente 3D e pessoas |
 | 31 Gestão profissional | escalação, ordens, treino, contratos e elenco por papel; prévia da virada | uso por pessoas |
-| 32 Estrutura de base | sub-20 e sub-17 com ligas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
+| 32 Estrutura de base | sub-20 e sub-17 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
 | 33 Partidas juvenis | jogadas no mesmo motor, com limite de idade | regras próprias por categoria |
 | 34 Jogos assistíveis da base | replay sem 3D | base ao vivo e em 3D |
 | 35 Treinamento 3D | plano semanal com efeito, sem 3D | sessões e exercícios |
@@ -146,6 +146,9 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Árbitro e bandeirinhas que erram, e VAR para gol, pênalti e vermelho, com a linha do impedimento na súmula
 - [ ] VAR ligado pelo regulamento de cada competição (o motor já o aceita) e exibido na interface
 - [x] Moral de cada atleta calculada pelo mundo
+- [x] Dia a dia do elenco no servidor: treino individual, risco de lesão, papel, conversas, capitão e adaptação de quem sobe
+- [x] Comissão técnica contratada, com custo e efeito
+- [ ] Telas do dia a dia do elenco e da comissão; mentor para garotos; entrosamento
 - [ ] Saída de bola que renda contra o jogo direto (60% contra 22%), estimativa do passe, impedimentos na frequência real, passes mais certos, mais cabeceio
 - [ ] Encerrar a partida quando um time fica com menos de 7 jogadores
 - [x] Efeito medido de cada atributo isolado; o drible ainda pesa pouco
@@ -178,7 +181,11 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: comissão técnica no servidor (migração 0091).
+- 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
+- 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
+- 30/12/2026: motor 0.8.0 (regras 6): escanteios, impedimentos e laterais mais perto do real, favorito vence mais; quem está na frente corta o passe, a bola vai mais colada ao pé e o drible sem necessidade caiu a um terço; o quadro diz quem tem a bola.
 - 30/12/2026: motor 0.7.0 (regras 5): goleiro e finalizador pesam mais, menos pênaltis, gols contra na medida e estilos dos treinadores equilibrados.
 - 29/12/2026: início e visão geral viraram painel do clube (posição, forma, condição, desfalques, caixa, tabela e notícias); jogos, competições, treino e contratos em cartões; times da partida no gramado, por setor; barra de atalhos no celular.
 - 29/12/2026: visual novo da interface, a pedido do dono do projeto: campo com camisas na escalação, fichas no mercado, escudos e cores genéricos por clube, placar com escudos, tema noturno como padrão.
@@ -205,7 +212,8 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: atletas de 2027 do Maranhão, Altos, América de Natal, Manaus e Ferroviário, pelos anúncios dos clubes, e do Marcílio Dias, pelo elenco no site; 466 atletas reais em 32 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 lidos na imprensa regional para mais 14 clubes, e Botafogo-PB e Itabaiana refeitos; 587 atletas reais em 46 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 de FC Cascavel, Novo Hamburgo, Porto Vitória, Atlético-PI e Piauí, e dois reforços do Altos; 631 atletas reais em 51 clubes das Séries C e D.
-- 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 796 atletas reais em 61 clubes das Séries C e D.
+- 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 811 atletas reais em 61 clubes das Séries C e D.
+- 30/12/2026: elencos de 2027 de Goiatuba, Agro, Tombense, Humaitá, Brasiliense e Santa Catarina, o do Anápolis completo e 67 datas de nascimento; 866 atletas reais em 67 clubes, com os 24 da Série C entre eles.
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.

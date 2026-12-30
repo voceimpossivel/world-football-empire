@@ -1,9 +1,11 @@
 import data from './real-2027.json' with { type: 'json' };
 import lowerSquads from './real-lower-2027.json' with { type: 'json' };
+import europeSquads from './real-europe-squads.json' with { type: 'json' };
 import coaches from './real-coaches.json' with { type: 'json' };
+import youth from './real-u20-2027.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
 import {
-  CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
+  academyBonus, CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
@@ -15,9 +17,10 @@ import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
- * O mundo com clubes reais do Brasil, a primeira divisão dos outros nove países da Conmebol, as duas primeiras de sete da Europa, a primeira de mais dez e, de outros países de lá, quem disputa os torneios da Uefa. Atletas reais, só nas Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
+ * O mundo com clubes reais do Brasil, a primeira divisão dos outros nove países da Conmebol, as duas primeiras de sete da Europa, a primeira de mais dez e, de outros países de lá, quem disputa os torneios da Uefa. Atletas reais nas quatro séries do Brasil e na primeira divisão de Inglaterra, Espanha, Itália, Alemanha, França, Holanda e Portugal. Os nomes vêm dos arquivos real-*.json; as fontes estão em docs/DADOS_REAIS.md.
  * Real é só o que está no arquivo. Atributos, salários, contratos, pé, caixa e, onde o arquivo não traz, posição exata, idade e altura são
- * sorteados pela semente: não são informação sobre a pessoa. As equipes de base são inventadas de propósito: o jogo não usa nomes de menores.
+ * sorteados pela semente: não são informação sobre a pessoa. A base é inventada de propósito, porque o jogo não usa nomes de menores.
+ * A exceção é o sub-20 de cinco clubes, em real-u20-2027.json: só atletas com 18 anos feitos na data da coleta.
  */
 interface RealPlayer {
   name: string; /** Posição do jogo, ou só o setor: DF, MF, FW; '?' quando nem isso se sabe. */ pos: string;
@@ -31,11 +34,17 @@ interface RealClub {
   name: string; short: string; tier: number; city: string; /** UF. */ region: string; founded: number; stadium: string; capacity: number; reputation: number; profile: string;
   colours: string[]; squadAsOf: string | null; players: RealPlayer[];
 }
-export const REAL = data as { countries: { code: string; name: string; confederation: string }[]; clubs: RealClub[] };
+interface RealCountry { code: string; name: string; confederation: string }
+export const REAL = { ...data, countries: [...data.countries, ...europeSquads.countries] } as { countries: RealCountry[]; clubs: RealClub[] };
+/** Sub-20: só quem o site do próprio clube mostra que já tinha 18 anos. */
+export const REAL_U20 = youth as { club: string; source: string; players: (RealPlayer & { birth: string })[] }[];
 /** Fundação, história curta (texto próprio) e ídolos de cada clube, na mesma ordem. */
 export const STORIES = stories as { club: string; foundedOn: string | null; source: string; history: string; idols: IdolPlan[] }[];
 /** Elencos reais das Séries C e D, pelo identificador do catálogo. Só entra quem tem prova de ser maior de idade; o resto do elenco, e os clubes que não estão aqui, são inventados. */
-export const LOWER = lowerSquads as { readOn: string; clubs: { id: string; squadAsOf: string; source: string; players: RealPlayer[] }[] };
+interface Squads { readOn: string; clubs: { id: string; squadAsOf: string; source: string; players: RealPlayer[] }[] }
+export const LOWER = lowerSquads as Squads;
+/** Elencos reais da Europa, pelo identificador do catálogo. Só entra quem tem data de nascimento conferida numa base aberta. */
+export const ABROAD = europeSquads as Squads;
 /** Quem treinava cada clube no fim de dezembro de 2026. Clube que estava sem treinador não aparece e ganha um inventado. */
 export const COACHES = coaches as { club: string; name: string; source: string }[];
 const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
@@ -85,7 +94,7 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
   return players.map((p) => out.get(p)!);
 }
 
-function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number): (Draft & { origin?: 'public' })[] {
+function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
   const levelAt = (p: Position, age: number): number => {
     const depth = seen.get(p) ?? 0;
@@ -110,10 +119,32 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   return [...real, ...missing.map((position) => {
     // Quem só completa um elenco quase inteiro é jovem e mais fraco; quando falta meio elenco, é gente como a dos outros.
     const age = size ? r.weighted(FIRST_AGES) : r.int(18, 23);
-    return draftPlayer(r, { country: country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age) - (size ? 0 : 2), academy: 0 }, SEASON, BRAZILIAN, used);
+    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age) - (size ? 0 : 2), academy: 0 }, SEASON, fill?.pool ?? BRAZILIAN, used);
   })];
 }
 
+const LINES: readonly (readonly Position[])[] = [['GK'], ['RB', 'CB', 'LB'], ['DM', 'CM', 'AM'], ['RW', 'LW', 'ST']];
+/** Cada atleta de verdade toma o lugar de um inventado da mesma posição, ou do mesmo setor. Ficam os inventados que ninguém substituiu. */
+function under20(r: Rng, invented: readonly Draft[], real: (typeof REAL_U20)[number]['players'], mind: ClubMind, country: (code: string) => number): (Draft & { origin?: 'public' })[] {
+  const left = [...invented], positions = placeSquad(real), academy = academyBonus(mind.profile), base = clubLevel(mind.reputation, mind.profile) * .84 + academy;
+  const seen = new Map<Position, number>(), scratch = new Set<string>();
+  const drafts = real.map((p, i) => {
+    const position = positions[i]!, line = LINES.find((l) => l.includes(position))!, age = SEASON - Number(p.birth.slice(0, 4)), depth = seen.get(position) ?? 0;
+    seen.set(position, depth + 1);
+    const same = left.findIndex((d) => d.position === position), out = same >= 0 ? same : left.findIndex((d) => line.includes(d.position));
+    if (out >= 0) left.splice(out, 1);
+    const level = base - (20 - age) * 2.5 + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 5.5;
+    const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_u20', position, age, level, academy }, SEASON, BRAZILIAN, scratch);
+    return { ...d, fullName: p.name, birthDate: p.birth, origin: 'public' as const };
+  });
+  // Setor com mais gente de verdade que vagas: sai um inventado do setor mais cheio, nunca um goleiro.
+  const crowd = (d: Draft): number => { const line = LINES.find((l) => l.includes(d.position))!; return [...drafts, ...left].filter((x) => line.includes(x.position)).length; };
+  for (;;) {
+    const spare = left.filter((d) => d.position !== 'GK');
+    if (drafts.length + left.length <= invented.length || !spare.length) return [...drafts, ...left];
+    left.splice(left.indexOf(spare.reduce((a, b) => (crowd(b) > crowd(a) ? b : a))), 1);
+  }
+}
 const storyOf = (club: string): Pick<ClubPlan, 'foundedOn' | 'history' | 'idols'> => {
   const s = STORIES.find((x) => x.club === club);
   return s ? { ...(s.foundedOn ? { foundedOn: s.foundedOn } : {}), history: { text: s.history, source: s.source }, idols: s.idols } : {};
@@ -143,7 +174,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   };
   // A base é formada só em casa: uma origem basta.
   const origins = [{ pool: BRAZILIAN, confederation: countries[home]!.confederation }];
-  const used = new Set([...REAL.clubs, ...LOWER.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
+  const used = new Set([...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
   const clubs: ClubPlan[] = [], players: PlayerPlan[] = [];
   for (const [index, c] of REAL.clubs.entries()) {
     const q = root.fork(`club/${c.name}`), profile = c.profile as Profile;
@@ -154,7 +185,9 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     let payroll = 0n;
     for (const category of CATEGORIES) {
       const s = q.fork(category);
-      const drafts = category === 'men_first' ? professionals(s, c.players, mind, country, used) : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
+      const invented = category === 'men_first' ? [] : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
+      const real = category === 'men_u20' ? REAL_U20.find((x) => x.club === c.name)?.players : undefined;
+      const drafts = category === 'men_first' ? professionals(s, c.players, mind, country, used) : real ? under20(s, invented, real, mind, country) : invented;
       for (const p of sign(s, drafts, mind, category, SEASON)) { players.push(p); payroll += p.contract.wageCents; }
     }
     clubs.push({
@@ -163,14 +196,14 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       ...storyOf(c.name), ...coachOf(c.name),
     });
   }
-  /** Clube do catálogo, com elenco inteiramente inventado e só o time principal. */
+  /** Clube do catálogo, só com o time principal: os atletas reais que os arquivos trazem e, onde falta, inventados. */
   const enlist = (c: ListedClub, at: { country: number; tier: number; wealth: number; origins: typeof origins; /** País de cada origem; sem isto, o do clube. */ from?: readonly number[]; name: string }): void => {
     const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, profile = profileOf(q, c.reputation, at.tier, founded, SEASON);
     const mind: ClubMind = { index, country: at.country, profile, reputation: c.reputation, tier: at.tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * at.wealth * q.range(.95, 1.05) };
     // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
     const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
-    const known = LOWER.clubs.find((x) => x.id === c.id);
-    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
+    const known = [LOWER, ABROAD].flatMap((x) => x.clubs).find((x) => x.id === c.id);
+    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
     const signed = sign(s, drafts, mind, 'men_first', SEASON);
     players.push(...signed);
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
@@ -264,12 +297,12 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   const recopa: [number, number] = [place({ name: 'Palmeiras' }, regulations.RECOPA.name), ids.get('arg-boca-juniors')!];
   const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort(byStrength);
   const league = (name: string, category: Category, tier: number, of: number, regulation?: regulations.Published): LeaguePlan => ({
-    country: home, name, category, tier, clubs: at(of), slots: 4, ...(regulation ? { regulation } : {}),
+    country: home, name, category, tier, clubs: at(of), slots: category === 'men_first' ? 4 : 0, ...(regulation ? { regulation } : {}),
   });
   return {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
-      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1),
+      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-20 do Brasil, Segunda Divisão', 'men_u20', 2, 2), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1), league('Liga Sub-17 do Brasil, Segunda Divisão', 'men_u17', 2, 2),
       ...abroad.map((n): LeaguePlan => ({ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league })),
       ...europe.flatMap((n) => n.divisions.map(({ regulation, entrants: all, reserves }, i): LeaguePlan => {
         const at = (list: readonly ListedClub[]): number[] => list.map((c) => ids.get(c.id)!).sort(byStrength), r = n.results.competitions.find((x) => x.competition === regulation.name && x.season === SEASON);

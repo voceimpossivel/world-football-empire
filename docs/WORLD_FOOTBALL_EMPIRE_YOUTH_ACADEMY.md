@@ -1,6 +1,6 @@
 # Categorias de base
 
-**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada, ligas de base, investimento com efeito, peneiras, conselho da comissão sobre cada jovem e empréstimo para ganhar rodagem. **Não existe:** rede de observadores, treinadores e instalações físicas com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
+**Existe:** elencos sub-20 e sub-17 em todo clube gerado, evolução semanal, treino com efeito, condição física, estimativas de potencial, lesões, virada de temporada, ligas e copas de base, investimento com efeito, peneiras, conselho da comissão sobre cada jovem e empréstimo para ganhar rodagem. **Não existe:** rede de observadores, treinadores e instalações físicas com efeito, sessões de treino em 3D, categorias abaixo do sub-17 e futebol feminino nos universos gerados. O banco aceita 12 categorias; o gerador cria três: profissional, sub-20 e sub-17 masculinos.
 
 ## Evolução
 
@@ -54,10 +54,31 @@ Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco g
 
 **Falta:** clubes da IA emprestarem e pedirem emprestado, empréstimo entre pessoas, ao exterior e com opção de compra.
 
+## Campeonatos de base
+
+Toda divisão cujos clubes têm base tem liga sub-20 e sub-17 em pontos corridos, e cada categoria tem a sua copa nacional, com todos esses clubes. No mundo real, são as bases das Séries A e B do Brasil; as Séries C e D e os clubes de fora não têm base no jogo.
+
+- Ninguém sobe nem cai pela tabela da base: na virada, ela vai para a divisão do profissional do clube. Se faltar vaga, porque subiu um clube sem base, as ligas se enchem de cima para baixo e ninguém fica de fora.
+- As copas de base não pagam prêmio nem mexem na reputação. O título sai na imprensa e no histórico do clube, contado à parte.
+- Os nomes e o formato são do jogo, não os dos torneios reais.
+
+Medido em `bench/youth-lab.ts`, um país de duas divisões de oito clubes, um ano com o motor de teste:
+
+| Minutos por atleta no ano | Antes | Agora |
+|---|---|---|
+| Primeira divisão, sub-20 e sub-17 | 867 e 774 | 990 e 864 |
+| Segunda divisão, sub-20 e sub-17 | 46 e 1 | 958 e 893 |
+
+O mundo real passa de 7.646 para 8.422 jogos marcados na fundação, 10% a mais, e o ano do teste, de 18 para 25 segundos.
+
+**Falta:** sub-15, regulamentos próprios da base, torneios entre países. Um universo criado antes disto ganha as copas na virada, mas não a liga de base da segunda divisão.
+
 ## Treino e condição
 
 - Cada equipe tem um plano semanal: foco (equilibrado, físico, técnico, tático ou goleiros) e intensidade de 0 a 100. Mudança vale a partir da semana seguinte.
 - O cansaço sobe com jogo e treino e baixa toda noite, de 18% a 34%: mais fôlego recupera antes, e a idade pesa a partir dos 28. Quem só treina em intensidade 50 fica perto de 94%; depois de 90 minutos, um atleta comum volta a uns 90% em uma semana. Os valores são **supostos**. Atleta cansado perde posição na escalação da IA e entra em campo com menos fôlego.
+- **Plano individual** (`academy.athlete_plan`), do dia seguinte em diante, em qualquer equipe: carga automática, descanso, leve, normal ou extra, e um foco próprio. Descansar recupera mais e evolui menos; treinar mais cansa e aumenta o risco. Na automática, a comissão alivia quem chega ao dia com cansaço de 30% ou mais, também nos clubes de IA.
+- **Risco de lesão** mostrado em quatro níveis, com o motivo: cansaço, idade, histórico ou volta recente. É uma leitura do mesmo modelo que sorteia as lesões, não uma previsão.
 
 ## Lesões
 
