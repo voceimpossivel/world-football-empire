@@ -143,7 +143,7 @@ async function titles(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
     `SELECT e.id, e.category, e.category IN ${FIRST} "first", e.season, c.name competition, c.format, c.tier, c.region, c.format = 'league' OR c.format = 'staged' AND g.body->'champion'->>'take' IS NULL "table", k.id "clubId", k.name club, s.points
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = e.champion_team_id JOIN clubs.club k ON k.id = t.club_id
      LEFT JOIN competitions.final_standing s ON s.edition_id = e.id AND s.team_id = t.id LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
-     WHERE e.state = 'finished' AND e.id IN (SELECT f.edition_id FROM calendar.fixture f JOIN competitions.result r ON (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)
+     WHERE e.state = 'finished' AND NOT c.decider AND e.id IN (SELECT f.edition_id FROM calendar.fixture f JOIN competitions.result r ON (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)
        WHERE f.universe_id = $1 AND f.world_day = $2)
        AND NOT EXISTS (SELECT 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE f.edition_id = e.id AND f.world_day > $2) ORDER BY e.id`, [u.id, u.day]);
   const list = rows.flatMap((e): NewNews[] => {
@@ -178,7 +178,7 @@ async function champions(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
   const { rows } = await tx.query<{ id: string; category: string; season: string; competition: string; tier: number | null; region: string | null; format: string; clubId: string; club: string }>(
     `SELECT e.id, e.category, e.season, c.name competition, c.tier, c.region, c.format, k.id "clubId", k.name club FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      JOIN clubs.team t ON t.id = e.champion_team_id JOIN clubs.club k ON k.id = t.club_id
-     WHERE e.universe_id = $1 AND e.season = $2 AND e.state = 'finished' AND e.category IN ${FIRST} ORDER BY e.id`, [u.id, u.day.slice(0, 4)]);
+     WHERE e.universe_id = $1 AND e.season = $2 AND e.state = 'finished' AND NOT c.decider AND e.category IN ${FIRST} ORDER BY e.id`, [u.id, u.day.slice(0, 4)]);
   return rows.map(({ club, competition, season, ...e }) => ({ code: 'season_champion', importance: lesser(e) ? 1 : 2, category: e.category, clubId: e.clubId, editionId: e.id, params: { club, competition, season } }));
 }
 

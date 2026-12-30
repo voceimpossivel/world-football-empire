@@ -2,7 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, type AttributeValues } from '../../modules/players/contract.ts';
-import { createGrowthProfiles } from '../../modules/academy/contract.ts';
+import { createGrowthProfiles, intakeOf } from '../../modules/academy/contract.ts';
 import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
@@ -10,6 +10,7 @@ import { insert, reserve } from '../universe/save.ts';
 import { openNextContinental, openNextRecopa } from './continental.ts';
 import { openNextCups, openNextDivisions } from './divisions.ts';
 import { openCup } from './cup.ts';
+import { autumnCountries } from './europe-season.ts';
 import { payrollFactors } from './health.ts';
 import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
 
@@ -82,6 +83,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
      WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(old_wage_cents_month - wage_cents_month)::text FROM contracts.offer WHERE universe_id = $1 AND outcome = 'accepted' AND made_on < $2::date GROUP BY 1, 2
+     UNION ALL SELECT t.club_id, 'men_u17', (-sum(n.wage_cents_month))::text FROM academy.tryout_candidate n JOIN academy.tryout t ON t.id = n.tryout_id WHERE n.universe_id = $1 AND n.signed_on < $2::date GROUP BY 1
      UNION ALL SELECT club_id, category, sum(wage_cents_month)::text FROM contracts.release WHERE universe_id = $1 AND released_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
     const k = `${t.club}/${t.category}`;
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
@@ -99,6 +101,8 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
   // A folha de referência é do clube que ele era: quem mudou de tamanho, de divisão ou de situação financeira persegue outra.
   const factors = await payrollFactors(tx, universeId, day, reference, clubs);
   for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f }; }
+  const intake = await intakeOf(tx, universeId, nextYear - 1);
+  for (const c of clubs) { const i = intake.get(c.id); if (i) c.intake = i; }
   const clubOf = new Map(clubs.map((c) => [c.id, c]));
 
   // Vínculos de hoje e de amanhã. Quem está em equipe fora das três categorias não é assunto desta virada.
@@ -257,8 +261,10 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
      SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND (e.format = 'league' OR e.tier IS NOT NULL))::int "open" FROM e JOIN world.country k ON k.id = e.country_id
      WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
   let editions = await openNextRecopa(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
+  const autumn = await autumnCountries(tx, universeId);
   // men_first vem primeiro: a base depende de quem ficou em cada divisão.
   for (const g of rows.sort((a, b) => Number(b.category === 'men_first') - Number(a.category === 'men_first'))) {
+    if (autumn.has(g.country)) continue;
     if (g.open > 0) { held.push({ countryId: g.country, category: g.category, waitingSeason: g.season, openEditions: g.open }); continue; }
     const staged = g.category === 'men_first' ? await openNextDivisions(tx, { universeId, countryId: g.country, code: g.code, season: g.season, nextSeason, seed }) : null;
     editions += staged ?? 0;

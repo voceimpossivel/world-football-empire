@@ -1,26 +1,42 @@
 {
   "country": "GUI",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=239004341"
+    "https://fr.wikipedia.org/w/index.php?oldid=239004341",
+    "https://nextafrique.com/guinee-la-reprise-de-la-l2-a-partir-du-13-septembre/"
   ],
   "competitions": [
-    {"competition": "Ligue 1", "season": 2026, "tier": 1, "entries": {"clubes": ["gui-horoya-ac", "gui-asm-sangaredi", "gui-renaissance-fc", "gui-afa-guinee", "gui-guinee-foot-elite", "gui-hafia-fc", "gui-karfamoriah-fc", "gui-loubha-fct", "gui-wakriya-ac", "gui-aagb-siguiri", "gui-ci-kamsar", "gui-milo-fc", "gui-rcc-kamsar", "gui-as-kaloum-star"]}}
+    {"competition": "Ligue 1", "season": 2026, "tier": 1, "entries": {"clubes": ["gui-horoya-ac", "gui-asm-sangaredi", "gui-renaissance-fc", "gui-afa-guinee", "gui-guinee-foot-elite", "gui-hafia-fc", "gui-karfamoriah-fc", "gui-loubha-fct", "gui-wakriya-ac", "gui-aagb-siguiri", "gui-ci-kamsar", "gui-milo-fc", "gui-rcc-kamsar", "gui-as-kaloum-star"]}},
+    {"competition": "Ligue 2", "season": 2027, "tier": 2, "entries": {"clubes": ["gui-alu-star", "gui-as-kolombada", "gui-as-mlk", "gui-av-ziama", "gui-fc-sequence", "gui-fello-star-de-labe", "gui-flamme-olympique", "gui-gangan-fc", "gui-kaloum-fc", "gui-nabaya-sc", "gui-satellite-fc", "gui-soar-academie", "gui-tembou-fc", "gui-union-fc"]}}
   ],
   "clubs": [
     {"id": "gui-horoya-ac", "name": "Horoya AC", "short": "HOR", "region": "C", "city": "Conacri", "founded": 1975, "stadium": "Stade Général Lansana Conté", "capacity": 50000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q1252167"},
-    {"id": "gui-asm-sangaredi", "name": "ASM Sangarédi", "short": "ASM", "region": "B", "city": "Boké", "founded": null, "stadium": "Stade de Sangarédi", "capacity": 25000, "colours": ["#FFD100", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2867309"},
-    {"id": "gui-renaissance-fc", "name": "Renaissance FC", "short": "REN", "region": "C", "city": "Conacri", "founded": null, "stadium": "Stade du 28-Septembre", "capacity": 25000, "colours": ["#D0021B", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q56302054"},
+    {"id": "gui-asm-sangaredi", "name": "ASM Sangarédi", "short": "ASM", "region": "B", "city": "Boké", "founded": 1984, "stadium": "Stade de Sangarédi", "capacity": 25000, "colours": ["#FFD100", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q2867309"},
+    {"id": "gui-renaissance-fc", "name": "Renaissance FC", "short": "REN", "region": "C", "city": "Conacri", "founded": 1999, "stadium": "Stade du 28-Septembre", "capacity": 25000, "colours": ["#D0021B", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q56302054"},
     {"id": "gui-afa-guinee", "name": "AFA Guinée", "short": "AFA", "region": "C", "city": "Conacri", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "gui-guinee-foot-elite", "name": "Guinée Foot Élite", "short": "GFE", "region": "C", "city": "Conacri", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "gui-hafia-fc", "name": "Hafia FC", "short": "HAF", "region": "C", "city": "Conacri", "founded": 1951, "stadium": "Stade Petit Sory", "capacity": 5000, "colours": ["#198042", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q667945"},
     {"id": "gui-karfamoriah-fc", "name": "Karfamoriah FC", "short": "KAR", "region": "K", "city": "Kankan", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "gui-loubha-fct", "name": "Loubha FCT", "short": "LOU", "region": "D", "city": "Télimélé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "gui-wakriya-ac", "name": "Wakriya AC", "short": "WAK", "region": "B", "city": "Boké", "founded": 2007, "stadium": "Stade du 1er mai", "capacity": null, "colours": ["#D0021B", "#111111"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q56302137"},
-    {"id": "gui-aagb-siguiri", "name": "AAGB Siguiri", "short": "AAG", "region": "SI", "city": "Siguiri", "founded": null, "stadium": "Stade Kankou Moussa", "capacity": 3000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16834184"},
-    {"id": "gui-ci-kamsar", "name": "CI Kamsar", "short": "CIK", "region": "B", "city": "Kamsar", "founded": 1993, "stadium": "Stade de l'Amitié", "capacity": 2000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2980217"},
+    {"id": "gui-aagb-siguiri", "name": "AAGB Siguiri", "short": "AAG", "region": "SI", "city": "Siguiri", "founded": 1997, "stadium": "Stade Kankou Moussa", "capacity": 3000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16834184"},
+    {"id": "gui-ci-kamsar", "name": "CI Kamsar", "short": "CIK", "region": "B", "city": "Kamsar", "founded": 1993, "stadium": "Stade de l'Amitié", "capacity": 2000, "colours": ["#FFD100", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2980217"},
     {"id": "gui-milo-fc", "name": "Milo FC", "short": "MIL", "region": "K", "city": "Kankan", "founded": 1976, "stadium": "Stade M'balou Mady Diakité", "capacity": 2000, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q3314413"},
     {"id": "gui-rcc-kamsar", "name": "RCC Kamsar", "short": "RCC", "region": "B", "city": "Kamsar", "founded": null, "stadium": "Stade de l'Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 37, "wikidata": null},
-    {"id": "gui-as-kaloum-star", "name": "AS Kaloum Star", "short": "AKS", "region": "C", "city": "Conacri", "founded": 1963, "stadium": "Stade de la Mission", "capacity": 1000, "colours": ["#FFFF00", "#339900"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q2819511"}
+    {"id": "gui-as-kaloum-star", "name": "AS Kaloum Star", "short": "AKS", "region": "C", "city": "Conacri", "founded": 1963, "stadium": "Stade de la Mission", "capacity": 1000, "colours": ["#FFFF00", "#339900"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q2819511"},
+    {"id": "gui-alu-star", "name": "Alu Star", "short": "ALU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "gui-as-kolombada", "name": "AS Kolombada", "short": "ASK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "gui-as-mlk", "name": "AS MLK", "short": "AML", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "gui-av-ziama", "name": "AV Ziama", "short": "AVZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "gui-fc-sequence", "name": "FC Séquence", "short": "FCS", "region": null, "city": "Dixinn", "founded": 1984, "stadium": "Stade du 28 Septembre", "capacity": 25000, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q3076547"},
+    {"id": "gui-fello-star-de-labe", "name": "Fello Star de Labé", "short": "FSD", "region": null, "city": "Labé", "founded": 1988, "stadium": "Stade Régional Saifoullaye Diallo", "capacity": 5000, "colours": ["#110099", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q2658517"},
+    {"id": "gui-flamme-olympique", "name": "Flamme Olympique", "short": "FLA", "region": null, "city": "Conakry", "founded": 2009, "stadium": "Stade du 28 Septembre", "capacity": 25000, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q60785615"},
+    {"id": "gui-gangan-fc", "name": "Gangan FC", "short": "GAN", "region": null, "city": "Kindia", "founded": 1963, "stadium": null, "capacity": null, "colours": ["#1939DD", "#FEFEFE"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q3095136"},
+    {"id": "gui-kaloum-fc", "name": "Kaloum FC", "short": "KAL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "gui-nabaya-sc", "name": "Nabaya SC", "short": "NAB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "gui-satellite-fc", "name": "Satellite FC", "short": "SAT", "region": null, "city": "Conakry", "founded": 2000, "stadium": "Stade du 28 Septembre", "capacity": 25000, "colours": ["#FFFF00", "#0000FF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q2490247"},
+    {"id": "gui-soar-academie", "name": "Soar Académie", "short": "SOA", "region": null, "city": "Ratoma", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q106432449"},
+    {"id": "gui-tembou-fc", "name": "Tembou FC", "short": "TEM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "gui-union-fc", "name": "Union FC", "short": "UNI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null}
   ]
 }

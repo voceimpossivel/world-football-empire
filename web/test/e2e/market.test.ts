@@ -36,7 +36,16 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
     await buyer.getByRole('button', { name: 'Enviar proposta' }).click();
     await toast(buyer).getByText(`Proposta enviada a ${names[1]}.`).waitFor();
   };
+  // Pelo celular: o motivo do botão apagado está escrito, "Fechar" cabe em uma linha e o aviso não cobre os atalhos de baixo.
+  await buyer.setViewportSize({ width: 390, height: 844 });
+  await buyer.goto(`${s.origin}/player/${targets[0].id}`);
+  await buyer.getByRole('button', { name: 'Fazer proposta' }).click();
+  await visible(buyer, 'Escreva os valores para enviar.');
+  assert.equal(await buyer.getByRole('dialog').getByRole('button', { name: 'Fechar' }).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length; }), 1);
   await propose(targets[0], String(BigInt(targets[0].wage) * 3n / 100n));
+  const [notice, tabs] = [await toast(buyer).locator('p').boundingBox(), await buyer.locator('.tabbar').boundingBox()];
+  assert.ok(notice!.y + notice!.height <= tabs!.y, `o aviso cobre os atalhos: ${notice!.y + notice!.height} e ${tabs!.y}`);
+  await buyer.setViewportSize({ width: 1280, height: 800 });
 
   // O vendedor é avisado ao entrar, não vê o salário e pede mais.
   await seller.reload();

@@ -27,7 +27,9 @@
     {"code": "GUI", "name": "Guiné", "confederation": "África"},
     {"code": "GNB", "name": "Guiné-Bissau", "confederation": "África"},
     {"code": "NGA", "name": "Nigéria", "confederation": "África"},
-    {"code": "PAN", "name": "Panamá", "confederation": "América do Norte e Central"}
+    {"code": "PAN", "name": "Panamá", "confederation": "América do Norte e Central"},
+    {"code": "GER", "name": "Alemanha", "confederation": "Europa"},
+    {"code": "FRA", "name": "França", "confederation": "Europa"}
   ],
   "clubs": [
     {"name": "Athletico Paranaense", "short": "CAP", "tier": 1, "city": "Curitiba", "region": "PR", "founded": 1924, "stadium": "Arena da Baixada", "capacity": 42372, "reputation": 70, "profile": "developer", "colours": ["#C8102E", "#111111"], "squadAsOf": "2026-12-27", "players": [

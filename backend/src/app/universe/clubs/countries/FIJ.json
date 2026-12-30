@@ -1,22 +1,34 @@
 {
   "country": "FIJ",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391311012"
+    "https://en.wikipedia.org/w/index.php?oldid=1391311012",
+    "https://en.wikipedia.org/wiki/2026_Fiji_Senior_League"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["fij-suva", "fij-lautoka", "fij-nadi", "fij-ba", "fij-labasa", "fij-nadroga", "fij-rewa", "fij-tailevu-naitasiri", "fij-nasinu", "fij-navua"]}}
+    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["fij-suva", "fij-lautoka", "fij-nadi", "fij-ba", "fij-labasa", "fij-nadroga", "fij-rewa", "fij-tailevu-naitasiri", "fij-nasinu", "fij-navua"]}},
+    {"competition": "Senior League", "season": 2026, "tier": 2, "entries": {"clubes": ["fij-seaqaqa", "fij-dreketi", "fij-savusavu", "fij-nadogo", "fij-taveuni", "fij-bua", "fij-tavua", "fij-tailevu-north", "fij-lami", "fij-rakiraki"]}}
   ],
   "clubs": [
-    {"id": "fij-suva", "name": "Suva", "short": "SUV", "region": "C", "city": "Suva", "founded": 1928, "stadium": "HFC Bank Stadium", "capacity": 30000, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3075653"},
+    {"id": "fij-suva", "name": "Suva", "short": "SUV", "region": "C", "city": "Suva", "founded": 1928, "stadium": "HFC Bank Stadium", "capacity": 30000, "colours": ["#FEFEFE", "#141929"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3075653"},
     {"id": "fij-lautoka", "name": "Lautoka", "short": "LAU", "region": "W", "city": "Lautoka", "founded": 1934, "stadium": "Churchill Park", "capacity": 18000, "colours": ["#0000CC", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q1808718"},
-    {"id": "fij-nadi", "name": "Nadi", "short": "NAD", "region": "W", "city": "Nadi", "founded": 1937, "stadium": "Prince Charles Park", "capacity": 18000, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q1963282"},
-    {"id": "fij-ba", "name": "Ba", "short": "BAX", "region": "W", "city": "Ba", "founded": 1935, "stadium": "Govind Park", "capacity": 13500, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q636797"},
+    {"id": "fij-nadi", "name": "Nadi", "short": "NAD", "region": "W", "city": "Nadi", "founded": 1937, "stadium": "Prince Charles Park", "capacity": 18000, "colours": ["#0A7A36", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q1963282"},
+    {"id": "fij-ba", "name": "Ba", "short": "BAX", "region": "W", "city": "Ba", "founded": 1935, "stadium": "Govind Park", "capacity": 13500, "colours": ["#111111", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q636797"},
     {"id": "fij-labasa", "name": "Labasa", "short": "LAB", "region": "N", "city": "Labasa", "founded": 1938, "stadium": "Subrail Park", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q1557366"},
-    {"id": "fij-nadroga", "name": "Nadroga", "short": "NAR", "region": "W", "city": "Sigatoka", "founded": 1938, "stadium": "Lawaqa Park", "capacity": 12000, "colours": null, "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q826810"},
+    {"id": "fij-nadroga", "name": "Nadroga", "short": "NAR", "region": "W", "city": "Sigatoka", "founded": 1938, "stadium": "Lawaqa Park", "capacity": 12000, "colours": ["#FEDD37", "#1937FE"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q826810"},
     {"id": "fij-rewa", "name": "Rewa", "short": "REW", "region": "C", "city": "Nausori", "founded": 1928, "stadium": "Foodcity Ratu Cakobau Park", "capacity": 8000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q1138548"},
-    {"id": "fij-tailevu-naitasiri", "name": "Tailevu Naitasiri", "short": "TAI", "region": null, "city": null, "founded": 1941, "stadium": "Ratu Cakobau Park", "capacity": 8000, "colours": ["#3BB9FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q7676098"},
+    {"id": "fij-tailevu-naitasiri", "name": "Tailevu Naitasiri", "short": "TAI", "region": null, "city": "Nausori", "founded": 1941, "stadium": "Ratu Cakobau Park", "capacity": 8000, "colours": ["#3BB9FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q7676098"},
     {"id": "fij-nasinu", "name": "Nasinu", "short": "NAS", "region": "C", "city": "Nasinu", "founded": 1976, "stadium": "Nasinu Park", "capacity": 1000, "colours": ["#00FFFF", "#800000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q5946213"},
-    {"id": "fij-navua", "name": "Navua", "short": "NAV", "region": "C", "city": "Navua", "founded": 1943, "stadium": "Thomson Park", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q1772619"}
+    {"id": "fij-navua", "name": "Navua", "short": "NAV", "region": "C", "city": "Navua", "founded": 1943, "stadium": "Thomson Park", "capacity": 1000, "colours": ["#FF0000", "#6600CC"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q1772619"},
+    {"id": "fij-seaqaqa", "name": "Seaqaqa", "short": "SEA", "region": null, "city": null, "founded": 1981, "stadium": "Seaqaqa Muslim Primary School Ground", "capacity": 1000, "colours": ["#2554C7", "#000000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q7441603"},
+    {"id": "fij-dreketi", "name": "Dreketi", "short": "DRE", "region": null, "city": null, "founded": 1995, "stadium": "Subrail Park", "capacity": null, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q5306905"},
+    {"id": "fij-savusavu", "name": "Savusavu", "short": "SAV", "region": null, "city": null, "founded": 1959, "stadium": "Ganilau Park", "capacity": 1120, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q7428459"},
+    {"id": "fij-nadogo", "name": "Nadogo", "short": "NAO", "region": null, "city": null, "founded": 1960, "stadium": null, "capacity": null, "colours": ["#CCFB5D", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q6957929"},
+    {"id": "fij-taveuni", "name": "Taveuni", "short": "TAV", "region": null, "city": null, "founded": 1947, "stadium": null, "capacity": null, "colours": ["#FDD017", "#000000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q7689085"},
+    {"id": "fij-bua", "name": "Bua", "short": "BUA", "region": null, "city": null, "founded": 1976, "stadium": null, "capacity": null, "colours": ["#F88017", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q4982090"},
+    {"id": "fij-tavua", "name": "Tavua", "short": "TAU", "region": null, "city": null, "founded": 1942, "stadium": "Garvey Park", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q1340394"},
+    {"id": "fij-tailevu-north", "name": "Tailevu North", "short": "TAN", "region": null, "city": null, "founded": 1957, "stadium": null, "capacity": null, "colours": ["#4CC417", "#000000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q7676101"},
+    {"id": "fij-lami", "name": "Lami", "short": "LAM", "region": null, "city": null, "founded": 1978, "stadium": null, "capacity": null, "colours": ["#EAC117", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q6481822"},
+    {"id": "fij-rakiraki", "name": "Rakiraki", "short": "RAK", "region": null, "city": null, "founded": 1938, "stadium": null, "capacity": null, "colours": ["#800000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q7286696"}
   ]
 }

@@ -5,10 +5,12 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { cupPrize, RULES } from '../src/app/world/economy.ts';
 import { runConsumers } from '../src/app/consumers.ts';
-import { cupRounds, doubleRoundRobin } from '../src/modules/competitions/contract.ts';
+import { createRegulation, createStagedEdition, cupRounds, doubleRoundRobin, type Regulation } from '../src/modules/competitions/contract.ts';
+import { scheduleEdition } from '../src/modules/calendar/contract.ts';
 import { placeRounds, toDay } from '../src/modules/calendar/dates.ts';
-import { editionStandings } from '../src/app/reads.ts';
-import { Standings } from '../src/api/v1.ts';
+import { claimClub } from '../src/app/claims.ts';
+import { editionStandings, fixtures } from '../src/app/reads.ts';
+import { Fixtures, Standings } from '../src/api/v1.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { publish } from '../src/platform/events.ts';
 import { freshDb } from './support.ts';
@@ -89,6 +91,51 @@ test('copa que não acaba não segura a virada, e país sem copa ganha a sua no 
   const cup = (await db.query<{ id: string }>(`SELECT e.id FROM ${CUP} WHERE e.season = '2028' AND c.country_id = $1`, [old])).rows[0]!.id;
   const shown = Standings.parse(await editionStandings(db, user, cup));
   assert.ok(shown.bracket!.some((x) => x.games.some((g) => g.match?.score)));
+});
+
+test('mata-mata jogado pelo relógio: a volta soma a ida, o empate vai à disputa da partida, e só a final tem prorrogação', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, smallUniverse, 5);
+  const teams = (await db.query<{ id: string }>(`SELECT t.id FROM clubs.team t JOIN clubs.club k ON k.id = t.club_id WHERE t.universe_id = $1 AND t.category = 'men_first' ORDER BY k.name LIMIT 8`, [u])).rows.map((r) => r.id);
+  const ko = { kind: 'knockout', legs: 2, tie: ['penalties'], pairing: 'open', host: 'draw' } as const, won = (stage: string) => [{ stage, take: 'winners' }] as const;
+  const reg = (n: number): Regulation => ({ name: `Copa ${n}`, version: 1, pools: { todos: 8 }, champion: { stage: 'final', take: 'winners' },
+    stages: [{ key: 'quartas', from: [{ pool: 'todos' }], ...ko }, { key: 'semifinal', from: won('quartas'), ...ko }, { key: 'final', from: won('semifinal'), ...ko, legs: 1, extraTime: true }] });
+  const from = await today(db, u), day = (n: number): string => new Date(Date.parse(`${from}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  await inTx(db, async (tx) => {
+    const ruleSetId = (await tx.query<{ id: string }>('SELECT max(id) id FROM competitions.rule_set')).rows[0]!.id;
+    for (const n of [1, 2]) {
+      const competitionId = (await tx.query<{ id: string }>(`INSERT INTO competitions.competition (universe_id, name, category, format) VALUES ($1,$2,'men_first','staged') RETURNING id`, [u, `Copa ${n}`])).rows[0]!.id;
+      const { editionId } = await createStagedEdition(tx, { competitionId, season: '2027', ruleSetId, regulationId: await createRegulation(tx, reg(n)), drawSeed: BigInt(n), pools: { todos: teams.map((teamId) => ({ teamId, country: 'AAA' })) } });
+      const at = (...d: number[]): string[] => d.map((x) => day(x + 3 * n));
+      await scheduleEdition(tx, editionId, { from: day(3), to: day(60), stages: { quartas: at(1, 8), semifinal: at(15, 22), final: at(29) } });
+    }
+  });
+  await runTo(db, u, day(50));
+  const { rows } = await db.query<{ stage: string; attempt: number; extra: boolean; kicks: boolean; sum: number[]; first: number[] | null; own: (number | null)[]; kept: (number | null)[]; level: boolean }>(
+    `SELECT f.stage, f.attempt, m.extra_time extra, m.shootout kicks, ARRAY[m.aggregate_home, m.aggregate_away]::int[] sum, CASE WHEN o.round IS NOT NULL THEN ARRAY[o.away_score, o.home_score]::int[] END "first",
+       ARRAY[m.home_penalties, m.away_penalties]::int[] own, ARRAY[r.home_penalties, r.away_penalties]::int[] kept, m.home_score + m.aggregate_home = m.away_score + m.aggregate_away level
+     FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN competitions.result r ON (r.edition_id, r.round, r.slot, r.attempt) = (f.edition_id, f.round, f.slot, f.attempt)
+     LEFT JOIN competitions.result o ON f.attempt = 2 AND (o.edition_id, o.round, o.slot, o.attempt) = (f.edition_id, f.round, f.slot, 1)
+     WHERE f.universe_id = $1 AND f.stage IN ('quartas', 'semifinal', 'final')`, [u]);
+  assert.equal(rows.length, 2 * 13);
+  for (const r of rows) {
+    const last = r.stage === 'final' || r.attempt === 2;
+    assert.deepEqual([r.extra, r.kicks, r.sum], [r.stage === 'final', last, r.first ?? [0, 0]]);
+    assert.deepEqual(r.kept, r.own, 'vale a disputa da partida');
+    assert.equal(r.own[0] !== null, last && r.level);
+  }
+  assert.ok(rows.some((r) => r.own[0] !== null), 'a semente do teste precisa de uma disputa');
+  assert.equal(await count(db, `SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'staged' WHERE e.state = 'finished'`), 2);
+  // A disputa aparece na chave e na agenda do clube, separada do placar.
+  const { edition, club, own } = (await db.query<{ edition: string; club: string; own: number[] }>(
+    `SELECT f.edition_id edition, t.club_id club, ARRAY[m.home_penalties, m.away_penalties]::int[] own FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN clubs.team t ON t.id = f.home_team_id
+     WHERE m.home_penalties IS NOT NULL AND f.stage IN ('quartas', 'semifinal', 'final') ORDER BY f.id LIMIT 1`)).rows[0]!;
+  const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('dona') RETURNING id`)).rows[0]!.id;
+  await claimClub(db, user, club);
+  const games = Standings.parse(await editionStandings(db, user, edition)).bracket!.flatMap((x) => x.games.flatMap((g) => g.match ?? []));
+  assert.equal(games.filter((g) => g.penalties).length, await count(db, 'SELECT 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE f.edition_id = $1 AND m.home_penalties IS NOT NULL', [edition]));
+  assert.ok(games.some((g) => g.penalties?.home === own[0] && g.penalties?.away === own[1]));
+  assert.ok(Fixtures.parse(await fixtures(db, user, club, { limit: 50 })).fixtures.some((f) => f.match?.penalties && f.match.score?.home !== undefined));
 });
 
 test('prêmio de copa: as fases somam a fração inteira, e cada uma vale o dobro da anterior', () => {

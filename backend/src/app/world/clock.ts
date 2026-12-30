@@ -1,12 +1,13 @@
 import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
+import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
-import { closeEdition, conductOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
+import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
-import { processDay, processWeek, recordMinutes, updateEstimates } from '../../modules/academy/contract.ts';
+import { investmentAt, investmentsOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
@@ -86,6 +87,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: await youthEnvironment(tx, u) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
+    await openEuropeanSeasons(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
@@ -101,22 +103,23 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 /** Quem joga em casa tem a casa cheia a favor. O público real do jogo só é contado depois dele e não chega ao motor. */
 const HOME_CROWD = 1;
 
-/** Equipes de base de quem teve um coordenador durante a semana inteira. As outras ficam no neutro. */
+/** Equipes de base de quem investe fora do usual ou teve um coordenador durante a semana inteira. As outras ficam no neutro. */
 async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, number>> {
-  const clubs = [...await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day)];
+  const led = await clubsWithPost(tx, u.id, 'youth_coordinator', shift(u.day, -6), u.day), invested = await investmentsOn(tx, u.id, shift(u.day, -6)), clubs = [...new Set([...led, ...invested.keys()])];
   if (!clubs.length) return new Map();
-  const { rows } = await tx.query<{ id: string }>('SELECT t.id FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
-  return new Map(rows.map((r) => [r.id, POST_EFFECT.youth_coordinator]));
+  const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
+  return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth]));
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
-  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null }>(
-    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, g.body regulation, ht.category, k.format, k.tier,
+  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null }>(
+    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, f.attempt leg, o.home_score "firstHome", o.away_score "firstAway", g.body regulation, ht.category, k.format, k.tier,
        ARRAY[f.world_day::text, h.name, ht.category, a.name, at.category] key
      FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id JOIN clubs.club h ON h.id = ht.club_id
      JOIN clubs.team at ON at.id = f.away_team_id JOIN clubs.club a ON a.id = at.club_id
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.rule_set r ON r.id = e.rule_set_id
      LEFT JOIN competitions.regulation g ON g.id = e.regulation_id LEFT JOIN competitions.competition k ON k.id = e.competition_id
+     LEFT JOIN competitions.result o ON f.attempt = 2 AND (o.edition_id, o.round, o.slot, o.attempt) = (f.edition_id, f.round, f.slot, 1)
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id) ORDER BY f.id`, [u.id, u.day]);
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
@@ -144,9 +147,12 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
     const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, conduct = conductOf(f.regulation), sides = [await side(f.home, f.away, true, rules, conduct), await side(f.away, f.home, false, rules, conduct)] as const;
     for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
+    // No jogo de volta, a soma começa com a ida, em que o mando era do outro. Copa sem regulamento não tem ida: o segundo jogo é desempate.
+    const decider = deciderOf(f.regulation, f.stage, f.leg, f.format), second = f.regulation !== null && f.leg === 2;
+    const knockout = !decider.shootout || (second && f.firstHome === null) ? {} : { ...decider, ...(second ? { aggregate: [f.firstAway!, f.firstHome!] as [number, number] } : {}) };
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
     matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, crowd: isNeutral(f.regulation, f.stage) ? 0 : HOME_CROWD,
-      var: hasVar(f.regulation, f.stage, f.format === null ? null : { category: f.category, format: f.format, tier: f.tier }), lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders] });
+      var: hasVar(f.regulation, f.stage, f.format === null ? null : { category: f.category, format: f.format, tier: f.tier }), lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders], ...knockout });
   }
   const ids = await createMatches(tx, matches);
   await recordPlans(tx, plans.map(({ fixtureId, ...p }) => ({ ...p, matchId: ids.get(fixtureId)! })));

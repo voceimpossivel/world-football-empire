@@ -27,7 +27,7 @@ gh auth login && gh repo clone voceimpossivel/world-football-empire && cd world-
 ./scripts/play.sh local    # login de teste, sem internet
 ```
 
-Abra `http://localhost:3000`, crie a conta e assuma um clube. O mundo só anda quando você manda, em outra janela: `./scripts/play.sh dia 7` passa uma semana de uma vez; `./scripts/play.sh ritmo 20` faz cada dia durar 20 minutos, com o jogo do seu clube ao vivo, até `./scripts/play.sh ritmo parar`. `Ctrl+C` fecha e guarda tudo em `~/.world-football-empire` (como root, em `/var/lib/world-football-empire`); apagar essa pasta recomeça do zero. Um mundo guardado antes dos clubes reais continua com os inventados até você recomeçar. O modo `local` não protege nada e serve só para a própria máquina.
+Abra `http://localhost:3000`, crie a conta e assuma um clube. O mundo só anda quando você manda, em outra janela: `./scripts/play.sh dia 7` passa uma semana de uma vez; `./scripts/play.sh ritmo 20` faz cada dia durar 20 minutos, com o jogo do seu clube ao vivo, até `./scripts/play.sh ritmo parar`. `Ctrl+C` fecha e guarda tudo em `~/.world-football-empire` (como root, em `/var/lib/world-football-empire`); apagar essa pasta recomeça do zero. Um mundo guardado antes dos clubes reais continua com os inventados até você recomeçar. Para ver as fotos dos atletas, rode antes `(cd web && npm ci && npm run photos)`: elas vêm do Wikimedia Commons, que limita os pedidos, e o programa continua de onde parou. O modo `local` não protege nada e serve só para a própria máquina.
 
 ## Ver o mundo andar sem a interface
 
@@ -39,6 +39,6 @@ node src/app/universe/create.ts --name Teste --seed 7
 node src/app/world/run.ts --universe <id> --days 30
 ```
 
-O universo nasce com 393 clubes de 2027, 235 do Brasil e 158 da primeira divisão dos outros nove países da Conmebol, e os atletas das Séries A e B, mais parte dos atletas de 25 clubes da C e da D ([fontes e limites](docs/DADOS_REAIS.md)); `--fictional` cria um mundo inventado.
+O universo nasce com 750 clubes de 2027 (235 do Brasil, 158 da primeira divisão dos outros nove países da Conmebol e 357 da Europa) e os atletas das Séries A e B, mais parte dos atletas de 25 clubes da C e da D ([fontes e limites](docs/DADOS_REAIS.md)); `--fictional` cria um mundo inventado.
 
 Para o servidor (`npm start`) andar sozinho com o universo, defina o ritmo: `node src/app/world/pace.ts --universe <id> --day-minutes 60`. Ver [implantação](docs/WORLD_FOOTBALL_EMPIRE_DEPLOYMENT.md).
