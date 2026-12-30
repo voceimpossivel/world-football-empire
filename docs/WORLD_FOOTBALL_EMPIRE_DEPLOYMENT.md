@@ -112,6 +112,25 @@ O comando de aprovação confere se o usuário existe, não se ele pode aprovar:
 - **Consequência:** é preciso guardar o executável de cada versão do motor enquanto quisermos reproduzir partidas antigas.
 - Integração contínua: executar `scripts/check.sh` a cada mudança, no GitHub Actions.
 
+## Dez pessoas com todas as ligas ligadas
+
+Medido em 30/12/2026 com o motor 0.10.0, em mundo de 1.870 clubes e 47.455 atletas, no dia mais cheio do ano (492 jogos, dez deles ao vivo). Banco, servidor e mundo dividiram 2 núcleos x86 de 2,3 GHz; quem gerava a carga ficou em outros 2.
+
+| Medida | Resultado |
+|---|---|
+| Abrir uma tela, com o mundo andando (2.159 aberturas) | mediana 141 ms, 95% em até 640 ms, pior 1.430 ms, nenhuma falha |
+| Quadros dos dez jogos ao vivo | atraso mediano de 8 ms, 95% em até 39 ms, pior 472 ms |
+| Dados por pessoa em um jogo ao vivo | cerca de 44 MB |
+| Jogos da IA do dia (482) | 5 min 49 s |
+| Fechar o dia | cerca de 17 s |
+| Memória de servidor, mundo e banco | cerca de 1,2 GB |
+
+O peso vem do tamanho do mundo, não das pessoas: quase todo o tempo é o motor jogando as partidas da IA. O dia cabe com folga nos 30 minutos previstos.
+
+A consulta mais lenta era a prévia de fim de temporada, que lia o mundo inteiro para mostrar um clube. Passou a ler só os atletas dele: em 60 clubes, a leitura caiu de 370 para 71 ms na mediana, com resultado idêntico. A tabela acima é de antes dessa mudança.
+
+Limites da medida: os usuários eram simulados, o processador não era ARM como o do servidor grátis da Oracle, não havia internet nem Caddy no caminho, e os dias anteriores foram avançados com o motor de testes, então o banco é mais leve que o de um mundo jogado de verdade. Repetir no servidor real com `backend/bench/ten-people.ts`.
+
 ## Custos conhecidos
 
 Unreal: sem royalties até US$ 1 milhão de receita bruta do produto, 5% acima disso ([licença](https://www.unrealengine.com/en-US/license)). Hospedagem não foi orçada.

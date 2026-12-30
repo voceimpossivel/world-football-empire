@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { clubOf, edition, finish, lockCalendar, saveStandings, type EditionRow } from './edition.ts';
 import type { Draw, Game, GameResult } from './service.ts';
-import { finalTable, progress, roundsOf, shootout, sourceSize, stageSizes, type Entrant, type Opening, type Progress, type Regulation, type StageResult } from './tournament.ts';
+import { circles, finalTable, progress, roundsOf, shootout, sourceSize, stageSizes, type Entrant, type Opening, type Progress, type Regulation, type StageResult } from './tournament.ts';
 
 /** Quem ocupa uma vaga. Região: estado, no Brasil; confederação, entre seleções. */
 export interface Place { teamId: string; country: string; region?: string | null }
@@ -77,10 +77,11 @@ function checkOpening(reg: Regulation, o: Opening): void {
   const inside = [...o.played.flatMap(([h, a]) => [h, a]), ...o.rounds.flat(2)].every((s) => Number.isInteger(s) && s >= 1 && s <= n);
   const pairs = new Set([...(pots ? o.played : []), ...o.rounds.flat()].map(([h, a]) => `${Math.min(h, a)}/${Math.max(h, a)}`)).size, each = pots ? roundsOf(first, n) : 0, count = new Map<number, number>();
   for (const s of [...o.played.flatMap(([h, a]) => [h, a]), ...o.rounds.flat(2)]) count.set(s, (count.get(s) ?? 0) + 1);
+  const groups = first.kind === 'groups' ? first.groups : 1, size = n / groups, turn = groups * size * (size - 1) / 2, met = circles([...o.played, ...o.rounds.flat()]), sized = met.length === groups && met.every((l) => l.length === size);
   const legs = first.kind === 'groups' ? first.legs : 0, hosted = new Map<string, number>(), meetings = new Map<string, number>();
   for (const g of all) { const [h, a] = g.split('/').map(Number) as [number, number], k = `${Math.min(h, a)}/${Math.max(h, a)}`; hosted.set(g, (hosted.get(g) ?? 0) + 1); meetings.set(k, (meetings.get(k) ?? 0) + 1); }
-  const whole = pots ? pairs === all.length && count.size === n && [...count.values()].every((c) => c === each) : (all.length === n * (n - 1) / 2 * legs && [...meetings.values()].every((c) => c === legs) && [...hosted.values()].every((c) => c <= Math.ceil(legs / 2))) || (!o.played.length && all.length === n * (n - 1) / 2 && pairs === all.length);
-  if (first.kind !== 'groups' || (!pots && (first.groups !== 1 || legs < 1 || first.meet)) || first.rounds || !inside || !whole || (pots && new Set(all).size !== all.length)
+  const whole = pots ? pairs === all.length && count.size === n && [...count.values()].every((c) => c === each) : (sized && all.length === turn * legs && [...meetings.values()].every((c) => c === legs) && [...hosted.values()].every((c) => c <= Math.ceil(legs / 2))) || (!o.played.length && sized && all.length === turn && pairs === all.length);
+  if (first.kind !== 'groups' || (!pots && (legs < 1 || first.meet)) || first.rounds || !inside || !whole || (pots && new Set(all).size !== all.length)
     || o.rounds.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2)) throw new AppError('invalid_request', ['opening']);
 }
 

@@ -95,6 +95,8 @@ Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais co
 
 **Notícia:** cada empréstimo combinado no profissional vira notícia pública no mesmo dia (código `loan`, migração 0105), sem dizer a divisão do salário. O pedido não vira notícia: só o clube que o recebeu o vê.
 
+**Pegar emprestado:** `getLoanMarket` mostra quem os clubes da IA do país emprestariam hoje ao clube de uma pessoa, e `borrowPlayer` fecha o acordo. Valem as regras dos empréstimos entre clubes da IA (sobra no dono, dono de reputação igual ou maior, titular em quem recebe, no máximo dois recebidos). O dono recusa se um clube da IA com reputação mais de 5 pontos acima também o escalaria. O nível vem na faixa que os observadores enxergam. No mundo real de 10/01/2027: Ceará 49 oferecidos, Avaí 21, Maringá 4, Brasiliense 3; Palmeiras nenhum; em até 0,9 s. Os números são escolha nossa, não medida de clubes reais.
+
 **Falta:** empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base

@@ -6,7 +6,7 @@ import { headingOf, turnBetween, type Action, type Spot } from './motion.ts';
 
 export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' | null; detail: string }
 /** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
-interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number; ball?: Spot }
+interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal' | 'grab'; player: number; side: number; home: boolean; high: number; ball?: Spot }
 
 interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Na barreira: segundos desde a cobrança. */ wall?: number; /** Levou um carrinho e seguiu de pé: segundos desde o instante em que as pernas se cruzam. */ dodge?: { at: number; trip: boolean }; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null; /** Finta: 1 corta para a esquerda, -1 para a direita; `at` em segundos desde o toque. */ feint?: { dir: number; at: number } | null }
 
@@ -37,7 +37,7 @@ export class Actions {
       if ((this.#track.reach(e.tick) ?? -1) < e.tick) return true;
       this.#track.sample(e.tick, this.#now);
       const d = parseDetail(e.detail), home = e.side === 'home', cue = (kind: Cue['kind'], player: number, side = 0, tick = e.tick, ball?: Spot) => { if (player >= 0) this.#cues.push({ tick, kind, player, side, home, high: ball?.z ?? this.#now.ball.z, ...(ball && { ball }) }); };
-      if (e.type === 'foul') cue('fall', slot(this.#now, !home, d('victim') ?? -1));
+      if (e.type === 'foul') { const hit = slot(this.#now, !home, d('victim') ?? -1); cue('fall', hit); if (hit >= 0) cue('grab', slot(this.#now, home, d('player') ?? -1), hit); }
       else if (e.type === 'injury') cue('fall', slot(this.#now, home, d('player') ?? -1));
       else if (e.type !== 'save') {
         if (e.type === 'goal') cue('goal', d('own') === 1 ? -1 : slot(this.#now, home, d('player') ?? -1));
@@ -114,7 +114,9 @@ export class Actions {
     for (const c of this.#cues) {
       const at = since(c.tick);
       if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;
-      if (c.kind === 'fall') { if (at >= 0 && !this.#track.told) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
+      // Falta sem carrinho: o braço segura quem escapa e só solta quando ele cai. `side` é quem sofre.
+      if (c.kind === 'grab') { const a = m.players[c.player]!, b = m.players[c.side]!, x = b.x - a.x, y = b.y - a.y, d = Math.hypot(x, y), w = Math.min(1, (at + 0.45) / 0.25) * Math.min(1, (0.55 - at) / 0.3) * Math.min(1, Math.max(0, 2.2 - d) / 0.5); if (w > 0 && d > 0.05 && !out[c.player]!.action) { out[c.player]!.guard = { x, y, w }; out[c.player]!.low = Math.max(out[c.player]!.low ?? 0, w * 0.6); } }
+      else if (c.kind === 'fall') { if (at >= 0 && !this.#track.told) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
       else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high, ...(c.ball && { ball: c.ball }) } as Action, aim: null };
     }
     return this.#limping(m, this.#fallen(m, out));

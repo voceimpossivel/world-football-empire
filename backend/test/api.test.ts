@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { connect } from '../src/platform/db.ts';
 import { LiveMatches } from '../src/modules/matches/contract.ts';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { Deps } from '../src/api/server.ts';
 import { document } from '../src/api/v1.ts';
 import { toProblem } from '../src/platform/errors.ts';
@@ -19,10 +19,19 @@ async function setup(t: TestContext, over: Partial<Deps> = {}) {
 const line = (extra = {}) => ({ clientKey: randomUUID(), side: 'home', type: 'set_line', value: 70, ...extra });
 
 test('contrato publicado confere com o código', () => {
-  const file = new URL('../../docs/api/v1.json', import.meta.url);
-  const now = JSON.stringify(document(), null, 2) + '\n';
-  if (process.env['WFE_UPDATE_CONTRACT']) writeFileSync(file, now);
-  assert.equal(readFileSync(file, 'utf8'), now, 'contrato mudou: se for compatível, rode com WFE_UPDATE_CONTRACT=1; senão, crie a v2');
+  // Um arquivo por rota: dois ramos só conflitam se mudam a mesma. _v1.json tem a versão e os erros.
+  const dir = new URL('../../docs/api/v1/', import.meta.url), { routes, ...common } = document(), text = (v: unknown): string => JSON.stringify(v, null, 2) + '\n';
+  for (const name of Object.keys(routes)) assert.match(name, /^[a-z][A-Za-z]*$/, 'o nome da rota é nome de arquivo');
+  assert.equal(new Set(Object.keys(routes).map((n) => n.toLowerCase())).size, Object.keys(routes).length, 'no Windows, nomes que só mudam em maiúsculas são o mesmo arquivo');
+  const now = new Map([['_v1.json', text(common)], ...Object.entries(routes).map(([name, r]) => [`${name}.json`, text(r)] as const)]);
+  if (process.env['WFE_UPDATE_CONTRACT']) {
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    for (const [name, body] of now) writeFileSync(new URL(name, dir), body);
+  }
+  const why = 'contrato mudou: se for compatível, rode com WFE_UPDATE_CONTRACT=1; senão, crie a v2';
+  assert.deepEqual(readdirSync(dir).sort(), [...now.keys()].sort(), why);
+  for (const [name, body] of now) assert.equal(readFileSync(new URL(name, dir), 'utf8'), body, `${name}: ${why}`);
 });
 
 test('comando por HTTP é gravado uma vez e com o tick do servidor', async (t) => {

@@ -156,7 +156,7 @@ export const isNeutral = (r: Regulation | null, stage: string | null): boolean =
 export interface Entrant { teamId: string; pool: string; seed: number; country: string; region?: string | null }
 /**
  * Campeonato que o mundo pega no meio: o que já foi jogado antes da fundação e a tabela do que falta. Clubes pela força (seed) no torneio.
- * Só vale para a primeira fase, de um grupo só.
+ * Só vale para a primeira fase. Com mais de um grupo, cada grupo são os clubes ligados entre si pelos jogos.
  */
 export interface Opening {
   /** Mandante, visitante e gols de cada um. */
@@ -165,6 +165,15 @@ export interface Opening {
   rounds: readonly (readonly (readonly [number, number])[])[];
   /** Pontos perdidos por punição. */
   deductions?: readonly (readonly [number, number])[];
+}
+/** Os clubes que se enfrentam entre si, direta ou indiretamente: os grupos de um campeonato pego no meio. Cada grupo da maior força à menor, e os grupos pela maior delas. */
+export function circles(games: readonly (readonly [number, number, ...number[]])[]): number[][] {
+  const circle = new Map<number, number[]>();
+  for (const [h, a] of games) {
+    const x = circle.get(h) ?? [h], y = circle.get(a) ?? [a], all = x === y ? x : [...x, ...y];
+    for (const t of all) circle.set(t, all);
+  }
+  return [...new Set(circle.values())].map((l) => l.sort((a, b) => a - b)).sort((a, b) => a[0]! - b[0]!);
 }
 /** round conta ao longo do torneio inteiro; leg é 2 só no jogo de volta. */
 export interface StageGame { stage: string; round: number; slot: number; leg: 1 | 2; homeTeamId: string; awayTeamId: string }
@@ -530,7 +539,10 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
           out.games.push(game);
           if (x) scores.push({ homeTeamId: game.homeTeamId, awayTeamId: game.awayTeamId, homeScore: x.homeScore, awayScore: x.awayScore }); else st.done = false;
         }
-        st.groups.push(rank(teams.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), scores, stage.table, seed, docked));
+        for (const members of stage.groups === 1 ? [teams] : circles([...opening.played, ...opening.rounds.flat()]).map((l) => l.map(team))) {
+          const own = new Set(members);
+          st.groups.push(rank(members.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), scores.filter((x) => own.has(x.homeTeamId)), stage.table, seed, docked));
+        }
         scoresOf.set(stage.key, scores);
       } else if (stage.meet) {
         const scores: Score[] = [];
