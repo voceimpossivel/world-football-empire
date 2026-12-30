@@ -374,6 +374,7 @@ export const es: Messages = {
   'match.noEvents': 'Acta todavía vacía',
   'match.noEventsHint': 'Aparece cuando termina el partido.',
   'match.minute': '{n}’',
+  'match.sentOff': 'Expulsado:',
   'match.own': 'en propia puerta',
   'match.assist': 'asistencia de {name}',
   'match.reserve': 'suplente',

@@ -374,6 +374,7 @@ export const en: Messages = {
   'match.noEvents': 'Report still empty',
   'match.noEventsHint': 'It appears when the match ends.',
   'match.minute': '{n}’',
+  'match.sentOff': 'Sent off:',
   'match.own': 'own goal',
   'match.assist': 'assisted by {name}',
   'match.reserve': 'substitute',

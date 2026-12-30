@@ -373,6 +373,7 @@ export const ptBR = {
   'match.noEvents': 'Súmula ainda vazia',
   'match.noEventsHint': 'Ela aparece quando a partida termina.',
   'match.minute': '{n}’',
+  'match.sentOff': 'Expulso:',
   'match.own': 'gol contra',
   'match.assist': 'passe de {name}',
   'match.reserve': 'reserva',
