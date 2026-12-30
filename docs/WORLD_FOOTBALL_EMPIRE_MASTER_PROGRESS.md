@@ -62,7 +62,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 27 Entrosamento | nada | tudo |
 | 28 a 30 Servidor, comandos, sincronização | servidor autoritativo, ordens simultâneas, retomada e replay; jogo do calendário ao vivo | rede real, cliente 3D e pessoas |
 | 31 Gestão profissional | escalação, ordens, treino, contratos e elenco por papel; prévia da virada | uso por pessoas |
-| 32 Estrutura de base | sub-20 e sub-17 com ligas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
+| 32 Estrutura de base | sub-20 e sub-17 com ligas em toda divisão e copas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe, faz peneiras e empresta | categorias mais novas, reservas e telas |
 | 33 Partidas juvenis | jogadas no mesmo motor, com limite de idade | regras próprias por categoria |
 | 34 Jogos assistíveis da base | replay sem 3D | base ao vivo e em 3D |
 | 35 Treinamento 3D | plano semanal com efeito, sem 3D | sessões e exercícios |
@@ -180,6 +180,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
 - 30/12/2026: motor 0.7.0 (regras 5): goleiro e finalizador pesam mais, menos pênaltis, gols contra na medida e estilos dos treinadores equilibrados.
