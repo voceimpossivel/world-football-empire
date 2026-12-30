@@ -2874,7 +2874,6 @@
 {"id":"por-nacional","squadAsOf":"2026-06-11","source":"https://en.wikipedia.org/wiki/C.D._Nacional","players":[
  {"name":"Renato Marin","pos":"GK","country":"BRA","birth":"2006-07-10","height":190},
  {"name":"João Gonçalves","pos":"GK","country":"POR","birth":"2000-11-05","height":188},
- {"name":"José Gomes","pos":"LB","country":"POR","yearGuess":1996},
  {"name":"Ivanildo Fernandes","pos":"CB","country":"POR","birth":"1996-03-26","height":193},
  {"name":"Wesley Gasolina","pos":"RB","country":"BRA","birth":"2000-03-13","height":177},
  {"name":"Markus Jensen","pos":"AM","country":"DEN","birth":"2005-07-15"},
