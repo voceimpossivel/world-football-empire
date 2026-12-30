@@ -57,6 +57,11 @@ export async function offersOf(db: Db | Tx, clubId: string, playerIds: readonly 
     ORDER BY player_id, kind, attempt`, [clubId, playerIds, day])).rows;
 }
 
+/** Quem assinou estando livre, desde o dia dado. */
+export async function signedFreeSince(db: Db | Tx, universeId: string, day: string): Promise<string[]> {
+  return (await db.query<{ p: string }>(`SELECT player_id p FROM contracts.offer WHERE universe_id = $1 AND made_on >= $2 AND kind = 'free_agent' AND outcome = 'accepted' ORDER BY player_id`, [universeId, day])).rows.map((r) => r.p);
+}
+
 export interface Release { contractId: string; clubId: string; playerId: string; releasedOn: string; injured: boolean; severanceCents: string; transactionId: string }
 export async function releaseOf(tx: Tx, contractId: string): Promise<Release | null> {
   return (await tx.query<Release>(`SELECT contract_id "contractId", club_id "clubId", player_id "playerId", released_on::text "releasedOn", injured, severance_cents::text "severanceCents", transaction_id "transactionId"
