@@ -13,7 +13,13 @@ const editions = async (tx: Tx, c: Country, season: string, names: readonly stri
   `SELECT e.id, e.competition_id competition, e.rule_set_id rules, c.tier, r.name regulation, e.state = 'finished' finished FROM competitions.edition e
    JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
    WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND e.season = $3 AND r.name = ANY($4) ORDER BY c.tier NULLS LAST`, [c.universeId, c.countryId, season, names])).rows;
-const namesOf = (e: regulations.EuropeanCountry): string[] => [e.first.name, e.second.name, ...(e.playoff ? [e.playoff.regulation.name] : [])];
+/** País de duas divisões. */
+interface Pair { first: regulations.Published; second: regulations.Published; playoffs: readonly regulations.PlayOff[] }
+const namesOf = (e: Pair): string[] => [e.first.name, e.second.name, ...e.playoffs.map((p) => p.regulation.name)];
+function pairOf(code: string): Pair | null {
+  const e = EUROPE.find((x) => x.code === code), s = AUTUMN_SINGLE.find((x) => x.code === code);
+  return e ? { first: e.first, second: e.second, playoffs: e.playoff ? [e.playoff] : [] } : s?.second ? { first: s.first, second: s.second.league, playoffs: s.playoffs ?? [] } : null;
+}
 /** O regulamento da temporada: a versão mais nova que já vale. */
 const current = (r: regulations.Published, season: string): regulations.Published => regulations.REGULATIONS.filter((x) => x.name === r.name && x.version <= Number(season)).sort((a, b) => b.version - a.version)[0] ?? r;
 
@@ -55,23 +61,26 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
   let made = 0;
   for (const k of rows) {
     const c: Country = { universeId: u.id, countryId: k.id, code: k.code, seed: u.seed }, single = AUTUMN_SINGLE.find((x) => x.code === k.code);
-    if (single) {
-      // Uma divisão só: os mesmos clubes, na ordem em que terminaram.
+    const e = pairOf(k.code), whole = !e || (await editions(tx, c, season, [e.second.name])).length > 0;
+    // Uma divisão só, ou um mundo criado antes de a segunda existir.
+    if (single && (!e || !whole)) {
+      // Os mesmos clubes, na ordem em que terminaram.
       const [p] = await editions(tx, c, season, [single.first.name]);
       if (!p?.finished || (await editions(tx, c, next, [single.first.name])).length) continue;
       const clubes = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 ORDER BY position', [p.id])).rows.map((r) => r.t);
       if ((await openStagedSeason(tx, { competitionId: p.competition, season: next, ruleSetId: p.rules, regulation: current(single.first, next), pools: { clubes }, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:men_first:${next}:1`)) })).created) made++;
       continue;
     }
-    const e = EUROPE.find((x) => x.code === k.code)!, past = await editions(tx, c, season, namesOf(e));
+    if (!e) continue;
+    const past = await editions(tx, c, season, namesOf(e));
     // Só reabre a copa que o mundo já tinha.
     const all = EUROPE_CUPS.filter((x) => x.code === k.code), held = await editions(tx, c, season, all.map((x) => x.next.name)), cups = all.filter((x) => held.some((h) => h.regulation === x.next.name));
     if (past.length < namesOf(e).length || past.some((x) => !x.finished) || held.some((x) => !x.finished) || (await editions(tx, c, next, namesOf(e))).length) continue;
-    const [first, second, decider] = past as [Edition, Edition, Edition | undefined];
+    const [first, second, ...deciders] = past as [Edition, Edition, ...Edition[]];
     const table = async (id: string) => (await tx.query<{ team: string; outcome: string | null; pool: string }>(
       `SELECT s.team_id team, s.outcome, n.pool FROM competitions.final_standing s JOIN competitions.entry n ON n.edition_id = s.edition_id AND n.team_id = s.team_id WHERE s.edition_id = $1 ORDER BY s.position`, [id])).rows;
     const [top, low] = [await table(first.id), await table(second.id)], down = top.filter((t) => t.outcome === 'relegated').map((t) => t.team), up = low.filter((t) => t.outcome === 'promoted').map((t) => t.team);
-    if (decider) {
+    for (const decider of deciders) {
       const swap = await deciderSwap(tx, decider.id);
       if (swap) { up.push(swap.up); down.push(swap.down); }
     }

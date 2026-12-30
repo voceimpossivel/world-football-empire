@@ -254,11 +254,13 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     return { ...n, lower: [...new Set(n.cups.flatMap((c) => Object.values(c.pools).flat()))].filter((id) => !has.has(id)).map(clubById).filter(isListed) };
   });
   // A primeira divisão de outros países da Europa.
-  const single = SINGLE.map((n) => {
-    const all = entrants(n.code, n.list, SEASON).filter(isListed);
-    if (all.length !== n.first.pools['clubes']) throw new Error(`${n.first.name}: ${all.length} clubes`);
-    return { ...n, ...GUESTS[n.code]!, index: country(n.code), clubs: all };
-  });
+  const autumn = (n: regulations.EuropeanLeague): { top: ListedClub[]; low: ListedClub[]; clubs: ListedClub[]; lows: Set<string> } => {
+    const top = entrants(n.code, n.list, SEASON).filter(isListed), low = n.second ? entrants(n.code, n.second.list, SEASON).filter(isListed) : [], pools = n.second?.league.pools ?? {};
+    if (top.length !== n.first.pools['clubes']) throw new Error(`${n.first.name}: ${top.length} clubes`);
+    if (low.length !== Object.values(pools).reduce((a, b) => a + b, 0) || low.filter((c) => c.reserve).length !== (pools['reservas'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${low.length} clubes`);
+    return { top, low, clubs: [...top, ...low], lows: new Set(low.map((c) => c.id)) };
+  };
+  const single = SINGLE.map((n) => ({ ...n, ...GUESTS[n.code]!, index: country(n.code), ...autumn(n) }));
   // Ligas de ano civil de outros continentes, da Noruega e da Suécia.
   const world = WORLD.map((n) => {
     const all = entrants(n.code, n.league.name, SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
@@ -269,13 +271,12 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   });
   // As de outros continentes que atravessam o ano, já em andamento.
   const far = FAR.map((n) => {
-    const all = entrants(n.code, n.list, SEASON).filter(isListed);
-    if (all.length !== n.first.pools['clubes']) throw new Error(`${n.first.name}: ${all.length} clubes`);
-    return { ...n, index: country(n.code), clubs: all, lower: [] as ListedClub[] };
+    const a = autumn(n);
+    return { ...n, index: country(n.code), ...a, lower: a.low };
   }), abroadToo = [...world, ...far];
   // Quem está nos torneios da Uefa e vem de um país cuja liga o jogo ainda não disputa.
   const uefa = UEFA.map((t) => ({ ...t, clubs: entrants('UEFA', t.competition, SEASON, 'fase_liga') }));
-  const guests = Object.entries(GUESTS).filter(([code]) => ![...single, ...world].some((n) => n.code === code)).map(([code, g]) => ({ ...g, code, index: country(code), clubs: uefa.flatMap((t) => t.clubs).filter(isListed).filter((c) => c.id.startsWith(`${code.toLowerCase()}-`)) }));
+  const guests = Object.entries(GUESTS).filter(([code]) => ![...single, ...world].some((n) => n.code === code)).map(([code, g]) => ({ ...g, code, index: country(code), lows: new Set<string>(), clubs: uefa.flatMap((t) => t.clubs).filter(isListed).filter((c) => c.id.startsWith(`${code.toLowerCase()}-`)) }));
   const names = new Map<string, number>(), ids = new Map<string, number>();
   for (const { name } of [...clubs, ...abroad.flatMap((n) => [...n.entrants, ...n.lower]), ...europe.flatMap((n) => [...n.divisions.flatMap((d) => d.entrants), ...n.lower]), ...[...single, ...guests, ...abroadToo].flatMap((g) => g.clubs)]) names.set(plain(name), (names.get(plain(name)) ?? 0) + 1);
   for (const n of abroad) {
@@ -305,7 +306,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     const pools = [g, ...europe].map((x) => ({ pool: x.names, confederation: countries[x.index]!.confederation })).concat(origins[0]!, { pool: SPANISH, confederation: countries[home]!.confederation });
     for (const c of g.clubs) {
       ids.set(c.id, clubs.length);
-      enlist(c, { country: g.index, tier: 1, wealth: g.wealth, origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${g.code})` : c.name });
+      enlist(c, { country: g.index, tier: g.lows.has(c.id) ? 2 : 1, wealth: g.wealth * (g.lows.has(c.id) ? .75 : 1), origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${g.code})` : c.name });
     }
   }
   for (const n of abroadToo) {
@@ -341,11 +342,12 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
         return { country: n.index, name: n.titles[i]!, category: 'men_first', tier: i + 1, clubs: [...at(all.filter((c) => !reserves.includes(c))), ...at(reserves)], regulation,
           underway: { played: (r?.results ?? []).map(([h, a, x, y]) => [ids.get(h)!, ids.get(a)!, x, y]), deductions: (r?.deductions ?? []).map(([c, points]) => [ids.get(c)!, points]) } };
       })),
-      ...[...single, ...far].map((n): LeaguePlan => {
-        const r = n.results.competitions.find((x) => x.competition === n.list && x.season === SEASON);
-        return { country: n.index, name: n.first.name, category: 'men_first', tier: 1, clubs: n.clubs.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.first,
+      ...[...single, ...far].flatMap((n) => [{ list: n.list, regulation: n.first, clubs: n.top }, ...(n.second ? [{ list: n.second.list, regulation: n.second.league, clubs: n.low }] : [])].map(({ list, regulation, clubs: all }, i): LeaguePlan => {
+        const r = n.results.competitions.find((x) => x.competition === list && x.season === SEASON);
+        // As equipes B vêm no fim: têm caminho próprio.
+        return { country: n.index, name: regulation.name, category: 'men_first', tier: i + 1, clubs: [false, true].flatMap((b) => all.filter((c) => (c.reserve === true) === b).map((c) => ids.get(c.id)!).sort(byStrength)), regulation,
           underway: { played: (r?.results ?? []).map(([h, a, x, y]) => [ids.get(h)!, ids.get(a)!, x, y]), deductions: (r?.deductions ?? []).map(([c, points]) => [ids.get(c)!, points]) } };
-      }),
+      })),
       ...world.flatMap((n): LeaguePlan[] => [{ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.top.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league },
         ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: n.lower.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.second.league }] : [])])],
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),

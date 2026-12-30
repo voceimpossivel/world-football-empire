@@ -1,10 +1,12 @@
+import type { PlayOff } from './europe.ts';
+import { LOWER } from './europe-lower.ts';
 import type { Published } from './regulations.ts';
 import type { TableRule } from './standings.ts';
 import type { Conduct, GroupStage, Source, Stage } from './tournament.ts';
 import { MLS_SPRINT } from './world.ts';
 
 /**
- * A primeira divisão de outros países, de julho ou agosto a maio, sem a segunda. `version` é o ano em que a temporada acaba: 2027 é 2026–27.
+ * A primeira divisão de outros países, de julho ou agosto a maio; a segunda, onde o jogo já a disputa, vem de europe-lower.ts. `version` é o ano em que a temporada acaba: 2027 é 2026–27.
  * Conferido em 30/12/2026.
  */
 export interface EuropeanLeague {
@@ -14,6 +16,8 @@ export interface EuropeanLeague {
   first: Published;
   /** Quem ganha a vaga `vaga_europeia` fica com esta colocação na distribuição das vagas da Uefa. */
   extra?: { place: number };
+  /** A segunda divisão, com o nome da lista no catálogo, e os mata-matas entre as duas. */
+  second?: { list: string; league: Published }; playoffs?: readonly PlayOff[];
 }
 type Tie = TableRule['tiebreakers'][number];
 const table = (...tiebreakers: Tie[]): TableRule => ({ pointsWin: 3, pointsDraw: 1, tiebreakers });
@@ -26,14 +30,23 @@ const split = (key: string, from: number, to: number, legs: 1 | 2, rule: TableRu
   ({ key, kind: 'groups', from: [at('liga', from, to)], groups: 1, legs, table: rule, carry: { stages: ['liga'], ...(more.half ? { half: true } : {}) }, ...(more.beside ? { beside: true } : {}) });
 const conduct: Conduct = { yellows: 5, bench: 9, varFrom: 'liga' };
 
+const ALONE = 'ninguém é rebaixado: a segunda divisão do país ainda não é jogada, e o mata-mata de permanência também não';
 const COMMON = ['cinco amarelos suspendem por um jogo do começo ao fim, e o número de reservas no banco não foi conferido em fonte', 'a lista de inscritos por clube e o prazo dela não são aplicados',
-  'os contratos acabam em 31 de dezembro, e não em 30 de junho, como na vida real', 'ninguém é rebaixado: a segunda divisão do país ainda não é jogada, e o mata-mata de permanência também não'];
+  'os contratos acabam em 31 de dezembro, e não em 30 de junho, como na vida real', ALONE];
 const RESUME = 'a data da volta depois da pausa de inverno é estimada', DAYS = 'as datas da fase final são estimadas', TIES = 'a ordem dos critérios de desempate vem de uma fonte só', TIES_UNREAD = 'a ordem dos critérios de desempate não foi achada em fonte';
 const wiki = (page: string): string => `https://en.wikipedia.org/wiki/2026%E2%80%9327_${page}`;
 const one = (name: string, clubes: number, stages: Stage[], sources: string[], simplified: string[], more: Partial<Published> = {}): Published =>
   ({ name, version: 2027, pools: { clubes }, stages, conduct, champion: at('liga', 1), sources, simplified: [...simplified, ...COMMON], ...more });
 
-export const EUROPE_SINGLE: readonly EuropeanLeague[] = [
+/** Junta a segunda divisão de quem já a tem: a primeira passa a rebaixar. */
+const withLower = (e: EuropeanLeague): EuropeanLeague => {
+  const l = LOWER[e.code];
+  if (!l) return e;
+  const simplified = e.first.simplified!.filter((x) => x !== ALONE).concat(l.note ?? []);
+  return { ...e, first: { ...e.first, awards: { ...e.first.awards, ...l.fall }, simplified }, second: { list: l.list, league: l.league }, ...(l.playoffs ? { playoffs: l.playoffs } : {}) };
+};
+
+export const EUROPE_SINGLE: readonly EuropeanLeague[] = ([
   { code: 'BEL', list: 'Pro League', first: one('Pro League da Bélgica', 18, [league(table('wins', 'goal_difference', 'goals_for', 'away_wins', 'away_difference', 'away_goals'))], [wiki('Belgian_Pro_League')], [RESUME]) },
   { code: 'TUR', list: 'Süper Lig', first: one('Süper Lig', 18, [league(DIRECT)], [wiki('S%C3%BCper_Lig')], [RESUME]) },
   // Três turnos e, depois, os seis de cima e os seis de baixo mais uma vez entre si.
@@ -69,12 +82,12 @@ export const EUROPE_SINGLE: readonly EuropeanLeague[] = [
     { key: 'vaga2', kind: 'knockout', from: [at('titulo', 4), { stage: 'vaga1', take: 'winners' }], legs: 1, tie: ['penalties'], extraTime: true, pairing: 'bracket', host: 'first' }],
     [wiki('Liga_I'), 'https://golazo.ro/liga-1-frf-lpf-calendar-173304'], [DAYS, 'nos grupos finais o desempate começa pelo confronto direto; o meio ponto do arredondamento e os pontos da fase regular não contam', 'a vaga europeia extra é sempre disputada pelo quarto colocado, mesmo quando a copa muda a distribuição'],
     { champion: at('titulo', 1), awards: { vaga_europeia: [{ stage: 'vaga2', take: 'winners' }] }, order: [at('titulo', 1, 6), at('permanencia', 1, 10)] }) },
-];
+] as EuropeanLeague[]).map(withLower);
 
 const CONTINENT = 'o torneio continental de clubes de lá ainda não é jogado', FOREIGN = 'o limite de estrangeiros não é aplicado', GULF = 'a volta depois da Copa da Ásia é estimada, e a mesma pausa se repete todo ano', END = 'a data da última rodada é estimada';
 const far = (name: string, clubes: number, stages: Stage[], sources: string[], simplified: string[], more: Partial<Published> = {}): Published => one(name, clubes, stages, sources, [...simplified, CONTINENT, FOREIGN], more);
 /** Fora da Europa, as ligas que também atravessam o ano. Mesmas regras de virada; não dão vaga na Uefa. */
-export const WORLD_AUTUMN: readonly EuropeanLeague[] = [
+export const WORLD_AUTUMN: readonly EuropeanLeague[] = ([
   { code: 'JPN', list: 'J1 League', first: far('J1 League do Japão', 20, [league(GOALS)], ['https://www.jleague.jp/en/outline/j1/'], []) },
   { code: 'KSA', list: 'Pro League', first: far('Saudi Pro League', 18, [league(DIRECT)], [wiki('Saudi_Pro_League')], [TIES_UNREAD, GULF]) },
   { code: 'QAT', list: 'Stars League', first: far('Stars League do Catar', 12, [league(GOALS)], [wiki('Qatar_Stars_League')], [TIES, GULF]) },
@@ -91,7 +104,7 @@ export const WORLD_AUTUMN: readonly EuropeanLeague[] = [
   { code: 'RSA', list: 'Premiership', first: far('Premiership da África do Sul', 16, [league(GOALS)], [wiki('South_African_Premiership'), 'https://diskizone.com/leagues/betway-premiership-2'], [TIES_UNREAD]) },
   { code: 'TUN', list: 'Ligue 1', first: far('Ligue 1 da Tunísia', 16, [league(DIRECT)], ['https://fr.wikipedia.org/wiki/Championnat_de_Tunisie_de_football_2026-2027', 'https://www.webdo.tn/fr/actualite/sport/le-calendrier-des-journees-de-ligue-1-pour-la-saison-2026-2027/401856/'], [TIES, END]) },
   { code: 'ALG', list: 'Ligue 1', first: far('Ligue 1 da Argélia', 16, [league(DIRECT)], ['https://lagazettedufennec.com/nouvelle-saison-de-la-ligue-1-mobilis-le-calendrier-complet/', wiki('Algerian_Ligue_Professionnelle_1')], ['depois do confronto direto vale o saldo geral, e não o do primeiro turno, como na regra']) },
-];
+] as EuropeanLeague[]).map(withLower);
 /** Todas as ligas de uma divisão que atravessam o ano. */
 /** A MLS nasce com o mundo na temporada curta de 2027, ainda por começar, e reabre em julho como as outras. */
 export const AUTUMN_SINGLE: readonly EuropeanLeague[] = [...EUROPE_SINGLE, ...WORLD_AUTUMN, { code: 'USA', list: MLS_SPRINT.name, first: MLS_SPRINT }];
