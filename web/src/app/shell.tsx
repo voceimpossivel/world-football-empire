@@ -16,6 +16,7 @@ import { Link, navigate, usePath, useSession, useUi } from './context.tsx';
 import { LiveNow } from './live-now.tsx';
 import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
+import { plain } from './game.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
 const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', news: 'news', history: 'history' };
@@ -62,8 +63,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   ];
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
-  const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const found = all.filter((d) => plain(d.label).includes(plain(query.trim())));
+  const found = all.filter((d) => plain(d.label).includes(plain(query)));
   const go = (d: Destination | undefined) => { if (d) { onClose(); navigate(d.to); } };
   return (
     <Dialog title={t('palette.title')} onClose={onClose} className="palette">

@@ -431,6 +431,7 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .day-games a { display: flex; align-items: center; gap: .625rem; color: inherit; text-decoration: none; font-weight: 600; } .day-games a:is(:hover, :focus-visible) { color: var(--pitch); text-decoration: underline; } .day-games li > a:first-child { justify-content: end; text-align: right; }
 .day-games .versus { display: grid; justify-items: center; text-align: center; } .day-games .versus :is(strong, .score) { font-size: 1.375rem; font-stretch: 78%; font-weight: 850; font-variant-numeric: tabular-nums; } .day-games .note { grid-column: 1 / -1; text-align: center; }
 .day-games .own { background: var(--raised); box-shadow: inset .25rem 0 0 var(--pitch); }
+.country-code { padding: .125rem .5rem; border-radius: 5px; background: var(--side); color: var(--flag-a); font-stretch: 82%; font-weight: 800; letter-spacing: .04em; } :root[data-contrast='high'] .country-code { color: #fff; }
 .regional { margin-top: 1rem; } .regional > summary { padding-block: .375rem; font-weight: 680; } .regional[open] > summary { margin-bottom: .75rem; }
 .board th .hint { display: block; font-weight: 400; }
 .comp-now { display: grid; margin-top: .5rem; } .comp-now strong { font-size: 1.125rem; }

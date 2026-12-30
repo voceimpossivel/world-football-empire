@@ -265,7 +265,10 @@ export function tableOf(d: Pick<Routes['getStandings']['response'], 'table' | 's
   return d?.table ?? d?.stages?.flatMap((s) => s.groups).findLast((g) => g.some((r) => r.team.teamId === teamId)) ?? null;
 }
 
-type Placed = { name: string; country: { id: string; name: string } | null; region: string | null; tier: number | null; decider: boolean };
+/** Texto sem acento nem maiúscula, para busca. */
+export const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+type Placed = { name: string; country: { id: string; name: string; code?: string } | null; region: string | null; tier: number | null; decider: boolean };
 /** Campeonatos por país: primeiro o de casa, depois os internacionais, depois os demais em ordem alfabética. Em cada um: divisões, copas, repescagens; os regionais à parte. */
 export function byCountry<C extends Placed>(list: readonly C[], home: string | null, locale: string): { country: C['country']; list: C[]; regional: C[] }[] {
   const groups = new Map<string, C[]>();

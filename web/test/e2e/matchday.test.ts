@@ -81,6 +81,10 @@ test('dia de jogo: a escalação e as ordens salvas são as que o motor real jog
   // Do menu chega-se a este campeonato pela lista do mundo.
   await page.getByRole('link', { name: 'Campeonatos do mundo' }).click();
   await page.getByLabel('Universo').selectOption(s.u.universeId);
+  const search = page.getByLabel('Procurar campeonato');
+  await search.fill('zzz');
+  await visible(page, 'Nenhum campeonato com esse nome.');
+  await search.fill('');
   await page.locator(`.champs a[href="/edition/${edition.rows[0]!.id}"]`).click();
   await row.waitFor();
   assert.deepEqual(s.problems, []);

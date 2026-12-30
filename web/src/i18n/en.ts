@@ -1028,6 +1028,8 @@ export const en: Messages = {
   'prefs.crestsNotice': 'These crests are listed as public domain on Wikimedia Commons and are registered trademarks of each club. No club has authorised, endorsed or sponsored this game. Other clubs appear with a generic design. Each name links to its source page.',
   'transfers.pendingOne': '{club}: one offer waiting for your answer until {day}.',
   'competitions.champion': 'Champion',
+  'champs.search': 'Search competitions',
+  'champs.notFound': 'No competition with that name.',
   'champs.title': 'World competitions',
   'champs.intro': 'Leagues and cups from every country in this world, in the current season.',
   'champs.tier': '{n}',

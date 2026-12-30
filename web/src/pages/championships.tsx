@@ -2,11 +2,11 @@ import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { byCountry, seasonName } from '../app/game.ts';
+import { byCountry, plain, seasonName } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { ClubName, Crest } from '../ui/club.tsx';
-import { Button, Empty, Icon, Loaded, Notice, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Button, Empty, Field, Icon, Loaded, Notice, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Score } from './fixtures.tsx';
 
 type Championship = Routes['getUniverseCompetitions']['response']['competitions'][number];
@@ -30,19 +30,28 @@ function World({ universeId, home }: { universeId: string; home: string | null }
   const { t } = i18n;
   const [country, setCountry] = useState('');
   const [category, setCategory] = useState('men_first');
+  const [text, setText] = useState('');
   const query = useQuery('getUniverseCompetitions', { params: { universeId } }, WORLD_REFRESH);
   return (
     <Loaded query={query}>{({ competitions }) => {
       if (!competitions.length) return <Empty title={t('champs.empty')}><p>{t('champs.emptyHint')}</p></Empty>;
       const categories = [...new Set(competitions.map((c) => c.category))], kind = categories.includes(category) ? category : categories[0]!;
-      const groups = byCountry(competitions.filter((c) => c.category === kind), home, i18n.locale), shown = groups.filter((g) => !country || (g.country?.id ?? 'world') === country);
+      const groups = byCountry(competitions.filter((c) => c.category === kind), home, i18n.locale), wanted = plain(text);
+      // O nome do país também acha: "alemanha" mostra tudo o que há lá.
+      const shown = groups.filter((g) => !country || (g.country?.id ?? 'world') === country).flatMap((g) => {
+        const hit = (c: Championship) => plain(c.name).includes(wanted), all = plain(g.country?.name ?? t('champs.international')).includes(wanted);
+        const of = all ? g : { ...g, list: g.list.filter(hit), regional: g.regional.filter(hit) };
+        return of.list.length + of.regional.length ? [of] : [];
+      });
       return (
         <>
           <div className="filters">
+            <Field label={t('champs.search')} type="search" value={text} onChange={(e) => setText(e.target.value)} />
             <Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...groups.map((g) => [g.country?.id ?? 'world', g.country?.name ?? t('champs.international')] as const)]} onChange={setCountry} />
             {categories.length > 1 && <Select label={t('club.team')} value={kind} options={categories.map((c) => [c, i18n.code('category', c)] as const)} onChange={(c) => { setCategory(c); setCountry(''); }} />}
           </div>
-          <div className="books">{shown.map((g) => <Panel key={g.country?.id ?? 'world'} title={g.country?.name ?? t('champs.international')}>{g.list.length > 0 && <ul className="champs">{g.list.map((c) => <Row key={c.id} c={c} />)}</ul>}{g.regional.length > 0 && <details className="regional"><summary>{t('champs.regional', { n: g.regional.length })}</summary><ul className="champs">{g.regional.map((c) => <Row key={c.id} c={c} />)}</ul></details>}</Panel>)}</div>
+          {!shown.length && <p role="status">{t('champs.notFound')}</p>}
+          <div className="books">{shown.map((g) => <Panel key={g.country?.id ?? 'world'} title={g.country?.name ?? t('champs.international')} aside={g.country && <span className="country-code" aria-hidden="true">{g.country.code}</span>}>{g.list.length > 0 && <ul className="champs">{g.list.map((c) => <Row key={c.id} c={c} />)}</ul>}{g.regional.length > 0 && <details className="regional" open={wanted !== ''}><summary>{t('champs.regional', { n: g.regional.length })}</summary><ul className="champs">{g.regional.map((c) => <Row key={c.id} c={c} />)}</ul></details>}</Panel>)}</div>
         </>
       );
     }}</Loaded>

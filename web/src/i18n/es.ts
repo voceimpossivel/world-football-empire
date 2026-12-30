@@ -1028,6 +1028,8 @@ export const es: Messages = {
   'prefs.crestsNotice': 'Estos escudos constan como dominio público en Wikimedia Commons y son marcas registradas de cada club. Ningún club autorizó, apoya ni patrocina este juego. Los demás clubes aparecen con un diseño genérico. Cada nombre lleva a la página de origen.',
   'transfers.pendingOne': '{club}: una oferta esperando tu respuesta hasta el {day}.',
   'competitions.champion': 'Campeón',
+  'champs.search': 'Buscar campeonato',
+  'champs.notFound': 'Ningún campeonato con ese nombre.',
   'champs.title': 'Campeonatos del mundo',
   'champs.intro': 'Ligas y copas de todos los países de este mundo, con la temporada actual.',
   'champs.tier': '{n}.ª',
