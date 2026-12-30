@@ -293,8 +293,6 @@
       {"name": "Ynaiã", "pos": "DF", "birth": "1999-06-21", "wikidata": "Q137831852"},
       {"name": "Adriano Júnior", "pos": "MF", "birth": "1999-08-22", "wikidata": "Q96214738"},
       {"name": "Karl", "pos": "MF", "birth": "1993-04-07", "wikidata": "Q29046812"},
-      {"name": "Mateus Norton", "pos": "MF", "birth": "1996-07-19", "wikidata": "Q31126302", "height": 175},
-      {"name": "Sillas", "pos": "MF", "birth": "1995-05-05", "wikidata": "Q130641890"},
       {"name": "Daniel Amorim", "pos": "FW", "birth": "1989-09-15", "wikidata": "Q66619098", "height": 191},
       {"name": "João Lucas", "pos": "FW", "birth": "2000-08-18", "wikidata": "Q131173768"}
     ]},
@@ -436,6 +434,8 @@
       {"name": "Clessione", "pos": "ST", "yearGuess": 1994}
     ]},
     {"id": "bra-altos", "squadAsOf": "2026-11-16", "source": "https://aa-altos.com/", "players": [
+      {"name": "Franklin", "pos": "RB", "yearGuess": 1996},
+      {"name": "Natalício", "pos": "AM", "yearGuess": 2001},
       {"name": "Zé Carlos", "pos": "GK", "birth": "1985-09-09", "wikidata": "Q266602"},
       {"name": "João Ciriaco", "pos": "GK", "yearGuess": 1996},
       {"name": "Igor Reis", "pos": "CB", "yearGuess": 1999},
@@ -679,6 +679,60 @@
       {"name": "Kaio Wilker", "pos": "AM", "yearGuess": 2000},
       {"name": "Pedrinho", "pos": "FW", "birth": "2004-02-06"},
       {"name": "Mateus Gonçalves", "pos": "FW", "yearGuess": 1994}
+    ]},
+    {"id": "bra-fc-cascavel", "squadAsOf": "2026-12-08", "source": "https://gazetadoparana.com.br/", "players": [
+      {"name": "Luiz Fernando", "pos": "CB", "yearGuess": 1995},
+      {"name": "Allan Christian", "pos": "DM", "yearGuess": 1994},
+      {"name": "Brendon Sobral", "pos": "AM", "yearGuess": 2002},
+      {"name": "Caio Rangel", "pos": "FW", "yearGuess": 1996},
+      {"name": "Emerson Brito", "pos": "FW", "yearGuess": 2002},
+      {"name": "Andrés Molinas", "pos": "FW", "country": "PAR", "yearGuess": 2002}
+    ]},
+    {"id": "bra-novo-hamburgo", "squadAsOf": "2026-12-09", "source": "https://www.jornalrs.com.br/", "players": [
+      {"name": "Breno Bueno", "pos": "GK", "yearGuess": 2002},
+      {"name": "Rafael Dumas", "pos": "CB", "yearGuess": 1995},
+      {"name": "João Barbieri", "pos": "RB", "yearGuess": 2002},
+      {"name": "Maicon Silva", "pos": "RB", "yearGuess": 1993},
+      {"name": "Clébio", "pos": "DM", "yearGuess": 2004},
+      {"name": "Maurício", "pos": "AM", "yearGuess": 2002},
+      {"name": "Guto", "pos": "AM", "yearGuess": 1999},
+      {"name": "João Victor", "pos": "FW", "yearGuess": 2001},
+      {"name": "Tiago de Leonço", "pos": "FW", "yearGuess": 1992}
+    ]},
+    {"id": "bra-porto-vitoria", "squadAsOf": "2026-12-08", "source": "https://tribunaonline.com.br/", "players": [
+      {"name": "Léo Rodrigues", "pos": "GK", "yearGuess": 1987},
+      {"name": "João Victor", "pos": "CB", "yearGuess": 2004},
+      {"name": "Yuri Santana", "pos": "CB", "yearGuess": 2004},
+      {"name": "Maurício", "pos": "LB", "yearGuess": 2000},
+      {"name": "Marcudinho", "pos": "FW", "yearGuess": 1995}
+    ]},
+    {"id": "bra-atletico-pi", "squadAsOf": "2026-12-07", "source": "https://conectapiaui.com.br/", "players": [
+      {"name": "Mateus Norton", "pos": "MF", "birth": "1996-07-19", "wikidata": "Q31126302", "height": 175},
+      {"name": "Sillas", "pos": "MF", "birth": "1995-05-05", "wikidata": "Q130641890"},
+      {"name": "Caio Alan", "pos": "GK", "yearGuess": 1997},
+      {"name": "Geaze", "pos": "GK", "yearGuess": 1994},
+      {"name": "Mário Neto", "pos": "GK", "yearGuess": 2007},
+      {"name": "Leandro Amorim", "pos": "CB", "yearGuess": 1990},
+      {"name": "Zé Leandro", "pos": "CB", "yearGuess": 1998},
+      {"name": "Éverson Bispo", "pos": "CB", "yearGuess": 1997},
+      {"name": "Tenório", "pos": "LB", "yearGuess": 2001},
+      {"name": "Kaio Cristian", "pos": "LB", "yearGuess": 1998},
+      {"name": "Melk", "pos": "RB", "yearGuess": 2004},
+      {"name": "Wesley Souza", "pos": "RB", "yearGuess": 1997},
+      {"name": "Cauã Marley", "pos": "DM", "yearGuess": 2005},
+      {"name": "Maiquinho", "pos": "AM", "yearGuess": 2006},
+      {"name": "Erick Salles", "pos": "FW", "yearGuess": 1995},
+      {"name": "Vítor Jacaré", "pos": "FW", "yearGuess": 1999},
+      {"name": "Lucas Reis", "pos": "ST", "yearGuess": 2001}
+    ]},
+    {"id": "bra-piaui", "squadAsOf": "2026-11-19", "source": "https://conectapiaui.com.br/", "players": [
+      {"name": "Luís Eduardo", "pos": "GK", "yearGuess": 2005},
+      {"name": "Lucas Souza", "pos": "CB", "yearGuess": 1998},
+      {"name": "Vinícius Riquelme", "pos": "CB", "yearGuess": 2006},
+      {"name": "Felipe Prado", "pos": "DF", "yearGuess": 2005},
+      {"name": "Igor Sanchs", "pos": "DF", "yearGuess": 1998},
+      {"name": "Patrick", "pos": "DM", "yearGuess": 1995},
+      {"name": "Lawan", "pos": "FW", "yearGuess": 2005}
     ]}
   ]
 }
