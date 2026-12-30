@@ -137,7 +137,7 @@ test('carreira: só de atleta do arquivo, com anos em ordem e números possívei
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.length > 1700, String(keys.length));
   for (const p of CAREERS.players) {
-    assert.ok(pros.has(`${p.name}|${p.birth}`) && /^Q\d+$/.test(p.item) && p.clubs.length + p.national.length > 0, p.name);
+    assert.ok(pros.has(`${p.name}|${p.birth}`) && (p.item === undefined ? !!p.article : /^Q\d+$/.test(p.item)) && p.clubs.length + p.national.length > 0, p.name);
     for (const r of [...p.clubs.map((c) => c.slice(3, 7)), ...p.national.map((n) => n.slice(2))] as (number | null)[][]) {
       const [from, to, matches, goals] = r as [number | null, number | null, number | null, number | null];
       assert.ok((!from || from >= Number(p.birth.slice(0, 4)) + 7) && (!from || !to || from <= to) && (matches ?? 0) >= 0 && (goals ?? 0) >= 0 && (matches === null || goals === null || goals <= matches * 1.5 + 4), `${p.name}: ${r.join()}`);

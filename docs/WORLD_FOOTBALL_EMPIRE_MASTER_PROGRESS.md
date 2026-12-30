@@ -186,9 +186,9 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: 255 atletas reais com posição mais exata (Wikidata); pontas deixam de virar centroavantes, goleiro reserva não passa do titular e o sorteio dos inventados tem teto.
 - 30/12/2026: jogos do mesmo dia são preparados em ordem fixa; antes, a mesma semente podia contar histórias diferentes quando um atleta servia a duas equipes no dia.
 - 30/12/2026: elencos de Palmeiras, Flamengo, Botafogo, Atlético Mineiro, Atlético Goianiense, Goiás, Chapecoense e Cuiabá atualizados com voltas de empréstimo, saídas e anúncios de dezembro.
-- 30/12/2026: carreira real de 3.167 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
+- 30/12/2026: carreira real de 3.480 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
 - 30/12/2026: atributos dos atletas reais calculados de fatos públicos (gols, seleção, Copa, prêmios, jogos), com 1.849 fichas em `real-quality.json`; mais 113 atletas da Europa.
-- 30/12/2026: títulos de 688 atletas reais na ficha (`career.titles`), do cruzamento das listas de campeões com os anos em cada clube; só os que não deixam dúvida. Clubes, jogos e gols de 2.541 atletas pela Wikipédia; posição exata de mais 1.111, segunda posição de 235 e pé de 119, com fonte.
+- 30/12/2026: títulos de 748 atletas reais na ficha (`career.titles`), do cruzamento das listas de campeões com os anos em cada clube; só os que não deixam dúvida. Clubes, jogos e gols de 2.541 atletas pela Wikipédia; posição exata de mais 1.111, segunda posição de 235 e pé de 119, com fonte.
 - 30/12/2026: a moral da equipe espera do favorito o que ele faz em campo; clube grande deixou de viver em baixa.
 - 30/12/2026: estatísticas e nota de cada atleta por partida e por temporada (migração 0092).
 - 30/12/2026: sub-15 em todo clube com base, com liga, copa, subida ao sub-17 e nova geração.
