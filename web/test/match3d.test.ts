@@ -679,3 +679,11 @@ test('carrinho: quem está de pé sai de cima das pernas de quem está no chão,
   assert.ok(out.get(4)!.y < -0.3); assert.deepEqual([...out.keys()].sort(), [3, 4]);
   m.phase = 1; assert.equal(asides(track, m, new Map()).size, 0, 'bola parada não mexe em ninguém');
 });
+
+test('estádio oval com cobertura só nos lados: ela segue pela curva até o meio de cada canto', () => {
+  const side = (roof: 'full' | 'none') => ({ tiers: 2, roof }), at = (outline: 'oval' | 'rounded') => layoutOf({ length: 105, width: 68 }, { name: '', capacity: 54000, plan: { outline, track: null, corners: 'closed', stands: { main: side('full'), opposite: side('full'), left: side('none'), right: side('none') } } }).parts;
+  const oval = at('oval');
+  assert.deepEqual([0, 2, 4, 6].map((i) => { const b = oval[i]!.brim!; return b.b - b.a; }), [0.5, 0.5, 0.5, 0.5]);
+  assert.deepEqual([1, 5].map((i) => oval[i]!.roof !== null), [true, true]); assert.equal(oval[3]!.roof, null);
+  assert.ok(at('rounded').every((p) => !p.brim), 'canto fechado curto não muda');
+});

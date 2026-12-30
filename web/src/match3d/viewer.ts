@@ -63,6 +63,11 @@ const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
 
 /** Leva `at` até `to` como uma mola amortecida, que chega sem passar do ponto. */
 const PULL = new Vector3();
+/** Alguém em pé em (x, z) fica na frente da bola, vista de `eye`? */
+export const blocks = (eye: { x: number; z: number }, ball: { x: number; z: number }, x: number, z: number): boolean => {
+  const ax = ball.x - eye.x, az = ball.z - eye.z, l = Math.hypot(ax, az) || 1, along = ((x - eye.x) * ax + (z - eye.z) * az) / (l * l);
+  return along > -0.1 && along < 0.9 && Math.abs((x - eye.x) * az - (z - eye.z) * ax) / l < 0.8;
+};
 function ease(at: Vector3, speed: Vector3, to: Vector3, w: number, dt: number): void {
   const fade = Math.exp(-w * dt), off = at.sub(to);
   PULL.copy(off).multiplyScalar(w).add(speed);
@@ -616,6 +621,8 @@ export class Viewer {
     }
     this.#cut = false;
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld(); this.#hide();
+    // Câmera próxima: juiz entre a lente e a bola não é desenhado, como quem sai da frente do câmera.
+    this.#officials.men.forEach((o, i) => { this.#judges[i]!.figure.root.visible = !(this.camera === 'near' && blocks(v.position, this.#ball.position, o.x, -o.y)); });
     // A sombra acompanha a jogada em passos inteiros, para a borda não tremer.
     const sx = Math.round(limit(this.#look.x, L - 20) / 4) * 4, sz = Math.round((this.#look.z * 0.6) / 4) * 4;
     this.#sun.target.position.set(sx, 0, sz); this.#sun.position.copy(MOODS[this.#mood].from).multiplyScalar(90).add(this.#sun.target.position);
