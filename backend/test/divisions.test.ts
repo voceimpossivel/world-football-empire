@@ -46,14 +46,14 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
   assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);
   assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [19, 0]);
-  // Os vizinhos: cada liga acabou, com todos na classificação, e o ano seguinte tem os mesmos clubes. Só Noruega, Suécia e Coreia têm a segunda divisão e o mata-mata, que o teste delas confere.
+  // Os vizinhos: cada liga acabou, com todos na classificação, e o ano seguinte tem os mesmos clubes. Dez deles têm a segunda divisão, três com o mata-mata: test/world-seconds.test.ts confere.
   const { rows: near } = await db.query<{ id: string; code: string; name: string; state: string; n: number }>(
     `SELECT k.id, k.code, c.name, e.state, (SELECT count(*)::int FROM competitions.final_standing s WHERE s.edition_id = e.id) n FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id JOIN world.country k ON k.id = c.country_id
      WHERE k.code = ANY('{ARG,BOL,CHI,COL,ECU,KOR,MEX,NOR,PAR,PER,SWE,URU,VEN}') AND e.season = '2027' AND c.tier = 1 ORDER BY k.code`);
   assert.deepEqual(near.map((x) => [x.code, x.state, x.n]), [...regulations.SOUTH_AMERICA, ...regulations.WORLD_CALENDAR].sort((a, b) => (a.code < b.code ? -1 : 1)).map((x) => [x.code, 'finished', x.league.pools['clubes']]));
   for (const x of near) {
     const next = { ...ask, countryId: x.id, code: x.code };
-    assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, next)), await inTx(db, (tx) => openNextCups(tx, next))], [x.code === 'KOR' || x.code === 'NOR' || x.code === 'SWE' ? 3 : 1, x.code === 'BOL' || x.code === 'URU' ? 1 : 0], x.code);
+    assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, next)), await inTx(db, (tx) => openNextCups(tx, next))], [{ KOR: 3, NOR: 3, SWE: 3, ARG: 2, URU: 2, CHI: 2, COL: 2, ECU: 2, PER: 2, PAR: 2 }[x.code] ?? 1, x.code === 'BOL' || x.code === 'URU' ? 1 : 0], x.code);
   }
   // Libertadores e Sul-Americana: jogadas até o fim, com os caminhos de uma na outra, e reabertas com os classificados do ano.
   const cups = async (season: string) => (await db.query<{ name: string; state: string; pools: Record<string, number>; countries: Record<string, number>; feeds: number }>(

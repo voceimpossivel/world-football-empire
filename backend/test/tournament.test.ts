@@ -19,7 +19,7 @@ function enter(reg: Regulation): Entrant[] {
   let n = 0;
   return Object.entries(reg.pools).flatMap(([pool, size]) => Array.from({ length: size }, (_, i): Entrant => {
     n++;
-    return { teamId: `${pool}-${i}`, pool, seed: n, country: COUNTRIES[reg.name]?.[pool]?.[i] ?? 'BRA', region: reg === WORLD_CUP ? CONFED[(i * 7) % 48]! : reg.name === 'Major League Soccer' ? Object.values(MLS_STATE)[i]! : UF[n % UF.length]! };
+    return { teamId: `${pool}-${i}`, pool, seed: n, country: COUNTRIES[reg.name]?.[pool]?.[i] ?? 'BRA', region: reg === WORLD_CUP ? CONFED[(i * 7) % 48]! : reg.name === 'Major League Soccer' ? Object.values(MLS_STATE)[i]! : reg.name === 'Liga 2' ? ['LOR', 'CAJ', 'LIM', 'CUS'][n % 4]! : UF[n % UF.length]! };
   }));
 }
 /** Joga o torneio inteiro com placares sorteados, fase a fase, como o mundo faria. */

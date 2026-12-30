@@ -16,8 +16,8 @@ export type Source =
   | { stage: string; from: number; to: number; worst: number }
   /** Colocações da tabela anual, que soma os turnos em `Regulation.annual`. */
   | { annual: true; from: number; to: number }
-  /** Os n melhores da tabela anual sem contar quem já vem desta colocação. */
-  | { annual: true; best: number; besides: { stage: string; from: number; to: number } };
+  /** Os n melhores da tabela anual sem contar quem já vem desta colocação, ou quem venceu este mata-mata. */
+  | { annual: true; best: number; besides: { stage: string; from: number; to: number } | { stage: string; take: 'winners' } };
 
 /** O que decide um confronto empatado, em ordem. merit: passa quem tem a melhor campanha. */
 export type TieBreak = 'away_goals' | 'merit' | 'penalties';
@@ -187,7 +187,7 @@ export function sourceSize(reg: Regulation, size: ReadonlyMap<string, number>, s
   if (!from || n === undefined) return fail(`fase ${s.stage} não vem antes`);
   if ('take' in s) return from.kind === 'knockout' && !(from.once && s.take === 'losers') ? n / 2 : fail(`${s.stage} não é mata-mata`);
   if (from.kind !== 'groups' || s.from < 1 || s.to < s.from || s.to > n / tablesOf(from)) return fail(`colocação inválida em ${s.stage}`);
-  if ('except' in s && s.except !== undefined && !(tablesOf(from) === 1 && from.from.some((x) => 'pool' in x && x.pool === s.except) && s.to <= n - reg.pools[s.except]!)) return fail(`caminho ${s.except} não pode ficar de fora em ${s.stage}`);
+  if ('except' in s && s.except !== undefined && !(s.except in reg.pools && s.to <= n / tablesOf(from) - reg.pools[s.except]!)) return fail(`caminho ${s.except} não pode ficar de fora em ${s.stage}`);
   const all = (s.to - s.from + 1) * tablesOf(from), cut = 'worst' in s ? s.worst : s.best;
   return cut === undefined ? all : cut <= all ? cut : fail(`vagas demais em ${s.stage}`);
 }

@@ -108,8 +108,9 @@ function regulationFor(name: string, clubs: number, season: string): Published {
  * a última é completada, por reputação, com clubes que não estão em nenhuma. Devolve quantas edições criou; país sem divisões em fases: nulo.
  */
 export async function openNextDivisions(tx: Tx, n: { universeId: string; countryId: string; code: string; season: string; nextSeason: string; seed: string }): Promise<number | null> {
-  const past = (await tx.query<{ id: string; competition: string; rules: string; tier: number; name: string; clubs: number }>(
-    `SELECT e.id, e.competition_id competition, e.rule_set_id rules, c.tier, r.name, (r.body->'pools'->>'clubes')::int clubs FROM competitions.edition e
+  const past = (await tx.query<{ id: string; competition: string; rules: string; tier: number; name: string; clubs: number; reserves: string[] }>(
+    `SELECT e.id, e.competition_id competition, e.rule_set_id rules, c.tier, r.name, (r.body->'pools'->>'clubes')::int clubs,
+       ARRAY(SELECT x.team_id::text FROM competitions.entry x WHERE x.edition_id = e.id AND x.pool = 'reservas' ORDER BY x.seed) reserves FROM competitions.edition e
      JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
      WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.format = 'staged' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier`, [n.universeId, n.countryId, n.season])).rows;
   if (!past.length) return null;
@@ -123,14 +124,15 @@ export async function openNextDivisions(tx: Tx, n: { universeId: string; country
   if (swap) for (const r of rows) r.outcome = r.team === swap.up ? 'promoted' : r.team === swap.down ? 'relegated' : r.outcome;
   let made = 0;
   for (const p of past) {
-    const teamIds = [...from(p.tier - 1, 'relegated'), ...from(p.tier, null), ...from(p.tier + 1, 'promoted')];
+    // A filial fica na divisão, por caminho próprio.
+    const teamIds = [...from(p.tier - 1, 'relegated'), ...from(p.tier, null).filter((t) => !p.reserves.includes(t)), ...from(p.tier + 1, 'promoted')];
     if (p === past.at(-1) && teamIds.length < p.clubs) teamIds.push(...(await tx.query<{ id: string }>(
       `SELECT t.id FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE c.universe_id = $1 AND c.country_id = $2 AND t.category = 'men_first' AND t.id <> ALL($3) ORDER BY c.reputation DESC, c.name LIMIT $4`,
       [n.universeId, n.countryId, rows.map((r) => r.team), p.clubs - teamIds.length])).rows.map((r) => r.id));
     // Mundo criado antes de a divisão de baixo existir: sem quem entre no lugar, fica quem cairia.
     if (p === past.at(-1) && teamIds.length < p.clubs) teamIds.push(...from(p.tier, 'relegated').slice(0, p.clubs - teamIds.length));
     const e = await openStagedSeason(tx, {
-      competitionId: p.competition, season: n.nextSeason, ruleSetId: p.rules, regulation: regulationFor(p.name, teamIds.length, n.nextSeason), pools: { clubes: teamIds },
+      competitionId: p.competition, season: n.nextSeason, ruleSetId: p.rules, regulation: regulationFor(p.name, teamIds.length, n.nextSeason), pools: { clubes: teamIds, ...(p.reserves.length ? { reservas: p.reserves } : {}) },
       drawSeed: BigInt(seedOf(n.seed, 'competitions', `${n.code}:men_first:${n.nextSeason}:${p.tier}`)),
     });
     if (e.created) made++;
