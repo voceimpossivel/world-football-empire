@@ -70,16 +70,16 @@ test('partida quebrada não toma a vaga das outras, e a espera recomeça depois 
   live.start(30);
   await until(() => live.running.has(good));
 
-  // Motor morto três vezes, com um trecho saudável entre elas: a espera é sempre a primeira, de 1 s.
+  // Motor morto três vezes, com um trecho saudável entre elas: a contagem, que define a espera, volta sempre à primeira. O relógio só prova que houve espera: máquina lenta demora mais.
   const engines = () => execFileSync('ps', ['-o', 'pid=,comm=', '--ppid', String(process.pid)], { encoding: 'utf8' }).split('\n').filter((l) => /wfe_match/.test(l)).map((l) => Number(l.trim().split(' ')[0]));
   for (let i = 0; i < 3; i++) {
-    await until(() => live.running.has(good));
-    await sleep(500);
+    await until(() => live.running.has(good) && live.streak(good) === 0);
+    const t0 = performance.now();
     for (const pid of engines()) process.kill(pid, 'SIGKILL');
     await until(() => !live.running.has(good));
-    const t0 = performance.now();
+    assert.equal(live.streak(good), 1, `queda ${i}`);
     await until(() => live.running.has(good));
-    assert.ok(performance.now() - t0 < 1900, `espera ${i}: ${performance.now() - t0} ms`);
+    assert.ok(performance.now() - t0 > 800, `espera ${i}: ${performance.now() - t0} ms`);
   }
   await live.stop();
 });

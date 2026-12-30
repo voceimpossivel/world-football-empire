@@ -3,9 +3,10 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, 
 import { contrast } from '../app/identity.ts';
 import type { Seat } from './crowd.ts';
 import { AISLE, GAP, type Layout } from './ground.ts';
+import { facade } from './town.ts';
 import { apart } from './kit.ts';
 import { underRoof, type Opening } from './light.ts';
-import { canvasOf, dice, type Pitch } from './paint.ts';
+import { canvasOf, type Pitch } from './paint.ts';
 
 /** Letra branca, ou escura quando o fundo é claro. */
 const inkOn = (hex: string): string => (contrast(hex, '#ffffff') >= 3 ? '#ffffff' : '#10131a');
@@ -71,11 +72,13 @@ function screens(o: Layout, colours: readonly string[], clubs: readonly [string,
   return g;
 }
 
-export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout): Group {
+export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonly [string, string], o: Layout, photo: Texture): Group {
   const g = new Group(), { bowl, tiers, parts, opening: roof } = o;
   const solid = (color: string, more: object = {}) => underRoof(new MeshStandardMaterial({ color, roughness: 0.9, side: DoubleSide, ...more }), roof);
   const put = (profile: [number, number][], m: Material, only?: (part: number) => boolean, shade = false) => { const x = new Mesh(bowl.sweep(profile, only), m); x.receiveShadow = shade; g.add(x); };
-  const concrete = solid('#8d9097'), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
+  photo.wrapS = photo.wrapT = RepeatWrapping; photo.repeat.set(1 / 4.8, 1 / 4.8);
+  // A foto do concreto tem cinza médio 0,5: a cor do material compensa.
+  const concrete = solid('#c3c7cf', { map: photo }), dark = solid('#2b3038'), steel = solid('#c4cad2', { roughness: 0.45, metalness: 0.5 });
   // Degraus: piso de concreto e, no espelho, os assentos na cor do mandante, com escadas a cada treze metros.
   const step = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, side: DoubleSide }), seat = new Color(o.seats?.[0] ?? '#000000'); if (!o.seats) seat.set(apart(colours[0]!, '#ffffff') < 90 ? colours[2] ?? '#2a3a5c' : colours[0]!).multiplyScalar(0.55);
   step.onBeforeCompile = (s) => {
@@ -99,7 +102,7 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   put([[0, 0], [0, 1.25], [0.12, 1.25], [low.d, low.h]], solid('#3b424c'));
   // Entre um anel e o de cima: parede do corredor e parapeito.
   tiers.slice(1).forEach((t, i) => { const [d, h] = after(tiers[i]!), has = (k: number) => parts[k]!.tiers > i + 1; put([[d, h], [d, h + 1.85]], dark, has); put([[d, h + 0.95], [t.d - 1.2, h + 0.95], [t.d - 1.2, h + 3.95], [t.d - 1.05, h + 3.95], [t.d, t.h]], concrete, has); });
-  const shell = underRoof(new MeshStandardMaterial({ color: '#9a9ea4', roughness: 0.9, side: DoubleSide }), roof, true);
+  const shell = facade(o, photo);
   // Fundo da arquibancada: sobe até a cobertura, ou só um parapeito, e desce por fora até o chão.
   parts.forEach((q, k) => { if (q.tiers) { const wall = q.roof ? q.roof.y + 3 : q.top + 1.3, only = (i: number) => i === k; put([[q.end, q.top], [q.end, wall]], dark, only); put([[q.end + 0.4, wall], [q.end + 0.4, 0]], shell, only); put([[q.end, wall], [q.end + 0.4, wall]], concrete, only); } });
   // Onde um setor acaba e o vizinho é mais baixo, a lateral aparece: fecha com concreto.
@@ -149,15 +152,12 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
   const spots = new Float32Array(lampAt.flatMap(([x, y, z]) => [x, y, z]));
   const halo = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(spots, 3)), new PointsMaterial({ map: glow, size: 9, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }));
   halo.name = 'halo'; halo.visible = false; halo.frustumCulled = false; g.add(halo);
-  const floor = new Mesh(new PlaneGeometry(1400, 1400), underRoof(new MeshStandardMaterial({ color: '#59616b', roughness: 0.95 }), roof, true));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; g.add(floor);
   if (o.track) {
     // Pista de atletismo: oito raias de borracha em volta do campo.
     const lanes = canvasOf(8, 256, (c) => { c.fillStyle = '#7d3323'; c.fillRect(0, 0, 8, 256); c.fillStyle = '#cfc6bf'; for (let i = 0; i <= 8; i++) c.fillRect(0, Math.min(252, i * 31.5), 8, 2); }); lanes.wrapS = RepeatWrapping;
     const run = bowl.sweep([[-10.6, -0.03], [-0.8, -0.03]]), uv = run.getAttribute('uv') as BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / 9.8);
     const lane = new Mesh(run, underRoof(new MeshStandardMaterial({ map: lanes, roughness: 0.95, side: DoubleSide }), roof)); lane.receiveShadow = true; g.add(lane);
   }
-  g.add(outside(o));
   // Painéis em volta do campo.
   const place = (length: number, x: number, z: number, turn: number) => {
     const t = board.clone(); t.repeat.set(length / 30, 1); t.needsUpdate = true;
@@ -186,16 +186,6 @@ function flank(o: Layout, part: number, end: number, from: number): BufferGeomet
   const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.computeVertexNormals();
   return g;
 }
-/** O que se vê por cima de uma arquibancada baixa: casas, prédios e árvores ao longe. Inventado. */
-function outside(o: Layout): Group {
-  const g = new Group(), roll = dice(41), n = 260, trees = 420, block = new InstancedMesh(new BoxGeometry(1, 1, 1), underRoof(new MeshStandardMaterial({ roughness: 0.95 }), o.opening, true), n), crown = new InstancedMesh(new SphereGeometry(1, 7, 5), underRoof(new MeshStandardMaterial({ color: '#3c5a2c', roughness: 1 }), o.opening, true), trees), m = new Object3D(), paint = new Color();
-  const near = Math.hypot(o.opening.inner.x, o.opening.inner.z) + Math.max(...o.parts.map((q) => q.end)) + 14;
-  for (let i = 0; i < n; i++) { const a = roll() * Math.PI * 2, d = near + 12 + roll() ** 1.4 * 230, h = 4 + roll() * 7 + (roll() > 0.8 ? 14 + roll() * 34 : 0); m.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d); m.rotation.y = roll() * 3; m.scale.set(9 + roll() * 12, h, 8 + roll() * 12); m.updateMatrix(); block.setMatrixAt(i, m.matrix); block.setColorAt(i, paint.setHSL(0.03 + roll() * 0.1, 0.03 + roll() ** 2 * 0.28, 0.28 + roll() * 0.4)); }
-  for (let i = 0; i < trees; i++) { const a = roll() * Math.PI * 2, d = near + roll() * 120, s = 2.4 + roll() * 3; m.position.set(Math.cos(a) * d, s * 1.1, Math.sin(a) * d); m.scale.set(s, s * 1.15, s); m.updateMatrix(); crown.setMatrixAt(i, m.matrix); crown.setColorAt(i, paint.setHSL(0.25 + roll() * 0.06, 0.35, 0.5 + roll() * 0.4)); }
-  block.frustumCulled = crown.frustumCulled = false; g.add(block, crown);
-  return g;
-}
-
 /** Oito pessoas em cada banco: sete reservas e alguém da comissão. O mandante fica à esquerda da câmera. */
 export const benchSeats = (p: Pitch): Seat[] => [-1, 1].flatMap((s) => Array.from({ length: 8 }, (_, i) => ({ x: s * 14 - 4.5 + 0.55 + (i + 2) * 0.72, y: 0, z: -(p.width / 2 + 3.2) - 0.55, away: s > 0 })));
 /** Os dois bancos de reservas, com cobertura curva, atrás da linha lateral do outro lado da câmera. */

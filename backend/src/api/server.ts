@@ -192,6 +192,8 @@ export function createApi(deps: Deps): Server {
     signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
     getStandings: ({ auth, params }) => reads.editionStandings(db, auth.userId, params.editionId),
     getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,
+    getPlayerStats: ({ auth, params }) => reads.playerStats(db, auth.userId, params.playerId),
+    getTeamStats: ({ auth, params }) => reads.teamStats(db, auth.userId, params.teamId),
     claimClub: ({ auth, params }) => claimClub(db, auth.userId, params.clubId),
     releaseClub: ({ auth, params }) => releaseClub(db, auth.userId, params.clubId),
     getClubMembers: ({ auth, params }) => clubRoles.members(db, auth.userId, params.clubId),
