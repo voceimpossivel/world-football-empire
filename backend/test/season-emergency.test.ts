@@ -68,6 +68,44 @@ test('salário novo compensa os contratos em vigor: a folha chega à pretendida 
   near(renew(.8, 'human')[0], 1); // por uma pessoa, o de sempre
 });
 
+test('livre de bom nível vai para clube do seu tamanho, e só aceita um bem menor depois de um ano parado', () => {
+  const side = (id: string, reputation: number, level: number, wage: number): [Club, Athlete[]] => {
+    const club: Club = { id, name: `Clube ${id}`, control: 'ai', reputation, profile: 'developer', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 26 * wage, men_u20: 0, men_u17: 0 } };
+    return [club, squadPositions(23, 'men_first').map((position, i): Athlete => ({
+      id: `${id}-${i}`, key: `${id}|${i}`, age: 25, position, country: '0', confederation: '1', level, drop: 0, potential: null, club, category: 'men_first', until: '2030-01-01', wage: wage * .4, idle: false, // sobra folha: é a vontade do atleta que decide
+    }))];
+  };
+  /** O melhor atacante do clube grande fica sem contrato e fora dos planos (elenco cheio); mid diz se há no mundo um clube do meio com vaga. */
+  const destiny = (mid: boolean, idle: boolean): string | null => {
+    const [small, weak] = side('pequeno', 25, 40, 2e6), [middle, medium] = side('medio', 60, 62, 1e7);
+    const star: Athlete = { id: 'livre', key: 'livre', age: 27, position: 'ST', country: '0', confederation: '1', level: 63, drop: 0, potential: null, club: null, category: null, until: null, wage: 1.2e7, idle };
+    const lacking = (l: Athlete[]): Athlete[] => l.filter((x) => x.position !== 'ST');
+    const plan = planSeason({ seed: '1', nextYear: 2028, clubs: mid ? [small, middle] : [small], athletes: [...lacking(weak), ...(mid ? lacking(medium) : []), star], names: new Map([['0', NAMES]]), usedNames: new Set() });
+    return plan.outcomes.find((o) => o.athlete.id === star.id)!.club?.id ?? null;
+  };
+  assert.equal(destiny(true, false), 'medio');
+  assert.equal(destiny(false, false), null);
+  assert.equal(destiny(false, true), 'pequeno');
+});
+
+test('craque acima do nível de todos os clubes não fica sem time: vai para um do porte do que deixou', () => {
+  const club = (id: string, reputation: number): Club => ({ id, name: `Clube ${id}`, control: 'ai', reputation, profile: 'developer', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 24e7, men_u20: 0, men_u17: 0 } });
+  const squad = (c: Club, n: number): Athlete[] => squadPositions(24, 'men_first').slice(0, n).map((position, i): Athlete => ({
+    id: `${c.id}-${i}`, key: `${c.id}|${i}`, age: 25, position, country: '0', confederation: '1', level: 60, drop: 0, potential: null, club: c, category: 'men_first', until: '2030-01-01', wage: 5e6, idle: false,
+  }));
+  // Reputação 70 tem nível-alvo 65: um atleta de 80 fica muito acima de qualquer clube deste mundo.
+  const from = club('deixado', 70), rival = club('rival', 68), tiny = club('minusculo', 20);
+  from.control = 'human'; // quem o dispensou não o traz de volta
+  const star: Athlete = { id: 'craque', key: 'craque', age: 28, position: 'ST', country: '0', confederation: '1', level: 80, drop: 0, potential: null, club: from, category: 'men_first', until: null, wage: 1e7, idle: false };
+  const go = (clubs: Club[]): string | null => {
+    const full = squad(from, 24), crowd = Array.from({ length: 4 }, (_, i): Athlete => ({ ...full[0]!, id: `extra${i}`, key: `extra${i}`, position: 'CB' }));
+    const athletes = [...full, ...crowd, star, ...clubs.flatMap((c) => squad(c, 24).filter((x) => x.position !== 'ST'))];
+    return planSeason({ seed: '1', nextYear: 2028, clubs: [from, ...clubs], athletes, names: new Map([['0', NAMES]]), usedNames: new Set() }).outcomes.find((o) => o.athlete.id === star.id)!.club?.id ?? null;
+  };
+  assert.equal(go([rival, tiny]), 'rival');
+  assert.equal(go([tiny]), null);
+});
+
 test('no banco: sem goleiro no sub-20 nem no sub-17, a virada cria um na base em vez de parar', async (t) => {
   const db = await freshDb(t), { universeId } = await world(db, { ...smallUniverse, countries: 1, confederations: 1 }, 21);
   // Os goleiros da base viram atacantes: não sobra nenhum abaixo dos 21 anos no mundo.
@@ -77,4 +115,25 @@ test('no banco: sem goleiro no sub-20 nem no sub-17, a virada cria um na base em
   assert.deepEqual(rows.map((r) => r.category), ['men_u20']);
   assert.ok(rows[0]!.n >= 8, `${rows[0]!.n} goleiros criados`);
   await liveYear(db, universeId, 2028);
+});
+
+test('a idade pesa aos poucos: o bom veterano renova e insiste, e aos 43 todos pararam', () => {
+  /** Um elenco inteiro da mesma idade e um pouco acima do clube, com todos os contratos acabando, em 40 sementes: que parte fica e que parte para. */
+  const year = (age: number, idle = false): { stay: number; stop: number } => {
+    let stay = 0, stop = 0, all = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const club: Club = { id: '1', name: 'Clube', control: 'ai', reputation: 50, profile: 'rebuilding', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 24 * 1e7, men_u20: 0, men_u17: 0 } };
+      const athletes = squadPositions(24, 'men_first').filter((p) => p !== 'GK').map((position, i): Athlete => ({
+        id: String(i), key: `a${i}`, age, position, country: '0', confederation: '1', level: 62, drop: 0, potential: null, club: idle ? null : club, category: idle ? null : 'men_first', until: null, wage: 1e7, idle: false,
+      }));
+      const { outcomes } = planSeason({ seed: String(seed), nextYear: 2028, clubs: idle ? [] : [club], athletes, names: new Map([['0', NAMES]]), usedNames: new Set() });
+      all += outcomes.length; stay += outcomes.filter((o) => o.club).length; stop += outcomes.filter((o) => o.retired).length;
+    }
+    return { stay: stay / all, stop: stop / all };
+  };
+  const [young, old] = [year(27), year(34)];
+  assert.ok(old.stay > .75 * young.stay, `aos 34 ficam ${old.stay}, aos 27 ficam ${young.stay}`);
+  const alone = [33, 35, 37, 39].map((age) => year(age, true).stop);
+  assert.ok(alone[0]! < .35 && alone.every((p, i) => i === 0 || p > alone[i - 1]!), `sem clube, param ${alone}`);
+  assert.equal(year(43).stop, 1);
 });

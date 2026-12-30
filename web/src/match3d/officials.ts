@@ -6,7 +6,7 @@ import type { Action } from './motion.ts';
 export interface Official { x: number; y: number; vx: number; vy: number; action: Action | null; /** O que leva na mão direita. */ holds: 'flag' | 'yellow' | 'red' | null }
 /** Mais rápido que isto ninguém apita uma partida. */
 const FASTEST = 7.2;
-const SHOWS: Record<string, { by: 'referee' | 'assistant'; seconds: number }> = { yellow_card: { by: 'referee', seconds: 2.6 }, red_card: { by: 'referee', seconds: 2.6 }, penalty: { by: 'referee', seconds: 2 }, foul: { by: 'referee', seconds: 1.4 }, offside: { by: 'assistant', seconds: 2.6 } };
+const SHOWS: Record<string, { by: 'referee' | 'assistant'; seconds: number }> = { yellow_card: { by: 'referee', seconds: 2.6 }, red_card: { by: 'referee', seconds: 2.6 }, penalty: { by: 'referee', seconds: 2 }, foul: { by: 'referee', seconds: 1.4 }, advantage: { by: 'referee', seconds: 2 }, offside: { by: 'assistant', seconds: 2.6 } };
 const man = (): Official => ({ x: 0, y: 0, vx: 0, vy: 0, action: null, holds: null });
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 

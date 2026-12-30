@@ -106,6 +106,8 @@ export function countEvents(events: readonly { type: string; side: 'home' | 'awa
 
 /** Partida marcada que ainda não começou: o servidor já a criou, com as escalações fechadas, mas a bola não rolou. */
 export const upcoming = (m: { status: string; kickoffAt: string | null }, now: number): string | null => (m.status === 'live' && m.kickoffAt && Date.parse(m.kickoffAt) > now ? m.kickoffAt : null);
+/** Sem hora marcada, o servidor joga a partida de uma vez: não há transmissão nem ordens, só o resultado logo depois. */
+export const instant = (m: { status: string; kickoffAt: string | null }): boolean => m.status === 'live' && !m.kickoffAt;
 /** Quantas fases faltam para a final: 0 é a final, 1 a semifinal. */
 export const roundKey = (round: number, rounds: number | null): 'final' | 'semi' | 'quarter' | null => (rounds === null ? null : (['final', 'semi', 'quarter'] as const)[rounds - round] ?? null);
 
@@ -145,22 +147,37 @@ export function place(d: Draft, group: 'starters' | 'bench', at: number, playerI
 
 type Fits = { id: string; position: string; secondaryPositions?: readonly string[] };
 /** Preenche as vagas vazias de `starters` com quem joga na posição: primeiro os de origem, depois os que também jogam ali. */
-function seat<T extends Fits>(starters: readonly (string | null)[], slots: readonly string[], free: T[]): (string | null)[] {
+function seat<T extends Fits>(starters: readonly (string | null)[], slots: readonly string[], free: T[], score: (p: T, slot: string) => number = () => 0): (string | null)[] {
   const out = [...starters];
   for (const fits of [(p: T, slot: string) => p.position === slot, (p: T, slot: string) => p.secondaryPositions?.includes(slot) ?? false]) {
     for (const [i, slot] of slots.entries()) {
       if (out[i]) continue;
-      const at = free.findIndex((p) => fits(p, slot));
+      const at = free.reduce((best, p, k) => (fits(p, slot) && (best < 0 || score(p, slot) > score(free[best]!, slot)) ? k : best), -1);
       if (at >= 0) out[i] = free.splice(at, 1)[0]!.id;
     }
   }
   return out;
 }
-/** Completa as vagas vazias com quem joga na posição, do mais descansado ao mais cansado. Ninguém é improvisado: sem atleta da posição, a vaga fica vazia. */
-export function fillByPosition(d: Draft, squad: (Fits & { condition: number | null; injury?: object | null })[]): Draft {
+// O que pesa em cada posição, igual ao que a comissão do servidor usa (WEIGHTS em lineup.ts). Soma 10. Um teste compara as duas contas.
+const WEIGHTS: Record<string, Partial<Record<(typeof ATTRIBUTES)[number], number>>> = {
+  GK: { goalkeeping: 7, positioning: 1, composure: 2 },
+  RB: { pace: 2, stamina: 2, tackling: 3, positioning: 2, passing: 1 }, LB: { pace: 2, stamina: 2, tackling: 3, positioning: 2, passing: 1 },
+  CB: { tackling: 4, positioning: 3, strength: 2, composure: 1 },
+  CM: { passing: 4, stamina: 2, positioning: 1, tackling: 1, dribbling: 1, composure: 1 },
+  RW: { pace: 2, acceleration: 2, dribbling: 3, passing: 2, finishing: 1 }, LW: { pace: 2, acceleration: 2, dribbling: 3, passing: 2, finishing: 1 },
+  ST: { finishing: 5, positioning: 2, pace: 1, strength: 1, composure: 1 },
+};
+type Rated = Fits & { condition: number | null; injury?: object | null; attributes?: { [K in (typeof ATTRIBUTES)[number]]: number } | null };
+/** Quanto o atleta rende hoje na posição: atributos e cansaço. Sem atributos à vista, vale só o cansaço. */
+export function rated(p: Rated, slot: string): number {
+  const a = p.attributes, skill = a ? Object.entries(WEIGHTS[slot] ?? {}).reduce((n, [k, w]) => n + a[k as keyof typeof a] * w, 0) / 10 : 1;
+  return skill * (.5 + .5 * (p.condition ?? 0));
+}
+/** Completa as vagas vazias com o melhor de cada posição hoje. Ninguém é improvisado: sem atleta da posição, a vaga fica vazia. */
+export function fillByPosition(d: Draft, squad: Rated[]): Draft {
   const used = new Set([...d.starters, ...d.bench]);
-  const free = squad.filter((p) => !used.has(p.id) && !p.injury).sort((a, b) => (b.condition ?? -1) - (a.condition ?? -1));
-  return { ...d, starters: seat(d.starters, slotsOf(d.orders.formation), free) };
+  const free = squad.filter((p) => !used.has(p.id) && !p.injury);
+  return { ...d, starters: seat(d.starters, slotsOf(d.orders.formation), free, rated) };
 }
 /** Muda a formação com os mesmos onze: cada um vai para uma vaga da sua posição, e quem não tem vaga fica com as que sobrarem. */
 export function reshape(d: Draft, squad: readonly Fits[], formation: Formation | null): Draft {

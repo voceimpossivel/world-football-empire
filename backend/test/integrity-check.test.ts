@@ -59,6 +59,7 @@ test('banco íntegro passa; cada adulteração é achada pela sua verificação,
   for (const [change, undo] of [
     [`UPDATE matches.lineup SET max_speed = max_speed + 1 WHERE side = 0 AND roster_index = 3`, `UPDATE matches.lineup SET max_speed = ${7.1 + 3 * 0.13} WHERE side = 0 AND roster_index = 3`],
     [`UPDATE matches.match_event SET type = 'invented' WHERE type = 'half_time'`, `UPDATE matches.match_event SET type = 'half_time' WHERE type = 'invented'`],
+    [`UPDATE matches.match SET home_score = home_score + 1`, `UPDATE matches.match SET home_score = home_score - 1`],
     [`UPDATE matches.lineup SET accel = 1e9 WHERE side = 1 AND roster_index = 1`, null],
   ] as const) {
     await tamper(db, change);

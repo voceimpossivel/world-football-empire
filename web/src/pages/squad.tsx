@@ -83,24 +83,26 @@ export function SquadSection({ teamId }: { teamId: string }) {
             <Field label={t('squad.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
             <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
             <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')]]} onChange={setView} />
+            <div className="narrow"><Select label={t('squad.sort')} value={sort.by} onChange={(by) => setSort({ by, down: !['name', 'position', 'ends'].includes(by) })}
+              options={[['position', t('squad.position')], ['name', t('squad.name')], ['age', t('squad.age')], ['condition', t('squad.condition')], ['morale', t('squad.morale')], ...(view === 'attributes' ? ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const) : [['ends', t('squad.contractEnds')] as const, ['wage', t('squad.wage')] as const])]} /></div>
           </div>
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
-          <TableWrap><table className="squad">
-            <thead><tr>
+          <TableWrap><table className="squad stacked" role="table">
+            <thead role="rowgroup"><tr role="row">
               {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}
               {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
             </tr></thead>
-            <tbody>{list.map((p) => (
-              <tr key={p.id}>
-                <th scope="row"><span className="with-shirt"><Shirt club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className={c.suspended.length ? 'hint out' : 'hint'}>{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
-                <td className="day"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
-                <td className="num">{p.age}</td>
-                <td className="num fresh">{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Bar value={p.condition * 100} /></>}</td>
-                <td>{p.morale === null ? '–' : <Morale value={p.morale} />}</td>
-                {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} className="heat" style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
-                  <td className="day">{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
-                  <td className="num">{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
-                  <td>{t(`foot.${p.preferredFoot}`)}</td></>}
+            <tbody role="rowgroup">{list.map((p) => (
+              <tr key={p.id} role="row">
+                <th scope="row" role="rowheader"><span className="with-shirt"><Shirt club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
+                <td role="cell" className="day at"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
+                <td role="cell" className="num" data-label={t('squad.age')}>{p.age}</td>
+                <td role="cell" className="num fresh" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Bar value={p.condition * 100} /></>}</td>
+                <td role="cell" data-label={t('squad.morale')}>{p.morale === null ? '–' : <Morale value={p.morale} />}</td>
+                {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
+                  <td role="cell" className="day" data-label={t('squad.contractEnds')}>{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
+                  <td role="cell" className="num" data-label={t('squad.wage')}>{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
+                  <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}</td></>}
               </tr>
             ))}</tbody>
           </table></TableWrap>

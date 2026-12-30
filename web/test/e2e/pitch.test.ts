@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
 import { kickOff, LiveMatches } from '../../../backend/src/modules/matches/contract.ts';
-import { audit, stack, visible } from './stack.ts';
+import { audit, stack, visible, pulse } from './stack.ts';
 
 /** O campo está desenhado e em movimento: a imagem tem gramado e muda com o tempo. */
 async function moving(page: Page): Promise<void> {
@@ -32,6 +32,7 @@ test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) 
   const s = await stack(t, (db) => (live = new LiveMatches(db, { speed: 1.5, checkpointEvery: 250 })));
   t.after(() => live.stop());
   const page = await s.signedIn('coach0');
+  await pulse(t, page);
   await page.getByRole('link', { name: 'Ir para a partida' }).click();
   await kickOff(s.db, s.s.match);
   live.start(20);

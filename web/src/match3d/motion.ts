@@ -15,6 +15,7 @@ export interface Step {
   /** Direção até a bola. */ bx: number; by: number;
   keeper: boolean; action: Action | null;
   /** Para onde o corpo se vira durante o chute, se importa. */ aim: { x: number; y: number } | null;
+  /** Machucado: pisa mal com uma das pernas. */ limp?: boolean;
 }
 
 /** Ângulo em torno do eixo vertical para olhar na direção (x, y) do campo. */
@@ -29,15 +30,16 @@ const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l,
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** Giro que leva a direção `a` à direção `b`. */
 const between = (a: V3, b: V3): Q => { const c = cross(a, b), w = 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2], l = Math.hypot(...c, w) || 1; return [c[0] / l, c[1] / l, c[2] / l, w / l]; };
+const times = ([x, y, z, w]: Q, [a, b, c, d]: Q): Q => [w * a + x * d + y * c - z * b, w * b - x * c + y * d + z * a, w * c + x * b - y * a + z * d, w * d - x * a - y * b - z * c];
 const rotate = (q: Q, v: V3): V3 => { const u: V3 = [q[0], q[1], q[2]], t = cross(u, v).map((x) => x * 2) as V3, k = cross(u, t); return [v[0] + q[3] * t[0] + k[0], v[1] + q[3] * t[1] + k[1], v[2] + q[3] * t[2] + k[2]]; };
 
 /** Mais passos por segundo que isto viram um borrão, como na partida a oito vezes o relógio. */
 const FASTEST = 2.6;
-/** Instante da caminhada com os dois braços junto ao corpo. */
-const REST = 0.25;
 const LADDER = ['walk', 'jog', 'run', 'sprint'] as const;
 /** Quanto do corpo cada movimento comanda. */
 const RIGHT = new Set(['clavicleR', 'armR', 'forearmR', 'handR']);
+/** Do osso até a sola, a pele ou o tecido, em metros. */
+const SKIN: Record<string, number> = { hips: 0.12, shin: 0.06, foot: 0.08, toe: 0.04, hand: 0.03, head: 0.1 };
 const UPPER = new Set(['waist', 'spine', 'chest', 'neck', 'head', 'clavicleL', 'armL', 'forearmL', 'handL', 'clavicleR', 'armR', 'forearmR', 'handR']);
 
 export class Motion {
@@ -62,7 +64,8 @@ export class Motion {
   /** Para onde a cabeça se vira, a partir do peito. */ #gaze = 0;
   readonly #neck: number;
   readonly #head: number;
-  constructor(asset: PlayerAsset) { this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#right = asset.bones.map((b) => RIGHT.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
+  /** Jeito próprio de cada um, de 0 a 1. */ readonly #own = Math.random();
+  constructor(asset: PlayerAsset) { this.#at = ((map) => (n: string) => map.get(n)!)(new Map(asset.bones.map((b, i) => [b.name, i]))); this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#right = asset.bones.map((b) => RIGHT.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
 
   /** Depois de um salto no tempo: nada de girar ou frear devagar até a situação nova. */
   reset(): void { this.#fresh = true; }
@@ -83,12 +86,17 @@ export class Motion {
     this.#fresh = false;
     this.#move(s);
     this.#act(s);
+    // No chão de verdade: o movimento gravado de se levantar deixava o corpo no ar.
+    const rises = s.action?.kind === 'fall' ? smooth(0, 0.3, s.action.at) * (1 - smooth(2.3, 2.9, s.action.at)) : s.action?.kind === 'dive' ? smooth(1.3, 1.75, s.action.at) * (1 - smooth(2.2, 2.8, s.action.at)) : 0;
+    if (rises > 0) this.hips[1]! -= this.lowest() * rises;
+    // Mancando: o corpo cai para o lado da perna ruim a cada passada.
+    if (s.limp) { const sink = Math.max(0, Math.sin(2 * Math.PI * this.#phase)) * smooth(0.3, 1.2, this.#speed); this.roll += 0.13 * sink; this.hips[1]! -= 0.05 * sink; }
     // Quatérnios somados precisam voltar ao tamanho 1.
     for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
     if (s.action?.kind === 'sit') this.#sit();
     const party = s.action?.kind === 'wings' || s.action?.kind === 'cheer' ? smooth(0.4, 0.9, s.action.at) : 0;
-    if (party > 0) { this.#lift(this.#neck, 0.22 * party); this.#lift(this.#head, 0.28 * party); }
+    if (party > 0) { this.#lift(this.#neck, 0.06 * party); this.#lift(this.#head, 0.08 * party); }
   }
 
   /** Peso do corpo, tirado da aceleração, e o olhar na bola. */
@@ -103,6 +111,55 @@ export class Motion {
     if (live || this.#fresh) this.#was = [s.vx, s.vy];
     const near = smooth(0.4, 1.2, Math.hypot(s.bx, s.by)), want = down || s.action?.kind === 'wings' ? 0 : clamp(turnBetween(h, headingOf(s.bx, s.by)), -1.15, 1.15) * near;
     this.#gaze += (want - this.#gaze) * Math.min(ease, this.#fresh ? 1 : 1 - Math.exp(-s.dt * 6));
+  }
+  /** Altura do ponto mais baixo do corpo, com pés, joelhos, mãos e quadril: negativa se entrou no chão. */
+  lowest(): number {
+    const q = this.quat, bones = this.#a.bones, turns: Q[] = [], ats: V3[] = [];
+    let low = Infinity;
+    bones.forEach((b, i) => {
+      const own: Q = [q[i * 4]!, q[i * 4 + 1]!, q[i * 4 + 2]!, q[i * 4 + 3]!], up = turns[b.parent], from = bones[b.parent]?.at;
+      if (!up || !from) { ats[i] = [this.hips[0]!, b.at[1] + this.hips[1]!, this.hips[2]!]; turns[i] = own; }
+      else {
+        const o = rotate(up, [b.at[0] - from[0], b.at[1] - from[1], b.at[2] - from[2]]), p = ats[b.parent]!, [x, y, z, w] = up, [a, c, d, r] = own;
+        ats[i] = [p[0] + o[0], p[1] + o[1], p[2] + o[2]];
+        turns[i] = [w * a + x * r + y * d - z * c, w * c - x * d + y * r + z * a, w * d + x * c - y * a + z * r, w * r - x * a - y * c - z * d];
+      }
+      const skin = SKIN[b.name.replace(/[LR]$/, '')];
+      if (skin !== undefined) low = Math.min(low, ats[i]![1] - skin);
+    });
+    return low;
+  }
+  readonly #at: (n: string) => number;
+  /** Leva um osso, com força `w`, a uma rotação. */
+  #set(name: string, t: Q, w: number): void { const q = this.quat, o = this.#at(name) * 4, s = q[o]! * t[0] + q[o + 1]! * t[1] + q[o + 2]! * t[2] + q[o + 3]! * t[3] < 0 ? -1 : 1; for (let k = 0; k < 4; k++) q[o + k] = q[o + k]! * (1 - w) + t[k]! * s * w; }
+  /** Aponta braço e antebraço, vistos do peito: x para fora, y para cima, z para a frente. */
+  #arm(side: 'L' | 'R', upper: V3, fore: V3, w: number, /** Giro do antebraço, para a palma olhar para dentro com o braço erguido. */ turn = 0): void {
+    const out = side === 'L' ? 1 : -1, bones = this.#a.bones, along = (a: string, b: string): V3 => { const [p, r] = [bones[this.#at(a + side)]!.at, bones[this.#at(b + side)]!.at]; return unit([r[0] - p[0], r[1] - p[1], r[2] - p[2]]); };
+    const face = (v: V3): V3 => unit([v[0] * out, v[1], v[2]]), goal = face(upper);
+    // O ombro sobe junto com o braço, como no corpo de verdade: sem isso a axila afundava.
+    const up = clamp(Math.asin(goal[1]) + 0.5, 0, 1.6) * 0.36 * out, clav: Q = [0, 0, Math.sin(up / 2), Math.cos(up / 2)], arm = between(along('arm', 'forearm'), rotate([0, 0, -clav[2], clav[3]], goal)), whole = times(clav, arm), low = between(along('forearm', 'hand'), rotate([-whole[0], -whole[1], -whole[2], whole[3]], face(fore)));
+    this.#set(`clavicle${side}`, clav, w); this.#set(`arm${side}`, arm, w); const axis = along('forearm', 'hand'), twist = (a: number): Q => { const h = (-a * out) / 2; return [axis[0] * Math.sin(h), axis[1] * Math.sin(h), axis[2] * Math.sin(h), Math.cos(h)]; };
+    this.#set(`forearm${side}`, times(low, twist(turn * 0.55)), w); this.#set(`hand${side}`, twist(turn * 0.45), w);
+  }
+  /** Em pé, à vontade: pernas firmes, peso em uma delas, braços soltos, respirando. No trecho gravado os joelhos ficavam dobrados e as mãos abertas para os lados. */
+  #relax(w: number, legs = w): void {
+    const breath = Math.sin(this.#idle * 1.5 + this.#own * 9) * 0.015, bend = (x: number, y = 0): Q => { const l = Math.hypot(x, y) || 1, s = Math.sin(l / 2); return [(x / l) * s, (y / l) * s, 0, Math.cos(l / 2)]; }, close = (x: number, z: number, y: number): Q => times([0, 0, Math.sin(z / 2), Math.cos(z / 2)], bend(x, y)), lazy = this.#own > 0.5 ? 'L' : 'R', loose = 0.1 + 0.12 * ((this.#own * 7) % 1);
+    for (const s of ['L', 'R'] as const) {
+      const slack = s === lazy ? loose : 0, out = s === 'L' ? 1 : -1;
+      this.#set(`thigh${s}`, close(-slack, -out * (0.05 + 0.05 * ((this.#own * 5) % 1)), out * 0.12), legs); this.#set(`shin${s}`, bend(slack * 1.9), legs); this.#set(`foot${s}`, bend(-slack * 0.9), legs); this.#set(`toe${s}`, [0, 0, 0, 1], legs);
+      this.#arm(s, [0.16 + breath, -1, -0.05], [0.02, -1, 0.2 + 0.25 * ((this.#own * 13) % 1) + breath], w);
+    }
+    this.#set('hips', [0, 0, 0, 1], legs); for (const n of ['waist', 'spine', 'chest']) this.#set(n, bend(0.015 + breath * 0.5), w); this.#set('neck', bend(0.03), w); this.#set('head', [0, 0, 0, 1], w);
+    for (let i = 0; i < 3; i++) this.hips[i]! *= 1 - legs;
+  }
+  /** Comemoração em pé: cada um a seu modo, pulando ou socando o ar. */
+  #joy(at: number, w: number, star: boolean): void {
+    const t = at * (7.5 + this.#own * 2.5) + this.#own * 6, hop = Math.abs(Math.sin(t / 2)), pump = 0.5 + 0.5 * Math.sin(t), kind = star ? 0 : 1 + Math.floor(this.#own * 2.99);
+    if (kind === 0) for (const s of ['L', 'R'] as const) this.#arm(s, [0.62, -0.5 + 0.2 * pump, 0.3], [0.1, 0.75 + 0.3 * pump, 0.55], w, 1.5);
+    else if (kind === 1) for (const s of ['L', 'R'] as const) this.#arm(s, [0.75, 0.45 + 0.3 * pump, 0.3], [0.05, 1, 0.15 + 0.2 * pump], w, 1.5);
+    else if (kind === 2) { this.#arm(this.#own > 0.5 ? 'L' : 'R', [0.35, 0.5 + 0.5 * pump, 0.45], [0, 1, 0.3], w, 1.5); this.#arm(this.#own > 0.5 ? 'R' : 'L', [0.35, -0.9, -0.1], [-0.1, 0.1, 1], w); }
+    else for (const s of ['L', 'R'] as const) this.#arm(s, [0.45, -0.35, 0.75], [-0.35 - 0.35 * pump, 0.65, 0.75], w, 1.2);
+    if (kind === 1 || kind === 2) this.lift = Math.max(this.lift, hop * 0.22 * w);
   }
   /** Sentado no banco: coxas para a frente, canelas para baixo e mãos nas pernas. */
   #sit(): void {
@@ -142,8 +199,7 @@ export class Motion {
     set.push([still, 1 - moving]);
     this.quat.fill(0); this.hips.fill(0);
     for (const [clip, w] of set) if (w > 0.001) this.#blend(clip, clip === still ? this.#pingPong(clip, this.#idle) : this.#phase, w);
-    // Parado, os braços caem ao lado do corpo: no trecho gravado a pessoa gesticulava.
-    if (!s.keeper && moving < 1) this.#over('walk', REST, 0.85 * (1 - moving), true);
+    if (moving < 1) { const near = s.keeper ? smooth(45, 18, Math.hypot(s.bx, s.by)) : 0; this.#relax((1 - moving) * (1 - 0.6 * near), (1 - moving) * (1 - 0.8 * near)); }
   }
   /** Trecho parado sem emenda: vai e volta. */
   #pingPong(clip: Clip, seconds: number): number { const t = (seconds / clip.seconds) % 2; return (t > 1 ? 2 - t : t) * (1 - 1 / clip.frames); }
@@ -196,8 +252,8 @@ export class Motion {
       case 'throw': case 'hold': this.#over('reach', a.kind === 'throw' ? 0.5 : 0.12, smooth(0, 0.2, a.at), true); return;
       case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
       case 'sit': return;
-      case 'wings': this.#over('wings', this.#pingPong(c['wings']!, a.at), smooth(0.4, 0.9, a.at) * (1 - smooth(7, 8, a.at)), true); return;
-      case 'cheer': this.#over('reach', 0.5 + 0.1 * Math.sin(a.at * 6), smooth(0.4, 0.9, a.at) * (1 - smooth(5, 6, a.at)), true); return;
+      case 'wings': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(7, 8, a.at)), true); return;
+      case 'cheer': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(5, 6, a.at)), false); return;
     }
   }
 }
