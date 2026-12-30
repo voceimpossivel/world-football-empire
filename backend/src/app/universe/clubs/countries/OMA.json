@@ -1,6 +1,6 @@
 {
   "country": "OMA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242616337",
     "https://alroya.om/post/392674/"
@@ -25,9 +25,9 @@
     {"id": "oma-ibri-club", "name": "Ibri Club", "short": "IBR", "region": "ZA", "city": "Ibri", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q124329033"},
     {"id": "oma-sohar-club", "name": "Sohar Club", "short": "SOH", "region": "BS", "city": "Sohar", "founded": 1972, "stadium": "Sohar Club Stadium", "capacity": 3350, "colours": ["#007819", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q16850383"},
     {"id": "oma-al-wahda", "name": "Al-Wahda", "short": "ALW", "region": null, "city": "Sur", "founded": 1970, "stadium": "Sur Sports Complex", "capacity": 15000, "colours": ["#FFFFFF", "#AFE7F5"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q16826766"},
-    {"id": "oma-muscat-club", "name": "Muscat Club", "short": "MUS", "region": null, "city": "Mascate", "founded": 2003, "stadium": "Sultan Qaboos Sports Complex", "capacity": null, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q2093362"},
+    {"id": "oma-muscat-club", "name": "Muscat Club", "short": "MUS", "region": null, "city": "Mascate", "founded": 2003, "stadium": "Sultan Qaboos Sports Complex", "capacity": 34000, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q2093362"},
     {"id": "oma-nizwa-club", "name": "Nizwa Club", "short": "NIZ", "region": null, "city": "Nizwa", "founded": null, "stadium": "Nizwa Sports Complex", "capacity": 10000, "colours": ["#ECCD52", "#1952CD"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q16846181"},
-    {"id": "oma-al-mudhaibi", "name": "Al-Mudhaibi", "short": "ALM", "region": null, "city": "Al-Mudhaibi", "founded": 1986, "stadium": "Sultan Qaboos Sports Complex", "capacity": null, "colours": ["#CD1937", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q20313139"},
+    {"id": "oma-al-mudhaibi", "name": "Al-Mudhaibi", "short": "ALM", "region": null, "city": "Al-Mudhaibi", "founded": 1986, "stadium": "Sultan Qaboos Sports Complex", "capacity": 34000, "colours": ["#CD1937", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q20313139"},
     {"id": "oma-al-suwaiq-club", "name": "Al-Suwaiq Club", "short": "ASC", "region": null, "city": "Suwayq", "founded": 1972, "stadium": "Al-Seeb Stadium", "capacity": 14000, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q2829283"},
     {"id": "oma-bidiya-club", "name": "Bidiya Club", "short": "BID", "region": null, "city": "Bidiya", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "oma-al-talia", "name": "Al-Talia", "short": "ALT", "region": null, "city": "Sur", "founded": 1962, "stadium": "Sur Sports Complex", "capacity": 15000, "colours": ["#FF8C00", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q5016711"},

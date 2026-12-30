@@ -4,7 +4,8 @@ import { useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
-import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
+import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
+import { Jersey } from '../ui/athlete.tsx';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
 import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
@@ -26,7 +27,7 @@ function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick
   const now = squad.find((p) => p.id === value);
   const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}`;
   return (
-    <div className="slot" style={at ? { '--x': at.x, '--y': at.y, '--across': at.across, '--up': at.up } as object : undefined} data-empty={value === null || undefined} data-problem={problem ? true : undefined}>
+    <div className="slot" style={at ? { '--across': at.across, '--up': at.up } as object : undefined} data-empty={value === null || undefined} data-problem={problem ? true : undefined}>
       <label htmlFor={id} className="sr">{label}</label>
       <select id={id} value={value ?? ''} disabled={disabled} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-p` : undefined} onChange={(e) => onPick(e.target.value || null)}>
         <option value="">{t('lineup.nobody')}</option>
@@ -34,8 +35,8 @@ function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick
         {groups.map((g, i) => { const list = squad.filter((p) => fit(p) === i); return list.length > 0 && <optgroup key={g} label={g}>{list.map((p) => <option key={p.id} value={p.id}>{`${p.name} (${note(p)})`}</option>)}</optgroup>; })}
       </select>
       <div className="slot-card" aria-hidden="true">
-        <Shirt club={club} keeper={(now?.position ?? slot) === 'GK'} />
-        <span className="slot-name">{now ? shirtName(now.name) : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
+        {now ? <Jersey id={now.id} name={now.name} club={club} keeper={(slot ?? now.position) === 'GK'} /> : <Shirt club={club} keeper={slot === 'GK'} />}
+        <span className="slot-name">{now ? <><span className="wide">{shirtName(now.name)}</span><span className="tight">{shirtName(now.name, 9)}</span></> : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
         <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
         {now?.condition != null && <Bar value={now.condition * 100} />}
       </div>
@@ -44,19 +45,12 @@ function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick
   );
 }
 
-/** Campo de 105 por 68 metros, na proporção certa. Deitado ataca para a direita; em pé, no celular, para cima. */
-const Lines = () => (
-  <>
-    <path className="mown" d="M0 0h10.500v68H0zM21 0h10.500v68H21zM42 0h10.500v68H42zM63 0h10.500v68H63zM84 0h10.500v68H84z" />
-    <path d="M1.500 1.500h102v65h-102zM52.500 1.500v65M1.500 13.800H18v40.400H1.500M1.500 24.800H7v18.400H1.500M103.500 13.800H87v40.400h16.500M103.500 24.800H98v18.400h5.500M18 26.700a9.150 9.150 0 0 1 0 14.600M87 26.700a9.150 9.150 0 0 0 0 14.600" />
-    <circle cx="52.500" cy="34" r="9.150" /><circle className="dot" cx="52.500" cy="34" r=".5" /><circle className="dot" cx="12.500" cy="34" r=".5" /><circle className="dot" cx="92.500" cy="34" r=".5" />
-  </>
-);
+/** Linhas do campo para o alto contraste, que dispensa a imagem do gramado. */
 const PitchLines = () => (
-  <>
-    <svg className="pitch-lines lying" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true"><Lines /></svg>
-    <svg className="pitch-lines standing" viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><g transform="matrix(0 1 1 0 0 0)"><Lines /></g></svg>
-  </>
+  <svg className="pitch-lines" viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><g transform="matrix(0 1 1 0 0 0)">
+    <path d="M1.500 1.500h102v65h-102zM52.500 1.500v65M1.500 13.800H18v40.400H1.500M1.500 24.800H7v18.400H1.500M103.500 13.800H87v40.400h16.500M103.500 24.800H98v18.400h5.500M18 26.700a9.150 9.150 0 0 1 0 14.600M87 26.700a9.150 9.150 0 0 0 0 14.600" />
+    <circle cx="52.500" cy="34" r="9.150" />
+  </g></svg>
 );
 
 function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
@@ -104,6 +98,11 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
     if (ok) say(t('lineup.saved'));
   };
 
+  const ask = () => void run(async (call) => {
+    const s = await call('getSuggestedLineup', { params: { teamId } });
+    if (s.starters.length) change(suggest(draft, s, squad)); else say(t('lineup.noSuggestion'));
+  });
+
   const spots = spotsOf(draft.orders.formation);
   const eleven = squad.filter((p) => draft.starters.includes(p.id)), mean = (f: (p: SquadPlayer) => number) => Math.round(eleven.reduce((n, p) => n + f(p), 0) / eleven.length * 10) / 10, fresh = meanCondition(eleven);
   const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
@@ -125,7 +124,7 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
             onChange={(f) => change(reshape(draft, squad, f || null))} />
           {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
-        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
+        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
         <p className="hint">{t('lineup.formationHint')}</p>
       </Panel>

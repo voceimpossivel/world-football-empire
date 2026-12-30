@@ -3,7 +3,7 @@ import { holder, keeperNear, Lean, reaches } from './touch.ts';
 import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
-import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
+import { image, load, type Model } from './model.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
 import { kicksAt, skipTo } from './feed.ts';
 import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
@@ -13,7 +13,7 @@ import { kitsFor } from './kit.ts';
 import { Lens } from './lens.ts';
 import { leaversAt, MOST } from './leavers.ts';
 import { breathe, mannerOf, Motion, type Manner } from './motion.ts';
-import { lookFor, lookOf, NO_PORTRAITS, type Portraits } from './look.ts';
+import { lookFor, lookOf } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { recapOf, reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
@@ -43,23 +43,16 @@ const BARE = [{ ratio: 0.6, shadow: false, crowd: 0.35, lens: false }] as const;
 const pocket = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
 
-interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; heaven: Texture; field: Texture; cement: Texture; portraits: Portraits }
+interface Stage extends Model { heaven: Texture; field: Texture; cement: Texture }
 /** O que fica em volta do estádio: chega depois, com a partida já na tela. */
 interface Around { trees: Texture; tar: Texture; windows: Texture; cars: ArrayBuffer | null }
-let assets: Promise<Model> | null = null, around: Promise<Around> | null = null;
-const image = async (name: string): Promise<Texture> => { const t = new Texture(await picture(name)); t.needsUpdate = true; return t; };
+let around: Promise<Around> | null = null;
 function loadAround(): Promise<Around> {
   around ??= Promise.all([image('trees'), image('asphalt'), image('walls'), bytes('cars.bin').catch(() => null)]).then(([trees, tar, windows, cars]) => ({ trees, tar, windows, cars })).catch((e: unknown) => { around = null; throw e; });
   return around;
 }
-/** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
-function load(): Promise<Model> {
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face-mini'), image('fields'), image('lines'), image('sky'), image('turf-mini'), image('concrete-mini'),
-    // Sem este arquivo a partida acontece igual, com rostos inventados.
-    bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
-    .then(([body, faces, atlas, cloth, face, fields, lines, heaven, field, cement, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, heaven, field, cement, portraits })).catch((e: unknown) => { assets = null; throw e; });
-  return assets;
-}
+/** O jogador e o que aparece com ele no primeiro quadro: céu, gramado e concreto. O rosto e os dois últimos entram em miniatura. */
+const loadScene = async (): Promise<Stage> => { const [player, heaven, field, cement] = await Promise.all([load('face-mini'), image('sky'), image('turf-mini'), image('concrete-mini')]); return { ...player, heaven, field, cement }; };
 
 const SPOT = new Vector3();
 /** Pontos do alto da arquibancada; onde não há arquibancada, o chão. */
@@ -194,7 +187,7 @@ export class Viewer {
   readonly #screens: Screens;
 
   static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** O estádio, se conhecido. */ venue?: Venue | null; /** Parte da lotação, de 0 a 1. */ full?: number; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
-    const model = await load();
+    const model = await loadScene();
     if (!o.wanted()) return null;
     const v = new Viewer(canvas, label, o, model);
     // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
@@ -274,7 +267,7 @@ export class Viewer {
     for (const group of [...parts.map((o) => [o]), first, rest]) { for (const o of group) o.visible = true; this.#renderer.render(this.#scene, this.#view); for (const o of group) o.visible = false; yield; }
     for (const o of [...parts, ...men]) o.visible = true;
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, field, cement, portraits }: Model) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, field, cement, portraits }: Stage) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
