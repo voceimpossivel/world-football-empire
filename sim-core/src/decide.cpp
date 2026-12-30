@@ -9,7 +9,8 @@
 namespace wfe {
 
 constexpr double kCarryCost = 0.0015, kTurnCost = 0.004;  // em gols: conduzir sem ganhar nada vale menos que passar
-constexpr double kMomentum = 0.8;
+constexpr double kWary = 0.05;  // s de folga a mais que ele quer no passe: o rival estica a perna
+constexpr double kMomentum = 0.3;
 
 
 constexpr double kLoss = 0.025;  // perder a bola custa mais do que a posição diz: o time está aberto
@@ -147,7 +148,7 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
   if (mine > time + 1.2) margin = std::min(margin, 0.5 - (mine - time - 1.2));  // corre demais e a bola vai embora
   const PlayerSpec& p = spec(t, i);
   const double skill = 0.985 - (0.14 + 0.0055 * dist) * (1.0 - p.passing) - 2.4 * difficulty * (1.05 - p.passing) - (lofted ? 0.22 : 0.0);
-  return clamp(0.45 + 0.75 * margin, 0.03, 1.0) * clamp(skill, 0.1, 1.0);
+  return clamp(0.45 + 0.75 * (margin - kWary), 0.03, 1.0) * clamp(skill, 0.1, 1.0);
 }
 
 Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, Restart kind) {
@@ -280,7 +281,8 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     safe *= grip * 0.985 * (1.0 - 0.22 * pressure);
     // Mudar de rumo custa tempo e deixa a bola para trás; seguir a corrida, não.
     const double turn = lengthXY(running) > 1.0 ? 1.0 - dotXY(unitXY(running, {}), way) : 0.5;
-    offer({Option::Carry, safe * worth(to) + (1 - safe) * std::min(lost(at), lost(to)) - kCarryCost - kTurnCost * turn, own(t, to), 0, -1, safe, worth(to), std::min(lost(at), lost(to))});
+    const double cost = kCarryCost + kTurnCost * turn, win = worth(to) - cost, lose = std::min(lost(at), lost(to)) - cost;
+    offer({Option::Carry, safe * win + (1 - safe) * lose, own(t, to), 0, -1, safe, win, lose});
   }
 
   // Chutão: só no próprio campo e em apuro. Garante pouco, afasta o perigo.
@@ -385,8 +387,8 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
 
   // Passes.
   const double far = o.kind == Option::Loft ? 2.0 : 1.0;  // lançar é bem menos preciso que tocar rasteiro
-  const double turn = (0.006 + 0.095 * (1 - p.passing)) * strain * far;
-  const double weight = (0.01 + 0.17 * (1 - p.passing)) * strain * far;
+  const double turn = (0.006 + 0.075 * (1 - p.passing)) * strain * far;
+  const double weight = (0.01 + 0.13 * (1 - p.passing)) * strain * far;
   Vec3 v;
   if (o.kind == Option::Pass) {
     v = unitXY(d, {dir(t), 0, 0}) * o.speed;

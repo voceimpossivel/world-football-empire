@@ -19,7 +19,7 @@ constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
 constexpr double kBoards = 5.0;     // m, da linha às placas
 constexpr double kReflex = 12;       // tiques
 constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la
-constexpr double kTempt = 0.0;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
+constexpr double kTempt = 0.06;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
 constexpr double kLunge = 5.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
 constexpr double kLineError = 4.5;  // m
 constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
@@ -180,7 +180,7 @@ void Match::tryTackles(int t) {
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.30 : 0.0);
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.50 : 0.0);
     if (exposed < kTempt) continue;
     tackle(t, i);
     return;

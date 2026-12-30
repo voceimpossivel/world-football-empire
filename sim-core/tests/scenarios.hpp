@@ -75,7 +75,7 @@ inline std::vector<Scenario> scenarios() {
   }
   {  // mata-mata empatado: prorrogação e pênaltis
     Scenario s{"knockout", {}, {squad(18, 0.6), squad(19, 0.6)}, {{30000, 1, 1, C::Substitute, 9, 14}, {40000, 0, 1, C::SetLine, 80, 0, When::Losing}, {40000, 0, 2, C::SetLine, 30, 0, When::Winning}, {60000, 1, 2, C::SetIntensity, 80, 0, When::Losing}}};
-    s.cfg.seed = 6;
+    s.cfg.seed = 7;
     s.cfg.halfSeconds = 900;
     s.cfg.extraTime = s.cfg.shootout = true;
     out.push_back(s);

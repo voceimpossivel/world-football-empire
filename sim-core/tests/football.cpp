@@ -444,7 +444,17 @@ static void watchedDecisions() {
   CHECK(order);
   std::uint32_t officialShots = 0, officialPasses = 0;
   for (int t = 0; t < 2; ++t) for (const PlayerStats& s : seen.stats(t)) officialShots += s.shots, officialPasses += s.passes;
-  CHECK(shots + passesIn == officialShots && passes == officialPasses && shots > 0);
+  // Cruzamento que ia entrar e o goleiro defendeu também conta como finalização.
+  std::uint32_t passesSaved = 0;
+  for (const Event& e : seen.events()) {
+    if (e.type != "save") continue;
+    const int by = std::stoi(e.detail.substr(e.detail.find("shooter=") + 8));
+    const Decision* from = nullptr;
+    for (const Decision& d : log)
+      if (d.tick <= e.tick && d.team != e.team && d.player == by) from = &d;
+    passesSaved += from != nullptr && std::string(from->done) != "shot";
+  }
+  CHECK(shots + passesIn + passesSaved == officialShots && passes == officialPasses && shots > 0);
   CHECK(goals <= static_cast<std::uint32_t>(seen.score(0) + seen.score(1)));
 }
 
@@ -830,17 +840,44 @@ static void nearTheLine() {
 static void possession() {
   // Quatro partidas, tique por tique: a bola não atravessa quem a tem, o toque sai do pé e o quadro diz quem é o dono.
   double crossings = 0, touches = 0, reached = 0, owned = 0, wrong = 0, playing = 0;
+  double missed = 0, far = 0, needless = 0;  // passe na frente do rival sem corte, bola longe do pé, condução arriscada com passe seguro
   for (std::uint64_t seed = 1; seed <= 4; ++seed) {
     Match m(MatchTest::config(seed * 77), {squad(seed * 2, 0.68), squad(seed * 2 + 1, 0.68)});
+    std::vector<Decision> log;
+    m.watch(&log);
     bool inside = false;
+    int holder = -1;
+    double away = 0;
+    std::array<double, 2 * kOnPitch> closest;
+    closest.fill(9);
     while (!m.finished()) {
       const std::int64_t last = m.play().lastTick;
       const Vec3 was = m.ball().pos;
       const Phase before = m.play().phase;
       m.step();
       const Play& p = m.play();
-      if (p.phase != Phase::Play || before != Phase::Play || p.lastTeam < 0) continue;
+      if (p.phase != Phase::Play || before != Phase::Play || p.lastTeam < 0) {
+        closest.fill(9);
+        away = 0;
+        holder = -1;
+        continue;
+      }
       ++playing;
+      const int toucher = p.lastTeam * kOnPitch + p.lastPlayer;
+      if (p.lastTick != last) {
+        for (int k = 0; k < 2 * kOnPitch; ++k) missed += k != toucher && closest[static_cast<std::size_t>(k)] < 1.0;
+        far += toucher == holder && away > 2.0;
+        holder = toucher;
+        closest.fill(9);
+        away = 0;
+      }
+      away = std::max(away, lengthXY(m.ball().pos - m.player(p.lastTeam, p.lastPlayer).pos));
+      if (m.ball().pos.z < 0.6 && p.shotTeam < 0 && lengthXY(m.ball().vel) > 4.0)
+        for (int i = 1; i < kOnPitch; ++i) {
+          const Runner& d = m.player(1 - p.lastTeam, i);
+          double& near = closest[static_cast<std::size_t>((1 - p.lastTeam) * kOnPitch + i)];
+          if (d.active && m.tick() >= d.busyUntil && m.tick() >= d.downUntil) near = std::min(near, lengthXY(d.pos - m.ball().pos));
+        }
       const Runner& r = m.player(p.lastTeam, p.lastPlayer);
       const double gap = lengthXY(m.ball().pos - r.pos);
       const bool in = gap < 0.2 && m.ball().pos.z < 1.6;
@@ -853,8 +890,15 @@ static void possession() {
       ++owned;
       wrong += frame[n - 3] != p.lastTeam * kOnPitch + p.lastPlayer || frame[n - 2] != frame[n - 3] || gap > 1.61 || frame[n - 1] != static_cast<std::uint8_t>(p.lastTick);
     }
+    for (const Decision& d : log) {
+      if (std::string(d.done) != "carry" || d.options[static_cast<std::size_t>(d.chosen)].ok >= 0.75) continue;
+      needless += std::any_of(d.options.begin(), d.options.end(), [](const Alternative& a) { return std::string(a.kind) == "pass" && a.ok > 0.75; });
+    }
   }
-  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f\n", crossings / 4, reached / touches, owned / playing);
+  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f\n", crossings / 4, reached / touches, owned / playing), std::printf("defeitos: %.1f %.1f %.1f\n", missed / 4, far / 4, needless / 4);
+  CHECK(missed / 4 < 80);    // eram 125
+  CHECK(far / 4 < 65);       // eram 115
+  CHECK(needless / 4 < 105);  // eram 171 nas mesmas contas, antes de conduzir ter custo
   CHECK(crossings / 4 < 160);  // antes das regras 6 eram 495
   CHECK(reached / touches < 0.66);  // eram 0,75 m
   CHECK(wrong == 0 && owned / playing > 0.3 && owned / playing < 0.95);
