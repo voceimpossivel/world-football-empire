@@ -8,11 +8,12 @@ import {
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
-import { clubById, entrants, isListed } from './clubs/index.ts';
+import { entrants, isListed, type ListedClub } from './clubs/index.ts';
+import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
- * O mundo com clubes e atletas reais: Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
+ * O mundo com clubes reais do Brasil e a primeira divisão dos outros nove países da Conmebol. Atletas reais, só nas Séries A e B do Brasil de 2027. Os nomes vêm de real-2027.json; as fontes estão em docs/DADOS_REAIS.md.
  * Real é só o que está no arquivo. Atributos, salários, contratos, pé, caixa e, onde o arquivo não traz, posição exata, idade e altura são
  * sorteados pela semente: não são informação sobre a pessoa. As equipes de base são inventadas de propósito: o jogo não usa nomes de menores.
  */
@@ -40,16 +41,13 @@ const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
 const MINIMUM = { players: 20, keepers: 2 };
 
 const w = (s: string): string[] => s.trim().split(/\s+/);
-/** Estaduais jogados, pelo estado. Onde a lista do catálogo não é a de 2027, os clubes vêm escritos aqui. */
-const STATES: readonly { region: string; regulation: regulations.Published; ids?: readonly string[] }[] = regulations.STATES.map((regulation) => ({ regulation, ...({
+/** Estaduais jogados, pelo estado. list: o nome no catálogo, quando a divisão real tem mais fases do que a jogada aqui. */
+const STATES: readonly { region: string; regulation: regulations.Published; list?: string }[] = regulations.STATES.map((regulation) => ({ regulation, ...({
   'Campeonato Paulista': { region: 'SP' }, 'Campeonato Carioca': { region: 'RJ' }, 'Campeonato Mineiro, Módulo I': { region: 'MG' }, 'Campeonato Gaúcho, Série A': { region: 'RS' }, 'Campeonato Paranaense': { region: 'PR' },
-  'Campeonato Catarinense, Série A': { region: 'SC' }, 'Campeonato Baiano': { region: 'BA' }, 'Campeonato Goiano': { region: 'GO' },
-  // O Itapipoca, que subiu, ainda não está no catálogo: o Quixadá, que disputou o de 2026, fica no lugar dele.
-  'Campeonato Cearense': { region: 'CE', ids: w('bra-fortaleza bra-ceara bra-ferroviario bra-iguatu bra-floresta bra-horizonte bra-maranguape bra-maracana-ce bra-icasa bra-quixada') },
-  // Sete confirmados na fase principal; dos quatro que disputavam as três vagas restantes, os três primeiros da lista.
-  'Campeonato Pernambucano': { region: 'PE', ids: w('bra-sport bra-nautico bra-santa-cruz bra-retro bra-maguary bra-decisao-goiana bra-vitoria-das-tabocas bra-america-pe bra-central bra-ibis') },
-} as Record<string, { region: string; ids?: readonly string[] }>)[regulation.name]! }));
-const stateClubs = (s: (typeof STATES)[number]) => (s.ids ? s.ids.map(clubById) : entrants(HOME, s.regulation.name, SEASON));
+  'Campeonato Catarinense, Série A': { region: 'SC' }, 'Campeonato Baiano': { region: 'BA' }, 'Campeonato Goiano': { region: 'GO' }, 'Campeonato Cearense': { region: 'CE' },
+  'Campeonato Pernambucano': { region: 'PE', list: 'Campeonato Pernambucano, fase principal' },
+} as Record<string, { region: string; list?: string }>)[regulation.name]! }));
+const stateClubs = (s: (typeof STATES)[number]) => entrants(HOME, s.list ?? s.regulation.name, SEASON);
 /** Nomes comuns no Brasil, para a base, os treinadores e quem falta. O mundo real não usa as culturas inventadas. */
 export const BRAZILIAN: NamePool = {
   given: w(`João Gabriel Lucas Pedro Matheus Guilherme Gustavo Rafael Felipe Bruno Vinícius Caio Thiago Leonardo Eduardo Daniel Henrique Igor Diego Rodrigo André Victor Arthur Murilo
@@ -160,6 +158,24 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       ...storyOf(c.name), ...coachOf(c.name),
     });
   }
+  /** Clube do catálogo, com elenco inteiramente inventado e só o time principal. */
+  const enlist = (c: ListedClub, at: { country: number; tier: number; wealth: number; origins: typeof origins; name: string }): void => {
+    const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, profile = profileOf(q, c.reputation, at.tier, founded, SEASON);
+    const mind: ClubMind = { index, country: at.country, profile, reputation: c.reputation, tier: at.tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * at.wealth * q.range(.95, 1.05) };
+    // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
+    const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
+    const known = LOWER.clubs.find((x) => x.id === c.id);
+    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, at.origins, used).map((d) => ({ ...d, country: at.country }));
+    const signed = sign(s, drafts, mind, 'men_first', SEASON);
+    players.push(...signed);
+    const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
+    clubs.push({
+      country: at.country, name: at.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: main!, secondaryColor: second!, categories: ['men_first'],
+      stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n)), origin: 'public',
+      // História e treinador são ligados pelo nome, e só os brasileiros têm: há clubes de mesmo nome em outros países.
+      ...(c.region ? { region: c.region } : {}), ...(at.country === home ? { ...storyOf(c.name), ...coachOf(c.name) } : {}),
+    });
+  };
   // Divisões nacionais abaixo da segunda e, sem divisão, quem só disputa a Copa do Brasil ou o estadual.
   const tiers: (number | null)[] = REAL.clubs.map((c) => c.tier), lower = [...[3, 4].flatMap((tier) => entrants(HOME, tier === 3 ? 'Série C' : 'Série D', SEASON).map((c) => ({ c, tier }))),
     ...['fase3', 'fase2', 'fase1'].flatMap((pool) => entrants(HOME, 'Copa do Brasil', SEASON, pool)).map((c) => ({ c, tier: null })), ...STATES.flatMap(stateClubs).map((c) => ({ c, tier: null }))], seen = new Set<string>();
@@ -170,21 +186,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     }
     seen.add(c.id);
     tiers.push(division);
-    const tier = division ?? 4;
-    const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, profile = profileOf(q, c.reputation, tier, founded, SEASON);
-    const mind: ClubMind = { index, country: home, profile, reputation: c.reputation, tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * .75 * q.range(.95, 1.05) };
-    // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
-    const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
-    const known = LOWER.clubs.find((x) => x.id === c.id);
-    const drafts = known ? professionals(s, known.players, mind, country, used, config.squads.men_first) : squad(s, { ...mind, country: 0 }, 'men_first', config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
-    const signed = sign(s, drafts, mind, 'men_first', SEASON);
-    players.push(...signed);
-    const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
-    clubs.push({
-      country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: main!, secondaryColor: second!, categories: ['men_first'],
-      stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n)), origin: 'public',
-      ...(c.region ? { region: c.region } : {}), ...storyOf(c.name), ...coachOf(c.name),
-    });
+    enlist(c, { country: home, tier: division ?? 4, wealth: .75, origins, name: c.name });
   }
   const indexOf = new Map([...REAL.clubs.map((c, i) => [plain(c.name), i] as const), ...clubs.map((c, i) => [plain(c.name), i] as const)]);
   const place = (c: { name: string }, name: string): number => {
@@ -195,15 +197,32 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   const cup = (name: string, regulation: regulations.Published) => ({
     country: home, name, regulation, pools: Object.fromEntries(Object.keys(regulation.pools).map((pool) => [pool, entrants(HOME, name, SEASON, pool).map((c) => place(c, name))])),
   });
-  const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b);
+  // A primeira divisão dos vizinhos. Clube de nome repetido no mundo leva a sigla do país: "Nacional (URU)".
+  const abroad = NEIGHBOURS.map((n) => ({ ...n, index: country(n.code), entrants: entrants(n.code, n.league.name, SEASON).filter(isListed) }));
+  const names = new Map<string, number>(), ids = new Map<string, number>();
+  for (const { name } of [...clubs, ...abroad.flatMap((n) => n.entrants)]) names.set(plain(name), (names.get(plain(name)) ?? 0) + 1);
+  for (const n of abroad) {
+    if (n.entrants.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${n.entrants.length} clubes`);
+    for (const c of n.entrants) {
+      ids.set(c.id, clubs.length);
+      enlist(c, { country: n.index, tier: 1, wealth: n.wealth, origins: [{ pool: SPANISH, confederation: countries[n.index]!.confederation }], name: names.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
+    }
+  }
+  const byStrength = (a: number, b: number): number => clubs[b]!.reputation - clubs[a]!.reputation || a - b;
+  const continental = [regulations.LIBERTADORES, regulations.SUDAMERICANA].map((regulation) => ({ name: regulation.name, regulation, pools: Object.fromEntries(Object.keys(regulation.pools).filter((p) => !p.startsWith('libertadores_'))
+    .map((pool) => [pool, entrants('CONMEBOL', regulation.name, SEASON, pool).map((c) => ids.get(c.id) ?? place(c, regulation.name)).sort(byStrength)])) }));
+  const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort(byStrength);
   const league = (name: string, category: Category, tier: number, of: number, regulation?: regulations.Published): LeaguePlan => ({
     country: home, name, category, tier, clubs: at(of), slots: 4, ...(regulation ? { regulation } : {}),
   });
   return {
     generator: 1, seed: canonical, config, season: String(SEASON), confederations: confederations.map((name) => ({ name })), countries, clubs, players, ruleSets: RULES,
     leagues: [league('Série A do Brasil', 'men_first', 1, 1, regulations.SERIE_A), league('Série B do Brasil', 'men_first', 2, 2, regulations.SERIE_B),
-      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1)],
+      league('Série C do Brasil', 'men_first', 3, 3, regulations.SERIE_C), league('Série D do Brasil', 'men_first', 4, 4, regulations.SERIE_D), league('Liga Sub-20 do Brasil', 'men_u20', 1, 1), league('Liga Sub-17 do Brasil', 'men_u17', 1, 1),
+      ...abroad.map((n): LeaguePlan => ({ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league }))],
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
-      ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort((a, b) => clubs[b]!.reputation - clubs[a]!.reputation || a - b) } }))], names: BRAZILIAN,
+      ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
+      ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } })))],
+    continental, names: BRAZILIAN, abroad: { names: SPANISH, countries: abroad.map((n) => n.index) },
   };
 }

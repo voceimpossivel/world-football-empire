@@ -10,10 +10,10 @@ test('jogo encerrado hoje sai dos próximos, e um mês sem jogo leva ao próximo
   const next = page.getByRole('region', { name: 'Próximo jogo: Atlético Farol' });
   await next.getByText('sex., 5 de mar.').waitFor();
   await page.locator('main').getByRole('link', { name: /Atlético Farol/ }).first().click();
-  const panel = (title: string) => page.locator('.panel').filter({ has: page.getByRole('heading', { name: title }) }).getByRole('row');
+  const panel = (title: string) => page.locator('.panel').filter({ has: page.getByRole('heading', { name: title }) }).locator('.games > li');
   await panel('Últimos resultados').filter({ hasText: '2–1' }).waitFor();
-  await panel('Próximos jogos').filter({ hasText: '5 de mar.' }).waitFor();
-  assert.equal(await panel('Próximos jogos').count(), 2, 'cabeçalho e o jogo de março');
+  await panel('Próximos jogos').filter({ hasText: /5\s*mar/ }).waitFor();
+  assert.equal(await panel('Próximos jogos').count(), 1, 'só o jogo de março');
 
   // Janeiro tem jogo; fevereiro, não.
   await page.goto(`${s.origin}/club/${s.s.clubs[0]}/fixtures`);
@@ -21,7 +21,7 @@ test('jogo encerrado hoje sai dos próximos, e um mês sem jogo leva ao próximo
   await visible(page, 'Nenhum jogo neste mês');
   await page.getByRole('button', { name: 'Ir para o próximo jogo' }).click();
   await page.getByRole('heading', { name: 'março de 2027' }).waitFor();
-  await page.getByRole('row', { name: /Porto Bravo \(fora\)/ }).waitFor();
+  await page.locator('.games > li').filter({ hasText: /Porto Bravo.*[Ff]ora/ }).waitFor();
   assert.deepEqual(s.problems, []);
 });
 

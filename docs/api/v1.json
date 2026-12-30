@@ -5802,6 +5802,82 @@
               }
             ]
           },
+          "zones": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "to": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "leads": {
+                      "type": "string",
+                      "enum": [
+                        "champion",
+                        "stage",
+                        "award"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "best": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "worst": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "certain": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "leads",
+                    "key",
+                    "best",
+                    "worst",
+                    "certain"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stages": {
             "anyOf": [
               {
@@ -5950,6 +6026,75 @@
                           "additionalProperties": false
                         }
                       }
+                    },
+                    "zones": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "to": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "leads": {
+                            "type": "string",
+                            "enum": [
+                              "champion",
+                              "stage",
+                              "award"
+                            ]
+                          },
+                          "key": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "best": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "worst": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "certain": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to",
+                          "leads",
+                          "key",
+                          "best",
+                          "worst",
+                          "certain"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -5958,10 +6103,213 @@
                     "firstRound",
                     "rounds",
                     "done",
-                    "groups"
+                    "groups",
+                    "zones"
                   ],
                   "additionalProperties": false
                 }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "annual": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "table": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "position": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "played": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "points": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "team": {
+                          "type": "object",
+                          "properties": {
+                            "teamId": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            "clubId": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "shortName": {
+                              "type": "string"
+                            },
+                            "colours": {
+                              "type": "object",
+                              "properties": {
+                                "main": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9A-F]{6}$"
+                                },
+                                "second": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9A-F]{6}$"
+                                }
+                              },
+                              "required": [
+                                "main",
+                                "second"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "teamId",
+                            "clubId",
+                            "name",
+                            "shortName",
+                            "colours"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "won": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "drawn": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "lost": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "goalsFor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "goalsAgainst": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "byLot": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "position",
+                        "played",
+                        "points",
+                        "team",
+                        "won",
+                        "drawn",
+                        "lost",
+                        "goalsFor",
+                        "goalsAgainst",
+                        "byLot"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "zones": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "to": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "leads": {
+                          "type": "string",
+                          "enum": [
+                            "champion",
+                            "stage",
+                            "award"
+                          ]
+                        },
+                        "key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "best": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "worst": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "certain": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to",
+                        "leads",
+                        "key",
+                        "best",
+                        "worst",
+                        "certain"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "table",
+                  "zones"
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -6252,7 +6600,9 @@
           "edition",
           "matchesWithoutScore",
           "table",
+          "zones",
           "stages",
+          "annual",
           "waitingFor",
           "rounds",
           "bracket"
@@ -9671,12 +10021,18 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "rosterIndex",
                     "playerId",
-                    "name"
+                    "name",
+                    "heightCm"
                   ],
                   "additionalProperties": false
                 }
@@ -9747,12 +10103,18 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "rosterIndex",
                     "playerId",
-                    "name"
+                    "name",
+                    "heightCm"
                   ],
                   "additionalProperties": false
                 }

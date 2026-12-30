@@ -20,8 +20,9 @@ test('as decisões vêm da partida oficial, inteiras ou por trecho, e batem com 
   await assert.rejects(p.decisions(s.match), /match_not_completed/);
   await completeMatch(db, s.match);
   const all = await p.decisions(s.match);
-  assert.equal(all.totalTicks, 15000);
-  assert.equal(all.hash, (await db.query('SELECT final_hash FROM matches.match')).rows[0].final_hash);
+  const end = (await db.query('SELECT final_hash, final_tick::int FROM matches.match')).rows[0];
+  assert.ok(end.final_tick >= 15000);
+  assert.deepEqual([all.totalTicks, all.hash], [end.final_tick, end.final_hash]);
   assert.ok(all.decisions.length > 80, `${all.decisions.length} decisões`);
   for (const d of all.decisions) {
     assert.ok(d.outcome, `decisão sem consequência no tick ${d.tick}`);
@@ -42,7 +43,7 @@ test('as decisões vêm da partida oficial, inteiras ou por trecho, e batem com 
   await tamper(db, 'UPDATE matches.match SET state_format = 2');
   await assert.rejects(p.decisions(s.match), /replay_unavailable/);
   // Registro adulterado não vira explicação.
-  await tamper(db, "UPDATE matches.match SET state_format = 4, final_hash = '0000000000000000'");
+  await tamper(db, "UPDATE matches.match SET state_format = 5, final_hash = '0000000000000000'");
   await db.query('DELETE FROM matches.replay_cache');
   await assert.rejects(p.decisions(s.match), /official result is/);
 });

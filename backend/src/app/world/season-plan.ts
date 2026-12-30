@@ -76,6 +76,8 @@ export const mayRetire = (age: number, position: Position): boolean => age - (po
 const YOUTH_SIZE = 20;
 /** Quanto abaixo do nível do clube um profissional ainda interessa, e quanto a mais se pede quando a posição já está coberta. */
 const TOLERANCE = 7, SURPLUS = 4;
+/** Quanto o salário novo pode se afastar do usual do clube para a folha chegar à pretendida, e a menor parte do elenco que se supõe em aberto. */
+const CATCH_UP = { min: .7, max: 1.35, share: .2 };
 /** Chance de parar aos 32, 33... 40 anos; aos 41 ninguém segue. Goleiros param três anos depois. */
 const RETIREMENT = [.04, .08, .14, .24, .36, .5, .65, .8, .9];
 
@@ -118,8 +120,12 @@ export function planSeason(w: World): SeasonPlan {
   const size = (s: Squads, c: Category): number => (c === 'men_first' ? TASTE[s.club.profile].size : YOUTH_SIZE);
   // Cada clube paga por qualidade o que sua folha permite: a referência dividida por um elenco completo do nível que ele tem hoje.
   for (const s of squads) for (const c of categories) {
-    const l = s.roster[c], mean = l.length ? l.reduce((n, m) => n + wageWeight(m.level, m.age), 0) / l.length : wageWeight(s.aim, 25);
-    s.rate[c] = s.club.budget[c] / (mean * size(s, c));
+    const l = s.roster[c], mean = l.length ? l.reduce((n, m) => n + wageWeight(m.level, m.age), 0) / l.length : wageWeight(s.aim, 25), full = mean * size(s, c), usual = s.club.budget[c] / full;
+    // Só os contratos novos mudam a folha: eles recebem o que sobra depois dos que seguem em vigor. Sem isso, a folha levava anos para chegar à
+    // pretendida. O limite impede que o elenco inteiro mude de preço de uma vez. Por uma pessoa, o jogo oferece só o de sempre.
+    const kept = l.filter((m) => m.until !== null), open = full - kept.reduce((n, m) => n + wageWeight(m.level, m.age), 0);
+    const left = s.club.budget[c] - kept.reduce((n, m) => n + m.wage, 0);
+    s.rate[c] = s.club.control === 'human' ? usual : usual * Math.min(CATCH_UP.max, Math.max(CATCH_UP.min, left / (usual * Math.max(open, full * CATCH_UP.share)) || 0));
   }
 
   const worth = (s: Squads, m: Member): number => {

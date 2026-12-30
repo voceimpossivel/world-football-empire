@@ -1,0 +1,18 @@
+{
+  "country": "COK",
+  "readOn": "2026-12-29",
+  "sources": [
+    "https://www.rsssf.org/tablesc/cook2026.html"
+  ],
+  "competitions": [
+    {"competition": "Round Cup", "season": 2026, "tier": 1, "entries": {"clubes": ["cok-nikao-sokattak-fc", "cok-tupapa-maraerenga-fc", "cok-avatiu-fc", "cok-titikaveka-fc", "cok-matavera-ngatangiia-fc", "cok-puaikura-fc"]}}
+  ],
+  "clubs": [
+    {"id": "cok-nikao-sokattak-fc", "name": "Nikao Sokattak FC", "short": "NSF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
+    {"id": "cok-tupapa-maraerenga-fc", "name": "Tupapa Maraerenga FC", "short": "TMF", "region": null, "city": "Avarua", "founded": 1952, "stadium": "Victoria Park", "capacity": 100, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q1516987"},
+    {"id": "cok-avatiu-fc", "name": "Avatiu FC", "short": "AVA", "region": null, "city": "Avatiu", "founded": 1980, "stadium": "Aretere Park", "capacity": 500, "colours": ["#D11600", "#14213D"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q790274"},
+    {"id": "cok-titikaveka-fc", "name": "Titikaveka FC", "short": "TIT", "region": null, "city": null, "founded": 1950, "stadium": "Titikaveka Field", "capacity": null, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q2436962"},
+    {"id": "cok-matavera-ngatangiia-fc", "name": "Matavera-Ngatangiia FC", "short": "MNF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "cok-puaikura-fc", "name": "Puaikura FC", "short": "PUA", "region": null, "city": "Arorangi", "founded": 1969, "stadium": "National Stadium", "capacity": 3000, "colours": ["#E50033", "#000000"], "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q16499021"}
+  ]
+}

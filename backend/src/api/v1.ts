@@ -204,7 +204,7 @@ export const Finance = z.strictObject({
 });
 const MatchSide = z.strictObject({
   ...teamRef, name: z.string(), shortName: z.string(), colours,
-  lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string() })),
+  lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string(), heightCm: z.int() })),
 });
 export const Match = z.strictObject({
   id, fixtureId: id, day, status: matchStatus, score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
@@ -272,11 +272,23 @@ export const ClubHistory = z.strictObject({
   })),
 });
 const tableRow = z.strictObject({ ...table, team: teamLabel, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count, byLot: z.boolean() });
+/** O que uma faixa de colocações dá, inclusive. Várias zonas podem cobrir a mesma colocação. */
+const zone = z.strictObject({
+  from: z.int().positive(), to: z.int().positive(),
+  /** champion: título. stage: vai à fase `key` do mesmo torneio. award: ganha `key`: promoted, relegated, libertadores_grupos, libertadores_previa, sudamericana e outras. */
+  leads: z.enum(['champion', 'stage', 'award']), key: z.string().nullable(),
+  // Só tantos, os de melhor ou os de pior campanha entre os grupos. Nulos: a faixa inteira.
+  best: z.int().positive().nullable(), worst: z.int().positive().nullable(),
+  /** Falso: a vaga também depende de outros torneios, e a faixa pode mudar. */
+  certain: z.boolean(),
+});
 export const Standings = z.strictObject({
   edition, matchesWithoutScore: count,
-  table: z.array(tableRow).nullable(),
+  table: z.array(tableRow).nullable(), zones: z.array(zone).nullable(),
   /** Só em torneio com fases: as já abertas, em ordem. Os confrontos do mata-mata estão em bracket, a partir de firstRound. */
-  stages: z.array(z.strictObject({ key: z.string(), kind: z.enum(['groups', 'knockout']), firstRound: z.int().positive(), rounds: z.int().positive(), done: z.boolean(), groups: z.array(z.array(tableRow)) })).nullable(),
+  stages: z.array(z.strictObject({ key: z.string(), kind: z.enum(['groups', 'knockout']), firstRound: z.int().positive(), rounds: z.int().positive(), done: z.boolean(), groups: z.array(z.array(tableRow)), zones: z.array(zone) })).nullable(),
+  /** Soma dos turnos, nas ligas que decidem por ela. */
+  annual: z.strictObject({ table: z.array(tableRow), zones: z.array(zone) }).nullable(),
   /** Fase que espera clubes vindos de outro torneio. */
   waitingFor: z.string().nullable(),
   rounds: z.int().positive().nullable(), // total de fases da copa; a chave só traz as já sorteadas
