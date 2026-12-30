@@ -1,4 +1,5 @@
 import type { Db, Tx } from '../../platform/db.ts';
+import { LIFE, mentorsOf } from '../../modules/squad/contract.ts';
 
 /** Quem sobe da base leva até este tempo para render tudo no profissional; jogando, menos: os dois se somam. */
 export const SETTLING = { days: 180, minutes: 1350, maxAge: 21 } as const;
@@ -17,5 +18,6 @@ export async function settlingOn(db: Db | Tx, teamIds: readonly string[], day: s
      WHERE s.team_id = ANY($1::bigint[]) AND s.period @> $2::date AND lower(s.period) > $2::date - $3::int AND extract(year FROM $2::date) - extract(year FROM p.birth_date) <= $4
        AND EXISTS (SELECT 1 FROM academy.squad_member b JOIN clubs.team o ON o.id = b.team_id AND o.club_id = t.club_id AND o.id <> t.id WHERE b.player_id = s.player_id AND upper(b.period) = lower(s.period))
      ORDER BY s.team_id, s.player_id`, [teamIds, day, SETTLING.days, SETTLING.maxAge]);
-  return new Map(rows.flatMap((r) => { const progress = settled(r.days, r.minutes); return progress < 1 ? [[`${r.team}:${r.player}`, { since: r.since, progress }] as const] : []; }));
+  const mentored = new Map(rows.length ? (await mentorsOf(db, teamIds, day)).map((m) => [`${m.teamId}:${m.playerId}`, m.days]) : []);
+  return new Map(rows.flatMap((r) => { const progress = settled(r.days + LIFE.mentor.settling * Math.min(r.days, mentored.get(`${r.team}:${r.player}`) ?? 0), r.minutes); return progress < 1 ? [[`${r.team}:${r.player}`, { since: r.since, progress }] as const] : []; }));
 }

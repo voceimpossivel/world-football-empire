@@ -10,6 +10,7 @@ const scorer = { player: 'text', club: 'text', competition: 'text', season: 'tex
 export const PARAMS = {
   title_league: { club: 'text', competition: 'text', season: 'text', points: 'number' },
   title_cup: { club: 'text', competition: 'text', season: 'text' },
+  runner_up: { club: 'text', other: 'text', competition: 'text', season: 'text' },
   season_champion: { club: 'text', competition: 'text', season: 'text' },
   promoted: move, relegated: move,
   top_scorer: scorer, top_scorer_shared: { ...scorer, count: 'number' },
@@ -35,6 +36,7 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
   'pt-BR': {
     title_league: { headline: '{club} é campeão', body: '{competition}, temporada {season}: {club} termina em primeiro lugar, com {points} pontos.' },
     title_cup: { headline: '{club} é campeão', body: '{competition}, temporada {season}: {club} conquista o título.' },
+    runner_up: { headline: '{club} é vice-campeão', body: '{competition}, temporada {season}: {club} perde a decisão, e o título fica com {other}.' },
     season_champion: { headline: 'Temporada {season} encerrada: {club} é campeão', body: '{competition} fecha a temporada {season} com {club} como campeão.' },
     promoted: { headline: '{club} conquista o acesso', body: 'Pela classificação final de {season}, {club} garante vaga para subir. Divisão atual: {fromCompetition}. Vaga conquistada: {toCompetition}.' },
     relegated: { headline: '{club} é rebaixado', body: 'Pela classificação final de {season}, {club} fica na zona de descenso. Divisão atual: {fromCompetition}. Destino: {toCompetition}.' },
@@ -56,6 +58,7 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
   en: {
     title_league: { headline: '{club} are champions', body: '{competition}, {season} season: {club} finish in first place with {points} points.' },
     title_cup: { headline: '{club} are champions', body: '{competition}, {season} season: {club} take the title.' },
+    runner_up: { headline: '{club} finish as runners-up', body: '{competition}, {season} season: {club} lose the final, and the title goes to {other}.' },
     season_champion: { headline: '{season} season over: title for {club}', body: '{competition} closes the {season} season with {club} as champions.' },
     promoted: { headline: '{club} earn promotion', body: 'On the final {season} table, {club} secure a promotion place. Current division: {fromCompetition}. Place earned: {toCompetition}.' },
     relegated: { headline: '{club} are relegated', body: 'On the final {season} table, {club} end in the relegation places. Current division: {fromCompetition}. Destination: {toCompetition}.' },
@@ -77,6 +80,7 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
   es: {
     title_league: { headline: '{club} es campeón', body: '{competition}, temporada {season}: {club} termina en primer lugar, con {points} puntos.' },
     title_cup: { headline: '{club} es campeón', body: '{competition}, temporada {season}: {club} se queda con el título.' },
+    runner_up: { headline: '{club} es subcampeón', body: '{competition}, temporada {season}: {club} pierde la definición y el título queda en manos de {other}.' },
     season_champion: { headline: 'Temporada {season} terminada: título de {club}', body: '{competition} cierra la temporada {season} con {club} como campeón.' },
     promoted: { headline: '{club} logra el ascenso', body: 'Por la clasificación final de {season}, {club} asegura una plaza de ascenso. División actual: {fromCompetition}. Plaza lograda: {toCompetition}.' },
     relegated: { headline: '{club} desciende', body: 'Por la clasificación final de {season}, {club} queda en puestos de descenso. División actual: {fromCompetition}. Destino: {toCompetition}.' },

@@ -1,0 +1,31 @@
+/* Estatísticas de um atleta e do elenco. Mesmas regras de cor de style.css: só variáveis. */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: 0; }
+.tiles > div { display: grid; align-content: start; padding: .625rem .75rem; background: var(--raised); border-top: .25rem solid var(--control); border-radius: 0 0 6px 6px; }
+.tiles dt { color: var(--soft); font-size: .8125rem; font-stretch: 85%; }
+.tiles dd { font-size: 2rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; } .tiles dd.hint { font-size: .8125rem; font-stretch: 80%; font-weight: 500; line-height: 1.25; }
+.tiles > [data-key='rating'] { border-color: var(--flag-a); }
+
+/* Nota: a cor repete o que o número já diz. */
+.rating { display: inline-block; min-width: 2.75rem; padding: .125rem .375rem; border: max(1px, var(--border)) solid var(--control); border-radius: 5px; font-weight: 780; font-stretch: 85%; text-align: center; font-variant-numeric: tabular-nums; }
+.rating[data-band='great'] { background: var(--pitch); border-color: var(--pitch); color: var(--on-pitch); } .rating[data-band='good'] { border-color: var(--on); color: var(--on); } .rating[data-band='poor'] { border-color: var(--danger); color: var(--danger); }
+
+.form-line { display: flex; align-items: end; gap: .25rem; height: 5rem; border-bottom: 1px solid var(--line); position: relative; }
+.form-line i { flex: 1 1 0; max-width: 2.5rem; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--control); } .form-line [data-band='great'] { background: var(--pitch); } .form-line [data-band='good'] { background: color-mix(in oklab, var(--pitch) 60%, var(--control)); } .form-line [data-band='poor'] { background: var(--danger); }
+.form-line [data-band='none'] { height: 2px; background: var(--line); }
+.played { display: grid; } .played > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .125rem .75rem; align-items: center; padding: .625rem 0; border-top: var(--border) solid var(--line); }
+.played a { color: inherit; font-weight: 620; } .played .hint { grid-column: 1 / 3; } .played .rating { grid-column: 3; grid-row: 1 / 3; }
+.played-score { font-weight: 780; font-variant-numeric: tabular-nums; }
+
+.leaders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; } .leaders li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .75rem; align-items: center; padding: .75rem; background: var(--raised); border-top: .25rem solid var(--flag-a); border-radius: 0 0 6px 6px; }
+.leaders .jersey { grid-row: 1 / 4; width: 4rem; height: 4rem; margin: -.25rem; } .leaders span { color: var(--soft); font-size: .8125rem; } .leaders strong { font-size: 1.75rem; font-stretch: 76%; font-weight: 850; line-height: 1.1; } .leaders a { color: inherit; font-weight: 620; overflow-wrap: anywhere; }
+@container page (max-width: 44rem) { .leaders { gap: .375rem; } .leaders li { grid-template-columns: minmax(0, 1fr); align-content: start; padding: .5rem; } .leaders .jersey { grid-row: auto; width: 3.25rem; height: 3.25rem; } .leaders a { font-size: .9375rem; font-stretch: 85%; line-height: 1.25; } .tiles { gap: .375rem; } .tiles > div { padding: .5rem; } .tiles dt { font-stretch: 68%; } .tiles dd { font-size: 1.75rem; } }
+@container page (max-width: 20rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .leaders { grid-template-columns: minmax(0, 1fr); } .played > li { grid-template-columns: minmax(0, 1fr) auto; } .played .hint { grid-column: 1; } .played .rating { grid-column: 2; } .played-score { grid-column: 2; } }
+
+/* Carreira real: linha do tempo, do mais novo ao mais antigo. */
+.spells { list-style: none; margin: 0; padding: 0; display: grid; } .spells > li { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: .75rem; }
+.spell-years { padding-top: .625rem; color: var(--soft); font-size: .9375rem; font-stretch: 85%; font-variant-numeric: tabular-nums; }
+.spells > li > span:last-child { position: relative; padding: .5rem 0 .75rem 1.125rem; border-left: 2px solid var(--line); } .spells > li > span:last-child::before { content: ''; position: absolute; left: -.4375rem; top: 1rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--control); border: 2px solid var(--surface); }
+.spells [data-here] > span:last-child::before { background: var(--pitch); } .spells strong { font-size: 1.0625rem; } .spells a { color: inherit; } .spell-did { display: block; }
+.career-part { display: grid; gap: .5rem; padding-top: 1rem; border-top: var(--border) solid var(--line); } .career-part h3 { font-size: 1.125rem; font-stretch: 85%; font-weight: 780; }
+.honours { display: grid; gap: .375rem; } .career-last { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .career-last > div { border-color: var(--flag-a); }
+@container page (max-width: 20rem) { .spells > li { grid-template-columns: minmax(0, 1fr); gap: 0; } }

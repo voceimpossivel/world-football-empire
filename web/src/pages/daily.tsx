@@ -143,8 +143,8 @@ function Card({ p, captain, open }: { p: Man; captain: boolean; open: () => void
       <div className="man-who">
         <Jersey id={p.playerId} name={p.name} club={look} keeper={p.position === 'GK'} />
         <div><h3><Link to={href.player(p.playerId)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('transfers.years', { n: p.age })}{captain && `, ${t('daily.captain').toLocaleLowerCase(i18n.locale)}`}</p></div>
-        <Button aria-label={`${t('daily.care')}: ${p.name}`} onClick={open}>{t('daily.care')}</Button>
       </div>
+      <Button aria-label={`${t('daily.care')}: ${p.name}`} onClick={open}>{t('daily.care')}</Button>
       {p.injured && <p className="hint out">{t('daily.injured')}</p>}
       <Alerts p={p} />
       <dl className="man-facts">

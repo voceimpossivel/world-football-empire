@@ -1,20 +1,21 @@
 /* Dia a dia do elenco. Mesmas regras de cor de style.css: só variáveis. */
 .day-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem 2rem; }
-.day-top > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .75rem; align-items: center; padding: .75rem 0; }
+.day-top > div { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 0 .75rem; align-items: center; padding: .75rem 0; }
 .day-top .jersey { width: 4.5rem; height: 4.5rem; margin: -.375rem -.25rem; }
 .day-top strong { display: block; font-size: 1.25rem; font-stretch: 85%; font-weight: 780; line-height: 1.2; } .day-top p { font-size: .9375rem; color: var(--soft); }
-.day-n { min-width: 4rem; font-size: 3rem; font-stretch: 76%; font-weight: 850; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.day-n { font-size: 3rem; font-stretch: 76%; font-weight: 850; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
 
 .men { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 0 2rem; }
-.man { display: grid; align-content: start; gap: .5rem; padding-block: 1rem; border-top: var(--border) solid var(--line); }
-.man-who { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; gap: .625rem; align-items: center; }
+.man { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; gap: .5rem; padding-block: 1rem; border-top: var(--border) solid var(--line); }
+.man > * { grid-column: 1 / -1; } .man > .man-who { grid-column: 1; } .man > .btn { grid-area: 1 / 2; }
+.man-who { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: .625rem; align-items: center; }
 .man-who .jersey { width: 4.25rem; height: 4.25rem; margin: -.375rem -.25rem; }
 .man h3 { font-size: 1.1875rem; font-stretch: 85%; font-weight: 780; } .man h3 a { color: inherit; text-decoration: none; } .man h3 a:hover { text-decoration: underline; }
 .man-who p { color: var(--soft); font-size: .9375rem; }
 .alerts { display: grid; gap: .25rem; font-size: .9375rem; } .alerts li { padding-left: .75rem; border-left: .25rem solid var(--control); }
 .alerts [data-alert='risk'] { border-color: var(--danger); } .alerts [data-alert='sad'] { border-color: var(--busy); } .alerts [data-alert='bench'] { border-color: var(--flag-a); } .alerts [data-alert='settling'] { border-color: var(--on); }
-.man-facts { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; gap: .25rem .75rem; }
-.man-facts dt { color: var(--soft); font-size: .8125rem; font-stretch: 85%; } .man-facts dd { font-weight: 680; font-variant-numeric: tabular-nums; }
+.man-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .625rem; }
+.man-facts dt { color: var(--soft); font-size: .8125rem; font-stretch: 85%; } .man-facts dd { font-size: .9375rem; font-stretch: 85%; font-weight: 680; font-variant-numeric: tabular-nums; }
 
 /* ----- cuidar de um atleta ----- */
 .care section { display: grid; gap: .625rem; padding-top: 1rem; border-top: var(--border) solid var(--line); }
@@ -29,6 +30,9 @@
 .topics button:hover:not(:disabled) { background: var(--raised); border-color: var(--pitch); } .topics button:disabled { color: var(--soft); border-style: dashed; cursor: not-allowed; }
 .topics strong { font-stretch: 88%; } .topics span { font-size: .875rem; color: var(--soft); }
 .answer { padding: .625rem .75rem; border-left: .25rem solid var(--control); background: var(--raised); } .answer[data-reaction='good'] { border-color: var(--on); } .answer[data-reaction='bad'] { border-color: var(--danger); }
-@container page (max-width: 20rem) { .man-who, .man-facts, .day-top > div { grid-template-columns: minmax(0, 1fr); } }
+@container page (max-width: 20rem) { .man-who { grid-template-columns: 2.75rem minmax(0, 1fr); } .man-who .jersey { width: 3.25rem; height: 3.25rem; }
+  .man { grid-template-columns: minmax(0, 1fr); } .man > .btn { grid-area: auto; order: 1; justify-self: end; }
+  .man-facts { column-gap: .375rem; } .man-facts dd { font-size: .8125rem; font-stretch: 76%; }
+  .day-top > div { grid-template-columns: 3rem minmax(0, 1fr); } .day-top .jersey { width: 3.5rem; height: 3.5rem; } .day-n { font-size: 2.25rem; }
+}
 @media (max-width: 22rem) { .topics { grid-template-columns: minmax(0, 1fr); } }
-.man-facts dd { font-size: .9375rem; font-stretch: 85%; }
