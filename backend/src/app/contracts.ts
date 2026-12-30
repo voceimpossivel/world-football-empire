@@ -30,7 +30,7 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 const yearOf = (day: string): number => Number(day.slice(0, 4));
 
-interface Desk {
+export interface Desk {
   tx: Tx; universeId: string; seed: string; day: string; tomorrow: string; year: number; club: MarketClub; clubs: Map<string, MarketClub>; can: string[];
   /** Quem é do clube amanhã, com o que já se decidiu hoje. */
   squad: MarketPlayer[];
@@ -39,7 +39,7 @@ interface Desk {
  * Clube, cargo, dia e atleta são conferidos antes de travar qualquer coisa. Depois trava, nesta ordem, os cargos do clube e o universo, e confere de
  * novo: a pessoa decide antes ou depois do fechamento do dia, nunca no meio, e um clube de cada vez.
  */
-const act = async <T>(db: Db, userId: string, clubId: string, playerId: string, allowed: (can: string[]) => boolean, work: (d: Desk) => Promise<T>): Promise<T> => {
+export const act = async <T>(db: Db, userId: string, clubId: string, playerId: string, allowed: (can: string[]) => boolean, work: (d: Desk) => Promise<T>): Promise<T> => {
   await snapshot(db, async (tx) => {
     const c = (await clubHeads(tx, [clubId]))[0];
     if (!c) throw new AppError('club_not_found');
@@ -64,7 +64,7 @@ const manages = (can: string[]): boolean => can.includes('contracts.manage');
 
 const PLACES: Record<Limit, string> = { 'seller.minimum': 'from.minimum', 'seller.goalkeepers': 'from.goalkeepers', 'buyer.maximum': 'to.maximum', 'buyer.over_age': 'to.over_age' };
 /** O atleta do clube e o contrato que ele tem hoje e amanhã. contractId é o que a pessoa leu: se mudou, version_conflict. */
-async function own(d: Desk, playerId: string, contractId: string): Promise<{ p: MarketPlayer; deal: Deal }> {
+export async function own(d: Desk, playerId: string, contractId: string): Promise<{ p: MarketPlayer; deal: Deal }> {
   const deal = await dealOn(d.tx, playerId, d.tomorrow);
   if (!deal || deal.clubId !== d.club.id) {
     if (!(await d.tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [playerId, d.universeId])).rowCount) throw new AppError('player_not_found');
