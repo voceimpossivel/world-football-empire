@@ -845,7 +845,7 @@
       {"name": "Carlinhos", "pos": "ST", "birth": "1997-02-12", "height": 195},
       {"name": "Berto", "pos": "LW", "country": "POR", "birth": "1996-03-02", "height": 177},
       {"name": "Nicolas Careca", "pos": "ST", "birth": "1997-05-18", "height": 188},
-      {"name": "Marlon", "pos": "LB", "yearGuess": 1994},
+      {"name": "Marlon", "pos": "LB", "birth": "1994-02-13"},
       {"name": "Kauê Leonardo", "pos": "RB", "yearGuess": 2005}
     ]},
     {"name": "Chapecoense", "short": "CHA", "tier": 2, "city": "Chapecó", "region": "SC", "founded": 1973, "stadium": "Arena Condá", "capacity": 20089, "reputation": 54, "profile": "rebuilding", "colours": ["#00843D", "#FFFFFF"], "squadAsOf": "2026-12-28", "players": [
