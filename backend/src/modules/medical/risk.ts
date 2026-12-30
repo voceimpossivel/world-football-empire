@@ -56,7 +56,7 @@ export function outlook(ageDays: number, fatigue: number, past: Past): Outlook {
   const game = (f: number, age: number): number => baseRisk({ minutes: 90, intensity: 0, fatigue: f, ageDays: age });
   const ratio = game(fatigue, ageDays) * pastFactor(past) / game(600, 25 * 365);
   return {
-    level: ratio < 1.15 ? 'low' : ratio < 1.5 ? 'normal' : ratio < 2 ? 'high' : 'very_high',
+    level: ratio < 1.15 ? 'low' : ratio < 1.7 ? 'normal' : ratio < 2.2 ? 'high' : 'very_high',
     reasons: [...(relapsing(past) ? ['recent_return' as const] : []), ...(fatigue >= 2500 ? ['tired' as const] : []), ...(past.recent >= 2 ? ['history' as const] : []), ...(ageDays >= 32 * 365.25 ? ['age' as const] : [])],
   };
 }
