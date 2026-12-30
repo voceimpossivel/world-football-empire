@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão tem 691 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 298 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda e 26 clubes de divisões mais baixas que ainda estavam numa copa ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 18 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.580 profissionais reais**. Nos outros 625, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 691 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 298 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda e 26 clubes de divisões mais baixas que ainda estavam numa copa ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 18 da C e 8 da D, elenco em parte real, completado até 24 com inventados. Na Europa, os 78 clubes da primeira divisão de Inglaterra, Espanha, Itália e França têm elenco real, 1.669 atletas, também completado até 24. São **3.249 profissionais reais**. Nos outros 547, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os elencos das Séries A e B, de fim de 2026, têm 1.204 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
@@ -13,7 +13,7 @@ A temporada europeia já está no meio quando o mundo começa, em 10 de janeiro 
 - **Segunda divisão de Portugal:** as fontes de placares não concordam entre si. A tabela começa do zero e o jogo disputa só um turno.
 - **As rodadas que faltam** não têm a ordem oficial: respeitam os confrontos e mandos que faltam, entre 10 de janeiro e a última rodada anunciada por cada liga, parando nas datas FIFA. As rodadas reais de 31 de dezembro a 9 de janeiro também são sorteadas pelo jogo.
 - Os placares lidos diferem em um gol da tabela publicada em alguns clubes (Braga, Ajax, Go Ahead Eagles, Telstar e Willem II).
-- **Todos os atletas dos clubes europeus são inventados**, e a renda dos clubes de cada país é estimativa nossa, sem fonte.
+- **Elencos reais só na primeira divisão de Inglaterra, Espanha, Itália e França** ([abaixo](#elencos-da-europa)). Nas de Alemanha, Portugal e Holanda, nas segundas divisões e nas copas, os atletas são inventados. A renda dos clubes de cada país é estimativa nossa, sem fonte.
 - A edição leva o ano em que termina: a temporada 2026/27 é a de 2027.
 - As vagas europeias aparecem na tabela, mas a Liga dos Campeões, a Liga Europa e a Liga Conferência ainda não são disputadas. A terceira divisão não existe no mundo: ninguém cai da segunda nem sobe para ela.
 
@@ -26,6 +26,23 @@ A temporada europeia já está no meio quando o mundo começa, em 10 de janeiro 
 - Quantos amarelos suspendem e, em alguns países, desde quando há árbitro de vídeo não foram conferidos em fonte. A vaga europeia do campeão ainda não é dada.
 
 O que cada regulamento simplifica está em `simplified`, em `europe.ts` e `europe-cups.ts`, em `backend/src/modules/competitions/`.
+
+## Elencos da Europa
+
+`real-europe-squads.json` tem 1.669 atletas de 78 clubes, com `squadAsOf` e `source` em cada clube.
+
+| Liga | Quem está no elenco | Data |
+|---|---|---|
+| Premier League | [lista oficial de inscritos](https://www.premierleague.com/en/news/4706139/see-all-the-202627-premier-league-squad-lists), só a relação principal, de maiores de 21 anos: os mais jovens não entraram | 3/9/2026 |
+| La Liga | [Sportball](https://www.sportball.es/equipos-y-plantillas-primera-division/) | lida em 29/12/2026 |
+| Serie A | [Diretta](https://www.diretta.it/news/calcio-serie-a-serie-a-2026-27-tutte-le-rose-complete-le-20-squadre-divise-per-ruolo/8UPVU78M/) | página sem data, lida em 29/12/2026 |
+| Ligue 1 | [Flashscore](https://www.flashscore.fr/actualites/football-ligue-1-les-effectifs-complets-des-clubs-de-ligue-1-pour-la-saison-2026-2027/OOK8A1bs/) | elencos "provisórios", sem data, lidos em 29/12/2026 |
+
+- **Só entra quem tem nascimento** em [openfootball](https://github.com/openfootball) (domínio público, CC0): a base de jogadores ou os convocados da Copa de 2026. Dali vêm também a nacionalidade e a altura. Outros 337 nomes ficaram de fora até a idade ser provada, entre eles titulares; por isso Le Mans e Toulouse têm só 11 e 12 reais.
+- A ligação é pelo nome. Homônimos foram separados à mão por país, posição e clube, mas algum pode ter passado.
+- Quem aparecia em dois clubes ficou num só: vale primeiro o do Brasil, depois Espanha, Inglaterra, Itália e França.
+- Posição exata e destaque (`star`) são conhecimento do assistente, sem fonte conferida. Em quem tem só o setor (`DF`, `MF`, `FW`), o jogo escolhe a posição.
+- As seleções possíveis de quem tem mais de uma nacionalidade não foram conferidas.
 
 ## De onde vem cada coisa
 
@@ -76,10 +93,10 @@ São 376 atletas de 26 clubes, com o `id` do [catálogo](CLUBES_REAIS.md), lidos
 
 - Nas Séries A e B, oito clubes estão sem ídolos, porque nenhum nome se confirmou; na Série C, outros oito; na Série D, nenhum clube tem ídolos ainda. Os da A e da B: Mirassol, Novorizontino, Athletic, CRB, Cuiabá, Maringá, Operário Ferroviário e São Bernardo.
 - Ídolos são pessoas reais, muitas vivas. O jogo guarda só fatos de carreira. Qualquer cargo que tenham no jogo é ficção, e nenhuma autorizou o uso do nome.
-- Só o Brasil tem clubes. Os outros 27 países existem apenas como nacionalidade.
+- Os países sem liga no jogo existem apenas como nacionalidade.
 - Atleta que aparecia em dois clubes ficou no de página mais recente. Homônimos podem ter sido confundidos.
 - O equilíbrio com o motor real só foi conferido nas primeiras rodadas. Uma temporada inteira andou com o motor de mentira dos testes, o que prova que o mundo não trava, não que os resultados sejam plausíveis.
 
 ## Corrigir ou atualizar
 
-Edite o JSON: uma linha por atleta. `pos` aceita a posição do jogo (`GK RB CB LB DM CM AM RW LW ST`), o setor (`DF MF FW`) ou `?`. Sem `country`, é brasileiro. `backend/test/real.test.ts` confere os dois arquivos. Mudar o arquivo só afeta universos novos.
+Edite o JSON: uma linha por atleta. `pos` aceita a posição do jogo (`GK RB CB LB DM CM AM RW LW ST`), o setor (`DF MF FW`) ou `?`. Sem `country`, é brasileiro. `backend/test/real.test.ts` confere os arquivos. Mudar o arquivo só afeta universos novos.
