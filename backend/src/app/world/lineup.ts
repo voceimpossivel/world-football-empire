@@ -137,9 +137,9 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
   return out;
 }
 
-/** Quanto um garoto recém-chegado ao profissional rende a menos em passe, colocação e calma no primeiro dia. */
+/** Quanto um garoto recém-chegado ao profissional rende a menos em passe, colocação e calma no primeiro dia. Quem chega de outro clube perde metade disto. */
 export const UNSETTLED = .06;
-/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. settled: adaptação de quem subiu da base, de 0 a 1. */
+/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. settled: adaptação de quem subiu da base ou chegou de fora, de 0 a 1. */
 export const toEngine = (c: Candidate, morale = 0, settled = 1) => ({
   playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100, condition: c.condition, morale,
   skills: {

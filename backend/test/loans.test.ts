@@ -132,7 +132,10 @@ test('dia a dia do elenco: emprestado some da equipe do dono, sem deixar plano, 
   await assert.rejects(putAthleteTraining(db, me, home, id, { load: 'rest', focus: null }), code('player_not_found'));
   const there = (await db.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [host.club.id])).rows[0]!.id;
   assert.ok(!(await athletePlansOn(db, there, '2027-01-20')).has(id), 'o plano do dono não vale no outro clube');
-  assert.equal((await settlingOn(db, [there], '2027-01-20')).size, 0, 'quem chega de outro clube não está subindo da base');
+  // Outros emprestados podem ter chegado no mesmo clube.
+  const fresh = (await settlingOn(db, [there], '2027-01-20')).get(`${there}:${id}`);
+  assert.equal(fresh?.kind, 'signing', 'quem chega de outro clube se entrosa, não sobe da base');
+  assert.ok(fresh.ready >= .5 && fresh.ready < .8 && fresh.progress < .6, JSON.stringify(fresh));
 });
 
 test('clubes da IA emprestam entre si: só titular garantido, dentro dos limites, e todos voltam', async (t) => {
