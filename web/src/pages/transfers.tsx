@@ -150,8 +150,8 @@ function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; u
       </div>
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <p role="status">{t('transfers.noTargets')}</p> : (
         <ul className="market">{players.map((p) => (
-          <MarketCard key={p.id} player={p} club={p.club} price={[t('transfers.guide'), i18n.money(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
-            action={canPropose && <Button kind="primary" aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button>} />
+          <MarketCard key={p.id} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
+            action={canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button>} />
         ))}</ul>
       ); }}</Loaded>
       <More list={list} />

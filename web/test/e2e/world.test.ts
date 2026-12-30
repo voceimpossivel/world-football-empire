@@ -102,6 +102,12 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await page.locator('.comps h2 a').first().click();
   await page.getByRole('row', { name: /seu clube/ }).waitFor();
   assert.equal(await page.locator('main tbody tr').count(), 4);
+  // As faixas pintadas são as que o servidor manda para esta tabela.
+  const answer = page.waitForResponse((r) => r.url().endsWith('/standings'));
+  await page.reload();
+  const { zones } = await (await answer).json() as { zones: { from: number; to: number; key: string | null }[] }, down = zones.find((z) => z.key === 'relegated' || z.key === 'promoted')!;
+  await page.locator('.legend li').first().waitFor();
+  assert.equal(await page.locator(`.league tr[data-tone=${down.key === 'relegated' ? 'down' : 'up'}]`).count(), down.to - down.from + 1 - (down.from === 1 ? 1 : 0), JSON.stringify(zones));
 
   // Finanças: o caixa é o do razão.
   await go(page, 'Finanças');

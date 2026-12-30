@@ -210,6 +210,20 @@ Medido com a mesma fotografia do mundo real em 31/12/2027 (criada sem jogar o an
 
 Quem ainda desce muito é reserva: o nível dele já era o do clube menor. A quantidade de quedas de 20 pontos não mudou. Em 20 viradas de cinco universos pequenos, a diferença de nível entre clubes ficou igual (desvio médio de 5,16 antes e depois). Uma versão com queda de até 8 pontos e três vagas extras já na primeira rodada baixava para 4,74 e foi descartada. Outra, sem a segunda rodada e sem olhar o clube anterior, deixava craques acima de 70 sem time em um mundo já jogado; o teste geral achou isso.
 
+### Clubes da IA contratam livres durante o ano
+
+Antes só uma pessoa contratava quem estava sem clube; para a IA, o livre de janeiro ficava parado até a virada seguinte. Agora, nos dias de janela em que o clube procura alguém (`marketDay`), ele olha primeiro os livres acima da média dos profissionais (`pickFree`): mesma régua de interesse das compras, sem taxa, com a folha como limite e a mesma resposta do atleta que uma pessoa recebe. Clube em acordo de dívida ou com conta em atraso não contrata, e quem chega livre não troca de clube outra vez na mesma janela.
+
+5 temporadas de 24 clubes com o motor falso dos testes (`bench/market-lab.ts`), três sementes:
+
+| Em 5 anos, antes → depois | 11 | 12 | 13 | Soma |
+|---|---|---|---|---|
+| Livres acima da média que passaram o ano parados | 7 → 3 | 24 → 11 | 24 → 8 | 55 → 22 |
+| Livres contratados nas janelas | 0 → 15 | 0 → 11 | 0 → 25 | 0 → 51 |
+| Transferências pagas | 54 → 45 | 43 → 42 | 42 → 39 | 139 → 126 |
+
+As compras pagas caem um pouco, porque parte das vagas passa a ser de livres. Com todos os livres, e não só os acima da média, elas caíam para 33. O nível do quarto mais rico e do mais modesto dos clubes não muda.
+
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 
 ## Séries A a D no primeiro ano
