@@ -90,7 +90,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
   }
 
-  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const teamOf = new Map(teams.map((t) => [t.id, t]));
   const clubRows = (await tx.query<{ id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null }>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation FROM clubs.club c JOIN world.country k ON k.id = c.country_id
@@ -175,7 +175,7 @@ export function tally(full: readonly string[]): NamePool {
 }
 
 async function store(tx: Tx, universeId: string, season: number, next: string, plan: SeasonPlan, memberships: Map<string, Membership[]>): Promise<void> {
-  const teams = new Map((await tx.query<{ id: string; key: string }>(`SELECT id, club_id || '/' || category "key" FROM clubs.team WHERE universe_id = $1`, [universeId])).rows.map((t) => [t.key, t.id]));
+  const teams = new Map((await tx.query<{ id: string; key: string }>(`SELECT id, club_id || '/' || category "key" FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL`, [universeId])).rows.map((t) => [t.key, t.id]));
   const { outcomes, newborns } = plan, day = `${season}-12-31`, nextYear = season + 1;
   await tx.query('UPDATE players.player SET retired_on = $2 WHERE id = ANY($1::bigint[])', [outcomes.filter((o) => o.retired).map((o) => o.athlete.id), next]);
   // O adolescente cresce até a altura adulta; o gerador já desconta o que falta em cada idade.
@@ -257,9 +257,9 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
 async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
   const nextSeason = String(nextYear), held: HeldCompetition[] = [];
   const { rows } = await tx.query<{ country: string; code: string; category: string; season: string; open: number }>(
-    `WITH e AS (SELECT c.country_id, c.category, c.tier, c.format, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
+    `WITH e AS (SELECT c.country_id, c.category, c.tier, c.format, c.decider, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
        FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id WHERE c.universe_id = $1 AND c.country_id IS NOT NULL AND x.season ~ '^[0-9]{4}$')
-     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND (e.format = 'league' OR e.tier IS NOT NULL))::int "open" FROM e JOIN world.country k ON k.id = e.country_id
+     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND (e.format = 'league' OR e.tier IS NOT NULL OR e.decider))::int "open" FROM e JOIN world.country k ON k.id = e.country_id
      WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
   let editions = await openNextRecopa(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
   const autumn = await autumnCountries(tx, universeId);

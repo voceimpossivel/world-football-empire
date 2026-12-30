@@ -15,7 +15,7 @@ import { ATTRIBUTES } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { monthAfter } from './claims.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { academyBonus, CATEGORIES, clubLevel, draftPlayer, WAGE_FLOOR, type Attributes, type Category, type Position } from './universe/generate.ts';
+import { academyBonus, CATEGORIES, clubLevel, draftPlayer, STIPEND, WAGE_FLOOR, type Attributes, type Category, type Position } from './universe/generate.ts';
 import { plain, type NamePool } from './universe/names.ts';
 import { insert, reserve } from './universe/save.ts';
 import { academyCosts } from './world/finance.ts';
@@ -30,7 +30,7 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 const yearOf = (day: string): number => Number(day.slice(0, 4));
 
 /** every: dias entre peneiras; open: dias para decidir; group: garotos vistos; signs: quantos o clube pode levar de cada uma. */
-export const TRYOUT = { every: 90, open: 21, group: 12, signs: 3, /** Teto da bolsa de quem tem menos de 16, em vezes a mediana da equipe em que entra. */ stipend: 1.5 } as const;
+export const TRYOUT = { every: 90, open: 21, group: 12, signs: 3, } as const;
 /** O vínculo de formação começa aos 14 anos completos: quem ainda não fez aniversário no ano nasceu no ano anterior. */
 export const grown = (birthDate: string, day: string): string => (yearOf(day) - yearOf(birthDate) > 14 || birthDate.slice(5) <= day.slice(5) ? birthDate : `${yearOf(birthDate) - 1}${birthDate.slice(4).replace('-02-29', '-02-28')}`);
 /** Quem aparece em uma peneira aberta é, em média, um pouco mais fraco do que a safra que o clube já acompanhava, e a chance de um achado é menor. */
@@ -209,7 +209,7 @@ export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: T
   // Abaixo de 16 anos é bolsa de formação, não salário de profissional: um achado não custa muito mais do que os colegas.
   const pay = (home: Category, level: number, age: number, minor: boolean): number => {
     const usual = usualWage(squad, home, Math.max(1, level), age), mates = squad.filter((x) => x.category === home).map((x) => x.wage);
-    return minor && mates.length ? Math.min(usual, Math.max(WAGE_FLOOR[home] * 100, TRYOUT.stipend * middle(mates))) : usual;
+    return minor && mates.length ? Math.min(usual, Math.max(WAGE_FLOOR[home] * 100, STIPEND * middle(mates))) : usual;
   };
   const candidates = Array.from({ length: TRYOUT.group }, (_, i) => {
     const position = FOCUS[p.focus][i % FOCUS[p.focus].length]!, age = r.weighted([[14, 3], [15, 4], [16, 3]] as const);

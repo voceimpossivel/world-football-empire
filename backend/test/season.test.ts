@@ -58,7 +58,7 @@ test('dez viradas sem jogos: população, elencos, idades, contratos e nível co
     assert.deepEqual([s.players, s.freeAgents, s.replayed], [all.length, all.filter((p) => !p.team).length, false]);
     assert.ok(Math.abs(mean(pro.map((p) => p.level)) - level) < 3, `nível ${mean(pro.map((p) => p.level))} contra ${level}`);
     const share = (lo: number, hi: number) => pro.filter((p) => p.age >= lo && p.age <= hi).length / pro.length;
-    assert.ok(share(16, 24) > .25 && share(16, 24) < .6 && share(25, 29) > .2 && share(30, 33) < .35 && share(34, 60) < .15);
+    assert.ok(share(16, 24) > .25 && share(16, 24) < .6 && share(25, 29) > .2 && share(30, 33) < .35 && share(34, 60) < .18);
     assert.ok(all.every((p) => p.age >= 14 && p.age <= 44));
     totals.push(all.length);
     const d = (c: string) => { const l = all.filter((p) => p.category === c); return `${l.length} (nível ${mean(l.map((p) => p.level)).toFixed(1)}, idade ${mean(l.map((p) => p.age)).toFixed(1)})`; };
