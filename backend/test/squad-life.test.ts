@@ -5,11 +5,12 @@ import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { getProfile } from '../src/modules/identity/contract.ts';
-import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
+import { putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
+import { motivation } from '../src/app/world/morale.ts';
 import { toEngine, type Candidate } from '../src/app/world/lineup.ts';
-import { answerTalk, expectedShare, LIFE, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
+import { answerTalk, expectedShare, lastMentors, LIFE, mentorsOf, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
 import { nextFatigue } from '../src/modules/academy/condition.ts';
 import { outlook } from '../src/modules/medical/risk.ts';
 import { exportUniverse, importUniverse } from '../src/app/universe-transfer.ts';
@@ -154,4 +155,39 @@ test('quem sobe da base aparece em adaptação; quem já era do profissional, n�
   await runTo(db, universe, '2027-06-12');
   const p = (await squadLife(db, user, team)).players.find((x) => x.playerId === kid!.id)!;
   assert.ok(p.settling!.since === '2027-06-03' && p.settling!.percent >= 5 && p.settling!.percent < 40, JSON.stringify(p.settling));
+});
+
+test('mentor: só um veterano com liderança, livre, para um garoto; ajuda na adaptação e na evolução, e acaba quando ele deixa a equipe', async (t) => {
+  const { db, user, rival, universe, team, club, life } = await manager(t);
+  const { rows: kids } = await db.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND t.category = 'men_u20' AND s.period @> '2027-06-02'::date ORDER BY s.player_id DESC LIMIT 2`, [club]);
+  for (const k of kids) await inTx(db, (tx) => movePlayer(tx, { universeId: universe, playerId: k.id, teamId: team, on: '2027-06-03' }));
+  await runTo(db, universe, '2027-06-04');
+  const [kid, twin] = kids.map((k) => k.id) as [string, string], squad = await life(), of = (l: z.infer<typeof SquadLife>, id: string) => l.players.find((p) => p.playerId === id)!;
+  const guide = squad.players.find((p) => p.canBeMentor)!, green = squad.players.find((p) => !p.canBeMentor && p.playerId !== kid)!, adult = squad.players.find((p) => !p.canHaveMentor && p !== guide)!;
+  assert.ok(guide && of(squad, kid).canHaveMentor && of(squad, kid).mentor === null && of(squad, kid).mentorChangeOn === null && !of(squad, kid).canBeMentor);
+  const bad = (field: string) => (e: { code?: string; fields?: string[] }) => e.code === 'invalid_request' && e.fields?.[0] === field;
+  await assert.rejects(putMentor(db, rival, team, kid, guide.playerId), code('forbidden'));
+  await assert.rejects(putMentor(db, user, team, kid, green.playerId), bad('mentor'));
+  await assert.rejects(putMentor(db, user, team, adult.playerId, guide.playerId), bad('pupil'));
+  const chosen = await putMentor(db, user, team, kid, guide.playerId);
+  assert.deepEqual([of(chosen, kid).mentor?.playerId, of(chosen, kid).mentor?.name, of(chosen, guide.playerId).canBeMentor], [guide.playerId, guide.name, false]);
+  await assert.rejects(putMentor(db, user, team, twin, guide.playerId), bad('mentor_busy'));
+  await runTo(db, universe, '2027-06-20');
+  const later = await life();
+  assert.ok(of(later, kid).settling!.percent > 0);
+  // O mesmo garoto, sem o mentor, estaria mais atrás.
+  const mine = of(later, kid).settling!.percent, second = later.players.find((p) => p.canBeMentor);
+  const grow = async () => inTx(db, async (tx) => (await motivation(tx, universe, '2027-06-20')).get(kid) ?? 1), helped = await grow();
+  assert.equal(of(later, kid).mentorChangeOn, '2027-07-04');
+  const without = await putMentor(db, user, team, kid, null);
+  assert.ok(of(without, kid).mentor === null && of(without, kid).settling!.percent < mine, `${of(without, kid).settling!.percent} ${mine}`);
+  assert.ok(Math.abs(helped / await grow() - LIFE.mentor.growth) < 1e-9);
+  // Encerrar não livra da espera.
+  assert.equal(of(without, kid).mentorChangeOn, '2027-07-04');
+  await assert.rejects(putMentor(db, user, team, kid, (second ?? guide).playerId), code('too_soon', /^retry_on:2027-07-04$/));
+  // Quem saiu da equipe deixa de ser mentor sozinho.
+  await putMentor(db, user, team, twin, guide.playerId);
+  await db.query(`UPDATE academy.squad_member SET period = daterange(lower(period), '2027-06-20') WHERE player_id = $1 AND upper_inf(period)`, [guide.playerId]);
+  assert.equal((await mentorsOf(db, [team], '2027-06-20')).length, 0);
+  assert.equal((await lastMentors(db, team, '2027-06-20')).size, 0); // e a escolha volta a ser livre
 });

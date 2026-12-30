@@ -1,5 +1,7 @@
 # Mais onze primeiras divisões de ano civil
 
+Estas ligas ficam fora do mundo padrão: entram com `--ligas todas` ou com a sigla do país ([como escolher](ligas-a-mais.md)).
+
 Onze países, 11 ligas de 2027 que começam e terminam no mesmo ano. Os regulamentos estão em `backend/src/modules/competitions/world.ts`, com as fontes em `sources` e o que foi simplificado em `simplified`; as datas, em `backend/src/app/world/world-dates.ts`.
 
 | País | Liga | Clubes | Formato |

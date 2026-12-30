@@ -2,10 +2,11 @@
 # Abre o jogo nesta máquina, com banco próprio que continua de uma vez para a outra.
 #   scripts/play.sh          entra com a conta de verdade (Supabase)
 #   scripts/play.sh local    login de teste, sem internet: qualquer e-mail, sem conferência
-#   scripts/play.sh site     publica na internet, com a conta de verdade e o mundo andando sozinho; precisa do cloudflared
+#   scripts/play.sh site     publica na internet, com a conta de verdade e o mundo andando sozinho; precisa do cloudflared, ou de WFE_SITE_URL com o endereço de um proxy HTTPS já pronto
 #   scripts/play.sh dia [N]  com o jogo aberto em outra janela, passa N dias do mundo de uma vez, sem partida ao vivo
 #   scripts/play.sh ritmo N  com o jogo aberto, o mundo anda sozinho, um dia a cada N minutos, e o jogo do seu clube passa ao vivo
 #   scripts/play.sh ritmo parar
+# WFE_PLAY_LIGAS=todas (ou siglas, como JPN,BEL) põe mais ligas no mundo, só na primeira vez que ele é criado. Os dias com jogo ficam mais demorados.
 # As contas dos dois modos são diferentes: cada uma comanda o clube que assumiu.
 # Os dados ficam em ~/.world-football-empire, ou em /var/lib/world-football-empire para root (WFE_PLAY_DIR muda). WFE_PLAY_PORT muda a porta da tela, que é 3000.
 set -euo pipefail
@@ -38,7 +39,7 @@ if [ "$mode" = dia ] || [ "$mode" = ritmo ]; then
 fi
 
 for c in node npm cmake curl; do command -v "$c" >/dev/null || { echo "falta instalar: $c" >&2; exit 1; }; done
-[ "$mode" != site ] || command -v cloudflared >/dev/null || { echo "falta instalar: cloudflared" >&2; exit 1; }
+[ "$mode" != site ] || [ -n "${WFE_SITE_URL:-}" ] || command -v cloudflared >/dev/null || { echo "falta instalar: cloudflared" >&2; exit 1; }
 node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)' || { echo "o Node precisa ser 22.18 ou mais novo" >&2; exit 1; }
 bin=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)
 [ -n "$bin" ] || { echo "falta instalar: PostgreSQL 16 ou mais novo" >&2; exit 1; }
@@ -52,8 +53,9 @@ if [ "$WFE_MATCH_RUNNER" = "$PWD/build-play/wfe_match_runner" ]; then
   cmake -S sim-core -B build-play >/dev/null
   cmake --build build-play --target wfe_match_runner -j2 >/dev/null
 fi
-[ -d backend/node_modules ] || (cd backend && npm ci --silent)
-[ -d web/node_modules ] || (cd web && npm ci --silent)
+# O npm só grava esse arquivo no fim: instalação interrompida recomeça.
+[ -f backend/node_modules/.package-lock.json ] || (cd backend && npm ci --loglevel=error --no-audit --no-fund)
+[ -f web/node_modules/.package-lock.json ] || (cd web && npm ci --loglevel=error --no-audit --no-fund)
 mkdir -p "$dir"
 (cd web && npm run -s generate && node_modules/.bin/vite build --outDir "$dir/web" --emptyOutDir --logLevel error)
 
@@ -103,13 +105,14 @@ for _ in $(seq 100); do curl -s -o /dev/null "http://127.0.0.1:$api/" && curl -s
 if [ "$mode" = site ]; then
   # Com o arquivo tunnel-token, o endereço é fixo, configurado no Cloudflare. Sem ele, é sorteado a cada vez e a partida ao vivo não passa:
   # o túnel sorteado segura a transmissão. O arquivo é segredo: quem o tem responde no lugar deste servidor.
-  if [ -s "$dir/tunnel-token" ]; then cloudflared tunnel --no-autoupdate run --token-file "$dir/tunnel-token" > "$dir/tunnel.log" 2>&1 & pids+=($!)
+  if [ -n "${WFE_SITE_URL:-}" ]; then echo "Publicado em $WFE_SITE_URL."
+  elif [ -s "$dir/tunnel-token" ]; then cloudflared tunnel --no-autoupdate run --token-file "$dir/tunnel-token" > "$dir/tunnel.log" 2>&1 & pids+=($!)
     echo "Publicado no endereço fixo configurado no Cloudflare. Ctrl+C tira do ar."
   else cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$web" > "$dir/tunnel.log" 2>&1 & pids+=($!)
     for _ in $(seq 150); do at=$(grep -om1 'https://[a-z0-9-]*\.trycloudflare\.com' "$dir/tunnel.log" || true); [ -z "$at" ] || break; sleep 0.2; done
     echo "Publicado em ${at:-(sem resposta do túnel; veja $dir/tunnel.log)}. O endereço muda na próxima vez. Ctrl+C tira do ar."
   fi
-  wait -n || true; echo "algo parou; veja $dir/server.log e $dir/tunnel.log" >&2; exit 1
+  wait -n || true; echo "algo parou; veja $dir/server.log" >&2; exit 1
 fi
 echo
 echo "Abra http://localhost:$web no navegador. Ctrl+C fecha; o mundo fica guardado."

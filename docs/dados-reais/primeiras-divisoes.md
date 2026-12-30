@@ -1,5 +1,7 @@
 # Mais dez primeiras divisões que atravessam o ano
 
+Estas ligas ficam fora do mundo padrão: entram com `--ligas todas` ou com a sigla do país ([como escolher](ligas-a-mais.md)).
+
 Dez países, 145 clubes. As ligas entram no jogo no ponto real de 30/12/2026, com os 1.140 placares já jogados (`backend/src/app/universe/clubs/results/`), e seguem os regulamentos de `backend/src/modules/competitions/europe-single.ts`. Cada um traz as fontes em `sources` e o que foi simplificado em `simplified`. Sete desses clubes já estavam no jogo, por disputarem um torneio da Uefa.
 
 | País | Liga | Clubes | Formato |

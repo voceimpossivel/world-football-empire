@@ -47,7 +47,7 @@ test('datas dessas divisões: três dias entre jogos, e o mata-mata depois da fa
 /** Quantas edições os dez países abrem por temporada: duas divisões, mata-matas entre elas e copa. */
 const editionsOf = LOWER.reduce((n, l) => n + 2 + l.playoffs.length + regulations.EUROPE_CUPS.filter((c) => c.code === l.code).length, 0);
 test('dez países: do meio da temporada real ao fim, quem sobe, quem cai e os mata-matas, por três temporadas', async (t) => {
-  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Segundas' });
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Segundas', leagues: LOWER.map((l) => l.code) });
   const entries = async (code: string, season: string) => (await db.query<{ tier: number; team: string; pool: string }>(
     `SELECT c.tier, n.team_id team, n.pool FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id
      WHERE k.code = $1 AND e.season = $2 AND c.tier IS NOT NULL AND c.category = 'men_first' ORDER BY c.tier, n.seed`, [code, season])).rows;

@@ -359,6 +359,7 @@ export const Standings = z.strictObject({
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });
+const spell = { from: z.int().nullable(), to: z.int().nullable(), matches: count.nullable(), goals: count.nullable() };
 export const NationalTeams = z.strictObject({ teams: z.array(z.strictObject({ teamId: id, country })) });
 export const NationalTeam = z.strictObject({
   teamId: id, country,
@@ -414,6 +415,16 @@ export const Player = z.strictObject({
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
   club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }).nullable(), team: z.strictObject({ id, category: z.string() }).nullable(),
   season: z.strictObject({ year: z.int(), matches: count, minutes: count }),
+  // O que o atleta real fez antes do jogo, até readOn; nulo: inventado ou sem dado. Números nulos são "não se sabe", nunca zero, e podem estar atrasados.
+  career: z.strictObject({
+    readOn: day, source: z.url().nullable(),
+    clubs: z.array(z.strictObject({ name: z.string(), country: z.string().nullable(), clubId: id.nullable(), loan: z.boolean(), ...spell })),
+    national: z.array(z.strictObject({ country: z.string(), level: z.string(), ...spell })),
+    lastSeason: z.strictObject({
+      leagues: z.array(z.strictObject({ league: z.string(), season: z.string(), goals: count, penalties: count })), assists: count.nullable(), cleanSheets: count.nullable(),
+    }).nullable(),
+    honours: z.array(z.strictObject({ name: z.string(), years: z.array(z.int()) })),
+  }).nullable(),
   // Nulo: o atleta não é de um clube em que você vê o elenco. Do mais novo ao mais antigo, até 200.
   attributeHistory: z.array(attributes).nullable(),
   // Mesmo sigilo: nulo não diz se o atleta está lesionado. Da mais nova à mais antiga, até 100; returnedOn nulo: ainda está fora.
@@ -476,17 +487,20 @@ export const TransferAnswer = z.discriminatedUnion('action', [
 ]);
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
 const ceiling = price.transform(Number);
-/** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. */
+/** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. maxWageCentsMonth compara com guideWageCentsMonth. */
 export const TargetsQuery = z.strictObject({
-  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), limit,
-  cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), maxWageCentsMonth: ceiling.optional(), limit,
+  cursor: z.string().regex(/^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
 });
-/** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono. */
+/** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono.
+ * guideWageCentsMonth: salário que basta oferecer hoje para o atleta aceitar, arredondado para cima. interest: likely viria; unlikely acha o clube pequeno e só vem
+ * por esse salário bem acima do comum; no pede mais do que se pode oferecer neste mundo. fitsPayroll: esse salário cabe na folha do clube.
+ * Ordem: primeiro quem viria e cabe na folha; em cada parte, do melhor ao pior. */
 export const Targets = z.strictObject({
   currentDay: day, window: window.nullable(),
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
-    level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents,
+    level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), fitsPayroll: z.boolean(),
   })),
   nextCursor: z.string().nullable(),
 });
@@ -528,7 +542,9 @@ export const NewMove = z.strictObject({ fromTeamId: id, toTeamId: id });
 /** inSavedLineup: ele está na escalação salva da equipe de onde saiu, que precisa ser refeita. */
 export const MoveResult = z.strictObject({ playerId: id, teamId: id, category: z.string(), startsOn: day, inSavedLineup: z.boolean(), replayed: z.boolean() });
 /** maxWageCentsMonth compara com guideWageCentsMonth: o atleta pode pedir mais. */
-export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true }).extend({ maxWageCentsMonth: ceiling.optional() });
+export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true }).extend({
+  cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+});
 /** level: faixa estimada pelos observadores do clube, nunca o valor real. guideWageCentsMonth: quanto o clube costuma pagar no profissional por esse nível, não o pedido do atleta. */
 export const FreeAgents = z.strictObject({
   currentDay: day, window: window.nullable(), canSign: z.boolean(),
@@ -583,6 +599,8 @@ const share = z.number().min(0).max(1), mood = z.number().min(-1).max(1);
 export const NewAthleteTraining = z.strictObject({ load: z.enum(['auto', 'rest', 'light', 'normal', 'extra']), focus: z.enum(['balanced', 'physical', 'technical', 'tactical', 'goalkeeping']).nullable() });
 export const NewSquadRole = z.strictObject({ role: z.enum(SQUAD_ROLES) });
 export const NewTalk = z.strictObject({ topic: z.enum(TOPICS) });
+/** Nulo: fica sem mentor. */
+export const NewMentor = z.strictObject({ mentorId: id.nullable() });
 export const NewCaptain = z.strictObject({ playerId: id });
 const talkResult = { topic: z.enum(TOPICS), reaction: z.enum(['good', 'neutral', 'bad']), reason: z.enum(['fits', 'not_now', 'too_low', 'going_well', 'bad_day']) };
 /** O dia a dia de uma equipe. Datas nextOn e nextChangeOn nulas: pode hoje. canLead: papel, conversa e capitão; canTrain: plano individual. */
@@ -609,6 +627,10 @@ export const SquadLife = z.strictObject({
     morale: mood.nullable(), reasons: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'armband']), effect: z.number() })), leadership: share.nullable(),
     // Garoto que subiu da base e ainda não rende tudo no profissional.
     settling: z.strictObject({ since: day, percent: pct }).nullable(),
+    // Veterano que cuida dele: adapta-se mais depressa e aprende um pouco mais. canBeMentor: tem idade e liderança e está livre.
+    mentor: z.strictObject({ playerId: id, name: z.string(), since: day }).nullable(),
+    /** Até quando não dá para escolher outro mentor, mesmo depois de encerrar; nulo: já pode. */
+    mentorChangeOn: day.nullable(), canHaveMentor: z.boolean(), canBeMentor: z.boolean(),
     // prefers: o assunto a que ele responde melhor, ficção do jogo; nulo até a primeira conversa.
     talk: z.strictObject({ last: z.strictObject({ on: day, ...talkResult }).nullable(), nextOn: day.nullable(), prefers: z.enum(TOPICS).nullable() }),
   })),
@@ -709,6 +731,7 @@ export const routes = {
   putAthleteTraining: route('PUT', '/v1/teams/{teamId}/players/{playerId}/training', 200, TeamPlayerParams, NewAthleteTraining, SquadLife),
   putSquadRole: route('PUT', '/v1/teams/{teamId}/players/{playerId}/role', 200, TeamPlayerParams, NewSquadRole, SquadLife),
   talkToPlayer: route('POST', '/v1/teams/{teamId}/players/{playerId}/talks', 200, TeamPlayerParams, NewTalk, TalkResult),
+  putMentor: route('PUT', '/v1/teams/{teamId}/players/{playerId}/mentor', 200, TeamPlayerParams, NewMentor, SquadLife),
   putCaptain: route('PUT', '/v1/teams/{teamId}/captain', 200, TeamParams, NewCaptain, SquadLife),
   getClubCompetitions: route('GET', '/v1/clubs/{clubId}/competitions', 200, ClubParams, null, ClubCompetitions, true, ClubCompetitionsQuery),
   getClubAbout: route('GET', '/v1/clubs/{clubId}/about', 200, ClubParams, null, ClubAbout),

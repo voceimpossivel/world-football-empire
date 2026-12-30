@@ -77,6 +77,7 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4::date + 1,'extra','physical')`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.captain (universe_id, team_id, player_id, named_on) VALUES ($1,$2,$3,$4)`, [u, at.teamId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.mentor (universe_id, team_id, player_id, mentor_id, chosen_on) VALUES ($1,$2,$3,$4,$5)`, [u, at.teamId, at.playerId, best[1]!.playerId, at.day]);
     await tx.query(`INSERT INTO squad.talk (universe_id, team_id, player_id, talked_on, topic, reaction, reason, effect) VALUES ($1,$2,$3,$4,'praise','good','fits',8)`, [u, at.teamId, at.playerId, at.day]);
     await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
   });

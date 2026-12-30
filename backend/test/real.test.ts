@@ -1,3 +1,4 @@
+import { chosen } from '../src/app/universe/leagues.ts';
 import { regulations } from '../src/modules/competitions/contract.ts';
 import { STATES } from '../src/modules/competitions/states.ts';
 import test from 'node:test';
@@ -6,6 +7,10 @@ import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { ABROAD, COACHES, LOWER, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
+import { CAREERS, careerOf, honour } from '../src/app/universe/real-career.ts';
+import { player as readPlayer } from '../src/app/reads.ts';
+import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
 import { EUROPE, SINGLE } from '../src/app/universe/real-europe.ts';
 import { NEIGHBOURS } from '../src/app/universe/real-neighbours.ts';
 import { FAR, WORLD } from '../src/app/universe/real-world.ts';
@@ -44,7 +49,10 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
     assert.match(c.short, /^[A-Z]{3}$/);
     assert.ok(c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
     assert.ok((PROFILES as readonly string[]).includes(c.profile) && c.founded >= 1890 && c.founded < 2027 && c.capacity >= 1000, c.name);
-    assert.ok(c.players.length >= 18, `${c.name}: ${c.players.length}`);
+    // Na pré-temporada um clube em reformulação tem poucos nomes confirmados (Santa Cruz, 13); o jogo completa com inventados.
+    assert.ok(c.players.length >= 13, `${c.name}: ${c.players.length}`);
+    // Nome real só com prova de que a pessoa é maior de 18 anos.
+    for (const p of c.players) assert.ok(p.birth ?? p.yearGuess ?? p.seenPro, `${c.name}: ${p.name}`);
     assert.equal(new Set(c.players.map((p) => plain(p.name))).size, c.players.length, `${c.name}: nome repetido`);
     for (const p of c.players) {
       assert.ok([...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
@@ -89,6 +97,42 @@ test('Europa: elencos reais da primeira divisão de sete países, todos com nasc
   }
 });
 
+test('qualidades: cada ficha é de um atleta do arquivo, e quem fez mais joga mais sem mudar a força do clube', () => {
+  const listed = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((x) => `${x.name}|${x.birth ?? ''}`))), keys = QUALITY.players.map((f) => `${f.name}|${f.birth ?? ''}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.deepEqual(keys.filter((k) => !listed.has(k)), []);
+  for (const f of QUALITY.players) for (const a of [f.strong, f.weak, f.judged?.strong, f.judged?.weak].flatMap((x) => x ?? [])) assert.ok((ATTRIBUTES as readonly string[]).includes(a), `${f.name}: ${a}`);
+  assert.equal(merit(undefined, 'ST'), 0);
+  const few = { name: 'x', season: [['BRA', 9, 0]] as [string, number, number][] }, many = { name: 'x', season: [['BRA', 21, 0]] as [string, number, number][] }, flat = Object.fromEntries(ATTRIBUTES.map((a) => [a, 70])) as Parameters<typeof shaped>[0];
+  assert.ok(merit(many, 'ST') > merit(few, 'ST'));
+  assert.ok(shaped(flat, many, 'ST').finishing > shaped(flat, few, 'ST').finishing);
+  const named = (club: string, name: string) => { const c = plan.clubs.findIndex((x) => x.name === club); return plan.players.find((x) => x.club === c && x.fullName === name)!; };
+  const pedro = named('Flamengo', 'Pedro'), attack = pros(REAL.clubs.findIndex((c) => c.name === 'Flamengo')).filter((x) => x.position === 'ST');
+  assert.ok(factsOf(REAL.clubs.find((c) => c.name === 'Flamengo')!.players.find((x) => x.name === 'Pedro')!)!.season![0]![1] === 21);
+  assert.equal(Math.max(...attack.map((x) => x.attributes.finishing)), pedro.attributes.finishing);
+});
+
+test('carreira: só de atleta do arquivo, com anos em ordem e números possíveis, e homônimo não herda', () => {
+  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`))), keys = CAREERS.players.map((p) => `${p.name}|${p.birth}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.length > 1700, String(keys.length));
+  for (const p of CAREERS.players) {
+    assert.ok(pros.has(`${p.name}|${p.birth}`) && /^Q\d+$/.test(p.item) && p.clubs.length + p.national.length > 0, p.name);
+    for (const r of [...p.clubs.map((c) => c.slice(3, 7)), ...p.national.map((n) => n.slice(2))] as (number | null)[][]) {
+      const [from, to, matches, goals] = r as [number | null, number | null, number | null, number | null];
+      assert.ok((!from || from >= Number(p.birth.slice(0, 4)) + 7) && (!from || !to || from <= to) && (matches ?? 0) >= 0 && (goals ?? 0) >= 0 && (matches === null || goals === null || goals <= matches * 1.5 + 4), `${p.name}: ${r.join()}`);
+    }
+  }
+  const neymar = careerOf('Neymar', '1992-02-05')!;
+  assert.equal(neymar.source, 'https://www.wikidata.org/wiki/Q142794');
+  assert.ok(neymar.clubs.some((c) => c.name === 'Paris Saint-Germain' && c.country === 'FRA' && c.matches! >= 112) && neymar.national.some((n) => n.level === 'A' && n.goals! >= 79));
+  assert.equal(careerOf('Neymar', '1992-02-06'), null);
+  assert.deepEqual(['Bola de Prata em 2022, 2024 e 2026', 'seleção mundial da FIFPRO de 2023 a 2026', 'melhor da Serie A em 2023/24', 'artilheiro da Série A em 2025, com 21 gols', 'seleção da Série B de 2026 (SportyNet)'].map(honour), [
+    { name: 'Bola de Prata', years: [2022, 2024, 2026] }, { name: 'Seleção mundial da FIFPRO', years: [2023, 2024, 2025, 2026] }, { name: 'Melhor da Serie A', years: [2024] },
+    { name: 'Artilheiro da Série A', years: [2025] }, { name: 'Seleção da Série B', years: [2026] }]);
+  for (const f of QUALITY.players) for (const a of f.awards ?? []) assert.ok(!/\d{4}/.test(honour(a.what).name) && honour(a.what).years.length, a.what);
+});
+
 test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, sem repetir o profissional', () => {
   assert.equal(new Set(REAL_U20.map((c) => c.club)).size, REAL_U20.length);
   const countries = new Set(REAL.countries.map((c) => c.code)), elsewhere = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${plain(p.name)}|${p.birth}`)));
@@ -102,6 +146,27 @@ test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, s
       assert.ok([...POSITIONS, 'DF', 'MF', 'FW'].includes(p.pos) && countries.has(p.country ?? 'BRA') && !club.players.some((x) => x.birth === p.birth), p.name);
     }
   }
+});
+
+test('força dos clubes: vem dos pontos de 2024 a 2026, e quem pontuou mais tem elenco mais forte', () => {
+  const names = new Set(REAL.clubs.map((c) => c.name)), last = STANDINGS.seasons[0]!, gaps: number[] = [];
+  for (const s of STANDINGS.seasons) {
+    assert.deepEqual([Object.keys(s.first).length, Object.keys(s.second).length], [20, 20]);
+    for (const other of STANDINGS.seasons) if (Math.abs(other.year - s.year) === 1) for (const [club, points] of Object.entries(s.second)) if (club in other.first) gaps.push(points - other.first[club]!);
+  }
+  assert.equal(gaps.length, 16);
+  assert.equal(Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length), DIVISION_GAP);
+  // Dos 40 de 2027, só os quatro que subiram da C não estavam nas duas divisões em 2026.
+  assert.deepEqual([...names].filter((n) => !(n in last.first) && !(n in last.second)).sort(), ['Ferroviária', 'Inter de Limeira', 'Maringá', 'Santa Cruz']);
+  assert.equal(Object.keys(last.first).filter((n) => !names.has(n)).length, 0);
+  // Média dos onze melhores de linha, pela soma dos atributos que não são de goleiro.
+  const level = (name: string): number => {
+    const outfield = ATTRIBUTES.filter((a) => a !== 'goalkeeping');
+    const all = pros(REAL.clubs.findIndex((c) => c.name === name)).map((p) => outfield.reduce((n, a) => n + p.attributes[a], 0) / outfield.length).sort((x, y) => y - x).slice(0, 11);
+    return all.reduce((x, y) => x + y, 0) / all.length;
+  };
+  assert.ok(strengthOf('Flamengo') > strengthOf('São Paulo') && strengthOf('São Paulo') > strengthOf('Coritiba') && pointsOf('Botafogo') > pointsOf('Internacional'));
+  assert.ok(level('Flamengo') > level('São Paulo') && level('São Paulo') > level('Vila Nova') && level('Vila Nova') > level('Inter de Limeira'));
 });
 
 test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhecido nem pessoa em dois elencos', () => {
@@ -212,22 +277,34 @@ test('setor sem posição exata vai para onde falta gente; quem tem posição n�
 test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treinadores e primeira rodada', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
-  assert.deepEqual([u.totals.clubs, u.totals.leagues], [1801, 103]);
+  assert.deepEqual([u.totals.clubs, u.totals.leagues], [1349, 72]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), [...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].reduce((n, c) => n + c.players.length, 0));
-  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', 'Liga Sub-15 do Brasil', 'Liga Sub-15 do Brasil, Segunda Divisão', ...NEIGHBOURS.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), ...EUROPE.flatMap((n) => n.titles), ...SINGLE.flatMap((n) => [n.first.name, ...(n.second ? [n.second.league.name] : [])]), ...FAR.flatMap((n) => [n.first.name, ...(n.second ? [n.second.league.name] : [])]), ...WORLD.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa Sub-15 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneio por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'SWE', 'ENG', 'GER', 'FRA', 'KOR', 'NOR'].flatMap((c) => { const e = [...EUROPE, ...WORLD.map((x) => ({ ...x, cups: [] }))].find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), ...['ROU', 'SCO', 'SUI', 'UKR'].flatMap((c) => SINGLE.find((x) => x.code === c)!.playoffs!.map((x) => x.regulation.name)), 'Copa Libertadores', 'Copa Sul-Americana', ...regulations.NATIONS.map((r) => r.name)]);
+  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', 'Liga Sub-15 do Brasil', 'Liga Sub-15 do Brasil, Segunda Divisão', ...NEIGHBOURS.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), ...EUROPE.flatMap((n) => n.titles), ...chosen(SINGLE, []).flatMap((n) => [n.first.name, ...(n.second ? [n.second.league.name] : [])]), ...chosen(FAR, []).flatMap((n) => [n.first.name, ...(n.second ? [n.second.league.name] : [])]), ...chosen(WORLD, []).flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa Sub-15 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneio por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'SWE', 'ENG', 'GER', 'FRA', 'KOR', 'NOR'].flatMap((c) => { const e = [...EUROPE, ...WORLD.map((x) => ({ ...x, cups: [] }))].find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), 'Copa Libertadores', 'Copa Sul-Americana', ...regulations.NATIONS.map((r) => r.name)]);
   assert.deepEqual(await one(`SELECT c.tier || ' ' || r.name || ' ' || e.entrants n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
     WHERE c.category = 'men_first' AND c.tier IS NOT NULL AND c.name LIKE '% do Brasil' ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
   // Recopa nas datas da Conmebol, com a volta na casa do campeão da Libertadores; são os outros jogos dos dois que mudam de dia.
   assert.deepEqual(await one(`SELECT x.world_day || ' ' || h.name || ' x ' || a.name n FROM calendar.fixture x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
     JOIN clubs.team s ON s.id = x.home_team_id JOIN clubs.club h ON h.id = s.club_id JOIN clubs.team v ON v.id = x.away_team_id JOIN clubs.club a ON a.id = v.club_id WHERE c.name = 'Recopa Sul-Americana' ORDER BY x.world_day`), ['2027-02-18 Boca Juniors x Palmeiras', '2027-02-25 Palmeiras x Boca Juniors']);
-  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '1801');
+  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '1349');
   assert.deepEqual((await db.query(`SELECT c.name club, s.name FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'public' ORDER BY c.id`)).rows, COACHES.map(({ club, name }) => ({ club, name })));
   assert.deepEqual(await one(`SELECT c.name n FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'procedural' AND c.name = ANY('{${REAL.clubs.map((c) => `"${c.name}"`).join()}}')`), ['Athletic']);
   const fla = u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Flamengo')]!, about = (await clubProfile(db, fla))!;
   assert.deepEqual([about.city, about.region, about.foundedOn, about.stadium?.name], ['Rio de Janeiro', 'RJ', '1895-11-17', 'Maracanã']);
   assert.match(about.history!.text, /Zico/);
   assert.deepEqual((await idolsOf(db, fla)).map((p) => p.name), STORIES.find((s) => s.club === 'Flamengo')!.idols.map((p) => p.name));
+  // A ficha de quem lê: a carreira do atleta real leva aos clubes do mundo; a do inventado é nula.
+  const reader = (await one(`INSERT INTO identity.app_user (handle) VALUES ('leitor') RETURNING id n`))[0]!;
+  const [real, made] = [(await one(`SELECT id n FROM players.player WHERE full_name = 'Neymar' AND content_origin = 'public'`))[0]!, (await one(`SELECT id n FROM players.player WHERE content_origin = 'procedural' ORDER BY id LIMIT 1`))[0]!];
+  const card = await readPlayer(db, reader, real);
+  assert.equal(card.career!.clubs.find((c) => c.name === 'Santos' && c.from === 2009)!.clubId, u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Santos')]);
+  assert.equal((await readPlayer(db, reader, made)).career, null);
   await runTo(db, u.universeId, '2027-02-03');
   assert.ok(Number((await one(`SELECT count(*) n FROM matches.match WHERE status = 'completed'`))[0]) >= 10);
+});
+
+test('atleta inventado de clube real não chega ao nível dos melhores do mundo', () => {
+  const best = (a: object): number => Object.entries(a).filter(([k]) => k !== 'goalkeeping').map(([, x]) => x as number).sort((x, y) => y - x).slice(0, 6).reduce((n, x) => n + x, 0) / 6;
+  const field = plan.players.filter((p) => p.category === 'men_first' && p.position !== 'GK'), top = (real: boolean): number[] => field.filter((p) => (p.origin === 'public') === real).map((p) => best(p.attributes)).sort((a, b) => b - a);
+  assert.ok(top(false)[0]! < top(true)[19]!, `${top(false)[0]} contra ${top(true)[19]}`);
 });

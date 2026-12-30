@@ -28,7 +28,7 @@ test('datas das divisões: no ano, em ordem, fora das datas FIFA na Série A, e 
 });
 
 test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o ano seguinte com a Série C em 28 clubes', async (t) => {
-  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' });
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil', leagues: regulations.WORLD_CALENDAR.map((x) => x.code) });
   // Só os resultados, sem simular os dias: o que se confere aqui é o caminho das vagas de uma temporada à outra.
   await inTx(db, async (tx) => {
     const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(

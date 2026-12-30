@@ -1,5 +1,7 @@
 # Mais treze copas nacionais da Europa
 
+Estas copas ficam fora do mundo padrão: entram com `--ligas todas` ou com a sigla do país ([como escolher](ligas-a-mais.md)).
+
 As copas de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia, Croácia, Romênia, Hungria e Ucrânia começam na fase em que estavam em 30/12/2026, com os confrontos e os mandos já sorteados na vida real (`backend/src/app/universe/clubs/results/cups-2027.json`). Regulamentos e fontes: `backend/src/modules/competitions/europe-cups.ts`. Datas: `backend/src/app/world/europe-dates.ts`.
 
 | País | Fase em 30/12/2026 | Depois |

@@ -36,7 +36,7 @@ test('ligas de ano civil só com a primeira divisão: três dias entre rodadas, 
 });
 
 test('os clubes de cada liga são do país, e a maioria do elenco também', () => {
-  const plan = realUniverse(7);
+  const plan = realUniverse(7, 'all');
   for (const n of WORLD) {
     const league = plan.leagues.find((l) => l.name === n.title)!, at = plan.countries.findIndex((c) => c.code === n.code);
     assert.equal(plan.confederations[plan.countries[at]!.confederation]!.name, n.confederation);

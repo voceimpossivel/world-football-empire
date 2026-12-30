@@ -27,6 +27,10 @@ export const LIFE = {
   most: .25,
   /** Quanto o melhor capitão possível segura a moral coletiva quando ela está abaixo do normal. */
   captain: .25,
+  /** Mentor: idade e liderança mínimas, idade máxima do garoto na temporada, mentores por equipe, dias até poder trocar. */
+  mentor: { age: 26, leadership: .55, pupilAge: 21, perTeam: 3, days: 30,
+    /** Evolução da semana do garoto, e quanto cada dia com mentor vale a mais na adaptação ao profissional. */
+    growth: 1.03, settling: .5 },
 } as const;
 
 /** Como o atleta se vê, pelo lugar dele no elenco (a partir de 0) e pela idade que completa no ano. */

@@ -20,8 +20,17 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 | sem configurar | sorteado a cada vez | não passa: [o túnel sorteado não aceita SSE](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) |
 | com a chave em `tunnel-token`, na pasta dos dados | fixo, configurado no Cloudflare | deve passar; ainda não testado |
 
+**Em um servidor Ubuntu 24.04** (o alvo é a máquina grátis da Oracle, ARM com 2 núcleos e 12 GB), sem túnel: ao criar a máquina, cole em *cloud-init script*:
+
+```bash
+#!/bin/bash
+curl -fsSL https://raw.githubusercontent.com/voceimpossivel/world-football-empire/main/scripts/server/setup.sh | bash
+```
+
+Libere antes as portas 80 e 443 na rede da Oracle. `setup.sh` instala tudo, põe o Caddy na frente com certificado automático e publica em `https://<IP com hífens>.sslip.io`, ou em `WFE_SITE_HOST`. O jogo volta sozinho quando a máquina reinicia. Toda madrugada, às 4h de São Paulo, `update.sh` traz o main, só se todos os testes dele passaram: para o jogo, copia o banco, troca a versão e volta para a anterior se ele não abrir. A cópia fica na mesma máquina e só guarda a última: não substitui as cópias externas descritas abaixo.
+
 - `tunnel-token` é segredo: fica fora do repositório, legível só pelo dono.
-- `web/scripts/site.ts` serve a interface com os cabeçalhos abaixo e repassa `/v1/`. Ele confia em `CF-Connecting-IP`, por isso só pode ser alcançado pelo túnel.
+- `web/scripts/site.ts` serve a interface com os cabeçalhos abaixo e repassa `/v1/`. Ele confia em `CF-Connecting-IP`, por isso só pode ser alcançado pelo túnel ou por um proxy que reescreva esse cabeçalho, como o Caddy de `setup.sh`.
 - Na primeira vez, um dia do mundo dura 30 minutos (`WFE_SITE_DAY_MINUTES` muda; depois, `scripts/play.sh ritmo N`). Com a máquina desligada, o mundo para e continua de onde estava, sem dias jogados em seguida.
 - Peso medido em 30/12/2026: o universo padrão tem 9.491 jogos na temporada de 2027, até 287 em um dia, e o banco cresce perto de 4 MB por dia do mundo em janeiro.
 - No Supabase gratuito sem servidor de e-mail próprio, a confirmação só chega a endereços da equipe do projeto. Para outras pessoas, falta configurar um.
@@ -38,7 +47,7 @@ Em `backend/`, com `WFE_DATABASE_URL`:
 
 | Comando | O que faz |
 |---|---|
-| `node src/app/universe/create.ts --name X --seed N` | aplica as migrações e cria um universo com calendário, com clubes e atletas reais; `--fictional`, `--countries`, `--confederations`, `--divisions` ou `--clubs` criam um mundo inventado; aceita `--kind` (`official`, `custom`, `competitive`) |
+| `node src/app/universe/create.ts --name X --seed N` | aplica as migrações e cria um universo com calendário, com clubes e atletas reais; `--fictional`, `--countries`, `--confederations`, `--divisions` ou `--clubs` criam um mundo inventado; aceita `--kind` (`official`, `custom`, `competitive`); `--ligas todas` ou `--ligas JPN,BEL` põe no mundo real mais ligas que o padrão (`docs/dados-reais/ligas-a-mais.md`) |
 | `node src/app/world/pace.ts --universe ID` | mostra o ritmo; `--day-minutes`, `--kickoffs`, `--lineups`, `--speed` e `--starts-at` definem; `--pause` e `--resume` param e retomam |
 | `node src/app/world/run.ts --universe ID --days N` | avança o mundo; exige `WFE_MATCH_RUNNER`; `WFE_VERBOSE=1` mostra o tempo de cada dia |
 | `node src/app/universe-transfer.ts export\|import` | leva um universo inteiro para outro banco (ver DATABASE) |
