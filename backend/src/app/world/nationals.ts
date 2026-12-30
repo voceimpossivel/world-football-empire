@@ -100,7 +100,7 @@ async function call(tx: Tx, u: UniverseClock, w: { from: string; games: string[]
   const last = w.games.at(-1)!, teams = (await tx.query<{ id: string; code: string; country: string; games: number }>(
     `SELECT t.id, k.code, k.id country, (SELECT count(*)::int FROM calendar.fixture f WHERE t.id IN (f.home_team_id, f.away_team_id) AND f.world_day BETWEEN $2 AND $3)
        -- Inscrita num campeonato em que só estreia nesta data, com o sorteio à espera da fase anterior: também tem jogo.
-       + (SELECT count(*)::int FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id AND e.state = 'running' JOIN calendar.stage_days s ON s.edition_id = e.id
+       + (SELECT count(*)::int FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id AND e.state <> 'finished' JOIN calendar.stage_days s ON s.edition_id = e.id
           WHERE n.team_id = t.id AND s.stage = n.pool AND s.days && ARRAY(SELECT d::date FROM generate_series($2::date, $3::date, '1 day') d) AND NOT EXISTS (SELECT 1 FROM calendar.fixture f WHERE f.edition_id = e.id AND t.id IN (f.home_team_id, f.away_team_id))) games
      FROM clubs.team t JOIN world.country k ON k.id = t.country_id WHERE t.universe_id = $1 AND t.category = 'men_first'
        AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id

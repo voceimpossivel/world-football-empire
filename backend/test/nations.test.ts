@@ -15,7 +15,7 @@ import { editionStandings } from '../src/app/reads.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 
-const { ASIA_CUP, ASIA_GROUPS, ASIA_RANKING, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING, CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS, EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
+const { ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES, ASIA_CUP, ASIA_GROUPS, ASIA_RANKING, AFRICA_CUP, AFRICA_GROUPS, AFRICA_QUALIFIERS, AFRICA_RANKING, CONCACAF_ENTRIES, CONCACAF_FINALS, CONCACAF_RANKING, GOLD_CUP, GOLD_PRELIMS, EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, NATION_DATES, NATIONS_LEAGUE, QUARTERS, LATE_ENTRIES } = regulations;
 
 test('eliminatórias da Euro: 54 seleções, 192 jogos, cada uma joga uma vez por rodada e pega cada rival em casa e fora', () => {
   const known = EURO_GROUPS.flatMap((g) => g.teams.split(' ')), all = [...known, ...QUARTERS.flatMap((q) => q.teams)];
@@ -84,7 +84,7 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
   fakeEngine(t);
   const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1 }, 7);
   const { rows: [c] } = await db.query<{ id: string }>('SELECT min(id) id FROM world.confederation WHERE universe_id = $1', [u]);
-  await db.query('INSERT INTO world.country (universe_id, confederation_id, code, name) SELECT $1, $2, x, x FROM unnest($3::text[]) x', [u, c!.id, [...EURO_RANKING, ...AFRICA_RANKING, ...CONCACAF_RANKING, ...ASIA_RANKING]]);
+  await db.query('INSERT INTO world.country (universe_id, confederation_id, code, name) SELECT $1, $2, x, x FROM unnest($3::text[]) x', [u, c!.id, [...EURO_RANKING, ...AFRICA_RANKING, ...CONCACAF_RANKING, ...ASIA_RANKING, 'GUF']]);
   await inTx(db, async (tx) => { await createNationalTeams(tx, u); await openNations(tx, { universeId: u, seed: '7' }); });
   await runTo(db, u, '2027-11-18');
   const { rows } = await db.query<{ name: string; state: string; champion: string | null; games: number; late: number }>(
@@ -123,6 +123,12 @@ test('no mundo: a Liga das Nações tem campeão, os oito das quartas entram nas
   const outside = (await db.query<{ id: string }>('SELECT id FROM players.player WHERE outside')).rows.map((x) => x.id);
   assert.ok(outside.length > 1500);
   assert.deepEqual((await inTx(db, (tx) => freePlayers(tx, u, '2027-07-01', {}))).filter((x) => outside.includes(x.id)), []);
+  // Eliminatórias da Copa: quem entra na segunda fase da Concacaf é chamado em setembro antes de haver sorteio, e não marca amistoso.
+  const { rows: world } = await db.query<{ name: string; stage: string; games: number; teams: number }>(`SELECT c.name, f.stage, count(DISTINCT f.id)::int games, count(DISTINCT t)::int teams
+     FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id, unnest(ARRAY[f.home_team_id, f.away_team_id]) t WHERE c.name = ANY($1) GROUP BY 1, 2 ORDER BY 1, 2`, [[ASIA_WORLD.name, CONCACAF_WORLD.name]]);
+  assert.deepEqual(new Set(world.map((x) => [x.name, x.stage, x.games, x.teams].join(' '))), new Set([[CONCACAF_WORLD.name, 'primeira', 22, 22], [CONCACAF_WORLD.name, 'segunda', 72, 24], [ASIA_WORLD.name, 'primeira', 20, 20], [ASIA_WORLD.name, 'segunda', 108, 36]].map((x) => x.join(' '))));
+  assert.equal((await db.query(`SELECT 1 FROM calendar.fixture f JOIN calendar.fixture g ON g.world_day = f.world_day AND g.id > f.id AND ARRAY[f.home_team_id, f.away_team_id] && ARRAY[g.home_team_id, g.away_team_id]
+     JOIN clubs.team t ON t.id = f.home_team_id AND t.club_id IS NULL`)).rowCount, 0);
   // O mês fecha com torneio de seleções em andamento: nenhum clube recebe prêmio por ele.
   await inTx(db, (tx) => closeMonth(tx, u, '2027-11-30'));
   // A Copa da Ásia atravessa a virada do ano, com as seleções reunidas desde 17 de dezembro.
@@ -150,13 +156,14 @@ test('África: as tabelas de novembro saem dos placares, a sede fica fora da con
   assert.equal(through.length, 21);
   assert.ok(['KEN', 'UGA', 'TAN'].every((x) => !through.includes(x)) && through.includes('LBY') && !through.includes('BOT'));
   assert.throws(() => stageSizes({ ...AFRICA_QUALIFIERS, stages: AFRICA_QUALIFIERS.stages.map((s, i) => (i || s.kind !== 'groups' ? s : { ...s, played: [...s.played!, s.fixtures![0]![0]!.concat(1, 0) as never] })) }), /placares inválidos em grupo_a/);
-  assert.deepEqual([...CONCACAF_RANKING].sort(), [...CONCACAF_ENTRIES.semifinalistas, ...CONCACAF_ENTRIES.repescagem, ...CONCACAF_ENTRIES.liga_b].sort());
+  assert.ok([...CONCACAF_ENTRIES.semifinalistas, ...CONCACAF_ENTRIES.repescagem, ...CONCACAF_ENTRIES.liga_b].every((x) => x === 'GUF' || CONCACAF_RANKING.includes(x))); // a Guiana Francesa não é da FIFA
 });
 
 test('Copa da Ásia: a chave é a publicada, com o adversário dos terceiros conforme os grupos que classificam', () => {
   let seed = 0;
   const entrants = ASIA_GROUPS.flatMap((g) => g.teams.split(' ').map((teamId) => ({ teamId, pool: g.key, seed: ++seed, country: teamId }))), order = new Map(entrants.map((e) => [e.teamId, e.seed]));
-  assert.deepEqual(entrants.map((e) => e.teamId).sort(), [...ASIA_RANKING].sort());
+  assert.equal(new Set(entrants.map((e) => e.teamId)).size, 24);
+  assert.ok(entrants.every((e) => ASIA_RANKING.includes(e.teamId)));
   // Quem vem antes no grupo ganha; nos grupos A, C, D e F o terceiro ganha do último por mais gols.
   const goals = (h: string, a: string): number => (ASIA_GROUPS.some((g) => 'grupo_a grupo_c grupo_d grupo_f'.includes(g.key) && g.teams.slice(8) === `${[h, a].sort((x, y) => order.get(x)! - order.get(y)!).join(' ')}`) ? 5 : 1);
   const play = (p: Progress): StageResult[] => p.games.map((g) => { const home = order.get(g.homeTeamId)! < order.get(g.awayTeamId)!, n = goals(g.homeTeamId, g.awayTeamId); return { round: g.round, slot: g.slot, leg: g.leg, homeScore: home ? n : 0, awayScore: home ? 0 : n }; });
@@ -167,4 +174,18 @@ test('Copa da Ásia: a chave é a publicada, com o adversário dos terceiros con
   const bad = (thirds: Record<string, string>): Regulation => ({ ...ASIA_CUP, stages: ASIA_CUP.stages.map((s) => (s.kind === 'knockout' && s.slots ? { ...s, slots: { ...s.slots, thirds } } : s)) });
   assert.throws(() => stageSizes(bad({ ABCD: 'AACD' })), /chave inválida em oitavas/);
   assert.throws(() => progress(bad({ ABCD: 'BDAC' }), entrants, 7n, play(groups)), /terceiros de ACDF/);
+});
+
+test('eliminatórias da Copa: 46 seleções na Ásia e 35 na Concacaf, o ranking monta os confrontos e passam 18 e 12', () => {
+  for (const [r, total, groups, out] of [[ASIA_WORLD, 46, 9, 18], [CONCACAF_WORLD, 35, 6, 12]] as const) {
+    const w = WORLD_ENTRIES[r.name]!, list = [...w.segunda, ...w.primeira], entrants: Entrant[] = list.map((teamId, i) => ({ teamId, pool: w.segunda.includes(teamId) ? 'segunda' : 'primeira', seed: i + 1, country: teamId }));
+    assert.equal(new Set(list).size, total);
+    // Sempre ganha quem vem antes no ranking.
+    const win = (p: Progress): StageResult[] => p.games.map((g) => { const home = list.indexOf(g.homeTeamId) < list.indexOf(g.awayTeamId); return { round: g.round, slot: g.slot, leg: g.leg, homeScore: home ? 1 : 0, awayScore: home ? 0 : 1 }; });
+    const one = progress(r, entrants, 7n, []), two = progress(r, entrants, 7n, win(one)), end = progress(r, entrants, 7n, win(two));
+    if (r === CONCACAF_WORLD) assert.ok(one.games.some((g) => [g.homeTeamId, g.awayTeamId].sort().join(' ') === [list[13]!, list[34]!].sort().join(' ')));
+    assert.ok(one.stages[0]!.ties.every((t) => [t.homeTeamId, t.awayTeamId].filter((x) => list.indexOf(x) < w.segunda.length + w.primeira.length / 2).length === 1));
+    assert.equal(two.stages[1]!.groups.length, groups);
+    assert.deepEqual([end.finished, Object.values(end.awards)[0]!.length], [true, out]);
+  }
 });
