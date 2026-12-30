@@ -177,7 +177,7 @@ if (part == 6 || part == 4) {
     // Raiz: a pele escurece em degradê até a cor do cabelo, antes da linha. Sem isso a testa clara aparece em dentes entre os fios.
     // Do lado raspado a borda da têmpora é um degradê largo, e a pele aparece entre os fios.
     float side_ = uCut.y * smoothstep(0.050, 0.066, ax) * (1.0 - smoothstep(1.745, 1.775, vRest.y));
-    tone = mix(tone, uHair * 0.7, mix(mix(0.66 + 0.16 * strand, 0.88, smoothstep(0.004, 0.010, uLong)), 0.62 + 0.20 * strand, side_) * smoothstep(-0.0065, mix(0.0035, 0.020, side_), line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y) * mix(1.0, 0.55, step(uLong, 0.002)));
+    tone = mix(tone, uHair * 0.7, mix(mix(0.66 + 0.16 * strand, 0.88, smoothstep(0.004, 0.010, uLong)), 0.62 + 0.20 * strand, side_) * smoothstep(-0.0065, mix(0.0035, 0.020, side_), line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, pow(fadeAt(vRest.y + 0.016), 0.6), uCut.y) * mix(1.0, 0.55, step(uLong, 0.002)));
     tone *= mix(1.0, mix(0.5, 0.78, side_), smoothstep(-0.011, mix(0.001, 0.018, side_), line_) * mix(0.75, 1.0, smoothstep(0.003, 0.011, uLong)) * step(0.0005, uLong) * uCut.z);
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
     // Cabeça raspada: só a sombra da raiz sobre a pele.

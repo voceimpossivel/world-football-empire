@@ -143,7 +143,7 @@ export class Sculptor {
 
 /** Comprimento do cabelo em um ponto da cabeça em repouso. grown: distância da linha, em oitavos de metro. */
 function hairAt({ cut }: Look, x: number, y: number, z: number, /** Quanto a pele ali olha para cima. */ up: number, grown: number): number {
-  const inside = grown / 8, back = smooth(0.05, -0.02, z), high = smooth(0.25, 0.8, up);
+  const inside = grown / 8, back = smooth(0.05, -0.02, z), high = smooth(0.25, 0.8, up) ** (1 + 0.8 * cut.fade);
   const low = cut.side + (cut.back - cut.side) * back, length = low + (cut.top - low) * high, line = (cut.recede + 0.0045) * smooth(0.09, 0.14, z + 0.03 * smooth(0.03, 0.05, Math.abs(x))) * (0.75 + 0.25 * smooth(0.012, 0.04, Math.abs(x)))
     // Canto das têmporas: em homem adulto a linha sobe ali, e a testa fica mais quadrada.
     + 0.0055 * smooth(0.07, 0.095, z) * smooth(0.036, 0.052, Math.abs(x)) * smooth(0.072, 0.062, Math.abs(x));
