@@ -29,7 +29,7 @@ export function Alerts({ p, but }: { p: Man; /** Aviso que a tela já mostra de 
       <li key={a} data-alert={a}>{a === 'risk' ? `${t(`daily.risk.${p.risk!.level}`)}${p.risk!.reasons.length ? `: ${i18n.names(p.risk!.reasons.map((r) => t(`daily.riskWhy.${r}`)))}` : ''}.`
         : a === 'sad' ? t('daily.sad', { why: i18n.names(p.reasons.filter((r) => r.effect < 0).slice(0, 2).map((r) => t(`daily.mood.${r.code}`).toLocaleLowerCase(i18n.locale))) || t('daily.mood.none') })
         : a === 'bench' ? t('daily.bench', { played: pct(p.role.playedShare), expected: pct(p.role.expectedShare) })
-        : t('daily.settling', { n: i18n.percent(p.settling!.percent / 100) })}</li>
+        : t(`daily.settling.${p.settling!.kind}`, { n: i18n.percent(p.settling!.percent / 100) })}</li>
     ))}</ul>
   );
 }
