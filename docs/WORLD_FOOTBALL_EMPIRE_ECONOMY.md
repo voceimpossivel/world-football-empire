@@ -27,7 +27,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 | Folha | contrato por contrato, proporcional aos dias |
 | Dispensa | metade dos salários que faltam no contrato; lesionado recebe tudo; nunca menos de um mês. Sai do caixa na hora |
 | Estádio | por lugar, mais caro com a reputação; clube que encolheu fecha setores |
-| Funcionamento e base | 11,5% e 6% da receita de referência |
+| Funcionamento e base | 11,5% e 6% da receita de referência; a base vai de metade ao triplo conforme o investimento escolhido (ver YOUTH_ACADEMY) |
 | Juros | 8% ao ano; atraso custa 16%; dívida em acordo, 5% |
 
 - O mês fecha uma vez por universo (`finance.closing`). Sem caixa, o clube toma empréstimo até dever 60% da receita anual; depois disso a conta atrasa e o período fica em `finance.distress`.
