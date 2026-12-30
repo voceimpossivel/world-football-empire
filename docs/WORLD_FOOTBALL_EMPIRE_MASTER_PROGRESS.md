@@ -70,7 +70,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 37 Scouting | visão aproximada de atletas alheios | olheiros, regiões e relatórios |
 | 38 Medicina | lesões por carga, previsão, reincidência, falta de atletas | departamento médico, prevenção e tratamento; taxas com base em estudo |
 | 39 Finanças | razão, receitas, despesas, fechamento mensal, extrato e acordo de dívida, que corrigiu o atraso sem fim | orçamento, planejamento e impostos; medir com o motor real |
-| 40 Infraestrutura e comercial | bilheteria, patrocínio e manutenção por regra | obras, departamentos e contratos comerciais |
+| 40 Infraestrutura e comercial | bilheteria, patrocínio e manutenção por regra; estádios reais com dono, aluguel entre clubes e shows | obras, departamentos e contratos comerciais |
 | 41 IA dos clubes | escalação, renovações, promoções e mercado por perfil; folha que acompanha porte e dívidas | treino, estrutura e planos de longo prazo; efeito medido por anos com o motor real |
 | 42 IA de treinadores e dirigentes | um treinador por clube, com estilo, que escolhe formação, instruções e trocas antes de cada jogo e guarda os motivos | reação ao placar, demissão, mercado de treinadores, peso da reputação e dirigentes |
 | 43 Mercado global | compra e venda definitivas, janelas, contrapropostas, sigilo, faixa de preço, teto de folha, livres | empréstimo, cláusulas, agentes e parcelas |
@@ -175,6 +175,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: estádios reais (344), com dono, formato de 48 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 29/12/2026: início e visão geral viraram painel do clube (posição, forma, condição, desfalques, caixa, tabela e notícias); jogos, competições, treino e contratos em cartões; times da partida no gramado, por setor; barra de atalhos no celular.
 - 29/12/2026: visual novo da interface, a pedido do dono do projeto: campo com camisas na escalação, fichas no mercado, escudos e cores genéricos por clube, placar com escudos, tema noturno como padrão.
 - 29/12/2026: tela de história do clube, com fundação, estádio, texto com fonte e ídolos; quem gere cargos chama e encerra ídolos como embaixador ou coordenador da base.

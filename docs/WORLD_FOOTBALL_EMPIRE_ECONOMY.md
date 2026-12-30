@@ -16,6 +16,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 | Fonte | Regra |
 |---|---|
 | Bilheteria | público da partida, limitado pelo estádio; amistoso tem metade do público e do preço; base é gratuita |
+| Shows e aluguel do estádio | só em universo real: dono ou administrador recebe por noite de show e 30% da bilheteria de quem joga lá; regras em `docs/ESTADIOS_REAIS.md` |
 | Transmissão | 30% da receita de referência da liga: metade igual para todos, metade pela posição |
 | Patrocínio | 45% da receita de referência do próprio clube |
 | Prêmio de liga | 4% da receita de referência da liga, no fim, maior para quem termina acima |
@@ -26,7 +27,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 |---|---|
 | Folha | contrato por contrato, proporcional aos dias |
 | Dispensa | metade dos salários que faltam no contrato; lesionado recebe tudo; nunca menos de um mês. Sai do caixa na hora |
-| Estádio | por lugar, mais caro com a reputação; clube que encolheu fecha setores |
+| Estádio | por lugar, mais caro com a reputação; clube que encolheu fecha setores; quem joga de aluguel não paga manutenção e deixa 30% da bilheteria |
 | Funcionamento e base | 11,5% e 6% da receita de referência |
 | Juros | 8% ao ano; atraso custa 16%; dívida em acordo, 5% |
 
