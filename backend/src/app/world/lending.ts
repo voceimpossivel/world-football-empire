@@ -4,7 +4,7 @@ import { lendPlayer } from '../../modules/academy/contract.ts';
 import { lendContract } from '../../modules/contracts/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { countryWindows, currentWindow, loansOn, recordLoan, type LoanRole } from '../../modules/transfers/contract.ts';
-import { candidates, pickLineup, SLOTS, type Candidate } from './lineup.ts';
+import { candidates, pickLineup, rating, SLOTS, type Candidate } from './lineup.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 import { limit, usualWage, type MarketClub, type MarketPlayer } from './market-rules.ts';
 import { compareText, SQUAD } from './season-plan.ts';
@@ -83,10 +83,17 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
   const fit = await candidates(tx, open.flatMap((c) => ['men_first', 'men_u20'].flatMap((k) => c.teams.get(k as 'men_first') ?? [])), u.day);
   const byCountry = new Map<string, MarketClub[]>();
   for (const c of [...open].sort((a, b) => b.reputation - a.reputation || compareText(a.name, b.name))) byCountry.set(c.country, [...(byCountry.get(c.country) ?? []), c]);
+  // Conta barata antes de judge(): quem não é melhor do que nenhum titular, na vaga dele, não seria titular.
+  const elevens = new Map<string, Candidate[]>(), rested = (id: string): Candidate[] => (fit.get(id) ?? []).map((c) => ({ ...c, condition: 1 }));
+  const beats = (c: Candidate, team: string): boolean => {
+    if (!elevens.has(team)) elevens.set(team, (pickLineup(rested(team), 0) ?? []).slice(0, SLOTS.length));
+    const eleven = elevens.get(team)!;
+    return !eleven.length || eleven.some((x, i) => rating({ ...c, condition: 1 }, SLOTS[i]!) > rating(x, SLOTS[i]!));
+  };
   let made = 0;
   for (const owner of [...lenders].sort((a, b) => b.reputation - a.reputation || compareText(a.name, b.name))) {
     if (count('ownerClubId', owner.id) >= LENDING.out) continue;
-    const squad = squads.get(owner.id) ?? [], first = (fit.get(owner.teams.get('men_first')!) ?? []).map((c) => ({ ...c, condition: 1 }));
+    const squad = squads.get(owner.id) ?? [], first = rested(owner.teams.get('men_first')!);
     // Quem entraria no primeiro ou no segundo time do próprio clube fica.
     const best = (pickLineup(first, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), second = (pickLineup(first.filter((c) => !best.includes(c.playerId)), 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), needed = new Set([...best, ...second]);
     const offered = squad.filter((p) => p.age >= LOAN.youngest && p.seasonAge <= LENDING.oldest && (p.category === 'men_u20' || p.category === 'men_first') && !p.moved && p.until > back && !needed.has(p.id) && !limit(p, squad, [], p.category)?.startsWith('seller.'))
@@ -96,6 +103,7 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
       if (!me) continue;
       for (const host of byCountry.get(owner.country)!) {
         if (host.control !== 'ai' || host.id === owner.id || count('hostClubId', host.id) >= LENDING.into || (squads.get(host.id) ?? []).filter((x) => x.category === 'men_first').length + count('hostClubId', host.id) >= SQUAD.men_first.max) continue;
+        if (!beats(me, host.teams.get('men_first')!)) continue;
         const view = judge(days, owner, p, me, host, squads.get(host.id) ?? [], fit.get(host.teams.get('men_first')!) ?? []);
         if (typeof view === 'string' || view.role !== 'starter') continue;
         if (view.subsidyCents > 0n && (await balance(tx, owner.id, 'cash')) < view.subsidyCents) continue;
@@ -103,6 +111,7 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
         running.push({ ownerClubId: owner.id, hostClubId: host.id });
         squads.set(owner.id, squad.filter((x) => x !== p));
         const at = host.teams.get('men_first')!;
+        elevens.delete(at);
         fit.set(at, [...(fit.get(at) ?? []), { ...me, homeTeamId: at }]); // o próximo já disputa vaga com ele
         made++;
         break offer;
