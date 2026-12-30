@@ -12,7 +12,7 @@ function Story({ n }: { n: Item }) {
   const { i18n: { t, day } } = useUi();
   const links = [n.matchId && [href.match(n.matchId), t('news.match')], n.playerId && [href.player(n.playerId), t('news.player')], n.editionId && [href.edition(n.editionId), t('news.edition')], [href.club(n.clubId), t('news.club')]] as const;
   return (
-    <li>
+    <li data-weight={n.importance}>
       <h3>{n.headline}</h3>
       <p className="hint">{day(n.day)}</p>
       <p>{n.body}</p>
@@ -27,7 +27,7 @@ type Pages = ReturnType<typeof usePages<'getClubNews'>>;
 function Stories({ list }: { list: Pages }) {
   const { i18n: { t } } = useUi();
   const news = list.pages.flatMap((p) => p.news);
-  return <><Loaded query={list.first}>{() => (news.length ? <ul className="offers">{news.map((n) => <Story key={n.id} n={n} />)}</ul> : <Empty title={t('news.empty')}><p>{t('news.emptyHint')}</p></Empty>)}</Loaded><More list={list} /></>;
+  return <><Loaded query={list.first}>{() => (news.length ? <ul className="offers stories">{news.map((n) => <Story key={n.id} n={n} />)}</ul> : <Empty title={t('news.empty')}><p>{t('news.emptyHint')}</p></Empty>)}</Loaded><More list={list} /></>;
 }
 const OfClub = ({ clubId, query }: { clubId: string; query: Query }) => <Stories list={usePages('getClubNews', { params: { clubId }, query }, WORLD_REFRESH)} />;
 const OfWorld = ({ universeId, query }: { universeId: string; query: Query }) => <Stories list={usePages('getUniverseNews', { params: { universeId }, query }, WORLD_REFRESH)} />;
