@@ -1,4 +1,4 @@
-import type { Db } from '../platform/db.ts';
+import type { Db, Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { lendPlayer, movePlayer, rating } from '../modules/academy/contract.ts';
@@ -25,7 +25,7 @@ const DAY = 86_400_000;
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 /** least: menos dias do que isto não dá rodagem; stay: dias antes de o dono poder chamar de volta; shown: clubes mostrados. */
-export const LOAN = { least: 60, stay: 30, shown: 10 } as const;
+export const LOAN = { /** O empréstimo é para o profissional de outro clube: antes dos 18, quase nunca acontece. */ youngest: 18, least: 60, stay: 30, shown: 10 } as const;
 
 export type HostRefusal = 'host_not_available' | 'host_abroad' | 'host_debt' | 'host_full' | 'host_no_place';
 export interface HostView { role: LoanRole; subsidyCents: bigint; hostPaysCentsMonth: bigint }
@@ -50,13 +50,15 @@ export function judge(days: number, owner: MarketClub, p: MarketPlayer, me: Cand
 
 /** O que impede qualquer empréstimo do atleta hoje, seja quem for o outro clube. */
 async function blockers(d: Pick<Desk, 'tx' | 'universeId' | 'day' | 'tomorrow' | 'club' | 'squad'>, p: MarketPlayer, back: string): Promise<AppError | null> {
-  if (p.age < 16) return new AppError('player_not_transferable', ['under_16']);
+  if (p.age < LOAN.youngest) return new AppError('loan_refused', ['under_18']);
   if (!(await currentWindow(d.tx, d.universeId, d.day, d.club.id))?.open) return new AppError('window_closed');
   if (daysBetween(d.tomorrow, back) < LOAN.least) return new AppError('loan_refused', ['too_late']);
   if ((await injuriesOn(d.tx, [p.id], d.tomorrow)).has(p.id)) return new AppError('loan_refused', ['injured']);
   const no = limit(p, d.squad, [], p.category);
   return no?.startsWith('seller.') ? new AppError('squad_limit', [no.replace('seller', 'from')]) : null;
 }
+/** Nome, sigla e cores, para o escudo sair igual ao das outras páginas. */
+const labels = async (tx: Tx, ids: string[]) => new Map((await clubHeads(tx, ids)).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
 const backOn = (day: string): string => `${day.slice(0, 4)}-12-31`;
 
 /** Clubes que receberiam o atleta, primeiro onde ele seria titular e depois os maiores. blocked: por que hoje não dá, se for o caso. */
@@ -79,9 +81,10 @@ export const loanOptions = (db: Db, userId: string, clubId: string, playerId: st
     const v = judge(daysBetween(tomorrow, back), club, p, me, host, squads.get(host.id)!, fit.get(host.teams.get('men_first')!)!);
     return typeof v === 'string' ? [] : [{ host, v }];
   }).sort((a, b) => Number(b.v.role === 'starter') - Number(a.v.role === 'starter') || b.host.reputation - a.host.reputation || compareText(a.host.name, b.host.name)).slice(0, LOAN.shown);
+  const named = await labels(tx, hosts.map((h) => h.host.id));
   return {
     currentDay: day, canManage: can.includes('contracts.manage'), startsOn: tomorrow, endsOn: shift(back, -1), wageCentsMonth: String(p.wage), blocked: no && { code: no.code, fields: no.fields ?? [] },
-    clubs: hosts.map(({ host, v }) => ({ club: { id: host.id, name: host.name }, reputation: host.reputation, role: v.role, hostPaysCentsMonth: String(v.hostPaysCentsMonth), subsidyCents: String(v.subsidyCents) })),
+    clubs: hosts.map(({ host, v }) => ({ club: named.get(host.id)!, reputation: host.reputation, role: v.role, hostPaysCentsMonth: String(v.hostPaysCentsMonth), subsidyCents: String(v.subsidyCents) })),
   };
 });
 
@@ -150,22 +153,22 @@ export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db
   const can = await permissionsOf(tx, userId, clubId), day = c.currentDay;
   if (!can.includes('contracts.view')) throw new AppError('forbidden');
   const loans = await loansOf(tx, clubId, `${day.slice(0, 4)}-01-01`), values = (t: string): string => ATTRIBUTES.map((a) => `'${a}', ${t}.${a}`).join(', ');
-  const { rows } = await tx.query<{ id: string; name: string; position: Position; age: number; host: string; matches: number; minutes: number; before: Attributes; now: Attributes; hurt: boolean }>(
-    `SELECT l.id, p.full_name name, p.position, extract(year FROM age($2::date, p.birth_date))::int age, h.name host, n.matches, n.minutes, b.v "before", w.v "now",
+  const { rows } = await tx.query<{ id: string; name: string; position: Position; age: number; matches: number; minutes: number; before: Attributes; now: Attributes; hurt: boolean }>(
+    `SELECT l.id, p.full_name name, p.position, extract(year FROM age($2::date, p.birth_date))::int age, n.matches, n.minutes, b.v "before", w.v "now",
        EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on <= $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date)) hurt
-     FROM transfers.loan l JOIN players.player p ON p.id = l.player_id JOIN clubs.club h ON h.id = l.host_club_id
+     FROM transfers.loan l JOIN players.player p ON p.id = l.player_id
      CROSS JOIN LATERAL (SELECT count(*)::int matches, coalesce(sum(minutes), 0)::int minutes FROM academy.match_minutes m WHERE m.player_id = p.id AND m.minutes > 0
        AND m.world_day >= l.starts_on AND m.world_day < coalesce(l.recalled_on, l.ends_on) AND m.world_day <= $2::date) n
      CROSS JOIN LATERAL (SELECT json_build_object(${values('x')}) v FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= l.agreed_on ORDER BY x.effective_on DESC LIMIT 1) b
      CROSS JOIN LATERAL (SELECT json_build_object(${values('x')}) v FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= least($2::date, coalesce(l.recalled_on, l.ends_on)) ORDER BY x.effective_on DESC LIMIT 1) w
      WHERE l.id = ANY($1)`, [loans.map((l) => l.id), day]);
-  const by = new Map(rows.map((r) => [r.id, r])), tenth = (n: number): number => Math.round(n * 10) / 10;
+  const hosts = await labels(tx, loans.map((l) => l.hostClubId)), by = new Map(rows.map((r) => [r.id, r])), tenth = (n: number): number => Math.round(n * 10) / 10;
   return {
     currentDay: day, canManage: can.includes('contracts.manage'), window: await currentWindow(tx, c.universeId, day, clubId),
     loans: loans.map((l) => {
       const r = by.get(l.id)!, keeper = r.position === 'GK', level = rating(r.now, keeper);
       return {
-        loanId: l.id, player: { id: l.playerId, name: r.name, position: r.position, age: r.age }, host: { id: l.hostClubId, name: r.host }, role: l.role, category: l.ownerCategory as Category,
+        loanId: l.id, player: { id: l.playerId, name: r.name, position: r.position, age: r.age }, host: hosts.get(l.hostClubId)!, role: l.role, category: l.ownerCategory as Category,
         startsOn: l.startsOn, endsOn: shift(l.until, -1), state: l.startsOn > day ? 'agreed' as const : l.until <= day ? 'ended' as const : 'running' as const, recalled: l.recalled, recallFrom: shift(l.startsOn, LOAN.stay - 1),
         wageCentsMonth: l.wageCentsMonth, subsidyCents: l.subsidyCents, matches: r.matches, minutes: r.minutes, level: tenth(level), growth: tenth(level - rating(r.before, keeper)), injured: r.hurt,
       };

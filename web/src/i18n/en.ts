@@ -836,6 +836,7 @@ export const en: Messages = {
   'error.why.buyer.maximum': 'The buyer’s squad is full.',
   'error.why.buyer.over_age': 'The player is over the age limit of the chosen team.',
   'error.why.under_16': 'He is under 16.',
+  'error.why.under_18': 'He is under 18.',
   'error.why.foreign_minor': 'Minors cannot move abroad.',
   'error.why.retired': 'He has retired.',
   'error.why.no_contract': 'He has no contract with a club.',

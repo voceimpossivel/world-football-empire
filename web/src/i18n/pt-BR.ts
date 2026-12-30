@@ -835,6 +835,7 @@ export const ptBR = {
   'error.why.buyer.maximum': 'O elenco do comprador está cheio.',
   'error.why.buyer.over_age': 'O atleta passa da idade da equipe escolhida.',
   'error.why.under_16': 'Ele tem menos de 16 anos.',
+  'error.why.under_18': 'Ele tem menos de 18 anos.',
   'error.why.foreign_minor': 'Menor de idade não muda de país.',
   'error.why.retired': 'Ele se aposentou.',
   'error.why.no_contract': 'Ele não tem contrato com um clube.',

@@ -4,6 +4,7 @@ import { AppError } from '../platform/errors.ts';
 import { publish } from '../platform/events.ts';
 import {
   conditionsOf, createGrowthProfiles, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutDraft, type TryoutFocus,
+  seenPotential,
 } from '../modules/academy/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { signContract } from '../modules/contracts/contract.ts';
@@ -120,7 +121,7 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
       const played = teams.find((t) => t.id === r.teamId)?.played ?? 0, hurt = injured.has(r.id), same = levels('men_first', r.position);
       return {
         player: { id: r.id, name: r.name, position: r.position, age: r.age, birthDate: r.birthDate }, teamId: r.teamId, category: r.category, level: tenth(seen), growth: growth === null ? null : tenth(growth),
-        estimate: r.low === null ? null : { low: r.low, high: r.high!, confidence: Math.round(r.confidence! * 1000) / 1000, estimatedOn: r.estimatedOn! },
+        estimate: r.low === null ? null : { ...seenPotential({ low: r.low, high: r.high! }, seen), confidence: Math.round(r.confidence! * 1000) / 1000, estimatedOn: r.estimatedOn! },
         season: { matches: r.matches, minutes: r.minutes, first: { matches: r.firstMatches, minutes: r.firstMinutes } },
         lastDayInCategory: until === null ? null : `${until}-12-31`, contractEndsOn: r.endsOn, condition: condition.get(r.id) ?? null, injured: hurt,
         // No profissional quem decide é outra tela; aqui o conselho é sobre a base.
@@ -165,7 +166,7 @@ export const setAcademyInvestment = (db: Db, userId: string, clubId: string, p: 
 
 const person = (c: TryoutCandidate, day: string) => ({
   number: c.number, name: c.draft.fullName, birthDate: c.draft.birthDate, age: ageOn(c.draft.birthDate, day), position: c.draft.position as Position, secondaryPositions: c.draft.secondary, preferredFoot: c.draft.foot, heightCm: c.draft.heightCm,
-  level: { low: c.levelLow, high: c.levelHigh }, potential: { low: c.potentialLow, high: c.potentialHigh, confidence: Math.round(c.confidence * 1000) / 1000 }, wageCentsMonth: c.wageCentsMonth, playerId: c.playerId,
+  level: { low: c.levelLow, high: c.levelHigh }, potential: { ...seenPotential({ low: c.potentialLow, high: c.potentialHigh }, c.levelLow), confidence: Math.round(c.confidence * 1000) / 1000 }, wageCentsMonth: c.wageCentsMonth, playerId: c.playerId,
 });
 const ageOn = (birth: string, day: string): number => yearOf(day) - yearOf(birth) - (day.slice(5) < birth.slice(5) ? 1 : 0);
 const tryoutView = ({ candidates, ...t }: Tryout, day: string) => ({ ...t, signsLeft: day > t.closesOn ? 0 : TRYOUT.signs - candidates.filter((c) => c.playerId).length, candidates: candidates.map((c) => person(c, t.heldOn)) });

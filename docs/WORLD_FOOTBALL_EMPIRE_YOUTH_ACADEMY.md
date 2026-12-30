@@ -44,7 +44,7 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 ## Empréstimo
 
-O clube de uma pessoa empresta um atleta de 16 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
+O clube de uma pessoa empresta um atleta de 18 anos ou mais, da base ou do profissional, a um clube da IA do mesmo país, para jogar no profissional dele (`src/app/loans.ts`). Vale do dia seguinte até 30 de dezembro: a virada já o encontra em casa, com o contrato de antes.
 
 - **Quem aceita:** o clube só o recebe se ele entra no melhor time (titular) ou no segundo (rodízio), pela mesma conta que escala os clubes da IA. Goleiro, só como titular.
 - **Dinheiro:** quem recebe paga o que costuma pagar por aquele nível. O resto do salário até o fim do acordo o dono paga no dia, de uma vez.
