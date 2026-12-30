@@ -8,10 +8,10 @@ import { realUniverse } from '../universe/real.ts';
 import { appointCoaches } from './coaches.ts';
 import { openContinental, openRecopa } from './continental.ts';
 import { openUefaSeason } from './uefa.ts';
-import { openCupSeason, openStagedSeason } from './divisions.ts';
+import { openCupSeason, openDecider, openStagedSeason } from './divisions.ts';
 import { openCup, YOUTH } from './cup.ts';
-import { openDecider } from './europe-season.ts';
 import { measureMarkets } from './finance.ts';
+import { createNationalTeams } from './nationals.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
 /** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. */
@@ -80,6 +80,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [wanted])).rows.map((r) => [r.club, r.id]));
       await openContinental(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: Object.fromEntries(plan.continental.map((c) => [c.name, Object.fromEntries(Object.entries(c.pools).map(([k, l]) => [k, l.map((x) => teamOf.get(u.clubIds[x]!)!)]))])) });
     }
+    if (world === 'real') await createNationalTeams(tx, u.universeId);
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
     return u;

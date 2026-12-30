@@ -3,7 +3,7 @@ import { seedOf } from '../../platform/seed.ts';
 import { regulations, type Opening } from '../../modules/competitions/contract.ts';
 import { openCupSeason } from './divisions.ts';
 
-const { EUROPE, EUROPE_CUPS, EUROPE_SINGLE, UEFA } = regulations;
+const { EUROPE, EUROPE_CUPS, EUROPE_SINGLE, UEFA, WORLD_CALENDAR } = regulations;
 interface Season { universeId: string; season: string; seed: string }
 
 /** Um torneio da Uefa, com os 36 clubes do mais forte ao mais fraco. opening: só na temporada que o mundo pega no meio. */
@@ -37,14 +37,15 @@ export async function openNextUefa(tx: Tx, n: { universeId: string; season: stri
   // A copa que dá vaga na Liga Europa é a principal de cada país, a primeira da lista dele.
   const main = EUROPE.flatMap((e) => EUROPE_CUPS.filter((c) => c.code === e.code).slice(0, 1));
   const leagues = (await tx.query<{ code: string; open: boolean; order: string[]; extra: string | null; cup: string | null }>(
-    `SELECT k.code, EXISTS (SELECT 1 FROM competitions.edition f WHERE f.competition_id = c.id AND f.season = $3) open,
+    // Liga de ano civil: as vagas saem da temporada que acabou em dezembro, e não há o que esperar.
+    `SELECT k.code, k.code = ANY($7) OR EXISTS (SELECT 1 FROM competitions.edition f WHERE f.competition_id = c.id AND f.season = $3) open,
        ARRAY(SELECT s.team_id::text FROM competitions.final_standing s WHERE s.edition_id = e.id ORDER BY s.position) "order",
        (SELECT a.team_id::text FROM competitions.award a WHERE a.edition_id = e.id AND a.award = 'vaga_europeia') extra,
        (SELECT f.champion_team_id::text FROM competitions.edition f JOIN competitions.competition d ON d.id = f.competition_id JOIN unnest($4::text[], $5::text[]) u(code, name) ON u.code = k.code AND u.name = d.name
         WHERE d.universe_id = $1 AND d.country_id = k.id AND f.season = $2) cup
-     FROM competitions.competition c JOIN world.country k ON k.id = c.country_id JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $2
-     WHERE c.universe_id = $1 AND c.category = 'men_first' AND c.tier = 1 AND k.code = ANY($6) ORDER BY k.code`,
-    [n.universeId, n.season, n.nextSeason, main.map((c) => c.code), main.map((c) => c.next.name), [...EUROPE, ...EUROPE_SINGLE].map((e) => e.code)])).rows;
+     FROM competitions.competition c JOIN world.country k ON k.id = c.country_id JOIN competitions.edition e ON e.competition_id = c.id AND e.season = CASE WHEN k.code = ANY($7) THEN $8 ELSE $2 END
+     WHERE c.universe_id = $1 AND c.category = 'men_first' AND c.tier = 1 AND (k.code = ANY($6) OR k.code = ANY($7)) ORDER BY k.code`,
+    [n.universeId, n.season, n.nextSeason, main.map((c) => c.code), main.map((c) => c.next.name), [...EUROPE, ...EUROPE_SINGLE].map((e) => e.code), WORLD_CALENDAR.map((e) => e.code), String(Number(n.season) - 1)])).rows;
   if (leagues.some((l) => !l.open)) return 0;
   // Quem ganhou o jogo extra pela vaga passa à colocação que ela vale.
   for (const l of leagues) { const place = EUROPE_SINGLE.find((x) => x.code === l.code)?.extra?.place; if (place && l.extra) { l.order = l.order.filter((t) => t !== l.extra); l.order.splice(place - 1, 0, l.extra); } }

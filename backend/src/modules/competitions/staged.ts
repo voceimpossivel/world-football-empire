@@ -80,7 +80,7 @@ function checkOpening(reg: Regulation, o: Opening): void {
   const legs = first.kind === 'groups' ? first.legs : 0, hosted = new Map<string, number>(), meetings = new Map<string, number>();
   for (const g of all) { const [h, a] = g.split('/').map(Number) as [number, number], k = `${Math.min(h, a)}/${Math.max(h, a)}`; hosted.set(g, (hosted.get(g) ?? 0) + 1); meetings.set(k, (meetings.get(k) ?? 0) + 1); }
   const whole = pots ? pairs === all.length && count.size === n && [...count.values()].every((c) => c === each) : (all.length === n * (n - 1) / 2 * legs && [...meetings.values()].every((c) => c === legs) && [...hosted.values()].every((c) => c <= Math.ceil(legs / 2))) || (!o.played.length && all.length === n * (n - 1) / 2 && pairs === all.length);
-  if (first.kind !== 'groups' || (!pots && (first.groups !== 1 || legs < 2 || first.meet)) || first.rounds || !inside || !whole || (pots && new Set(all).size !== all.length)
+  if (first.kind !== 'groups' || (!pots && (first.groups !== 1 || legs < 1 || first.meet)) || first.rounds || !inside || !whole || (pots && new Set(all).size !== all.length)
     || o.rounds.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2)) throw new AppError('invalid_request', ['opening']);
 }
 
@@ -111,6 +111,15 @@ async function load(tx: Tx, e: EditionRow): Promise<State> {
   };
 }
 const run = (s: State): Progress => progress(s.regulation, s.entrants, s.seed, s.results, s.opening);
+
+/** Rodadas da primeira fase que já tinham passado quando o mundo começou, em campeonato pego no meio. Zero nos outros. */
+export async function roundsBefore(tx: Tx, editionId: string): Promise<number> {
+  const { rows: [e] } = await tx.query<{ regulation: string; opening: Opening; clubs: number }>(
+    'SELECT regulation_id regulation, opening, (SELECT count(*)::int FROM competitions.entry n WHERE n.edition_id = e.id) clubs FROM competitions.edition e WHERE id = $1 AND opening IS NOT NULL AND regulation_id IS NOT NULL', [editionId]);
+  if (!e) return 0;
+  const first = (await regulationOf(tx, e.regulation)).stages[0]!;
+  return Math.max(0, roundsOf(first, e.clubs) - e.opening.rounds.length);
+}
 
 /** Grupos, confrontos e vagas até agora, refeitos a partir dos resultados. */
 export async function stagedProgress(tx: Tx, editionId: string): Promise<Progress & { regulation: Regulation; opening: Opening | null }> {

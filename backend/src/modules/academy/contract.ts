@@ -6,7 +6,7 @@ export {
   createGrowthProfiles, openClock, setTrainingPlan, leaveSquads, lendPlayer, movePlayer, recordMinutes, loadsOn, processDay, processWeek, updateEstimates, conditionsOf,
   type NewAthlete, type TrainingPlan, type PlayedMinutes, type DayLoad, type WeekModifiers, type WeekResult,
 } from './service.ts';
-export { rating, type Focus } from './growth.ts';
+export { rating, roomLeft, type Focus, type Room } from './growth.ts';
 export { seenPotential } from './estimate.ts';
 export {
   INVESTMENT, USUAL_LEVEL, investmentAt, investmentOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, tryoutsOf, recordTryout, markSigned, tryoutNames,

@@ -1,6 +1,6 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
+import { smallUniverse, type UniverseConfig, STIPEND } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { grown, academyOf, adviseOn, clubTryouts, holdTryout, setAcademyInvestment, signCandidate, TRYOUT, type Prospect } from '../src/app/academy.ts';
@@ -78,7 +78,7 @@ test('peneira: paga uma vez, mostra só faixas, e o garoto assinado treina, joga
   assert.ok(!JSON.stringify(r.body).includes('attributes') && !JSON.stringify(r.body).includes('pace'), 'os atributos verdadeiros não saem');
   assert.ok(t1.candidates.every((c: { position: string; age: number }) => ['ST', 'RW', 'LW'].includes(c.position) && c.age >= 14 && c.age <= 16));
   const usual = (await db.query(`SELECT percentile_disc(.5) WITHIN GROUP (ORDER BY c.wage_cents_month)::float8 n FROM contracts.contract c JOIN academy.squad_member m ON m.player_id = c.player_id AND upper_inf(m.period) JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u17'`, [mine])).rows[0].n;
-  assert.ok(t1.candidates.every((c: { age: number; wageCentsMonth: string }) => c.age > 15 || Number(c.wageCentsMonth) <= TRYOUT.stipend * usual * 1.1 + 1e5), 'bolsa de quem é novo não passa do teto');
+  assert.ok(t1.candidates.every((c: { age: number; wageCentsMonth: string }) => c.age > 15 || Number(c.wageCentsMonth) <= STIPEND * usual * 1.1 + 1e5), 'bolsa de quem é novo não passa do teto');
   assert.equal((await holdTryout(db, me, mine, { focus: 'attack', costCents: price })).replayed, true);
   await assert.rejects(holdTryout(db, me, mine, { focus: 'defence', costCents: price }), code('tryout_limit', 'retry_on:2027-04-10'));
   assert.equal((await db.query(`SELECT 1 FROM finance.transaction WHERE idempotency_key LIKE 'tryout:%'`)).rowCount, 1);
