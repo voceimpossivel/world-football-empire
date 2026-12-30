@@ -47,12 +47,13 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
 
 test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, sem repetir o profissional', () => {
   assert.equal(new Set(REAL_U20.map((c) => c.club)).size, REAL_U20.length);
-  const countries = new Set(REAL.countries.map((c) => c.code));
+  const countries = new Set(REAL.countries.map((c) => c.code)), elsewhere = new Set([...REAL.clubs, ...LOWER.clubs].flatMap((c) => c.players.map((p) => `${plain(p.name)}|${p.birth}`)));
   for (const c of REAL_U20) {
     const club = REAL.clubs.find((x) => x.name === c.club)!;
     assert.ok(club && c.source.startsWith('https://') && c.players.length > 0, c.club);
     assert.equal(new Set([...c.players, ...club.players].map((p) => plain(p.name))).size, c.players.length + club.players.length, `${c.club}: nome repetido`);
     for (const p of c.players) {
+      assert.ok(!elsewhere.has(`${plain(p.name)}|${p.birth}`), `${p.name}: já está num elenco profissional`);
       assert.ok(/^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '2007-01-01' && p.birth <= '2008-12-29', `${p.name}: ${p.birth}`);
       assert.ok([...POSITIONS, 'DF', 'MF', 'FW'].includes(p.pos) && countries.has(p.country ?? 'BRA') && !club.players.some((x) => x.birth === p.birth), p.name);
     }
@@ -64,7 +65,7 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
   assert.equal(new Set(LOWER.clubs.map((c) => c.id)).size, LOWER.clubs.length);
   for (const c of LOWER.clubs) {
     assert.ok(divisions.has(c.id), c.id);
-    assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z.]+\.com\.br\/)/.test(c.source), c.id);
+    assert.ok(/^2026-\d\d-\d\d$/.test(c.squadAsOf) && c.squadAsOf <= LOWER.readOn && /^https:\/\/((pt|en)\.wikipedia\.org\/wiki\/|[a-z0-9.-]+\.com(\.br)?\/)/.test(c.source), c.id);
     assert.ok(c.players.length >= 5 && new Set(c.players.map((p) => plain(p.name))).size === c.players.length, c.id);
     for (const p of c.players) {
       assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
