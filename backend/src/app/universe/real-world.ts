@@ -1,5 +1,5 @@
 import { regulations } from '../../modules/competitions/contract.ts';
-import { ENGLISH, resultsOf } from './real-europe.ts';
+import { ENGLISH, FRENCH, resultsOf } from './real-europe.ts';
 import { GUESTS } from './real-guests.ts';
 import { SPANISH } from './real-neighbours.ts';
 import type { NamePool } from './names.ts';
@@ -10,6 +10,12 @@ const KOREAN: NamePool = {
   given: w(`Kim Lee Park Choi Jung Kang Cho Yoon Jang Lim Han Oh Seo Shin Kwon Hwang Ahn Song Ryu Hong Jeon Ko Moon Yang Son Bae Baek Heo Nam Shim Noh Ha Kwak Sung Cha Joo Woo Koo Min Yoo Na Jin Eom Won Chae Cheon Bang Gong`),
   family: w(`Min-jun Seo-jun Do-yun Ye-jun Si-woo Ha-jun Ji-ho Ju-won Ji-hu Jun-seo Hyun-woo Ji-hoon Jun-ho Sung-min Dong-hyun Sang-hoon Young-ho Jin-woo Min-seok Tae-hyun Woo-jin Seung-hyun Jae-hyun Min-kyu Kyung-ho
     Chang-min Dae-won Jong-soo Hyun-jun Seung-ho Jae-won Dong-jun Kwang-ho Sang-min Tae-woo Myung-jin In-sung Hyuk-jin Gyu-seong Yong-hwan Byung-chul Ki-hyun Won-jae Jung-hoon Hee-chan Se-hun Eun-seong Joon-young Chan-woo Bo-kyung`),
+};
+/** Também na China o sobrenome vem primeiro. */
+const CHINESE: NamePool = {
+  given: w(`Wang Li Zhang Liu Chen Yang Zhao Huang Zhou Wu Xu Sun Hu Zhu Gao Lin He Guo Ma Luo Liang Song Zheng Xie Han Tang Feng Yu Dong Xiao Cheng Cao Yuan Deng Fu Shen Zeng Peng Lü Su Lu Jiang Cai Jia Ding Wei Xue Ye Yan Pan`),
+  family: w(`Wei Lei Jun Yong Jie Tao Chao Qiang Peng Bin Hao Ming Xiang Kai Rui Hang Long Bo Yu Xin Zihao Haoran Yuxuan Junjie Tianyu Zhiwei Jianguo Weimin Xiaolong Haifeng Guoqiang Wenhao Mingyu Yifan Zhengyu Shaohua Dawei Yuhao Zixuan Jiahao
+    Pengfei Shihao Tianyi Chengdong Linpeng Yuning Jingdao Xinghan Haoyang Zhenyu`),
 };
 const JAPANESE: NamePool = {
   given: w(`Haruto Yuto Sota Yuki Hayato Haruki Ryusei Koki Sora Kenta Takumi Daiki Ryota Shota Kaito Riku Ren Tsubasa Naoki Kazuki Yuya Takuya Kohei Shunsuke Daichi Yusuke Keita Hiroki Ryo Kento Tomoya Masato Shogo
@@ -68,12 +74,17 @@ const INDONESIAN: NamePool = {
 };
 /** País com liga fora da América do Sul e das ligas da Europa que viram em junho. title: nome no jogo. wealth: estimativa nossa, como nos vizinhos. foreign: de onde vêm os estrangeiros. */
 interface About { name: string; confederation: string; title: string; /** Da segunda divisão. */ second?: string; wealth: number; names: NamePool; foreign: readonly string[] }
-const europe = (code: string, title: string, second: string): About => ({ ...GUESTS[code]!, confederation: 'Europa', title, second, foreign: ['DEN', 'NED', 'ENG', 'BRA'] });
+const europe = (code: string, title: string, second?: string, foreign = ['DEN', 'NED', 'ENG', 'BRA']): About => ({ ...GUESTS[code]!, confederation: 'Europa', title, ...(second ? { second } : {}), foreign });
 const ABOUT: Readonly<Record<string, About>> = {
   MEX: { name: 'México', confederation: 'América do Norte e Central', title: 'Liga MX', wealth: .9, names: SPANISH, foreign: ['ARG', 'COL', 'URU', 'BRA'] },
   NOR: europe('NOR', 'Eliteserien da Noruega', 'OBOS-ligaen da Noruega'), SWE: europe('SWE', 'Allsvenskan da Suécia', 'Superettan da Suécia'),
   USA: { name: 'Estados Unidos', confederation: 'América do Norte e Central', title: 'Major League Soccer', wealth: 1.3, names: ENGLISH, foreign: ['BRA', 'ARG', 'MEX', 'ENG'] },
   KOR: { name: 'Coreia do Sul', confederation: 'Ásia', title: 'K League 1 da Coreia do Sul', second: 'K League 2 da Coreia do Sul', wealth: .5, names: KOREAN, foreign: ['BRA', 'CRO', 'COL'] },
+  CHN: { name: 'China', confederation: 'Ásia', title: 'Super League da China', wealth: .7, names: CHINESE, foreign: ['BRA', 'POR', 'ARG'] },
+  IRL: europe('IRL', 'Premier Division da Irlanda', undefined, ['ENG', 'SCO']), KAZ: europe('KAZ', 'Premier Liga do Cazaquistão', undefined, ['RUS', 'SRB', 'BRA']), FIN: europe('FIN', 'Veikkausliiga'),
+  ISL: europe('ISL', 'Besta deild', undefined, ['DEN', 'NOR', 'SWE']), EST: europe('EST', 'Meistriliiga', undefined, ['UKR', 'BRA']), LVA: europe('LVA', 'Virslīga', undefined, ['UKR', 'BRA', 'SRB']),
+  GEO: europe('GEO', 'Erovnuli Liga', undefined, ['UKR', 'BRA']), BLR: europe('BLR', 'Premier Liga de Belarus', undefined, ['RUS', 'SRB']), FRO: europe('FRO', 'Premier Liga das Ilhas Faroé', undefined, ['DEN', 'SRB']),
+  CAN: { name: 'Canadá', confederation: 'América do Norte e Central', title: 'Canadian Premier League', wealth: .35, names: { given: [...ENGLISH.given, ...FRENCH.given], family: [...ENGLISH.family, ...FRENCH.family] }, foreign: ['ENG', 'FRA', 'BRA'] },
 };
 /** As que atravessam o ano, com o nome da liga no regulamento. */
 const FAR_ABOUT: Readonly<Record<string, Omit<About, 'title' | 'second'>>> = {

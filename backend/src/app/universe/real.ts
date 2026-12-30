@@ -274,7 +274,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   const single = SINGLE.map((n) => ({ ...n, ...GUESTS[n.code]!, index: country(n.code), ...autumn(n) }));
   // Ligas de ano civil de outros continentes, da Noruega e da Suécia.
   const world = WORLD.map((n) => {
-    const all = entrants(n.code, n.league.name, SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
+    const all = entrants(n.code, n.list ?? n.league.name, n.listSeason ?? SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
     if (all.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${all.length} clubes`);
     const lower = n.second ? entrants(n.code, n.second.list, SEASON).filter(isListed) : [];
     if (lower.length !== (n.second?.league.pools['clubes'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${lower.length} clubes`);
