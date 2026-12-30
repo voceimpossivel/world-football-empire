@@ -161,14 +161,12 @@ test('limite de tentativas de login e de uso', async (t) => {
 test('todas as rotas não públicas recusam quem não entrou', async (t) => {
   const { call } = await start(t, { strangerLimit: new RateLimiter(1000, 1000) });
   const { routes } = await import('../src/api/v1.ts');
-  let n = 0;
   for (const r of Object.values(routes)) {
     if (!r.auth) continue;
-    n++;
     const path = r.path.replace(/\{\w+\}/g, '1');
     for (const token of [null, 'x', `wfe_s_${'A'.repeat(43)}`]) assert.equal((await call(r.method, path, { token })).status, 401, `${r.method} ${path}`);
   }
-  assert.equal(n, 107);
+  assert.deepEqual(Object.entries(routes).filter(([, r]) => !r.auth).map(([name]) => name), ['createSession'], 'rota aberta a quem não entrou: só com motivo, e escrita aqui');
 });
 
 test('processo real: entra, reinicia e a sessão continua valendo', async (t) => {

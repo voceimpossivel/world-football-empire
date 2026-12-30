@@ -90,7 +90,7 @@ const offerView = (o: Offer, contractId: string | null, replayed: boolean) => ({
 export type OfferView = ReturnType<typeof offerView>;
 
 /** Folha de amanhã com o salário novo no lugar do antigo. Quem não aumenta a folha não esbarra no teto. */
-async function affordable(d: Desk, before: bigint, after: bigint): Promise<void> {
+export async function affordable(d: Desk, before: bigint, after: bigint): Promise<void> {
   if (after <= before) return;
   const total = (await monthlyWages(d.tx, [d.club.id], d.tomorrow)).get(d.club.id) ?? 0n;
   if (total - before + after > (await payrollCeiling(d.tx, d.club.id))) throw new AppError('payroll_limit', ['wageCentsMonth']);

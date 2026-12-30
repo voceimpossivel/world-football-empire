@@ -13,7 +13,7 @@ import { TERMS_REASONS } from '../modules/transfers/contract.ts';
 import { CATEGORIES, POSITIONS } from '../app/universe/generate.ts';
 import { MARKET } from '../app/world/market-rules.ts';
 
-/** Contrato público v1. Mudança incompatível exige v2; docs/api/v1.json é conferido por teste. */
+/** Contrato público v1. Mudança incompatível exige v2; docs/api/v1/, um arquivo por rota, é conferido por teste. */
 const id = z.string().regex(/^[1-9][0-9]{0,17}$/); // bigint como texto: JSON perde precisão acima de 2^53
 const pct = z.int().min(0).max(100);
 const side = z.enum(['home', 'away']);
@@ -757,6 +757,15 @@ export const LoanOptions = z.strictObject({
   clubs: z.array(z.strictObject({ club: namedClub, reputation: z.int(), role: loanRole, hostPaysCentsMonth: cents, subsidyCents: cents })),
 });
 export const NewLoan = z.strictObject({ contractId: id, hostClubId: id, subsidyCents: cents });
+/** Quem os clubes da IA emprestariam hoje a este clube. Do caixa de quem recebe sai wageCentsMonth por mês, e é ele que entra na folha; theyPayCents entra de uma vez no dia do acordo. wePayCentsMonth: quanto o salário custa por mês, descontada essa parte. */
+export const LoanMarket = z.strictObject({
+  currentDay: day, canManage: z.boolean(), startsOn: day, endsOn: day, blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(),
+  athletes: z.array(z.strictObject({
+    player: person, owner: namedClub, reputation: z.int(), level: z.strictObject({ low: z.number(), high: z.number() }), role: loanRole, ...profile,
+    wageCentsMonth: cents, wePayCentsMonth: cents, theyPayCents: cents,
+  })),
+});
+export const Borrow = z.strictObject({ ownerClubId: id, theyPayCents: cents });
 export const Recall = z.strictObject({ loanId: id });
 export const DeclineLoan = z.strictObject({ requestId: id });
 export const LoanDeclined = z.strictObject({ requestId: id, replayed: z.boolean() });
@@ -835,6 +844,8 @@ export const routes = {
   getLoanOptions: route('GET', '/v1/clubs/{clubId}/players/{playerId}/loan-options', 200, ClubPlayerParams, null, LoanOptions),
   lendPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/loan', 200, ClubPlayerParams, NewLoan, LoanResult),
   declineLoan: route('POST', '/v1/clubs/{clubId}/players/{playerId}/decline-loan', 200, ClubPlayerParams, DeclineLoan, LoanDeclined),
+  getLoanMarket: route('GET', '/v1/clubs/{clubId}/loan-market', 200, ClubParams, null, LoanMarket),
+  borrowPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/borrow', 200, ClubPlayerParams, Borrow, LoanResult),
   recallPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/recall', 200, ClubPlayerParams, Recall, LoanResult),
   getClubHistory: route('GET', '/v1/clubs/{clubId}/history', 200, ClubParams, null, ClubHistory),
   getClubContracts: route('GET', '/v1/clubs/{clubId}/contracts', 200, ClubParams, null, ClubContracts),
