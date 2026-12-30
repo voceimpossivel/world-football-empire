@@ -96,7 +96,7 @@ test('copa que não acaba não segura a virada, e país sem copa ganha a sua no 
 test('mata-mata jogado pelo relógio: a volta soma a ida, o empate vai à disputa da partida, e só a final tem prorrogação', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), { universeId: u } = await foundUniverse(db, smallUniverse, 5);
-  const teams = (await db.query<{ id: string }>(`SELECT id FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' ORDER BY id LIMIT 8`, [u])).rows.map((r) => r.id);
+  const teams = (await db.query<{ id: string }>(`SELECT t.id FROM clubs.team t JOIN clubs.club k ON k.id = t.club_id WHERE t.universe_id = $1 AND t.category = 'men_first' ORDER BY k.name LIMIT 8`, [u])).rows.map((r) => r.id);
   const ko = { kind: 'knockout', legs: 2, tie: ['penalties'], pairing: 'open', host: 'draw' } as const, won = (stage: string) => [{ stage, take: 'winners' }] as const;
   const reg = (n: number): Regulation => ({ name: `Copa ${n}`, version: 1, pools: { todos: 8 }, champion: { stage: 'final', take: 'winners' },
     stages: [{ key: 'quartas', from: [{ pool: 'todos' }], ...ko }, { key: 'semifinal', from: won('quartas'), ...ko }, { key: 'final', from: won('semifinal'), ...ko, legs: 1, extraTime: true }] });
