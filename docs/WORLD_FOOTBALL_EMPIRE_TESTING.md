@@ -2,18 +2,18 @@
 
 `./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`. `check.sh servidor` ou `check.sh interface` roda só essa parte; o GitHub roda as duas em paralelo.
 
-## Resultado em 29/12/2026 
+## Resultado em 30/12/2026
 
 | Conjunto | Resultado |
 |---|---|
-| Núcleo C++, g++ 13 e clang 18 | 3.954 de 3.954 verificações em cada |
+| Núcleo C++, g++ 13 e clang 18 | 3.915 de 3.915 verificações em cada |
 | Variantes sem otimização, com `-O3` e AVX2, e com AddressSanitizer e UBSan | reproduzem a referência; em ARM os sanitizers jogam só as partidas de referência curtas e os lances montados (`--brief`), porque o conjunto inteiro passa de 13 minutos |
 | Variantes com `-ffast-math` ou soma fundida | recusadas |
 | Verificação de tipos | sem erros |
 | Núcleo no Windows x64, MSVC (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | mesma referência |
 | Núcleo em Linux ARM64, g++ e clang++ (GitHub Actions, no commit `59c56e3`, antes da quinta calibração) | reproduz a referência; variantes inseguras recusadas |
-| Backend com PostgreSQL 16 | 349 testes: 348 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
-| Interface, unidade | 43 de 43 testes |
+| Backend com PostgreSQL 16 | 354 testes: 353 passam e 1 se pula sozinho, porque só vale para um motor sem gols |
+| Interface, unidade | 47 de 47 testes |
 | Interface no Chromium, com API e PostgreSQL reais | 40 de 40 testes |
 
 ### Motor de mentira
@@ -29,7 +29,7 @@
 - Bola contra soluções analíticas: alcance no vácuo, altura do quique, distância de rolamento, simetria do efeito.
 - Determinismo, ordem de chegada irrelevante, comando ao vivo igual a comando em lote.
 - Quatro partidas de referência: 90 minutos com 300 ordens, 90 minutos com atributos variados, sub-13 em campo molhado e curta em sintético.
-- **Lances montados:** gol, bola sobre a linha, gol contra, traves, lateral, escanteio, tiro de meta, impedimento (e quando não é), falta, pênalti, último homem, segundo amarelo, goleiro expulso, defesa, recuo, toque duplo, distância da barreira e troca só com bola parada.
+- **Lances montados:** gol, bola sobre a linha, gol contra (inclusive o goleiro que não empurra para dentro a bola que ia para fora), traves, lateral, escanteio, tiro de meta, impedimento (e quando não é), falta, pênalti, último homem, segundo amarelo, goleiro expulso, defesa, recuo, toque duplo, distância da barreira e troca só com bola parada.
 - **Partidas inteiras:** em todo gol a bola estava cruzando a meta; súmula, placar e estatísticas batem; ninguém sai do lugar possível.
 - **Estatística:** 48 partidas dentro de faixas largas, sem vantagem de lado; elenco melhor vence mais; linha, largura e intensidade mudam posição e cansaço.
 - Um motor desviado de propósito em 1 ulp é localizado no tick e no campo exatos.

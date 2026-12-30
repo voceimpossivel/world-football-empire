@@ -6,7 +6,7 @@ import { SUN, sunGlsl, type Opening } from './light.ts';
 import { Motion, type Action } from './motion.ts';
 import { dice } from './paint.ts';
 import { lookOf } from './look.ts';
-import { nameSheet, type Squad } from './players.ts';
+import { nameSheet, type Figure, type Squad } from './players.ts';
 
 /** Um lugar na arquibancada: posição dos pés e se é da ala visitante. */
 export interface Seat { x: number; y: number; z: number; away: boolean }
@@ -14,38 +14,41 @@ const COLS = 16, VISITORS = 24, KINDS = 32, CELL = { w: 64, h: 128, wide: 1.15, 
 const CLOTHES = ['#e6e3dc', '#23262d', '#7c8696', '#3f6fa8', '#2f4668', '#8c93a0', '#a83232', '#3e6a4c', '#f4f2ee', '#15171b'];
 
 /** Quatro fileiras: 32 pessoas paradas e as mesmas 32 comemorando. Um quarto delas veste a cor do visitante. Uma pessoa por passo: quem chama devolve a vez à página entre uma e outra. */
-function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[], bench: boolean): Generator<void> {
+function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[], bench: boolean): Generator<Promise<unknown> | void> {
   const s = new Scene(), top = new DirectionalLight('#ffffff', 1.7), blank = nameSheet([]), roll = dice(41), view = new OrthographicCamera(-CELL.wide / 2, CELL.wide / 2, CELL.tall - 0.05, -0.05, -5, 5);
   top.position.set(-0.7, 1.4, 0.9); s.add(new HemisphereLight('#ffffff', '#6d6a66', 1.9), top);
   const begin = () => { const old = { target: r.getRenderTarget(), tone: r.toneMapping, shadow: r.shadowMap.enabled, clear: r.getClearAlpha(), auto: r.autoClear };
     r.toneMapping = 0; r.shadowMap.enabled = false; r.setClearAlpha(0); r.autoClear = false;
     return () => { r.setRenderTarget(old.target); r.toneMapping = old.tone; r.shadowMap.enabled = old.shadow; r.setClearAlpha(old.clear); r.autoClear = old.auto; };
   };
-  const first = begin(); rt.scissorTest = false; r.setRenderTarget(rt); r.clear(); rt.scissorTest = true; first();
+  // Só se desfazem no fim: sem ninguém usando, o programa da placa seria apagado e traduzido de novo a cada pessoa.
+  const done: Figure[] = [], first = begin(); rt.scissorTest = false; r.setRenderTarget(rt); r.clear(); rt.scissorTest = true; first();
   for (const i of only) {
-    const f = squad.create(), team = i < 24 ? kits.home : kits.away, pick = () => staff ? '#1b2130' : CLOTHES[Math.floor(roll() * CLOTHES.length)]!, staff = bench && i % 8 === 7, fan = bench ? !staff : i < 17 || (i >= 24 && i < 30), shirt = fan ? team.shirt : pick(), pants = bench && fan ? team.shorts : ['#1d2431', '#2c2c30', '#3b4a63', '#57504a'][i % 4]!;
+    const f = squad.create(), team = i < 24 ? kits.home : kits.away, pick = () => staff ? '#1b2130' : CLOTHES[Math.floor(roll() * CLOTHES.length)]!, staff = bench && i % 8 === 7, fan = bench ? !staff : i < 13 || (i >= 24 && i < 29), shirt = fan ? team.shirt : pick(), pants = bench && fan ? team.shorts : ['#1d2431', '#2c2c30', '#3b4a63', '#57504a'][i % 4]!;
     f.dress({ shirt, trim: fan ? team.trim : shirt, ink: shirt, edge: shirt, pattern: fan ? team.pattern : 0, shorts: pants, socks: pants }, { ...lookOf(`fan${i * 13}`), boots: '#1c1c1e' }, blank.texture, [0, 0, 0, 0]);
     // Calça na maior parte da arquibancada e na comissão técnica.
     if (staff || (!bench && i % 5 !== 0)) f.trousers();
     s.add(f.root);
+    // O primeiro traduz o programa da placa sem parar a página.
+    if (i === only[0]) { const back = begin(); r.setRenderTarget(rt); const ready = r.compileAsync(s, view); back(); yield ready; }
     const end = begin();
     for (const wild of [0, 1]) {
-      const m = new Motion(asset), a: Action | null = wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : bench ? { kind: 'sit', at: 0 } : null, turn = (roll() - 0.5) * 0.7;
+      const m = new Motion(asset), a: Action | null = wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : bench || i % 5 < 3 ? { kind: 'sit', at: 0 } : null, turn = (roll() - 0.5) * 0.7;
       for (let n = 0; n < 30; n++) m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: Math.sin(turn), by: -Math.cos(turn), keeper: false, action: a, aim: null });
       f.pose(m, 0, 0);
       const x = (i % COLS) * CELL.w, y = (Math.floor(i / COLS) + wild * 2) * CELL.h;
       rt.viewport.set(x, y, CELL.w, CELL.h); rt.scissor.set(x, y, CELL.w, CELL.h);
       r.setRenderTarget(rt); r.render(s, view);
     }
-    end(); s.remove(f.root); f.root.removeFromParent(); f.dispose();
+    end(); s.remove(f.root); f.root.removeFromParent(); done.push(f);
     yield;
   }
-  blank.texture.dispose();
+  for (const f of done) f.dispose(); blank.texture.dispose();
 }
 
 export class Crowd {
   readonly mesh: Mesh;
-  /** Fotografa uma pessoa a cada passo. Precisa ir até o fim antes do primeiro desenho. */ readonly portraits: Generator<void>;
+  /** Fotografa uma pessoa a cada passo. Precisa ir até o fim antes do primeiro desenho. */ readonly portraits: Generator<Promise<unknown> | void>;
   readonly #rt: WebGLRenderTarget;
   readonly #geometry = new InstancedBufferGeometry();
   readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, uNight: { value: 0 } };
@@ -70,8 +73,8 @@ attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy; v
 void main() {
   float away = step(23.5, who.x), glad = step(who.y * 0.9 + 0.05, away > 0.5 ? joy.y : joy.x), beat = time * (5.0 + who.y * 3.0) + who.y * 40.0;
   vec2 cell = vec2(mod(who.x, ${COLS}.0), floor(who.x / ${COLS}.0) + glad * 2.0);
-  vAt = (cell + vec2(position.x + 0.5, position.y)) / vec2(${COLS}.0, 4.0); vTall = position.y;
-  vec3 p = seat.xyz; p.y += glad * abs(sin(beat)) * 0.16; vGround = p + vec3(0.0, 1.2, 0.0); vTone = 0.82 + 0.36 * fract(who.y * 17.0);
+  vAt = (cell + vec2(fract(who.y * 7.0) > 0.5 ? 0.5 - position.x : position.x + 0.5, position.y)) / vec2(${COLS}.0, 4.0); vTall = position.y;
+  vec3 p = seat.xyz; p.y += glad * abs(sin(beat)) * 0.16; vGround = p + vec3(0.0, 1.2, 0.0); vTone = 0.62 + 0.55 * fract(who.y * 17.0);
   // Sempre de frente para a câmera, em pé.
   vec2 to = normalize(cameraPosition.xz - p.xz); vec3 side = vec3(to.y, 0.0, -to.x);
   p += side * (position.x + sin(time * 0.7 + who.y * 50.0) * 0.012 * position.y) * ${CELL.wide.toFixed(2)} * seat.w; p.y += position.y * ${CELL.tall.toFixed(2)} * seat.w - 0.05;
@@ -86,8 +89,8 @@ void main() {
   vec4 c = texture2D(map, vAt);
   // De longe a miniatura da imagem fica transparente demais: devolve o corpo.
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
-  vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.82);
-  k *= mix(vec3(0.62, 0.65, 0.70), vec3(1.75, 1.58, 1.32), openSky(vGround) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
+  vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.74);
+  k *= mix(vec3(0.34, 0.355, 0.385), vec3(1.5, 1.38, 1.2), openSky(vGround) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
   k *= mix(vec3(1.0), vec3(0.40, 0.44, 0.54), uNight);
   gl_FragColor = vec4(mix(k, mix(vec3(0.55, 0.62, 0.70), vec3(0.02, 0.03, 0.05), uNight), smoothstep(90.0, 420.0, vDepth) * 0.5), a);
   #include <tonemapping_fragment>

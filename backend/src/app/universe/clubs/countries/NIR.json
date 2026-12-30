@@ -36,7 +36,7 @@
     {"id": "nir-annagh-united", "name": "Annagh United", "short": "ANN", "region": "ABC", "city": "Portadown", "founded": 1963, "stadium": "BMG Arena", "capacity": 1250, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2212732"},
     {"id": "nir-loughgall", "name": "Loughgall", "short": "LOU", "region": null, "city": "Loughgall", "founded": 1967, "stadium": "Lakeview Park", "capacity": 1300, "colours": ["#0000CD", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2244751"},
     {"id": "nir-rathfriland-rangers", "name": "Rathfriland Rangers", "short": "RAT", "region": null, "city": "Rathfriland", "founded": 1962, "stadium": "Iveagh Park", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q7295636"},
-    {"id": "nir-strabane-athletic", "name": "Strabane Athletic", "short": "STR", "region": "CCG", "city": "Limavady", "founded": 2010, "stadium": "Limavady Showgrounds", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q16850885"},
+    {"id": "nir-strabane-athletic", "name": "Strabane Athletic", "short": "STR", "region": "CCG", "city": "Limavady", "founded": 2010, "stadium": "Limavady Showgrounds", "capacity": 1500, "colours": ["#87CEFA", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q16850885"},
     {"id": "nir-warrenpoint-town", "name": "Warrenpoint Town", "short": "WAR", "region": null, "city": "Warrenpoint", "founded": 1987, "stadium": "Milltown", "capacity": 1450, "colours": ["#82CAFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2252351"}
   ]
 }
