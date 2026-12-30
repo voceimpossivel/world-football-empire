@@ -157,8 +157,8 @@ if (part == 6 || part == 4) {
   float glove = uKeeper * step(0.4, abs(vRest.x)) * edge(dot(vec3(abs(vRest.x), vRest.yz) - vec3(0.518, 1.112, 0.214), vec3(0.502, -0.480, 0.716)) + 0.035);
   tone = mix(mix(tone, sock, leg), uGlove * mix(0.6, 1.1, shade), glove); rough = mix(rough, 0.9, leg);
 } else if (part == 1) {
-  // Nas costas, atrás do número, o pano é liso: sobre listra ou faixa ninguém o leria.
-  float plain = step(vRestN.z, -0.15) * (1.0 - smoothstep(0.115, 0.12, abs(vRest.x))) * smoothstep(1.075, 1.08, vRest.y) * (1.0 - smoothstep(1.41, 1.415, vRest.y));
+  // Nas costas, atrás do número, o pano é liso: sobre listra ou faixa ninguém o leria. A diagonal e as metades, que têm só uma divisa, seguem inteiras: basta o contorno da letra.
+  float plain = (uPattern == 3 || uPattern == 4 ? 0.0 : 1.0) * step(vRestN.z, -0.15) * (1.0 - smoothstep(0.115, 0.12, abs(vRest.x))) * smoothstep(1.075, 1.08, vRest.y) * (1.0 - smoothstep(1.41, 1.415, vRest.y));
   tone = mix(mix(shirt(vRest), uShirt, plain), uTrim, edge(vRegion - 1.14)) * mix(1.0, shade, 0.7);
   // Nome e número nas costas.
   vec2 at = vec2(0.5 - vRest.x / 0.36, (vRest.y - 1.08) / 0.33);

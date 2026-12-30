@@ -1,0 +1,19 @@
+{
+ "confederation": "CONCACAF",
+ "readOn": "2026-12-30",
+ "sources": ["https://extratimetalk.com/2027-concacaf-champions-cup-draw/", "https://www.concacaf.com/champions-cup/"],
+ "competitions": [
+  {
+   "competition": "Copa dos Campeões da Concacaf",
+   "season": 2027,
+   "entries": {
+    "fase1": [
+     "usa-inter-miami-cf", "crc-cartagines", "usa-st-louis-city-sc", "hon-motagua", "mex-tigres-uanl", "can-cavalry-fc", "mex-leon", "hon-olimpia",
+     "mex-america", "can-forge-fc", "mex-pumas-unam", "jam-portmore-united", "usa-nashville-sc", "usa-new-england-revolution", "mex-monterrey", "can-atletico-ottawa",
+     "mex-guadalajara", "crc-saprissa", "mex-pachuca", "hai-violette-ac", "usa-fc-dallas", "hon-marathon"
+    ],
+    "oitavas": ["mex-cruz-azul", "jam-mount-pleasant", "crc-alajuelense", "mex-toluca", "usa-vancouver-whitecaps-fc"]
+   }
+  }
+ ]
+}

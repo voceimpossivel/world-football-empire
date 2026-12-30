@@ -27,6 +27,8 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 async function blockers(d: Pick<Desk, 'tx' | 'universeId' | 'day' | 'tomorrow' | 'club' | 'squad'>, p: MarketPlayer, back: string): Promise<AppError | null> {
   if (p.age < LOAN.youngest) return new AppError('loan_refused', ['under_18']);
   if (!(await currentWindow(d.tx, d.universeId, d.day, d.club.id))?.open) return new AppError('window_closed');
+  // Ele volta na véspera da virada, sem dia para renovar: com o contrato acabando ali, iria embora de graça.
+  if (p.until <= shift(back, 1)) return new AppError('loan_refused', ['contract_ending']);
   if (daysBetween(d.tomorrow, back) < LOAN.least) return new AppError('loan_refused', ['too_late']);
   if ((await injuriesOn(d.tx, [p.id], d.tomorrow)).has(p.id)) return new AppError('loan_refused', ['injured']);
   const no = limit(p, d.squad, [], p.category);

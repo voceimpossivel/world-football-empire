@@ -5,8 +5,8 @@ import { homesOf, offerShows, recordVenues, showsBetween, stadiumsOf, venueReque
 import type { UniverseClock } from '../../modules/world/contract.ts';
 import { insert, reserve } from '../universe/save.ts';
 import { homeOf, REAL_STADIUMS, stadiumById } from '../universe/stadiums.ts';
-import { attendance, draw, ticketPrice, type ClubEconomy } from './economy.ts';
-import { attendanceAway, distance, expectedShows, fanBase, nightFee, nightsPerYear, showKind, STADIUM, type Distance } from './stadium-rules.ts';
+import { attendance, draw, fanBase, ticketPrice, type ClubEconomy } from './economy.ts';
+import { attendanceAway, distance, expectedShows, nightFee, nightsPerYear, showKind, STADIUM, type Distance } from './stadium-rules.ts';
 
 export const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();

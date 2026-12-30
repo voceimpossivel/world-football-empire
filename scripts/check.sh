@@ -37,8 +37,16 @@ cd backend
 export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
 [ -d node_modules ] || npm ci
 npm run -s typecheck & types=$!
+# Os arquivos mais demorados primeiro, em ordem de peso medido no GitHub: por ordem de nome, vários caíam na mesma máquina e ela passava do limite.
+heavy=(real nations academy-program world-seconds divisions loans clock universe-transfer europe-lower cup squad-life season)
+files=(); for f in "${heavy[@]}"; do files+=("test/$f.test.ts"); done
+for f in test/*.test.ts; do case " ${files[*]} " in *" $f "*) ;; *) files+=("$f") ;; esac; done
+if [ -n "$shard" ]; then
+  mine=(); for i in "${!files[@]}"; do [ $((i % ${shard#*/} + 1)) != "${shard%/*}" ] || mine+=("${files[$i]}"); done
+  files=("${mine[@]}")
+fi
 # Um teste travado falha com o nome dele em 7 minutos, antes de o GitHub cancelar a parte inteira.
-echo "== backend"; node --test --test-concurrency=4 --test-timeout=420000 ${shard:+--test-shard="$shard"} test/*.test.ts && rc=0 || rc=$?
+echo "== backend: ${#files[@]} arquivos"; node --test --test-concurrency=4 --test-timeout=420000 "${files[@]}" && rc=0 || rc=$?
 echo "== tipos"; wait "$types"
 [ "$rc" = 0 ] || exit "$rc"
 cd ..

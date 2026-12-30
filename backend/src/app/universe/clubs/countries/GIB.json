@@ -1,6 +1,6 @@
 {
   "country": "GIB",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392580358"
   ],
@@ -10,7 +10,7 @@
   "clubs": [
     {"id": "gib-lincoln-red-imps", "name": "Lincoln Red Imps", "short": "LRI", "region": null, "city": "Gibraltar", "founded": 1976, "stadium": "Victoria Stadium", "capacity": 2300, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 48, "wikidata": "Q3241301"},
     {"id": "gib-lynx", "name": "Lynx", "short": "LYN", "region": null, "city": "Gibraltar", "founded": 2007, "stadium": "Victoria Stadium", "capacity": 2300, "colours": ["#FFD700", "#000000"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q13423234"},
-    {"id": "gib-college-1975", "name": "College 1975", "short": "COL", "region": null, "city": "Gibraltar", "founded": 1975, "stadium": "Victoria Stadium", "capacity": 2300, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q22097750"},
+    {"id": "gib-college-1975", "name": "College 1975", "short": "COL", "region": null, "city": "Gibraltar", "founded": 1975, "stadium": "Victoria Stadium", "capacity": 2300, "colours": ["#1450A0", "#111111"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q22097750"},
     {"id": "gib-europa", "name": "Europa", "short": "EUR", "region": null, "city": "Gibraltar", "founded": 1925, "stadium": "Victoria Stadium", "capacity": 2300, "colours": ["#00594F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q15732501"},
     {"id": "gib-europa-point", "name": "Europa Point", "short": "EUP", "region": null, "city": "Gibraltar", "founded": 2014, "stadium": "Victoria Stadium", "capacity": 2300, "colours": ["#FFFFFF", "#000080"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q18411591"},
     {"id": "gib-fc-magpies", "name": "FC Magpies", "short": "FCM", "region": null, "city": "Gibraltar", "founded": 2013, "stadium": "Victoria Stadium", "capacity": 2300, "colours": ["#111111", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q19577058"},

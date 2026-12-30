@@ -3,7 +3,7 @@ import { ACESFilmicToneMapping, Fog, LinearFilter, LinearMipmapLinearFilter, PCF
 import type { ClubLook } from '../app/identity.ts';
 import { bytes } from './files.ts';
 import { layoutOf, type Venue } from './ground.ts';
-import { kitsFor } from './kit.ts';
+import { kitOf } from './kit.ts';
 import { MOODS, plainSky, sky, softwareOnly, sun, surroundings } from './light.ts';
 import { image } from './model.ts';
 import { disposeAll, goal, stadium, type Screens } from './stadium.ts';
@@ -21,12 +21,12 @@ export async function arena(canvas: HTMLCanvasElement, club: ClubLook, venue: Ve
   const weak = softwareOnly(), r = new WebGLRenderer({ canvas, antialias: true });
   r.toneMapping = ACESFilmicToneMapping; r.debug.checkShaderErrors = false; r.shadowMap.enabled = !weak; r.shadowMap.type = PCFShadowMap;
   const dressed = (t: Texture, anisotropy: number, colour = true) => { const x = t.clone(); if (colour) x.colorSpace = SRGBColorSpace; x.minFilter = LinearMipmapLinearFilter; x.anisotropy = anisotropy; x.needsUpdate = true; return x; };
-  const scene = new Scene(), camera = new PerspectiveCamera(32, 16 / 9, 1, 1200), land = layoutOf(PITCH, venue), roof = land.opening, kits = kitsFor(club, { name: '' });
+  const scene = new Scene(), camera = new PerspectiveCamera(32, 16 / 9, 1, 1200), land = layoutOf(PITCH, venue), roof = land.opening, { home } = kitOf(club);
   const photo = heaven.clone(); photo.generateMipmaps = false; photo.minFilter = LinearFilter; photo.needsUpdate = true;
   const rough = dressed(cement, 4, false), road = dressed(tar, 8, false); road.wrapS = road.wrapT = RepeatWrapping;
   const lawn = field.clone(); lawn.colorSpace = SRGBColorSpace; lawn.needsUpdate = true;
   const dome = sky(photo), light = sun(), plain = weak ? plainSky() : null;
-  const stands = stadium(PITCH, [kits.home.shirt, kits.home.trim, kits.home.trim], [club.name, club.name], land, rough), halo = stands.getObjectByName('halo');
+  const stands = stadium(PITCH, [home.shirt, home.trim, home.trim], [club.name, club.name], land, rough), halo = stands.getObjectByName('halo');
   (stands.userData['screens'] as Screens).show(null);
   const around = town(land, dressed(trees, 4), rough, road, dressed(windows, 4), weak ? null : cars), fine = around.getObjectByName('cars-fine'), easy = around.getObjectByName('cars-plain'), shade = around.getObjectByName('shade');
   if (fine && easy) easy.visible = false;

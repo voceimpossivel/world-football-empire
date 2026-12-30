@@ -22,7 +22,7 @@ const big = generateUniverse(defaultUniverse, 2027);
 test('mesma semente, mesmo plano; outra semente, outro mundo', () => {
   const a = generateUniverse(smallUniverse, 1);
   // Valor fixo: também denuncia diferença entre processos, máquinas e versões. Mude só junto com o gerador.
-  assert.equal(hash(a), 'ba9e3fbabf434d68fd458f6b6fafd469c066913bb8e9daf8d36dc07c03de88f6');
+  assert.equal(hash(a), 'ede8c95572b92f36eaa757492268b5a372bd208ea6c42e00dced76582c18d20a');
   assert.equal(hash(generateUniverse(structuredClone(smallUniverse), '01')), hash(a));
   const worlds = [1, 2, 3, 4, 5].map((s) => generateUniverse(smallUniverse, s));
   assert.equal(new Set(worlds.map(hash)).size, 5);
