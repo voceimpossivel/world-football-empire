@@ -7,6 +7,7 @@ import { writeFileSync } from 'node:fs';
 import type { TestContext } from 'node:test';
 import { defaultUniverse, smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
+import { injuryReport } from '../src/app/world/injury-lab.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { connect, migrate, type Db } from '../src/platform/db.ts';
 import { cluster } from '../test/cluster.ts';
@@ -39,6 +40,8 @@ try {
       y AS (SELECT id, max(s) top, sum(s) total, count(*) FILTER (WHERE s > 0) used, count(*) FILTER (WHERE s >= 900) often FROM x GROUP BY 1) SELECT round(avg(top))::int "mais usado", round(avg(total / 990))::int jogos, round(avg(used), 1)::float8 usados, round(avg(often), 1)::float8 "com 900 min" FROM y`, args),
     "lesões por mil horas": await one(db, `SELECT round((SELECT count(*) FROM medical.injury WHERE universe_id = ANY($1) AND injured_on BETWEEN $2 AND $3 AND origin = 'match') * 60000.0 / (SELECT sum(minutes) FROM academy.match_minutes WHERE universe_id = ANY($1) AND world_day BETWEEN $2 AND $3), 1)::float8 jogo,
       (SELECT count(*) FROM medical.injury WHERE universe_id = ANY($1) AND injured_on BETWEEN $2 AND $3 AND origin = 'training')::int treino, (SELECT count(*) FROM medical.injury WHERE universe_id = ANY($1) AND injured_on BETWEEN $2 AND $3 AND recurrence)::int recaidas`, args),
+    // Desde a fundação, em todas as categorias; a referência de estudos reais está em docs/GESTAO_DO_ELENCO.md.
+    "lesões por mundo": await Promise.all(us.map((u) => injuryReport(db, u))),
     "garotos que subiram": await one(db, `SELECT count(*)::int n, round(avg(coalesce(s, 0)))::int minutos, round(avg((coalesce(s, 0) >= 450)::int)::numeric, 3)::float8 "com 450 min" FROM academy.squad_member q JOIN clubs.team t ON t.id = q.team_id AND t.category = 'men_first'
       JOIN academy.squad_member b ON b.player_id = q.player_id AND upper(b.period) = lower(q.period) JOIN clubs.team bt ON bt.id = b.team_id AND bt.club_id = t.club_id AND bt.id <> t.id
       LEFT JOIN LATERAL (SELECT sum(minutes) s FROM academy.match_minutes n WHERE n.player_id = q.player_id AND n.world_day BETWEEN $2 AND $3 AND n.world_day >= lower(q.period)) z ON true
