@@ -200,7 +200,7 @@ test('competições: posição, tabela honesta sem placar, chave da copa', async
   const zero = { position: null, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0, byLot: false };
   const blank = (await get(`/v1/editions/${league}/standings`, 'nobody')).body;
   assert.deepEqual([blank['matchesWithoutScore'], blank['bracket'], blank['table']], [1, null, [{ ...zero, team: label(0) }, { ...zero, team: label(1) }]]);
-  assert.deepEqual(blank['edition'], { id: league, season: '2027', state: 'scheduled', championTeamId: null, competition: { id: blank['edition'].competition.id, name: 'Liga', format: 'league', category: 'men_first', tier: 1 } });
+  assert.deepEqual(blank['edition'], { id: league, season: '2027', seasonStartsYear: 2027, state: 'scheduled', championTeamId: null, competition: { id: blank['edition'].competition.id, name: 'Liga', format: 'league', category: 'men_first', tier: 1 } });
 
   const report = (id: string, score: [number, number]) => inTx(db, (tx) => publish(tx, { type: 'matches.match_completed', version: 1, source: 'test', data: { matchId: id, fixtureId: id, score } }));
   await report(f1!.id, f1!.home === s.teams[1] ? [2, 0] : [0, 2]); // o clube 1 vence

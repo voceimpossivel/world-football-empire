@@ -61,7 +61,6 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
           universeId: u.universeId, countryId, name: c.name, season: plan.season, regulation: c.regulation, ...(c.region ? { region: c.region } : {}), drawSeed: BigInt(seedOf(plan.seed, 'draw', plan.season, code, 'men_first', c.name)),
           pools: Object.fromEntries(Object.entries(c.pools).map(([k, list]) => [k, list.map((x) => teamOf.get(u.clubIds[x]!)!)])),
         });
-        continue;
       }
       if (plan.cups) await openDecider(tx, { universeId: u.universeId, countryId, code, seed: plan.seed }, plan.season);
       // No mundo real, país sem copa própria escrita fica sem copa: não se inventa uma.

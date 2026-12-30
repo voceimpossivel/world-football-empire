@@ -79,7 +79,7 @@ export function windowOf(reg: Published, season: string, remaining?: number): Wi
   const clubs = Object.values(reg.pools).reduce((a, b) => a + b, 0), europe = europeanDates(reg.name, clubs, remaining), dates = DATES[reg.name] ?? (europe && (() => europe));
   if (!dates) throw new Error(`${reg.name}: sem calendário`);
   const shift = Math.round((time(`${season}-01-01`) - time('2027-01-01')) / (7 * DAY)) * 7 * DAY;
-  const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();
+  const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).filter(([k]) => reg.stages.some((s) => s.key === k)).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();
   return { from: all[0]!, to: all.at(-1)!, minRestDays: 3, stages };
 }
 

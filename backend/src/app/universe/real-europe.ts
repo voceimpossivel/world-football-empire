@@ -73,4 +73,6 @@ const ABOUT: Readonly<Record<string, { titles: [string, string]; wealth: number;
 export interface Results { country: string; readOn: string; sources: string[]; competitions: { competition: string; season: number; results: [string, string, number, number][]; /** Pontos perdidos. */ deductions?: [string, number][] }[] }
 export const resultsOf = (code: string): Results => JSON.parse(readFileSync(new URL(`./clubs/results/${code}.json`, import.meta.url), 'utf8')) as Results;
 
-export const EUROPE = regulations.EUROPE.map((e) => ({ ...e, ...ABOUT[e.code]! }));
+/** Quem ainda estava em cada copa nacional, pelo nome dela e pelo caminho de entrada. */
+const alive = (JSON.parse(readFileSync(new URL('./clubs/results/cups-2027.json', import.meta.url), 'utf8')) as { cups: Record<string, Record<string, string[]>> }).cups;
+export const EUROPE = regulations.EUROPE.map((e) => ({ ...e, ...ABOUT[e.code]!, cups: regulations.EUROPE_CUPS.filter((c) => c.code === e.code).map((c) => ({ regulation: c.now, pools: alive[c.now.name]! })) }));
