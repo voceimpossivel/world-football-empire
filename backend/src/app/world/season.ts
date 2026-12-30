@@ -89,7 +89,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
   }
 
-  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const teamOf = new Map(teams.map((t) => [t.id, t]));
   const clubRows = (await tx.query<{ id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null }>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation FROM clubs.club c JOIN world.country k ON k.id = c.country_id
@@ -174,7 +174,7 @@ export function tally(full: readonly string[]): NamePool {
 }
 
 async function store(tx: Tx, universeId: string, season: number, next: string, plan: SeasonPlan, memberships: Map<string, Membership[]>): Promise<void> {
-  const teams = new Map((await tx.query<{ id: string; key: string }>(`SELECT id, club_id || '/' || category "key" FROM clubs.team WHERE universe_id = $1`, [universeId])).rows.map((t) => [t.key, t.id]));
+  const teams = new Map((await tx.query<{ id: string; key: string }>(`SELECT id, club_id || '/' || category "key" FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL`, [universeId])).rows.map((t) => [t.key, t.id]));
   const { outcomes, newborns } = plan, day = `${season}-12-31`, nextYear = season + 1;
   await tx.query('UPDATE players.player SET retired_on = $2 WHERE id = ANY($1::bigint[])', [outcomes.filter((o) => o.retired).map((o) => o.athlete.id), next]);
   // O adolescente cresce até a altura adulta; o gerador já desconta o que falta em cada idade.

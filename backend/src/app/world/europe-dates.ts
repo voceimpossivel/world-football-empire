@@ -60,9 +60,9 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Eerste Divisie': { from: '2026-08-07', to: '2027-05-14', winter: true, knockout: { playoff1: ['2027-05-18', '2027-05-22'] } },
 };
 const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
-  Relegation: { final: ['2027-05-27', '2027-06-01'] },
-  Barrages: { final: ['2027-06-03', '2027-06-06'] },
-  'Play-off de manutenção': { final: ['2027-05-29', '2027-06-06'] },
+  'Repescagem da Bundesliga': { final: ['2027-05-27', '2027-06-01'] },
+  'Repescagem da Ligue 1': { final: ['2027-06-03', '2027-06-06'] },
+  'Repescagem da Primeira Liga': { final: ['2027-05-29', '2027-06-06'] },
   'Play-offs da Eredivisie': { semifinal: ['2027-05-26', '2027-05-30'], final: ['2027-06-03', '2027-06-06'] },
 };
 

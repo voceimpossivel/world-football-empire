@@ -33,7 +33,7 @@ const LEAGUES: Readonly<Record<string, () => Record<string, string[]>>> = {
   }),
   'Liga 1': () => ({ apertura: sundays('01-24', '05-23'), clausura: sundays('06-20', '10-24'), semifinal: y('10-31', '11-07'), final: y('11-21', '11-28') }),
   'Copa de Primera': () => ({ apertura: mix(sundays('01-31', '06-27'), y('03-17', '04-21')), clausura: mix(sundays('07-11', '12-12'), y('08-25', '11-03')) }),
-  'Torneo por grupos da Bolívia': () => ({ grupos: sundays('01-31', '05-09'), quartas: y('05-16', '05-23'), semifinal: y('05-30', '06-03'), final: y('06-06', '06-17') }),
+  'Torneio por grupos da Bolívia': () => ({ grupos: sundays('01-31', '05-09'), quartas: y('05-16', '05-23'), semifinal: y('05-30', '06-03'), final: y('06-06', '06-17') }),
   'División Profesional': () => ({ liga: mix(sundays('06-20', '12-12'), y('07-07', '07-14', '08-04', '08-25', '09-01', '10-27', '11-03')) }),
   'Liga FUTVE': () => ({
     apertura: sundays('01-24', '04-25'), apertura_quartas: y('05-02', '05-09'), apertura_semifinal: y('05-16', '05-23'), apertura_final: y('05-30', '06-06'),

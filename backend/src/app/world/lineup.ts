@@ -2,6 +2,8 @@ import type { Db, Tx } from '../../platform/db.ts';
 
 const SKILLS = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'] as const;
 type Skill = (typeof SKILLS)[number];
+/** Os atributos de uma linha `a` do histórico, num objeto só. */
+export const SKILL_COLUMNS = `json_build_object(${SKILLS.map((s) => `'${s}', a.${s}`).join(', ')})`;
 export interface Candidate {
   playerId: string; position: string; secondary: string[]; heightCm: number;
   /** De país diferente do clube. */
@@ -106,6 +108,7 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
 
 /**
  * Quem pode jogar no dia, por equipe: no elenco, com contrato no clube, dentro da idade da categoria e sem lesão.
+ * Quem está com a seleção não joga pelo clube; na equipe de um país, são os convocados.
  * from 'club': em vez do elenco, os atletas das outras equipes do clube que a categoria aceita. homeTeamId é a equipe de cada um.
  */
 export async function candidates(db: Db | Tx, teamIds: string[], day: string, from: 'team' | 'club' = 'team'): Promise<Map<string, (Candidate & { homeTeamId: string })[]>> {
@@ -116,12 +119,19 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
      JOIN academy.squad_member s ON s.team_id = t.id JOIN players.player p ON p.id = s.player_id${from === 'team' ? '' : ' AND p.gender = k.gender'}
      JOIN contracts.contract x ON x.player_id = p.id AND x.club_id = t.club_id AND x.period @> $2::date
      LEFT JOIN academy.condition c ON c.player_id = p.id
-     JOIN LATERAL (SELECT json_build_object(${SKILLS.map((s) => `'${s}', a.${s}`).join(', ')}) skills
+     JOIN LATERAL (SELECT ${SKILL_COLUMNS} skills
        FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true
      WHERE g.id = ANY($1) AND s.period @> $2::date
        AND (k.max_age IS NULL OR extract(year FROM $2::date) - extract(year FROM p.birth_date) <= k.max_age)
+       AND NOT EXISTS (SELECT 1 FROM academy.call_up u WHERE u.player_id = p.id AND u.period @> $2::date)
        AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on < $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date))
-     ORDER BY g.id, p.id, s.team_id`, [teamIds, day]);
+     ${from === 'club' ? '' : `UNION ALL
+     SELECT g.id, g.id, p.id, p.position, p.secondary_positions, p.height_cm, false, coalesce(1 - c.fatigue / 10000.0, 1)::float8, h.skills
+     FROM clubs.team g JOIN academy.call_up u ON u.team_id = g.id AND u.period @> $2::date JOIN players.player p ON p.id = u.player_id LEFT JOIN academy.condition c ON c.player_id = p.id
+     JOIN LATERAL (SELECT ${SKILL_COLUMNS} skills FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true
+     WHERE g.id = ANY($1) AND g.country_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on < $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date))`}
+     ORDER BY 1, 3, 2`, [teamIds, day]);
   const out = new Map<string, (Candidate & { homeTeamId: string })[]>(teamIds.map((t) => [t, []]));
   for (const { teamId, ...c } of rows) out.get(teamId)!.push(c);
   return out;

@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { smallUniverse } from '../src/app/universe/generate.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { callUp, createNationalTeams, friendlies, windowCalledOn } from '../src/app/world/nationals.ts';
+import type { Candidate } from '../src/app/world/lineup.ts';
+import { inTx } from '../src/platform/db.ts';
+import { freshDb } from './support.ts';
+import { fakeEngine, runTo } from './world-support.ts';
+
+test('datas FIFA: a lista sai sete dias antes, nas mesmas semanas em qualquer ano', () => {
+  assert.deepEqual(windowCalledOn('2027-03-15'), { from: '2027-03-22', games: ['2027-03-26', '2027-03-30'] });
+  assert.deepEqual(windowCalledOn('2027-09-13')!.games, ['2027-09-24', '2027-09-28', '2027-10-01', '2027-10-05']);
+  assert.equal(windowCalledOn('2027-03-16'), null);
+  for (const y of [2028, 2033, 2040]) {
+    const days = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(y, 0, 1 + i)).toISOString().slice(0, 10)).flatMap((d) => windowCalledOn(d) ?? []);
+    assert.equal(days.length, 4, String(y));
+    assert.ok(days.every((w) => new Date(w.from).getUTCDay() === 1));
+  }
+});
+
+test('amistosos: cada seleção joga uma vez por rodada, sem repetir rival enquanto der, e só uma descansa quando o número é ímpar', () => {
+  for (const n of [0, 1, 2, 4, 6, 7, 8, 9, 14, 15, 43]) {
+    const teams = Array.from({ length: n }, (_, i) => String(i)), rounds = friendlies(teams, 4), seen = new Set<string>();
+    for (const r of rounds) { assert.equal(r.length, Math.floor(n / 2)); assert.equal(new Set(r.flat()).size, r.length * 2); }
+    if (n >= 6) for (const g of rounds.flat()) { const k = [...g].sort().join(); assert.ok(!seen.has(k), `${n}: ${k}`); seen.add(k); }
+  }
+});
+
+test('convocação: três goleiros e 26 ao todo, os melhores de cada setor', () => {
+  const c = (i: number, position: string, v: number): Candidate => ({ playerId: String(i), position, secondary: [], heightCm: 180, foreign: false, condition: .5,
+    skills: Object.fromEntries(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'].map((k) => [k, v])) as Candidate['skills'] });
+  const pool = Array.from({ length: 80 }, (_, i) => c(i + 1, ['GK', 'CB', 'LB', 'CM', 'DM', 'RW', 'ST', 'AM'][i % 8]!, 20 + i)), squad = callUp(pool)!;
+  assert.equal(squad.length, 26);
+  assert.deepEqual(squad.filter((x) => x.position === 'GK').map((x) => x.playerId), ['73', '65', '57']);
+  assert.equal(callUp(pool.filter((x) => x.position !== 'GK' || Number(x.playerId) < 10)), null);
+});
+
+test('no mundo: convoca, tira os convocados dos clubes, joga os amistosos e devolve todos', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 4, confederations: 1 }, 5);
+  assert.equal(await inTx(db, (tx) => createNationalTeams(tx, u)), 4);
+  await runTo(db, u, '2027-03-16');
+  const called = (await db.query<{ team: string; player: string; same: boolean; p: string }>(
+    `SELECT c.team_id team, c.player_id player, p.country_id = t.country_id same, c.period::text p FROM academy.call_up c JOIN clubs.team t ON t.id = c.team_id JOIN players.player p ON p.id = c.player_id`)).rows;
+  assert.equal(called.length, 4 * 26);
+  assert.ok(called.every((c) => c.same && c.p === '[2027-03-22,2027-03-31)'));
+  await runTo(db, u, '2027-04-02');
+  const games = (await db.query<{ day: string; status: string; goals: number | null; n: number }>(
+    `SELECT f.world_day::text "day", m.status, m.home_score + m.away_score goals, (SELECT count(*)::int FROM matches.lineup l WHERE l.match_id = m.id) n
+     FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id AND t.country_id IS NOT NULL LEFT JOIN matches.match m ON m.fixture_id = f.id ORDER BY 1, f.id`)).rows;
+  assert.deepEqual(games.map((g) => [g.day, g.status]), [['2027-03-26', 'completed'], ['2027-03-26', 'completed'], ['2027-03-30', 'completed'], ['2027-03-30', 'completed']]);
+  assert.ok(games.every((g) => g.goals !== null && g.n >= 30));
+  // Ninguém jogou pelo clube enquanto estava com a seleção, e só convocado jogou por ela.
+  const { rows: [wrong] } = await db.query<{ club: number; outsider: number }>(
+    `SELECT count(*) FILTER (WHERE t.club_id IS NOT NULL AND c.team_id IS NOT NULL)::int club, count(*) FILTER (WHERE t.country_id IS NOT NULL AND c.team_id IS DISTINCT FROM t.id)::int outsider
+     FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = CASE l.side WHEN 0 THEN f.home_team_id ELSE f.away_team_id END
+     LEFT JOIN academy.call_up c ON c.player_id = l.player_id AND c.period @> f.world_day`);
+  assert.deepEqual(wrong, { club: 0, outsider: 0 });
+  // Os minutos pela seleção contam para o cansaço e a evolução, como os do clube.
+  assert.ok((await db.query(`SELECT 1 FROM academy.match_minutes n JOIN matches.match m ON m.id = n.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id WHERE t.country_id IS NOT NULL AND n.minutes > 0`)).rowCount! >= 88);
+});
