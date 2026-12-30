@@ -2053,7 +2053,7 @@ export const es: Messages = {
   'career.titlesHint': 'Al menos estos: el año en que llegó o salió del club no se cuenta.',
   'career.national': 'Selección',
   'career.honours': 'Premios individuales',
-  'career.hint': 'Datos reales leídos el {day}. Los partidos y goles por club son de liga, y la fuente suele ir atrasada.',
+  'career.hint': 'Datos reales leídos el {day}. Los partidos y goles por club son de liga; en los clubes brasileños pueden sumar el estadual. La fuente suele ir atrasada.',
   'career.source.wikidata': 'Ver en Wikidata',
   'career.source.wikipedia': 'Ver en Wikipedia',
   'daily.mentor': 'Mentor',

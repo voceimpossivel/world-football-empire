@@ -2052,7 +2052,7 @@ export const ptBR = {
   'career.titlesHint': 'Pelo menos estes: o ano em que ele chegou ou saiu do clube não entra na conta.',
   'career.national': 'Seleção',
   'career.honours': 'Prêmios individuais',
-  'career.hint': 'Dados reais lidos em {day}. Os jogos e gols por clube são de liga, e a fonte costuma estar atrasada.',
+  'career.hint': 'Dados reais lidos em {day}. Os jogos e gols por clube são de liga; nos clubes brasileiros podem somar o estadual. A fonte costuma estar atrasada.',
   'career.source.wikidata': 'Ver na Wikidata',
   'career.source.wikipedia': 'Ver na Wikipédia',
   'daily.mentor': 'Mentor',

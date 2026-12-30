@@ -2053,7 +2053,7 @@ export const en: Messages = {
   'career.titlesHint': 'At least these: the years of joining and leaving the club are not counted.',
   'career.national': 'National team',
   'career.honours': 'Individual awards',
-  'career.hint': 'Real data read on {day}. Matches and goals per club are league only, and the source is often behind.',
+  'career.hint': 'Real data read on {day}. Matches and goals per club are league only; at Brazilian clubs they may include the state championship. The source is often behind.',
   'career.source.wikidata': 'See on Wikidata',
   'career.source.wikipedia': 'See on Wikipedia',
   'daily.mentor': 'Mentor',
