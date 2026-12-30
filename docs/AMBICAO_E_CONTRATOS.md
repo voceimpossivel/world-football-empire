@@ -20,6 +20,17 @@ Regras em `backend/src/app/world/ambition.ts` (puras) e `backend/src/app/world/p
 
 O prazo de seis meses segue o costume do futebol. Não confirmamos o texto do regulamento da FIFA em fonte oficial.
 
+## Vestiário
+
+Só no profissional masculino de clube de pessoa. Regras em `backend/src/modules/squad/unrest.ts`, a semana do mundo em `backend/src/app/world/unrest.ts`, a tela em `web/src/pages/dressing-room.tsx`. Migração 0111. Brigas são sorteadas pelo jogo e não usam nada da vida real dos atletas.
+
+- **Queixa.** Toda segunda-feira cada atleta guarda três quartos da queixa anterior e soma o que ainda incomoda: poucos minutos, papel prometido e não cumprido, proposta de clube maior recusada, salário baixo para o nível, ambição, saída prometida e não cumprida, afastamento. Com 40 ele reclama; com 75 pede para sair, e só desiste abaixo de 50. A moral cai até 0,15.
+- **Briga.** No máximo uma por semana em cada clube. Fica mais provável com moral baixa e com quem reclama ou quer sair; um bom capitão evita até metade. Quem quer sair pode discutir com o treinador. Os envolvidos perdem moral por 28 dias.
+- **Respostas.** Em até 14 dias: conversar, que pode falhar, ou multar em 10% do salário do mês, descontados do salário. A qualquer momento: prometer a saída, que acalma por 120 dias e pesa mais se não for cumprida, ou afastar por 14 dias, no máximo dois atletas por vez.
+- Conversar e afastar pedem a permissão de escalar; prometer a saída e multar, a de contratos.
+
+Uma temporada em 24 clubes de pessoa que ninguém administrou, em quatro mundos pequenos com placares simplificados (`node bench/unrest-lab.ts --seed=11` e `--seed=21`): 46 atletas reclamaram, 10 pediram para sair, houve 14 brigas entre atletas e 2 com o treinador. O motivo mais comum foi jogar pouco.
+
 ## Medidas de 30/12/2026
 
 Mundo real padrão, semente 7, de 1 de agosto de 2027 à virada, sem jogos (`node bench/window-lab.ts --seed=7 --year --from=2027-08-01`):
@@ -36,8 +47,21 @@ Mundo real padrão, semente 7, de 1 de agosto de 2027 à virada, sem jogos (`nod
 
 É uma execução só, de um semestre, e sem o efeito de jogos na moral.
 
+Seis temporadas em dois mundos pequenos (16 clubes, sementes 1 e 2, placares do motor simplificado, `bench/seasons.ts`), antes e depois desta mudança:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Gols por jogo, média das seis temporadas | 2,49 | 2,47 |
+| Atletas de nível 75 ou mais no sexto ano | 18 e 18 | 18 e 17 |
+| Clubes no vermelho no sexto ano | 1 e 0 | 0 e 0 |
+| Transferências pagas do segundo ao sexto ano, nos dois mundos | 89 | 41 |
+| Atletas que trocaram de clube, de 2027 a março de 2029, nos dois mundos | 439 | 457 |
+
+As vendas pagas caem pela metade, mas o total de trocas não: em 2028 nenhum atleta recusou proposta nesses mundos, e os clubes fizeram menos ofertas (de 27 para 10). A leitura é que eles já se reforçam de graça na virada. São mundos pequenos, com poucos destinos para um craque; falta repetir várias temporadas no mundo inteiro.
 
 ## O que ainda falta
 
-- Insatisfação que cresce com as semanas, pedido para sair e desentendimentos: próxima etapa.
+- Clube da IA não passa pelo vestiário: os atletas dele saem só pela ambição.
+- Queixa e briga não viram notícia; aparecem só na tela do elenco.
+- Medir o vestiário com o motor real e com alguém respondendo.
 - O atleta não olha idioma, família nem adaptação.

@@ -74,7 +74,7 @@ export async function freePlayers(tx: Tx, universeId: string, day: string, only:
        EXISTS (SELECT 1 FROM contracts.release r WHERE r.player_id = p.id AND r.released_on >= date_trunc('year', $2::date)::date) released, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
      FROM players.player p JOIN world.country k ON k.id = p.country_id
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
-     WHERE p.universe_id = $1 AND p.gender = 'men' AND (p.retired_on IS NULL OR p.retired_on > $2::date + 1) AND ($3::text IS NULL OR p.position = $3) AND ($4::bigint IS NULL OR p.id = $4)
+     WHERE p.universe_id = $1 AND p.gender = 'men' AND NOT p.outside AND (p.retired_on IS NULL OR p.retired_on > $2::date + 1) AND ($3::text IS NULL OR p.position = $3) AND ($4::bigint IS NULL OR p.id = $4)
        AND NOT EXISTS (SELECT 1 FROM contracts.contract c WHERE c.player_id = p.id AND upper(c.period) > $2::date + 1)
        AND NOT EXISTS (SELECT 1 FROM academy.squad_member s WHERE s.player_id = p.id AND (upper_inf(s.period) OR upper(s.period) > $2::date + 1))`, [universeId, day, only.position ?? null, only.playerId ?? null]);
   const year = Number(day.slice(0, 4));
