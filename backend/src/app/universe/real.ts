@@ -223,6 +223,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
       ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } })))],
+    // Janelas da CBF para 2027, que o jogo repete todo ano: https://abcdoabc.com.br/janela-de-transferencias-de-2027-saiba-as-data/
+    windows: [{ country: home, code: 'preseason', opens: '01-04', closes: '03-02' }, { country: home, code: 'midseason', opens: '07-19', closes: '09-10' }],
     continental, names: BRAZILIAN, abroad: { names: SPANISH, countries: abroad.map((n) => n.index) },
   };
 }

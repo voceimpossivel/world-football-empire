@@ -72,6 +72,7 @@ async function rich(t: TestContext, db: Db) {
     const best = pickLineup((await candidates(tx, [game.team], '2027-01-10')).get(game.team)!, 7)!;
     await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
   });
+  await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','02-10')`, [u, country]);
   await db.query(`INSERT INTO academy.training_session (team_id, world_day, focus, intensity) VALUES ($1,'2027-01-12','passe',60)`, [game.team]);
   await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, min(id), max(id), '2027-01-15' FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u]);
   await db.query(`UPDATE clubs.club SET region = 'SP', founded_on = make_date(founded_year, 5, 1), history = 'História de teste.', history_source = 'https://exemplo.test/' WHERE id = $1`, [game.club]);
@@ -83,7 +84,7 @@ async function rich(t: TestContext, db: Db) {
 
   await inTx(db, async (tx) => {
     const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!), p = m.squads.get(clubIds[2]!)!.find((x) => x.category === 'men_first' && x.position === 'CM' && !x.moved && x.age > 20)!;
-    const n = await propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: clubIds[3]!, windowCode: m.window.code, openedOn: c.day, expiresOn: c.day, toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01' });
+    const n = await propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: clubIds[3]!, windowCode: m.windowOf(clubIds[3]!).code, openedOn: c.day, expiresOn: c.day, toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01' });
     assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
   });
 
