@@ -94,6 +94,8 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
   return players.map((p) => out.get(p)!);
 }
 
+/** Idade mínima sorteada na temporada para quem tem nome real e não tem data: com 19 no ano, já fez 18 no primeiro dia. O jogo não mostra nome real com menos que isso. */
+const NAMED_AGE = 19;
 function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
   const levelAt = (p: Position, age: number): number => {
@@ -102,7 +104,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
     return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? (33 - age) * .8 : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 4;
   };
   const real = players.map((p, i) => {
-    const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : r.weighted(FIRST_AGES);
+    const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
     const level = Math.min(94, levelAt(position, age) + (p.star ?? 0) * 5);
     // O nome sorteado é descartado: vale o verdadeiro.
     const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0 }, SEASON, BRAZILIAN, scratch);
