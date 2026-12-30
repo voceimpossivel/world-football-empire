@@ -15,7 +15,7 @@ Os números do modelo são suposições de projeto. O teste `growth.test.ts` sim
 
 ## Investimento na base
 
-Cinco níveis (`INVESTMENT`, em `src/modules/academy/program.ts`). O 2 é o usual, em que ficam todos os clubes da IA e quem não decidiu nada. A mudança vale do mês seguinte em diante e custa meses inteiros; o mês em curso não muda, nem direto no banco. Quem larga o clube deixa a base voltar ao usual.
+Cinco níveis (`INVESTMENT`, em `src/modules/academy/program.ts`). O 2 é o usual, de quem não decidiu nada. O clube da IA escolhe em 31/12 o nível do ano seguinte (`academyChoice`, em `economy.ts`): o maior que o caixa acima de um quarto de ano de receita paga por alguns anos, de 2 (formador) a 6 (comprador). Sem sobra, com contas em atraso ou em acordo, volta ao usual. A mudança vale do mês seguinte em diante e custa meses inteiros; o mês em curso não muda, nem direto no banco. Quem larga o clube deixa a base voltar ao usual.
 
 | Nível | Custo sobre o usual | Evolução semanal | Nova geração da virada | Erro de quem avalia peneira |
 |---|---|---|---|---|
