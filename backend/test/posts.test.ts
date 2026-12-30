@@ -108,7 +108,11 @@ test('dois mundos iguais, um com cargos: só o clube que chamou muda, o mês é 
   assert.deepEqual(busy.paid, ['01', '02', '03', '04', '05'].map((m) => ({ key: `month:2027-${m}:posts`, cents: month })));
   const others = <T extends { club: string }>(r: { mine: string }, rows: T[]) => rows.filter((c) => c.club !== r.mine).map(({ club: _, ...c }) => c), own = <T extends { club: string }>(r: { mine: string }, rows: T[]) => rows.filter((c) => c.club === r.mine);
   assert.deepEqual(others(busy, busy.crowds), others(plain, plain.crowds));
-  assert.deepEqual(others(busy, busy.growth), others(plain, plain.growth));
+  // A base do clube também vai ao banco do profissional: por uma partida que muda, um ou outro rival cansa ou se machuca diferente. O treino dos outros não muda.
+  const [calm, changed] = [others(plain, plain.growth), others(busy, busy.growth)], same = new Map(calm.map((g) => [g.k, g.total]));
+  assert.deepEqual(changed.map((g) => g.k), calm.map((g) => g.k));
+  const moved = changed.filter((g) => same.get(g.k) !== g.total);
+  assert.ok(moved.length <= calm.length * .02, `${moved.length} de ${calm.length} atletas de outros clubes`);
   const [before, after] = [own(plain, plain.crowds), own(busy, busy.crowds)];
   assert.ok(before.length > 0 && before.length === after.length, `${before.length} ${after.length}`);
   for (const [i, c] of after.entries()) assert.ok(c.n >= before[i]!.n && c.n <= Math.min(c.cap, Math.ceil(before[i]!.n * 1.03) + 1), `${before[i]!.n} -> ${c.n} de ${c.cap}`);

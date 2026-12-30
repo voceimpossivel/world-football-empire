@@ -39,7 +39,7 @@ export interface Past { recent: number; lastReturn: { days: number; type: Injury
 
 /** Chance de se machucar hoje, sem contar o passado. Quem jogou não treinou. */
 export function baseRisk(e: Exposure): number {
-  const age = e.ageDays / 365.25, tired = .8 + 1.7 * (e.fatigue / 10_000);
+  const age = e.ageDays / 365.25, tired = .9 + 1.7 * (e.fatigue / 10_000);
   const old = age < 18 ? .8 : age < 21 ? .9 : 1 + Math.min(.5, Math.max(0, age - 29) * .05);
   const hours = e.minutes > 0 ? (RATE.match * e.minutes) / 60 : e.intensity > 0 ? RATE.training * TRAINING_HOURS * (.3 + (.7 * e.intensity) / 50) : 0;
   return (hours / 1000) * tired * old;
