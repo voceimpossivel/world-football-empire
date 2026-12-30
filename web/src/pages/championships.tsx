@@ -51,7 +51,13 @@ function World({ universeId, home }: { universeId: string; home: string | null }
             {categories.length > 1 && <Select label={t('club.team')} value={kind} options={categories.map((c) => [c, i18n.code('category', c)] as const)} onChange={(c) => { setCategory(c); setCountry(''); }} />}
           </div>
           {!shown.length && <p role="status">{t('champs.notFound')}</p>}
-          <div className="books">{shown.map((g) => <Panel key={g.country?.id ?? 'world'} title={g.country?.name ?? t('champs.international')} aside={g.country && <span className="country-code" aria-hidden="true">{g.country.code}</span>}>{g.list.length > 0 && <ul className="champs">{g.list.map((c) => <Row key={c.id} c={c} />)}</ul>}{g.regional.length > 0 && <details className="regional" open={wanted !== ''}><summary>{t('champs.regional', { n: g.regional.length })}</summary><ul className="champs">{g.regional.map((c) => <Row key={c.id} c={c} />)}</ul></details>}</Panel>)}</div>
+          <div className="books">{shown.map((g) => {
+            const name = g.country?.name ?? t('champs.international'), code = g.country && <span className="country-code" aria-hidden="true">{g.country.code}</span>;
+            const body = <>{g.list.length > 0 && <ul className="champs">{g.list.map((c) => <Row key={c.id} c={c} />)}</ul>}{g.regional.length > 0 && <details className="regional" open={wanted !== ''}><summary>{t('champs.regional', { n: g.regional.length })}</summary><ul className="champs">{g.regional.map((c) => <Row key={c.id} c={c} />)}</ul></details>}</>;
+            // Abertos: o país da pessoa e os internacionais. Os outros países abrem com um toque, ou com a busca.
+            if (!g.country || g.country.id === home || groups.length <= 4) return <Panel key={g.country?.id ?? 'world'} title={name} aside={code}>{body}</Panel>;
+            return <details key={g.country.id} className="panel round abroad" open={wanted !== '' || country !== ''}><summary><div><h2>{name}</h2><p className="hint">{t('champs.count', { n: g.list.length + g.regional.length })}</p></div>{code}</summary>{body}</details>;
+          })}</div>
         </>
       );
     }}</Loaded>

@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
 import { POSITIONS } from '../app/game.ts';
-import { Button, Loaded, More, Panel, Select } from '../ui/kit.tsx';
+import { Button, Loaded, Filters, More, Panel, Select } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
 import { MarketCard } from './market-card.tsx';
 
@@ -26,17 +26,17 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
   return (
     <Panel title={t('free.title')}>
       <p className="hint">{t('free.hint')}</p>
-      <div className="filters">
+      <Filters active={[i18n.code('position', position!), maxAge && `${t('free.maxAge')}: ${maxAge}`, maxWageCentsMonth && t('free.upTo', { value: i18n.money(maxWageCentsMonth) })]}>
         <Select label={t('free.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
         <Select label={t('free.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
         {wages && <Select label={t('free.wage')} value={within} options={[['wages', t('free.upTo', { value: i18n.money(wages) })], ['any', t('transfers.any')]] as const} onChange={setWithin} />}
-      </div>
+      </Filters>
       <Loaded query={list.first}>{(first) => {
         const players = list.pages.flatMap((p) => p.players), can = first.canSign && (first.window?.open ?? false);
         if (!players.length) return <p role="status">{t(maxWageCentsMonth ? 'free.noneWithin' : 'free.none')}</p>;
         return (
           <ul className="market">{players.map((p) => (
-            <MarketCard key={p.id} player={p} club={{ name: '' }} price={[t('free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
+            <MarketCard key={p.id} player={p} club={{ name: '' }} price={[t(wages && BigInt(p.guideWageCentsMonth) > BigInt(wages) ? 'free.wageOver' : 'free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
               action={can && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
           ))}</ul>
         );

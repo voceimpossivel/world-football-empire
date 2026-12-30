@@ -10,7 +10,7 @@ import { Jersey } from '../ui/athlete.tsx';
 import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { FreeAgents } from './free-agents.tsx';
 import { MarketCard } from './market-card.tsx';
-import { Button, Confirm, Dialog, Empty, Failure, Field, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
+import { Button, Confirm, Dialog, Empty, Failure, Field, Filters, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
 
 type Negotiation = Routes['getTransfers']['response']['negotiations'][number];
 type Market = Routes['getTransfers']['response'];
@@ -39,7 +39,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
   const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
   const [category, setCategory] = useState<Proposal['category']>('men_first');
   const { busy, error, run } = useAction();
-  const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage);
+  const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage), { wages: room } = useMeans(clubId);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (!feeCents || !wageCentsMonth) return;
@@ -50,7 +50,8 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
       <form className="stack" onSubmit={(e) => void send(e)}>
         <p>{t('transfers.proposeHint', { club: target.club })}</p>
         <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={setFee} />
-        <MoneyField label={t('transfers.wage')} hint={t('transfers.wageHint')} value={wage} onChange={setWage} />
+        <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
+        {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
         <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
         <Failure error={error} />
@@ -146,13 +147,13 @@ function Targets({ cash, clubId, universeId, canPropose, reload }: { /** Caixa d
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
       {!worlds.data && <Failure error={worlds.error} retry={worlds.reload} />}
-      <div className="filters">
+      <Filters active={[i18n.code('position', position!), countries.find((c) => c.id === country)?.name, maxAge && `${t('transfers.maxAge')}: ${maxAge}`, minLevel && `${t('transfers.minLevel')}: ${minLevel}`, maxFeeCents && t('transfers.upTo', { value: i18n.money(maxFeeCents) })]}>
         <Select label={t('squad.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
         <Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} />
         <Select label={t('transfers.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
         {cash && <Select label={t('transfers.guide')} value={within} options={[['cash', t('transfers.upTo', { value: i18n.money(cash) })], ['any', t('transfers.any')]] as const} onChange={setWithin} />}
-      </div>
+      </Filters>
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <p role="status">{t(maxFeeCents ? 'transfers.noneWithin' : 'transfers.noTargets')}</p> : (
         <ul className="market">{players.map((p) => (
           <MarketCard key={p.id} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}

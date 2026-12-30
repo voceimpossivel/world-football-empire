@@ -24,12 +24,12 @@ function Story({ n }: { n: Item }) {
 type Query = { locale: NonNullable<Routes['getClubNews']['query']['locale']>; limit: string; minImportance?: string };
 type Pages = ReturnType<typeof usePages<'getClubNews'>>;
 
-function Stories({ list, more }: { list: Pages; more?: () => void }) {
+function Stories({ list, more, clubId }: { list: Pages; more?: () => void; /** Num clube, desfalque só do próprio clube: o do adversário não é notícia dele. */ clubId?: string }) {
   const { i18n: { t } } = useUi();
-  const news = list.pages.flatMap((p) => p.news);
+  const news = list.pages.flatMap((p) => p.news).filter((n) => !clubId || n.code !== 'absence' || n.clubId === clubId);
   return <><Loaded query={list.first}>{() => (news.length ? <ul className="offers stories">{news.map((n) => <Story key={n.id} n={n} />)}</ul> : <Empty title={t('news.empty')}><p>{t('news.emptyHint')}</p>{more && <Button onClick={more}>{t('news.seeWorld')}</Button>}</Empty>)}</Loaded><More list={list} /></>;
 }
-const OfClub = ({ clubId, query, more }: { clubId: string; query: Query; more: () => void }) => <Stories more={more} list={usePages('getClubNews', { params: { clubId }, query }, WORLD_REFRESH)} />;
+const OfClub = ({ clubId, query, more }: { clubId: string; query: Query; more: () => void }) => <Stories clubId={clubId} more={more} list={usePages('getClubNews', { params: { clubId }, query }, WORLD_REFRESH)} />;
 const OfWorld = ({ universeId, query }: { universeId: string; query: Query }) => <Stories list={usePages('getUniverseNews', { params: { universeId }, query }, WORLD_REFRESH)} />;
 
 /** Notícias saem de fatos do mundo e chegam escritas no idioma pedido. */

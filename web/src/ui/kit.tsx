@@ -230,6 +230,17 @@ export function Confirm({ title, children, action, danger, busy, error, onConfir
 }
 
 /** Botão de próxima página, com o erro da última tentativa. */
+/** Filtros de uma lista. No celular ficam recolhidos num botão que diz o que está valendo. */
+export function Filters({ active, children }: { active: readonly (string | false | null | undefined)[]; children: ReactNode }) {
+  const { i18n: { t } } = useUi();
+  const [open, setOpen] = useState(false), id = useId(), said = active.filter(Boolean).join(', ');
+  return (
+    <div className="filter-box" data-open={open || undefined}>
+      <button type="button" className="filter-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><span><strong>{t('filters.title')}</strong> {said || t('filters.none')}</span></button>
+      <div className="filters" id={id}>{children}</div>
+    </div>
+  );
+}
 export function More({ list }: { list: { next: (() => Promise<boolean>) | null; busy: boolean; error: unknown } }) {
   const { i18n: { t } } = useUi();
   return <><Failure error={list.error} />{list.next && <div className="actions"><Button busy={list.busy} onClick={() => void list.next!()}>{t('app.more')}</Button></div>}</>;
