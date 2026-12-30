@@ -21,7 +21,7 @@ export function FreeAgents({ clubId, universeId }: { clubId: string; universeId:
   const [target, setTarget] = useState<Free | null>(null);
   const [category, setCategory] = useState<Category>('men_first');
   const countries = useQuery('getUniverses', {}).data?.universes.find((u) => u.id === universeId)?.countries ?? [];
-  const list = usePages('getFreeAgents', { params: { clubId }, query: { position, limit: '25', ...(maxAge && { maxAge }) } });
+  const list = usePages('getFreeAgents', { params: { clubId }, query: { position, limit: '12', ...(maxAge && { maxAge }) } });
   return (
     <Panel title={t('free.title')}>
       <p className="hint">{t('free.hint')}</p>

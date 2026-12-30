@@ -139,7 +139,7 @@ function Targets({ clubId, universeId, canPropose, reload }: { clubId: string; u
   const [minLevel, setMinLevel] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
   const worlds = useQuery('getUniverses', {}), countries = worlds.data?.universes.find((u) => u.id === universeId)?.countries ?? [];
-  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '25', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }) } });
+  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
