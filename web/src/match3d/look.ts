@@ -27,9 +27,9 @@ export const CUTS = {
 } as const satisfies Record<string, Cut>;
 export type CutName = keyof typeof CUTS;
 export const BEARDS = {
-  none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.72, length: 0.0010, goatee: false, moustache: 0.62 }, full: { density: 0.92, length: 0.0021, goatee: false, moustache: 0.85 },
+  none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.72, length: 0.0010, goatee: false, moustache: 0.62 }, full: { density: 0.92, length: 0.0021, goatee: false, moustache: 1 },
   /** Aparada rente. */ trim: { density: 1, length: 0, goatee: false, moustache: 0.62 },
-  goatee: { density: 0.95, length: 0, goatee: true, moustache: 0.6 }, moustache: { density: 0, length: 0, goatee: false, moustache: 0.72 },
+  goatee: { density: 0.95, length: 0, goatee: true, moustache: 0.9 }, moustache: { density: 0, length: 0, goatee: false, moustache: 0.72 },
 } as const satisfies Record<string, Beard>;
 export type BeardName = keyof typeof BEARDS;
 
