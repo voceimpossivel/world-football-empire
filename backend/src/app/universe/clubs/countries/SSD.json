@@ -1,11 +1,14 @@
 {
   "country": "SSD",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568383"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568383",
+    "https://www.rsssf.org/tablesz/zsoed2026.html"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["ssd-atlabara-fc", "ssd-holy-family-fc", "ssd-jamus-fc", "ssd-kator-fc", "ssd-koryom-fc", "ssd-malakia-sscc", "ssd-munuki-sc", "ssd-wajuma-fc", "ssd-al-ghazal-fc", "ssd-al-hilal-wau", "ssd-al-merreikh-fc", "ssd-olympic-renk", "ssd-super-star-fc", "ssd-salaam-aweil-fc"]}}
+    {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["ssd-atlabara-fc", "ssd-holy-family-fc", "ssd-jamus-fc", "ssd-kator-fc", "ssd-koryom-fc", "ssd-malakia-sscc", "ssd-munuki-sc", "ssd-wajuma-fc", "ssd-al-ghazal-fc", "ssd-al-hilal-wau", "ssd-al-merreikh-fc", "ssd-olympic-renk", "ssd-super-star-fc", "ssd-salaam-aweil-fc"]}},
+    {"competition": "National League", "season": 2026, "tier": 2, "entries": {"Grupo A": ["ssd-maderia-fc", "ssd-gonzaga-fc", "ssd-salaam-fc", "ssd-uyanga-fc", "ssd-amadjang-fc"], "Grupo B": ["ssd-munuki-sc", "ssd-atlabara-fc-yei", "ssd-volcano-fc", "ssd-al-wehida-fc"], "Grupo C": ["ssd-super-star-fc", "ssd-al-qadisiyah-fc"]}},
+    {"competition": "Premier League", "season": 2026, "entries": {"clubes": ["ssd-al-merreikh-fc", "ssd-jamus-fc", "ssd-malakia-sscc", "ssd-al-ghazal-fc", "ssd-holy-family-fc", "ssd-kator-fc", "ssd-atlabara-fc", "ssd-wajuma-fc", "ssd-koryom-fc", "ssd-olympic-renk", "ssd-salaam-aweil-fc", "ssd-al-hilal-wau", "ssd-bentiu-city-sc", "ssd-lion-hunters-fc"]}}
   ],
   "clubs": [
     {"id": "ssd-atlabara-fc", "name": "Atlabara FC", "short": "ATL", "region": "EC", "city": "Juba", "founded": 1967, "stadium": "Stade de Djouba", "capacity": 7000, "colours": ["#FFE551", "#0051A7"], "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q15613396"},
@@ -21,6 +24,17 @@
     {"id": "ssd-al-merreikh-fc", "name": "Al Merreikh FC", "short": "AMF", "region": "UY", "city": "Bentiu", "founded": 2011, "stadium": "Juba Stadium", "capacity": 15000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q16835695"},
     {"id": "ssd-olympic-renk", "name": "Olympic Renk", "short": "OLY", "region": "NU", "city": "Renk", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
     {"id": "ssd-super-star-fc", "name": "Super Star FC", "short": "SSF", "region": "JG", "city": "Bor", "founded": null, "stadium": "Stade de Bor", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
-    {"id": "ssd-salaam-aweil-fc", "name": "Salaam Aweil FC", "short": "SAF", "region": "BN", "city": "Aweil", "founded": 2009, "stadium": "Stade d'Aweil", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q25238390"}
+    {"id": "ssd-salaam-aweil-fc", "name": "Salaam Aweil FC", "short": "SAF", "region": "BN", "city": "Aweil", "founded": 2009, "stadium": "Stade d'Aweil", "capacity": 1500, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q25238390"},
+    {"id": "ssd-bentiu-city-sc", "name": "Bentiu City SC", "short": "BCS", "region": null, "city": "Bentiu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-lion-hunters-fc", "name": "Lion Hunters FC", "short": "LHF", "region": null, "city": "Yei", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-maderia-fc", "name": "Maderia FC", "short": "MAD", "region": null, "city": "Aweil", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-gonzaga-fc", "name": "Gonzaga FC", "short": "GON", "region": null, "city": "Rumbek", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-salaam-fc", "name": "Salaam FC", "short": "SAL", "region": null, "city": "Kuajok", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-uyanga-fc", "name": "Uyanga FC", "short": "UYA", "region": null, "city": "Wau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-amadjang-fc", "name": "Amadjang FC", "short": "AMA", "region": null, "city": "Abyei", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-atlabara-fc-yei", "name": "Atlabara FC Yei", "short": "AFY", "region": null, "city": "Yei", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-volcano-fc", "name": "Volcano FC", "short": "VOL", "region": null, "city": "Torit", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-al-wehida-fc", "name": "Al-Wehida FC", "short": "AWF", "region": null, "city": "Yambio", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "ssd-al-qadisiyah-fc", "name": "Al-Qadisiyah FC", "short": "AQF", "region": null, "city": "Renk", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null}
   ]
 }

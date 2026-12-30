@@ -22,6 +22,9 @@ test('jogo encerrado hoje sai dos próximos, e um mês sem jogo leva ao próximo
   await page.getByRole('button', { name: 'Ir para o próximo jogo' }).click();
   await page.getByRole('heading', { name: 'março de 2027' }).waitFor();
   await page.locator('.games > li').filter({ hasText: /Porto Bravo.*[Ff]ora/ }).waitFor();
+  // O calendário mostra os mesmos jogos da lista, cada um no seu dia.
+  const days = await page.locator('.games > li time strong').allTextContents(), drawn = await page.locator('.date:has(.date-game) > .num').allTextContents();
+  assert.deepEqual([...new Set(drawn)], [...new Set(days)]);
   assert.deepEqual(s.problems, []);
 });
 

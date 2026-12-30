@@ -82,6 +82,26 @@ export function parseDetail(detail: string): (key: string) => number | null {
   const f = new Map(detail.split(' ').map((p) => p.split('=') as [string, string]));
   return (key) => (/^\d{1,3}$/.test(f.get(key) ?? '') ? Number(f.get(key)) : null);
 }
+/** Semanas de um mês para o calendário, com nulo fora dele. `first` é o dia em que a semana começa: 0 domingo, 1 segunda. */
+export function weeksOf(month: string, first: 0 | 1): (string | null)[][] {
+  const days: (string | null)[] = Array.from({ length: (new Date(`${month}T00:00:00Z`).getUTCDay() - first + 7) % 7 }, () => null);
+  for (let d = month; d.slice(0, 7) === month.slice(0, 7); d = addDays(d, 1)) days.push(d);
+  while (days.length % 7) days.push(null);
+  return Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+}
+export interface Scorer { /** Índice na escalação de `from`; nulo quando a súmula não diz quem foi. */ player: number | null; from: 'home' | 'away'; own: boolean; type: 'goal' | 'red_card'; at: (Clock | null)[] }
+/** Gols e expulsões do lado, para o placar: um autor por linha, na ordem do primeiro lance. */
+export function scorersOf(events: readonly { tick: number; type: string; side: 'home' | 'away' | null; detail: string }[], side: 'home' | 'away', halfSeconds: number): Scorer[] {
+  const clocks = clocksOf(events, halfSeconds), rows: Scorer[] = [];
+  events.forEach((e, i) => {
+    if (e.side !== side || (e.type !== 'goal' && e.type !== 'red_card')) return;
+    const d = parseDetail(e.detail), own = e.type === 'goal' && d('own') === 1, player = d('player');
+    const same = rows.find((r) => r.type === e.type && r.player === player && r.own === own);
+    if (same) same.at.push(clocks[i]!);
+    else rows.push({ player, own, type: e.type, from: own ? (side === 'home' ? 'away' : 'home') : side, at: [clocks[i]!] });
+  });
+  return rows.sort((a, b) => Number(a.type === 'red_card') - Number(b.type === 'red_card'));
+}
 export const redReason = (detail: string): string | null => / reason=([a-z_]+)$/.exec(detail)?.[1] ?? null;
 /** Texto de uma revisão do VAR: o que se revê e, na decisão, o que ficou. Nulo se o motor mandar algo que esta versão não conhece. */
 export function varKey(type: string, detail: string): `var.${'goal' | 'penalty' | 'red_card'}.${'check' | 'confirmed' | 'overturned'}` | null {

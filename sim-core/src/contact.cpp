@@ -7,6 +7,9 @@
 
 namespace wfe {
 
+constexpr double kSlip = 2.0;  // m/s
+constexpr double kAim = 0.72, kSlide = 5.0, kStretched = 1.15, kCut = 14.0, kBump = 0.0;
+constexpr int kStumble = 26;
 constexpr double kFoot = 0.50;  // m do centro do corpo ao pé que domina
 constexpr double kStretch = 0.95;  // m que o rival alcança com a perna
 constexpr double kLoose = 0.25;  // m: quanto mais perto da bola que o dono ele precisa estar
@@ -154,7 +157,7 @@ void Match::resolveContacts(Vec3 from) {
 }
 
 void Match::noteTouch(int t, int i, bool deliberate, bool foot) {
-  endPass(t, i);
+  if (deliberate || t == play_.passTeam) endPass(t, i);  // o raspão do rival não encerra o passe
   if (deliberate && play_.shotTeam >= 0) {
     if (i != 0 && t != play_.shotTeam) emit("shot_blocked", t, who(t, i));
     play_.shotTeam = play_.shotPlayer = -1;
@@ -169,6 +172,8 @@ void Match::noteTouch(int t, int i, bool deliberate, bool foot) {
   if (deliberate) clearOffside(0), clearOffside(1);
   // Rebote do goleiro continua o ataque; bola jogada por outro rival acaba com ele.
   if (deliberate && i != 0 && play_.doubt.team == 1 - t) play_.doubt = {};
+  // Desvio de raspão no rival não apaga o passe que veio antes.
+  if (deliberate || t == play_.assistTeam)
   if (play_.assistTeam != t || (play_.assistTo != i && play_.assistPlayer != i)) play_.assistTeam = play_.assistPlayer = play_.assistTo = -1;
   play_.parryTeam = play_.parryPlayer = -1;
   play_.lastTeam = t;
@@ -224,7 +229,7 @@ void Match::touch(int t, int i, double miss) {
     const double full = clamp(1.05 - 1.5 * miss, 0.15, 1.0), out = dotXY(ball_.pos - r.pos, side) >= 0 ? 1.0 : -1.0;
     return deflect(t, i, u * -full + side * (out * std::sqrt(1.0 - full * full)));
   }
-  if (rival && play_.passTeam == 1 - t) ++stat(t, i).interceptions;
+  if (rival && play_.passTeam == 1 - t && pace > kCut && z < 1.1) ++stat(t, i).interceptions;  // bola morta ou pelo alto é recuperação
   noteTouch(t, i, true, z < 1.1);
   // Dificuldade do toque: velocidade, altura e quanto precisou se esticar.
   const double difficulty = clamp((own ? 0.0 : 0.02 * pace) + 0.30 * clamp(z - 0.3, 0, 1.5) + (own ? 0.10 : 0.25) * miss, 0, 1);
@@ -245,7 +250,13 @@ void Match::control(int t, int i, double difficulty) {
     if (o.active && l < 4 && l > 1e-6) away = away + d * ((4 - l) / (4 * l));
   }
   const Vec3 step = keepIn(ball_.pos, r.vel * 0.7 + away * 1.6);
-  ball_.vel = {step.x + rng_.gauss() * error, step.y + rng_.gauss() * error, 0};
+  // Domínio ruim escapa um ou dois metros, não sete: mesmo errado, o corpo amortece a bola.
+  Vec3 slip;
+  slip.x = rng_.gauss() * error;
+  slip.y = rng_.gauss() * error;
+  const double loose = lengthXY(slip);
+  if (loose > kSlip) slip = slip * (kSlip / loose);
+  ball_.vel = {step.x + slip.x, step.y + slip.y, 0};
   ball_.vel = around(r, ball_.vel);
   if (ball_.pos.z > kBallRadius + 0.05) ball_.vel.z = std::min(0.0, ball_.vel.z) * 0.2;
   ball_.spin = {};
@@ -320,14 +331,16 @@ void Match::tackle(int t, int i) {
   Runner& a = field_[c.team][c.i];
   const PlayerSpec& ap = spec(c.team, c.i);
   const double closing = lengthXY(d.vel - a.vel);
-  const double sigma = std::max(0.03, -0.04 + 0.70 * (1.0 - p.tackling) + 0.28 * (ap.strength - p.strength) - 0.13 + 0.44 * ap.dribbling * (0.6 + 0.4 * a.energy) + 0.025 * closing + 0.08 * (1.0 - d.energy));
+  const double sigma = kAim * std::max(0.03, -0.04 + 0.70 * (1.0 - p.tackling) + 0.28 * (ap.strength - p.strength) - 0.13 + 0.44 * ap.dribbling * (0.6 + 0.4 * a.energy) + 0.025 * closing + 0.08 * (1.0 - d.energy));
   Vec3 foot = flat(ball_.pos) + Vec3{rng_.gauss() * sigma, rng_.gauss() * sigma, 0};
   const Vec3 lunge = foot - d.pos;
   const double reach = 1.25;
   if (lengthXY(lunge) > reach) foot = d.pos + unitXY(lunge, {1, 0, 0}) * reach;
-  const double toBall = lengthXY(foot - ball_.pos), toMan = lengthXY(foot - a.pos);
-  ++stat(t, i).tackles;
+  const double toBall = lengthXY(foot - ball_.pos);
+  // Atinge o rival com o pé ou, chegando atrasado, com o corpo.
+  const double toMan = std::min(lengthXY(foot - a.pos), lengthXY(d.pos - a.pos) + kBump);
   if (toBall < 0.26) {
+    ++stat(t, i).tackles;
     noteTouch(t, i, true, true);
     ++stat(t, i).tacklesWon;
     const Vec3 fwd = unitXY(ball_.pos - d.pos, {dir(t), 0, 0});
@@ -339,9 +352,12 @@ void Match::tackle(int t, int i) {
     a.busyUntil = std::max(a.busyUntil, tick_ + 22);
     return;
   }
-  d.busyUntil = tick_ + 40;
-  d.downUntil = tick_ + 28;
-  d.vel = d.vel * 0.8;  // desliza no embalo da corrida
+  // De perto ele tenta de pé e se recompõe logo; na corrida, ou esticado, vai ao chão no embalo.
+  const bool slide = closing > kSlide || lengthXY(lunge) > kStretched;
+  d.busyUntil = tick_ + (slide ? 40 : kStumble);
+  if (slide) d.downUntil = tick_ + 28;
+  d.vel = d.vel * (slide ? 0.8 : 0.5);
+  if (toMan >= kFoulReach) ++stat(t, i).tackles;  // com falta não conta como desarme tentado
   const double severity = closing * 0.10 + toBall * 0.5 + 0.12 * rng_.gauss();
   if (toMan > kFoulReach + 0.25) return;
   // O árbitro vê o lance uma vez, de longe: erra por centímetros o contato e o lugar, e por pouco a força.
