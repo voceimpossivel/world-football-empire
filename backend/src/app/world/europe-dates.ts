@@ -8,10 +8,11 @@ const WINTER: Span = ['2026-12-22', '2027-01-04'];
 const FOUNDED = '2027-01-10';
 
 /** Primeira e última rodada anunciadas (fontes em europe.ts) e os dias do mata-mata depois delas. */
-interface Season { from: string; to: string; winter?: true; knockout?: Record<string, string[]> }
+interface Season { from: string; to: string; /** Primeiro dia livre depois da fundação, quando não é o próprio dia dela. */ resume?: string; winter?: true; knockout?: Record<string, string[]> }
 const LEAGUES: Readonly<Record<string, Season>> = {
-  'Premier League': { from: '2026-08-22', to: '2027-05-30' },
-  'EFL Championship': { from: '2026-08-08', to: '2027-05-01', knockout: { eliminatoria: ['2027-05-08'], semifinal: ['2027-05-12', '2027-05-16'], final: ['2027-05-29'] } },
+  // Na Inglaterra, o fim de semana de 10 de janeiro é da terceira fase da FA Cup.
+  'Premier League': { from: '2026-08-22', to: '2027-05-30', resume: '2027-01-16' },
+  'EFL Championship': { resume: '2027-01-16', from: '2026-08-08', to: '2027-05-01', knockout: { eliminatoria: ['2027-05-08'], semifinal: ['2027-05-12', '2027-05-16'], final: ['2027-05-29'] } },
   'La Liga': { from: '2026-08-15', to: '2027-05-30', winter: true },
   'Segunda División': { from: '2026-08-15', to: '2027-06-06', winter: true, knockout: { semifinal: ['2027-06-10', '2027-06-13'], final: ['2027-06-17', '2027-06-20'] } },
   'Serie A': { from: '2026-08-22', to: '2027-05-30' },
@@ -30,6 +31,20 @@ const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
   Barrages: { final: ['2027-06-03', '2027-06-06'] },
   'Play-off de manutenção': { final: ['2027-05-29', '2027-06-06'] },
   'Play-offs da Eredivisie': { semifinal: ['2027-05-26', '2027-05-30'], final: ['2027-06-03', '2027-06-06'] },
+};
+
+/**
+ * Copas nacionais, pelo nome e pela fase. As datas das fases que faltam são as anunciadas (fontes em europe-cups.ts), num dia só por fase; as das
+ * primeiras fases, que o jogo só usa de 2027–28 em diante, são as semanas de costume.
+ */
+const CUPS: Readonly<Record<string, Record<string, string[]>>> = {
+  'FA Cup': { fase3: ['2027-01-10'], fase4: ['2027-02-13'], fase5: ['2027-03-06'], quartas: ['2027-04-03'], semifinal: ['2027-04-24'], final: ['2027-05-22'] },
+  'EFL Cup': { fase2: ['2026-08-26'], fase3: ['2026-09-16'], oitavas: ['2026-10-28'], quartas: ['2026-12-16'], semifinal: ['2027-01-13', '2027-02-03'], final: ['2027-03-21'] },
+  'Copa del Rey': { preliminar: ['2026-10-28'], fase32: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-01-20'], semifinal: ['2027-02-10', '2027-03-03'], final: ['2027-04-24'] },
+  'Coppa Italia': { fase1: ['2026-08-16'], fase2: ['2026-10-28'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-03-03', '2027-04-21'], final: ['2027-05-19'] },
+  'DFB-Pokal': { preliminar: ['2026-08-19'], fase32: ['2026-10-28'], oitavas: ['2026-12-02'], quartas: ['2027-02-03'], semifinal: ['2027-04-21'], final: ['2027-05-29'] },
+  'Taça de Portugal': { preliminar: ['2026-10-14'], fase32: ['2026-11-25'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-05-22'], final: ['2027-05-30'] },
+  'KNVB Beker': { preliminar: ['2026-10-28'], fase32: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-03-03'], final: ['2027-04-18'] },
 };
 
 /** n dos dias dados, espalhados por igual, sempre com o último. */
@@ -51,6 +66,6 @@ function rounds(n: number, s: Season, from: string): string[] {
 /** Datas da temporada 2026–27 de uma liga ou de um mata-mata de acesso. remaining: rodadas que faltam, se ela já estava em andamento quando o mundo nasceu. */
 export function europeanDates(name: string, clubs: number, remaining?: number): Record<string, string[]> | null {
   const s = LEAGUES[name];
-  if (!s) return PLAYOFFS[name] ?? null;
-  return { liga: remaining === undefined ? rounds(2 * (clubs - 1), s, s.from) : rounds(remaining, s, FOUNDED), ...s.knockout };
+  if (!s) return CUPS[name] ?? PLAYOFFS[name] ?? null;
+  return { liga: remaining === undefined ? rounds(2 * (clubs - 1), s, s.from) : rounds(remaining, s, s.resume ?? FOUNDED), ...s.knockout };
 }

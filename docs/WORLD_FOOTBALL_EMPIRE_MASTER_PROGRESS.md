@@ -185,6 +185,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: a API entrega o placar da disputa de pênaltis e uma escalação sugerida; o limite por pessoa passou de 60 para 120 pedidos seguidos (a reposição segue em 10 por segundo).
 - 29/12/2026: mata-mata empatado é decidido na própria partida, com prorrogação onde o regulamento manda; acabou o jogo de desempate nas copas.
 - 29/12/2026: Série A nas 38 datas publicadas pela CBF; jogo da liga ou da primeira fase do estadual é remarcado quando cai junto de copa ou torneio continental.
+- 30/12/2026: sete copas nacionais da Europa (duas da Inglaterra, e Espanha, Itália, Alemanha, Portugal e Holanda) no mundo real, a partir dos confrontos já sorteados em 2026/27, com 26 clubes a mais (691); reabrem todo ano com as ligas. Falta a da França.
 - 30/12/2026: as duas primeiras divisões de sete países da Europa no mundo real, com 272 clubes a mais (665), a partir dos placares reais de 2026/27; a temporada vira em junho, com acesso, queda e mata-mata entre divisões (migração 0054).
 - 29/12/2026: mais sete estaduais de 2027 no mundo real (PA, MA, MS, RN, PB, ES e AL), com 37 clubes a mais.
 - 29/12/2026: Recopa Sul-Americana no mundo real, nas datas de 2027; na simulação até abril, os jogos do Paulista e da Copa do Brasil do Palmeiras cederam o lugar.

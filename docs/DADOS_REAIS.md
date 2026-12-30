@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão tem 665 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 272 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 18 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.580 profissionais reais**. Nos outros 599, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 691 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 298 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda e 26 clubes de divisões mais baixas que ainda estavam numa copa ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 18 da C e 8 da D, elenco em parte real, completado até 24 com inventados. São **1.580 profissionais reais**. Nos outros 625, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os elencos das Séries A e B, de fim de 2026, têm 1.204 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
@@ -17,7 +17,15 @@ A temporada europeia já está no meio quando o mundo começa, em 10 de janeiro 
 - A edição leva o ano em que termina: a temporada 2026/27 é a de 2027.
 - As vagas europeias aparecem na tabela, mas a Liga dos Campeões, a Liga Europa e a Liga Conferência ainda não são disputadas. A terceira divisão não existe no mundo: ninguém cai da segunda nem sobe para ela.
 
-O que cada regulamento simplifica está em `simplified`, em `backend/src/modules/competitions/europe.ts`.
+**Copas nacionais.** FA Cup, EFL Cup (Copa da Liga Inglesa), Copa del Rey, Coppa Italia, DFB-Pokal, Taça de Portugal e KNVB Beker começam na fase em que estavam em 30/12/2026, com os confrontos e mandos reais já sorteados, em `clubs/results/cups-2027.json`; o resto é sorteado e jogado no jogo. Limites:
+
+- **A Coupe de France ainda não é jogada:** cinco clubes que estavam vivos nela ainda não estão no catálogo do projeto.
+- Jogos marcados para antes de 10 de janeiro (oitavas da Copa del Rey e três das oitavas da Taça de Portugal) são jogados no dia 13; a FA Cup tem a terceira fase inteira no dia 10. Cada fase é num dia só.
+- 26 clubes de divisões mais baixas entram no mundo por causa das copas, sem liga para jogar.
+- De 2027–28 em diante, cada copa usa os clubes que existem no jogo: 64 na Inglaterra e de 34 a 43 nos outros países, em vez de mais de cem.
+- Quantos amarelos suspendem e, em alguns países, desde quando há árbitro de vídeo não foram conferidos em fonte. A vaga europeia do campeão ainda não é dada.
+
+O que cada regulamento simplifica está em `simplified`, em `europe.ts` e `europe-cups.ts`, em `backend/src/modules/competitions/`.
 
 ## De onde vem cada coisa
 

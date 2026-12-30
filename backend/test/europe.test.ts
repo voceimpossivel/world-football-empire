@@ -4,6 +4,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { recordResult, regulations, remainingRounds, singleTurn, type GameResult } from '../src/modules/competitions/contract.ts';
 import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
 import { windowOf } from '../src/app/world/divisions.ts';
+import { progress, type StageResult } from '../src/modules/competitions/tournament.ts';
 import { editionStandings } from '../src/app/reads.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { EUROPE, resultsOf } from '../src/app/universe/real-europe.ts';
@@ -42,7 +43,27 @@ test('datas da Europa: de agosto a junho, no mesmo dia da semana em outro ano, c
       assert.ok(![['2026-09-21', '2026-10-06'], ['2026-11-09', '2026-11-17'], ['2027-03-22', '2027-03-30']].some(([a, b]) => d >= a! && d <= b!), `${r.name}: ${d}`);
   }
   const premier = windowOf(EUROPE[0]!.first, '2027', 21).stages!['liga']!;
-  assert.deepEqual([premier.length, premier[0], premier.at(-1)], [21, '2027-01-10', '2027-05-30']);
+  assert.deepEqual([premier.length, premier[0], premier.at(-1)], [21, '2027-01-17', '2027-05-30']);
+});
+
+test('copas da Europa: quem falta é real, e as chaves conhecidas saem como foram sorteadas', () => {
+  for (const { cups } of EUROPE) for (const { regulation: r, pools } of cups) assert.deepEqual(Object.entries(pools).map(([k, l]) => [k, l.length]), Object.entries(r.pools), r.name);
+  /** Quem joga contra quem numa fase, com o mandante primeiro, se quem manda sempre ganha. */
+  const ties = (name: string, stage: string): string[] => {
+    const { regulation, pools } = EUROPE.flatMap((e) => e.cups).find((c) => c.regulation.name === name)!, results: StageResult[] = [];
+    const list = Object.entries(pools).flatMap(([pool, ids]) => ids.map((teamId) => ({ teamId, pool }))).map((e, i) => ({ ...e, seed: i + 1, country: '', region: null }));
+    for (;;) {
+      const p = progress(regulation, list, 7n, results), of = p.stages.find((s) => s.key === stage);
+      if (of) return of.ties.map((t) => `${t.homeTeamId.slice(4)} x ${t.awayTeamId.slice(4)}`);
+      for (const g of p.games) if (!results.some((x) => x.round === g.round && x.slot === g.slot && x.leg === g.leg)) results.push({ round: g.round, slot: g.slot, leg: g.leg, homeScore: 1, awayScore: 0 });
+    }
+  };
+  assert.deepEqual(ties('Coppa Italia', 'oitavas'), ['roma x hellas-verona', 'ac-milan x monza', 'atalanta x udinese']);
+  // Como na chave: Inter, Bologna, Cremonese e Milan de um lado; Roma, Juventus, Fiorentina e Atalanta do outro.
+  assert.deepEqual(ties('Coppa Italia', 'quartas'), ['roma x juventus', 'fiorentina x atalanta', 'cremonese x ac-milan', 'inter-milan x bologna']);
+  assert.deepEqual(ties('Taça de Portugal', 'quartas'), ['sporting-cp x felgueiras', 'maritimo x gil-vicente', 'benfica x farense', 'porto x mafra']);
+  assert.deepEqual(ties('Taça de Portugal', 'semifinal').map((t) => t.split(' x ').sort().join(' x ')), ['maritimo x sporting-cp', 'benfica x porto']);
+  assert.deepEqual(ties('KNVB Beker', 'oitavas').slice(0, 2), ['az x utrecht', 'almere-city x willem-ii']);
 });
 
 test('Europa no mundo real: começa no meio da temporada, termina com acesso, queda e mata-mata, e reabre em junho', async (t) => {
@@ -54,6 +75,15 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   assert.ok(table.every((r) => r.played === 24));
   assert.deepEqual(new Map(table.map((r) => [r.team.name, r.points])), new Map([...table].map((r) => [r.team.name, points(entrants('ENG', 'EFL Championship', 2027).find((c) => c.name === r.team.name)!.id)])));
 
+  // Os confrontos reais das copas, com o mandante certo, nas primeiras datas. O jogo de ida da semifinal inglesa é na casa do Everton.
+  const drawn = async (cup: string): Promise<string[]> => (await db.query<{ g: string }>(`SELECT DISTINCT h.name || ' x ' || a.name || ' ' || x.world_day g FROM calendar.fixture x JOIN clubs.team s ON s.id = x.home_team_id JOIN clubs.club h ON h.id = s.club_id
+    JOIN clubs.team v ON v.id = x.away_team_id JOIN clubs.club a ON a.id = v.club_id WHERE x.edition_id = $1 ORDER BY 1`, [await edition(cup)])).rows.map((r) => r.g);
+  const fa = await drawn('FA Cup');
+  assert.equal(fa.length, 32);
+  assert.ok(fa.every((g) => g.endsWith('2027-01-10')) && fa.includes('Chelsea x Manchester United 2027-01-10') && fa.includes('Crewe Alexandra x Notts County 2027-01-10'), fa.join('; '));
+  assert.deepEqual(await drawn('EFL Cup'), ['Crystal Palace x Liverpool 2027-02-03', 'Everton x Manchester City 2027-01-13', 'Liverpool x Crystal Palace 2027-01-13', 'Manchester City x Everton 2027-02-03']);
+  assert.equal((await db.query('SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = ANY($1)', [regulations.EUROPE_CUPS.map((c) => c.now.name)])).rowCount, 130);
+
   await inTx(db, async (tx) => {
     const ask = `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
       JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) ORDER BY f.world_day, f.id`;
@@ -63,7 +93,7 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   });
   const open = async (day: string) => inTx(db, (tx) => openEuropeanSeasons(tx, { id: u.universeId, seed: '7', day }));
   assert.equal(await open('2027-06-20'), 0);
-  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [18, 0]);
+  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [25, 0]);
   const members = async (name: string, season: string) => (await db.query<{ id: string }>('SELECT team_id id FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [await edition(name, season)])).rows.map((r) => r.id);
   for (const e of EUROPE) {
     const was = [await members(e.titles[0], '2027'), await members(e.titles[1], '2027')], now = [await members(e.titles[0], '2028'), await members(e.titles[1], '2028')];
@@ -77,6 +107,15 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   }
   const next = (await db.query<{ a: string; b: string }>(`SELECT min(f.world_day)::text a, max(f.world_day)::text b FROM calendar.fixture f WHERE f.edition_id = $1`, [await edition('Premier League', '2028')])).rows[0]!;
   assert.ok(next.a >= '2027-08-15' && next.a <= '2027-08-31' && next.b >= '2028-05-20' && next.b <= '2028-06-05', JSON.stringify(next));
+  // Copa da temporada nova: a versão nova do regulamento, com todo clube do país que não é equipe B.
+  for (const { code, now, next: r } of regulations.EUROPE_CUPS) {
+    const [was, now2] = await Promise.all(['2027', '2028'].map(async (s) => (await db.query<{ v: number; n: number; c: string | null }>(`SELECT r.version v, (SELECT count(*)::int FROM competitions.entry x WHERE x.edition_id = e.id) n, e.champion_team_id c
+      FROM competitions.edition e JOIN competitions.regulation r ON r.id = e.regulation_id WHERE e.id = $1`, [await edition(now.name, s)])).rows[0]!));
+    assert.ok(was!.c && was!.v === 2027 && was!.n === size(now), now.name);
+    assert.deepEqual([now2!.v, now2!.n, now2!.c], [2028, size(r), null], now.name);
+    assert.equal((await db.query(`SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id WHERE k.code = $1 AND t.category = 'men_first'`, [code])).rowCount,
+      code === 'ENG' ? 64 : size(r) + (EUROPE.find((e) => e.code === code)!.second.pools['reservas'] ?? 0), now.name);
+  }
   // O mata-mata entre divisões não é título de ninguém.
   assert.equal((await db.query('SELECT 1 FROM competitions.competition WHERE decider')).rowCount, 4);
 });

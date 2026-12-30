@@ -1,0 +1,80 @@
+import type { Published } from './regulations.ts';
+import type { Conduct, KnockoutStage, Source } from './tournament.ts';
+
+/**
+ * Copas nacionais dos países da Europa que o jogo disputa. Cada uma tem duas versões: `now`, só com as fases que faltavam em 30/12/2026, com os confrontos
+ * reais já sorteados, e `next`, da temporada seguinte em diante, para os clubes que existem no jogo.
+ */
+const pool = (name: string): Source => ({ pool: name }), winners = (stage: string): Source => ({ stage, take: 'winners' });
+type More = Partial<Omit<KnockoutStage, 'key' | 'kind' | 'from' | 'extraTime'>>;
+/** Sorteio livre, com mando sorteado; empate vai à prorrogação e aos pênaltis. */
+const extra = (key: string, from: Source[], more: More = {}): KnockoutStage => ({ key, kind: 'knockout', from, legs: 1, tie: ['penalties'], extraTime: true, pairing: 'open', host: 'draw', ...more });
+/** Empate vai direto aos pênaltis. */
+const straight = (key: string, from: Source[], more: More = {}): KnockoutStage => ({ key, kind: 'knockout', from, legs: 1, tie: ['penalties'], pairing: 'open', host: 'draw', ...more });
+/** Confrontos já sorteados: vizinhos na lista de inscritos, com o mandante primeiro. */
+const DRAWN: More = { pairing: 'bracket', host: 'merit' };
+const NEUTRAL: More = { neutral: true, pairing: 'bracket' };
+const conduct = (yellows: number, bench: number, varFrom: string, clearBefore?: string): Conduct => ({ yellows, bench, varFrom, ...(clearBefore ? { clearBefore: [clearBefore] } : {}) });
+
+const CARDS = 'o número de amarelos que suspende e a fase em que a contagem zera não foram conferidos em fonte', VAR = 'a fase em que o árbitro de vídeo começa não foi conferida em fonte';
+const FILES = 'a lista de inscritos, o prazo dela e a proibição de jogar por dois clubes não são aplicados', PLACE = 'a vaga europeia do campeão ainda não é dada';
+const LOWER = 'só entram os clubes que existem no jogo: na vida real, clubes de divisões mais baixas disputam fases anteriores', HOST = 'o mando é sorteado, sem a preferência que o regulamento dá ao clube de divisão inferior';
+const COMMON = [CARDS, FILES, PLACE];
+
+export interface EuropeanCup { code: string; now: Published; next: Published }
+interface Texts { now?: string[]; next?: string[]; both?: string[] }
+const cup = (code: string, name: string, sources: string[], rules: Conduct, now: Pick<Published, 'pools' | 'stages'>, next: Pick<Published, 'pools' | 'stages'>, t: Texts): EuropeanCup => {
+  const make = (version: number, body: Pick<Published, 'pools' | 'stages'>, more: string[]): Published => {
+    // Regra que começa numa fase já passada vale desde a primeira que falta.
+    const has = (k: string): boolean => body.stages.some((s) => s.key === k), { clearBefore, varFrom, ...rest } = rules, clear = clearBefore?.filter(has);
+    return { name, version, ...body, champion: winners('final'), sources, simplified: [...more, ...(t.both ?? []), ...COMMON], conduct: { ...rest, varFrom: varFrom && has(varFrom) ? varFrom : body.stages[0]!.key, ...(clear?.length ? { clearBefore: clear } : {}) } };
+  };
+  return { code, now: make(2027, now, t.now ?? []), next: make(2028, next, [LOWER, ...(t.next ?? [])]) };
+};
+/** Trinta e dois na chave principal: os mais fracos decidem as últimas vagas num jogo a mais. */
+const entry = (clubs: number): Record<string, number> => ({ principais: 64 - clubs, preliminar: 2 * (clubs - 32) });
+const EARLY = [extra('preliminar', [pool('preliminar')]), extra('fase32', [pool('principais'), winners('preliminar')])];
+
+const FA_LATE = [extra('fase4', [winners('fase3')]), extra('fase5', [winners('fase4')]), extra('quartas', [winners('fase5')]), extra('semifinal', [winners('quartas')], { neutral: true }), extra('final', [winners('semifinal')], NEUTRAL)];
+const LEAGUE_CUP_LATE = (from: Source, drawn: More = {}): KnockoutStage[] => [extra('semifinal', [from], { legs: 2, ...drawn }), extra('final', [winners('semifinal')], NEUTRAL)];
+
+export const EUROPE_CUPS: readonly EuropeanCup[] = [
+  cup('ENG', 'FA Cup', ['https://www.thefa.com/competitions/thefacup/round-dates', 'https://footballtvguide.co.uk/features/fa-cup-third-round-draw-2026-27', 'https://www.vavel.com/en/football/2026/11/29/1279864-fa-cup-and-carabao-cup-rules-no-replays-extra-time-penalties-explained.html'],
+    conduct(2, 9, 'fase5', 'quartas'),
+    { pools: { fase3: 64 }, stages: [extra('fase3', [pool('fase3')], DRAWN), ...FA_LATE] }, { pools: { fase3: 64 }, stages: [extra('fase3', [pool('fase3')]), ...FA_LATE] }, {}),
+  cup('ENG', 'EFL Cup', ['https://www.skysports.com/football/news/13624995/carabao-cup-semi-final-draw-everton-play-man-city-liverpool-draw-crystal-palace-in-last-four', 'https://www.vavel.com/en/football/2026/11/29/1279864-fa-cup-and-carabao-cup-rules-no-replays-extra-time-penalties-explained.html'],
+    conduct(2, 9, 'semifinal', 'semifinal'),
+    { pools: { semifinal: 4 }, stages: LEAGUE_CUP_LATE(pool('semifinal'), DRAWN) },
+    { pools: { fase2: 64 }, stages: [straight('fase2', [pool('fase2')]), straight('fase3', [winners('fase2')]), straight('oitavas', [winners('fase3')]), straight('quartas', [winners('oitavas')]), ...LEAGUE_CUP_LATE(winners('quartas'))] },
+    { next: ['todos entram na segunda fase: na vida real quem joga torneio europeu entra na terceira'] }),
+  cup('ESP', 'Copa del Rey', ['https://www.democrata.es/deportes/sorteo-copa-rey-2026-2027-emparejamientos-octavos-final', 'https://rfef.es/es/noticias/la-temporada-202627-ya-tiene-establecidas-sus-fechas-clave'],
+    conduct(3, 12, 'oitavas', 'semifinal'),
+    { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(43), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['as oitavas foram em 5 a 7 de janeiro, antes de o mundo começar: aqui são uma semana depois, e as quartas também'], both: [HOST] }),
+  cup('ITA', 'Coppa Italia', ['https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/coppa-italia-2026-27-date-tabellone-calendario-finale', 'https://sport.sky.it/calcio/coppa-italia/calendario-risultati'],
+    conduct(2, 12, 'oitavas', 'semifinal'),
+    // A ordem dos caminhos põe cada confronto das quartas no lugar: melhor contra pior, com o mandante na metade de cima, e a chave das semifinais.
+    { pools: { oitavas_mandante: 2, quartas: 4, oitavas: 4, quartas_visitante: 1 }, stages: [
+      straight('oitavas', [pool('oitavas_mandante'), pool('oitavas')], DRAWN), straight('quartas', [pool('quartas'), pool('quartas_visitante'), winners('oitavas')], { pairing: 'ranked', host: 'merit' }),
+      extra('semifinal', [winners('quartas')], { legs: 2, pairing: 'bracket' }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: { cabecas: 8, clubes: 32 }, stages: [
+      straight('fase1', [pool('clubes')], { pairing: 'seeded', host: 'merit' }), straight('fase2', [winners('fase1')], { pairing: 'seeded', host: 'merit' }),
+      straight('oitavas', [pool('cabecas'), winners('fase2')], { pairing: 'seeded', host: 'merit' }), straight('quartas', [winners('oitavas')], { pairing: 'ranked', host: 'merit' }),
+      extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['as oitavas que faltavam são todas no mesmo dia: Atalanta e Udinese jogariam em 26 de janeiro', 'o mando do jogo de volta da semifinal é sorteado'], next: ['quem enfrenta quem é sorteado entre fortes e fracos: na vida real a chave é fixa'], both: [VAR] }),
+  cup('GER', 'DFB-Pokal', ['https://www.dfb.de/', 'https://en.wikipedia.org/wiki/2026%E2%80%9327_DFB-Pokal'], conduct(5, 9, 'oitavas'),
+    { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(36), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['as quartas são todas no mesmo dia: na vida real são em duas semanas'], next: [HOST] }),
+  cup('POR', 'Taça de Portugal', ['https://observador.pt/', 'https://www.abola.pt/noticias/o-que-muda-nas-meias-finais-da-taca-de-portugal-entenda-o-novo-formato-2026122115461575137'], conduct(5, 9, 'quartas'),
+    { pools: { quartas: 5, oitavas: 6 }, stages: [
+      extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [pool('quartas'), winners('oitavas')], { pairing: 'ranked', host: 'merit' }),
+      extra('semifinal', [winners('quartas')], { neutral: true, pairing: 'bracket' }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(34), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { neutral: true }), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { now: ['três jogos das oitavas foram marcados para até 3 de janeiro, antes de o mundo começar: aqui são no dia 13'], both: ['a prorrogação não foi conferida em fonte', VAR] }),
+  cup('NED', 'KNVB Beker', ['https://www.knvb.nl/downloads/bestand/30192', 'https://www.fcupdate.nl/voetbalnieuws/2026/12/knvb-beker-achtste-finales-ajax-feyenoord-speelschema'], conduct(2, 12, 'quartas', 'semifinal'),
+    { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { pools: entry(36), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
+    { both: [VAR] }),
+];
