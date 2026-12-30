@@ -8,7 +8,11 @@ const WINTER: Span = ['2026-12-22', '2027-01-04'];
 const FOUNDED = '2027-01-10';
 
 /** Primeira e última rodada anunciadas (fontes em europe.ts) e os dias do mata-mata depois delas. */
-interface Season { from: string; to: string; /** Primeiro dia livre depois da fundação, quando não é o próprio dia dela. */ resume?: string; winter?: true; knockout?: Record<string, string[]> }
+interface Season { from: string; to: string; /** Primeiro dia livre depois da fundação, quando não é o próprio dia dela. */ resume?: string; winter?: true; /** Pausa de inverno maior que a de fim de ano. */ pause?: Span; /** Datas das fases depois da primeira. */ knockout?: Record<string, string[]> }
+const SPLIT_SCO = ['2027-04-17', '2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15'], SPLIT_SUI = ['2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23', '2027-05-30'];
+const SPLIT_CZE = ['2027-05-01', '2027-05-08', '2027-05-15', '2027-05-22', '2027-05-29'], SPLIT_GRE = ['2027-04-03', '2027-04-10', '2027-04-17', '2027-04-24', '2027-05-08', '2027-05-15'];
+const SPLIT_AUT = ['2027-03-13', '2027-03-20', '2027-04-03', '2027-04-10', '2027-04-17', '2027-04-21', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16'];
+const SPLIT_DEN = ['2027-03-20', '2027-04-03', '2027-04-10', '2027-04-17', '2027-04-21', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23'];
 const LEAGUES: Readonly<Record<string, Season>> = {
   // Na Inglaterra, o fim de semana de 10 de janeiro é da terceira fase da FA Cup.
   'Premier League': { from: '2026-08-22', to: '2027-05-30', resume: '2027-01-16' },
@@ -24,6 +28,16 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Primeira Liga': { from: '2026-08-07', to: '2027-05-16', winter: true },
   'Liga Portugal 2': { from: '2026-08-07', to: '2027-05-16', winter: true },
   Eredivisie: { from: '2026-08-07', to: '2027-05-23', winter: true },
+  'Pro League da Bélgica': { from: '2026-08-07', to: '2027-05-23', resume: '2027-01-16', winter: true },
+  'Süper Lig': { from: '2026-08-14', to: '2027-05-23', resume: '2027-01-16', winter: true },
+  'Premiership da Escócia': { from: '2026-08-01', to: '2027-04-10', knockout: { titulo: SPLIT_SCO, permanencia: SPLIT_SCO } },
+  'Bundesliga da Áustria': { from: '2026-07-31', to: '2027-03-06', resume: '2027-01-23', pause: ['2026-12-14', '2027-01-22'], knockout: { titulo: SPLIT_AUT, permanencia: SPLIT_AUT, vaga1: ['2027-05-20'], vaga2: ['2027-05-24', '2027-05-28'] } },
+  'Super League da Suíça': { from: '2026-07-24', to: '2027-04-25', resume: '2027-01-16', pause: ['2026-12-21', '2027-01-15'], knockout: { titulo: SPLIT_SUI, permanencia: SPLIT_SUI } },
+  'Super League da Grécia': { from: '2026-08-22', to: '2027-03-21', winter: true, knockout: { titulo: SPLIT_GRE, europa: SPLIT_GRE, permanencia: ['2027-04-03', '2027-04-10', '2027-04-17', '2027-04-21', '2027-04-24', '2027-05-05', '2027-05-08', '2027-05-15', '2027-05-19', '2027-05-23'] } },
+  'Superliga da Dinamarca': { from: '2026-07-17', to: '2027-03-14', resume: '2027-02-12', pause: ['2026-12-08', '2027-02-11'], knockout: { titulo: SPLIT_DEN, permanencia: SPLIT_DEN, vaga1: ['2027-05-30'] } },
+  'Primeira Liga da Tchéquia': { from: '2026-07-25', to: '2027-04-25', resume: '2027-01-30', pause: ['2026-12-21', '2027-01-29'], knockout: { titulo: SPLIT_CZE, permanencia: SPLIT_CZE } },
+  Ekstraklasa: { from: '2026-07-24', to: '2027-05-22', resume: '2027-01-29', pause: ['2026-12-14', '2027-01-28'] },
+  'HNL da Croácia': { from: '2026-07-31', to: '2027-05-22', resume: '2027-01-22', pause: ['2026-12-21', '2027-01-21'] },
   'Eerste Divisie': { from: '2026-08-07', to: '2027-05-14', winter: true, knockout: { playoff1: ['2027-05-18', '2027-05-22'] } },
 };
 const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
@@ -71,7 +85,7 @@ const some = (n: number, days: readonly string[]): string[] => Array.from({ leng
 
 /** Uma rodada por fim de semana, contando para trás desde a última; o que não cabe vai para o meio da semana, espalhado. Não é a tabela real de jogos. */
 function rounds(n: number, s: Season, from: string): string[] {
-  const breaks = s.winter ? [...FIFA, WINTER] : FIFA, free = (t: number): boolean => !breaks.some(([a, b]) => iso(t) >= a && iso(t) <= b), weekends: string[] = [], midweeks: string[] = [];
+  const breaks = s.pause ? [...FIFA, s.pause] : s.winter ? [...FIFA, WINTER] : FIFA, free = (t: number): boolean => !breaks.some(([a, b]) => iso(t) >= a && iso(t) <= b), weekends: string[] = [], midweeks: string[] = [];
   for (let t = time(s.to); t >= time(from); t -= 7 * DAY) {
     if (free(t)) weekends.unshift(iso(t));
     // Quatro dias antes de uma rodada e três depois da anterior: quarta-feira, para quem joga aos domingos.
@@ -82,10 +96,10 @@ function rounds(n: number, s: Season, from: string): string[] {
   return [...weekends, ...some(n - weekends.length, midweeks)].sort();
 }
 
-/** Datas da temporada 2026–27 de uma liga ou de um mata-mata de acesso. remaining: rodadas que faltam, se ela já estava em andamento quando o mundo nasceu. */
-export function europeanDates(name: string, clubs: number, remaining?: number): Record<string, string[]> | null {
+/** Datas da temporada 2026–27 de uma liga ou de um mata-mata de acesso. whole: rodadas da primeira fase. remaining: rodadas que faltam, se ela já estava em andamento quando o mundo nasceu. */
+export function europeanDates(name: string, whole: number, remaining?: number): Record<string, string[]> | null {
   const s = LEAGUES[name], uefa = UEFA[name];
   if (uefa) return remaining === undefined ? uefa : { ...uefa, liga: uefa['liga']!.slice(uefa['liga']!.length - remaining) };
   if (!s) return CUPS[name] ?? PLAYOFFS[name] ?? null;
-  return { liga: remaining === undefined ? rounds(2 * (clubs - 1), s, s.from) : rounds(remaining, s, s.resume ?? FOUNDED), ...s.knockout };
+  return { liga: remaining === undefined ? rounds(whole, s, s.from) : rounds(remaining, s, s.resume ?? FOUNDED), ...s.knockout };
 }
