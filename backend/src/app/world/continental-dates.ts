@@ -53,6 +53,7 @@ const LEAGUES: Readonly<Record<string, () => Record<string, string[]>>> = {
     clausura: sundays('06-27', '09-19'), clausura_quartas: y('10-10', '10-17'), clausura_semifinal: y('10-24', '10-31'), clausura_final: y('11-07', '11-18'), final: y('11-28', '12-05'),
   }),
 };
+const CAF_KNOCKOUT = { quartas: y('02-27', '03-06'), semifinal: y('04-10', '04-17'), final: y('05-15', '05-22') };
 const AFC_KNOCKOUT = { oitavas_oeste: y('03-09', '03-16'), oitavas_leste: y('03-10', '03-17'), quartas: y('04-24'), semifinal: y('04-28'), final: y('05-01') };
 /** Libertadores às quartas e Sul-Americana às quintas. As datas do meio da fase de grupos são suposição: só começo e fim foram achados. */
 export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
@@ -66,6 +67,9 @@ export const CONMEBOL_DATES: Readonly<Record<string, () => Record<string, string
   'Copa dos Campeões da Concacaf': () => ({ fase1: y('02-17', '02-24'), oitavas: y('03-10', '03-17'), quartas: y('04-07', '04-14'), semifinal: y('04-28', '05-05'), final: y('06-05') }),
   // Fim da temporada 2026–27: na vida real cada rodada ocupa dois dias, as oitavas vão de 1 a 17 de março e as finais de 23 de abril a 1º de maio.
   'Liga dos Campeões da AFC 2027': () => ({ oeste: y('02-09', '02-15'), leste: y('02-10', '02-16'), ...AFC_KNOCKOUT }),
+  // Cada rodada ocupa três dias na vida real; a quarta, de 8 a 10 de janeiro, fica no dia em que o mundo abre. A final está anunciada entre 9 e 31 de maio.
+  'Liga dos Campeões da CAF 2027': () => ({ grupos: y('01-10', '01-16', '01-23'), ...CAF_KNOCKOUT }),
+  'Liga dos Campeões da CAF': () => ({ grupos: ['2026-11-28', '2026-12-05', '2026-12-19', ...y('01-09', '01-16', '01-23')], ...CAF_KNOCKOUT }),
   // As seguintes repetem as semanas da de 2026–27.
   'Liga dos Campeões da AFC': () => ({
     oeste: [...['09-15', '10-13', '10-27', '11-03', '11-24', '12-08'].map((d) => `2026-${d}`), ...y('02-09', '02-16')], leste: [...['09-16', '10-14', '10-28', '11-04', '11-25', '12-02'].map((d) => `2026-${d}`), ...y('02-10', '02-17')], ...AFC_KNOCKOUT,

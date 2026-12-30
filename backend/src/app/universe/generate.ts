@@ -74,6 +74,8 @@ export interface UniversePlan {
   concacaf?: { fase1: number[]; oitavas: number[] };
   /** Na ordem da tabela de cada região. */
   afc?: { oeste: number[]; leste: number[] };
+  /** Grupo a grupo, na ordem da tabela. */
+  caf?: number[];
   uefa?: { regulation: regulations.Published; clubs: number[]; opening: Opening }[];
   /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
   recopa?: [number, number];

@@ -13,17 +13,17 @@ test('a escolha de ligas na linha de comando: padrão, todas ou siglas, e erro q
 });
 
 test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum clube do padrão sai', () => {
-  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 1884, 103]);
+  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 1892, 103]);
   const more = new Set(namesOf(all));
   assert.deepEqual(namesOf(base).filter((n) => !more.has(n)), []);
-  assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC'].includes(x)));
+  assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x)));
   const has = new Set(all.clubs.map((c) => `${all.countries[c.country]!.code} ${c.city} ${c.shortName}`));
   assert.deepEqual(base.clubs.map((c) => `${base.countries[c.country]!.code} ${c.city} ${c.shortName}`).filter((c) => !has.has(c)), []);
 });
 
 test('cada sigla sozinha traz o país dela e mais nada', () => {
   const known = new Set(namesOf(base));
-  for (const code of EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC'].includes(x))) assert.deepEqual([...new Set(namesOf(realUniverse(7, [code])).filter((n) => !known.has(n)).map((n) => n.slice(0, 3)))], [code]);
+  for (const code of EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x))) assert.deepEqual([...new Set(namesOf(realUniverse(7, [code])).filter((n) => !known.has(n)).map((n) => n.slice(0, 3)))], [code]);
 });
 
 test('a copa da Concacaf traz só os clubes que faltam, sem liga nova, e com o Canadá escolhido não repete os canadenses', () => {
@@ -51,8 +51,15 @@ test('o torneio da Ásia traz só os clubes que faltam, e com o Irã escolhido n
   }
 });
 
+test('o torneio da África traz só os oito clubes de países sem liga no jogo', () => {
+  const p = realUniverse(7, ['CAF']), codes = p.clubs.map((c) => p.countries[c.country]!.code);
+  assert.equal(base.caf, undefined);
+  assert.deepEqual([p.clubs.length - base.clubs.length, new Set(p.caf).size], [8, 16]);
+  assert.deepEqual(p.caf!.map((i) => codes[i]!), 'TUN ANG ANG MTN EGY ALG TUN TAN MAR RSA TAN CMR EGY MAR SDN GUI'.split(' '));
+});
+
 test('nenhum país entra duas vezes, mesmo com liga escolhida e seleção de fora', () => {
-  for (const leagues of [[], 'all', ['THA', 'CHN'], ['CONCACAF'], ['AFC'], ['AFC', 'IRN']] as const) {
+  for (const leagues of [[], 'all', ['THA', 'CHN'], ['CONCACAF'], ['AFC'], ['AFC', 'IRN'], ['CAF']] as const) {
     const codes = realUniverse(7, leagues).countries.map((c) => c.code);
     assert.equal(new Set(codes).size, codes.length);
   }

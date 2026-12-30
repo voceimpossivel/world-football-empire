@@ -1,0 +1,33 @@
+{
+ "confederation": "CAF",
+ "readOn": "2026-12-28",
+ "sources": [
+  "https://en.wikipedia.org/wiki/2026%E2%80%9327_CAF_Champions_League_group_stage"
+ ],
+ "competitions": [
+  {
+   "competition": "Liga dos Campeões da CAF",
+   "season": 2027,
+   "entries": {
+    "grupos": [
+     "tun-esperance-de-tunis",
+     "ang-petroleos-de-luanda",
+     "ang-wiliete",
+     "mtn-fc-nouadhibou",
+     "egy-zamalek",
+     "alg-mc-alger",
+     "tun-club-africain",
+     "tan-young-africans",
+     "mar-rs-berkane",
+     "rsa-orlando-pirates",
+     "tan-simba",
+     "cmr-colombe-sdl",
+     "egy-pyramids",
+     "mar-mas-fez",
+     "sdn-al-hilal-club",
+     "gui-horoya-ac"
+    ]
+   }
+  }
+ ]
+}

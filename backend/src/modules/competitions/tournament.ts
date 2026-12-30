@@ -45,7 +45,7 @@ export interface GroupStage {
   rounds?: readonly [number, number];
   /** Continua a tabela de jogos desta fase, com os mesmos clubes: o segundo turno, com o mando trocado. */
   like?: string;
-  /** Um grupo só, com a tabela publicada: os jogos de cada rodada, mandante e visitante, pelo número da equipe na ordem de inscrição, a partir de 1. */
+  /** A tabela publicada: os jogos de cada rodada, mandante e visitante, pelo número da equipe na ordem de inscrição, a partir de 1. Com mais de um grupo, eles são blocos seguidos dessa ordem. */
   fixtures?: readonly (readonly (readonly [number, number])[])[];
   /** Com `fixtures`: o que já foi jogado antes de o mundo começar, com a mesma numeração: mandante, visitante e os gols de cada um. Conta na tabela. */
   played?: readonly (readonly [number, number, number, number])[];
@@ -287,10 +287,10 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     if (s.kind === 'knockout' && s.once && n !== 2) fail(`${s.key} não decide só duas vagas`);
     if (s.kind === 'groups' && s.meet && (s.legs !== 1 || (s.near && s.meet !== 'outside') || !tableOf(s, n))) fail(`não há tabela para ${s.key}`);
     if (s.kind === 'groups' && s.carry && (!s.carry.stages.length || s.meet || s.carry.stages.some((k) => reg.stages.find((x) => x.key === k)?.kind !== 'groups' || !size.has(k)))) fail(`${s.key} não pode trazer pontos`);
-    if (s.kind === 'groups' && s.fixtures && (s.groups !== 1 || s.meet || s.like || s.rounds || s.near || !s.fixtures.length
-      || s.fixtures.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2 || r.flat().some((t) => !Number.isInteger(t) || t < 1 || t > n)))) fail(`tabela inválida em ${s.key}`);
+    if (s.kind === 'groups' && s.fixtures && (s.meet || s.like || s.rounds || s.near || !s.fixtures.length
+      || s.fixtures.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2 || r.flat().some((t) => !Number.isInteger(t) || t < 1 || t > n) || r.some(([h, a]) => blockOf(h, n / s.groups) !== blockOf(a, n / s.groups))))) fail(`tabela inválida em ${s.key}`);
     if (s.kind === 'groups' && s.played && (!s.fixtures || new Set([...s.played.map(([h, a]) => `${h}/${a}`), ...s.fixtures.flat().map(([h, a]) => `${h}/${a}`)]).size !== s.played.length + s.fixtures.flat().length
-      || s.played.some(([h, a, x, y]) => h === a || [h, a].some((t) => !Number.isInteger(t) || t < 1 || t > n) || [x, y].some((g) => !Number.isInteger(g) || g < 0)))) fail(`placares inválidos em ${s.key}`);
+      || s.played.some(([h, a, x, y]) => h === a || blockOf(h, n / s.groups) !== blockOf(a, n / s.groups) || [h, a].some((t) => !Number.isInteger(t) || t < 1 || t > n) || [x, y].some((g) => !Number.isInteger(g) || g < 0)))) fail(`placares inválidos em ${s.key}`);
     if (s.kind === 'groups' && s.legs > 2 && (s.meet || s.like || s.rounds)) fail(`turnos demais em ${s.key}`);
     if (s.kind === 'knockout' && s.pairing === 'inside' && !(s.from.length === 1 && 'stage' in s.from[0]! && 'from' in s.from[0] && (s.from[0].to - s.from[0].from) % 2 === 1)) fail(`${s.key} não vem de grupos inteiros`);
     if (s.kind === 'knockout' && !['merit', 'penalties'].includes(s.tie.at(-1) ?? '')) fail(`${s.key} pode terminar empatada`);
@@ -317,6 +317,9 @@ export function titlePath(reg: Regulation): number[] {
   for (const s of reg.stages) { if (!s.beside) out.push(round); round += roundsOf(s, sizes.get(s.key)!); }
   return out;
 }
+/** Grupo de uma equipe pelo número dela, a partir de 1, quando os grupos são blocos seguidos. */
+const blockOf = (t: number, size: number): number => Math.floor((t - 1) / size);
+const blocks = <T>(list: readonly T[], size: number): T[][] => Array.from({ length: list.length / size }, (_, g) => list.slice(g * size, (g + 1) * size));
 const tablesOf = (s: GroupStage): number => (s.overall ? 1 : s.groups);
 const roundRobin = (n: number): number => (n % 2 ? n : n - 1);
 /** Todos contra todos, em até quatro turnos. O terceiro e o quarto têm ordem própria, e o mesmo confronto não se repete na virada. */
@@ -517,7 +520,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
       const room = (g: readonly string[], t: string): boolean => !avoid || g.filter((x) => clash(x, t)).length < (most?.[who.get(t)![avoid] ?? ''] ?? 1);
       const byPlace = near ? shuffle(ranked, hash64(seed, LABEL.groups)).sort((a, b) => place(a) - place(b)) : [];
       const base = stage.like ? tables.get(stage.like)! : null;
-      const groups = base ? base.map((all) => [...new Set(all.slice(0, 2).flat().flatMap((g) => [g.home, g.away]))]) : stage.fixtures ? [[...teams].sort((a, b) => who.get(a)!.seed - who.get(b)!.seed)] : near ? Array.from({ length: stage.groups }, (_, g) => byPlace.slice(g * size, (g + 1) * size)) : drawGroups(ranked, stage.groups, seed, room);
+      const groups = base ? base.map((all) => [...new Set(all.slice(0, 2).flat().flatMap((g) => [g.home, g.away]))]) : stage.fixtures ? blocks([...teams].sort((a, b) => who.get(a)!.seed - who.get(b)!.seed), size) : near ? Array.from({ length: stage.groups }, (_, g) => byPlace.slice(g * size, (g + 1) * size)) : drawGroups(ranked, stage.groups, seed, room);
       if (base && teams.some((t) => !groups.some((g) => g.includes(t)))) throw new RangeError(`${reg.name}: ${stage.key} não tem os clubes de ${stage.like}`);
       if (n === 0 && opening) {
         const by = new Map(entrants.map((e) => [e.seed, e.teamId])), team = (s: number): string => by.get(s)!;
@@ -539,8 +542,8 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
         if (reg.annual?.includes(stage.key)) yearly.push(...scores);
         for (const members of stage.overall ? [ranked] : groups) st.groups.push(rank(members.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), scores, stage.table, seed));
       } else for (const [g, members] of groups.entries()) {
-        const all = stage.fixtures?.map((r) => r.map(([h, a]) => ({ home: members[h - 1]!, away: members[a - 1]! }))) ?? base?.[g] ?? turns(members, stage.legs, hash64(seed, LABEL.order, g)), [first, last] = stage.fixtures ? [1, stage.fixtures.length] : stage.rounds ?? [1, roundRobin(size) * stage.legs],
-          scores: Score[] = (stage.played ?? []).map(([h, a, x, y]) => ({ homeTeamId: members[h - 1]!, awayTeamId: members[a - 1]!, homeScore: x, awayScore: y }));
+        const all = stage.fixtures?.map((r) => r.filter(([h]) => blockOf(h, size) === g).map(([h, a]) => ({ home: members[h - 1 - g * size]!, away: members[a - 1 - g * size]! }))) ?? base?.[g] ?? turns(members, stage.legs, hash64(seed, LABEL.order, g)), [first, last] = stage.fixtures ? [1, stage.fixtures.length] : stage.rounds ?? [1, roundRobin(size) * stage.legs],
+          scores: Score[] = (stage.played ?? []).filter(([h]) => blockOf(h, size) === g).map(([h, a, x, y]) => ({ homeTeamId: members[h - 1 - g * size]!, awayTeamId: members[a - 1 - g * size]!, homeScore: x, awayScore: y }));
         if (!base) tables.set(stage.key, [...(tables.get(stage.key) ?? []), all]);
         for (const [r, games] of all.slice(first - 1, last).entries()) for (const [i, p] of games.entries()) {
           const game: StageGame = { stage: stage.key, round: round + r, slot: g * Math.floor(size / 2) + i + 1, leg: 1, homeTeamId: p.home, awayTeamId: p.away }, x = score.get(key(game));

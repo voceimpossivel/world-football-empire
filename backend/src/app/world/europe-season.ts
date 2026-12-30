@@ -3,6 +3,7 @@ import { seedOf } from '../../platform/seed.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 import { deciderSwap, openCupSeason, openDecider, openStagedSeason } from './divisions.ts';
 import { openNextAfc } from './afc.ts';
+import { openNextCaf } from './caf.ts';
 import { openNextUefa } from './uefa.ts';
 
 const { EUROPE, EUROPE_CUPS, AUTUMN_SINGLE } = regulations;
@@ -52,7 +53,7 @@ export async function autumnCountries(tx: Tx, universeId: string): Promise<Set<s
 
 /**
  * Entre 21 de junho e 31 de julho, abre a temporada seguinte de cada país em que tudo acabou: quem subiu, quem caiu e quem ganhou o mata-mata
- * entre as duas divisões. Com todos os países abertos, abre também os torneios da Uefa e o da AFC. Repetir não cria nada. Devolve quantas edições abriu.
+ * entre as duas divisões. Com todos os países abertos, abre também os torneios da Uefa e os da AFC e da CAF. Repetir não cria nada. Devolve quantas edições abriu.
  */
 export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string; day: string }): Promise<number> {
   const day = u.day.slice(5), season = u.day.slice(0, 4), next = String(Number(season) + 1);
@@ -95,6 +96,7 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
     await open(second, e.second, { clubes: [...down, ...stay], ...(reserves.length ? { reservas: reserves } : {}) });
     made += await openDecider(tx, c, next) + await openCups(tx, c, next, cups);
   }
-  made += await openNextAfc(tx, { universeId: u.id, seed: u.seed, season, nextSeason: next, autumn: await autumnCountries(tx, u.id) });
+  const continent = { universeId: u.id, seed: u.seed, season, nextSeason: next, autumn: await autumnCountries(tx, u.id) };
+  made += await openNextAfc(tx, continent) + await openNextCaf(tx, continent);
   return made + await openNextUefa(tx, { universeId: u.id, seed: u.seed, season, nextSeason: next });
 }

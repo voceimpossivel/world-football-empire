@@ -9,12 +9,14 @@ const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU SRB KSA EGY AL
 export const CONCACAF = 'CONCACAF';
 /** A Liga dos Campeões da AFC, a da Ásia, também com quem só joga por ela. */
 export const AFC = 'AFC';
-export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS, CONCACAF, AFC])].sort();
+/** A Liga dos Campeões da CAF, a da África, idem. */
+export const CAF = 'CAF';
+export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS, CONCACAF, AFC, CAF])].sort();
 
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
 export type ExtraLeagues = 'all' | readonly string[];
 
-/** Lê a escolha escrita na linha de comando: "padrao", "todas" ou siglas separadas por vírgula. CONCACAF e AFC são torneios de clubes, não países. */
+/** Lê a escolha escrita na linha de comando: "padrao", "todas" ou siglas separadas por vírgula. CONCACAF, AFC e CAF são torneios de clubes, não países. */
 export function parseLeagues(text: string): ExtraLeagues {
   if (text === 'todas') return 'all';
   if (text === 'padrao') return [];
