@@ -116,6 +116,7 @@ Começou antes das etapas 05 a 09 porque só depende da 02. Usa apenas dados que
 - [x] Partida em 3D no navegador: ao vivo, melhores momentos e partida inteira, com quatro câmeras, no PC e no celular
 - [x] Visual mais realista na partida em 3D (pedido de 29/12/2026): sombras, sombra da cobertura no campo, gramado, estádio com torcida, pele e tecido. Falta medir em aparelho real
 - [x] Partida em 3D: jogo à noite, número nas camisas, luvas e mergulho do goleiro, corpo que inclina e cabeça que segue a bola, rede que estica, autor do gol de perto e gol em câmera lenta. Falta medir em aparelho real
+- [x] Partida em 3D: corpo, rosto, cabelo e barba próprios de cada jogador, com a altura do cadastro. 3 atletas aproximados de foto com licença livre (`web/public/match3d/APARENCIAS.md`); os demais têm rosto inventado. Falta medir em aparelho real
 - [x] Som da partida em 3D, gerado no aparelho e ligado por botão, e telões com o placar no estádio
 - [x] Árbitro e assistentes na partida em 3D, com cartão e bandeira nos lances do motor; reservas no banco e técnico na área, todos figuras genéricas. A posição da arbitragem é só imagem: o motor não a simula
 - [x] Revisão do VAR, com o lance repetido, e linha de impedimento no campo em 3D; aparecem quando o motor novo (PR 9) entrar
@@ -174,6 +175,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 29/12/2026: início e visão geral viraram painel do clube (posição, forma, condição, desfalques, caixa, tabela e notícias); jogos, competições, treino e contratos em cartões; times da partida no gramado, por setor; barra de atalhos no celular.
 - 29/12/2026: visual novo da interface, a pedido do dono do projeto: campo com camisas na escalação, fichas no mercado, escudos e cores genéricos por clube, placar com escudos, tema noturno como padrão.
 - 29/12/2026: tela de história do clube, com fundação, estádio, texto com fonte e ídolos; quem gere cargos chama e encerra ídolos como embaixador ou coordenador da base.
 - 29/12/2026: contratos, copas, histórico e partidas do mundo ao vivo na interface; corrigidos os 15 defeitos da revisão independente.
