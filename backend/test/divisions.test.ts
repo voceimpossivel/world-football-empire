@@ -59,7 +59,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   const cups = async (season: string) => (await db.query<{ name: string; state: string; pools: Record<string, number>; countries: Record<string, number>; feeds: number }>(
     `SELECT c.name, e.state, (SELECT count(*)::int FROM competitions.feed f WHERE f.to_edition_id = e.id) feeds, (SELECT json_object_agg(pool, n) FROM (SELECT pool, count(*) n FROM competitions.entry WHERE edition_id = e.id GROUP BY 1) x) pools,
        (SELECT json_object_agg(country, n) FROM (SELECT country, count(*) n FROM competitions.entry WHERE edition_id = e.id GROUP BY 1) x) countries
-     FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id WHERE c.country_id IS NULL AND e.season = $1 ORDER BY c.name`, [season])).rows;
+     FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id WHERE c.country_id IS NULL AND c.name NOT LIKE '%UEFA' AND e.season = $1 ORDER BY c.name`, [season])).rows;
   assert.deepEqual((await cups('2027')).map((x) => [x.name, x.state, x.pools, x.feeds]), [
     ['Copa Libertadores', 'finished', { grupos: 28, fase2: 13, fase1: 6 }, 0], ['Copa Sul-Americana', 'finished', { grupos: 12, fase1: 32, libertadores_fase3: 4, libertadores_terceiros: 8 }, 2], ['Recopa Sul-Americana', 'finished', { campeoes: 2 }, 0]]);
   assert.deepEqual([await inTx(db, (tx) => openNextContinental(tx, ask)), await inTx(db, (tx) => openNextContinental(tx, ask))], [2, 0]);
@@ -89,7 +89,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   const one = async (sql: string) => (await db.query<{ n: number }>(sql)).rows[0]!.n;
   assert.equal(await one(`SELECT count(*)::int n FROM (SELECT x.team_id FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.country_id IS NULL AND c.name <> 'Recopa Sul-Americana' AND e.season = '2028' GROUP BY 1 HAVING count(*) > 1) y`), 0, 'ninguém nas duas');
   // Campeões das ligas e das duas copas estão na Libertadores seguinte.
-  assert.equal(await one(`SELECT count(*)::int n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.season = '2027' AND c.category = 'men_first' AND (c.tier = 1 AND e.state = 'finished' OR c.country_id IS NULL) AND c.name <> 'Recopa Sul-Americana'
+  assert.equal(await one(`SELECT count(*)::int n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.season = '2027' AND c.category = 'men_first' AND (c.tier = 1 AND e.state = 'finished' OR c.country_id IS NULL) AND c.name <> 'Recopa Sul-Americana' AND c.name NOT LIKE '%UEFA'
     AND NOT EXISTS (SELECT 1 FROM competitions.entry x JOIN competitions.edition f ON f.id = x.edition_id JOIN competitions.competition d ON d.id = f.competition_id WHERE d.name = 'Copa Libertadores' AND f.season = '2028' AND x.team_id = e.champion_team_id)`), 0);
   // Prêmios das duas copas: pagos no fechamento do mês, uma vez só, a quem chegou a cada fase, e o título ao campeão.
   const paid = async () => (await db.query<{ cup: string; posts: number; titles: number; clubs: number; champion: boolean }>(

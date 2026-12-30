@@ -160,9 +160,9 @@ export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(
     totals: { titles: first.filter((p) => p.champion).length, youthTitles: past.filter((p) => p.champion).length - first.filter((p) => p.champion).length,
       promotions: first.filter((p) => p.outcome === 'promoted').length, relegations: first.filter((p) => p.outcome === 'relegated').length },
     seasons: [...new Set([...past.map((p) => p.season), ...changes.keys()])].sort().reverse().map((season) => {
-      const r = changes.get(season);
+      const r = changes.get(season), played = past.filter((p) => p.season === season);
       return {
-        season, competitions: past.filter((p) => p.season === season).map(({ season: _, ...p }) => p),
+        season, seasonStartsYear: Math.min(Number(season), ...played.map((p) => p.seasonStartsYear)), competitions: played.map(({ season: _, seasonStartsYear: __, ...p }) => p),
         reputation: r ? { before: shown(r.before), after: shown(r.after), parts: inside ? { performance: r.performance, titles: r.titles, division: r.division, finance: r.finance, adjustment: r.adjustment } : null } : null,
       };
     }),

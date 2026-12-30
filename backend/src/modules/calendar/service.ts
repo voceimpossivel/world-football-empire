@@ -47,8 +47,9 @@ async function saveStageDays(tx: Tx, editionId: string, w: Window, last: number)
     const days = given[s.key]?.map(toDay);
     // Datas em ordem crescente dentro da fase, e cada fase depois da anterior de que ela depende.
     if (days?.length !== datesOf(s, sizes.get(s.key)!, i ? null : opening) || days.some((d, j) => !(d > (j ? days[j - 1]! : before - 1)) || d > last)) throw new AppError('invalid_request', ['stages']);
-    if (!s.beside) before = days[0]!;
-    await tx.query('INSERT INTO calendar.stage_days VALUES ($1,$2,$3)', [editionId, s.key, given[s.key]]);
+    if (!s.beside && days.length) before = days[0]!;
+    // Fase já toda disputada quando o mundo começa não tem data nenhuma a marcar.
+    if (days.length) await tx.query('INSERT INTO calendar.stage_days VALUES ($1,$2,$3)', [editionId, s.key, given[s.key]]);
   }
 }
 
