@@ -1,6 +1,6 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
 import { holder, keeperNear, Lean, reaches } from './touch.ts';
-import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
+import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
@@ -20,7 +20,7 @@ import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
 import { town, walkers } from './town.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
-import { bytes, picture } from './files.ts';
+import { LATER, bytes, picture } from './files.ts';
 import type { Pitch } from './paint.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
 import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
@@ -54,7 +54,7 @@ function loadAround(): Promise<Around> {
 }
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
 function load(): Promise<Model> {
-  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'), image('sky'), image('turf'), image('concrete'),
+  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face-mini'), image('fields'), image('lines'), image('sky'), image('turf-mini'), image('concrete-mini'),
     // Sem este arquivo a partida acontece igual, com rostos inventados.
     bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
     .then(([body, faces, atlas, cloth, face, fields, lines, heaven, field, cement, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, heaven, field, cement, portraits })).catch((e: unknown) => { assets = null; throw e; });
@@ -167,6 +167,7 @@ export class Viewer {
   #town: Group | null = null;
   readonly #stands: Group;
   readonly #rough: Texture;
+  readonly #small: Record<(typeof LATER)[number], Texture>;
   #gone = false;
   /** Torcida, bancos e cidade já estão na cena. */
   filled = false;
@@ -217,9 +218,19 @@ export class Viewer {
     while (sync && !gl.isContextLost() && gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED && performance.now() - begun < 8000) await new Promise((ok) => setTimeout(ok, 15));
     if (sync) gl.deleteSync(sync);
   }
+  /** Troca as miniaturas do rosto, do gramado e do concreto pelas fotos inteiras. Sem elas a partida segue com as miniaturas. */
+  async #sharpen(): Promise<void> {
+    await Promise.all(LATER.map(async (name) => {
+      const full = await picture(name).catch(() => null), t = this.#small[name];
+      if (!full || this.#gone) return;
+      await full.decode().catch(() => {}); if (this.#gone) return;
+      t.dispose(); t.source = new Source(full); t.needsUpdate = true;
+    }));
+  }
   async #fill(): Promise<void> {
     // Vários passos por quadro enquanto couberem em poucos milésimos.
     let since = performance.now();
+    await this.#sharpen(); if (this.#gone) return;
     const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
     for (const group of [this.#crowd, this.#bench]) {
       for (const wait of group.portraits) { await wait; if (this.#weak) await this.#settled(); await turn(); if (this.#gone) return; }
@@ -268,6 +279,7 @@ export class Viewer {
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#photo = heaven.clone(); this.#photo.generateMipmaps = false; this.#photo.minFilter = LinearFilter; this.#photo.needsUpdate = true; this.#sky = sky(this.#photo); this.#streaks = streaks(PLAYERS + 5 + MOST);
     const rough = this.#rough = cement.clone(); rough.anisotropy = 4; rough.needsUpdate = true;
+    this.#small = { face: mine.face, turf: lawn, concrete: rough };
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);

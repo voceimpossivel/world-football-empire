@@ -92,8 +92,8 @@ const ring = (n: number, rows: number): Tier[] => {
 
 export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] = { value: 0 }): Layout {
   const plan = venue?.plan ?? USUAL, capacity = Math.max(300, venue?.capacity ?? 41000), track = plan.track === true, usual = guess(capacity, track);
-  // Lado sem número de anéis, em estádio grande: o mais provável é acompanhar os outros.
-  const others = capacity < 28000 ? 0 : Math.max(0, ...Object.values(plan.stands ?? {}).map((s) => s?.tiers ?? 0));
+  // Lado sem número de anéis, em estádio de mais de 70 mil lugares: só assim eles cabem, e o mais provável é acompanhar os outros.
+  const others = capacity < 70000 ? 0 : Math.max(0, ...Object.values(plan.stands ?? {}).map((s) => s?.tiers ?? 0));
   // Quando a fonte descreve o lado e não fala em cobertura, o mais provável é não haver.
   const stand = (s: Side): Stand => { const [known, base] = [plan.stands?.[s], usual[s]]; return { tiers: known?.tiers ?? Math.max(base.tiers, others), roof: known?.roof ?? (known ? (s === 'main' ? 'partial' : 'none') : base.roof) }; };
   const outline = plan.outline ?? (plan.corners === 'open' ? 'straight' : track ? 'oval' : 'rounded'), L = p.length / 2 + (plan.endGap ?? (track ? 27 : 9)), W = p.width / 2 + (plan.sideGap ?? (track ? 19 : 8));
