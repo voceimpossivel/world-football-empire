@@ -1,12 +1,15 @@
 {
   "country": "LVA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393296964",
-    "https://en.wikipedia.org/w/index.php?oldid=1393677868"
+    "https://en.wikipedia.org/w/index.php?oldid=1393677868",
+    "https://www.rsssf.org/tablesl/let2026.html"
   ],
   "competitions": [
-    {"competition": "Virslīga", "season": 2026, "tier": 1, "entries": {"clubes": ["lva-riga", "lva-auda", "lva-grobina", "lva-liepaja", "lva-daugavpils", "lva-fs-jelgava", "lva-ogre-united", "lva-rfs", "lva-super-nova", "lva-tukums-2000"]}},
+    {"competition": "Virslīga", "season": 2027, "tier": 1, "entries": {"clubes": ["lva-riga", "lva-auda", "lva-grobina", "lva-liepaja", "lva-daugavpils", "lva-fs-jelgava", "lva-rfs", "lva-super-nova", "lva-tukums-2000", "lva-fk-metta"]}},
+    {"competition": "2. līga", "season": 2026, "tier": 3, "entries": {"grupo_a": ["lva-liepaja-2", "lva-salaspils", "lva-fs-jelgava-2", "lva-kekava-auda", "lva-dienvidkurzeme", "lva-afa-olaine", "lva-viola", "lva-iecava", "lva-karosta", "lva-daugava-union"], "grupo_b": ["lva-daugavpils-2", "lva-rigas-futbola-skola", "lva-jdfs-alberts-2", "lva-speks-vss", "lva-dinamo-riga", "lva-aliance", "lva-cesis", "lva-sk-babite", "lva-livani", "lva-augsdaugava"]}},
+    {"competition": "Virslīga", "season": 2026, "entries": {"clubes": ["lva-riga", "lva-auda", "lva-grobina", "lva-liepaja", "lva-daugavpils", "lva-fs-jelgava", "lva-ogre-united", "lva-rfs", "lva-super-nova", "lva-tukums-2000"]}},
     {"competition": "Primeira Liga", "season": 2026, "tier": 2, "entries": {"clubes": ["lva-valmiera-fc", "lva-fk-metta", "lva-fk-smiltene-bjss", "lva-jdfs-alberts", "lva-jfk-ventspils", "lva-leevon-ppk", "lva-marupes-sc", "lva-rezeknes-fa-bjss", "lva-riga-mariners", "lva-skanstes-sk", "lva-fk-tukums-2000-2", "lva-rfs-2", "lva-riga-fc-2", "lva-super-nova-2"]}}
   ],
   "clubs": [
@@ -16,12 +19,12 @@
     {"id": "lva-liepaja", "name": "Liepāja", "short": "LIE", "region": "LPX", "city": "Liepāja", "founded": 2014, "stadium": "Daugava Stadium", "capacity": 4022, "colours": ["#0A7A36", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q15939830"},
     {"id": "lva-daugavpils", "name": "Daugavpils", "short": "DAU", "region": "DGV", "city": "Daugavpils", "founded": 2009, "stadium": "Esplanādes stadions", "capacity": 575, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q4155223"},
     {"id": "lva-fs-jelgava", "name": "FS Jelgava", "short": "FSJ", "region": "JEL", "city": "Jelgava", "founded": 2017, "stadium": "Zemgale Olympic Center", "capacity": 1560, "colours": ["#780000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q108457654"},
-    {"id": "lva-ogre-united", "name": "Ogre United", "short": "OGR", "region": "067", "city": "Ogre", "founded": 2022, "stadium": "Ogres stadions", "capacity": 1262, "colours": ["#000055", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q134883767"},
+    {"id": "lva-ogre-united", "name": "Ogre United", "short": "OGR", "region": "067", "city": "Ogre", "founded": 2022, "stadium": "Ogres stadions", "capacity": 1262, "colours": ["#000055", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q134883767"},
     {"id": "lva-rfs", "name": "RFS", "short": "RFS", "region": "RIX", "city": "Riga", "founded": 2016, "stadium": "LNK Sporta Parks", "capacity": 1700, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q995093"},
     {"id": "lva-super-nova", "name": "Super Nova", "short": "SUP", "region": "087", "city": "Salaspils", "founded": 2000, "stadium": "Jānis Skredelis' Stadium", "capacity": 396, "colours": ["#FFEF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q57652441"},
     {"id": "lva-tukums-2000", "name": "Tukums 2000", "short": "TUK", "region": "099", "city": "Tukums", "founded": 2000, "stadium": "Tukuma Pilsētas Stadions", "capacity": 425, "colours": ["#008433", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q4465069"},
     {"id": "lva-valmiera-fc", "name": "Valmiera FC", "short": "VAL", "region": "113", "city": "Valmiera", "founded": 1996, "stadium": "Jāņa Daliņa stadions", "capacity": 2000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q2038822"},
-    {"id": "lva-fk-metta", "name": "FK Metta", "short": "FKM", "region": "RIX", "city": "Riga", "founded": 2006, "stadium": "Futbola Centrs \"Rūpnīca\"", "capacity": 500, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q1576467"},
+    {"id": "lva-fk-metta", "name": "FK Metta", "short": "FKM", "region": "RIX", "city": "Riga", "founded": 2006, "stadium": "Futbola Centrs \"Rūpnīca\"", "capacity": 500, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q1576467"},
     {"id": "lva-fk-smiltene-bjss", "name": "FK Smiltene/BJSS", "short": "FSB", "region": "094", "city": "Smiltene", "founded": 2000, "stadium": "Tepera Stadions", "capacity": 500, "colours": ["#ED0505", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q5426036"},
     {"id": "lva-jdfs-alberts", "name": "JDFS Alberts", "short": "JDF", "region": "RIX", "city": "Riga", "founded": 2008, "stadium": "Rigas Hanzas Vidsskolas Laukums", "capacity": 1000, "colours": ["#FF6600", "#000000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q20575933"},
     {"id": "lva-jfk-ventspils", "name": "JFK Ventspils", "short": "JFK", "region": "VEN", "city": "Ventspils", "founded": 1997, "stadium": "Ventspils 2.pamtaskolas Stadions", "capacity": 500, "colours": ["#FFEF00", "#FFD700"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q18831"},
@@ -33,6 +36,26 @@
     {"id": "lva-fk-tukums-2000-2", "name": "FK Tukums 2000-2", "short": "FKT", "region": "099", "city": "Tukums", "founded": null, "stadium": "Tukuma Mākslīgais Futbola Laukums", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
     {"id": "lva-rfs-2", "name": "RFS-2", "short": "RFX", "region": "RIX", "city": "Riga", "founded": null, "stadium": "LNK Sporta Parks reserve stadium", "capacity": 420, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
     {"id": "lva-riga-fc-2", "name": "Riga FC-2", "short": "RIF", "region": "RIX", "city": "Riga", "founded": null, "stadium": "Mežaparks sporta Parks", "capacity": 1500, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
-    {"id": "lva-super-nova-2", "name": "Super nova-2", "short": "SUN", "region": "RIX", "city": "Riga", "founded": null, "stadium": "Sporta bāze Krasts", "capacity": 250, "colours": ["#FFEF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true}
+    {"id": "lva-super-nova-2", "name": "Super nova-2", "short": "SUN", "region": "RIX", "city": "Riga", "founded": null, "stadium": "Sporta bāze Krasts", "capacity": 250, "colours": ["#FFEF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
+    {"id": "lva-liepaja-2", "name": "Liepāja 2", "short": "LIP", "region": "LPX", "city": "Liepāja", "founded": null, "stadium": null, "capacity": null, "colours": ["#0A7A36", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "lva-salaspils", "name": "Salaspils", "short": "SAL", "region": "087", "city": "Salaspils", "founded": 2012, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q19365065"},
+    {"id": "lva-fs-jelgava-2", "name": "FS Jelgava 2", "short": "FJE", "region": "JEL", "city": "Jelgava", "founded": null, "stadium": null, "capacity": null, "colours": ["#780000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "lva-kekava-auda", "name": "Ķekava/Auda", "short": "KEK", "region": null, "city": "Ķekava", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-dienvidkurzeme", "name": "Dienvidkurzeme", "short": "DIE", "region": null, "city": "Grobiņa", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-afa-olaine", "name": "AFA Olaine", "short": "AFA", "region": null, "city": "Olaine", "founded": 2013, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q19365063"},
+    {"id": "lva-viola", "name": "Viola", "short": "VIO", "region": "JEL", "city": "Jelgava", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-iecava", "name": "Iecava", "short": "IEC", "region": null, "city": "Iecava", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q5426160"},
+    {"id": "lva-karosta", "name": "Karosta", "short": "KAR", "region": "LPX", "city": "Liepāja", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q31501536"},
+    {"id": "lva-daugava-union", "name": "Daugava/Union", "short": "DUN", "region": "RIX", "city": "Riga", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-daugavpils-2", "name": "Daugavpils 2", "short": "DAG", "region": "DGV", "city": "Daugavpils", "founded": null, "stadium": null, "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "lva-rigas-futbola-skola", "name": "Rīgas Futbola skola", "short": "RIA", "region": "RIX", "city": "Riga", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-jdfs-alberts-2", "name": "JDFS Alberts 2", "short": "JDA", "region": "RIX", "city": "Riga", "founded": null, "stadium": null, "capacity": null, "colours": ["#FF6600", "#000000"], "tier": 3, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
+    {"id": "lva-speks-vss", "name": "Spēks VSS", "short": "SPE", "region": "113", "city": "Valmiera", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-dinamo-riga", "name": "Dinamo Rīga", "short": "DIN", "region": "RIX", "city": "Riga", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-aliance", "name": "Aliance", "short": "ALI", "region": "RIX", "city": "Riga", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-cesis", "name": "Cēsis", "short": "CES", "region": null, "city": "Cēsis", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-sk-babite", "name": "SK Babīte", "short": "SKB", "region": null, "city": "Babīte", "founded": 2015, "stadium": "Skonto Stadium", "capacity": 8087, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q23817748"},
+    {"id": "lva-livani", "name": "Līvāni", "short": "LIV", "region": null, "city": "Līvāni", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "lva-augsdaugava", "name": "Augšdaugava", "short": "AUG", "region": null, "city": "Ilūkste", "founded": 1988, "stadium": "Ilūkstes pilsētas stadions", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q2704787"}
   ]
 }
