@@ -217,7 +217,7 @@
     {"id": "bra-abc", "squadAsOf": "2026-12-04", "source": "https://pt.wikipedia.org/wiki/Predefinição:Elenco_atual_do_ABC_Futebol_Clube", "players": [
       {"name": "Edson", "pos": "CB", "birth": "1991-07-01", "wikidata": "Q16337384", "height": 183},
       {"name": "Wellington Carvalho", "pos": "CB", "birth": "1993-02-15", "wikidata": "Q7981342"},
-      {"name": "Arthur Henrique", "pos": "LB", "birth": "1994-05-17"},
+      {"name": "Arthur Henrique", "pos": "LB", "birth": "1994-05-17", "wikidata": "Q21901354"},
       {"name": "Camacho", "pos": "DM", "birth": "1990-03-02", "wikidata": "Q5615958", "height": 181},
       {"name": "Wallyson", "pos": "FW", "birth": "1988-10-17", "wikidata": "Q2005429", "height": 179},
       {"name": "Wallace", "pos": "GK", "yearGuess": 1996},
