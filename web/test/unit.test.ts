@@ -391,6 +391,14 @@ test('alcance da busca: parte do caixa e da folha, nunca mais do que a folha ain
   assert.equal(capsOf({ ...m, cash: null }, 'sensible'), null);
 });
 
+test('todo país do catálogo tem nome na tela, e não a sigla', async () => {
+  const { countryName } = await import('../src/app/country.ts');
+  const codes = readdirSync(new URL('../../backend/src/app/universe/clubs/countries', import.meta.url)).map((f) => f.replace('.json', ''));
+  assert.ok(codes.length > 200);
+  for (const locale of ['pt-BR', 'en', 'es']) assert.deepEqual(codes.filter((c) => countryName(c, locale) === c), [], locale);
+  assert.deepEqual(['BOL', 'RSA', 'TAN'].map((c) => countryName(c, 'pt-BR')), ['Bolívia', 'África do Sul', 'Tanzânia']);
+});
+
 test('placar: gols do mesmo autor numa linha, gol contra com o autor do outro time e expulso no fim', () => {
   const T = 50 * 60, e = (m: number, type: string, side: 'home' | 'away', detail: string) => ({ tick: m * T, type, side, detail });
   const events = [e(9.5, 'goal', 'home', 'player=9 assist=7'), e(20.5, 'red_card', 'home', 'player=3 reason=violent'), e(30.5, 'goal', 'home', 'player=4 own=1'), e(40.5, 'goal', 'home', 'player=9'), e(41, 'goal', 'away', 'player=10')];
