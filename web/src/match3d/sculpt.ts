@@ -28,6 +28,8 @@ export class Sculptor {
   readonly #neck: { i: number; give: number; near: number[]; share: number[] }[];
   /** Quanto cada alça do rosto puxa cada ponto; depende só do boneco, então se calcula uma vez. */
   #pull: { at: readonly number[]; points: number[]; shares: Float32Array } | null = null;
+  /** Pele do rosto: cada lugar, os vizinhos dele e os pontos que moram ali. Serve para medir o que é fundo e o que é saliente. */
+  readonly #skin: { spots: number[]; first: number[]; next: number[]; points: [number, number][] };
   constructor(asset: PlayerAsset, measures: Readonly<Record<string, Measure>>) {
     this.#asset = asset; this.#measures = measures; this.#sum = new Float32Array(asset.vertices * 3);
     const first = new Map<string, number>(), part = new Uint8Array(asset.vertices);
@@ -38,14 +40,15 @@ export class Sculptor {
       return old ?? i;
     });
     this.#neck = neckOf(asset);
+    this.#skin = this.#nearby();
   }
   get names(): string[] { return Object.keys(this.#measures); }
   /** Escreve posições e direções da superfície. */
   carve(look: Look, position: Float32Array, normal: Int8Array, /** Recebe a pele antes do cabelo: é onde cada fio nasce. */ root?: Float32Array): void {
     const { tufts, parts } = this.#asset;
     position.set(this.#asset.position);
-    // O modelo nasce de olho arregalado: em repouso, a pálpebra cobre a borda de cima da íris. A sobrancelha média também nasce caída, com ar de tristeza.
-    for (const [name, force] of Object.entries({ ...look.shape, eyeOpen: (look.shape['eyeOpen'] ?? 0) - 0.45, browAngle: (look.shape['browAngle'] ?? 0) - 0.32 })) {
+    // O modelo nasce de olho arregalado: em repouso, a pálpebra cobre a borda de cima da íris. A sobrancelha média também nasce caída, com ar de tristeza; em quem foi medido por foto a correção é maior.
+    for (const [name, force] of Object.entries({ ...look.shape, eyeOpen: (look.shape['eyeOpen'] ?? 0) - (look.mould ? 0.7 : 0.5), browAngle: (look.shape['browAngle'] ?? 0) * (look.mould ? 1 : 0.6) - (look.mould ? 0.68 : 0.42), browHigh: (look.shape['browHigh'] ?? 0) - 0.25, browOut: (look.shape['browOut'] ?? 0) + 0.35, lipTop: (look.shape['lipTop'] ?? 0) + 0.35, lipBottom: (look.shape['lipBottom'] ?? 0) + 0.4 })) {
       const m = this.#measures[name];
       if (!m || !force) continue;
       const whole = (force * m.most) / 127, tilt = (hash(Math.floor(look.seed * 1e6), name.length, name.charCodeAt(0) + name.charCodeAt(name.length - 1)) - 0.5) * 0.5;
@@ -60,6 +63,32 @@ export class Sculptor {
     this.#fall(tufts.hair, position, look);
     this.#grow(tufts.beard, position, normal, (x, y, z, _up, grown) => beardAt(look, x, y, z, grown));
     this.#shade(position, normal, ['hair', 'beard']);
+  }
+  #nearby(): { spots: number[]; first: number[]; next: number[]; points: [number, number][] } {
+    const { index, parts, region } = this.#asset, [from, n] = parts['face']!, by = new Map<number, Set<number>>(), points = new Map<number, number>();
+    for (let t = from; t < from + n; t += 3) for (let k = 0; k < 3; k++) {
+      const v = index[t + k]!; if (Math.round(region[v]! / 40) !== 6) continue;
+      const s = this.#seam[v]!, set = by.get(s) ?? new Set<number>(); by.set(s, set); points.set(v, s); set.add(this.#seam[index[t + ((k + 1) % 3)]!]!); set.add(this.#seam[index[t + ((k + 2) % 3)]!]!);
+    }
+    const spots = [...by.keys()], place = new Map(spots.map((s, i) => [s, i])), first = [0], next: number[] = [];
+    for (const s of spots) { for (const o of by.get(s)!) if (place.has(o)) next.push(place.get(o)!); first.push(next.length); }
+    return { spots, first, next, points: [...points].map(([v, s]) => [v, place.get(s)!]) };
+  }
+  /** O relevo de cada um: quanto a pele afunda (positivo) ou salta, em volta de cada ponto, de perto e de longe. Vira sombra e brilho no rosto. */
+  hollows(position: Float32Array, normal: Int8Array, out: Int8Array): void {
+    const { spots, first, next, points } = this.#skin, m = spots.length, start = new Float32Array(m * 3);
+    spots.forEach((s, i) => { for (let k = 0; k < 3; k++) start[i * 3 + k] = position[s * 3 + k]!; });
+    let now = start, other = new Float32Array(m * 3);
+    const deep = [new Float32Array(m), new Float32Array(m)];
+    for (let turn = 1; turn <= 14; turn++) {
+      const to = other;
+      for (let i = 0; i < m; i++) { const a = first[i]!, b = first[i + 1]!, w = 1 / Math.max(1, b - a); for (let k = 0; k < 3; k++) { let sum = 0; for (let j = a; j < b; j++) sum += now[next[j]! * 3 + k]!; to[i * 3 + k] = b > a ? sum * w : now[i * 3 + k]!; } }
+      other = now === start ? new Float32Array(m * 3) : now; now = to;
+      const at = turn === 3 ? 0 : turn === 14 ? 1 : -1;
+      if (at >= 0) spots.forEach((s, i) => { let d = 0; for (let k = 0; k < 3; k++) d += (now[i * 3 + k]! - start[i * 3 + k]!) * (normal[s * 3 + k]! / 127); deep[at]![i] = d; });
+    }
+    // Um milímetro de fundo no miúdo e três no largo enchem a escala.
+    for (const [v, i] of points) { out[v * 2] = Math.max(-127, Math.min(127, deep[0]![i]! * 127e3)); out[v * 2 + 1] = Math.max(-127, Math.min(127, (deep[1]![i]! * 127e3) / 3)); }
   }
   #mould({ at, by }: Mould, position: Float32Array): void {
     const n = at.length / 3, rest = this.#asset.position;
@@ -93,6 +122,8 @@ export class Sculptor {
         const top = smooth(0.2, 0.75, normal[p + 1]! / 127), k = l * comb;
         // Topete sobe na frente; franja cai para a testa.
         const brow = smooth(0.06, 0.13, z), up = (look.cut.lift ?? 0) * brow, fall = (look.cut.fringe ?? 0) * smooth(0.0, 0.1, z);
+        // Risca: de um lado dela o cabelo cai para cá, do outro, para lá.
+        const sweep = (look.cut.sweep ?? 0) * smooth(-0.06, 0.0, z) * top * smooth(0.068, 0.030, Math.abs(x)); position[p]! += k * sweep * (smooth(-0.040, -0.026, x) * 1.1 - 0.2); position[p + 1]! -= k * sweep * 0.25 * Math.exp(-(((x + 0.034) / 0.007) ** 2));
         position[p + 2]! += k * (-(0.55 * top + 0.35 * (1 - top)) * (1 - fall * 2.6) + up * 0.35); position[p + 1]! += k * (-(0.30 * top + 0.55 * (1 - top)) + up * 0.95 - fall * 0.25); continue;
       }
       if (from === first) { position[p + 1]! += l * 0.18; position[p + 2]! += l * 0.12 * smooth(0.1, 0.16, z); }

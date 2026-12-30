@@ -13,8 +13,8 @@ varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAt
 /** Camadas de fios, só de perto. */
 const LAYERS = 24;
 const FRAGMENT = /* glsl */ `
-uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows, uTips; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge, uLong;
-varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;
+uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows, uTips; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge, uLong, uSweep;
+varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas; varying vec2 vHollow;
 float grain(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -56,7 +56,7 @@ const COLOUR = /* glsl */ `
 vec3 tint = texture2D(uAtlas, vAtlas).rgb * 2.0; float shade = tint.g;
 // A parte vem inteira; na camisa, a sobra diz quanto falta para a gola ou o punho.
 int part = int(vRegion + 0.5);
-vec3 tone = uSkin * 0.9 * tint; float rough = 0.52; float bump = 0.0;
+vec3 tone = uSkin * 0.9 * tint; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, 0.86); float rough = 0.52; float bump = 0.0;
 if (part == 6 || part == 4) {
   // Rosto: a textura traz a pele clara à esquerda e a escura à direita; a cor é a do jogador.
   vec3 f = texture2D(uFields, vAtlas).rgb, d = mix(texture2D(uFace, vAtlas * vec2(0.5, 1.0)).rgb, texture2D(uFace, vAtlas * vec2(0.5, 1.0) + vec2(0.5, 0.0)).rgb, uDark) * 2.0;
@@ -70,18 +70,18 @@ if (part == 6 || part == 4) {
     // O bigode é curto demais para ter volume: fica pintado na pele, fio a fio.
     float there = jaw ? rough_ * (1.0 - lip) : much;
     // Penteado: o fio nasce num ponto e a ponta cai mais atrás e mais embaixo; crespo cresce reto.
-    vec3 lean = jaw ? vec3(0.0, -0.004, 0.0) : vec3(sign(vRest.x) * 0.10, -0.45, -1.0) * uLong * 1.5 * (1.0 - 0.85 * uCut.w), q = vRest - lean * vLayer;
+    vec3 lean = jaw ? vec3(0.0, -0.004, 0.0) : (vec3(sign(vRest.x) * 0.10, -0.45, -1.0) + uSweep * smoothstep(1.735, 1.76, vRest.y) * vec3(smoothstep(-0.040, -0.026, vRest.x) * 3.0 - 1.4, 0.0, 0.7)) * uLong * 1.5 * (1.0 - 0.85 * uCut.w), q = vRest - lean * vLayer;
     float wild = mix(noise(vec3(q.x * 1700.0, q.y * 260.0, q.z * 330.0)) * 0.6 + noise(vec3(q.x * 640.0, q.y * 100.0, q.z * 130.0)) * 0.4, noise(q * 1350.0) * 0.6 + noise(q * 480.0) * 0.4, jaw ? max(0.55, uCut.w) : uCut.w);
     // Fio liso anda em mechas: umas acabam antes das outras, e entre elas fica sombra. É o que separa cabelo penteado de escova.
     float lock_ = noise(vec3(q.x * 210.0 + noise(q * 60.0) * 1.6, q.y * 34.0, q.z * 40.0)) * 0.65 + noise(vec3(q.x * 520.0, q.y * 70.0, q.z * 85.0)) * 0.35, flat_ = jaw ? 0.0 : 1.0 - smoothstep(0.25, 0.6, uCut.w);
     // Cacho solto: bolas de fio com sombra entre elas.
-    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.0165, 0.018, uLong) * (1.0 - uRows); vec3 curl_ = vRest + 0.004 * vec3(noise(vRest * 150.0), noise(vRest * 150.0 + 9.0), noise(vRest * 150.0 + 21.0)); lock_ = mix(lock_, smoothstep(0.0, 0.42, abs(noise(curl_ * 175.0) - 0.5) * 2.0) * 0.8 + noise(vRest * 520.0) * 0.2, step(0.01, ring)); flat_ = max(flat_, ring);
+    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.0165, 0.018, uLong) * (1.0 - uRows); vec3 curl_ = vRest + 0.004 * vec3(noise(vRest * 150.0), noise(vRest * 150.0 + 9.0), noise(vRest * 150.0 + 21.0)); lock_ = mix(lock_, smoothstep(0.0, 0.42, abs(noise(curl_ * 120.0) - 0.5) * 2.0) * 0.8 + noise(vRest * 520.0) * 0.2, step(0.01, ring)); flat_ = max(flat_, ring);
     // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
     float front = jaw ? 1.0 : smoothstep(0.001, 0.019, (f.r - 0.5) / 8.0 - recess(vRest) + 0.004 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
     if (noise(vec3(q.x * 2100.0, q.y * 190.0, q.z * 260.0)) > 0.18 + 0.85 * front) discard;
     if (wild < mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.2, 0.9, there)) * 1.2 || (jaw && uBeard.y < 0.001)) discard;
     vec3 dye = jaw ? uHair : mix(uHair, uTips, smoothstep(0.35, 0.85, vLayer) * smoothstep(1.735, 1.765, vRest.y) * smoothstep(-0.03, 0.05, vRest.z) * smoothstep(0.35, 0.62, lock_));
-    tone = dye * mix(0.30, 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.25 + 2.3 * lock_ * lock_, ring), flat_) * mix(1.5, 1.0, front); rough = 0.82; bump = wild * 1.6;
+    tone = dye * mix(0.30, 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.25 + 2.3 * lock_ * lock_, ring), flat_) * mix(1.15, 1.0, front); rough = 0.82; bump = wild * 1.6;
 #else
     float there = jaw ? rough_ : much, fray = noise(vRest * (jaw ? 1500.0 : 1100.0));
     if (there < 0.32 + 0.5 * fray || (jaw && uBeard.y < 0.001)) discard;
@@ -98,7 +98,7 @@ if (part == 6 || part == 4) {
     tone = mix(tone, uHair, clamp(max(much * 0.93, rough_ * 0.8), 0.0, 1.0)); tone = mix(tone, uBrows, clamp(smoothstep(0.42 - 0.40 * uBrow, 0.62 - 0.42 * uBrow, f.b), 0.0, 0.9)); rough = 0.6;
 #else
     float ax = abs(vRest.x), clip_ = length(vec2((ax - 0.0303) / 0.0165, (vRest.y - 1.687) / 0.0075));
-    float photo = (texture2D(uLines, vAtlas).r - 0.502) * 2.0, fine = photo * (0.12 + 0.55 * uAge * uAge), pore = noise(vRest * 1500.0) - 0.5;
+    float photo = (texture2D(uLines, vAtlas).r - 0.502) * 2.0, fine = photo * (0.34 + 0.45 * uAge * uAge), pore = noise(vRest * 1500.0) - 0.5;
     // Perto da emenda do pescoço, as duas peles vão para o mesmo tom liso.
     float neck = (1.0 - smoothstep(1.628, 1.672, vRest.y)) * (1.0 - smoothstep(0.095, 0.125, vRest.z));
     // Sangue mais perto da pele nas bochechas, no nariz e nas orelhas; olheira; manchas largas, diferentes em cada um.
@@ -112,11 +112,14 @@ if (part == 6 || part == 4) {
     skin *= mix(vec3(1.0), vec3(0.42, 0.33, 0.3), mole * 0.7);
     // Sombra de contato: a luz não chega ao fundo da órbita, ao lado das asas do nariz, às narinas e debaixo do lábio.
     #define PIT(px, py, sx, sy) exp(-pow((ax - (px)) / (sx), 2.0) - pow((vRest.y - (py)) / (sy), 2.0))
-    float fore = smoothstep(0.10, 0.13, vRest.z), pit = PIT(0.0165, 1.692, 0.0065, 0.0085) * 0.55 + PIT(0.032, 1.6975, 0.016, 0.0035) * 0.45 + PIT(0.0205, 1.6435, 0.0028, 0.0075) * 0.55 + PIT(0.0, 1.6325, 0.013, 0.0035) * 0.35 + PIT(0.0, 1.5995, 0.015, 0.0035) * 0.40 + PIT(0.0285 + (1.64 - vRest.y) * 0.35, 1.632, 0.0028, 0.011) * (0.12 + 0.3 * uAge);
-    skin *= mix(vec3(1.0), vec3(0.50, 0.40, 0.38), clamp((1.0 - 0.6 * smoothstep(0.0009, 0.0035, fwidth(vRest.y))) * (pit * 1.35 + PIT(0.0115, 1.668, 0.0040, 0.016) * 0.30 + PIT(0.0072, 1.6395, 0.0036, 0.0022) * 0.9) * fore, 0.0, 1.0));
+    float fore = smoothstep(0.10, 0.13, vRest.z), pit = PIT(0.0165, 1.692, 0.0065, 0.0085) * 0.55 + PIT(0.032, 1.6975, 0.016, 0.0035) * 0.45 + PIT(0.0205, 1.6435, 0.0028, 0.0075) * 0.25 + PIT(0.0, 1.6325, 0.013, 0.0035) * 0.35 + PIT(0.0, 1.5995, 0.015, 0.0035) * 0.40 + PIT(0.0285 + (1.64 - vRest.y) * 0.35, 1.632, 0.0028, 0.011) * (0.12 + 0.3 * uAge);
+    skin *= mix(vec3(1.0), vec3(0.50, 0.40, 0.38), clamp((1.0 - 0.6 * smoothstep(0.0009, 0.0035, fwidth(vRest.y))) * (pit * 1.35 + PIT(0.0115, 1.668, 0.0040, 0.016) * 0.08 + PIT(0.0072, 1.6395, 0.0036, 0.0022) * 0.9) * fore, 0.0, 1.0));
+    // Relevo próprio: o que afunda neste rosto escurece e avermelha, o que salta clareia.
+    float sunk = clamp(vHollow.x * 0.8 + vHollow.y * 0.55, -1.0, 1.0) * mix(1.0, 0.5, smoothstep(1.632, 1.645, vRest.y) * (1.0 - smoothstep(0.022, 0.030, ax))) * (1.0 - neck) * smoothstep(1.56, 1.60, vRest.y);
+    skin *= mix(vec3(1.0), vec3(0.50, 0.37, 0.32), max(0.0, sunk)) * (1.0 + 0.16 * max(0.0, -sunk));
     // Barba feita: sombra fria no queixo e no maxilar de todo adulto, mais forte em quem tem o cabelo escuro.
     skin *= mix(vec3(1.0), vec3(0.84, 0.87, 0.90), smoothstep(-0.002, 0.014, beard) * (1.0 - uDark) * (0.35 + 0.65 * fract(uSeed * 13.0)));
-    tone = uSkin * vec3(0.87, 0.9, 0.97) * skin;
+    tone = uSkin * vec3(0.87, 0.9, 0.97) * skin; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, 0.86);
     float mouth = length(vec2(vRest.x / 0.0262, (vRest.y - 1.6138) / (vRest.y > 1.6138 ? 0.0098 : 0.0112))), lips = (1.0 - smoothstep(0.72, 1.12, mouth)) * smoothstep(0.13, 0.14, vRest.z);
     tone *= mix(vec3(1.0), mix(vec3(1.02, 0.76, 0.76), vec3(1.0, 0.78, 0.8), uDark) * (0.92 + 0.22 * noise(vec3(vRest.x * 1500.0, vRest.y * 160.0, 3.0))) * (vRest.y > 1.6142 ? 0.80 : 1.06), lips);
     // Boca fechada: a linha entre os lábios fica na sombra.
@@ -133,17 +136,19 @@ if (part == 6 || part == 4) {
     float line_ = (f.r - 0.5) / 8.0 - recess(vRest), loose = smoothstep(-0.007, 0.003, line_) * smoothstep(0.35, 0.8, strand) * uCut.z * mix(1.0, fadeAt(vRest.y), uCut.y) * 0.55;
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
     float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
+    float burn = exp(-pow((vRest.z - 0.040 - (1.70 - vRest.y) * 0.05) / 0.0125, 2.0)) * smoothstep(0.055, 0.066, ax) * smoothstep(1.638, 1.675, vRest.y) * (1.0 - smoothstep(1.715, 1.735, vRest.y)) * uCut.z;
+    sides = max(sides, burn * mix(0.85, 0.5, uCut.y) * (0.45 + 0.75 * strand));
     float shadow_ = smoothstep(-0.004, 0.012, beard) * (uBeard.x > 0.0 || uBeard.w > 0.0 ? 0.0 : 0.16);
-    float cover = clamp(max(max(sides * 0.93 * smoothstep(0.75 - 1.1 * smoothstep(-0.002, 0.016, line_), 0.95 - 0.9 * smoothstep(-0.002, 0.016, line_), strand), loose), max(rough_ * 0.80 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : uBeard.x > 0.9 ? 0.25 : 0.55), shadow_)) * dots, 0.0, 1.0);
+    float cover = clamp(max(max(sides * 0.93 * smoothstep(0.70 - 1.1 * smoothstep(-0.005, 0.007, line_), 0.95 - 0.95 * smoothstep(-0.005, 0.007, line_), strand), loose), max(rough_ * 0.95 * mix(1.0, smoothstep(0.25, 0.75, root), uBeard.y > 0.001 ? 0.0 : uBeard.x > 0.9 ? 0.25 : 0.55), shadow_)) * dots, 0.0, 1.0);
     // Bigode: fios que descem do nariz e abrem para os lados, ralos no meio e nas pontas.
     float whisk = noise(vec3((ax - (1.63 - vRest.y) * 0.7 * smoothstep(0.0, 0.012, ax)) * 2300.0, vRest.y * 260.0, 7.0)) * 0.7 + root * 0.3, styled = lip * (uBeard.x > 0.0 && uBeard.x < 0.9 && uBeard.y < 0.001 ? 0.0 : 1.0), tash = lip * uBeard.w * smoothstep(0.13, 0.14, vRest.z) * smoothstep(1.6205, 1.6245, vRest.y - ax * -0.12) * (1.0 - smoothstep(1.632, 1.639, vRest.y + ax * 0.22)) * (1.0 - smoothstep(0.027, 0.037, ax)) * (0.85 + 0.15 * smoothstep(0.0, 0.005, ax));
     // Barba aparada: o bigode é a mesma sombra de fios do queixo, só um pouco mais cerrada.
-    float cropped = styled * step(0.9, uBeard.x) * step(uBeard.y, 0.001); cover = mix(cover, mix(max(smoothstep(0.55 - 0.60 * tash, 0.85 - 0.60 * tash, whisk), tash * 0.6) * smoothstep(0.0, 0.5, tash), tash * 1.15 * mix(0.45, 1.0, smoothstep(0.25, 0.75, root)), cropped), styled);
-    tone = mix(tone, uHair * mix(0.7 + 0.6 * thread, 0.5 + 0.7 * whisk, styled), cover);
+    float cropped = styled * step(0.9, uBeard.x) * step(uBeard.y, 0.001), join_ = step(0.9, uBeard.x) * step(uBeard.y, 0.001) * uBeard.w * exp(-pow((ax - 0.0335 - (1.612 - vRest.y) * 0.15) / 0.0048, 2.0)) * smoothstep(1.590, 1.600, vRest.y) * (1.0 - smoothstep(1.622, 1.631, vRest.y)) * smoothstep(0.1, 0.12, vRest.z); cover = mix(cover, mix(max(smoothstep(0.55 - 0.60 * tash, 0.85 - 0.60 * tash, whisk), tash * 0.6) * smoothstep(0.0, 0.5, tash), tash * 1.7 * mix(0.55, 1.0, smoothstep(0.25, 0.75, root)), cropped), styled);
+    tone = mix(tone, uHair * mix(0.7 + 0.6 * thread, (0.5 + 0.7 * whisk) * mix(1.0, 0.7, cropped), styled), max(cover, join_ * 1.1 * mix(0.5, 1.0, root)));
     // Sobrancelha fio a fio, deitado para fora, mais rala nas pontas.
-    float slant = vRest.y - (ax - 0.03) * 0.25, hairs = noise(vec3(ax * 420.0 + slant * 900.0, slant * 2300.0, 1.0)) * 0.65 + noise(vec3(ax * 900.0, slant * 3600.0, 5.0)) * 0.35;
-    float brow = smoothstep(0.34 - 0.36 * uBrow, 0.70 - 0.42 * uBrow, f.b + (hairs - 0.5) * 0.42) * smoothstep(0.02, 0.10, f.b);
-    tone = mix(tone, uBrows * (0.6 + 0.7 * hairs), clamp(brow, 0.0, 0.9) * mix(0.62, 1.0, near_));
+    float slant = vRest.y - (ax - 0.03) * mix(0.9, 0.1, smoothstep(0.014, 0.036, ax)), hairs = noise(vec3(ax * 260.0, slant * 1900.0, 1.0)) * 0.6 + noise(vec3(ax * 520.0, slant * 3400.0, 5.0)) * 0.4;
+    float brow = smoothstep(0.30 - 0.30 * uBrow, 0.86 - 0.42 * uBrow, f.b + (hairs - 0.5) * 0.34) * smoothstep(0.02, 0.16, f.b) * (0.62 + 0.38 * smoothstep(0.013, 0.022, ax)) * (1.0 - 0.45 * smoothstep(0.042, 0.052, ax));
+    tone = mix(tone, uBrows * (0.6 + 0.7 * hairs), clamp(brow, 0.0, 0.88) * mix(0.62, 1.0, near_));
     // Testa, nariz e lábios brilham mais que a bochecha, e o brilho quebra nos poros.
     float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.62, 0.46, clamp(oily, 0.0, 1.0)) + pore * 0.16 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
     bump = (d.g * 0.6 + fine * 1.3 + pore * 0.12 + (hairs - 0.5) * brow * 0.8) * (1.0 - neck);
@@ -214,7 +219,7 @@ const FLESH = /* glsl */ `
 #if NUM_DIR_LIGHTS > 0 && !defined(LITE)
 if ((part == 6 || (part == 0 && vRest.y > uSock)) && uHair.r >= 0.0) {
   float lit = dot(geometryNormal, directLight.direction), wrap = max(0.0, (lit + 0.42) / 1.42) - max(0.0, lit), shine = pow(1.0 - max(0.0, dot(geometryNormal, geometryViewDir)), 4.0);
-  reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * wrap * vec3(0.70, 0.24, 0.15) + directLight.color * diffuseColor.rgb * shine * 0.05 * max(0.0, lit + 0.3);
+  reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * wrap * vec3(0.52, 0.22, 0.15) + directLight.color * diffuseColor.rgb * shine * 0.05 * max(0.0, lit + 0.3);
 }
 #endif`;
 const GLOVES = '#f3f5f7';
@@ -278,8 +283,8 @@ class Cast {
     return made;
   }
   /** Uma malha por distância, com os mesmos pontos. */
-  meshes(position: BufferAttribute, normal: BufferAttribute): Record<Detail, BufferGeometry> {
-    const one = (): BufferGeometry => { const g = new BufferGeometry(); g.setAttribute('position', position).setAttribute('normal', normal); for (const [k, a] of this.#shared) g.setAttribute(k, a); g.boundingSphere = REACH; return g; };
+  meshes(position: BufferAttribute, normal: BufferAttribute, hollow: BufferAttribute): Record<Detail, BufferGeometry> {
+    const one = (): BufferGeometry => { const g = new BufferGeometry(); g.setAttribute('position', position).setAttribute('normal', normal).setAttribute('hollow', hollow); for (const [k, a] of this.#shared) g.setAttribute(k, a); g.boundingSphere = REACH; return g; };
     return { close: one(), play: one(), far: one() };
   }
   index(g: Record<Detail, BufferGeometry>, hair: boolean, beard: boolean): void { for (const d of DETAILS) g[d].setIndex(this.#triangles(d, hair, beard)); }
@@ -319,6 +324,7 @@ export class Figure {
   /** Cabelo em fios, feito na primeira vez que a câmera chega perto. */
   #fur: SkinnedMesh | null = null;
   readonly #root: BufferAttribute;
+  readonly #hollow: BufferAttribute;
   #hairy = true;
   shown: Detail = 'play';
   readonly #u: Record<string, IUniform>;
@@ -326,8 +332,8 @@ export class Figure {
     const { asset, inverse, roof } = cast;
     this.#cast = cast; this.#hips = asset.bones[0]!.at[1]; this.#hem = asset.hem;
     this.#position = new BufferAttribute(asset.position.slice(), 3); this.#normal = new BufferAttribute(asset.normal.slice(), 3, true);
-    this.#root = new BufferAttribute(asset.position.slice(), 3);
-    this.#geometry = cast.meshes(this.#position, this.#normal); cast.index(this.#geometry, true, true);
+    this.#root = new BufferAttribute(asset.position.slice(), 3); this.#hollow = new BufferAttribute(new Int8Array(asset.vertices * 2), 2, true);
+    this.#geometry = cast.meshes(this.#position, this.#normal, this.#hollow); cast.index(this.#geometry, true, true);
     this.#bones = asset.bones.map((b) => { const o = new Bone(); o.name = b.name; return o; });
     asset.bones.forEach((b, i) => {
       const up = asset.bones[b.parent], o = this.#bones[i]!;
@@ -335,7 +341,7 @@ export class Figure {
       if (up) this.#bones[b.parent]!.add(o);
     });
     const colour = () => ({ value: new Color() });
-    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uTips: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uLong: { value: 0.01 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
+    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uTips: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uLong: { value: 0.01 }, uSweep: { value: 0 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
     const material = this.#material(roof, false);
     this.#mesh = new SkinnedMesh(this.#geometry.play, material);
     this.#mesh.boundingSphere = REACH;
@@ -349,7 +355,7 @@ export class Figure {
     const material = new MeshStandardMaterial({ roughness: 0.78, metalness: 0, side: fur ? FrontSide : DoubleSide, shadowSide: FrontSide }); // o avesso da manga aparece com o braço erguido
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.#u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 atlas;${VERTEX}${fur ? '\nattribute vec3 root; attribute float layer; varying float vLayer;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest; vRestN = normal; vRegion = region / 40.0; vAtlas = atlas;' + (fur ? '\nvLayer = layer; transformed = mix(root, position, layer * 1.1);' : ''));
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 atlas;varying vec2 vHollow;${fur ? '' : 'attribute vec2 hollow;'}${VERTEX}${fur ? '\nattribute vec3 root; attribute float layer; varying float vLayer;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest; vRestN = normal; vRegion = region / 40.0; vAtlas = atlas; vHollow = ' + (fur ? 'vec2(0.0)' : 'hollow') + ';' + (fur ? '\nvLayer = layer; transformed = mix(root, position, layer * 1.1);' : ''));
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${this.#cast.lite ? '#define LITE\n' : ''}${fur ? '#define FUR\nvarying float vLayer;' : ''}${FRAGMENT}`).replace('#include <color_fragment>', `#include <color_fragment>\n${COLOUR}`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;').replace('#include <normal_fragment_maps>', FOLDS).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FLESH}`);
     };
@@ -362,9 +368,9 @@ export class Figure {
     u['uPattern']!.value = kit.pattern; u['uNames']!.value = names; (u['uName']!.value as Vector4).set(...cell);
     set('uGlove', GLOVES); u['uKeeper']!.value = keeper ? 1 : 0; 
     set('uEye', look.eyes); set('uBrows', look.brows ?? look.hair); set('uTips', look.tips ?? look.hair); const { cut, beard } = look, tone = luminance(u['uSkin']!.value as Color);
-    u['uDark']!.value = 0.8 * Math.min(1, Math.max(0, (PALE - tone) / (PALE - DEEP))) ** 2; u['uBrow']!.value = look.brow; u['uRows']!.value = cut.rows ? 1 : 0; u['uSeed']!.value = look.seed; u['uAge']!.value = look.age; u['uLong']!.value = Math.min(0.022, cut.top);
+    u['uDark']!.value = 0.8 * Math.min(1, Math.max(0, (PALE - tone) / (PALE - DEEP))) ** 2; u['uBrow']!.value = look.brow; u['uRows']!.value = cut.rows ? 1 : 0; u['uSeed']!.value = look.seed; u['uAge']!.value = look.age; u['uLong']!.value = Math.min(0.022, cut.top); u['uSweep']!.value = cut.sweep ?? 0;
     (u['uCut']!.value as Vector4).set(cut.recede, cut.fade, cut.cover, cut.curl); (u['uBeard']!.value as Vector4).set(beard.density, beard.length, beard.goatee ? 1 : 0, beard.moustache);
-    this.#cast.sculptor.carve(look, this.#position.array as Float32Array, this.#normal.array as Int8Array, this.#root.array as Float32Array); this.#root.needsUpdate = true; this.#position.needsUpdate = this.#normal.needsUpdate = true;
+    this.#cast.sculptor.carve(look, this.#position.array as Float32Array, this.#normal.array as Int8Array, this.#root.array as Float32Array); if (!this.#cast.lite) { this.#cast.sculptor.hollows(this.#root.array as Float32Array, this.#normal.array as Int8Array, this.#hollow.array as Int8Array); this.#hollow.needsUpdate = true; } this.#root.needsUpdate = true; this.#position.needsUpdate = this.#normal.needsUpdate = true;
     // Cabelo de até 1,5 mm é só cor na pele.
     this.#hairy = Math.max(cut.top, cut.side) > 0.0015 || beard.length > 0.001; this.detail(this.shown);
     this.#cast.index(this.#geometry, Math.max(cut.top, cut.side) > 0.0015, beard.length > 0.001);
