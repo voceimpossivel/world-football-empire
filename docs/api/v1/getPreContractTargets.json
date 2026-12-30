@@ -1,0 +1,287 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/pre-contract-targets",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "position": {
+        "type": "string",
+        "enum": [
+          "GK",
+          "RB",
+          "CB",
+          "LB",
+          "DM",
+          "CM",
+          "AM",
+          "RW",
+          "LW",
+          "ST"
+        ]
+      },
+      "minAge": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]?$"
+      },
+      "maxAge": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]?$"
+      },
+      "minLevel": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]?$"
+      },
+      "maxWageCentsMonth": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,14}$"
+      },
+      "limit": {
+        "default": "50",
+        "type": "string",
+        "pattern": "^([1-9][0-9]?|100)$"
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "position"
+    ],
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "currentDay": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "period": {
+        "type": "object",
+        "properties": {
+          "opensOn": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "closesOn": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opensOn",
+          "closesOn",
+          "open"
+        ],
+        "additionalProperties": false
+      },
+      "canSign": {
+        "type": "boolean"
+      },
+      "players": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "age": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "position": {
+              "type": "string"
+            },
+            "countryId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "club": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "shortName": {
+                  "type": "string"
+                },
+                "colours": {
+                  "type": "object",
+                  "properties": {
+                    "main": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    },
+                    "second": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "main",
+                    "second"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "shortName",
+                "colours"
+              ],
+              "additionalProperties": false
+            },
+            "level": {
+              "type": "object",
+              "properties": {
+                "low": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "high": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "low",
+                "high"
+              ],
+              "additionalProperties": false
+            },
+            "guideWageCentsMonth": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$"
+            },
+            "interest": {
+              "type": "string",
+              "enum": [
+                "likely",
+                "unlikely",
+                "no"
+              ]
+            },
+            "fitsPayroll": {
+              "type": "boolean"
+            },
+            "secondaryPositions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "preferredFoot": {
+              "type": "string",
+              "enum": [
+                "left",
+                "right",
+                "both"
+              ]
+            },
+            "heightCm": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "year": {
+              "type": "object",
+              "properties": {
+                "matches": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "goals": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "assists": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "matches",
+                "goals",
+                "assists"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "age",
+            "position",
+            "countryId",
+            "club",
+            "level",
+            "guideWageCentsMonth",
+            "interest",
+            "fitsPayroll",
+            "secondaryPositions",
+            "preferredFoot",
+            "heightCm",
+            "year"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "nextCursor": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "currentDay",
+      "period",
+      "canSign",
+      "players",
+      "nextCursor"
+    ],
+    "additionalProperties": false
+  }
+}

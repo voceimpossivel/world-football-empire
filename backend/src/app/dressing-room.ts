@@ -1,0 +1,114 @@
+import type { Db, Tx } from '../platform/db.ts';
+import { audit } from '../platform/audit.ts';
+import { AppError } from '../platform/errors.ts';
+import { clubHeads } from '../modules/clubs/contract.ts';
+import { contractsOn } from '../modules/contracts/contract.ts';
+import { openAccounts, postTransaction } from '../modules/finance/contract.ts';
+import { permissionsOf } from '../modules/permissions/contract.ts';
+import { playersOn } from '../modules/players/contract.ts';
+import { exitPromisesOf, promiseExit, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel } from '../modules/squad/contract.ts';
+import { act, manages, type Desk } from './contracts.ts';
+import { mustSee, snapshot } from './reads.ts';
+import { Rng } from './universe/rng.ts';
+import { candidates } from './world/lineup.ts';
+import { moraleOn } from './world/morale.ts';
+
+/**
+ * O vestiário do profissional: quem está insatisfeito e por quê, as brigas e o que a pessoa responde. Conversar com um atleta e combinar o papel dele
+ * ficam no dia a dia (squad-life.ts). Prometer a saída e multar mexem no contrato e pedem contracts.manage; mediar e afastar, lineup.edit.
+ */
+const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const leads = (can: string[]): boolean => can.includes('lineup.edit');
+const open = (q: Quarrel): boolean => q.kind === null && q.days < QUARREL.answer;
+const fineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(Number(wage) * QUARREL.fine))));
+
+async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
+  const [felt, exits, quarrels, aside] = [await unrestOf(tx, [clubId], day), await exitPromisesOf(tx, [clubId], day), await quarrelsOf(tx, [clubId], day, 60), await sidelinedOn(tx, [clubId], shift(day, 1))];
+  const ids = [...new Set([...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
+  const people = new Map((await playersOn(tx, ids, day)).map((p) => [p.id, { id: p.id, name: p.name, position: p.position }])), deals = new Map((await contractsOn(tx, clubId, ids, day)).map((c) => [c.playerId, c]));
+  const mine = new Set((await tx.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND t.category = 'men_first' AND s.period @> $2::date`, [clubId, day])).rows.map((r) => r.id));
+  const canAside = (id: string): boolean => leads(can) && mine.has(id) && !aside.some((a) => a.playerId === id) && aside.length < SIDELINE.perClub;
+  const wages = new Map((await tx.query<{ id: string; w: string }>('SELECT player_id id, wage_cents_month::text w FROM contracts.contract WHERE club_id = $1 AND player_id = ANY($2::bigint[]) AND period @> $3::date', [clubId, ids, day])).rows.map((r) => [r.id, r.w]));
+  return {
+    clubId, currentDay: day, canLead: leads(can), canManage: manages(can), sidelineDays: SIDELINE.days, exitDays: UNREST.exitDays,
+    players: ids.filter((id) => mine.has(id) && deals.has(id)).map((id) => {
+      const f = felt.find((x) => x.playerId === id), exit = exits.find((x) => x.playerId === id), a = aside.find((x) => x.playerId === id);
+      return { player: people.get(id)!, stage: f?.stage ?? 'calm' as const, causes: f?.causes ?? [], exitPromisedUntil: exit && exit.until > day ? exit.until : null, sidelinedUntil: a?.until ?? null, canSideline: canAside(id), heat: f?.heat ?? 0 };
+    }).sort((a, b) => b.heat - a.heat || (BigInt(a.player.id) < BigInt(b.player.id) ? -1 : 1)).map(({ heat: _, ...x }) => x),
+    quarrels: quarrels.map((q) => ({
+      id: q.id, on: q.happenedOn, kind: q.otherId ? 'teammates' as const : 'coach' as const, answerUntil: open(q) ? shift(q.happenedOn, QUARREL.answer - 1) : null,
+      // Só multa quem ainda é do clube. fineCents: quanto sai do salário dele.
+      players: [q.playerId, ...(q.otherId ? [q.otherId] : [])].map((id) => ({ ...people.get(id)!, fineCents: open(q) && wages.has(id) && mine.has(id) ? fineOf(wages.get(id)!) : null })),
+      ruling: q.kind && { on: q.ruledOn!, kind: q.kind, worked: q.worked, blamedId: q.blamedId, fineCents: q.fineCents },
+    })),
+  };
+}
+export type DressingRoom = Awaited<ReturnType<typeof roomView>>;
+
+export const dressingRoom = (db: Db, userId: string, clubId: string): Promise<DressingRoom> => snapshot(db, async (tx) => {
+  const c = (await clubHeads(tx, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
+  const can = await permissionsOf(tx, userId, clubId);
+  if (!can.includes('contracts.view')) throw new AppError('forbidden'); // o que se passa no vestiário é segredo do clube
+  return roomView(tx, clubId, c.currentDay, can);
+});
+const fresh = (d: Desk) => roomView(d.tx, d.club.id, d.day, d.can);
+/** O atleta é do profissional do clube e o contrato dele é daqui. */
+const member = (d: Desk, playerId: string) => {
+  const p = d.squad.find((x) => x.id === playerId && x.category === 'men_first');
+  if (!p) throw new AppError('player_not_found');
+  return p;
+};
+
+/** O clube se compromete a vendê-lo em até quatro meses: a queixa para de crescer. Se ele ainda estiver aqui depois, volta pior. Repetir não muda nada. */
+export const letGo = (db: Db, userId: string, clubId: string, playerId: string) => act(db, userId, clubId, playerId, manages, async (d) => {
+  member(d, playerId);
+  if ((await exitPromisesOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId)) return fresh(d);
+  if (!(await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage === 'wants_out')) throw new AppError('invalid_request', ['stage']);
+  await promiseExit(d.tx, { universeId: d.universeId, clubId, playerId, madeOn: d.day, until: shift(d.day, UNREST.exitDays) });
+  await audit(d.tx, userId, 'squad.exit_promise', `player:${playerId}`, { clubId });
+  return fresh(d);
+});
+
+export interface Ruling { kind: 'mediate' | 'fine'; blamedId?: string | undefined; fineCents?: string | undefined }
+/** Uma resposta por briga. fineCents é o que a pessoa leu. */
+export const answerQuarrel = async (db: Db, userId: string, clubId: string, quarrelId: string, r: Ruling) => {
+  const who = (await db.query<{ p: string }>('SELECT player_id p FROM squad.quarrel WHERE id = $1 AND club_id = $2', [quarrelId, clubId])).rows[0]?.p ?? '0';
+  return act(db, userId, clubId, who, r.kind === 'fine' ? manages : leads, async (d) => {
+    const q = (await quarrelsOf(d.tx, [clubId], d.day)).find((x) => x.id === quarrelId);
+    if (!q) throw new AppError('invalid_request', ['quarrel']);
+    if (q.kind) { if (q.kind === r.kind && (r.kind === 'mediate' || q.blamedId === r.blamedId)) return fresh(d); throw new AppError('version_conflict'); }
+    if (!open(q)) throw new AppError('invalid_request', ['quarrel']);
+    const both = [q.playerId, ...(q.otherId ? [q.otherId] : [])];
+    if (r.kind === 'mediate') {
+      const team = d.club.teams.get('men_first')!, captain = (await moraleOn(d.tx, await candidates(d.tx, [team], d.day), d.day)).captain(team), names = d.squad.filter((p) => both.includes(p.id)).map((p) => p.key).sort().join('|');
+      const chance = QUARREL.mediate + (captain && !both.includes(captain.playerId) ? QUARREL.helper * captain.leadership : 0);
+      await ruleQuarrel(d.tx, { quarrelId, on: d.day, kind: 'mediate', worked: new Rng(`${d.seed}/mediate/${q.happenedOn}/${d.club.name}/${names}`).chance(chance), blamedId: null, fineCents: null });
+    } else {
+      if (!r.blamedId || !both.includes(r.blamedId)) throw new AppError('invalid_request', ['blamedId']);
+      const p = member(d, r.blamedId), cents = fineOf(String(p.wage));
+      if (cents !== r.fineCents) throw new AppError('version_conflict');
+      await openAccounts(d.tx, [clubId]);
+      await postTransaction(d.tx, { clubId, worldDay: d.day, description: `Multa disciplinar de ${p.name}`, idempotencyKey: `quarrel:${q.happenedOn}:${p.key}`, entries: [{ account: 'cash', cents: BigInt(cents) }, { account: 'wages', cents: -BigInt(cents) }] });
+      await ruleQuarrel(d.tx, { quarrelId, on: d.day, kind: 'fine', worked: null, blamedId: r.blamedId, fineCents: cents });
+    }
+    await audit(d.tx, userId, 'squad.quarrel', `quarrel:${quarrelId}`, { clubId, kind: r.kind, blamedId: r.blamedId ?? null });
+    return fresh(d);
+  });
+};
+
+/** Afastar vale a partir de amanhã, por duas semanas, e só para quem reclama ou acabou de brigar. Reintegrar também vale a partir de amanhã. */
+export const setSidelined = (db: Db, userId: string, clubId: string, playerId: string, on: boolean) => act(db, userId, clubId, playerId, leads, async (d) => {
+  const aside = await sidelinedOn(d.tx, [clubId], d.tomorrow), is = aside.some((a) => a.playerId === playerId);
+  if (is === on) return fresh(d);
+  if (on) {
+    member(d, playerId);
+    const why = (await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage !== 'calm') || (await quarrelsOf(d.tx, [clubId], d.day, SIDELINE.recent)).some((q) => q.playerId === playerId || q.otherId === playerId);
+    if (!why) throw new AppError('invalid_request', ['stage']);
+    if (aside.length >= SIDELINE.perClub) throw new AppError('invalid_request', ['sidelined']);
+    await sidelinePlayer(d.tx, { universeId: d.universeId, clubId, playerId, on: d.tomorrow, until: shift(d.tomorrow, SIDELINE.days) });
+  } else await reinstate(d.tx, clubId, playerId, d.tomorrow);
+  await audit(d.tx, userId, 'squad.sideline', `player:${playerId}`, { clubId, on });
+  return fresh(d);
+});

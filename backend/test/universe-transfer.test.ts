@@ -76,6 +76,11 @@ async function rich(t: TestContext, db: Db) {
     const at = { universeId: u, teamId: game.team, clubId: game.club, playerId: best[0]!.playerId, day: '2027-01-10' };
     await tx.query(`INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4::date + 1,'extra','physical')`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.unrest (universe_id, club_id, player_id, week, heat, stage, causes) VALUES ($1,$2,$3,'2027-01-04',80,'wants_out','{offer,wage}')`, [u, at.clubId, at.playerId]);
+    await tx.query(`INSERT INTO squad.exit_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,'2027-05-10')`, [u, at.clubId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.sideline (universe_id, club_id, player_id, period) VALUES ($1,$2,$3,'[2027-01-11,2027-01-13)')`, [u, at.clubId, at.playerId]);
+    await tx.query(`WITH q AS (INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,$5) RETURNING *)
+      INSERT INTO squad.quarrel_ruling (quarrel_id, ruled_on, kind, blamed_id, fine_cents) SELECT id, happened_on, 'fine', player_id, 5000 FROM q`, [u, at.clubId, at.playerId, best[1]!.playerId, at.day]);
     await tx.query(`INSERT INTO squad.captain (universe_id, team_id, player_id, named_on) VALUES ($1,$2,$3,$4)`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.mentor (universe_id, team_id, player_id, mentor_id, chosen_on) VALUES ($1,$2,$3,$4,$5)`, [u, at.teamId, at.playerId, best[1]!.playerId, at.day]);
     await tx.query(`INSERT INTO squad.talk (universe_id, team_id, player_id, talked_on, topic, reaction, reason, effect) VALUES ($1,$2,$3,$4,'praise','good','fits',8)`, [u, at.teamId, at.playerId, at.day]);
@@ -109,7 +114,7 @@ async function rich(t: TestContext, db: Db) {
   await advanceDay(db, u, { checkpoint: async (p) => { if (p === 'created') await db.query(`UPDATE matches.match SET status = 'void'`); } });
 
   await inTx(db, async (tx) => {
-    const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!), p = m.squads.get(clubIds[2]!)!.find((x) => x.category === 'men_first' && x.position === 'CM' && !x.moved && x.age > 20)!;
+    const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!), p = m.squads.get(clubIds[2]!)!.filter((x) => x.category === 'men_first' && x.position !== 'GK' && !x.moved && x.age > 20).sort((a, b) => a.level - b.level)[0]!; // O mais fraco: o craque não desceria.
     const n = await propose(tx, { universeId: u, playerId: p.id, sellerClubId: p.clubId, buyerClubId: clubIds[3]!, windowCode: m.windowOf(clubIds[3]!).code, openedOn: c.day, expiresOn: c.day, toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01' });
     assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
   });

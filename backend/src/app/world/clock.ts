@@ -18,6 +18,8 @@ import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
 import { lendingDay } from './lending.ts';
 import { marketDay } from './market.ts';
+import { preContractDay } from './pre-contracts.ts';
+import { benchedByClub, unrestDay } from './unrest.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { aiWorks } from './works.ts';
@@ -109,6 +111,8 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await finishWorks(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); await aiWorks(tx, u, u.day); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await preContractDay(tx, u); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
+    await unrestDay(tx, u); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
     await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
@@ -147,7 +151,8 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
-  const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys()])]));
+  const aside = await benchedByClub(tx, squads, u.day);
+  const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys(), ...(aside.get(t) ?? [])])]));
   const barred = (team: string): ReadonlySet<string> => out.get(team)!;
   const waiting = new Set(teams);
   const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct, easy: boolean) => {

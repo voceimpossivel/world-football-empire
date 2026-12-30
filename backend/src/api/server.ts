@@ -15,8 +15,10 @@ import * as reads from '../app/reads.ts';
 import * as nationals from '../app/national-reads.ts';
 import * as management from '../app/management.ts';
 import * as transfers from '../app/transfers.ts';
+import * as room from '../app/dressing-room.ts';
 import * as life from '../app/squad-life.ts';
 import * as contracts from '../app/contracts.ts';
+import * as preContracts from '../app/pre-contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as crew from '../app/crew.ts';
 import * as academy from '../app/academy.ts';
@@ -73,7 +75,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -186,6 +188,10 @@ export function createApi(deps: Deps): Server {
     getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
     holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
+    getDressingRoom: ({ auth, params }) => room.dressingRoom(db, auth.userId, params.clubId),
+    promiseExit: ({ auth, params }) => room.letGo(db, auth.userId, params.clubId, params.playerId),
+    setSidelined: ({ auth, params, body }) => room.setSidelined(db, auth.userId, params.clubId, params.playerId, body.sidelined),
+    answerQuarrel: ({ auth, params, body }) => room.answerQuarrel(db, auth.userId, params.clubId, params.quarrelId, body),
     getClubLoans: ({ auth, params }) => loans.clubLoans(db, auth.userId, params.clubId),
     getLoanOptions: ({ auth, params }) => loans.loanOptions(db, auth.userId, params.clubId, params.playerId),
     lendPlayer: ({ auth, params, body }) => loans.lend(db, auth.userId, params.clubId, params.playerId, body),
@@ -204,6 +210,12 @@ export function createApi(deps: Deps): Server {
       return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
     },
     signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
+    getPreContracts: ({ auth, params }) => preContracts.preContracts(db, auth.userId, params.clubId),
+    getPreContractTargets: ({ auth, params, query: { cursor, ...q } }) => {
+      const [rank, sum, id] = cursor?.split('_') ?? [];
+      return preContracts.preContractTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
+    },
+    offerPreContract: ({ auth, params, body }) => preContracts.offerPreContract(db, auth.userId, params.clubId, body),
     getUniverseCompetitions: ({ auth, params }) => championships.universeCompetitions(db, auth.userId, params.universeId),
     getEditionFixtures: async ({ auth, params, query }) => await championships.editionRound(db, auth.userId, params.editionId, query.round) as Out<Routes['getEditionFixtures']['response']>,
     getEditionLeaders: ({ auth, params }) => championships.editionLeaders(db, auth.userId, params.editionId),
