@@ -135,4 +135,4 @@ A copa não tem tabela própria: usa as de `competitions`. Universo anterior a e
 - Particionamento de `match_event`: decidir medindo as consultas do histórico; exportar e copiar 19 milhões de linhas funcionou sem ele.
 
 ## Mundos de pessoas (0130)
-`permissions.private_world` guarda modo, anfitrião, limite, convite e fechamento de cada mundo criado por uma pessoa; `permissions.world_member`, quem está nele e até que dia deixou o mundo andar (`ready_until`). `world.pace` ganha `by_hand` e `go_until`. As duas tabelas novas não entram na exportação de universo: quem importa o mundo não importa as pessoas.
+`permissions.private_world` guarda modo, anfitrião, limite, convite e fechamento de cada mundo criado por uma pessoa; `permissions.world_member`, quem está nele e até que dia deixou o mundo andar (`ready_until`). `world.pace` ganha `by_hand` e `go_until`. As duas tabelas novas não entram na exportação de universo: quem importa o mundo não importa as pessoas. A 0131 acrescenta o prazo de espera (`wait_hours`, `moves_at`) e a última resposta de cada membro (`answered_at`).
