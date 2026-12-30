@@ -140,7 +140,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
 export const MOTIVATION = .1;
 /** Multiplicador da evolução na semana que termina no dia, para quem está fora do normal. Todas as equipes do universo, com a mesma moral que vai a campo. */
 export async function motivation(tx: Tx, universeId: string, day: string): Promise<Map<string, number>> {
-  const teams = (await tx.query<{ id: string }>('SELECT id FROM clubs.team WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((r) => r.id), out = new Map<string, number>();
+  const teams = (await tx.query<{ id: string }>('SELECT id FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL ORDER BY id', [universeId])).rows.map((r) => r.id), out = new Map<string, number>();
   const squads = await candidates(tx, teams, day), morale = await moraleOn(tx, squads, day);
   for (const [team, squad] of squads) for (const c of squad) { const m = morale.of(team, c.playerId); if (m) out.set(c.playerId, 1 + MOTIVATION * m); }
   return out;
