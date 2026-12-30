@@ -92,9 +92,11 @@ const ring = (n: number, rows: number): Tier[] => {
 
 export function layoutOf(p: Pitch, venue: Venue | null, night: Opening['night'] = { value: 0 }): Layout {
   const plan = venue?.plan ?? USUAL, capacity = Math.max(300, venue?.capacity ?? 41000), track = plan.track === true, usual = guess(capacity, track);
+  // Lado sem número de anéis, em estádio grande: o mais provável é acompanhar os outros.
+  const others = capacity < 28000 ? 0 : Math.max(0, ...Object.values(plan.stands ?? {}).map((s) => s?.tiers ?? 0));
   // Quando a fonte descreve o lado e não fala em cobertura, o mais provável é não haver.
-  const stand = (s: Side): Stand => { const [known, base] = [plan.stands?.[s], usual[s]]; return { tiers: known?.tiers ?? base.tiers, roof: known?.roof ?? (known ? (s === 'main' ? 'partial' : 'none') : base.roof) }; };
-  const outline = plan.outline ?? (track ? 'oval' : 'rounded'), L = p.length / 2 + (plan.endGap ?? (track ? 27 : 9)), W = p.width / 2 + (plan.sideGap ?? (track ? 19 : 8));
+  const stand = (s: Side): Stand => { const [known, base] = [plan.stands?.[s], usual[s]]; return { tiers: known?.tiers ?? Math.max(base.tiers, others), roof: known?.roof ?? (known ? (s === 'main' ? 'partial' : 'none') : base.roof) }; };
+  const outline = plan.outline ?? (plan.corners === 'open' ? 'straight' : track ? 'oval' : 'rounded'), L = p.length / 2 + (plan.endGap ?? (track ? 27 : 9)), W = p.width / 2 + (plan.sideGap ?? (track ? 19 : 8));
   const bowl = new Bowl(L, W, outline === 'oval' ? W * 0.94 : outline === 'straight' ? 2 : 12), shut = (plan.corners ?? (outline === 'straight' ? 'open' : 'closed')) === 'closed';
   const line = (['opposite', 'left', 'main', 'right'] as const).map(stand).map((s) => ({ tiers: Math.max(0, Math.min(4, Math.round(s.tiers))), roof: s.roof })), most = Math.max(1, ...line.map((s) => s.tiers));
   // Canto fechado acompanha o vizinho mais baixo; a cobertura só dá a volta quando os dois lados a têm.

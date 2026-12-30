@@ -490,3 +490,11 @@ test('ao vivo em rede ruim: o relógio ganha folga e a imagem deixa de parar', (
   }
   assert.ok(stuck[1]! < 0.5, `parada por ${stuck[1]} s no segundo minuto`); assert.ok(c.delay <= Clock.MOST);
 });
+
+test('estádio: lado sem número de anéis acompanha os outros, e canto aberto não encolhe a arquibancada', () => {
+  const pitch = { length: 105, width: 68 }, side = (tiers: number | null) => ({ tiers, roof: 'full' as const });
+  const plan = (corners: 'open' | 'closed', track: boolean, main: number | null) => ({ outline: null, track, corners, stands: { main: side(main), opposite: side(3), left: side(3), right: side(3) }, seats: null, sideGap: null, endGap: null });
+  assert.equal(layoutOf(pitch, { name: 'A', capacity: 80000, plan: plan('closed', false, null) }).parts[5]!.tiers, 3);
+  const open = layoutOf(pitch, { name: 'B', capacity: 45000, plan: plan('open', true, null) });
+  assert.ok(Math.abs(open.places / 45000 - 1) < 0.08, String(open.places));
+});
