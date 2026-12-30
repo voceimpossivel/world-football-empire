@@ -35,7 +35,7 @@ vec3 throat(vec3 p) {
   c *= mix(vec3(0.93, 0.95, 1.0), vec3(1.0), uDark);
   return c * mix(vec3(1.0), vec3(0.70, 0.62, 0.60), smoothstep(1.50, 1.56, p.y) * (1.0 - smoothstep(1.62, 1.66, p.y)) * smoothstep(0.0, 0.05, p.z) * (1.0 - smoothstep(0.05, 0.10, abs(p.x))) * 0.7);
 }
-float recess(vec3 p) { return (uCut.x + 0.0045) * smoothstep(0.09, 0.14, p.z + 0.03 * smoothstep(0.03, 0.05, abs(p.x))) * mix(0.75, 1.0, smoothstep(0.012, 0.040, abs(p.x))) + 0.0055 * smoothstep(0.070, 0.095, p.z) * smoothstep(0.036, 0.052, abs(p.x)) * (1.0 - smoothstep(0.062, 0.072, abs(p.x))) + 0.0055 * (noise(vec3(p.x * 95.0, 4.0, 7.0)) - 0.5) * smoothstep(0.09, 0.11, p.z); }
+float recess(vec3 p) { return (uCut.x + 0.0045) * smoothstep(0.09, 0.14, p.z + 0.03 * smoothstep(0.03, 0.05, abs(p.x))) * mix(0.75, 1.0, smoothstep(0.012, 0.040, abs(p.x))) + 0.0055 * smoothstep(0.070, 0.095, p.z) * smoothstep(0.036, 0.052, abs(p.x)) * (1.0 - smoothstep(0.062, 0.072, abs(p.x))) + (0.0055 * (noise(vec3(p.x * 95.0, uSeed * 7.3, 7.0)) - 0.5) + 0.0060 * (noise(vec3(p.x * 34.0 + 3.0, uSeed * 5.1, 2.0)) - 0.5)) * smoothstep(0.09, 0.11, p.z); }
 /** Quanto cabelo há no ponto, de 0 a 1: fields.r é a distância da linha; uCut traz recuo, degradê, cobertura e crespo. */
 float hairiness(vec3 p, float line) {
   float inside = (line - 0.5) / 8.0 - recess(p) + 0.005 * (noise(p * vec3(110.0, 60.0, 60.0)) - 0.5), high = fadeAt(p.y);
@@ -171,8 +171,10 @@ if (part == 6 || part == 4) {
     float strand = noise(vec3(vRest.x * 1300.0, vRest.y * 260.0, vRest.z * 420.0)), root = mix(noise(vRest * 1700.0), noise(vec3(vRest.x * 1500.0, vRest.y * 380.0, vRest.z * 900.0)), step(0.9, uBeard.x) * step(uBeard.y, 0.001) * 0.75), dots = mix(0.72 + 0.56 * root, 0.9 + 0.2 * root, step(0.9, uBeard.x) * step(uBeard.y, 0.001));
     float line_ = (f.r - 0.5) / 8.0 - recess(vRest), loose = smoothstep(-0.006, 0.002, line_) * mix(smoothstep(0.35, 0.8, strand), 1.0, smoothstep(-0.002, 0.004, line_)) * uCut.z * mix(1.0, fadeAt(vRest.y), uCut.y) * 0.85;
     // Raiz: a pele escurece em degradê até a cor do cabelo, antes da linha. Sem isso a testa clara aparece em dentes entre os fios.
-    tone = mix(tone, uHair * 0.7, 0.88 * smoothstep(-0.0065, 0.0035, line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y));
-    tone *= mix(1.0, 0.5, smoothstep(-0.011, 0.001, line_) * mix(0.75, 1.0, smoothstep(0.003, 0.011, uLong)) * step(0.0005, uLong) * uCut.z);
+    // Do lado raspado a borda da têmpora é um degradê largo, e a pele aparece entre os fios.
+    float side_ = uCut.y * smoothstep(0.050, 0.066, ax) * (1.0 - smoothstep(1.745, 1.775, vRest.y));
+    tone = mix(tone, uHair * 0.7, mix(0.88, 0.62 + 0.20 * strand, side_) * smoothstep(-0.0065, mix(0.0035, 0.020, side_), line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y));
+    tone *= mix(1.0, mix(0.5, 0.78, side_), smoothstep(-0.011, mix(0.001, 0.018, side_), line_) * mix(0.75, 1.0, smoothstep(0.003, 0.011, uLong)) * step(0.0005, uLong) * uCut.z);
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
     float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
     float burn = exp(-pow((vRest.z - 0.040 - (1.70 - vRest.y) * 0.05) / 0.0125, 2.0)) * smoothstep(0.055, 0.066, ax) * smoothstep(1.638, 1.675, vRest.y) * (1.0 - smoothstep(1.715, 1.735, vRest.y)) * uCut.z;
