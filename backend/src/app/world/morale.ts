@@ -14,10 +14,12 @@ export const MORALE = {
   /** Só os últimos jogos, dentro deste prazo em dias; cada um pesa esta fração do seguinte. */
   games: 6, days: 45, fade: .8,
   /**
-   * Vantagem de jogar em casa e escala da diferença, em pontos de reputação: as que melhor explicam 3.269 jogos do mundo real com o motor (bench/mood-lab.ts). Quem
-   * tem 20 pontos a mais vence bem menos do que parece; esperar demais do favorito o deixaria sempre em baixa, mesmo ganhando.
+   * Vantagem de jogar em casa e escala da diferença, em pontos de reputação: as que melhor explicam 8.396 jogos do mundo real com o motor de regras 8 (bench/mood-lab.ts). Se o motor
+   * mudar o quanto o favorito vence, medir de novo: esperar demais dele o deixa sempre em baixa, mesmo ganhando; esperar de menos, sempre em alta.
    */
-  home: 7, scale: 46,
+  home: 4, scale: 20,
+  /** Nem o maior favorito é dado como vencedor certo: com 20 pontos ou mais, ele faz 76%. */
+  surest: .76,
   /** Quanto vale vencer por um gol, por dois e por três ou mais; a derrota é o espelho. Perder por pouco abate menos. */
   margin: [.5, .86, .95, 1],
   weight: { friendly: .25, league: 1, knockout: 1.5 },
@@ -37,13 +39,16 @@ const round = (n: number): number => Math.round(Math.max(-1, Math.min(1, n)) * 1
 /** De 0 a 1, .5 no empate. */
 export const worth = (diff: number): number => { const v = MORALE.margin[Math.min(3, Math.abs(diff))]!; return diff < 0 ? 1 - v : v; };
 
+/** Quanto do jogo se esperava dela, de 0 a 1. */
+export const expected = (g: Pick<PlayedGame, 'gap' | 'home'>): number => Math.min(MORALE.surest, Math.max(1 - MORALE.surest, 1 / (1 + Math.exp(-(g.gap + MORALE.home * g.home) / MORALE.scale))));
+
 /** O quanto os últimos jogos, do mais recente ao mais antigo, foram melhores ou piores do que o esperado. Poucos jogos mudam pouco. */
 export function teamMorale(games: readonly PlayedGame[]): number {
   let sum = 0, full = 0;
   for (let i = 0; i < MORALE.games; i++) {
     const w = MORALE.fade ** i, g = games[i];
     full += w;
-    if (g) sum += w * g.weight * (worth(g.diff) - 1 / (1 + Math.exp(-(g.gap + MORALE.home * g.home) / MORALE.scale)));
+    if (g) sum += w * g.weight * (worth(g.diff) - expected(g));
   }
   return MORALE.team * sum / full;
 }
