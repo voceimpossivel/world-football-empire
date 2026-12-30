@@ -88,11 +88,11 @@ const FROM = `FROM matches.player_stats s JOIN matches.match m ON m.id = s.match
 const YEAR = 'extract(year FROM f.world_day)::int';
 
 export type SeasonLine = Totals & { year: number; teamId: string; clubId: string; category: string; editionId: string | null };
-/** Ano a ano, com uma linha por equipe e competição, e o total de cada ano. */
+/** Ano a ano, com uma linha por equipe e competição, e o total de cada ano. Só jogos por clube: equipe de país não tem clube, e os jogos dela não entram. */
 export async function seasonsOfPlayer(db: Db | Tx, playerId: string): Promise<{ year: number; total: Totals; lines: SeasonLine[] }[]> {
   const { rows } = await db.query<Omit<SeasonLine, 'year'> & { year: number; whole: boolean }>(
     `SELECT ${YEAR} "year", t.id "teamId", t.club_id "clubId", t.category, f.edition_id "editionId", grouping(t.id) = 1 whole, ${TOTALS} ${FROM}
-     WHERE s.player_id = $1 GROUP BY GROUPING SETS ((${YEAR}), (${YEAR}, t.id, t.club_id, t.category, f.edition_id)) ORDER BY 1 DESC, whole DESC, minutes DESC, t.id, f.edition_id`, [playerId]);
+     WHERE s.player_id = $1 AND t.club_id IS NOT NULL GROUP BY GROUPING SETS ((${YEAR}), (${YEAR}, t.id, t.club_id, t.category, f.edition_id)) ORDER BY 1 DESC, whole DESC, minutes DESC, t.id, f.edition_id`, [playerId]);
   const out: { year: number; total: Totals; lines: SeasonLine[] }[] = [];
   for (const { whole, ...r } of rows) {
     if (whole) { const { year, teamId: _t, clubId: _c, category: _k, editionId: _e, ...total } = r; out.push({ year, total, lines: [] }); }
@@ -105,12 +105,12 @@ export interface PlayedMatch {
   matchId: string; day: string; teamId: string; opponentTeamId: string; home: boolean; editionId: string | null; score: { own: number; opponent: number } | null;
   starter: boolean; minutes: number; goals: number; ownGoals: number; assists: number; yellow: boolean; red: boolean; rating: number | null;
 }
-/** Do mais novo ao mais antigo. */
+/** Do mais novo ao mais antigo, só por clube. */
 export async function lastMatchesOf(db: Db | Tx, playerId: string, limit: number): Promise<PlayedMatch[]> {
   return (await db.query<PlayedMatch>(
     `SELECT m.id "matchId", f.world_day::text "day", t.id "teamId", CASE s.side WHEN 0 THEN f.away_team_id ELSE f.home_team_id END "opponentTeamId", s.side = 0 home, f.edition_id "editionId",
        CASE WHEN m.home_score IS NOT NULL THEN CASE s.side WHEN 0 THEN json_build_object('own', m.home_score, 'opponent', m.away_score) ELSE json_build_object('own', m.away_score, 'opponent', m.home_score) END END score,
-       s.starter, s.minutes, s.goals, s.own_goals "ownGoals", s.assists, s.yellow, s.red, s.rating::float8 rating ${FROM} WHERE s.player_id = $1 ORDER BY f.world_day DESC, m.id DESC LIMIT $2`, [playerId, limit])).rows;
+       s.starter, s.minutes, s.goals, s.own_goals "ownGoals", s.assists, s.yellow, s.red, s.rating::float8 rating ${FROM} WHERE s.player_id = $1 AND t.club_id IS NOT NULL ORDER BY f.world_day DESC, m.id DESC LIMIT $2`, [playerId, limit])).rows;
 }
 
 /** O que cada um fez por esta equipe no período. Quem não jogou não aparece. */

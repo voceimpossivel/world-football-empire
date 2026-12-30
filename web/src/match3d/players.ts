@@ -482,7 +482,8 @@ export class Figure {
     const lean = Math.sin(m.roll);
     // Deitado, o tronco fica onde a simulação diz que o jogador está, e não os pés.
     const slide = lean * 0.85;
-    this.root.position.set(x + Math.cos(m.heading) * slide, Math.abs(lean) * 0.16 + m.lift, -y - Math.sin(m.heading) * slide);
+    const [sin, cos] = [Math.sin(m.heading), Math.cos(m.heading)], left = slide + m.shift[0], front = m.shift[1];
+    this.root.position.set(x + cos * left + sin * front, Math.abs(lean) * 0.16 + m.lift, -y - sin * left + cos * front);
     this.root.rotation.set(m.pitch, m.heading, m.roll + m.tilt);
     this.#bones[0]!.position.set(m.hips[0]!, this.#hips + m.hips[1]!, m.hips[2]!);
     for (let i = 0; i < this.#bones.length; i++) this.#bones[i]!.quaternion.fromArray(m.quat, i * 4);
