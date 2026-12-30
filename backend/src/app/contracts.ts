@@ -10,6 +10,7 @@ import { preferredLineups } from '../modules/matches/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
+import { unrestOf } from '../modules/squad/contract.ts';
 import { approachesOf, currentWindow, hostedBy, preContractsFor, type Approach } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
@@ -125,8 +126,8 @@ const moraleOf = async (d: Desk, p: MarketPlayer): Promise<number> => (await mor
 
 /** A vontade de ficar, somando as propostas de fora que ele ainda estuda. */
 interface Will { will: Stance['will']; reason: NonNullable<Stance['reason']> | 'outside_offer' | null; /** O maior salário que lhe ofereceram. */ rival: number }
-function willOf(d: Pick<Desk, 'seed' | 'day' | 'club' | 'clubs' | 'squad'>, p: MarketPlayer, morale: number, approaches: readonly Approach[]): Will {
-  const year = yearOf(d.day), own = stance(d.seed, year, p, d.club, morale);
+function willOf(d: Pick<Desk, 'seed' | 'day' | 'club' | 'clubs' | 'squad'>, p: MarketPlayer, morale: number, approaches: readonly Approach[], out: boolean): Will {
+  const year = yearOf(d.day), own: Stance = out ? { will: 'refuses', reason: 'unhappy' } : stance(d.seed, year, p, d.club, morale);
   const offers = approaches.filter((a) => a.playerId === p.id && a.fromClubId === d.club.id && a.outcome === 'listening' && a.decidesOn! >= d.day)
     .map((a) => ({ wage: Number(a.wageCentsMonth), pull: pullOf(d.seed, year, p, d.club, d.squad, d.clubs.get(a.toClubId)!, Number(a.wageCentsMonth), morale) }));
   const rival = Math.max(0, ...offers.map((o) => o.wage)), tempted = Math.max(-Infinity, ...offers.map((o) => o.pull));
@@ -149,7 +150,7 @@ export const renewContract = (db: Db, userId: string, clubId: string, playerId: 
   await affordable(d, BigInt(deal.wageCentsMonth), BigInt(r.wageCentsMonth));
   // Quem ganha mais do que rende hoje aceita metade da diferença: na virada ele só teria o salário usual.
   const usual = usualWage(d.squad, p.category, p.level, p.seasonAge), morale = await moraleOf(d, p);
-  const mood = willOf(d, p, morale, await approachesOf(d.tx, d.universeId, d.year, clubId)), base = Math.max(Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * morale), mood.rival);
+  const mood = willOf(d, p, morale, await approachesOf(d.tx, d.universeId, d.year, clubId), (await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage === 'wants_out')), base = Math.max(Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * morale), mood.rival);
   const a = mood.will === 'refuses' ? { ok: false as const, reason: mood.reason!, asks: null } : answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, Number(r.wageCentsMonth), r.seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), (minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1);
   const offer = await answer(d, userId, o, past, a);
   if (a.ok && !(await replaceContract(d.tx, { universeId: d.universeId, playerId, from: clubId, to: clubId, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth }))) throw new AppError('version_conflict');
@@ -284,7 +285,8 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   for (const r of (await tx.query<{ p: string; c: Category }>('SELECT s.player_id p, t.category c FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND s.player_id = ANY($2) AND s.period @> $3::date', [clubId, [...gone.keys()], me.tomorrow])).rows) if (!category.has(r.p)) category.set(r.p, r.c);
   const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [me.universeId])).rows[0]!;
   const men = squad.filter((p) => p.category === 'men_first'), morale = await moraleIn(tx, club, men, me.day), approaches = await approachesOf(tx, me.universeId, me.year, clubId), desk = { seed, day: me.day, club, clubs, squad };
-  const wills = new Map(men.map((p) => [p.id, willOf(desk, p, morale.get(p.id)!, approaches)]));
+  const leaving = new Set((await unrestOf(tx, [clubId], me.day)).filter((x) => x.stage === 'wants_out').map((x) => x.playerId));
+  const wills = new Map(men.map((p) => [p.id, willOf(desk, p, morale.get(p.id)!, approaches, leaving.has(p.id))]));
   const suitors = (id: string) => (gone.has(id) ? [] : approaches.filter((a) => a.playerId === id && a.fromClubId === clubId && a.outcome === 'listening' && a.decidesOn! >= me.day)
     .map((a) => ({ clubId: a.toClubId, name: clubs.get(a.toClubId)!.name, decidesOn: a.decidesOn! })));
   const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
