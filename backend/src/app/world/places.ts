@@ -3,9 +3,9 @@ import type { Tx } from '../../platform/db.ts';
 /**
  * Quem disputa a temporada seguinte de um torneio continental de clubes, do mais forte ao mais fraco, cada um no caminho de entrada do país dele.
  * Espera o campeão e o fim das ligas dos participantes que atravessam o ano (autumn); até lá, e se a temporada já existe, nulo.
- * Cada país mantém o número de vagas: entram o campeão do torneio e os mais bem colocados da última liga que acabou; sem liga encerrada no jogo, os mesmos clubes.
+ * Quem está em taken já tem vaga em torneio mais forte e fica de fora. Cada país mantém o número de vagas: entram o campeão do torneio e os mais bem colocados da última liga que acabou; sem liga encerrada no jogo, os mesmos clubes.
  */
-export async function nextEntrants(tx: Tx, n: { universeId: string; name: string; season: string; nextSeason: string; autumn: ReadonlySet<string> }): Promise<{ id: string; country: string; pool: string }[] | null> {
+export async function nextEntrants(tx: Tx, n: { universeId: string; name: string; season: string; nextSeason: string; autumn: ReadonlySet<string>; taken?: readonly string[] }): Promise<{ id: string; country: string; pool: string }[] | null> {
   const { rows: [past] } = await tx.query<{ champion: string | null; next: boolean; teams: { team: string; country: string; pool: string }[] }>(
     `SELECT e.champion_team_id::text champion, EXISTS (SELECT 1 FROM competitions.edition f WHERE f.competition_id = c.id AND f.season = $4) "next",
        (SELECT json_agg(json_build_object('team', x.team_id::text, 'country', x.country, 'pool', x.pool) ORDER BY x.seed) FROM competitions.entry x WHERE x.edition_id = e.id) teams
@@ -24,7 +24,7 @@ export async function nextEntrants(tx: Tx, n: { universeId: string; name: string
   const chosen = new Map<string, string>();
   for (const code of codes) {
     const had = past.teams.filter((t) => t.country === code), champion = had.map((t) => t.team).filter((t) => t === past.champion);
-    for (const t of [...new Set([...champion, ...(orders.get(code) ?? []), ...had.map((x) => x.team)])].slice(0, had.length)) chosen.set(t, had[0]!.pool);
+    for (const t of [...new Set([...champion, ...(orders.get(code) ?? []), ...had.map((x) => x.team)])].filter((t) => !n.taken?.includes(t)).slice(0, had.length)) chosen.set(t, had[0]!.pool);
   }
   const { rows } = await tx.query<{ id: string; country: string }>(
     `SELECT t.id::text, k.code country FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id WHERE t.id = ANY($1) ORDER BY c.reputation DESC, k.code, c.name`, [[...chosen.keys()]]);

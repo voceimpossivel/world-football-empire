@@ -9,7 +9,7 @@ const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU SRB KSA EGY AL
 export const CONCACAF = 'CONCACAF';
 /** A Liga dos Campeões da AFC, a da Ásia, também com quem só joga por ela. */
 export const AFC = 'AFC';
-/** A Liga dos Campeões da CAF, a da África, idem. */
+/** A Liga dos Campeões e a Copa da Confederação da CAF, as da África, idem. */
 export const CAF = 'CAF';
 export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...CUPS, CONCACAF, AFC, CAF])].sort();
 

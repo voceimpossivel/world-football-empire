@@ -195,6 +195,8 @@ const coachOf = (club: string): Pick<ClubPlan, 'coach'> => {
 /** Países que só têm no jogo o torneio de clubes do continente: a renda, como fração da de um clube brasileiro igual, e de onde vêm os estrangeiros. Estimativa nossa. */
 const LATIN = ['ARG', 'COL', 'BRA', 'MEX'], VISITORS: Record<string, { wealth: number; foreign: string[] }> = {
   ANG: { wealth: .35, foreign: ['BRA', 'POR', 'COD'] }, MTN: { wealth: .15, foreign: ['SEN', 'MLI', 'CIV'] }, TAN: { wealth: .3, foreign: ['COD', 'GHA', 'BFA'] },
+  LBY: { wealth: .35, foreign: ['NGA', 'GHA', 'CIV'] }, ZAM: { wealth: .25, foreign: ['COD', 'NGA', 'GHA'] }, COD: { wealth: .25, foreign: ['CMR', 'CGO', 'ANG'] },
+  MOZ: { wealth: .2, foreign: ['BRA', 'POR', 'ANG'] }, MLI: { wealth: .15, foreign: ['CIV', 'BFA', 'GUI'] }, TOG: { wealth: .12, foreign: ['GHA', 'BEN', 'BFA'] },
   CMR: { wealth: .15, foreign: ['NGA', 'BEN', 'GAB'] }, SDN: { wealth: .3, foreign: ['COD', 'NGA', 'MLI'] }, GUI: { wealth: .2, foreign: ['SEN', 'MLI', 'CIV'] },
   CAN: { wealth: .6, foreign: LATIN }, CRC: { wealth: .5, foreign: LATIN }, HON: { wealth: .4, foreign: LATIN }, JAM: { wealth: .3, foreign: LATIN }, HAI: { wealth: .2, foreign: LATIN },
   IRN: { wealth: .5, foreign: ['BRA', 'POR', 'CRO'] }, UZB: { wealth: .4, foreign: ['SRB', 'UKR', 'BRA'] }, IRQ: { wealth: .4, foreign: ['BRA', 'TUN', 'MAR'] }, THA: { wealth: .35, foreign: ['BRA', 'JPN', 'KOR'] },
@@ -355,8 +357,8 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   // Copa dos Campeões da Concacaf: quem vem de país sem liga no mundo entra só por ela.
   const champions = wants(leagues, CONCACAF) ? { fase1: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'fase1'), oitavas: entrants('CONCACAF', regulations.CONCACAF_CHAMPIONS.name, SEASON, 'oitavas') } : null;
   const asia = wants(leagues, AFC) ? { oeste: entrants('AFC', regulations.AFC_2027.name, SEASON, 'oeste'), leste: entrants('AFC', regulations.AFC_2027.name, SEASON, 'leste') } : null;
-  const africa = wants(leagues, CAF) ? entrants('CAF', regulations.CAF_2027.name, SEASON, 'grupos') : [];
-  const travellers = [...champions?.fase1 ?? [], ...champions?.oitavas ?? [], ...asia?.oeste ?? [], ...asia?.leste ?? [], ...africa].filter(isListed), codeOf = (c: ListedClub): string => c.id.slice(0, 3).toUpperCase();
+  const africa = wants(leagues, CAF) ? { campeoes: entrants('CAF', regulations.CAF_2027.name, SEASON, 'grupos'), confederacao: entrants('CAF', regulations.CAF_CUP.name, SEASON, 'grupos') } : null;
+  const travellers = [...champions?.fase1 ?? [], ...champions?.oitavas ?? [], ...asia?.oeste ?? [], ...asia?.leste ?? [], ...africa?.campeoes ?? [], ...africa?.confederacao ?? []].filter(isListed), codeOf = (c: ListedClub): string => c.id.slice(0, 3).toUpperCase();
   const visitors = [...new Set(travellers.map(codeOf))].filter((code) => ![...world, ...far].some((n) => n.code === code)).sort().map((code) => ({
     code, index: country(code), ...VISITORS[code]!, names: nationNames(code)!, lower: [] as ListedClub[], outside: new Set<string>(), clubs: travellers.filter((c) => codeOf(c) === code),
   }));
@@ -451,7 +453,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
       ...[...world, ...visitors].flatMap((n) => (n.code === 'MEX' ? [['01-02', '02-05'], ['07-01', '09-05']] : [['01-05', '03-25'], ['07-08', '08-31']]).map(([opens, closes], i) => ({ country: n.index, code: i ? 'midseason' : 'preseason', opens: opens!, closes: closes! })))],
     continental, recopa, names: BRAZILIAN,
     ...(champions ? { concacaf: { fase1: champions.fase1.map((c) => ids.get(c.id)!), oitavas: champions.oitavas.map((c) => ids.get(c.id)!) } } : {}),
-    ...(africa.length ? { caf: africa.map((c) => ids.get(c.id)!) } : {}),
+    ...(africa ? { caf: { campeoes: africa.campeoes.map((c) => ids.get(c.id)!), confederacao: africa.confederacao.map((c) => ids.get(c.id)!) } } : {}),
     ...(asia ? { afc: { oeste: asia.oeste.map((c) => ids.get(c.id)!), leste: asia.leste.map((c) => ids.get(c.id)!) } } : {}),
     uefa: uefa.map((t) => {
       const at = new Map(t.clubs.map((c, i) => [c.id, i + 1]));

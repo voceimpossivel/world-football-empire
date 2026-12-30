@@ -3,11 +3,11 @@
 Cada liga a mais custa tempo em todo dia com jogo, porque o motor joga todas as partidas. Por isso o mundo padrão fica como está, e quem cria o mundo escolhe o resto. A escolha é feita uma vez: um mundo pronto não ganha ligas depois.
 
 - `create.ts --ligas padrao` (ou sem nada): 1.349 clubes e 72 ligas.
-- `create.ts --ligas todas`: 1.892 clubes, 103 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), a [Liga dos Campeões da AFC](afc.md) e a [Liga dos Campeões da CAF](caf.md).
+- `create.ts --ligas todas`: 1.901 clubes, 103 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), a [Liga dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
 - `create.ts --ligas JPN,BEL`: o padrão e o que houver a mais nesses países, pela sigla da FIFA.
 - `create.ts --ligas CONCACAF`: o padrão e a copa de clubes da Concacaf, com 12 clubes a mais.
 - `create.ts --ligas AFC`: o padrão e a Liga dos Campeões da Ásia, também com 12 clubes a mais.
-- `create.ts --ligas CAF`: o padrão e a Liga dos Campeões da África, com oito clubes a mais.
+- `create.ts --ligas CAF`: o padrão, a Liga dos Campeões e a Copa da Confederação da África, com 17 clubes a mais.
 - Com `CONCACAF,AFC,CAF` juntos, o mundo ganha também a [Copa Intercontinental](intercontinental.md).
 - `WFE_PLAY_LIGAS=todas scripts/play.sh`: o mesmo, na primeira vez que o jogo abre.
 

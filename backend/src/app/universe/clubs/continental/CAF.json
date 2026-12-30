@@ -2,7 +2,8 @@
  "confederation": "CAF",
  "readOn": "2026-12-28",
  "sources": [
-  "https://en.wikipedia.org/wiki/2026%E2%80%9327_CAF_Champions_League_group_stage"
+  "https://en.wikipedia.org/wiki/2026%E2%80%9327_CAF_Champions_League_group_stage",
+  "https://en.wikipedia.org/wiki/2026%E2%80%9327_CAF_Confederation_Cup"
  ],
  "competitions": [
   {
@@ -26,6 +27,30 @@
      "mar-mas-fez",
      "sdn-al-hilal-club",
      "gui-horoya-ac"
+    ]
+   }
+  },
+  {
+   "competition": "Copa da Confederação da CAF",
+   "season": 2027,
+   "entries": {
+    "grupos": [
+     "egy-al-ahly",
+     "ang-primeiro-de-agosto",
+     "mar-raja-ca",
+     "tog-as-kozah",
+     "lby-al-ahli-sc",
+     "mar-as-far",
+     "tan-azam",
+     "rsa-durban-city",
+     "alg-cr-belouizdad",
+     "tan-singida-black-stars",
+     "zam-red-arrows",
+     "cod-maniema-union",
+     "tun-cs-sfaxien",
+     "alg-usm-alger",
+     "moz-associacao-black-bulls",
+     "mli-as-real-de-bamako"
     ]
    }
   }

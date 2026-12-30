@@ -73,8 +73,9 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
       await openAfc(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, pools: { oeste: teams(oeste), leste: teams(leste) } });
     }
     if (plan.caf) {
-      const teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [plan.caf.map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
-      await openCaf(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, clubs: plan.caf.map((x) => teamOf.get(u.clubIds[x]!)!) });
+      const { campeoes, confederacao } = plan.caf, teamOf = new Map((await tx.query<{ club: string; id: string }>(`SELECT club_id club, id FROM clubs.team WHERE club_id = ANY($1) AND category = 'men_first'`, [[...campeoes, ...confederacao].map((x) => u.clubIds[x]!)])).rows.map((r) => [r.club, r.id]));
+      const teams = (l: readonly number[]): string[] => l.map((x) => teamOf.get(u.clubIds[x]!)!);
+      await openCaf(tx, { universeId: u.universeId, season: plan.season, seed: plan.seed, champions: teams(campeoes), cup: teams(confederacao) });
     }
     // Depois de todas as ligas: a copa ocupa as folgas que elas deixam.
     for (const [i, countryId] of u.countryIds.entries()) {
