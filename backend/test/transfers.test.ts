@@ -357,8 +357,8 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
     looked += within.size; all += others.length;
   }
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
-  // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos.
-  assert.equal(sum.digest('hex'), '41298b55640705632d24a1079ec1ca82');
+  // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
+  assert.equal(sum.digest('hex'), '8e713f9de4513e0ee1dcf7e045a914a9');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
@@ -401,6 +401,14 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   // O atleta: descer de nível custa mais do que subir.
   const need = (reputation: number) => { const r = answerPlayer('1', 2027, star, club('buyer', 'Clube', 60), squad, club('buyer', 'Destino', reputation), 1); assert.ok(!r.ok); return r.minimum; };
   assert.ok(need(85) < need(60) && need(60) < need(35));
+  // Descer demais pede um salário fora do comum, e deixar o país pesa como descer mais; voltar para casa não pesa. Veterano aceita um pouco mais, não tudo.
+  const goes = (reputation: number, over: { country?: string; confederation?: string } = {}, age = 26, country = '1') => {
+    const p = man('x', 'Clube', { country, age, seasonAge: age, level: 90 }), r = answerPlayer('1', 2027, p, club('buyer', 'Clube', 60), [...squad, p], { ...club('buyer', 'Destino', reputation), ...over }, 1);
+    assert.ok(!r.ok); return r.reason === 'wage';
+  };
+  const near = { country: '2' }, overseas = { country: '3', confederation: '2' };
+  assert.deepEqual([[31, {}], [29, {}], [39, near], [41, near], [49, overseas], [51, overseas]].map(([r, c]) => goes(r as number, c as object)), [true, false, false, true, false, true]);
+  assert.deepEqual([goes(31, overseas, 26, '3'), goes(21, {}, 33), goes(19, {}, 33), goes(39, overseas, 33), goes(41, overseas, 33)], [true, true, false, false, true]);
   // A estimativa erra, é estável e nunca lê o potencial.
   const seen = observe('1', rival, young, 2027);
   assert.notEqual(seen.level, young.level);

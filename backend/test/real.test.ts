@@ -42,7 +42,7 @@ test('finanças de abertura: o clube do catálogo abre todo mundo com o mesmo pe
   // Séries A e B: a proporção entre os clubes é a da dívida publicada, também igual em todos os mundos.
   const elite = REAL.clubs.map((c) => [plan, other].map((p) => p.clubs.find((x) => x.name === c.name && x.country === plan.clubs[0]!.country)!));
   for (const [a, b] of elite) assert.ok(Math.abs(loans(a!) - loans(b!)) <= loans(a!) * .11 + 2000, `${a!.name}: ${loans(a!)} e ${loans(b!)}`);
-  const share = (name: string): number => { const c = REAL.clubs.find((x) => x.name === name)!; return openingDebt(name, c.reputation, c.profile as Profile); };
+  const share = (name: string): number => { const c = REAL.clubs.find((x) => x.name === name)!; return openingDebt(name, c.profile as Profile); };
   for (const c of REAL.clubs) assert.ok(share(c.name) >= 0 && share(c.name) <= .5, c.name);
   for (const name of ['Corinthians', 'Atlético Mineiro', 'São Paulo']) assert.equal(share(name), .5, name);
   assert.ok(share('Santos') > share('Palmeiras') && share('Palmeiras') > share('Flamengo') && share('Flamengo') > share('Bahia') && share('Bahia') > share('Mirassol'));
@@ -62,7 +62,7 @@ test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valo
     for (const p of c.players) assert.ok(p.birth ?? p.yearGuess ?? p.seenPro, `${c.name}: ${p.name}`);
     assert.equal(new Set(c.players.map((p) => plain(p.name))).size, c.players.length, `${c.name}: nome repetido`);
     for (const p of c.players) {
-      assert.ok([...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
+      assert.ok([...POSITIONS, 'FB', 'W', 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
       assert.ok(p.name === p.name.trim() && p.name.length > 1);
       const year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess;
       assert.ok(year === undefined || year >= 1980 && year <= 2009, `${p.name}: ${year}`);
@@ -92,7 +92,7 @@ test('Europa: elencos reais da primeira divisão de sete países, todos com nasc
     const squads = new Set<number>();
     for (const p of c.players) {
       assert.ok(p.birth && /^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '1980' && p.birth <= '2008-12-29', `${c.id} ${p.name}`);
-      assert.ok([...POSITIONS, 'DF', 'MF', 'FW'].includes(p.pos) && countries.has(p.country!) && !p.wikidata && (p.height === undefined || p.height >= 155 && p.height <= 206), p.name);
+      assert.ok([...POSITIONS, 'FB', 'W', 'DF', 'MF', 'FW'].includes(p.pos) && countries.has(p.country!) && !p.wikidata && (p.height === undefined || p.height >= 155 && p.height <= 206), p.name);
       const got = born.get(`${at}|${p.name}|${p.birth}`);
       assert.ok(got && plan.countries[got.country]!.code === p.country, `${c.id} ${p.name}`);
       squads.add(got.club);
@@ -150,7 +150,7 @@ test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, s
     for (const p of c.players) {
       assert.ok(!elsewhere.has(`${plain(p.name)}|${p.birth}`), `${p.name}: já está num elenco profissional`);
       assert.ok(/^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '2007-01-01' && p.birth <= '2008-12-29', `${p.name}: ${p.birth}`);
-      assert.ok([...POSITIONS, 'DF', 'MF', 'FW'].includes(p.pos) && countries.has(p.country ?? 'BRA') && !club.players.some((x) => x.birth === p.birth), p.name);
+      assert.ok([...POSITIONS, 'FB', 'W', 'DF', 'MF', 'FW'].includes(p.pos) && countries.has(p.country ?? 'BRA') && !club.players.some((x) => x.birth === p.birth), p.name);
     }
   }
 });
@@ -187,7 +187,7 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
     const years = c.players.flatMap((p) => p.birth ? [Number(p.birth.slice(0, 4))] : p.yearGuess ? [p.yearGuess] : []);
     assert.ok(!years.length || 2026 - years.reduce((a, b) => a + b, 0) / years.length <= 35, `${c.id}: elenco velho demais`);
     for (const p of c.players) {
-      assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
+      assert.ok(p.name === p.name.trim() && p.name.length > 1 && [...POSITIONS, 'FB', 'W', 'DF', 'MF', 'FW', '?'].includes(p.pos) && countries.has(p.country ?? 'BRA'), p.name);
       assert.ok(!p.birth || /^\d{4}-\d\d-\d\d$/.test(p.birth) && p.birth >= '1980' && p.birth <= '2008-12-29', p.name);
       assert.ok(!p.yearGuess || !p.birth && p.yearGuess >= 1980 && p.yearGuess <= 2007, p.name);
       // Todo nome real tem prova de ser maior de idade: nascimento, ano ou elenco profissional de pelo menos dois anos antes.
@@ -277,7 +277,13 @@ test('nome real sem data recebe uma sorteada que já dá 18 anos no primeiro dia
 
 test('setor sem posição exata vai para onde falta gente; quem tem posição não muda', () => {
   const p = (pos: string) => ({ name: pos, pos });
-  assert.deepEqual(placeSquad([p('DF'), p('CB'), p('RB'), p('DF'), p('GK')]), ['LB', 'CB', 'RB', 'CB', 'GK']);
+  assert.deepEqual(placeSquad([p('DF'), p('CB'), p('RB'), p('DF'), p('GK')]), ['CB', 'CB', 'RB', 'LB', 'GK']);
+  // No mesmo setor, o mais alto vai para o centro; ponta e lateral sem lado nunca viram centroavante nem zagueiro.
+  const h = (pos: string, height: number) => ({ ...p(pos), height });
+  assert.deepEqual(placeSquad([h('FW', 170), h('FW', 192), h('FW', 176)]), ['RW', 'ST', 'LW']);
+  assert.deepEqual(placeSquad([h('W', 195), h('W', 190), h('FB', 194), h('FB', 180)]), ['RW', 'LW', 'RB', 'LB']);
+  const godts = ABROAD.clubs.flatMap((c) => placeSquad(c.players).filter((_, i) => c.players[i]!.name === 'Mika Godts'));
+  assert.deepEqual(godts, ['LW']);
   assert.deepEqual(placeSquad([p('?'), p('FW')]), ['GK', 'RW']);
 });
 

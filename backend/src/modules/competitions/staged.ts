@@ -127,6 +127,11 @@ export async function stagedProgress(tx: Tx, editionId: string): Promise<Progres
   return { ...run(s), regulation: s.regulation, opening: s.opening };
 }
 
+/** Torneio que já vinha sendo disputado quando o mundo começou e entra nas fases que faltavam: está em andamento antes do primeiro jogo aqui. */
+export async function markUnderway(tx: Tx, editionId: string): Promise<void> {
+  await tx.query(`UPDATE competitions.edition SET state = 'running' WHERE id = $1 AND state = 'scheduled'`, [editionId]);
+}
+
 /** Os jogos que o torneio tem agora e não tinha antes. Fase paralela que abre depois entra no meio da lista. */
 const toGames = (p: Progress, before: Progress | null): Game[] => {
   const known = new Set(before?.games.map((g) => `${g.round}/${g.slot}/${g.leg}`));

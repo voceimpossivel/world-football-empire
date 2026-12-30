@@ -334,3 +334,17 @@ Nenhuma vence as outras duas.
 Nas regras 7 a pressão ficou um pouco abaixo, cerca de quatro pontos em 38 rodadas. Vale rever na próxima calibração.
 
 O que desequilibrava eram a linha e a intensidade, não a formação: linha baixa e estreita rendia demais, parte da fraqueza do jogo direto. O 4-4-2 segue um pouco acima dos outros.
+
+**Titulares poupados nos estaduais.** Na fase de grupos ou de liga de um estadual, contra clube com 20 ou mais pontos de reputação a menos, o treinador da
+IA poupa de 1 a 6 titulares: primeiro os mais cansados e, entre iguais, os melhores. O goleiro joga, e o time que sobra rende ao menos 90% do titular. O
+motivo fica no plano da partida (`rest`). Clube de pessoa não muda. 860 partidas de cada lado (`backend/bench/state-lab.ts`), com os elencos reais de um
+mundo em fevereiro de 2027, todos descansados:
+
+| SP, RJ, MG e RS | Sempre titulares | Poupando |
+|---|---|---|
+| Gols por jogo | 2,86 | 2,71 |
+| Goleadas por 5 ou mais | 5,7% | 3,6% |
+| Favorito vence, com 20 ou mais de diferença | 70% | 63% |
+
+Ainda sobram goleadas: os menores clubes desses estados têm no catálogo a reputação mínima, 21. A moral conta minutos: pela fórmula, quem joga metade do
+que espera perde cerca de 0,15 numa escala de -1 a 1. Isso é conta, não medida.

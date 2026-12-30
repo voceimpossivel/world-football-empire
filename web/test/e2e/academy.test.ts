@@ -109,7 +109,25 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   await visible(page, 'O número de campos é suposto pelo jogo: não achamos uma fonte.');
   const pitches = Number(await page.locator('.ground dd').first().textContent());
   assert.equal(await page.locator('.ground-plan svg').count(), pitches);
+  // O texto acompanha o número de campos: cinco são o centro médio, e cada um vale 0,75%.
+  const gap = (Math.min(pitches, 8) - 5) * 75 / 100;
+  await page.locator('.ground').getByText(gap === 0 ? 'igual ao de um centro médio' : `${new Intl.NumberFormat('pt-BR').format(Math.abs(gap))}% mais ${gap > 0 ? 'rápido' : 'lento'}`).waitFor();
+  await visible(page, `O clube tem ${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(Number(await cash()) / 100)} em caixa.`);
   looks.push(...await audit(page, 'centro 390'));
+  // Sem caixa para a obra, a tela diz antes, sem deixar pedir.
+  await page.route('**/v1/clubs/*/finance*', async (route) => {
+    const r = await route.fetch(), d = await r.json();
+    d.accounts.find((x: { code: string }) => x.code === 'cash').balanceCents = '50000000';
+    await route.fulfill({ response: r, json: d });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Investimento' }).click();
+  await visible(page, 'O clube tem 500.000 em caixa: não dá para pagar agora.');
+  assert.equal(await page.getByRole('button', { name: 'Construir campo' }).isDisabled(), true);
+  looks.push(...await audit(page, 'centro sem caixa 390'));
+  await page.unroute('**/v1/clubs/*/finance*');
+  await page.reload();
+  await page.getByRole('button', { name: 'Investimento' }).click();
   await page.getByRole('button', { name: 'Construir campo' }).click();
   const had = BigInt(await cash()), price = (await dialog.getByText(/O clube paga/).textContent())!;
   await dialog.getByRole('button', { name: 'Construir campo' }).click();

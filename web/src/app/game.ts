@@ -289,3 +289,24 @@ export function byCountry<C extends Placed>(list: readonly C[], home: string | n
   return [...groups.values()].map((of) => { const sorted = of.toSorted((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, locale)); return { country: of[0]!.country, list: sorted.filter((c) => c.region === null), regional: sorted.filter((c) => c.region !== null) }; })
     .sort((a, b) => rank(a.country) - rank(b.country) || (a.country?.name ?? '').localeCompare(b.country?.name ?? '', locale));
 }
+
+type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
+/**
+ * O campeonato com tabela que conta a história do clube hoje, na equipe principal se houver: o que está em andamento. Com mais de um, a liga nacional;
+ * com nenhum, também ela. Em fevereiro é o estadual, e não uma Série C que só começa em abril.
+ */
+export function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
+  const leagues = list?.filter((c) => c.league) ?? [], first = leagues.filter((c) => c.category === 'men_first'), all = first.length ? first : leagues;
+  const best = (l: readonly Entry[]) => l.find((c) => c.edition.competition.tier !== null) ?? l[0];
+  return best(all.filter((c) => c.edition.state === 'running')) ?? best(all);
+}
+
+export const SCOPES = ['sensible', 'affordable', 'any'] as const;
+export type Scope = (typeof SCOPES)[number];
+/** Tetos da busca no mercado, em centavos. `sensible`: até 30% do caixa e 10% da folha, sem passar do que ela ainda sustenta; `affordable`: tudo o que cabe. Folha já cheia não vira teto: a ficha avisa. */
+export function capsOf(m: { cash: string | null; wages: string | null; payroll: string | null }, scope: Scope): { fee: string; wage: string | null } | null {
+  if (scope === 'any' || !m.cash) return null;
+  if (scope === 'affordable') return { fee: m.cash, wage: m.wages };
+  const cash = BigInt(m.cash), room = m.wages && BigInt(m.wages), part = m.payroll && BigInt(m.payroll) / 10n;
+  return { fee: String(cash * 3n / 10n || 1n), wage: room ? String((part && part < room ? part : room) || 1n) : null };
+}
