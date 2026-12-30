@@ -7,7 +7,7 @@ import { playersOn } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
-import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
+import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { feeRange, MARKET, observe, sound, unfit, value, wageRate, type MarketPlayer } from './world/market-rules.ts';
 import { compareText } from './world/season-plan.ts';
 import { mustSee, snapshot } from './reads.ts';
@@ -188,7 +188,9 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     const guide = Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7;
     return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
-  const page = found.slice(0, f.limit), last = page.at(-1), heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
+  const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);
+  const profiles = await profilesOf(tx, ids, me.day);
+  const heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
   return {
     currentDay: me.day, window: window satisfies OpenWindow | null,
     players: page.map(({ p, low, high, guide, ask, interest, fits }) => {
@@ -196,6 +198,7 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
       return {
         id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
         guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, fitsPayroll: fits,
+        ...profiles.get(p.id)!,
       };
     }),
     nextCursor: found.length > page.length ? `${last!.rank}_${last!.sum}_${last!.p.id}` : null,
