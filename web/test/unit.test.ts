@@ -230,7 +230,8 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
   assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', ''].map(initialsOf), ['AF', 'JU', 'RPM', '']);
   const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf({ name: `Clube ${i}` }); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
   assert.ok(looks.size > 150, `${looks.size} de 200`);
-  assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map(shirtName), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
+  assert.deepEqual(['Emerson Royal', 'Vitão', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n, 9)), ['Royal', 'Vitão', 'Souza Júnior']);
+  assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n)), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
 });
 
 test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {

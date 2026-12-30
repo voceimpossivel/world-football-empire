@@ -177,6 +177,11 @@ export function fillByPosition(d: Draft, squad: Rated[]): Draft {
   const free = squad.filter((p) => !used.has(p.id) && !p.injury);
   return { ...d, starters: seat(d.starters, slotsOf(d.orders.formation), free, rated) };
 }
+/** Põe o time que a comissão sugere, que vem nas vagas do 4-4-2, na formação do rascunho. As ordens da pessoa ficam. */
+export function suggest(d: Draft, s: { starters: readonly { playerId: string }[]; bench: readonly { playerId: string }[] }, squad: readonly Fits[]): Draft {
+  const flat: Draft = { ...d, starters: s.starters.map((p) => p.playerId), bench: d.bench.map((_, i) => s.bench[i]?.playerId ?? null), orders: { ...d.orders, formation: null } };
+  return d.orders.formation ? reshape(flat, squad, d.orders.formation) : flat;
+}
 /** Muda a formação com os mesmos onze: cada um vai para uma vaga da sua posição, e quem não tem vaga fica com as que sobrarem. */
 export function reshape(d: Draft, squad: readonly Fits[], formation: Formation | null): Draft {
   const before = slotsOf(d.orders.formation), slots = slotsOf(formation), orders = { ...d.orders, formation };

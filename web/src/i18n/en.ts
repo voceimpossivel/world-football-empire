@@ -1336,4 +1336,8 @@ export const en: Messages = {
   'universes.yours': 'Run by a person',
   'menu.intensity': 'Intensity {n}',
   'menu.ending': 'Ending this year',
+  'lineup.suggest': 'Use the staff’s team',
+  'lineup.suggestHint': 'The staff pick starters and substitutes available for the next match. Nothing counts until you save.',
+  'lineup.noSuggestion': 'There are not eleven players available for the next match.',
+  'match.inKicks': '({home}–{away} on penalties)',
 };

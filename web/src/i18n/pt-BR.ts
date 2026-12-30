@@ -1335,6 +1335,10 @@ export const ptBR = {
   'universes.yours': 'Comandado por uma pessoa',
   'menu.intensity': 'Intensidade {n}',
   'menu.ending': 'Acabam neste ano',
+  'lineup.suggest': 'Usar o time da comissão',
+  'lineup.suggestHint': 'A comissão escolhe titulares e reservas aptos para o próximo jogo. Nada vale até você salvar.',
+  'lineup.noSuggestion': 'Não há onze atletas aptos para o próximo jogo.',
+  'match.inKicks': '({home}–{away} nos pênaltis)',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

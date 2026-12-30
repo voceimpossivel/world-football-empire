@@ -107,7 +107,7 @@ function TieGames({ x }: { x: Tie }) {
   const mine = new Set(useMe().clubs.map((c) => c.id)), own = mine.has(x.home.clubId) || (x.away !== null && mine.has(x.away.clubId));
   const name = (teamId: string) => (x.away?.teamId === teamId ? x.away : x.home).name;
   return x.games.map((g) => {
-    const score = g.match?.score, line = score && `${name(g.homeTeamId)} ${score.home}–${score.away} ${name(g.homeTeamId === x.home.teamId ? x.away!.teamId : x.home.teamId)}`;
+    const score = g.match?.score, line = score && `${name(g.homeTeamId)} ${score.home}–${score.away} ${name(g.homeTeamId === x.home.teamId ? x.away!.teamId : x.home.teamId)}${g.match!.penalties ? ` ${t('match.inKicks', { home: g.match!.penalties.home, away: g.match!.penalties.away })}` : ''}`;
     return <span key={g.fixtureId} className="hint">{i18n.day(g.day)}: {!line ? (own ? <Score match={g.match} /> : t(g.match ? `match.status.${g.match.status}` : 'match.notPlayed')) : own ? <Link to={href.match(g.match!.id)}>{line}</Link> : line}</span>;
   });
 }

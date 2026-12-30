@@ -60,10 +60,11 @@ export type Line = 'gk' | 'def' | 'mid' | 'att';
 export const lineOf = (position: string): Line => (position === 'GK' ? 'gk' : ['RB', 'CB', 'LB'].includes(position) ? 'def' : ['DM', 'CM', 'AM'].includes(position) ? 'mid' : 'att');
 const FAMILY = new Set(['júnior', 'junior', 'jr', 'jr.', 'neto', 'filho', 'sobrinho']);
 /** Nome que cabe na camisa fica inteiro ("Alan Patrick"); "Cleclino Vatreira Nunes" vira "C. Nunes". O nome inteiro fica no seletor e na ficha. */
-export function shirtName(name: string): string {
+export function shirtName(name: string, max = 13): string {
   const words = name.split(/\s+/).filter(Boolean);
   const whole = words.join(' ');
-  if (words.length < 2 || whole.length <= 13) return whole;
+  if (words.length < 2 || whole.length <= max) return whole;
   const last = words.length > 2 && FAMILY.has(words.at(-1)!.toLowerCase()) ? words.slice(-2).join(' ') : words.at(-1);
-  return `${[...words[0]!][0]}. ${last}`;
+  // Na vaga estreita do celular fica só o sobrenome.
+  return max < 13 ? last! : `${[...words[0]!][0]}. ${last}`;
 }

@@ -4,7 +4,7 @@ import { useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
-import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
+import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
 import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
@@ -35,7 +35,7 @@ function PlayerSelect({ label, slot, at, value, squad, disabled, problem, onPick
       </select>
       <div className="slot-card" aria-hidden="true">
         <Shirt club={club} keeper={(now?.position ?? slot) === 'GK'} />
-        <span className="slot-name">{now ? shirtName(now.name) : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
+        <span className="slot-name">{now ? <><span className="wide">{shirtName(now.name)}</span><span className="tight">{shirtName(now.name, 9)}</span></> : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
         <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
         {now?.condition != null && <Bar value={now.condition * 100} />}
       </div>
@@ -104,6 +104,11 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
     if (ok) say(t('lineup.saved'));
   };
 
+  const ask = () => void run(async (call) => {
+    const s = await call('getSuggestedLineup', { params: { teamId } });
+    if (s.starters.length) change(suggest(draft, s, squad)); else say(t('lineup.noSuggestion'));
+  });
+
   const spots = spotsOf(draft.orders.formation);
   const eleven = squad.filter((p) => draft.starters.includes(p.id)), mean = (f: (p: SquadPlayer) => number) => Math.round(eleven.reduce((n, p) => n + f(p), 0) / eleven.length * 10) / 10, fresh = meanCondition(eleven);
   const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
@@ -125,7 +130,7 @@ function Editor({ teamId, deadline, saved, squad, reload }: { teamId: string; de
             onChange={(f) => change(reshape(draft, squad, f || null))} />
           {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
-        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button><p className="hint">{t('lineup.fillHint')}</p></div>}
+        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad))}>{t('lineup.fill')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
         <p className="hint">{t('lineup.formationHint')}</p>
       </Panel>

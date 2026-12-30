@@ -83,7 +83,7 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
 
 function Result({ match: m, score, events = m.events, children }: { match: Match; score: Match['score']; events?: readonly Event[]; children?: ReactNode }) {
   const { i18n: { t } } = useUi();
-  const kicks = shootoutOf(events);
+  const kicks = m.penalties ?? shootoutOf(events);
   return (
     <div className="result duelling" style={duel(m.home, m.away)}>
       <p><Crest club={m.home} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>

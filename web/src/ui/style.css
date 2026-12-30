@@ -411,7 +411,7 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .comp-mark .icon { width: 2.25rem; height: 2.25rem; }
 .comp-now { display: grid; margin-top: .5rem; } .comp-now strong { font-size: 1.125rem; }
 :root[data-contrast='high'] .comp-mark { color: #fff; }
-.league .tight { display: none; }
+.league .tight, .slot-name .tight { display: none; }
 .league tbody td:first-child { font-weight: 780; font-stretch: 85%; }
 
 /* ----- partida: os onze no gramado, por setor ----- */
@@ -568,7 +568,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 }
 @container page (max-width: 44rem) {
   .league { font-size: .9375rem; font-stretch: 80%; }
-  .league .wide { display: none; } .league .tight { display: inline; }
+  .league .wide, .field-map .slot-name .wide { display: none; } .league .tight, .field-map .slot-name .tight { display: inline; }
   .league.mini { font-stretch: 85%; } .league th, .league td { padding: .5rem .375rem .5rem 0; } .league tbody th { min-width: 6.5rem; } .league .num + :not(.num) { padding-left: .5rem; }
   .games li { grid-template-columns: 2.75rem auto minmax(0, 1fr) auto; gap: .5rem .625rem; }
   .pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pulse > div { padding: .75rem .875rem; } .pulse dd:not(.hint) { font-size: 1.875rem; } .pulse > div:last-child:nth-child(odd) { grid-column: 1 / -1; }

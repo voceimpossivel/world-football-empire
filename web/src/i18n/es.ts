@@ -1336,4 +1336,8 @@ export const es: Messages = {
   'universes.yours': 'Dirigido por una persona',
   'menu.intensity': 'Intensidad {n}',
   'menu.ending': 'Terminan este año',
+  'lineup.suggest': 'Usar el equipo del cuerpo técnico',
+  'lineup.suggestHint': 'El cuerpo técnico elige titulares y suplentes disponibles para el próximo partido. Nada vale hasta que guardes.',
+  'lineup.noSuggestion': 'No hay once jugadores disponibles para el próximo partido.',
+  'match.inKicks': '({home}–{away} en los penaltis)',
 };
