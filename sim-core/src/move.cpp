@@ -198,14 +198,14 @@ void Match::tryTackles(int t) {
   const Vec3 q = own(1 - t, a.pos);
   int behind = 0;
   for (int j = 1; j < kOnPitch; ++j) behind += field_[t][j].active && own(1 - t, field_[t][j].pos).x > q.x - 1;
-  const double careful = behind <= 1 && q.x > halfL() - 34 && std::fabs(q.y) < 18 ? 0.35 : 0.0;
+  const double careful = behind <= 1 && q.x > halfL() - 34 && std::fabs(q.y) < 18 ? 0.55 : 0.0;
   for (int i = 0; i < kOnPitch; ++i) {
     Runner& d = field_[t][i];
     if (!canAct(t, i) || tick_ < d.busyUntil || lengthXY(d.pos - ball_.pos) > 1.25) continue;
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.80 : 0.0) - careful;
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.55 : 0.0) - careful;
     if (exposed < kTempt) continue;
     tackle(t, i);
     return;
@@ -217,7 +217,7 @@ void Match::tryTackles(int t) {
     Runner& d = field_[t][i];
     if (!canAct(t, i) || tick_ < d.busyUntil || lengthXY(d.pos - a.pos) > kHoldReach || own(1 - t, d.pos).x > q.x - 0.1) continue;
     const double temper = 0.35 * rng_.gauss() * (1.3 - spec(t, i).composure);
-    const double worthIt = 0.06 * run + 0.004 * (tactics_[t].intensity - 50) + temper - (inOwnBox(t, a.pos) ? 1.2 : 0.0) - (d.yellows ? 0.90 : 0.0) - 4.0 * careful;
+    const double worthIt = 0.06 * run + 0.004 * (tactics_[t].intensity - 50) + temper - (inOwnBox(t, a.pos) ? 1.2 : 0.0) - (d.yellows ? 0.55 : 0.0) - 4.0 * careful;
     if (worthIt < kHold) continue;
     d.busyUntil = tick_ + 20;
     const double force = 0.62 + 0.04 * run + 0.12 * rng_.gauss();
