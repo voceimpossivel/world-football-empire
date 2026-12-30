@@ -47,9 +47,9 @@ void main() {
   float reach = 0.55, size = min(reach / (dist * uTan.y) * 0.5, 0.08), turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832, sum = 0.0;
   for (int i = 0; i < 12; i++) {
     float k = (float(i) + 0.5) / 12.0, a = turn + float(i) * 2.39996; vec2 at = vUv + vec2(cos(a) * uTan.y / uTan.x, sin(a)) * sqrt(k) * size;
-    vec3 v = spot(at) - o; float q = dot(v, v); sum += max(0.0, dot(v, n) - 0.012 - dist * 0.0009) / (q + 0.02) * max(0.0, 1.0 - q / (reach * reach));
+    vec3 v = spot(at) - o; float q = dot(v, v); sum += max(0.0, dot(v, n) - 0.012 - dist * 0.0009) / (q + 0.05) * max(0.0, 1.0 - q / (reach * reach));
   }
-  gl_FragColor = vec4(vec3(mix(clamp(1.0 - sum * 0.11, 0.0, 1.0), 1.0, smoothstep(90.0, 160.0, dist))), 1.0);
+  gl_FragColor = vec4(vec3(mix(0.3 + 0.7 * exp(-sum * 0.13), 1.0, smoothstep(90.0, 160.0, dist))), 1.0);
 }`, { tDepth: depth, uClip: this.#clip, uTan: this.#tan, uPx: this.#px });
     this.#smooth = pass(/* glsl */ `${DEPTH} uniform sampler2D tAo; uniform vec2 uPx; void main() {
   float d = far(vUv), sum = 0.0, all = 0.0;
@@ -63,7 +63,9 @@ void main() {
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec3 c = texture2D(tScene, vUv).rgb; float s = soft(far(vUv));
-  c *= mix(texture2D(tAo, vUv).r, 1.0, s * 0.6);
+  // Pano claro devolve luz para a própria dobra: sem isto a sombra na camisa branca parecia mancha.
+  float o = texture2D(tAo, vUv).r; vec3 k = clamp(c, 0.0, 0.9);
+  c *= mix(max(vec3(o), ((o * (2.0404 * k - 0.3324) + (0.6417 - 4.7951 * k)) * o + (2.7552 * k + 0.6903)) * o), vec3(1.0), s * 0.6);
   vec4 b = texture2D(tBack, vUv); c = mix(c, b.rgb / max(b.a, 1e-4), smoothstep(0.02, 0.5, s));
   c += texture2D(tGlow, vUv).rgb * 0.16;
   vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.55;
