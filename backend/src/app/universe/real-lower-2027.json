@@ -208,7 +208,11 @@
       {"name": "Leandro Nink", "pos": "GK", "birth": "2004-11-14", "wikidata": "Q130382293"},
       {"name": "Mauro Martín", "pos": "CB", "country": "URU", "yearGuess": 1999},
       {"name": "Nicholas", "pos": "AM", "yearGuess": 2000},
-      {"name": "Andrey Quintino", "pos": "FW", "yearGuess": 2002}
+      {"name": "Andrey Quintino", "pos": "FW", "yearGuess": 2002},
+      {"name": "Mateus Sales", "pos": "GK", "yearGuess": 2003},
+      {"name": "França", "pos": "LB", "yearGuess": 1999},
+      {"name": "Júnior Dindê", "pos": "DM", "yearGuess": 1995},
+      {"name": "Orlando Colmán", "pos": "AM", "country": "PAR", "yearGuess": 2002}
     ]},
     {"id": "bra-abc", "squadAsOf": "2026-12-04", "source": "https://pt.wikipedia.org/wiki/Predefinição:Elenco_atual_do_ABC_Futebol_Clube", "players": [
       {"name": "Edson", "pos": "CB", "birth": "1991-07-01", "wikidata": "Q16337384", "height": 183},
@@ -639,7 +643,8 @@
       {"name": "Gabriel Fontes", "pos": "LB", "birth": "2000-06-10"},
       {"name": "Victor Pereira", "pos": "DM", "yearGuess": 2003},
       {"name": "Henrique Rodrigues", "pos": "MF", "yearGuess": 2003},
-      {"name": "Rhuann Patrick", "pos": "FW", "birth": "1995-04-07"}
+      {"name": "Rhuann Patrick", "pos": "FW", "birth": "1995-04-07"},
+      {"name": "Carlinhos", "pos": "FW", "yearGuess": 1998}
     ]},
     {"id": "bra-jataiense", "squadAsOf": "2026-10-06", "source": "https://esportegoiano.com.br/", "players": [
       {"name": "Phelipe Megiolaro", "pos": "GK", "birth": "1999-02-08"},
@@ -844,7 +849,11 @@
       {"name": "Maicom David", "pos": "AM", "yearGuess": 2000},
       {"name": "Cauê Ribas", "pos": "AM", "yearGuess": 2005},
       {"name": "Bryan Gabriel", "pos": "AM", "yearGuess": 2001},
-      {"name": "Reninha", "pos": "FW", "yearGuess": 1999}
+      {"name": "Reninha", "pos": "FW", "yearGuess": 1999},
+      {"name": "Alan Pires", "pos": "LB", "yearGuess": 1993},
+      {"name": "Zé Vitor", "pos": "DM", "birth": "2002-09-02", "height": 183},
+      {"name": "Rodolfo Potiguar", "pos": "DM", "yearGuess": 1988},
+      {"name": "Luan Carioca", "pos": "FW", "yearGuess": 2000}
     ]},
     {"id": "bra-serra-branca", "squadAsOf": "2026-12-29", "source": "https://jornalopiniao.net/", "players": [
       {"name": "Geovani", "pos": "CB", "yearGuess": 1998},
@@ -853,7 +862,13 @@
       {"name": "Felipinho", "pos": "RB", "yearGuess": 2002},
       {"name": "Abraão", "pos": "LB", "yearGuess": 2001},
       {"name": "Emanuel Esquerdinha", "pos": "FW", "yearGuess": 2005},
-      {"name": "Jorge", "pos": "FW", "yearGuess": 2007}
+      {"name": "Jorge", "pos": "FW", "yearGuess": 2007},
+      {"name": "Felipe Dias", "pos": "RB", "yearGuess": 2002},
+      {"name": "Guilherme Carrijo", "pos": "DM", "yearGuess": 2002},
+      {"name": "Lucas Kallyel", "pos": "DM", "yearGuess": 2004, "height": 171},
+      {"name": "Jô Santos", "pos": "FW", "yearGuess": 1991},
+      {"name": "Talisson", "pos": "FW", "yearGuess": 1994, "height": 176},
+      {"name": "Guilherme Costa", "pos": "FW", "yearGuess": 2005}
     ]},
     {"id": "bra-manauara", "squadAsOf": "2026-12-22", "source": "https://www.acritica.com/", "players": [
       {"name": "Matheus Vinícius", "pos": "GK", "yearGuess": 2000},

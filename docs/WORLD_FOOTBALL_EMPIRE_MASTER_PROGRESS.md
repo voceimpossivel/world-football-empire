@@ -204,7 +204,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 29/12/2026: atletas de 2027 do Maranhão, Altos, América de Natal, Manaus e Ferroviário, pelos anúncios dos clubes, e do Marcílio Dias, pelo elenco no site; 466 atletas reais em 32 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 lidos na imprensa regional para mais 14 clubes, e Botafogo-PB e Itabaiana refeitos; 587 atletas reais em 46 clubes das Séries C e D.
 - 30/12/2026: elencos de 2027 de FC Cascavel, Novo Hamburgo, Porto Vitória, Atlético-PI e Piauí, e dois reforços do Altos; 631 atletas reais em 51 clubes das Séries C e D.
-- 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 796 atletas reais em 61 clubes das Séries C e D.
+- 30/12/2026: elencos de 2027 de North, Campinense, Serra Branca, Manauara, Guarany de Bagé, São Luiz, Imperatriz, Brasil de Pelotas, Ceilândia e Potiguar de Mossoró, e reforços de outros clubes; 811 atletas reais em 61 clubes das Séries C e D.
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.
