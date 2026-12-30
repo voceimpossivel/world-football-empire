@@ -4,8 +4,26 @@ on:
   pull_request:
 permissions: { contents: read }
 jobs:
+  # PR que só mexe em web/ e em textos de docs/ não muda o servidor nem o motor, e os testes deles não leem nada dali. No main roda sempre tudo.
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { server: '${{ steps.files.outputs.server }}' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 2 }
+      - id: files
+        run: |
+          server=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if [ -n "$changed" ] && ! grep -Eqv '^web/|^docs/.*\.md$' <<< "$changed"; then server=false; fi
+          fi
+          echo "server=$server" | tee -a "$GITHUB_OUTPUT"
   # Em três máquinas: em duas, os testes do servidor passavam do limite de tempo.
   server:
+    needs: scope
+    if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy: { fail-fast: false, matrix: { part: ['1/3', '2/3', '3/3'] } }
@@ -24,14 +42,17 @@ jobs:
       - run: ./scripts/check.sh servidor ${{ matrix.part }}
   # Um resultado só para o servidor inteiro, com o nome que já existia.
   check:
-    needs: server
+    needs: [scope, server]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.server.result }}" = success
+      # Pulado só vale quando scope terminou bem e disse que o PR é só de tela.
+      - run: test "${{ needs.scope.result }}/${{ needs.scope.outputs.server }}/${{ needs.server.result }}" = success/true/success || test "${{ needs.scope.result }}/${{ needs.scope.outputs.server }}/${{ needs.server.result }}" = success/false/skipped
   # Compila o núcleo de várias formas. Junto com o servidor, passava do limite de tempo em máquina lenta.
   determinism:
+    needs: scope
+    if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -56,6 +77,8 @@ jobs:
       - run: ./scripts/check.sh interface
   # Outras plataformas precisam reproduzir as mesmas partidas de referência.
   windows-golden:
+    needs: scope
+    if: needs.scope.outputs.server == 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -64,6 +87,8 @@ jobs:
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --verbose
   arm-golden:
+    needs: scope
+    if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
