@@ -1,6 +1,6 @@
 /** Que gesto cada jogador faz em um instante. Tudo sai dos quadros e dos lances do servidor; aqui só se escolhe a animação. */
 import { parseDetail } from '../app/game.ts';
-import { emptyMoment, PHASE, PLAYERS, RESTART, TICKS, type Moment, type Strike, type Track } from './frames.ts';
+import { emptyMoment, PHASE, PLAYERS, RESTART, TICKS, type Moment, type Strike, type Touch, type Track } from './frames.ts';
 import { holder, keeperNear } from './touch.ts';
 import { headingOf, turnBetween, type Action, type Spot } from './motion.ts';
 
@@ -8,7 +8,7 @@ export interface PlayEvent { tick: number; type: string; side: 'home' | 'away' |
 /** Lance já ligado a quem o faz: índice de 0 a 21 em campo. */
 interface Cue { tick: number; kind: 'fall' | 'catch' | 'dive' | 'goal'; player: number; side: number; home: boolean; high: number; ball?: Spot }
 
-interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null }
+interface Act { action: Action | null; aim: { x: number; y: number } | null; /** Mancando. */ limp?: boolean; /** Bote na bola do rival. */ low?: number; /** Rival de quem se protege a bola. */ guard?: { x: number; y: number; w: number } | null; /** Finta: 1 corta para a esquerda, -1 para a direita; `at` em segundos desde o toque. */ feint?: { dir: number; at: number } | null }
 
 const LONG = { kick: 0.6, cue: 3 };
 const slot = (m: Moment, home: boolean, roster: number): number => { const from = home ? 0 : 11; for (let i = from; i < from + 11; i++) if (m.players[i]!.roster === roster) return i; return -1; };
@@ -123,12 +123,28 @@ export class Actions {
       const w = at < 0 ? 1 + at / 0.4 : 1 - at / 0.4, o = out[t.player]!;
       if (w > 0) o.low = Math.max(o.low ?? 0, w);
     }
+    for (const t of this.#track.touchesNear(m.tick, 0.45 * TICKS)) { const dir = this.#cut(t); if (dir) out[t.player]!.feint = { dir, at: (m.tick - t.at) / TICKS }; }
     const i = holder(this.#track, m), p = m.players[i];
     if (!p?.on || i % 11 === 0) return;
     let near = 1.8, x = 0, y = 0;
     for (let k = i < 11 ? 11 : 0, end = k + 11; k < end; k++) { const r = m.players[k]!, d = Math.hypot(r.x - p.x, r.y - p.y); if (r.on && d < near && d > 0.05) { near = d; x = r.x - p.x; y = r.y - p.y; } }
     // Rival do outro lado da bola não se segura com o braço.
     if (near < 1.8 && x * (m.ball.x - p.x) + y * (m.ball.y - p.y) < 0.35 * near) out[i]!.guard = { x, y, w: Math.min(1, (1.8 - near) / 0.8) };
+  }
+  readonly #cuts = new Map<number, number>();
+  readonly #near = emptyMoment();
+  /** Drible: quem já tinha a bola muda o rumo dela com um rival perto. Só o gesto do corpo; o caminho é o do motor. */
+  #cut(t: Touch): number {
+    const known = this.#cuts.get(t.tick); if (known !== undefined) return known;
+    const was = this.#track.lastTouch(t.at - 0.5); let dir = 0;
+    if (t.kind === 'foot' && !t.strike && t.z < 0.5 && was?.player === t.player && t.tick - was.tick < 1.5 * TICKS) {
+      const m = this.#near; this.#track.sample(t.at - 5, m); const [ax, ay] = [m.ball.vx, m.ball.vy]; this.#track.sample(t.at + 5, m);
+      const { vx, vy } = m.ball, p = m.players[t.player]!, turn = turnBetween(headingOf(ax, ay), headingOf(vx, vy));
+      const near = m.players.some((r, k) => r.on && (k < 11) !== (t.player < 11) && Math.hypot(r.x - p.x, r.y - p.y) < 2.6);
+      if (near && Math.hypot(ax, ay) > 1 && Math.hypot(vx, vy) > 1.5 && Math.abs(turn) > 0.6 && Math.abs(turn) < 2.5) dir = Math.sign(turn);
+    }
+    if (this.#cuts.size > 400) this.#cuts.clear();
+    this.#cuts.set(t.tick, dir); return dir;
   }
   #limping(m: Moment, out: Act[]): Act[] {
     for (const h of this.#hurt) { const i = m.tick >= h.tick ? slot(m, h.home, h.roster) : -1; if (i >= 0) out[i]!.limp = true; }

@@ -559,3 +559,14 @@ test('estádio: a arquibancada acompanha o muro verdadeiro, lado a lado, e a cab
   // Muro que não serve (curto demais) não muda nada.
   assert.deepEqual(edge(layoutOf(pitch, { ...venue, wall: [[0, 0]] }), 1), edge(old, 1));
 });
+
+test('finta: o corpo ameaça para um lado, sai para o outro e volta ao normal', () => {
+  const lean = (dir: number, end: number) => {
+    const m = new Motion(readPlayer(file('player.bin')));
+    for (let at = -1; at <= end + 1e-6; at += 0.02) m.step({ dt: 0.02, game: 0.02, vx: 4, vy: 0, bx: 0.5, by: 0, keeper: false, action: null, aim: null, feint: Math.abs(at) < 0.45 ? { dir, at } : null });
+    return m.tilt;
+  };
+  // Inclinação negativa é para a esquerda.
+  assert.ok(lean(1, -0.16) > 0.12, 'antes do toque, para o lado contrário'); assert.ok(lean(1, 0.14) < -0.1, 'depois, para o lado do corte');
+  assert.ok(Math.abs(lean(1, -0.16) + lean(-1, -0.16)) < 0.02, 'os dois lados iguais'); assert.ok(Math.abs(lean(1, 0.6)) < 0.03);
+});

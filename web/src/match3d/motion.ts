@@ -24,6 +24,7 @@ export interface Step {
   /** Toque na bola com o pé. */ foot?: { x: number; y: number; z: number; w: number; key: number; thigh?: boolean } | null;
   /** Machucado: pisa mal com uma das pernas. */ limp?: boolean;
   /** De 0 a 1: bote na bola do rival, com o corpo baixo. */ low?: number;
+  /** Finta de corpo: o lado do corte e os segundos desde o toque. */ feint?: { dir: number; at: number } | null;
   /** Protege a bola: direção até o rival que aperta, e quanto. */ guard?: { x: number; y: number; w: number } | null;
 }
 
@@ -111,6 +112,12 @@ export class Motion {
     // Giro parado: cintura e peito vão à frente das pernas.
     if (Math.abs(this.#lead) > 0.05) for (const n of ['waist', 'spine', 'chest']) this.#twist(this.#at(n), this.#lead * 0.16);
     if (this.#brace > 0.05 && !s.action) for (const n of ['L', 'R'] as const) this.#arm(n, [0.75, -0.7, -0.05], [0.35, -0.35, 0.8], this.#brace * 0.45);
+    // Finta: o corpo ameaça para um lado e sai para o outro, com os ombros à frente.
+    if (s.feint && !s.action) {
+      const { dir, at } = s.feint, bluff = smooth(-0.42, -0.2, at) * (1 - smooth(-0.12, 0.04, at)), away = smooth(-0.08, 0.1, at) * (1 - smooth(0.2, 0.44, at)), sway = (bluff - away * 0.8) * dir;
+      this.tilt = clamp(this.tilt + sway * 0.21, -0.3, 0.3); this.hips[1]! -= 0.05 * (bluff + away);
+      for (const n of ['waist', 'spine', 'chest']) this.#twist(this.#at(n), -sway * 0.17);
+    }
     // Braço de quem protege a bola: aberto para o lado do rival, na altura do peito dele.
     if (this.#guard > 0.05 && !s.action) { const n = Math.sin(this.#rival) > 0 ? 'L' : 'R', back = Math.cos(this.#rival); this.#arm(n, [0.9, -0.42, 0.55 * back], [0.55, -0.1, 0.35 + 0.3 * back], this.#guard * 0.8); }
     this.#act(s);
@@ -128,6 +135,8 @@ export class Motion {
     if (party > 0) { this.#lift(this.#neck, 0.06 * party); this.#lift(this.#head, 0.08 * party); }
   }
 
+  /** Inclinação pela curva, sem a finta. */
+  #lean = 0;
   /** Peso do corpo, tirado da aceleração, e o olhar na bola. */
   #weigh(s: Step, ease: number): void {
     const [ox, oy] = this.#was, soft = this.#fresh ? 1 : 1 - Math.exp(-s.dt * 7), h = this.heading, live = !this.#fresh && s.game > 1e-4;
@@ -137,7 +146,7 @@ export class Motion {
     const front = ax * Math.sin(h) - ay * Math.cos(h), left = ax * Math.cos(h) + ay * Math.sin(h), down = s.action?.kind === 'fall' || s.action?.kind === 'dive';
     this.#drive += ((down || s.keeper ? 0 : smooth(2.5, 6, front) * (1 - smooth(4, 6.5, Math.hypot(s.vx, s.vy)))) - this.#drive) * soft;
     this.pitch += ((down ? 0 : clamp(front * 0.03, -0.12, 0.17) + 0.13 * this.#drive) - this.pitch) * soft;
-    this.tilt += ((down ? 0 : clamp(-left * 0.032, -0.2, 0.2)) - this.tilt) * soft;
+    this.#lean += ((down ? 0 : clamp(-left * 0.032, -0.2, 0.2)) - this.#lean) * soft; this.tilt = this.#lean;
     // Freada e corte: a força fora da linha da corrida ou contra ela abaixa o corpo e abre os braços.
     const pace = Math.hypot(s.vx, s.vy), push = pace > 0.3 ? (ax * s.vx + ay * s.vy) / pace : 0, turn = pace > 0.3 ? Math.abs(ax * s.vy - ay * s.vx) / pace : 0, hard = down ? 0 : Math.max(s.low ?? 0, 0.55 * (s.guard?.w ?? 0), smooth(3, 10, Math.hypot(Math.max(0, -push), turn)) * smooth(0.6, 2.4, pace));
     const g = down ? null : s.guard; if (g) this.#rival = turnBetween(h, headingOf(g.x, g.y)); this.#guard += ((g?.w ?? 0) - this.#guard) * soft;
