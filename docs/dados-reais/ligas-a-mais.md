@@ -3,11 +3,11 @@
 Cada liga a mais custa tempo em todo dia com jogo, porque o motor joga todas as partidas. Por isso o mundo padrão fica como está, e quem cria o mundo escolhe o resto. A escolha é feita uma vez: um mundo pronto não ganha ligas depois.
 
 - `create.ts --ligas padrao` (ou sem nada): 1.349 clubes e 72 ligas.
-- `create.ts --ligas todas`: 1.801 clubes e 103 ligas.
+- `create.ts --ligas todas`: 1.870 clubes, 103 ligas e 52 copas.
 - `create.ts --ligas JPN,BEL`: o padrão e o que houver a mais nesses países, pela sigla da FIFA.
 - `WFE_PLAY_LIGAS=todas scripts/play.sh`: o mesmo, na primeira vez que o jogo abre.
 
-Ainda não há tela para escolher: é só pela linha de comando. O que cada país traz está em `backend/src/app/universe/leagues.ts` e nas páginas das [segundas divisões](segundas-divisoes.md), das primeiras divisões [que atravessam o ano](primeiras-divisoes.md) e [de ano civil](primeiras-divisoes-ano-civil.md) e das [copas](copas-da-europa-2.md).
+Ainda não há tela para escolher: é só pela linha de comando. O que cada país traz está em `backend/src/app/universe/leagues.ts` e nas páginas das [segundas divisões](segundas-divisoes.md), das primeiras divisões [que atravessam o ano](primeiras-divisoes.md) e [de ano civil](primeiras-divisoes-ano-civil.md) e das copas ([treze da Europa](copas-da-europa-2.md) e [mais dez](copas-nacionais-3.md)).
 
 ## Quanto custa
 
