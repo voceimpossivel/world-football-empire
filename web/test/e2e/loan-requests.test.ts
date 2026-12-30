@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
 import { audit, toast, visible, world } from './stack.ts';
 
@@ -48,5 +49,37 @@ test('pedido de empréstimo de outro clube: aviso, condições, recusar e aceita
   assert.equal(await reader.getByRole('button', { name: /^(Aceitar|Recusar)/ }).count(), 0);
   looks.push(...await audit(reader, 'pedidos 320'));
   assert.deepEqual(looks, []);
+  assert.deepEqual(s.problems, []);
+});
+
+test('pedido de verdade: o clube da IA pede, recusar tira da lista, aceitar empresta', async (t) => {
+  const s = await world(t, '2027-01-11', { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 6, squads: { men_first: 24, men_u20: 24, men_u17: 20 } });
+  // O clube de maior reputação: só clube igual ou menor pede atleta dele.
+  const club = await s.one('SELECT id::text v FROM clubs.club ORDER BY reputation DESC, id LIMIT 1', []);
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await page.goto(`${s.origin}/club/${club}/contracts`);
+  await visible(page, 'Folha salarial');
+  assert.equal(await page.getByRole('heading', { name: 'Pedidos de empréstimo' }).count(), 0);
+  // Os clubes olham o mercado uma vez por semana; três semanas bastam para dois pedidos.
+  let day = '2027-01-11';
+  const wait = async () => { for (const last = day; day < '2027-02-12';) { day = (await advanceDay(s.db, s.u.universeId)).day; if (day > last && Number(await s.one('SELECT count(*)::text v FROM transfers.loan_request WHERE declined_on IS NULL AND asked_on = $1::date - 1', [day]))) break; } await page.reload(); await visible(page, 'Pedidos de empréstimo'); };
+  await wait();
+  const first = page.locator('.prospect').first(), who = (await first.locator('h3').textContent())!, host = (await first.locator('.loan-at .club-name > span').last().textContent())!;
+  if (process.env['WFE_SHOTS']) { await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env['WFE_SHOTS']}/pedido-real.png` }); }
+  await page.getByRole('button', { name: `Recusar: ${who}, ${host}` }).click();
+  await dialog.getByRole('button', { name: 'Recusar' }).click();
+  await toast(page).getByText(`Pedido do ${host} por ${who} recusado.`).waitFor();
+  assert.equal(await page.getByRole('button', { name: `Aceitar: ${who}, ${host}` }).count(), 0);
+
+  if (!(await page.locator('.prospect').getByRole('button', { name: /^Aceitar/ }).count())) await wait();
+  const accept = page.getByRole('button', { name: /^Aceitar/ }).first(), taken = /^Aceitar: (.*), (.*)$/.exec((await accept.getAttribute('aria-label'))!)!;
+  assert.notEqual(taken[1], who, 'quem foi negado não é pedido de novo logo em seguida');
+  await accept.click();
+  await dialog.getByRole('button', { name: 'Aceitar' }).click();
+  await toast(page).getByText(new RegExp(`^${taken[1]} joga pelo ${taken[2]} a partir de`)).waitFor();
+  assert.equal(await s.one(`SELECT p.full_name v FROM transfers.loan l JOIN players.player p ON p.id = l.player_id WHERE l.owner_club_id = $1`, [club]), taken[1]);
+  await visible(page, 'Emprestados neste ano');
   assert.deepEqual(s.problems, []);
 });
