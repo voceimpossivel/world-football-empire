@@ -54,6 +54,7 @@ export interface ClubPlan {
 export interface IdolPlan { name: string; line: 'GK' | 'DF' | 'MF' | 'FW'; fromYear?: number; toYear?: number; deceased?: boolean; /** Item da Wikidata que confirma quem é. */ wikidata?: string }
 export interface LeaguePlan { country: number; name: string; category: Category; tier: number; clubs: number[]; /** Quantos sobem e caem; sem isto, um a cada sete. */ slots?: number; /** Divisão disputada em fases, com regulamento próprio. */ regulation?: regulations.Published; /** Campeonato já em andamento: placares e pontos perdidos, por clube. Sem placares, só o segundo turno é jogado, do zero. Quem não entra por "clubes" vem no fim da lista. */ underway?: { played: [number, number, number, number][]; deductions: [number, number][] } }
 export interface RuleSetPlan { category: Category; name: string; version: number; halfSeconds: number; maxSubstitutions: number; length: number; width: number }
+interface Regions { oeste: number[]; leste: number[] }
 export interface UniversePlan {
   generator: 1; seed: string; config: UniverseConfig; season: string;
   confederations: { name: string }[];
@@ -70,6 +71,12 @@ export interface UniversePlan {
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
   /** Torneios da Uefa já em andamento, do mais importante ao menos importante. Os placares e jogos citam cada clube pela posição na lista, a partir de 1. */
+  /** Na ordem do sorteio. */
+  concacaf?: { fase1: number[]; oitavas: number[] };
+  /** Na ordem da tabela de cada região. */
+  afc?: { elite: Regions; dois: Regions };
+  /** Grupo a grupo, na ordem da tabela. */
+  caf?: { campeoes: number[]; confederacao: number[] };
   uefa?: { regulation: regulations.Published; clubs: number[]; opening: Opening }[];
   /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
   recopa?: [number, number];
@@ -159,7 +166,8 @@ export function draftPlayer(r: Rng, a: { country: number; club: number; category
   const drawn = clamp(mean + r.gauss() * deviation - (age < 18 ? [9, 6, 3, 1][age - 14]! : 0), position === 'GK' ? 178 : 160, 206), heightCm = a.height ?? drawn;
   const near = NEAR[position];
   const secondary = r.shuffle(near).slice(0, near.length ? r.weighted([[0, 45], [1, 38], [2, 17]] as const) : 0);
-  const lefty = position === 'LB' || position === 'LW' ? .72 : position === 'RB' || position === 'RW' ? .08 : .22;
+  // Lateral joga do lado do pé bom; ponta, hoje, muitas vezes joga com o pé trocado.
+  const lefty = ({ LB: .9, LW: .35, RB: .04, RW: .45 } as Partial<Record<Position, number>>)[position] ?? .22;
   // O clube vê o nível de hoje e a idade; o resto é palpite, e quem forma melhor arrisca faixas mais estreitas.
   const spread = 6 + Math.max(0, 20 - age) * 1.5 - a.academy * .5 + r.unit() * 3;
   const centre = level + (21 - age) * 3 + r.gauss() * 5;

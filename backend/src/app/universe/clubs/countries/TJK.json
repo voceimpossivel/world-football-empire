@@ -1,6 +1,6 @@
 {
   "country": "TJK",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392453991",
     "https://imruz.tj/news-of-tajikistan/33557/",
@@ -20,7 +20,7 @@
     {"id": "tjk-cska-pamir", "name": "CSKA Pamir", "short": "CSK", "region": "DU", "city": "Dushanbe", "founded": 1950, "stadium": "CSKA Stadium", "capacity": 7000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1580314"},
     {"id": "tjk-khosilot-farkhor", "name": "Khosilot Farkhor", "short": "KHO", "region": "KT", "city": "Farkhor", "founded": 1981, "stadium": "Central Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q6402511"},
     {"id": "tjk-parvoz", "name": "Parvoz", "short": "PAR", "region": "SU", "city": "Khujand", "founded": 2001, "stadium": "Furudgoh Stadium", "capacity": 5000, "colours": ["#0A7A36", "#111111"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q7141380"},
-    {"id": "tjk-ravshan", "name": "Ravshan", "short": "RAV", "region": "KT", "city": "Kulob", "founded": 1965, "stadium": "Kulob-Arena", "capacity": null, "colours": ["#C40234", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q766742"},
+    {"id": "tjk-ravshan", "name": "Ravshan", "short": "RAV", "region": "KT", "city": "Kulob", "founded": 1965, "stadium": "Kulob-Arena", "capacity": null, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q766742"},
     {"id": "tjk-sardor", "name": "Sardor", "short": "SAR", "region": "RA", "city": "Tursunzoda", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "tjk-barkchi-hisor", "name": "Barkchi Hisor", "short": "BAR", "region": "RA", "city": "Hisar", "founded": 2006, "stadium": "Central Stadium", "capacity": 3000, "colours": ["#FFFF00", "#0042FF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q5376840"},
     {"id": "tjk-panjshir", "name": "Panjshir", "short": "PAN", "region": null, "city": "Balkh", "founded": 1973, "stadium": "Panjsher Uktam Mamatova", "capacity": 8500, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q21077851"},

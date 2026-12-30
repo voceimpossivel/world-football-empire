@@ -1,6 +1,6 @@
 {
   "country": "SWZ",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568074",
     "https://www.rsssf.org/tabless/swaz2026.html"
@@ -26,8 +26,8 @@
     {"id": "swz-rangers-fc", "name": "Rangers FC", "short": "RAN", "region": "SH", "city": "Nhlangano", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "swz-tabankulu-celtics", "name": "Tabankulu Celtics", "short": "TAB", "region": null, "city": "Tambankulu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "swz-nsingizini-hotspurs-fc", "name": "Nsingizini Hotspurs FC", "short": "NHF", "region": "SH", "city": "Nhlangano", "founded": 1984, "stadium": "King Sobhuza II Memorial Stadium", "capacity": 2000, "colours": ["#0A783D", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 27, "wikidata": "Q130660431"},
-    {"id": "swz-ubombo-sugar-fc", "name": "Ubombo Sugar FC", "short": "USF", "region": "LU", "city": "Big Bend", "founded": null, "stadium": "Mayaluka Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "swz-red-rhinos", "name": "Red Rhinos", "short": "RED", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "swz-ubombo-sugar-fc", "name": "Ubombo Sugar FC", "short": "USF", "region": "LU", "city": "Big Bend", "founded": 1998, "stadium": "Mayaluka Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q135069799"},
+    {"id": "swz-red-rhinos", "name": "Red Rhinos", "short": "RED", "region": null, "city": null, "founded": null, "stadium": "Tambankulu Stadium", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": "Q113338862"},
     {"id": "swz-magwanyana-fc", "name": "Magwanyana FC", "short": "MAG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "swz-stumbo-s-xi", "name": "Stumbo's XI", "short": "SSX", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "swz-nkwene-sundowns", "name": "Nkwene Sundowns", "short": "NKW", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 18, "wikidata": null},

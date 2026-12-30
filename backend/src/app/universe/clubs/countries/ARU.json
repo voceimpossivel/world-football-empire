@@ -1,6 +1,6 @@
 {
   "country": "ARU",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://es.wikipedia.org/w/index.php?oldid=175612970",
     "https://www.rsssf.org/tablesa/aruba2026.html"
@@ -12,23 +12,23 @@
   "clubs": [
     {"id": "aru-bubali", "name": "Bubali", "short": "BUB", "region": "AW", "city": "Noord", "founded": 1943, "stadium": "Guillermo P. Trinidad Stadium", "capacity": 5500, "colours": ["#146514", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q3430243"},
     {"id": "aru-caiquetio", "name": "Caiquetio", "short": "CAI", "region": "AW", "city": "Paradera", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "aru-estrella", "name": "Estrella", "short": "EST", "region": "AW", "city": "Santa Cruz", "founded": 1948, "stadium": "Estadio Guillermo Próspero Trinidad", "capacity": 5500, "colours": ["#FF8000", "#0098FF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q2088749"},
+    {"id": "aru-estrella", "name": "Estrella", "short": "EST", "region": "AW", "city": "Santa Cruz", "founded": 1948, "stadium": "Estadio Guillermo Próspero Trinidad", "capacity": 5500, "colours": ["#FF8000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q2088749"},
     {"id": "aru-san-luis-deportivo", "name": "San Luis Deportivo", "short": "SAN", "region": null, "city": "Savaneta", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "aru-sporting", "name": "Sporting", "short": "SPO", "region": "ZE", "city": "Noord-Beveland", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "aru-dakota", "name": "Dakota", "short": "DAK", "region": "AW", "city": "Oranjestad", "founded": 1947, "stadium": "Guillermo P. Trinidad Stadium", "capacity": 2500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q2195103"},
-    {"id": "aru-nacional", "name": "Nacional", "short": "NAC", "region": "AW", "city": "Palm Beach", "founded": 1970, "stadium": "Guillermo P. Trinidad Stadium", "capacity": 2500, "colours": ["#922739", "#BB2739"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q2373857"},
+    {"id": "aru-nacional", "name": "Nacional", "short": "NAC", "region": "AW", "city": "Palm Beach", "founded": 1970, "stadium": "Guillermo P. Trinidad Stadium", "capacity": 2500, "colours": ["#922739", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q2373857"},
     {"id": "aru-rca", "name": "RCA", "short": "RCA", "region": "AW", "city": "Oranjestad", "founded": 1934, "stadium": "Guillermo P. Trinidad Stadium", "capacity": 2500, "colours": ["#37ACDB", "#FEFEFE"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q1904847"},
-    {"id": "aru-river-plate", "name": "River Plate", "short": "RIV", "region": "AW", "city": "Oranjestad", "founded": 1953, "stadium": "Guillermo P. Trinidad Stadium", "capacity": 2500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q738413"},
+    {"id": "aru-river-plate", "name": "River Plate", "short": "RIV", "region": "AW", "city": "Oranjestad", "founded": 1953, "stadium": "Guillermo P. Trinidad Stadium", "capacity": 2500, "colours": ["#FFFFFF", "#D0021B"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q738413"},
     {"id": "aru-britannia", "name": "Britannia", "short": "BRI", "region": "AW", "city": "Paradera", "founded": 1958, "stadium": "Compleho Deportivo Franklyn Bareño", "capacity": 500, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q1506176"},
     {"id": "aru-la-fama", "name": "La Fama", "short": "LAF", "region": "AW", "city": "Savaneta", "founded": 1938, "stadium": "Savaneta", "capacity": 1100, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q4842454"},
     {"id": "aru-brazil-juniors", "name": "Brazil Juniors", "short": "BRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-atlantico-deportivo", "name": "Atlantico Deportivo", "short": "ATL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-caravel", "name": "Caravel", "short": "CAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-unistars", "name": "Unistars", "short": "UNI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "aru-cd-rooi-afo", "name": "CD Rooi Afo", "short": "CRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "aru-cd-rooi-afo", "name": "CD Rooi Afo", "short": "CRA", "region": null, "city": null, "founded": 1981, "stadium": "Centro Deportivo Rooi Afo Field", "capacity": 1100, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q136107204"},
     {"id": "aru-master-boys", "name": "Master Boys", "short": "MAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-jong-aruba", "name": "Jong Aruba", "short": "JON", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "aru-fc-san-nicolas", "name": "FC San Nicolas", "short": "FSN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "aru-fc-san-nicolas", "name": "FC San Nicolas", "short": "FSN", "region": null, "city": null, "founded": 2006, "stadium": "Joe Laveist Sport Park", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q136171809"},
     {"id": "aru-estudiantes", "name": "Estudiantes", "short": "ESU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-racing-club-savaneta", "name": "Racing Club Savaneta", "short": "RCS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "aru-jtl-sportboys", "name": "JTL Sportboys", "short": "JTL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null}

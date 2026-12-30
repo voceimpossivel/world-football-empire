@@ -13,10 +13,10 @@
   "clubs": [
     {"id": "mac-csl-benfica-macau", "name": "CSL Benfica Macau", "short": "CSL", "region": "MO", "city": "Macau", "founded": 1951, "stadium": "Macau Olympic Complex Stadium", "capacity": 16272, "colours": ["#E01422", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 25, "wikidata": "Q7387222"},
     {"id": "mac-chao-pak-kei-ft", "name": "Chao Pak Kei FT", "short": "CPK", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "mac-cheng-fung", "name": "Cheng Fung", "short": "CHE", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-cheng-fung", "name": "Cheng Fung", "short": "CHE", "region": null, "city": "Macau", "founded": 1988, "stadium": "Lin Fong Stadium", "capacity": 2000, "colours": ["#95E3ED", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q30115932"},
     {"id": "mac-fc-jia-hua", "name": "FC Jia Hua", "short": "FJH", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "mac-gd-artilheiros", "name": "GD Artilheiros", "short": "GDA", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "mac-hang-sai-sc", "name": "Hang Sai SC", "short": "HSS", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "mac-gd-artilheiros", "name": "GD Artilheiros", "short": "GDA", "region": null, "city": "Macau", "founded": 1982, "stadium": "Lin Fong Sports Centre", "capacity": 2200, "colours": ["#FF8800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q5872809"},
+    {"id": "mac-hang-sai-sc", "name": "Hang Sai SC", "short": "HSS", "region": null, "city": "Macau", "founded": 2009, "stadium": "Lin Fong Stadium", "capacity": 2000, "colours": ["#00A5DB", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q55613356"},
     {"id": "mac-macau-chiba-fc", "name": "Macau Chiba FC", "short": "MCF", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "mac-shao-jiang-sa", "name": "Shao Jiang SA", "short": "SJS", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "mac-sunco-gorilla-universe", "name": "Sunco Gorilla Universe", "short": "SGU", "region": null, "city": "Macau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": null},
@@ -41,7 +41,7 @@
     {"id": "mac-k-s-t-heng", "name": "K.S.T. Heng", "short": "KST", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "mac-c-d-l-m", "name": "C.D.L.M.", "short": "CDL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "mac-sp-sports", "name": "SP Sports", "short": "SPS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "mac-tim-iec", "name": "Tim Iec", "short": "TIM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "mac-tim-iec", "name": "Tim Iec", "short": "TIM", "region": null, "city": null, "founded": 1997, "stadium": "Lin Fong Sports Centre", "capacity": 2200, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q75715815"},
     {"id": "mac-ao-cheong", "name": "Ao Cheong", "short": "AOC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null}
   ]
 }
