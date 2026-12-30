@@ -54,9 +54,10 @@ export async function waitsUntil(tx: Tx, userId: string, clubId: string): Promis
   return (await tx.query<{ d: string }>(`SELECT f::text d FROM permissions.free_on($1, $2) f JOIN clubs.club c ON c.id = $2 JOIN world.universe u ON u.id = c.universe_id WHERE f > u.current_day`, [userId, clubId])).rows[0]?.d ?? null;
 }
 
-/** Universo oficial é de todos; os outros, só de quem tem cargo neles. */
+/** Universo oficial é de todos; os outros, só de quem é membro ou tem cargo neles. */
 export async function seesUniverse(db: Db | Tx, userId: string, universeId: string): Promise<boolean> {
-  return (await db.query(`SELECT 1 FROM world.universe u WHERE id = $2 AND (kind = 'official' OR EXISTS (SELECT 1 FROM permissions.club_role r WHERE r.user_id = $1 AND r.universe_id = u.id))`, [userId, universeId])).rowCount === 1;
+  return (await db.query(`SELECT 1 FROM world.universe u WHERE id = $2 AND (kind = 'official' OR EXISTS (SELECT 1 FROM permissions.club_role r WHERE r.user_id = $1 AND r.universe_id = u.id)
+    OR EXISTS (SELECT 1 FROM permissions.world_member m JOIN permissions.private_world w USING (universe_id) WHERE m.user_id = $1 AND m.universe_id = u.id AND w.closed_at IS NULL))`, [userId, universeId])).rowCount === 1;
 }
 
 export async function removeUser(tx: Tx, userId: string): Promise<void> {
