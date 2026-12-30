@@ -65,6 +65,8 @@ export const ERRORS = {
   player_not_transferable: { status: 409, retry: false },
   /** O atleta já respondeu três propostas deste clube no mês. fields: retry_on:<dia>. */
   offer_limit: { status: 409, retry: false },
+  /** Cedo demais para repetir: conversa, papel no elenco ou capitão. fields: retry_on:<dia>; team quando o limite é da equipe. */
+  too_soon: { status: 409, retry: false },
   /** O cargo tem alguém sem data para sair: encerre antes. */
   post_taken: { status: 409, retry: false },
   /** O motivo vem em fields: deceased, other_post. */

@@ -13,6 +13,8 @@ import { playersOn } from '../modules/players/contract.ts';
 import { currentWindow } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
+import { candidates } from './world/lineup.ts';
+import { moraleOn } from './world/morale.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, wageCeiling } from './world/market.ts';
 import { answerDeal, DEALS, limit, MARKET, observe, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason } from './world/season-plan.ts';
@@ -116,6 +118,12 @@ async function answer(d: Desk, userId: string, o: Draft, past: readonly Offer[],
   return offer;
 }
 
+/** Contente, ele pede um pouco menos para ficar; insatisfeito, mais. Lesionado conta como no normal. */
+async function moraleOf(d: Desk, p: MarketPlayer): Promise<number> {
+  const team = d.club.teams.get(p.category)!;
+  return (await moraleOn(d.tx, await candidates(d.tx, [team], d.day), d.day)).of(team, p.id);
+}
+
 /** Contrato novo no lugar do atual, a partir de amanhã. Precisa ir além do que ele já tem. */
 export const renewContract = (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => act(db, userId, clubId, playerId, manages, async (d) => {
   const draft = { playerId, kind: 'renewal' as const, contractId: r.contractId, wageCentsMonth: r.wageCentsMonth, contractUntil: contractEnd(d.year, r.seasons) };
@@ -130,7 +138,7 @@ export const renewContract = (db: Db, userId: string, clubId: string, playerId: 
   if (same) return offerView(same, null, true);
   await affordable(d, BigInt(deal.wageCentsMonth), BigInt(r.wageCentsMonth));
   // Quem ganha mais do que rende hoje aceita metade da diferença: na virada ele só teria o salário usual.
-  const usual = usualWage(d.squad, p.category, p.level, p.seasonAge), base = Math.max(usual, (usual + p.wage) / 2);
+  const usual = usualWage(d.squad, p.category, p.level, p.seasonAge), base = Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * await moraleOf(d, p));
   const a = answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, Number(r.wageCentsMonth), r.seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), (minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1);
   const offer = await answer(d, userId, o, past, a);
   if (a.ok && !(await replaceContract(d.tx, { universeId: d.universeId, playerId, from: clubId, to: clubId, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth }))) throw new AppError('version_conflict');

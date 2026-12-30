@@ -1269,6 +1269,7 @@ export const en: Messages = {
   'error.club_cooldown': 'You recently left another club in this world.',
   'error.both_sides': 'You already acted for the other club in this transfer. Someone else from the club must respond.',
   'error.pair_limit': 'These two clubs have already completed the maximum number of transfers between them in this window.',
+  'error.too_soon': 'It is too soon for that.',
   'error.wage_limit': 'The wage is above the highest paid in this world.',
   'error.why.retryOn': 'Try again from {day}.',
   'error.why.pairs': 'The limit is {n}.',

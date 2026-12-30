@@ -50,6 +50,17 @@ const relapsing = (p: Past): boolean => p.lastReturn !== null && p.lastReturn.da
 export const pastFactor = (p: Past): number =>
   (1 + Math.min(HISTORY.max, HISTORY.each * p.recent)) * (relapsing(p) ? 1 + RELAPSE.extra * (1 - p.lastReturn!.days / RELAPSE.days) : 1);
 
+/** O que o departamento médico acha do risco de cada um se jogar noventa minutos, ao lado de um atleta de 25 anos descansado e sem histórico. */
+export interface Outlook { level: 'low' | 'normal' | 'high' | 'very_high'; reasons: ('tired' | 'age' | 'recent_return' | 'history')[] }
+export function outlook(ageDays: number, fatigue: number, past: Past): Outlook {
+  const game = (f: number, age: number): number => baseRisk({ minutes: 90, intensity: 0, fatigue: f, ageDays: age });
+  const ratio = game(fatigue, ageDays) * pastFactor(past) / game(600, 25 * 365);
+  return {
+    level: ratio < 1.15 ? 'low' : ratio < 1.5 ? 'normal' : ratio < 2 ? 'high' : 'very_high',
+    reasons: [...(relapsing(past) ? ['recent_return' as const] : []), ...(fatigue >= 2500 ? ['tired' as const] : []), ...(past.recent >= 2 ? ['history' as const] : []), ...(ageDays >= 32 * 365.25 ? ['age' as const] : [])],
+  };
+}
+
 export interface Diagnosis {
   type: InjuryType; severity: Severity; recurrence: boolean;
   /** Dias inteiros fora, a partir do seguinte à lesão. Só o mundo sabe. */

@@ -69,6 +69,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0070 | o que pesa na partida: moral e fôlego na escalação, torcida e VAR na partida |
 | 0071 | mata-mata: prorrogação, pênaltis e gols da ida; placar dos 90 minutos e da disputa |
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |
+| 0090 | dia a dia do elenco: plano individual de treino, papel combinado, capitão e conversas (0091 a 0099 reservadas à gestão do elenco) |
 
 Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
 

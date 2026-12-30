@@ -1,10 +1,11 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import type { Regulation } from '../../modules/competitions/contract.ts';
-import { rating, type Candidate } from './lineup.ts';
+import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, ownRole, promisesOf, roleEffect, talkEffect, talksOf, type OwnRole, type SquadRole } from '../../modules/squad/contract.ts';
+import { candidates, rating, type Candidate } from './lineup.ts';
 
 /**
- * Moral de cada atleta antes do jogo, de -1 a 1; 0 é o normal. Nada é gravado à parte: sai dos jogos e dos minutos que já estão no banco,
- * e o valor usado fica congelado na escalação da partida.
+ * Moral de cada atleta antes do jogo, de -1 a 1; 0 é o normal. A conta não é gravada: sai dos jogos e dos minutos que já estão no banco e do que
+ * a pessoa combinou com cada um (modules/squad); o valor usado fica congelado na escalação da partida.
  *
  * A equipe se anima com o que surpreende, não com o que já se esperava. O favorito que só cumpre o papel ganha pouco e, se tropeça, cai muito;
  * o pequeno que arranca pontos do grande sobe. Se a moral seguisse os pontos, os fortes ficariam cada vez mais fortes.
@@ -16,8 +17,8 @@ export const MORALE = {
   home: 4, scale: 12,
   weight: { friendly: .25, league: 1, knockout: 1.5 },
   team: 1.5,
-  /** Parte de cada um: quem merece jogar e não joga se frustra, e quem joga mais do que o esperado se anima. Por lugar no elenco: titular, reserva, resto. */
-  own: { games: 3, share: [.75, .35, .1], down: .4, up: .25 },
+  /** Parte de cada um: quem merece jogar e não joga se frustra, e quem joga mais do que o esperado se anima. O que cada um espera está em modules/squad. */
+  own: { games: 3, down: .4, up: .25 },
 } as const;
 
 export interface PlayedGame {
@@ -38,15 +39,31 @@ export function teamMorale(games: readonly PlayedGame[]): number {
   }
   return MORALE.team * sum / full;
 }
-/** place: lugar do atleta no elenco, a partir de 0. share: parte dos minutos jogada nos jogos em que podia jogar. */
-export function ownMorale(place: number, share: number, games: number): number {
+/** expected: parte dos minutos que ele espera. share: parte dos minutos jogada nos jogos em que podia jogar. */
+export function ownMorale(expected: number, share: number, games: number): number {
   if (games < MORALE.own.games) return 0;
-  const gap = share - MORALE.own.share[place < 11 ? 0 : place < 18 ? 1 : 2];
+  const gap = share - expected;
   return gap * (gap < 0 ? MORALE.own.down : MORALE.own.up);
 }
 
-/** squads: quem está à disposição de cada equipe no dia. Devolve a moral de um atleta naquela equipe; quem veio de outra equipe do clube fica com a do grupo. */
-export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly Candidate[]>, day: string): Promise<(teamId: string, playerId: string) => number> {
+export interface Mood {
+  total: number;
+  /** As partes: fase da equipe, quanto o capitão segura dela, minutos, reação ao papel combinado, conversas e braçadeira perdida. */
+  team: number; captain: number; minutes: number; role: number; talks: number; armband: number;
+  /** Como ele se vê, o que foi combinado e a parte dos minutos que espera e que jogou nos últimos jogos em que podia jogar. */
+  ownRole: OwnRole; promised: { role: SquadRole; madeOn: string; days: number } | null; expected: number; share: number; games: number;
+}
+export interface Morale {
+  of(teamId: string, playerId: string): number;
+  /** Só para quem está à disposição da equipe. */
+  mood(teamId: string, playerId: string): Mood | null;
+  /** Quem comanda o grupo: o escolhido pela pessoa, se está no elenco; senão, o mais indicado. */
+  captain(teamId: string): { playerId: string; chosen: boolean; leadership: number } | null;
+  leadership(teamId: string, playerId: string): number | null;
+}
+
+/** squads: quem está à disposição de cada equipe no dia. Quem veio de outra equipe do clube fica com a moral do grupo. */
+export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly Candidate[]>, day: string): Promise<Morale> {
   const { rows } = await db.query<{ team: string; match: string; diff: number; gap: number; home: boolean; edition: string | null; format: string | null; stage: string | null; regulation: Regulation | null }>(
     `SELECT t.id team, g.match, g.diff, c.reputation - g.reputation gap, g.home, g.edition, g.format, g.stage, g.regulation
      FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id CROSS JOIN LATERAL (
@@ -66,20 +83,56 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
      WHERE NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = s.player_id AND i.injured_on < f.world_day AND (i.returned_on IS NULL OR i.returned_on > f.world_day))
      GROUP BY s.team_id, s.player_id`, [rows.map((r) => r.team), rows.map((r) => r.match), day]);
   const played = new Map(minutes.rows.map((r) => [`${r.team}:${r.player}`, r]));
-  const group = new Map<string, number>(), own = new Map<string, number>();
+  const teamIds = [...squads.keys()], year = Number(day.slice(0, 4));
+  const promises = new Map((await promisesOf(db, teamIds, day)).map((p) => [`${p.teamId}:${p.playerId}`, p]));
+  const talks = await talksOf(db, teamIds, day, LIFE.talkFades), captains = await captainsOf(db, teamIds, day);
+  // Idade e tempo de clube: a equipe principal e a base contam juntas.
+  const people = new Map((await db.query<{ team: string; player: string; age: number; born: number; years: number }>(
+    `SELECT x.team, x.player, ($3::date - p.birth_date) / 365.25::float8 age, extract(year FROM p.birth_date)::int born, coalesce((SELECT $3::date - min(lower(s.period)) FROM academy.squad_member s JOIN clubs.team o ON o.id = s.team_id
+       WHERE s.player_id = x.player AND o.club_id = t.club_id), 0) / 365.25::float8 years
+     FROM unnest($1::bigint[], $2::bigint[]) x (team, player) JOIN clubs.team t ON t.id = x.team JOIN players.player p ON p.id = x.player`,
+    [[...squads].flatMap(([t, l]) => l.map(() => t)), [...squads.values()].flatMap((l) => l.map((c) => c.playerId)), day])).rows.map((r) => [`${r.team}:${r.player}`, r]));
+  const group = new Map<string, { team: number; captain: number }>(), moods = new Map<string, Mood>(), leads = new Map<string, number>(), chiefs = new Map<string, { playerId: string; chosen: boolean; leadership: number }>();
   for (const [team, squad] of squads) {
     const games = rows.filter((r) => r.team === team).map((r): PlayedGame => {
       const stage = r.regulation?.stages.find((s) => s.key === r.stage);
       return { result: r.diff > 0 ? 1 : r.diff < 0 ? 0 : .5, gap: r.gap, home: stage?.neutral ? 0 : r.home ? 1 : -1,
         weight: MORALE.weight[r.edition === null ? 'friendly' : r.format === 'cup' || stage?.kind === 'knockout' ? 'knockout' : 'league'] };
     });
-    group.set(team, teamMorale(games));
     // O lugar no elenco não conta o cansaço de hoje: poupado não vira reserva.
     const level = (c: Candidate): number => rating({ ...c, condition: 1 }, c.position === 'DM' || c.position === 'AM' ? 'CM' : c.position);
-    [...squad].sort((a, b) => level(b) - level(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1)).forEach((c, place) => {
-      const p = played.get(`${team}:${c.playerId}`);
-      own.set(`${team}:${c.playerId}`, p ? ownMorale(place, p.share, p.games) : 0);
+    const order = [...squad].sort((a, b) => level(b) - level(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
+    for (const c of order) { const p = people.get(`${team}:${c.playerId}`)!; leads.set(`${team}:${c.playerId}`, leadership(c.skills.composure, p.age, p.years)); }
+    const lead = (c: Candidate): number => leads.get(`${team}:${c.playerId}`)!;
+    const [named, before] = captains.filter((c) => c.teamId === team), chosen = order.find((c) => c.playerId === named?.playerId);
+    // Sem escolha de ninguém, entre os que mais jogam. Empate: o melhor.
+    const chief = chosen ?? order.slice(0, 14).reduce<Candidate | undefined>((a, b) => (a && lead(a) >= lead(b) ? a : b), undefined);
+    if (chief) chiefs.set(team, { playerId: chief.playerId, chosen: chief === chosen, leadership: lead(chief) });
+    const mood = teamMorale(games), held = chief && mood < 0 ? -mood * LIFE.captain * lead(chief) : 0;
+    group.set(team, { team: mood, captain: held });
+    order.forEach((c, place) => {
+      const at = `${team}:${c.playerId}`, p = played.get(at), promise = promises.get(at) ?? null, own = ownRole(place, year - people.get(at)!.born);
+      const expected = expectedShare(own, promise), minutes = p ? ownMorale(expected, p.share, p.games) : 0;
+      const role = promise ? roleEffect(promise.ownRole, promise.role, promise.days) : 0;
+      const said = talks.filter((t) => t.teamId === team && t.playerId === c.playerId).reduce((n, t) => n + talkEffect(t.effect, t.days), 0);
+      const armband = named && before?.playerId === c.playerId && named.playerId !== c.playerId ? armbandEffect(named.days) : 0;
+      const asked = Math.max(-LIFE.most, Math.min(LIFE.most, role + said + armband));
+      moods.set(at, { total: round(mood + held + minutes + asked), team: mood, captain: held, minutes, role, talks: said, armband,
+        ownRole: own, promised: promise && { role: promise.role, madeOn: promise.madeOn, days: promise.days }, expected, share: p?.share ?? 0, games: p?.games ?? 0 });
     });
   }
-  return (team, player) => round((group.get(team) ?? 0) + (own.get(`${team}:${player}`) ?? 0));
+  return {
+    of: (team, player) => moods.get(`${team}:${player}`)?.total ?? round((group.get(team)?.team ?? 0) + (group.get(team)?.captain ?? 0)),
+    mood: (team, player) => moods.get(`${team}:${player}`) ?? null, captain: (team) => chiefs.get(team) ?? null, leadership: (team, player) => leads.get(`${team}:${player}`) ?? null,
+  };
+}
+
+/** Quanto a moral muda a evolução da semana, de ponta a ponta: contente aprende um pouco mais. */
+export const MOTIVATION = .1;
+/** Multiplicador da evolução na semana que termina no dia, para quem está fora do normal. Todas as equipes do universo, com a mesma moral que vai a campo. */
+export async function motivation(tx: Tx, universeId: string, day: string): Promise<Map<string, number>> {
+  const teams = (await tx.query<{ id: string }>('SELECT id FROM clubs.team WHERE universe_id = $1 ORDER BY id', [universeId])).rows.map((r) => r.id), out = new Map<string, number>();
+  const squads = await candidates(tx, teams, day), morale = await moraleOn(tx, squads, day);
+  for (const [team, squad] of squads) for (const c of squad) { const m = morale.of(team, c.playerId); if (m) out.set(c.playerId, 1 + MOTIVATION * m); }
+  return out;
 }
