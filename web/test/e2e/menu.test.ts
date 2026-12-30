@@ -98,6 +98,11 @@ test('primeiro acesso: os clubes sem comando à mostra, por divisão, do mais fo
   assert.equal(await division('Série A').getAttribute('aria-pressed'), 'true');
   for (const [tier, name] of [[2, 'Série B'], [3, 'Série C'], [4, 'Série D']] as const) { await division(name).click(); await wall('BRA', tier); }
   await page.getByLabel('País').selectOption(await s.one(`SELECT id v FROM world.country WHERE code = 'ENG'`, []));
+  // Os países vêm juntos por continente, o da língua primeiro, e só os que têm clubes.
+  const listed = await page.getByLabel('País').evaluate((e: HTMLSelectElement) => [...e.querySelectorAll('optgroup')].map((g) => [g.label, g.children.length] as const));
+  assert.equal(listed[0]![0], 'América do Sul');
+  const clubbed = await s.one(`SELECT count(DISTINCT country_id) v FROM clubs.club WHERE universe_id = (SELECT universe_id FROM world.country WHERE id = $1)`, [await page.getByLabel('País').inputValue()]);
+  assert.equal(listed.reduce((n, [, x]) => n + x, 0), Number(clubbed));
   // Trocar de país com a Série D marcada: quem não tem a quarta divisão volta à primeira.
   await page.locator('.wall a').first().waitFor();
   await division('Premier League').click();

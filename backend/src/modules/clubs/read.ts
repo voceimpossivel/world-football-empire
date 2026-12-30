@@ -81,6 +81,12 @@ export async function clubCards(db: Db | Tx, universeId: string, p: { country?: 
   return rows;
 }
 
+/** Quantos clubes cada país tem, pelo id do país. País que não aparece não tem nenhum. */
+export async function clubsPerCountry(db: Db | Tx, universeIds: readonly string[]): Promise<Map<string, number>> {
+  const { rows } = await db.query<{ id: string; n: number }>(`SELECT country_id id, count(*)::int n FROM clubs.club WHERE universe_id = ANY($1) GROUP BY country_id`, [universeIds]);
+  return new Map(rows.map((r) => [r.id, r.n]));
+}
+
 export async function clubControl(tx: Tx, clubId: string): Promise<{ universeId: string; universeKind: string; control: Control } | null> {
   const { rows } = await tx.query<{ universeId: string; universeKind: string; control: Control }>(
     `SELECT u.id "universeId", u.kind "universeKind", c.control FROM clubs.club c JOIN world.universe u ON u.id = c.universe_id WHERE c.id = $1`, [clubId]);

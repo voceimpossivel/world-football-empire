@@ -1,12 +1,31 @@
 import { useState } from 'react';
 import { useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
+import { Select } from './kit.tsx';
 import './academy.css';
 
 type Country = { id: string; name: string };
+type Listed = Country & { code: string; continent: string | null; clubs: number };
 
 /** País que abre a lista, pela língua da tela. */
 export const HOME = { 'pt-BR': 'BRA', en: 'ENG', es: 'ESP' };
+
+/** País com que a tela começa: o da língua, se tiver clubes, ou o primeiro que tiver. */
+export const homeCountry = (countries: readonly Listed[], locale: keyof typeof HOME): string =>
+  (countries.find((c) => c.code === HOME[locale] && c.clubs) ?? countries.find((c) => c.clubs))?.id ?? '';
+
+/** Os países que têm clubes, juntos por continente, com o continente da língua primeiro. */
+export function CountrySelect({ countries, value, onChange, all }: { countries: readonly Listed[]; value: string; onChange: (id: string) => void; /** Oferece também todos os países juntos. */ all?: boolean }) {
+  const { i18n: { t, locale } } = useUi();
+  const home = countries.find((c) => c.code === HOME[locale])?.continent;
+  const groups = new Map<string, Country[]>();
+  for (const c of countries) if (c.clubs) groups.set(c.continent ?? '', [...groups.get(c.continent ?? '') ?? [], c]);
+  const sorted = [...groups].sort(([a], [b]) => Number(b === home) - Number(a === home) || a.localeCompare(b, locale));
+  return (
+    <Select label={t('universes.country')} value={value} onChange={onChange} options={all ? [['', t('universes.allCountries')]] : []}
+      groups={sorted.map(([continent, list]) => [continent, list.map((c) => [c.id, c.name] as const)] as const)} />
+  );
+}
 
 /**
  * As divisões do país, para escolher o clube por Série A, B, C ou D. tier: a marcada, nulo para todas, indefinido enquanto carrega.

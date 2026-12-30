@@ -6,8 +6,8 @@ import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
-import { DivisionPicker, HOME, useDivisions } from '../ui/divisions.tsx';
-import { Icon, PageTitle, Select, type IconName } from '../ui/kit.tsx';
+import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
+import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
 import { EndingContracts, Headlines, LoanAsks, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NextUp, ended } from './fixtures.tsx';
@@ -121,15 +121,15 @@ function Wall() {
   const universe = useQuery('getUniverses', {}).data?.universes.toSorted((a, b) => Number(b.access !== 'official') - Number(a.access !== 'official') || b.countries.length - a.countries.length)[0];
   return universe ? <Free universeId={universe.id} countries={universe.countries} /> : null;
 }
-function Free({ universeId, countries }: { universeId: string; countries: readonly { id: string; code: string; name: string }[] }) {
+function Free({ universeId, countries }: { universeId: string; countries: readonly { id: string; code: string; name: string; continent: string | null; clubs: number }[] }) {
   const { i18n: { t, locale } } = useUi();
   // O servidor entrega os clubes por país, em páginas: sem escolher um, só o primeiro apareceria.
-  const [country, setCountry] = useState((countries.find((c) => c.code === HOME[locale]) ?? countries[0])?.id ?? '');
+  const [country, setCountry] = useState(homeCountry(countries, locale));
   const divisions = useDivisions(universeId, countries.find((c) => c.id === country)), { tier } = divisions;
   return (
     <section className="stack" aria-label={t('menu.choose')}>
       <div><h2>{t('menu.choose')}</h2><p className="lede">{t('menu.strongest')}</p></div>
-      {countries.length > 1 && <div className="filters"><Select label={t('universes.country')} value={country} options={countries.map((c) => [c.id, c.name] as const)} onChange={setCountry} /></div>}
+      {countries.filter((c) => c.clubs).length > 1 && <div className="filters"><CountrySelect countries={countries} value={country} onChange={setCountry} /></div>}
       <DivisionPicker divisions={divisions} />
       {tier !== undefined && <FreeClubs key={`${country}-${tier}`} universeId={universeId} country={country} tier={tier} />}
     </section>

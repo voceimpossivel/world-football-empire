@@ -2,7 +2,7 @@ import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse, worldsOf } from '../modules/permissions/contract.ts';
 import { lentBy } from '../modules/transfers/contract.ts';
-import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
+import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, clubsPerCountry, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { candidates } from './world/lineup.ts';
 import { registrationIssues } from './world/registration.ts';
 import { moraleOn } from './world/morale.ts';
@@ -108,7 +108,8 @@ export const match = (db: Db, userId: string, matchId: string) => snapshot(db, a
 export const universes = (db: Db, userId?: string) => snapshot(db, async (tx) => {
   const mine = new Map((userId ? await worldsOf(tx, userId) : []).map((w) => [w.universeId, w.mode]));
   const list = [...await universesNamed(tx, [...mine.keys()]), ...await officialUniverses(tx)], paces = await paceOf(tx, list.map((u) => u.id));
-  return { universes: list.map((u) => ({ ...u, access: mine.get(u.id) ?? ('official' as const), pace: paces.get(u.id) ?? null })) };
+  const clubs = await clubsPerCountry(tx, list.map((u) => u.id));
+  return { universes: list.map((u) => ({ ...u, countries: u.countries.map((c) => ({ ...c, clubs: clubs.get(c.id) ?? 0 })), access: mine.get(u.id) ?? ('official' as const), pace: paces.get(u.id) ?? null })) };
 });
 
 export const universeClubs = (db: Db, userId: string, universeId: string, page: { country?: string | undefined; tier?: number | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
