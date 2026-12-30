@@ -358,6 +358,38 @@ export const Standings = z.strictObject({
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });
+export const NationalTeams = z.strictObject({ teams: z.array(z.strictObject({ teamId: id, country })) });
+export const NationalTeam = z.strictObject({
+  teamId: id, country,
+  /** A convocação mais nova: pode ser de uma data FIFA que ainda vem, está em curso ou já passou. Nula se o país nunca convocou. club é o de hoje. */
+  callUp: z.strictObject({ from: day, to: day, players: z.array(z.strictObject({ playerId: id, name: z.string(), position: z.string(), club: z.strictObject({ id, name: z.string() }).nullable() })) }).nullable(),
+  /** Até 40, do mais novo ao mais antigo, com os que ainda vão acontecer. */
+  fixtures: z.array(z.strictObject({ id, day, home: z.strictObject({ teamId: id, country }), away: z.strictObject({ teamId: id, country }), status: matchStatus.nullable(), score })),
+});
+/** Quem está fora do clube, ou vai estar, de from a to, inclusive. */
+export const ClubCallUps = z.strictObject({ callUps: z.array(z.strictObject({ playerId: id, name: z.string(), teamId: id, country, from: day, to: day })) });
+/** Todos os campeonatos do universo. country nulo: continental. region: estadual. decider: mata-mata entre divisões, sem título. edition: em andamento ou, sem nenhuma, a próxima ou a última. */
+export const UniverseCompetitions = z.strictObject({ competitions: z.array(z.strictObject({
+  id, name: z.string(), country: country.nullable(), region: z.string().nullable(), category: z.string(), tier: z.int().nullable(), format: z.enum(['league', 'cup', 'staged']), decider: z.boolean(),
+  edition: z.strictObject({ id, season: z.string(), seasonStartsYear: z.int(), state: z.enum(['scheduled', 'running', 'finished']), championTeamId: id.nullable() }),
+  lastChampion: z.strictObject({ season: z.string(), team: teamLabel }).nullable(),
+})) });
+export const EditionRoundQuery = z.strictObject({ round: z.string().regex(/^[1-9][0-9]{0,3}$/).transform(Number).optional() });
+/** round: a pedida ou a do primeiro jogo de hoje em diante; nula sem jogos marcados. rounds: só as já marcadas. */
+export const EditionRound = z.strictObject({
+  round: z.int().positive().nullable(), rounds: z.array(z.strictObject({ round: z.int().positive(), stage: z.string().nullable(), from: day, to: day, games: count })),
+  /** Rodadas jogadas antes de o mundo começar, em campeonato pego no meio: a rodada real da temporada é `roundsBefore + round`. */ roundsBefore: count,
+  fixtures: z.array(z.strictObject({
+    id, day, round: z.int().positive(), slot: z.int().nullable(), leg: z.union([z.literal(1), z.literal(2)]), replay: z.boolean(), stage: z.string().nullable(), home: teamLabel, away: teamLabel,
+    match: z.strictObject({ id, status: matchStatus, score, penalties: score, kickoffAt: time.nullable() }).nullable(),
+  })),
+});
+const leader = { playerId: id, name: z.string(), team: teamLabel };
+/** Até vinte de cada. goalsWithoutAuthor: gols que a súmula não atribui a ninguém; acima de zero, a artilharia está incompleta. cleanSheets: da equipe, não do goleiro. */
+export const EditionLeaders = z.strictObject({
+  matches: count, goals: count, goalsWithoutAuthor: count, scorers: z.array(z.strictObject({ ...leader, goals: count })), cards: z.array(z.strictObject({ ...leader, yellows: count, reds: count })),
+  cleanSheets: z.array(z.strictObject({ team: teamLabel, matches: count, cleanSheets: count })),
+});
 /** Nulo: não foi medido (partida antiga); zero só quando foi. measured: jogos medidos, para tirar médias. rating: de 0 a 10, média ponderada pelos minutos. cleanSheets: pelo menos 60 minutos sem a equipe sofrer gol. */
 const totals = {
   matches: count, starts: count, minutes: count, goals: count, ownGoals: count, assists: count, yellows: count, reds: count, measured: count,
@@ -365,7 +397,7 @@ const totals = {
   fouls: count.nullable(), saves: count.nullable(), conceded: count.nullable(), cleanSheets: count.nullable(), distanceM: count.nullable(), rating: z.number().min(0).max(10).nullable(),
 };
 const playedIn = z.strictObject({ id, name: z.string(), season: z.string() }).nullable();
-/** Público para quem enxerga o universo. seasons: anos do calendário, do mais novo ao mais antigo. competition nula: amistoso. matches: as dez últimas em que entrou; rating nulo com menos de 10 minutos. */
+/** Público para quem enxerga o universo. Só jogos por clube: os da seleção estão em getNationalTeam. seasons: anos do calendário, do mais novo ao mais antigo. competition nula: amistoso. matches: as dez últimas em que entrou; rating nulo com menos de 10 minutos. */
 export const PlayerStats = z.strictObject({
   playerId: id, currentDay: day,
   seasons: z.array(z.strictObject({ year: z.int(), total: z.strictObject(totals), lines: z.array(z.strictObject({ team: teamLabel, category: z.string(), competition: playedIn, ...totals })) })),
@@ -677,6 +709,7 @@ export const routes = {
   hireCrewMember: route('POST', '/v1/clubs/{clubId}/crew', 200, ClubParams, NewCrewMember, CrewResult),
   endCrewMember: route('DELETE', '/v1/clubs/{clubId}/crew/{termId}', 200, z.strictObject({ clubId: id, termId: id }), null, CrewResult),
   endPost: route('DELETE', '/v1/clubs/{clubId}/posts/{termId}', 200, z.strictObject({ clubId: id, termId: id }), null, PostResult),
+  getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getClubStadium: route('GET', '/v1/clubs/{clubId}/stadium', 200, ClubParams, null, ClubStadium),
   answerShow: route('POST', '/v1/clubs/{clubId}/shows/{showId}/answer', 200, z.strictObject({ clubId: id, showId: id }), ShowAnswer, ShowAnswered),
   chooseVenue: route('PUT', '/v1/clubs/{clubId}/fixtures/{fixtureId}/venue', 200, z.strictObject({ clubId: id, fixtureId: id }), VenueChoice, VenueChosen),
@@ -697,6 +730,9 @@ export const routes = {
   movePlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/move', 200, ClubPlayerParams, NewMove, MoveResult),
   getFreeAgents: route('GET', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, null, FreeAgents, true, FreeAgentsQuery),
   signFreeAgent: route('POST', '/v1/clubs/{clubId}/free-agents', 200, ClubParams, NewSigning, OfferResult),
+  getUniverseCompetitions: route('GET', '/v1/universes/{universeId}/competitions', 200, z.strictObject({ universeId: id }), null, UniverseCompetitions),
+  getEditionFixtures: route('GET', '/v1/editions/{editionId}/fixtures', 200, z.strictObject({ editionId: id }), null, EditionRound, true, EditionRoundQuery),
+  getEditionLeaders: route('GET', '/v1/editions/{editionId}/leaders', 200, z.strictObject({ editionId: id }), null, EditionLeaders),
   getStandings: route('GET', '/v1/editions/{editionId}/standings', 200, z.strictObject({ editionId: id }), null, Standings),
   getPlayerStats: route('GET', '/v1/players/{playerId}/stats', 200, z.strictObject({ playerId: id }), null, PlayerStats),
   getTeamStats: route('GET', '/v1/teams/{teamId}/stats', 200, TeamParams, null, TeamStats),
@@ -712,6 +748,8 @@ export const routes = {
   acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
   declineInvite: route('POST', '/v1/invites/{inviteId}/decline', 204, InviteParams, null, null),
   getUniverses: route('GET', '/v1/universes', 200, none, null, Universes),
+  getNationalTeams: route('GET', '/v1/universes/{universeId}/national-teams', 200, z.strictObject({ universeId: id }), null, NationalTeams),
+  getNationalTeam: route('GET', '/v1/national-teams/{teamId}', 200, TeamParams, null, NationalTeam),
   getUniverseClubs: route('GET', '/v1/universes/{universeId}/clubs', 200, z.strictObject({ universeId: id }), null, UniverseClubs, true, UniverseClubsQuery),
   getTransfers: route('GET', '/v1/clubs/{clubId}/transfers', 200, ClubParams, null, Transfers, true, TransfersQuery),
   proposeTransfer: route('POST', '/v1/clubs/{clubId}/transfers', 201, ClubParams, NewTransfer, Negotiation),
