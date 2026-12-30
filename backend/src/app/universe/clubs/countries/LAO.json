@@ -18,6 +18,6 @@
     {"id": "lao-army", "name": "Army", "short": "ARM", "region": "VT", "city": "Vientiane", "founded": 2002, "stadium": "Army Stadium Km5", "capacity": 1500, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q6487757"},
     {"id": "lao-bis", "name": "BIS", "short": "BIS", "region": "VT", "city": "Vientiane", "founded": 2025, "stadium": "New Laos National Stadium", "capacity": 500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q71833830"},
     {"id": "lao-ezra", "name": "Ezra", "short": "EZR", "region": "VT", "city": "Vientiane", "founded": 2003, "stadium": "New Laos National Stadium", "capacity": 500, "colours": ["#FEDF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q5423350"},
-    {"id": "lao-namtha-united", "name": "Namtha United", "short": "NAM", "region": "LM", "city": "Luang Namtha", "founded": null, "stadium": "Luang Namtha Province Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null}
+    {"id": "lao-namtha-united", "name": "Namtha United", "short": "NAM", "region": "LM", "city": "Luang Namtha", "founded": null, "stadium": "Luang Namtha Province Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q117468975"}
   ]
 }

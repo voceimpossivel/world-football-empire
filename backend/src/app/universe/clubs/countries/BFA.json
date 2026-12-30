@@ -22,7 +22,7 @@
     {"id": "bfa-as-sonabel", "name": "AS SONABEL", "short": "ASS", "region": "03", "city": "Uagadugu", "founded": 1990, "stadium": "Stade de la SONABEL", "capacity": 5000, "colours": ["#AA00FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q297132"},
     {"id": "bfa-focusport-fc", "name": "FocuSport FC", "short": "FOC", "region": "03", "city": "Uagadugu", "founded": 2023, "stadium": "Stade municipal", "capacity": null, "colours": ["#000000", "#FF0000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q139498767"},
     {"id": "bfa-rfc-bobo-dioulasso", "name": "RFC Bobo-Dioulasso", "short": "RFC", "region": "09", "city": "Bobo Dioulasso", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
-    {"id": "bfa-sf-cascades", "name": "SF Cascades", "short": "SFC", "region": "02", "city": "Niangoloko", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": null},
+    {"id": "bfa-sf-cascades", "name": "SF Cascades", "short": "SFC", "region": "02", "city": "Niangoloko", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q124831620"},
     {"id": "bfa-us-comoe", "name": "US Comoé", "short": "USC", "region": "02", "city": "Banfora", "founded": 1985, "stadium": "Stade de Banfora", "capacity": 6000, "colours": ["#FFFF30", "#0000FF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q657651"}
   ]
 }
