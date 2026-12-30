@@ -94,11 +94,13 @@ if (part == 6 || part == 4) {
     float front = jaw ? 1.0 : smoothstep(-0.001, 0.024, (f.r - 0.5) / 8.0 - recess(vRest) + 0.007 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
     float thin = 0.18 + 0.85 * front - noise(vec3(q.x * 3400.0, q.y * 420.0, q.z * 420.0)); if (thin < -0.12) discard;
     float need = mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.1, 0.95, there)) * (jaw ? 0.85 : 1.05);
+    // Cabelo raspado à máquina: o couro cabeludo aparece entre os fios, mais em uns pontos que em outros.
+    if (!jaw) need += (1.0 - smoothstep(0.004, 0.010, uLong)) * (0.10 + 0.30 * noise(vRest * 75.0 + uSeed * 9.0)) * smoothstep(0.0, 0.5, vLayer + 0.2);
     // A beirada do fio some aos poucos dentro do ponto da tela, em vez de serrilhar.
     float sharp = clamp(fwidth(vRest.x) * 900.0 + fwidth(vRest.y) * 300.0, 0.05, 0.18); veil = clamp((wild - need) / sharp + 0.95, 0.0, 1.0) * clamp(thin / 0.12 + 0.8, 0.0, 1.0);
     if (veil < 0.08 || (jaw && uBeard.y < 0.001)) discard;
     vec3 dye = jaw ? uJaw : mix(uHair, uTips, smoothstep(0.35, 0.85, vLayer) * smoothstep(1.735, 1.765, vRest.y) * smoothstep(-0.03, 0.05, vRest.z) * smoothstep(0.35, 0.62, lock_));
-    tone = dye * mix(jaw ? 0.55 : 0.30, jaw ? 1.40 : 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.14 + 3.4 * lock_ * lock_, ring), flat_) * mix(1.15, 1.0, front); rough = 0.82; bump = wild * 1.6;
+    tone = dye * mix(jaw ? 0.55 : 0.30, jaw ? 1.40 : 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.14 + 3.4 * lock_ * lock_, ring), flat_) * mix(1.15, 1.0, front); tone *= mix(vec3(1.10, 0.97, 0.90), vec3(1.0), smoothstep(0.02, 0.08, dot(dye, vec3(0.33)))); rough = 0.82; bump = wild * 1.6;
 #else
     float there = jaw ? rough_ : much, fray = noise(vRest * (jaw ? 1500.0 : 1100.0));
     if (there < 0.32 + 0.5 * fray || (jaw && uBeard.y < 0.001)) discard;
@@ -161,7 +163,9 @@ if (part == 6 || part == 4) {
     float lid = smoothstep(0.1, 0.12, vRest.z) * (1.0 - smoothstep(0.55, 0.95, clip_)), above = smoothstep(1.6865, 1.6885, vRest.y);
     // De longe um pixel cobre a pálpebra inteira: cílio e sombra cheios virariam uma venda.
     float near_ = 1.0 - 0.75 * smoothstep(0.0009, 0.0035, fwidth(vRest.y));
-    tone *= 1.0 - lid * mix(0.30, 0.86, above) * near_;
+    // Cerrado só rente ao olho; dali para cima é pele na sombra, quente, e não cinza.
+    float lash = 1.0 - smoothstep(0.36, 0.64, clip_ + 0.20 * (noise(vec3(ax * 2600.0, 3.0, 1.0)) - 0.5));
+    tone *= mix(vec3(1.0), mix(vec3(0.76, 0.66, 0.63), vec3(0.62, 0.50, 0.46), above), lid * near_) * (1.0 - lash * lid * mix(0.10, 0.82, above) * near_);
     // Dobra da pálpebra: funda em uns, quase nenhuma em outros; a altura dela também muda.
     float fold = 1.6955 + 0.0022 * uLid.y, crease = exp(-pow((vRest.y - fold + 9.0 * (ax - 0.029) * (ax - 0.029)) / 0.0011, 2.0)) * (1.0 - smoothstep(0.013, 0.018, abs(ax - 0.030))) * smoothstep(0.1, 0.12, vRest.z);
     tone *= mix(vec3(1.0), vec3(0.44, 0.34, 0.32), crease * (0.35 + 0.65 * uLid.x) * near_);
@@ -173,7 +177,7 @@ if (part == 6 || part == 4) {
     // Raiz: a pele escurece em degradê até a cor do cabelo, antes da linha. Sem isso a testa clara aparece em dentes entre os fios.
     // Do lado raspado a borda da têmpora é um degradê largo, e a pele aparece entre os fios.
     float side_ = uCut.y * smoothstep(0.050, 0.066, ax) * (1.0 - smoothstep(1.745, 1.775, vRest.y));
-    tone = mix(tone, uHair * 0.7, mix(0.88, 0.62 + 0.20 * strand, side_) * smoothstep(-0.0065, mix(0.0035, 0.020, side_), line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y));
+    tone = mix(tone, uHair * 0.7, mix(mix(0.66 + 0.16 * strand, 0.88, smoothstep(0.004, 0.010, uLong)), 0.62 + 0.20 * strand, side_) * smoothstep(-0.0065, mix(0.0035, 0.020, side_), line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y));
     tone *= mix(1.0, mix(0.5, 0.78, side_), smoothstep(-0.011, mix(0.001, 0.018, side_), line_) * mix(0.75, 1.0, smoothstep(0.003, 0.011, uLong)) * step(0.0005, uLong) * uCut.z);
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
     float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
@@ -243,19 +247,19 @@ else {
   float vein = smoothstep(0.62, 0.8, noise(vec3(at * 520.0, 2.0) + noise(vec3(at * 1100.0, 7.0)))) * smoothstep(0.007, 0.013, r);
   vec3 white = mix(vec3(0.44, 0.42, 0.43), vec3(0.40, 0.25, 0.23), clamp(vein * 0.35 + smoothstep(-0.0105, -0.0145, at.x) * 0.8 + smoothstep(0.008, 0.015, r) * 0.2, 0.0, 1.0));
   // O globo escurece para os cantos, e a borda da íris se desmancha no branco.
-  white *= mix(vec3(1.0), vec3(0.50, 0.42, 0.40), smoothstep(0.0075, 0.0150, abs(at.x)));
+  white *= mix(vec3(1.0), vec3(0.34, 0.26, 0.24), smoothstep(0.0050, 0.0112, abs(at.x)));
   // A luz entra por cima e acende o lado de baixo da íris.
   iris *= 0.75 + 0.9 * smoothstep(0.0015, -0.0048, at.y) * (1.0 - smoothstep(0.0046, 0.0058, r));
   // Medido em olhos escaneados: a cor é mais apagada, e o céu refletido deixa a metade de cima da íris acinzentada.
   iris = mix(vec3(dot(iris, vec3(0.30, 0.59, 0.11))), iris, 0.80) * vec3(0.76, 0.68, 0.72); iris += vec3(0.017, 0.018, 0.022) * smoothstep(-0.0006, 0.0022, at.y) * (0.6 + 0.8 * noise(vec3(at * 420.0, 5.0)));
-  white *= vec3(0.98, 0.90, 0.86);
+  white *= vec3(0.90, 0.80, 0.77);
   tone = mix(mix(vec3(0.004), iris, smoothstep(0.0020, 0.0027, r)), white, smoothstep(0.0050, 0.0068, r));
   tone *= mix(mix(0.22, 0.65, smoothstep(0.0009, 0.0035, fwidth(vRest.y))), 1.0, smoothstep(0.0044, -0.0012, at.y)) * mix(0.42, 1.0, smoothstep(-0.0058, -0.0010, at.y)) * mix(1.0, 0.80, smoothstep(0.0062, 0.0125, r));
   // Reflexo do céu na córnea, do lado da luz: é o que dá vida ao olhar.
   vec2 spot_ = vec2(vRest.x - sign(vRest.x) * 0.0324, at.y) - vec2(0.0016, 0.0019); glint = (1.0 - smoothstep(0.0004, 0.0009, length(spot_ * vec2(1.0, 0.85)))) + 0.22 * (1.0 - smoothstep(0.0004, 0.0009, length(spot_ + vec2(0.0034, 0.0042))));
 #endif
 }
-if (part == 1 || part == 2) rough = 0.74; else if (part == 3) rough = vRegion > 3.2 ? 0.9 : 0.34; else if (part == 5) rough = 0.05;
+if (part == 1 || part == 2) rough = 0.74; else if (part == 3) rough = vRegion > 3.2 ? 0.9 : 0.34; else if (part == 5) rough = mix(0.05, 0.30, smoothstep(0.0062, 0.0080, length(vec2(abs(vRest.x) - 0.0324, vRest.y - 1.6856))));
 // O avesso da pele só se vê por uma fresta: na sombra, sem brilho.
 if (!gl_FrontFacing && (part == 6 || part == 4 || part == 0)) { tone *= 0.35; rough = 1.0; bump = 0.0; }
 diffuseColor = vec4(tone, veil);`;
