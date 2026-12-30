@@ -5,15 +5,17 @@ export type Job = (typeof JOBS)[number];
 export const LEVELS = [1, 2, 3, 4, 5] as const;
 export type Level = (typeof LEVELS)[number];
 /**
- * O que cada um muda, só no clube dele. Suposições de projeto. Sem ninguém na função, como em todo clube da IA, nada muda.
+ * O que cada um muda, só no clube dele. Suposições de projeto. Cada nível custa mais e rende mais. Sem ninguém na função, como em todo clube da IA, nada muda.
  * Preparador físico: pontos a mais do cansaço que cada noite leva embora, em todas as equipes. Fisioterapeuta: fração a menos do tempo fora e do
  * risco de recaída. Auxiliar: multiplicador da evolução semanal na equipe principal.
  */
 export const CREW_EFFECT = {
-  fitness_coach: (l: Level): number => Math.ceil(l / 2),
+  fitness_coach: (l: Level): number => (l + 1) / 2,
   physio: (l: Level): number => .04 * l,
   assistant_coach: (l: Level): number => 1 + .01 * l,
 } as const satisfies Record<Job, (l: Level) => number>;
+/** O cansaço é contado em pontos inteiros: o meio ponto vira um ponto noite sim, noite não. */
+export const recoveryPoints = (l: Level, day: string): number => { const e = CREW_EFFECT.fitness_coach(l); return (Date.parse(day) / 86_400_000) % 2 ? Math.ceil(e) : Math.floor(e); };
 
 /** startsOn e endsOn são inclusivos. endsOn nulo: até alguém encerrar. */
 export interface CrewTerm { id: string; clubId: string; job: Job; name: string; level: Level; startsOn: string; endsOn: string | null; wageCentsMonth: string }

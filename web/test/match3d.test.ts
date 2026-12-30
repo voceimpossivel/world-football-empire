@@ -8,10 +8,12 @@ import { Actions } from '../src/match3d/actions.ts';
 import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
-import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/match3d/feed.ts';
+import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
+import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
+import { town } from '../src/match3d/town.ts';
 import { layoutOf, seatsOf } from '../src/match3d/ground.ts';
 import { reviewed, reviewsOf, stillOf } from '../src/match3d/review.ts';
 import { varKey, varSide } from '../src/app/game.ts';
@@ -228,8 +230,8 @@ test('repetição: um pedido por vez, o que falta primeiro, e insiste só no que
   const rest = () => new Promise((ok) => setTimeout(ok, 5));
   reel.need(1600); reel.need(1600);
   assert.deepEqual(asked, [1500, 3000]);
-  await rest(); reel.need(1600); await rest();
-  assert.deepEqual(asked.slice(2), [3000, 4000], 'adianta o trecho seguinte');
+  await rest();
+  assert.deepEqual(asked.slice(2), [3000, 4000], 'adianta o trecho seguinte assim que o primeiro chega');
   reel.need(1600); await rest();
   assert.equal(asked.length, 4, 'tudo que falta está depois do fim');
   answer = 'replay_busy'; reel.need(0); await rest(); reel.need(0); await rest();
@@ -376,4 +378,37 @@ test('estádio pelas medidas: a lotação do desenho acompanha a capacidade, e c
   // Com pista, a primeira fileira fica mais longe do campo; estádio pela metade tem metade da gente.
   const far = layoutOf(pitch, { ...venue, plan: { ...none, track: true } }); assert.ok(far.opening.inner.x > pitch.length / 2 + 20 && far.lawn.x > pitch.length / 2 + 3 && far.lawn.z > pitch.width / 2 + 3);
   const half = seatsOf(land, 0.5).length / land.places; assert.ok(half > 0.42 && half < 0.58, `${half}`);
+});
+
+test('entorno do estádio: nada invade o campo nem a arquibancada, e o contorno afastado fecha a volta', () => {
+  const land = layoutOf({ length: 105, width: 68 }, { name: '', capacity: 9000, plan: null }), ring = land.bowl.ring(20, 3), { inner } = land.opening;
+  const off = (x: number, z: number) => { const [a, b] = [Math.abs(x) - inner.x + inner.r, Math.abs(z) - inner.z + inner.r]; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - inner.r; };
+  assert.deepEqual(ring.at(-1)![1], ring[0]![0]);
+  for (const [a, b] of ring) { assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6); assert.ok(Math.abs(off(a[0], a[1]) - 20) < 0.01, `${off(a[0], a[1])}`); }
+  let some = 0;
+  town(land, new Texture(), new Texture(), new Texture(), new Texture()).traverse((o) => { if (!(o instanceof InstancedMesh) || o.parent?.name === 'shade') return; const m = new Matrix4(), p = new Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); some++; const away = off(p.x, p.z); assert.ok(away > 1, `${p.x} ${p.z}`); } });
+  assert.ok(some > 500);
+});
+
+test('a ficha de um estádio real pode vir pela metade: o que falta sai do tamanho', () => {
+  const pitch = { length: 105, width: 68 }, open = { outline: null, track: null, corners: null, stands: null };
+  // Só o número de anéis de três lados é conhecido, como na página da Bombonera.
+  const three = layoutOf(pitch, { name: 'a', capacity: 54000, plan: { ...open, outline: 'rounded', track: false, stands: { main: { tiers: null, roof: null }, opposite: { tiers: 3, roof: null }, left: { tiers: 3, roof: null }, right: { tiers: 3, roof: null } } } });
+  assert.deepEqual([1, 3, 5, 7].map((i) => three.parts[i]!.tiers), [3, 3, 2, 3]);
+  // Só um lado com cobertura conhecida; zero anel é lado sem arquibancada, não lado desconhecido.
+  const one = layoutOf(pitch, { name: 'b', capacity: 12000, plan: { ...open, corners: 'open', stands: { main: { tiers: null, roof: 'none' }, left: { tiers: 0, roof: 'none' }, right: null } } });
+  assert.equal(one.parts[5]!.roof, null); assert.equal(one.parts[3]!.tiers, 0); assert.ok(one.parts[7]!.tiers > 0 && one.parts[1]!.tiers > 0);
+  // Pista sem mais nada: um anel, coberto só na tribuna principal.
+  const run = layoutOf(pitch, { name: 'c', capacity: 42000, plan: { ...open, track: true } });
+  assert.ok(run.track); assert.ok(run.parts.every((q) => q.tiers <= 1)); assert.ok(run.parts[5]!.roof && !run.parts[1]!.roof); assert.ok(run.places > 36000, `${run.places}`);
+});
+
+test('repetição pula a espera da bola parada, e nunca um lance, um aviso ou a disputa de pênaltis', () => {
+  const e = (tick: number, type: string) => ({ tick, type });
+  assert.equal(skipTo([], 1000, null), null, 'bola rolando');
+  assert.equal(skipTo([], 1000, 2000), 1850, 'volta três segundos antes da cobrança');
+  assert.equal(skipTo([], 1800, 2000), null, 'falta pouco');
+  assert.equal(skipTo([e(900, 'foul')], 1000, 2000), null, 'o aviso ainda está na tela');
+  assert.equal(skipTo([e(700, 'foul'), e(1500, 'yellow_card')], 1000, 2000), 1450, 'para antes do cartão');
+  assert.equal(skipTo([e(100, 'shootout_started')], 1000, 2000), null);
 });

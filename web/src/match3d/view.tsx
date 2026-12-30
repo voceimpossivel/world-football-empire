@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
+import type { Query } from '../app/data.ts';
 import { clockAt, clocksOf, clockText, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
@@ -113,8 +113,7 @@ export function LiveView({ match, live, feed }: { match: Match; live: Live; feed
   } />;
 }
 
-export function ReplayView({ match }: { match: Match }) {
-  const query = useQuery('getReplay', { params: { matchId: match.id } });
+export function ReplayView({ match, query }: { match: Match; query: Query<Replay> }) {
   return <Loaded query={query}>{(replay) => <Replayed match={match} replay={replay} />}</Loaded>;
 }
 
@@ -126,6 +125,8 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
   const [clips] = useState(() => highlights(replay.events)), [reel] = useState(() => new Reel(replay.totalTicks, (from, to) => call('getReplayFrames', { params: { matchId: replay.matchId, fromTick: String(from), toTick: String(to) } })));
   const [mode, setMode] = useState<'best' | 'whole'>(clips.length ? 'best' : 'whole'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState<(typeof SPEEDS)[number]>('1');
   const begin = clips[0]?.fromTick ?? 0;
+  // O efeito dos melhores momentos pode rodar depois do toque e antes do desenho novo: ele olha aqui, e não o modo do desenho antigo, para não desfazer o salto.
+  const best = useRef(mode === 'best'), pick = (m: 'best' | 'whole') => { best.current = m === 'best'; setMode(m); };
   const view = useViewer({ match, pitch: replay.pitch, track: reel.track, ready: (v) => v.seek(begin) });
   const { viewer, status } = view, at = viewer ? viewer.clock.tick : begin, over = at >= replay.totalTicks - 2 || (mode === 'best' && clipAt(clips, at) === null);
   useEffect(() => { reel.onError = setError; }, [reel]);
@@ -134,7 +135,7 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
   // A cada aviso da cena: pede o que falta e, nos melhores momentos, pula para o próximo.
   useEffect(() => {
     if (error) return;
-    const tick = viewer ? viewer.clock.tick : begin, clip = mode === 'best' ? clipAt(clips, tick) : null;
+    const tick = viewer ? viewer.clock.tick : begin, clip = mode === 'best' && best.current ? clipAt(clips, tick) : null;
     if (viewer && clip && tick < clip.fromTick - 1) viewer.seek(clip.fromTick);
     reel.need(clip ? Math.max(tick, clip.fromTick) : tick, clip ? (clipAt(clips, clip.toTick)?.fromTick ?? null) : null);
   }, [viewer, status, mode, clips, reel, begin, error]);
@@ -142,8 +143,8 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
   const [, redraw] = useState(0);
   const jump = (tick: number) => { viewer?.seek(tick); redraw((n) => n + 1); };
   const go = (tick: number) => { jump(tick); setPlaying(true); };
-  const choose = (m: 'best' | 'whole') => { setMode(m); go(m === 'best' ? begin : 0); };
-  const seek = (tick: number) => { setMode('whole'); jump(tick); };
+  const choose = (m: 'best' | 'whole') => { pick(m); go(m === 'best' ? begin : 0); };
+  const seek = (tick: number) => { pick('whole'); jump(tick); };
   const minute = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
   const [clocks] = useState(() => clocksOf(replay.events, match.halfSeconds)), goals = replay.events.map((e, i) => ({ ...e, clock: clocks[i]! })).filter((e) => e.type === 'goal' && e.side);
   if (error) return <Failure error={error} />;
@@ -160,7 +161,7 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
           <Select label={t('pitch.speed')} value={speed} options={SPEEDS.map((s) => [s, t('pitch.times', { n: Number(s) })])} onChange={setSpeed} />
         </>
       } />
-      {goals.length > 0 && <div className="actions">{goals.map((e, i) => <Button key={i} onClick={() => { setMode('whole'); go(e.clip.fromTick); }}>{t('pitch.goalAt', { n: e.clock ? clockText(e.clock) : '–', club: match[e.side!].name })}</Button>)}</div>}
+      {goals.length > 0 && <div className="actions">{goals.map((e, i) => <Button key={i} onClick={() => { pick('whole'); go(e.clip.fromTick); }}>{t('pitch.goalAt', { n: e.clock ? clockText(e.clock) : '–', club: match[e.side!].name })}</Button>)}</div>}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { LADDER, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
+import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { POSITIONS } from '../app/game.ts';
@@ -9,21 +9,27 @@ import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Empty, Loaded, Panel, Select } from '../ui/kit.tsx';
-import { Reach } from '../ui/reach.tsx';
+import { Counsel, Reach } from '../ui/reach.tsx';
+import { InvestmentPanel } from './investment.tsx';
+import { LoansPanel } from './loans.tsx';
 import { MoveButton, targets } from './move.tsx';
+import { TryoutsPanel } from './tryouts.tsx';
 import '../ui/academy.css';
 
 type Club = Routes['getClub']['response'];
-type Order = 'ready' | 'level' | 'young' | 'ends';
-const ORDERS: readonly Order[] = ['ready', 'level', 'young', 'ends'];
+type Order = 'advice' | 'potential' | 'ready' | 'level' | 'young' | 'ends';
+const ORDERS: readonly Order[] = ['advice', 'potential', 'ready', 'level', 'young', 'ends'];
+const rank = (x: Prospect): number => (x.notes?.advice ? ADVICE.indexOf(x.notes.advice.action) : ADVICE.length), hope = (x: Prospect): number => (x.notes?.estimate ? x.notes.estimate.low + x.notes.estimate.high : -1);
 const compare: Record<Order, (a: Prospect, b: Prospect) => number> = {
+  advice: (a, b) => rank(a) - rank(b) || hope(b) - hope(a),
+  potential: (a, b) => hope(b) - hope(a),
   ready: (a, b) => gap(a) - gap(b) || 0,
   level: (a, b) => (b.level ?? -1) - (a.level ?? -1),
   young: (a, b) => b.p.birthDate.localeCompare(a.p.birthDate),
   ends: (a, b) => (a.p.contract?.endsOn ?? '').localeCompare(b.p.contract?.endsOn ?? ''),
 };
 
-/** Os três degraus, do sub-17 ao profissional, com os dois mais fortes de cada um. Tocar em um degrau mostra só ele. */
+/** Os degraus que o clube tem, da equipe mais nova ao profissional, com os dois mais fortes de cada um. Tocar em um degrau mostra só ele. */
 function Ladder({ clubId, teams, shown, show }: { clubId: string; teams: readonly Team[]; shown: string; show: (c: string) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -46,21 +52,32 @@ function Ladder({ clubId, teams, shown, show }: { clubId: string; teams: readonl
   );
 }
 
-function Card({ club, x, mine, reload }: { club: Club; x: Prospect; mine: MyClub | undefined; reload: () => Promise<unknown> }) {
+/** O que decide fica à vista; o resto abre, para caber mais gente na tela do celular. */
+function Card({ club, today, x, mine, reload }: { club: Club; today: string; x: Prospect; mine: MyClub | undefined; reload: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const look = useClubLook(), { p } = x, to = targets(mine, club.teams, x.category);
+  const look = useClubLook(), { p, notes: n } = x, to = targets(mine, club.teams, x.category);
   return (
     <li className="prospect">
       <div className="prospect-who">
         <Jersey id={p.id} name={p.name} club={look} keeper={p.position === 'GK'} />
         <div><h3><Link to={href.player(p.id)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('academy.who', { age: p.age, team: i18n.code('academy.step', x.category) })}</p></div>
       </div>
-      <Reach level={x.level} bar={x.bar} />
-      {x.rivals > 0 && x.level !== null && <p className="prospect-say">{x.passed === 0 ? t('academy.passedNone', { position: i18n.code('position', p.position).toLocaleLowerCase(i18n.locale) }) : t('academy.passed', { n: x.passed, of: x.rivals, position: i18n.code('position', p.position).toLocaleLowerCase(i18n.locale) })}</p>}
+      {n && <Counsel notes={n} />}
+      <Reach level={x.level} range={n?.estimate ?? null} bar={x.bar} brief />
       {p.injury && <p className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</p>}
       <div className="prospect-end">
-        <p className="hint">{p.contract ? t('academy.contract', { day: i18n.day(p.contract.endsOn) }) : t('squad.noContract')}</p>
+        <details>
+          <summary>{t('academy.more')}<span className="sr">: {p.name}</span></summary>
+          {x.bar !== null && <p className="prospect-say">{t('academy.firstMean', { n: Math.round(x.bar) })}.</p>}
+          {x.rivals > 0 && x.level !== null && (x.passed > 0 || !n) && <p className="prospect-say">{x.passed === 0 ? t('academy.passedNone', { position: i18n.code('position', p.position).toLocaleLowerCase(i18n.locale) }) : t('academy.passed', { n: x.passed, of: x.rivals, position: i18n.code('position', p.position).toLocaleLowerCase(i18n.locale) })}</p>}
+          {n && <dl className="prospect-facts">
+            <div><dt>{t('academy.minutes')}</dt><dd>{i18n.number(n.season.minutes)}{n.season.first.minutes > 0 && <span className="hint"> {t('academy.minutesFirst', { n: i18n.number(n.season.first.minutes) })}</span>}</dd></div>
+            <div><dt>{t('academy.growth')}</dt><dd>{n.growth === null ? '–' : i18n.signed(n.growth)}</dd></div>
+            {n.lastDayInCategory && <div><dt>{t('academy.ageLimit', { team: i18n.code('academy.step', x.category) })}</dt><dd>{n.lastDayInCategory.slice(0, 4) === today.slice(0, 4) ? t('academy.thisYear') : n.lastDayInCategory.slice(0, 4)}</dd></div>}
+          </dl>}
+          <p className="hint">{p.contract ? t('academy.contract', { day: i18n.day(p.contract.endsOn) }) : t('squad.noContract')}</p>
+        </details>
         {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category }} to={to} onDone={reload} />}
       </div>
     </li>
@@ -68,19 +85,21 @@ function Card({ club, x, mine, reload }: { club: Club; x: Prospect; mine: MyClub
 }
 
 const PAGE = 12;
-function List({ club, all, mine, shown, show, reload }: { club: Club; all: readonly Prospect[]; mine: MyClub | undefined; shown: string; show: (c: string) => void; reload: () => Promise<unknown> }) {
+function List({ club, all, mine, shown, reload }: { club: Club; all: readonly Prospect[]; mine: MyClub | undefined; shown: string; reload: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const [order, setOrder] = useState<Order>('ready'), [position, setPosition] = useState(''), [many, setMany] = useState(PAGE);
-  const list = all.filter((x) => (!shown || x.category === shown) && (!position || x.p.position === position)).sort((a, b) => compare[order](a, b) || a.p.name.localeCompare(b.p.name, i18n.locale));
+  const [order, setOrder] = useState<Order>('advice'), [position, setPosition] = useState(''), [advice, setAdvice] = useState<Advice | ''>(''), [many, setMany] = useState(PAGE);
+  // O número ao lado de cada conselho conta com os outros filtros.
+  const among = all.filter((x) => (!shown || x.category === shown) && (!position || x.p.position === position)), says = (a: Advice) => among.filter((x) => x.notes?.advice?.action === a).length;
+  const list = among.filter((x) => !advice || x.notes?.advice?.action === advice).sort((a, b) => compare[order](a, b) || a.p.name.localeCompare(b.p.name, i18n.locale));
   return (
     <Panel title={t('academy.talents')} aside={<p className="hint" role="status">{t('squad.count', { n: list.length, total: all.length })}</p>}>
       <div className="filters">
         <Select label={t('academy.order')} value={order} options={ORDERS.map((o) => [o, t(`academy.order.${o}`)] as const)} onChange={setOrder} />
+        <Select label={t('academy.filter')} value={advice} options={[['', t('academy.filter.all')], ...ADVICE.filter((a) => a === advice || says(a) > 0).map((a) => [a, t('academy.filter.count', { what: t(`academy.filter.${a}`), n: says(a) })] as const)]} onChange={setAdvice} />
         <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
-        <Select label={t('club.team')} value={shown} options={[['', t('academy.bothTeams')], ...club.teams.filter((x) => YOUTH.includes(x.category)).map((x) => [x.category, i18n.code('academy.step', x.category)] as const)]} onChange={show} />
       </div>
-      {!list.length ? <Empty title={t('academy.nobody')}><p>{t('academy.nobodyHint')}</p></Empty> : <ul className="prospects">{list.slice(0, many).map((x) => <Card key={x.p.id} club={club} x={x} mine={mine} reload={reload} />)}</ul>}
+      {!list.length ? <Empty title={t('academy.nobody')}><p>{t('academy.nobodyHint')}</p></Empty> : <><p className="reach-first">{t('academy.barKey')}</p><ul className="prospects">{list.slice(0, many).map((x) => <Card key={x.p.id} club={club} today={club.currentDay} x={x} mine={mine} reload={reload} />)}</ul></>}
       {list.length > many && <div className="actions"><button type="button" className="btn plain" onClick={() => setMany(many + PAGE)}>{t('app.more')}</button></div>}
     </Panel>
   );
@@ -118,21 +137,30 @@ function useSquads(teams: Club['teams']) {
   const id = (c: Step) => teams.find((x) => x.category === c)?.id;
   // Sem equipe na categoria, repete a leitura de outra: as regras do React pedem o mesmo número de leituras.
   const any = teams[0]!.id, ids = LADDER.map((c) => id(c) ?? any);
-  const a = useQuery('getSquad', { params: { teamId: ids[0]! } }, WORLD_REFRESH), b = useQuery('getSquad', { params: { teamId: ids[1]! } }, WORLD_REFRESH), c = useQuery('getSquad', { params: { teamId: ids[2]! } }, WORLD_REFRESH);
-  const all = [a, b, c], found = LADDER.flatMap((category, i): Team[] => { const d = all[i]!.data; return id(category) && d ? [{ id: ids[i]!, category, players: d.players }] : []; });
-  return { ...a, data: all.every((q) => q.data) ? found : undefined, error: all.find((q) => q.error)?.error ?? null, reload: async () => { await Promise.all(all.map((q) => q.reload())); } };
+  // A escada tem sempre os mesmos degraus, então o número de leituras não muda.
+  const all = ids.map((teamId) => useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH)), found = LADDER.flatMap((category, i): Team[] => { const d = all[i]!.data; return id(category) && d ? [{ id: ids[i]!, category, players: d.players }] : []; });
+  return { ...all[0]!, data: all.every((q) => q.data) ? found : undefined, error: all.find((q) => q.error)?.error ?? null, reload: async () => { await Promise.all(all.map((q) => q.reload())); } };
 }
 
+const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
-  const query = useSquads(club.teams), [shown, show] = useState('');
+  const squads = useSquads(club.teams), academy = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH), [shown, show] = useState(''), [tab, open] = useState<(typeof TABS)[number]>('players');
+  const reload = async () => { await Promise.all([squads.reload(), academy.reload()]); };
+  const query = { ...squads, data: squads.data && academy.data && { teams: squads.data, notes: academy.data }, error: squads.error ?? academy.error, reload };
   return (
-    <Loaded query={query}>{(teams) => (
+    <Loaded query={query}>{({ teams, notes }) => (
       <div className="stack">
-        <Ladder clubId={club.id} teams={teams} shown={shown} show={show} />
-        <p className="hint">{t('academy.invented')}</p>
-        <List key={shown} club={club} all={prospects(teams)} mine={mine} shown={shown} show={show} reload={query.reload} />
-        {mine?.permissions.includes('contracts.view') && <YearEnd clubId={club.id} />}
+        <Ladder clubId={club.id} teams={teams} shown={shown} show={(c) => { show(c); open('players'); }} />
+        <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => x !== 'loans' || mine?.permissions.includes('contracts.view')).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
+        {tab === 'players' && <>
+          <p className="hint">{t('academy.invented')}</p>
+          <List key={shown} club={club} all={prospects(teams, notes.players)} mine={mine} shown={shown} reload={reload} />
+          {mine?.permissions.includes('contracts.view') && <YearEnd clubId={club.id} />}
+        </>}
+        {tab === 'loans' && <LoansPanel clubId={club.id} onChange={reload} />}
+        {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
+        {tab === 'investment' && <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />}
       </div>
     )}</Loaded>
   );

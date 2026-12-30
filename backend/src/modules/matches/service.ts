@@ -2,6 +2,7 @@ import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { seesUniverse, userCan } from '../permissions/contract.ts';
+import { saveStats } from './stats.ts';
 import { firstTrackDifference, runMatch, runnerFor, simulate, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
 
 export interface CommandInput {
@@ -90,6 +91,7 @@ export async function saveResult(tx: Tx, m: MatchRow, r: EngineResult): Promise<
     state_format = $4, engine_version = $5, engine_build = $6, home_score = $7, away_score = $8, home_regular_score = $9, away_regular_score = $10, home_penalties = $11, away_penalties = $12 WHERE id = $1`,
     [m.id, r.hash, r.ticks, r.stateFormat, r.engineVersion, r.engineBuild, r.score?.[0] ?? null, r.score?.[1] ?? null,
       r.regularScore?.[0] ?? null, r.regularScore?.[1] ?? null, r.penalties?.[0] ?? null, r.penalties?.[1] ?? null]);
+  await saveStats(tx, m.id, r);
   await tx.query('INSERT INTO matches.state_track (match_id, period, hashes) VALUES ($1,$2,$3)', [m.id, r.trackPeriod, Buffer.from(r.track, 'hex')]);
   await publish(tx, {
     type: 'matches.match_completed', version: 1, source: 'matches', universeId: m.universe_id,
