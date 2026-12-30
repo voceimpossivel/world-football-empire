@@ -78,7 +78,7 @@ export class Actions {
     }
     if (goal) {
       for (const c of this.#cues) if (c.kind === 'dive' && c.tick <= goal.tick && c.tick > goal.tick - 62) out[c.player] = { action: { kind: 'dive', at: goal.for + (goal.tick - c.tick) / TICKS, side: c.side, high: c.high, ...(c.ball && { ball: c.ball }) }, aim: null };
-      return this.#limping(m, out);
+      return this.#limping(m, this.#fallen(m, out));
     }
     // Bola nas mãos: goleiro com ela, ou lateral por cobrar.
     if (m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn)) {
@@ -107,10 +107,21 @@ export class Actions {
     for (const c of this.#cues) {
       const at = since(c.tick);
       if (c.kind === 'goal' || at > LONG.cue * stretch || at < -stretch) continue;
-      if (c.kind === 'fall') { if (at >= 0) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
+      if (c.kind === 'fall') { if (at >= 0 && !this.#track.told) out[c.player] = { action: { kind: 'fall', at }, aim: null }; }
       else out[c.player] = { action: { kind: c.kind, at: at / stretch, side: c.side, high: c.high, ...(c.ball && { ball: c.ball }) } as Action, aim: null };
     }
-    return this.#limping(m, out);
+    return this.#limping(m, this.#fallen(m, out));
+  }
+  /** Quem o motor diz que está no chão: carrinho, falta sofrida ou pancada. */
+  #fallen(m: Moment, out: Act[]): Act[] {
+    for (const f of this.#track.downs(m.tick)) {
+      // Goleiro no chão é defesa, que já tem o seu mergulho.
+      if (f.player % 11 === 0 && out[f.player]!.action) continue;
+      const at = (m.tick - f.from) / TICKS, long = f.to === null ? Math.max(f.slide ? 0.56 : 1, at) : (f.to - f.from) / TICKS, p = m.players[f.player]!;
+      if (f.slide && long < 0.8) out[f.player] = { action: { kind: 'slide', at, long, left: turnBetween(headingOf(p.vx || f.rx, p.vy || f.ry), headingOf(f.rx, f.ry)) > 0 }, aim: { x: f.rx, y: f.ry } };
+      else if (at >= 0) out[f.player] = { action: { kind: 'fall', at, long }, aim: null };
+    }
+    return out;
   }
   /** Disputa no chão: quem toma a bola entra baixo, e quem a tem abre o braço para o rival que aperta. */
   #duels(m: Moment, out: Act[]): void {

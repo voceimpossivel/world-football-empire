@@ -33,6 +33,9 @@ export interface Touch { /** Primeiro quadro depois do toque. */ tick: number; /
 const FEEL = { change: 0.6, reach: 1.7, foot: 1.0 };
 const HIT = { change: 4, after: 5, reach: 1.7, head: 1.35 };
 
+/** Quem está ou esteve há pouco no chão, dito pelo motor (regras 7 em diante). */
+export interface Down { player: number; from: number; /** Nulo enquanto não há quadro dele em pé. */ to: number | null; /** Carrinho: não tinha a bola e foi até ela. */ slide: boolean; /** Da pessoa até a bola ao cair, em metros do campo. */ rx: number; ry: number }
+
 export function bytesOf(base64: string): Uint8Array {
   const s = atob(base64), out = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
@@ -96,6 +99,29 @@ export class Track {
     if (i >= this.#ticks.length || (this.#ticks[i]! > tick && (i === 0 || this.#ticks[i]! - this.#ticks[i - 1]! > GAP))) return null;
     while (i + 1 < this.#ticks.length && this.#ticks[i + 1]! - this.#ticks[i]! <= GAP) i++;
     return this.#ticks[i]!;
+  }
+
+  /** O motor destes quadros diz quem está no chão? */
+  get told(): boolean { return (this.#frames.at(-1)?.byteLength ?? 0) >= BASE + 13; }
+  /** Quedas que ainda contam em `tick`, das que começam até 0,3 s depois às que acabaram há menos de 1 s. */
+  downs(tick: number): Down[] {
+    const mask = (f: DataView): number => (f.byteLength >= BASE + 13 ? f.getUint8(BASE + 10) | (f.getUint8(BASE + 11) << 8) | (f.getUint8(BASE + 12) << 16) : 0);
+    const out: Down[] = [], open = new Map<number, Down>(), end = Math.min(this.#ticks.length, this.#find(tick + 0.3 * TICKS + 1));
+    let was = 0;
+    for (let i = this.#find(tick - 5 * TICKS); i < end; i++) {
+      const f = this.#frames[i]!, now = mask(f), t = this.#ticks[i]!;
+      if (now === was) continue;
+      for (let p = 0; p < PLAYERS; p++) {
+        const bit = 1 << p;
+        if (now & bit && !(was & bit)) {
+          const o = 16 + p * 9, rx = cm(f, 4) - cm(f, o + 1), ry = cm(f, 6) - cm(f, o + 3), owner = f.getUint8(BASE + 7), last = owner < PLAYERS ? owner : f.getUint8(BASE + 8);
+          const d: Down = { player: p, from: t, to: null, slide: p % 11 !== 0 && last < PLAYERS && (last < 11) !== (p < 11) && Math.hypot(rx, ry) < 2.2, rx, ry };
+          open.set(p, d); out.push(d);
+        } else if (was & bit && !(now & bit)) open.get(p)!.to = t;
+      }
+      was = now;
+    }
+    return out.filter((d) => d.to === null || d.to > tick - TICKS);
   }
 
   /** Bola parada em `tick`: quando ela volta a rolar. Nulo se está rolando, ou se essa hora ainda não foi baixada. */

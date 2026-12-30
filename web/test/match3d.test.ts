@@ -582,3 +582,22 @@ test('fôlego: pique cansa, andar recupera, e nunca sai de 0 a 1', () => {
   const tired = f; for (let i = 0; i < 20; i++) f = breathe(f, 1, 1); assert.ok(f < tired && f > 0, `${f}`);
   for (let i = 0; i < 500; i++) f = breathe(f, 0, 1); assert.equal(f, 0); for (let i = 0; i < 500; i++) f = breathe(f, 9, 1); assert.equal(f, 1);
 });
+
+test('carrinho e queda: o motor diz quem está no chão, e o corpo fica no gramado até se levantar', () => {
+  const size = 227, n = 60, bytes = new Uint8Array(size * n), v = new DataView(bytes.buffer);
+  for (let f = 0; f < n; f++) {
+    const o = f * size; v.setUint32(o, f * 2, true); v.setInt16(o + 4, 100, true);
+    for (let p = 0; p < 22; p++) { v.setUint8(o + 16 + p * 9, p % 11); v.setInt16(o + 17 + p * 9, p === 14 ? 0 : p === 3 ? 120 : 3000, true); }
+    v.setUint8(o + 218, 255); v.setUint8(o + 219, 255); v.setUint8(o + 220, 63); v.setUint8(o + 221, 3); v.setUint8(o + 222, 3);
+    const down = (f >= 20 && f < 34 ? 1 << 14 : 0) | (f >= 22 && f < 47 ? 1 << 3 : 0); v.setUint8(o + 224, down & 255); v.setUint8(o + 225, (down >> 8) & 255);
+  }
+  const track = new Track(); track.add(bytes, n); assert.ok(track.told);
+  const d = track.downs(60); assert.deepEqual(d.map((x) => [x.player, x.from, x.to, x.slide]), [[14, 40, 68, true], [3, 44, null, false]]);
+  assert.equal(track.downs(20).length, 0); assert.equal(track.downs(80).find((x) => x.player === 3)!.to, 94);
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), m = new Motion(readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))); let low = 9;
+  for (let t = -0.4; t < 1.8; t += 0.02) {
+    m.step({ dt: 0.02, game: 0.02, vx: 1, vy: 0, bx: 1, by: 0, keeper: false, action: { kind: 'slide', at: t, long: 0.56, left: true }, aim: { x: 1, y: 0 } });
+    const hip = m.joint('hips')[1]; low = Math.min(low, hip); if (t > -0.1) assert.ok(Math.abs(m.lowest()) < 0.05, `${t.toFixed(2)}: ${m.lowest()}`);
+  }
+  assert.ok(low < 0.35, `quadril a ${low}`);
+});

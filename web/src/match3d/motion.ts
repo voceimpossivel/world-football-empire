@@ -6,8 +6,10 @@ import type { Clip, PlayerAsset } from './asset.ts';
 export interface Spot { x: number; y: number; z: number; miss: boolean }
 export type Action =
   | { kind: 'kick'; /** Segundos de jogo desde o toque; negativo antes dele. */ at: number; power: number; left: boolean }
-  | { kind: 'head' | 'fall' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number; /** Onde a bola estava quando o goleiro chegou nela, no campo. */ ball?: Spot }
+  | { kind: 'fall'; at: number; /** Segundos no chão, quando o motor diz. */ long?: number }
+  | { kind: 'head' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number; /** Onde a bola estava quando o goleiro chegou nela, no campo. */ ball?: Spot }
   | { kind: 'raise'; at: number; /** Segundos que faltam para baixar o braço. */ left: number }
+  | { kind: 'slide'; /** Negativo antes de ir ao chão. */ at: number; /** Segundos no chão. */ long: number; left: boolean }
   | { kind: 'chest'; at: number }
   | { kind: 'throw'; at: number; /** Segundos desde que a bola saiu das mãos. */ gone?: number }
   | { kind: 'hold' | 'wings' | 'cheer' | 'sit'; at: number };
@@ -135,13 +137,13 @@ export class Motion {
     // Braço de quem protege a bola: aberto para o lado do rival, na altura do peito dele.
     if (this.#guard > 0.05 && !s.action) { const n = Math.sin(this.#rival) > 0 ? 'L' : 'R', back = Math.cos(this.#rival); this.#arm(n, [0.9, -0.42, 0.55 * back], [0.55, -0.1, 0.35 + 0.3 * back], this.#guard * 0.8); }
     this.#act(s);
+    // Quatérnios somados precisam voltar ao tamanho 1.
+    for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
     // No chão de verdade: o movimento gravado de se levantar deixava o corpo no ar.
-    const rises = s.action?.kind === 'fall' ? smooth(0, 0.3, s.action.at) * (1 - smooth(2.3, 2.9, s.action.at)) : s.action?.kind === 'dive' ? smooth(1.3, 1.75, s.action.at) * (1 - smooth(2.2, 2.8, s.action.at)) : 0;
+    const rises = s.action?.kind === 'slide' ? smooth(0, 0.12, Math.max(this.#sliding(s.action), smooth(s.action.long - 0.05, s.action.long + 0.1, s.action.at) * (1 - smooth(s.action.long + 0.5, s.action.long + 0.9, s.action.at)))) : s.action?.kind === 'fall' ? this.#falling(s.action)[1] : s.action?.kind === 'dive' ? smooth(1.3, 1.75, s.action.at) * (1 - smooth(2.2, 2.8, s.action.at)) : 0;
     if (rises > 0) this.hips[1]! -= this.lowest() * rises;
     // Mancando: o corpo cai para o lado da perna ruim a cada passada.
     if (s.limp) { const sink = Math.max(0, Math.sin(2 * Math.PI * this.#phase)) * smooth(0.3, 1.2, this.#speed); this.roll += 0.13 * sink; this.hips[1]! -= 0.05 * sink; }
-    // Quatérnios somados precisam voltar ao tamanho 1.
-    for (let i = 0; i < this.quat.length; i += 4) { const q = this.quat, l = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!) || 1; q[i]! /= l; q[i + 1]! /= l; q[i + 2]! /= l; q[i + 3]! /= l; }
     if (s.foot && s.foot.w > 0 && (!s.action || s.action.kind === 'kick' || s.action.kind === 'chest')) this.#touch(s.foot, s.action?.kind === 'kick' && Math.abs(s.action.at) < 0.1 ? (s.action as { left: boolean }).left : null);
     this.#twist(this.#neck, this.#gaze * 0.4); this.#twist(this.#head, this.#gaze * 0.45);
     if (s.action?.kind === 'sit') this.#sit();
@@ -157,7 +159,7 @@ export class Motion {
     // Direita, esquerda, frente: a aceleração vista do corpo. Reposição de bola não conta como arrancada.
     let ax = live ? (s.vx - ox) / s.game : 0, ay = live ? (s.vy - oy) / s.game : 0;
     if (Math.hypot(ax, ay) > 25) ax = ay = 0;
-    const front = ax * Math.sin(h) - ay * Math.cos(h), left = ax * Math.cos(h) + ay * Math.sin(h), down = s.action?.kind === 'fall' || s.action?.kind === 'dive';
+    const front = ax * Math.sin(h) - ay * Math.cos(h), left = ax * Math.cos(h) + ay * Math.sin(h), down = s.action?.kind === 'fall' || s.action?.kind === 'slide' || s.action?.kind === 'dive';
     this.#drive += ((down || s.keeper ? 0 : smooth(2.5, 6, front) * (1 - smooth(4, 6.5, Math.hypot(s.vx, s.vy)))) - this.#drive) * soft;
     this.pitch += ((down ? 0 : clamp(front * 0.03, -0.12, 0.17) + 0.13 * this.#drive) - this.pitch) * soft;
     this.#lean += ((down ? 0 : clamp(-left * 0.032, -0.2, 0.2)) - this.#lean) * soft; this.tilt = this.#lean;
@@ -379,6 +381,10 @@ export class Motion {
     const beat = 3.2 + 2.6 * this.#own, t = this.#idle / beat + this.#own * 17, turn = Math.floor(t), at = (t - turn) * beat;
     return Math.sin(turn * 12.9898 + this.#own * 78.233) * 1.1 * smooth(0, 0.2, at) * (1 - smooth(0.65, 0.95, at)) * smooth(10, 18, Math.hypot(s.bx, s.by));
   }
+  /** Quanto do corpo está no carrinho: desce um pouco antes e leva meio segundo para se levantar. */
+  #sliding(a: { at: number; long: number }): number { return smooth(-0.2, 0.08, a.at) * (1 - smooth(a.long + 0.1, a.long + 0.4, a.at)); }
+  /** Instante do movimento gravado de se levantar, e quanto ele vale. Quando o motor diz o tempo no chão, cabe nesse tempo. */
+  #falling(a: { at: number; long?: number }): [number, number] { const at = a.long === undefined ? a.at : (a.at * 2.9) / (Math.max(0.5, a.long) + 0.75); return [0.12 + 0.88 * smooth(0.5, 2.6, at), smooth(0, a.long === undefined ? 0.3 : 0.45, at) * (1 - smooth(2.3, 2.9, at))]; }
   /** Trecho parado sem emenda: vai e volta. */
   #pingPong(clip: Clip, seconds: number): number { const t = (seconds / clip.seconds) % 2; return (t > 1 ? 2 - t : t) * (1 - 1 / clip.frames); }
 
@@ -478,7 +484,21 @@ export class Motion {
         this.roll = (a.side ?? 1) * -1.42 * w; this.lift = Math.sin(Math.PI * up) * clamp(0.18 + (a.high ?? 0.6) * 0.42, 0.2, 0.95);
         return;
       }
-      case 'fall': this.#over('getup', 0.12 + 0.88 * smooth(0.5, 2.6, a.at), smooth(0, 0.3, a.at) * (1 - smooth(2.3, 2.9, a.at))); return;
+      case 'fall': { const [at, w] = this.#falling(a); this.#over('getup', at, w); return; }
+      case 'slide': {
+        // Carrinho: quadril perto do gramado, a perna do lado da bola esticada e a outra dobrada por baixo, tronco para trás e uma mão no chão.
+        const w = this.#sliding(a), lead = a.left ? 'L' : 'R', tuck = a.left ? 'R' : 'L', out = a.left ? 1 : -1;
+        this.#set('hips', [-Math.sin(0.28), 0, 0, Math.cos(0.28)], w); this.hips[1]! -= 0.7 * w;
+        for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.02 * w);
+        this.#lift(this.#neck, -0.32 * w);
+        const { ats } = this.#stand(), hip = ats[this.#at('hips')]!;
+        this.#leg(lead, [hip[0] + out * 0.1, hip[1] - 0.02, hip[2] + 0.86], w, undefined, [0, 1, 0]);
+        this.#leg(tuck, [hip[0] + out * 0.12, hip[1] - 0.08, hip[2] + 0.3], w, undefined, [-out, 0.35, 0.2]);
+        this.#arm(tuck, [0.6, -0.7, -0.55], [0.35, -0.9, -0.25], w); this.#arm(lead, [0.85, -0.15, 0.35], [0.4, 0.2, 0.85], w);
+        // Levanta-se apoiado no joelho, como quem acaba de cair.
+        this.#over('getup', 0.45 + 0.5 * clamp((a.at - a.long) / 0.8, 0, 1), smooth(a.long - 0.1, a.long + 0.2, a.at) * (1 - smooth(a.long + 0.5, a.long + 0.9, a.at))); this.hips[0] = 0; this.hips[2]! *= 1 - smooth(a.long - 0.1, a.long + 0.2, a.at);
+        return;
+      }
       case 'throw': { const gone = a.gone ?? 0; this.#over('reach', 0.5 - 0.36 * smooth(0, 0.25, gone), smooth(0, 0.2, a.at) * (1 - smooth(0.15, 0.5, gone)), true); return; }
       case 'hold': this.#hug(smooth(0, 0.2, a.at)); return;
       case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
