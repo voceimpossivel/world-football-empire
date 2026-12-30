@@ -35,7 +35,8 @@ const scored = (f: Facts): number | undefined => f.season?.reduce((n, [, goals, 
 export function merit(f: Facts | undefined, position: Position): number {
   if (!f) return 0;
   const goals = scored(f);
-  return (f.cup ? between((f.cup[1] - 1600) / 100, .5, 6) : 0)
+  // Quem foi à Copa com menos de dez jogos pela seleção costuma ser reserva: vale metade.
+  return (f.cup ? between((f.cup[1] - 1600) / 100, .5, 6) * ((f.caps ?? 10) < 10 ? .5 : 1) : 0)
     + Math.min(3, (f.caps ?? 0) / 35)
     + Math.min(2.5, (f.topLeagues ?? 0) / 100)
     + (f.regular ? 2 : 0)

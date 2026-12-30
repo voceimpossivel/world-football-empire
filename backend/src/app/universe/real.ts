@@ -7,6 +7,7 @@ import stories from './real-history.json' with { type: 'json' };
 import {
   academyBonus, CATEGORIES, clubLevel, DEBT, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
+  LUCK,
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
 import { Rng } from './rng.ts';
@@ -80,19 +81,31 @@ export const BRAZILIAN: NamePool = {
 };
 
 const SECTOR: Record<string, readonly Position[]> = {
+  /** Lateral ou ponta, sem o lado. */ FB: ['RB', 'LB'], W: ['RW', 'LW'],
   DF: ['RB', 'CB', 'CB', 'LB'], MF: ['DM', 'CM', 'AM'], FW: ['RW', 'LW', 'ST'], '?': ['GK', 'RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST'],
 };
-/** Dá a cada atleta de setor conhecido a posição em que o elenco está mais desfalcado. Não sorteia: vale para qualquer semente. */
+/** Altura de quem não tem a dele no arquivo. */
+const USUAL_HEIGHT = 181;
+/** No setor, a posição que costuma ficar com os mais altos. */
+const TALL: Record<string, Position> = { DF: 'CB', FW: 'ST' };
+/**
+ * Dá a cada atleta de setor conhecido a posição em que o elenco está mais desfalcado; entre os do mesmo setor, os mais altos ficam na zaga e no centro
+ * do ataque. É estimativa, e não sorteia: vale para qualquer semente.
+ */
 export function placeSquad(players: readonly RealPlayer[]): Position[] {
   const have = new Map<Position, number>(), add = (p: Position) => { have.set(p, (have.get(p) ?? 0) + 1); return p; };
   for (const p of players) if (!SECTOR[p.pos]) add(p.pos as Position);
-  const out = new Map<RealPlayer, Position>();
-  // Quem só pode jogar num setor escolhe antes de quem pode jogar em qualquer um.
-  for (const p of [...players.filter((x) => x.pos !== '?'), ...players.filter((x) => x.pos === '?')]) {
-    const sector = SECTOR[p.pos];
-    if (!sector) { out.set(p, p.pos as Position); continue; }
+  const out = new Map<RealPlayer, Position>(players.filter((p) => !SECTOR[p.pos]).map((p) => [p, p.pos as Position]));
+  // Quem só pode jogar numa posição do campo escolhe antes de quem pode jogar em mais.
+  for (const code of ['FB', 'W', 'DF', 'MF', 'FW', '?']) {
+    const group = players.filter((p) => p.pos === code), sector = SECTOR[code]!, tall = TALL[code];
     const load = (x: Position): number => (have.get(x) ?? 0) / sector.filter((s) => s === x).length;
-    out.set(p, add([...new Set(sector)].reduce((a, b) => (load(b) < load(a) ? b : a))));
+    const spots = group.map(() => add([...new Set(sector)].reduce((a, b) => (load(b) < load(a) ? b : a))));
+    if (tall) {
+      const high = new Set([...group].sort((a, b) => (b.height ?? USUAL_HEIGHT) - (a.height ?? USUAL_HEIGHT) || group.indexOf(a) - group.indexOf(b)).slice(0, spots.filter((x) => x === tall).length));
+      const rest = spots.filter((x) => x !== tall);
+      for (const p of group) out.set(p, high.has(p) ? tall : rest.shift()!);
+    } else group.forEach((p, i) => out.set(p, spots[i]!));
   }
   return players.map((p) => out.get(p)!);
 }
@@ -107,19 +120,21 @@ const INVENTED = { spread: 3.2, known: { noise: .7, wear: 1 } };
 const NAMED_AGE = 19;
 function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }, /** Se sabe quem mais jogou por ele em 2026. */ covered = false): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
-  const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99): number => {
+  const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99, /** Teto do sorteio, em desvios. */ cap = 0): number => {
     const depth = seen.get(p) ?? 0;
     seen.set(p, depth + 1);
-    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * noise;
+    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : p === 'GK' ? (depth === 1 ? -4 : -7) : depth === 1 ? -1 : -3) + (cap ? Math.min(cap, Math.max(-cap, r.gauss())) : r.gauss()) * noise;
   };
   // O mérito separa os atletas do elenco sem mudar a média dele, que vem da força do clube: por isso desconta a média dos colegas.
   const facts = players.map(factsOf);
   // Onde se sabe quem mais jogou em 2026, quem não tem mérito nenhum entra como reserva; o goleiro reserva, mais ainda.
   const unproven = (i: number): number => (!covered || facts[i]?.regular || merit(facts[i], positions[i]!) >= 1 || players[i]!.star ? 0 : positions[i] === 'GK' ? 6 : 3);
   const worth = players.map((p, i) => merit(facts[i], positions[i]!) * MERIT + (p.star ?? 0) - unproven(i));
+  // Entre goleiros sem ficha, o mais novo não passa na frente do experiente.
+  const green = (i: number): number => { const year = players[i]!.birth ? Number(players[i]!.birth!.slice(0, 4)) : players[i]!.yearGuess; return positions[i] === 'GK' && year ? Math.max(0, 24 - (SEASON - year)) : 0; };
   const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
   const shift = mean(players.map((p) => (p.star ?? 0) * 5)) - mean(worth);
-  const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || a.i - b.i).map(({ p, i }) => {
+  const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || green(a.i) - green(b.i) || a.i - b.i).map(({ p, i }) => {
     const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
     // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram; nada se é goleiro titular).
     const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
@@ -138,7 +153,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   return [...real, ...missing.map((position) => {
     // Quem só completa um elenco quase inteiro é jovem e mais fraco; quando falta meio elenco, é gente como a dos outros.
     const age = size ? r.weighted(FIRST_AGES) : r.int(18, 23);
-    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age, INVENTED.spread) - (size ? 0 : 2), academy: 0, known: INVENTED.known }, SEASON, fill?.pool ?? BRAZILIAN, used);
+    return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age, INVENTED.spread, undefined, LUCK) - (size ? 0 : 2), academy: 0, known: INVENTED.known }, SEASON, fill?.pool ?? BRAZILIAN, used);
   })];
 }
 

@@ -182,6 +182,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: 247 atletas reais com posição mais exata (Wikidata); pontas deixam de virar centroavantes, goleiro reserva não passa do titular e o sorteio dos inventados tem teto.
 - 30/12/2026: jogos do mesmo dia são preparados em ordem fixa; antes, a mesma semente podia contar histórias diferentes quando um atleta servia a duas equipes no dia.
 - 30/12/2026: elencos de Palmeiras, Flamengo, Botafogo, Atlético Mineiro, Atlético Goianiense, Goiás, Chapecoense e Cuiabá atualizados com voltas de empréstimo, saídas e anúncios de dezembro.
 - 30/12/2026: carreira real de 1.819 atletas na ficha (clubes, jogos, gols, seleção e prêmios), da Wikidata; força das Séries A e B pelos pontos de 2024 a 2026.
