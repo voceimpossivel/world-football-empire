@@ -77,10 +77,10 @@ if (part == 6 || part == 4) {
     // Fio liso anda em mechas: umas acabam antes das outras, e entre elas fica sombra. É o que separa cabelo penteado de escova.
     float lock_ = noise(vec3(q.x * 210.0 + noise(q * 60.0) * 1.6, q.y * 34.0, q.z * 40.0)) * 0.65 + noise(vec3(q.x * 520.0, q.y * 70.0, q.z * 85.0)) * 0.35, flat_ = jaw ? 0.0 : 1.0 - smoothstep(0.25, 0.6, uCut.w);
     // Cacho solto: bolas de fio com sombra entre elas.
-    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.0105, 0.0125, uLong) * (1.0 - uRows); vec3 curl_ = vRest + 0.004 * vec3(noise(vRest * 150.0), noise(vRest * 150.0 + 9.0), noise(vRest * 150.0 + 21.0)); lock_ = mix(lock_, smoothstep(0.0, 0.42, abs(noise(curl_ * 150.0) - 0.5) * 2.0) * 0.8 + noise(vRest * 520.0) * 0.2, step(0.01, ring)); flat_ = max(flat_, ring);
+    float ring = jaw ? 0.0 : (1.0 - flat_) * smoothstep(0.0105, 0.0125, uLong) * (1.0 - uRows); vec3 curl_ = q + 0.004 * vec3(noise(vRest * 150.0), noise(vRest * 150.0 + 9.0), noise(vRest * 150.0 + 21.0)); lock_ = mix(lock_, smoothstep(0.0, 0.42, abs(noise(curl_ * 150.0) - 0.5) * 2.0) * 0.8 + noise(vRest * 520.0) * 0.2, step(0.01, ring)); flat_ = max(flat_, ring);
     // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
     float front = jaw ? 1.0 : smoothstep(-0.001, 0.024, (f.r - 0.5) / 8.0 - recess(vRest) + 0.007 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
-    float thin = 0.18 + 0.85 * front - noise(vec3(q.x * 2100.0, q.y * 190.0, q.z * 260.0)); if (thin < -0.12) discard;
+    float thin = 0.18 + 0.85 * front - noise(vec3(q.x * 3400.0, q.y * 420.0, q.z * 420.0)); if (thin < -0.12) discard;
     float need = mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.2, 0.9, there)) * 1.2;
     // A beirada do fio some aos poucos dentro do ponto da tela, em vez de serrilhar.
     float sharp = clamp(fwidth(vRest.x) * 900.0 + fwidth(vRest.y) * 300.0, 0.05, 0.18); veil = clamp((wild - need) / sharp + 0.95, 0.0, 1.0) * clamp(thin / 0.12 + 0.8, 0.0, 1.0);
@@ -152,7 +152,8 @@ if (part == 6 || part == 4) {
     // Raiz do cabelo e da barba pintada na pele: fios soltos na borda, em vez de uma linha.
     float strand = noise(vec3(vRest.x * 1300.0, vRest.y * 260.0, vRest.z * 420.0)), root = mix(noise(vRest * 1700.0), noise(vec3(vRest.x * 1500.0, vRest.y * 380.0, vRest.z * 900.0)), step(0.9, uBeard.x) * step(uBeard.y, 0.001) * 0.75), dots = mix(0.72 + 0.56 * root, 0.9 + 0.2 * root, step(0.9, uBeard.x) * step(uBeard.y, 0.001));
     float line_ = (f.r - 0.5) / 8.0 - recess(vRest), loose = smoothstep(-0.006, 0.002, line_) * mix(smoothstep(0.35, 0.8, strand), 1.0, smoothstep(-0.002, 0.004, line_)) * uCut.z * mix(1.0, fadeAt(vRest.y), uCut.y) * 0.85;
-    // Sombra do cabelo na pele logo abaixo da linha: sem ela a testa brilha entre os fios.
+    // Raiz: a pele escurece em degradê até a cor do cabelo, antes da linha. Sem isso a testa clara aparece em dentes entre os fios.
+    tone = mix(tone, uHair * 0.7, 0.88 * smoothstep(-0.0065, 0.0035, line_ + 0.0035 * (strand - 0.5)) * step(0.0005, uLong) * mix(1.0, fadeAt(vRest.y), uCut.y));
     tone *= mix(1.0, 0.5, smoothstep(-0.011, 0.001, line_) * mix(0.75, 1.0, smoothstep(0.003, 0.011, uLong)) * step(0.0005, uLong) * uCut.z);
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
     float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
@@ -210,9 +211,9 @@ else {
 #else
   // Olho: branco com veias e canto rosado, íris com fibras e borda escura, pupila, e a sombra da pálpebra e dos cílios em cima.
   vec2 at = vec2(abs(vRest.x) - 0.0324, vRest.y - 1.6856); float r = length(at) / uLid.w, turn_ = atan(at.y, at.x), ray = noise(vec3(turn_ * 14.0, r * 700.0, 1.0)) * 0.6 + noise(vec3(turn_ * 5.0, r * 300.0, 4.0)) * 0.4;
-  vec3 iris = uEye * (0.5 + 1.0 * ray) * mix(1.45, 0.75, smoothstep(0.0026, 0.0058, r)) * (1.0 - 0.75 * smoothstep(0.0052, 0.0061, r));
+  vec3 iris = uEye * mix(2.0, 0.85, smoothstep(0.01, 0.12, dot(uEye, vec3(0.33)))) * (0.5 + 1.0 * ray) * mix(1.45, 0.75, smoothstep(0.0026, 0.0058, r)) * (1.0 - 0.75 * smoothstep(0.0052, 0.0061, r));
   float vein = smoothstep(0.62, 0.8, noise(vec3(at * 520.0, 2.0) + noise(vec3(at * 1100.0, 7.0)))) * smoothstep(0.007, 0.013, r);
-  vec3 white = mix(vec3(0.33, 0.285, 0.26), vec3(0.30, 0.18, 0.155), clamp(vein * 0.35 + smoothstep(-0.0105, -0.0145, at.x) * 0.8 + smoothstep(0.008, 0.015, r) * 0.2, 0.0, 1.0));
+  vec3 white = mix(vec3(0.47, 0.42, 0.39), vec3(0.40, 0.25, 0.215), clamp(vein * 0.35 + smoothstep(-0.0105, -0.0145, at.x) * 0.8 + smoothstep(0.008, 0.015, r) * 0.2, 0.0, 1.0));
   tone = mix(mix(vec3(0.004), iris, smoothstep(0.0019, 0.0024, r)), white, smoothstep(0.0056, 0.0067, r));
   tone *= mix(mix(0.22, 0.65, smoothstep(0.0009, 0.0035, fwidth(vRest.y))), 1.0, smoothstep(0.0044, -0.0012, at.y)) * mix(0.42, 1.0, smoothstep(-0.0058, -0.0010, at.y)) * mix(1.0, 0.72, smoothstep(0.0062, 0.0125, r));
 #endif
