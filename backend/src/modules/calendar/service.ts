@@ -2,7 +2,7 @@ import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import type { StoredEvent } from '../../platform/events.ts';
 import { createNextSeason, datesOf, drawEdition, lockCalendar, recordResult, stageSizes, stagedProgress, type Game, type NextSeason } from '../competitions/contract.ts';
-import { placeRounds, toDay, toIso } from './dates.ts';
+import { nearestFree, placeRounds, toDay, toIso } from './dates.ts';
 
 export interface Window {
   /** Dias do mundo, AAAA-MM-DD, inclusive. */
@@ -59,14 +59,51 @@ async function placeStaged(tx: Tx, universeId: string, editionId: string, games:
   for (const stage of new Set(games.map((g) => g.stage!))) {
     const list = games.filter((g) => g.stage === stage), { days: iso, rest } = rows.find((r) => r.stage === stage)!, days = iso.map(toDay);
     const start = Math.min(...list.map((g) => g.round)), knockout = list.every((g) => g.round === start);
+    const target = (r: number, attempt: number): number => days[knockout ? attempt - 1 : r - start]!;
+    await postponeLeague(tx, universeId, editionId, knockout, list.map((g) => ({ teams: [g.homeTeamId, g.awayTeamId], day: Math.max(earliest, target(g.round, g.attempt)) })), rest);
     await place(tx, universeId, editionId, knockout && days.length <= 2 ? 'knockout' : 'league', list, {
-      first: earliest, last: Math.max(earliest, days.at(-1)!) + 6, rest, mayOverflow: true, drift: 1, target: (r, attempt) => days[knockout ? attempt - 1 : r - start]!,
+      first: earliest, last: Math.max(earliest, days.at(-1)!) + 6, rest, mayOverflow: true, drift: 1, postpone: !knockout, target,
     });
   }
   return games.length;
 }
 
-interface Placing { first: number; last: number; rest: number; target: (round: number, attempt: number) => number; mayOverflow?: boolean; drift?: number }
+interface Placing { first: number; last: number; rest: number; target: (round: number, attempt: number) => number; mayOverflow?: boolean; drift?: number; postpone?: boolean }
+
+/**
+ * Copa nacional e torneio continental têm preferência: o jogo da liga ou da primeira fase do estadual que cairia junto é adiado, como fazem as
+ * federações. O mata-mata do estadual só tem preferência sobre a liga. Só muda jogo depois de hoje (a partida só é criada no próprio dia).
+ * O da liga só vai para depois, até o fim dela; o do estadual pode ser antecipado, e não passa de três dias depois da última data da fase.
+ * Sem data livre, fica onde está, e a copa procura outro dia.
+ */
+async function postponeLeague(tx: Tx, universeId: string, editionId: string, knockout: boolean, games: readonly { teams: readonly string[]; day: number }[], rest: number): Promise<void> {
+  const c = (await tx.query<{ tier: number | null; region: string | null }>(
+    'SELECT c.tier, c.region FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE e.id = $1', [editionId])).rows[0]!;
+  if (c.tier !== null || (c.region !== null && !knockout)) return;
+  const now = await today(tx, universeId);
+  interface Booked { id: string; day: number; last: number | null; rest: number; national: boolean; teams: string[] }
+  const agenda = async (teams: readonly string[]): Promise<Booked[]> => (await tx.query<{ id: string; day: string; last: string | null; rest: number | null; national: boolean; teams: string[] }>(
+    `SELECT f.id, f.world_day::text "day", w.min_rest_days rest, coalesce(c.tier IS NOT NULL, false) "national", ARRAY[f.home_team_id, f.away_team_id]::text[] teams,
+       (CASE WHEN f.phase <> 'league' OR f.world_day <= $2::date THEN NULL WHEN c.tier IS NOT NULL THEN w.last_day WHEN c.region IS NOT NULL AND $3 THEN d.days[cardinality(d.days)] + 3 END)::text "last"
+     FROM calendar.fixture f LEFT JOIN calendar.edition_window w ON w.edition_id = f.edition_id LEFT JOIN calendar.stage_days d ON d.edition_id = f.edition_id AND d.stage = f.stage
+     LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.competition c ON c.id = e.competition_id
+     WHERE f.id IN (SELECT fixture_id FROM calendar.team_day WHERE team_id = ANY($1::bigint[]) AND world_day > $2::date - 30) ORDER BY f.world_day, f.id`, [teams, toIso(now), c.region === null])).rows
+    .map((f) => ({ ...f, day: toDay(f.day), last: f.last === null ? null : toDay(f.last), rest: f.rest ?? rest }));
+  // O dia de cada jogo da copa contando só com o que não pode mudar.
+  const wanted = new Map<string, number[]>(), far = (d: number, days: readonly number[], gap: number): boolean => days.every((b) => Math.abs(b - d) >= gap);
+  for (const g of [...games].sort((a, b) => a.day - b.day)) {
+    const fixed = [...(await agenda(g.teams)).filter((f) => f.last === null).map((f) => f.day), ...g.teams.flatMap((t) => wanted.get(t) ?? [])];
+    let day = g.day;
+    while (!far(day, fixed, rest)) day++;
+    for (const t of g.teams) wanted.set(t, [...(wanted.get(t) ?? []), day]);
+  }
+  for (const [team, days] of wanted) for (const f of await agenda([team])) {
+    if (f.last === null || far(f.day, days, rest)) continue;
+    const taken = [...(await agenda(f.teams)).filter((o) => o.id !== f.id).map((o) => o.day), ...f.teams.flatMap((t) => wanted.get(t) ?? [])];
+    const to = nearestFree(f.day, f.national ? f.day : now + 1, f.last, (d) => far(d, taken, Math.max(rest, f.rest)));
+    if (to !== null) await tx.query('UPDATE calendar.fixture SET world_day = $2 WHERE id = $1', [f.id, toIso(to)]);
+  }
+}
 
 async function place(tx: Tx, universeId: string, editionId: string, phase: 'league' | 'knockout', games: Game[], p: Placing): Promise<void> {
   // Ida e volta são duas datas da mesma rodada.
@@ -76,7 +113,7 @@ async function place(tx: Tx, universeId: string, editionId: string, phase: 'leag
   const { rows } = await tx.query<{ team_id: string; d: string }>('SELECT team_id, world_day::text d FROM calendar.team_day WHERE team_id = ANY($1) ORDER BY team_id, world_day', [teams]);
   const busy = new Map<string, number[]>();
   for (const r of rows) busy.set(r.team_id, [...(busy.get(r.team_id) ?? []), toDay(r.d)]);
-  const slate = { rounds: byRound.map((g) => g.map((x) => [x.homeTeamId, x.awayTeamId] as const)), busy, first: p.first, rest: p.rest, targets: dates.map((d) => p.target(d >> 1, (d & 1) + 1)), ...(p.drift === undefined ? {} : { drift: p.drift }) };
+  const slate = { rounds: byRound.map((g) => g.map((x) => [x.homeTeamId, x.awayTeamId] as const)), busy, first: p.first, rest: p.rest, targets: dates.map((d) => p.target(d >> 1, (d & 1) + 1)), ...(p.drift === undefined ? {} : { drift: p.drift }), ...(p.postpone ? { postpone: true } : {}) };
   let days = placeRounds({ ...slate, last: p.last });
   // Fase seguinte ou desempate de uma copa em andamento não pode ficar sem data: passa do fim da janela se preciso.
   if (!days && p.mayOverflow) days = placeRounds({ ...slate, last: Math.max(p.first, p.last) + 400 });
@@ -94,6 +131,7 @@ async function place(tx: Tx, universeId: string, editionId: string, phase: 'leag
  */
 export async function onMatchCompleted(tx: Tx, e: StoredEvent): Promise<void> {
   const score = e.data['score'] as [number, number] | null | undefined;
+  const penalties = e.data['penalties'] as [number, number] | undefined;
   if (!score) return; // o motor não produziu placar: a partida não conta
   const f = (await tx.query<{ universe_id: string; edition_id: string } & Game>(
     `SELECT universe_id, edition_id, round, slot, attempt, home_team_id "homeTeamId", away_team_id "awayTeamId", stage
@@ -101,7 +139,7 @@ export async function onMatchCompleted(tx: Tx, e: StoredEvent): Promise<void> {
   if (!f) return; // amistoso
   await lockCalendar(tx, f.universe_id);
   const { round, slot, attempt, homeTeamId, awayTeamId } = f;
-  const opened = await recordResult(tx, { editionId: f.edition_id, round, slot, attempt, homeTeamId, awayTeamId, homeScore: score[0], awayScore: score[1] });
+  const opened = await recordResult(tx, { editionId: f.edition_id, round, slot, attempt, homeTeamId, awayTeamId, homeScore: score[0], awayScore: score[1], ...(penalties ? { penalties } : {}) });
   if (f.stage !== null) {
     for (const o of opened) {
       // Depois de hoje e do último jogo já disputado; a vaga que veio de outro torneio pode estar esperando há meses.

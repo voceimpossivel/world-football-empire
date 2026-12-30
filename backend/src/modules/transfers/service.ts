@@ -29,8 +29,9 @@ export type Move =
 export type NewNegotiation = Terms & Pick<Negotiation, 'universeId' | 'playerId' | 'sellerClubId' | 'buyerClubId' | 'windowCode' | 'openedOn' | 'expiresOn' | 'toCategory'> & { control: Control; /** A pessoa que propôs; ausente na IA. */ actor?: string };
 
 /** Janelas que se repetem todo ano, no formato MM-DD. Universo sem janelas não tem mercado. Repetir não tem efeito. */
-export async function openWindows(tx: Tx, universeId: string, windows: readonly { code: string; opens: string; closes: string }[]): Promise<void> {
+export async function openWindows(tx: Tx, universeId: string, windows: readonly { code: string; opens: string; closes: string }[], byCountry: ReadonlyMap<string, readonly { code: string; opens: string; closes: string }[]> = new Map()): Promise<void> {
   for (const w of windows) await tx.query('INSERT INTO transfers.season_window VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [universeId, w.code, w.opens, w.closes]);
+  for (const [country, own] of byCountry) for (const w of own) await tx.query('INSERT INTO transfers.country_window VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING', [universeId, country, w.code, w.opens, w.closes]);
 }
 
 const writeMove = (tx: Tx, id: string, seq: number, day: string, m: { side: Side; kind: string; control?: Control; reason?: Reason; actor?: string }, t: Terms) =>

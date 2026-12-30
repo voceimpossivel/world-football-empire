@@ -45,6 +45,8 @@ const w = (s: string): string[] => s.trim().split(/\s+/);
 const STATES: readonly { region: string; regulation: regulations.Published; list?: string }[] = regulations.STATES.map((regulation) => ({ regulation, ...({
   'Campeonato Paulista': { region: 'SP' }, 'Campeonato Carioca': { region: 'RJ' }, 'Campeonato Mineiro, Módulo I': { region: 'MG' }, 'Campeonato Gaúcho, Série A': { region: 'RS' }, 'Campeonato Paranaense': { region: 'PR' },
   'Campeonato Catarinense, Série A': { region: 'SC' }, 'Campeonato Baiano': { region: 'BA' }, 'Campeonato Goiano': { region: 'GO' }, 'Campeonato Cearense': { region: 'CE' },
+  'Campeonato Paraense': { region: 'PA' }, 'Campeonato Maranhense': { region: 'MA' }, 'Campeonato Sul-Mato-Grossense': { region: 'MS' }, 'Campeonato Potiguar': { region: 'RN' }, 'Campeonato Paraibano': { region: 'PB' },
+  'Campeonato Capixaba': { region: 'ES' }, 'Campeonato Alagoano': { region: 'AL' },
   'Campeonato Pernambucano': { region: 'PE', list: 'Campeonato Pernambucano, fase principal' },
 } as Record<string, { region: string; list?: string }>)[regulation.name]! }));
 const stateClubs = (s: (typeof STATES)[number]) => entrants(HOME, s.list ?? s.regulation.name, SEASON);
@@ -203,6 +205,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   const byStrength = (a: number, b: number): number => clubs[b]!.reputation - clubs[a]!.reputation || a - b;
   const continental = [regulations.LIBERTADORES, regulations.SUDAMERICANA].map((regulation) => ({ name: regulation.name, regulation, pools: Object.fromEntries(Object.keys(regulation.pools).filter((p) => !p.startsWith('libertadores_'))
     .map((pool) => [pool, entrants('CONMEBOL', regulation.name, SEASON, pool).map((c) => ids.get(c.id) ?? place(c, regulation.name)).sort(byStrength)])) }));
+  // Campeões de 2026: Palmeiras, da Libertadores, e Boca Juniors, da Sul-Americana.
+  const recopa: [number, number] = [place({ name: 'Palmeiras' }, regulations.RECOPA.name), ids.get('arg-boca-juniors')!];
   const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort(byStrength);
   const league = (name: string, category: Category, tier: number, of: number, regulation?: regulations.Published): LeaguePlan => ({
     country: home, name, category, tier, clubs: at(of), slots: 4, ...(regulation ? { regulation } : {}),
@@ -215,6 +219,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
       ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } })))],
-    continental, names: BRAZILIAN, abroad: { names: SPANISH, countries: abroad.map((n) => n.index) },
+    // Janelas da CBF para 2027, que o jogo repete todo ano: https://abcdoabc.com.br/janela-de-transferencias-de-2027-saiba-as-data/
+    windows: [{ country: home, code: 'preseason', opens: '01-04', closes: '03-02' }, { country: home, code: 'midseason', opens: '07-19', closes: '09-10' }],
+    continental, recopa, names: BRAZILIAN, abroad: { names: SPANISH, countries: abroad.map((n) => n.index) },
   };
 }

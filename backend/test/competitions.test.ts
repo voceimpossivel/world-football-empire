@@ -45,8 +45,8 @@ async function edition(db: Db, w: World, format: 'league' | 'cup', teamIds: stri
 interface Fx { id: string; h: string; a: string; round: number; slot: number; attempt: number; day: string }
 const fixtures = async (db: Db, e: string) => (await db.query<Fx>(`SELECT id, home_team_id h, away_team_id a, round, slot, attempt, world_day::text "day" FROM calendar.fixture WHERE edition_id = $1 ORDER BY round, slot, attempt`, [e])).rows;
 /** Publica o evento que matches publicaria. */
-const report = (db: Db, list: { id: string; score: [number, number] | null }[]) => inTx(db, async (tx) => {
-  for (const f of list) await publish(tx, { type: 'matches.match_completed', version: 1, source: 'test', data: { matchId: f.id, fixtureId: f.id, hash: '0', score: f.score }, dedupeKey: `match-completed:${f.id}` });
+const report = (db: Db, list: { id: string; score: [number, number] | null; penalties?: [number, number] }[]) => inTx(db, async (tx) => {
+  for (const f of list) await publish(tx, { type: 'matches.match_completed', version: 1, source: 'test', data: { matchId: f.id, fixtureId: f.id, hash: '0', score: f.score, ...(f.penalties ? { penalties: f.penalties } : {}) }, dedupeKey: `match-completed:${f.id}` });
 });
 const events = async (db: Db, type: string) => (await db.query<{ data: Record<string, unknown> }>('SELECT data FROM platform.event WHERE type = $1 ORDER BY position', [type])).rows.map((r) => r.data);
 const minRest = async (db: Db) => (await db.query<{ d: number }>(`SELECT min(x)::int d FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) x FROM calendar.team_day) y`)).rows[0]!.d;
@@ -155,6 +155,17 @@ test('liga: só partida com placar conta, evento repetido não muda nada, encerr
   assert.deepEqual(await inTx(db, (tx) => closeEdition(tx, e)), { closed: true, championTeamId: final[0]!.teamId });
   assert.deepEqual(await print(), before);
   await assert.rejects(db.query(`UPDATE competitions.edition SET champion_team_id = $1`, [final[4]!.teamId]), /finished/);
+});
+
+test('copa sem regulamento próprio: a disputa de pênaltis da partida decide, sem jogo de desempate', async (t) => {
+  const db = await freshDb(t), w = await world(db, 2);
+  const e = await edition(db, w, 'cup', w.teams, 11n, { from: '2027-02-01', to: '2027-02-20' }), final = (await fixtures(db, e))[0]!;
+  await report(db, [{ id: final.id, score: [1, 1], penalties: [3, 4] }]);
+  await runConsumers(db);
+  assert.deepEqual((await inTx(db, (tx) => bracket(tx, e))).map((x) => [x.winnerTeamId, x.decidedBy]), [[final.a, 'penalties']]);
+  assert.equal((await fixtures(db, e)).length, 1);
+  assert.deepEqual((await db.query('SELECT state, champion_team_id c FROM competitions.edition WHERE id = $1', [e])).rows[0], { state: 'finished', c: final.a });
+  assert.deepEqual((await db.query('SELECT home_penalties h, away_penalties a FROM competitions.result WHERE edition_id = $1', [e])).rows, [{ h: 3, a: 4 }]);
 });
 
 test('copa de 7: folga, empate gera desempate com mando invertido, segundo empate vai a sorteio registrado', async (t) => {

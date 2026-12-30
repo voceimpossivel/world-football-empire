@@ -88,7 +88,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
     crowds.push({ matchId: g.matchId, capacity: home.capacity, spectators });
     const gate = BigInt(spectators) * BigInt(ticketPrice(home, g.friendly)) * 100n;
     if (gate > 0n) postings.push({
-      clubId: home.id, worldDay: day, description: `Bilheteria: ${spectators} pagantes contra ${away.name}`, idempotencyKey: `gate:${g.matchId}`,
+      clubId: home.id, worldDay: day, description: `Bilheteria: ${spectators.toLocaleString('pt-BR')} pagantes contra ${away.name}`, idempotencyKey: `gate:${g.matchId}`,
       entries: [{ account: 'cash', cents: gate }, { account: 'tickets', cents: -gate }],
     });
   }

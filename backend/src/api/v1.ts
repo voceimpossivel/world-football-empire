@@ -93,6 +93,7 @@ const colour = z.string().regex(/^#[0-9A-F]{6}$/);
 const colours = z.strictObject({ main: colour, second: colour });
 const clubHead = { id, name: z.string(), shortName: z.string(), colours, universeId: id, currentDay: day };
 /** Nulo enquanto não há resultado: a partida não terminou ou o motor ainda não produz gols. */
+/** Também usado em penalties: os gols da disputa, nulo quando ela não aconteceu. Eles não entram no placar. */
 const score = z.strictObject({ home: z.int().min(0), away: z.int().min(0) }).nullable();
 const matchStatus = z.enum(['live', 'completed', 'void']);
 const rating = z.int().min(1).max(100);
@@ -173,7 +174,7 @@ export const Fixtures = z.strictObject({
     // round: rodada da liga ou fase da copa. replay: jogo extra de um confronto de copa empatado.
     competition: z.strictObject({ id, name: z.string(), season: z.string(), editionId: id, format: z.enum(['league', 'cup', 'staged']), round: z.int().positive(), replay: z.boolean(), stage: z.string().nullable(), leg: z.union([z.literal(1), z.literal(2)]) }).nullable(),
     // kickoffAt: hora da partida ao vivo; nula se ela é jogada na hora, sem transmissão. Antes dela, a partida ainda não aceita ordens nem plateia.
-    match: z.strictObject({ id, status: matchStatus, score, kickoffAt: time.nullable() }).nullable(),
+    match: z.strictObject({ id, status: matchStatus, score, penalties: score, kickoffAt: time.nullable() }).nullable(),
   })),
   nextCursor: z.string().nullable(),
 });
@@ -207,7 +208,7 @@ const MatchSide = z.strictObject({
   lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string(), heightCm: z.int() })),
 });
 export const Match = z.strictObject({
-  id, fixtureId: id, day, status: matchStatus, score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
+  id, fixtureId: id, day, status: matchStatus, score, penalties: score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
   home: MatchSide, away: MatchSide,
   // A súmula só existe depois da partida concluída. Eventos command_* são só os do próprio lado.
   events: z.array(z.strictObject({ tick: z.int().min(0), type: z.string(), side: side.nullable(), commandSeq: z.int().positive().nullable(), detail: z.string() })),
@@ -225,6 +226,11 @@ export const Lineup = z.strictObject({
   updatedAt: time.nullable(), updatedBy: z.string().nullable(),
   // Até quando esta escalação ainda vale, e para que dia. Nulo: universo sem ritmo.
   deadline: z.strictObject({ day, closeAt: time.nullable() }).nullable(),
+});
+/** A melhor equipe disponível para o próximo jogo, nas vagas do 4-4-2. Só uma sugestão: nada é salvo. As duas listas vazias: não há onze aptos. */
+export const SuggestedLineup = z.strictObject({
+  teamId: id, currentDay: day,
+  starters: z.array(z.strictObject({ position: z.enum(SLOTS), playerId: id, name: z.string() })), bench: z.array(z.strictObject({ playerId: id, name: z.string() })),
 });
 /** version: a última lida. Titulares na ordem GK, RB, CB, CB, LB, RW, CM, CM, LW, ST, ST. */
 export const NewLineup = z.strictObject({
@@ -296,7 +302,7 @@ export const Standings = z.strictObject({
     round: z.int().positive(), slot: z.int().positive(), home: teamLabel, away: teamLabel.nullable(), winnerTeamId: id.nullable(),
     decidedBy: z.enum(['bye', 'match', 'replay', 'lot', 'aggregate', 'away_goals', 'merit', 'penalties']).nullable(),
     // Vazio: folga. Dois: ida e volta ou, em copa, empate e jogo extra, com o mando invertido. score segue homeTeamId do próprio jogo.
-    games: z.array(z.strictObject({ fixtureId: id, day, homeTeamId: id, match: z.strictObject({ id, status: matchStatus, score, kickoffAt: time.nullable() }).nullable() })),
+    games: z.array(z.strictObject({ fixtureId: id, day, homeTeamId: id, match: z.strictObject({ id, status: matchStatus, score, penalties: score, kickoffAt: time.nullable() }).nullable() })),
   })).nullable(),
 });
 const country = z.strictObject({ id, code: z.string(), name: z.string() });
@@ -488,6 +494,7 @@ export const routes = {
   getClubFixtures: route('GET', '/v1/clubs/{clubId}/fixtures', 200, ClubParams, null, Fixtures, true, FixturesQuery),
   getClubFinance: route('GET', '/v1/clubs/{clubId}/finance', 200, ClubParams, null, Finance, true, FinanceQuery),
   getLineup: route('GET', '/v1/teams/{teamId}/lineup', 200, TeamParams, null, Lineup),
+  getSuggestedLineup: route('GET', '/v1/teams/{teamId}/lineup/suggested', 200, TeamParams, null, SuggestedLineup),
   putLineup: route('PUT', '/v1/teams/{teamId}/lineup', 200, TeamParams, NewLineup, Lineup),
   getTraining: route('GET', '/v1/teams/{teamId}/training', 200, TeamParams, null, Training),
   putTraining: route('PUT', '/v1/teams/{teamId}/training', 200, TeamParams, NewTraining, Training),

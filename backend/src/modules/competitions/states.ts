@@ -6,7 +6,7 @@ import type { Published } from './regulations.ts';
 const TABLE: TableRule = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['wins', 'goal_difference', 'goals_for'] };
 const PAIR: TableRule = { ...TABLE, tiebreakers: [...TABLE.tiebreakers, 'head_to_head_pair'] };
 const CONDUCT: Conduct = { yellows: 3, bench: 12 };
-const GAPS = ['três amarelos e banco de 12 seguem o regulamento geral da CBF: a regra própria do estado não foi conferida', 'cartões não entram no desempate da classificação', 'a disputa de pênaltis é sorteada, sem usar os atletas, até o motor jogar a dele'];
+const GAPS = ['três amarelos e banco de 12 seguem o regulamento geral da CBF: a regra própria do estado não foi conferida', 'cartões não entram no desempate da classificação'];
 const BRACKET = 'os cruzamentos do mata-mata não foram achados: valem a melhor campanha contra a pior', TIE = 'o desempate da classificação segue a ordem mais comum: vitórias, saldo e gols';
 const at = (stage: string, from: number, to = from): Source => ({ stage, from, to }), winners = (stage: string): Source => ({ stage, take: 'winners' }), losers = (stage: string): Source => ({ stage, take: 'losers' });
 type Knockout = Extract<Stage, { kind: 'knockout' }>;
@@ -15,8 +15,8 @@ const ko = (key: string, from: Source[], legs: 1 | 2, pairing: Knockout['pairing
 const crossed = (table = TABLE): Stage => ({ key: 'grupos', kind: 'groups', from: [{ pool: 'clubes' }], groups: 2, legs: 1, table, meet: 'outside' });
 const league = (table = TABLE): Stage => ({ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs: 1, table });
 const quadrangular = (legs: 1 | 2): Stage => ({ key: 'permanencia', kind: 'groups', from: [at('grupos', 5, 6)], groups: 1, legs, table: TABLE, beside: true });
-const state = (name: string, clubes: number, stages: Stage[], relegated: Source[], sources: string[], simplified: string[] = []): Published => ({
-  name, version: 2027, pools: { clubes }, stages, conduct: CONDUCT, champion: winners('final'), awards: { relegated }, sources, simplified: [...simplified, ...GAPS],
+const state = (name: string, clubes: number, stages: Stage[], relegated: Source[], sources: string[], simplified: string[] = [], conduct: Partial<Conduct> = {}): Published => ({
+  name, version: 2027, pools: { clubes }, stages, conduct: { ...CONDUCT, ...conduct }, champion: winners('final'), awards: { relegated }, sources, simplified: [...simplified, ...GAPS],
 });
 
 export const PAULISTA = state('Campeonato Paulista', 16, [
@@ -68,4 +68,39 @@ export const PERNAMBUCANO = state('Campeonato Pernambucano', 10, [
 ], [at('liga', 9, 10)], ['https://www.diariodepernambuco.com.br/esportes-dp/interior/2026/11/11729567-conselho-tecnico-define-pernambucano-2027-com-15-datas-e-inicio-previsto-para-3-de-janeiro.html'],
 [TIE, 'só a fase principal é jogada: a preliminar, de 2026, terminou antes de o mundo começar', 'caem dois: a federação propôs esse número, mas ainda não foi aprovado']);
 
-export const STATES: readonly Published[] = [PAULISTA, CARIOCA, MINEIRO, GAUCHO, PARANAENSE, CATARINENSE, BAIANO, CEARENSE, GOIANO, PERNAMBUCANO];
+const GROUPS = 'os grupos são sorteados por potes de força, e não os oficiais';
+
+export const PARAENSE = state('Campeonato Paraense', 12, [
+  { ...crossed(), overall: true } as Stage, ko('quartas', [at('grupos', 1, 8)], 1), ko('semifinal', [winners('quartas')], 1), ko('final', [winners('semifinal')], 2),
+], [at('grupos', 11, 12)], ['https://www.oliberal.com/esportes/futebol/fpf-divulga-tabela-detalhada-do-paraz-o-2027-veja-datas-horarios-e-locais-1.1197290'],
+[GROUPS, TIE, 'a Copa Grão-Pará dos eliminados e a Supercopa Grão-Pará não são disputadas', 'as datas das quartas e da semifinal são suposição, entre a última rodada e a final']);
+
+export const MARANHENSE = state('Campeonato Maranhense', 8, [league(), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 2)],
+  [at('liga', 8)], ['https://m.imirante.com/esporte/sao-luis/2026/11/19/maranhense-2027-tabela-definida-veja-jogos-datas', 'https://m.imirante.com/esporte/sao-luis/2026/11/19/fmf-divulga-novidades-campeonato-maranhense-2027'],
+  [BRACKET, TIE, 'as datas da volta da semifinal e da ida da final são suposição']);
+
+export const SUL_MATO_GROSSENSE = state('Campeonato Sul-Mato-Grossense', 10, [
+  league(), ko('quartas', [at('liga', 3, 6)], 2), ko('semifinal', [at('liga', 1, 2), winners('quartas')], 2), ko('final', [winners('semifinal')], 2),
+], [at('liga', 9, 10)], ['https://acritica.net/esportes/estadual-2027-comeca-16-janeiro-mesmo-formato-comercial-operario/', 'https://acritica.net/esportes/operario-naviraiense-abrem-estadual-2027-9-janeiro/'],
+[BRACKET, TIE, 'a fonte dá duas datas para a semifinal e para a final, mas não diz que são ida e volta: é suposição, e a fase do 3º ao 6º segue o mesmo']);
+
+export const POTIGUAR = state('Campeonato Potiguar', 8, [
+  league(PAIR), ko('quartas', [at('liga', 3, 6)], 2), ko('semifinal', [at('liga', 1, 2), winners('quartas')], 2), ko('final', [winners('semifinal')], 2),
+], [at('liga', 7, 8)], ['https://portaln10.com.br/esporte/futebol/campeonato-potiguar-2027-arena-das-dunas-13-anos-regulamento-361793/', 'https://portaln10.com.br/esporte/futebol/campeonato-potiguar-2027-tabela-detalhada-jogos-horarios-361106/'],
+['cada jogo da final tem mandante, e não a Arena das Dunas nos dois', 'na final vale a campanha da primeira fase, sem somar a semifinal', 'as datas da final ainda não foram marcadas: são suposição', 'o mando extra do turno é sorteado, e não dos quatro melhores de 2026']);
+
+export const PARAIBANO = state('Campeonato Paraibano', 10, [league(), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 1)],
+  [at('liga', 9, 10)], ['https://jornaldaparaiba.com.br/esportes/campeonato-paraibano-2027-formato-de-disputa'],
+  [TIE, 'só o começo, em 16 de janeiro, tem fonte: as outras datas são suposição', 'na final vale a campanha da primeira fase, sem somar a semifinal'], { varFrom: 'semifinal' });
+
+export const CAPIXABA = state('Campeonato Capixaba', 10, [
+  league(), { ...ko('quartas', [at('liga', 1, 8)], 2), tie: ['merit'] } as Stage, ko('semifinal', [winners('quartas')], 2), ko('final', [winners('semifinal')], 2),
+], [at('liga', 9, 10)], ['https://eshoje.com.br/esportes/2026/11/capixabao-2027-veja-tabela/', 'https://www.folhavitoria.com.br/esportes/quando-comeca-o-capixabao-2027-confira-os-jogos-da-primeira-rodada/'],
+[BRACKET, TIE, 'só o começo e o fim têm fonte: as datas do meio são suposição', 'empate na semifinal e na final vai aos pênaltis: a fonte só diz a regra das quartas']);
+
+export const ALAGOANO = state('Campeonato Alagoano', 8, [league(PAIR), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 2)],
+  [at('liga', 8)], ['https://www.tnh1.com.br/noticia/nid/faf-divulga-tabela-basica-do-campeonato-alagoano-2027-veja-os-confrontos/', 'https://en.wikipedia.org/wiki/2026_Campeonato_Alagoano'],
+  ['datas de 2027; classificados, desempates e um rebaixado seguem o regulamento de 2026']);
+
+export const STATES: readonly Published[] = [PAULISTA, CARIOCA, MINEIRO, GAUCHO, PARANAENSE, CATARINENSE, BAIANO, CEARENSE, GOIANO, PERNAMBUCANO,
+  PARAENSE, MARANHENSE, SUL_MATO_GROSSENSE, POTIGUAR, PARAIBANO, CAPIXABA, ALAGOANO];
