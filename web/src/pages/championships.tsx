@@ -20,7 +20,7 @@ function Row({ c }: { c: Championship }) {
     <li>
       <span className="tier" aria-hidden="true">{c.tier !== null ? t('champs.tier', { n: c.tier }) : <Icon name="competitions" />}</span>
       <div><h3><Link to={href.edition(c.edition.id)}>{c.name}</Link></h3><p className="hint">{seasonName(c.edition)}, {t(`competitions.state.${c.edition.state}`)}</p></div>
-      {c.lastChampion && <p className="hint last">{t('champs.last', { season: before! })} <Link to={href.club(c.lastChampion.team.clubId)}><ClubName club={c.lastChampion.team} /></Link></p>}
+      {c.lastChampion && <p className="hint last">{t('champs.last', { season: before! })} <Link to={href.side(c.lastChampion.team)}><ClubName club={c.lastChampion.team} /></Link></p>}
     </li>
   );
 }
@@ -126,12 +126,12 @@ export function EditionGames({ editionId, format }: { editionId: string; format:
           {days.map((day) => (
             <Panel key={day} title={i18n.weekday(day)}>
               <ul className="day-games">{fixtures.filter((f) => f.day === day).map((f) => {
-                const own = mine.has(f.home.clubId) || mine.has(f.away.clubId), s = f.match?.status === 'completed' ? f.match.score : null;
+                const own = mine.has(f.home.clubId ?? '') || mine.has(f.away.clubId ?? ''), s = f.match?.status === 'completed' ? f.match.score : null;
                 return (
                   <li key={f.id} className={own ? 'own' : undefined}>
-                    <Link to={href.club(f.home.clubId)}><span>{f.home.name}</span><Crest club={f.home} size="s" /></Link>
+                    <Link to={href.side(f.home)}><span>{f.home.name}</span><Crest club={f.home} size="s" /></Link>
                     <span className="versus">{own ? <Score match={f.match} /> : s ? <strong>{s.home}–{s.away}</strong> : <span className="hint">{t(f.match ? `match.status.${f.match.status}` : 'match.notPlayed')}</span>}</span>
-                    <Link to={href.club(f.away.clubId)}><Crest club={f.away} size="s" /><span>{f.away.name}</span></Link>
+                    <Link to={href.side(f.away)}><Crest club={f.away} size="s" /><span>{f.away.name}</span></Link>
                     {(!own && f.match?.penalties || f.replay) && <span className="hint note">{!own && f.match?.penalties && t('match.inKicks', { home: f.match.penalties.home, away: f.match.penalties.away })} {f.replay && t('fixtures.replay')}</span>}
                   </li>
                 );
@@ -167,7 +167,7 @@ export function EditionLeaders({ editionId }: { editionId: string }) {
         {d.goalsWithoutAuthor > 0 && <Notice kind="info"><p>{t('champs.noAuthor', { n: d.goalsWithoutAuthor })}</p></Notice>}
         <div className="books">
           {d.scorers.length > 0 && <Board title={t('champs.scorers')} heads={[t('champs.goals')]} rows={d.scorers.map((p) => ({ id: p.playerId, to: href.player(p.playerId), name: p.name, team: p.team, values: [p.goals] }))} />}
-          {d.cleanSheets.length > 0 && <Board title={t('champs.cleanSheets')} heads={[t('champs.sheets'), t('table.played')]} rows={d.cleanSheets.map((x) => ({ id: x.team.teamId, to: href.club(x.team.clubId), name: x.team.name, team: null, values: [x.cleanSheets, x.matches] }))} />}
+          {d.cleanSheets.length > 0 && <Board title={t('champs.cleanSheets')} heads={[t('champs.sheets'), t('table.played')]} rows={d.cleanSheets.map((x) => ({ id: x.team.teamId, to: href.side(x.team), name: x.team.name, team: null, values: [x.cleanSheets, x.matches] }))} />}
           {d.cards.length > 0 && <Board title={t('champs.cards')} heads={[t('champs.yellows'), t('champs.reds')]} rows={d.cards.map((p) => ({ id: p.playerId, to: href.player(p.playerId), name: p.name, team: p.team, values: [p.yellows, p.reds] }))} />}
         </div>
       </div>

@@ -2,18 +2,623 @@
   "readOn": "2026-12-30",
   "note": "Quem ainda estava vivo em cada copa, pelos caminhos de europe-cups.ts. Confrontos já sorteados: vizinhos na lista, com o mandante primeiro.",
   "cups": {
-    "FA Cup": { "fase3": [
-      "eng-brentford", "eng-hull-city", "eng-sunderland", "eng-middlesbrough", "eng-ipswich-town", "eng-bournemouth", "eng-nottingham-forest", "eng-liverpool", "eng-wrexham", "eng-watford", "eng-leeds-united", "eng-crystal-palace",
-      "eng-grimsby-town", "eng-reading", "eng-sheffield-united", "eng-lincoln-city", "eng-wolverhampton-wanderers", "eng-everton", "eng-preston-north-end", "eng-west-ham-united", "eng-aston-villa", "eng-bristol-city", "eng-luton-town", "eng-portsmouth",
-      "eng-southampton", "eng-millwall", "eng-leyton-orient", "eng-chesterfield", "eng-shrewsbury-town", "eng-birmingham-city", "eng-leicester-city", "eng-wigan-athletic", "eng-blackburn-rovers", "eng-newcastle-united", "eng-norwich-city", "eng-derby-county",
-      "eng-barnet", "eng-york-city", "eng-coventry-city", "eng-barrow", "eng-blackpool", "eng-queens-park-rangers", "eng-mansfield-town", "eng-tottenham-hotspur", "eng-exeter-city", "eng-manchester-city", "eng-newport-county", "eng-swansea-city",
-      "eng-bradford-city", "eng-arsenal", "eng-fulham", "eng-brighton-hove-albion", "eng-milton-keynes-dons", "eng-cardiff-city", "eng-charlton-athletic", "eng-rotherham-united", "eng-crewe-alexandra", "eng-notts-county", "eng-chelsea", "eng-manchester-united",
-      "eng-west-bromwich-albion", "eng-stoke-city", "eng-bolton-wanderers", "eng-burnley"] },
-    "EFL Cup": { "semifinal": ["eng-manchester-city", "eng-everton", "eng-crystal-palace", "eng-liverpool"] },
-    "Copa del Rey": { "oitavas": ["esp-rayo-majadahonda", "esp-atletico-madrid", "esp-europa", "esp-real-madrid", "esp-antequera", "esp-real-sociedad", "esp-sporting-gijon", "esp-barcelona", "esp-castellon", "esp-real-betis", "esp-valencia", "esp-alaves", "esp-athletic-bilbao", "esp-deportivo-a-coruna", "esp-tenerife", "esp-sevilla"] },
-    "Coppa Italia": { "oitavas_mandante": ["ita-roma", "ita-hellas-verona"], "quartas": ["ita-fiorentina", "ita-cremonese", "ita-inter-milan", "ita-bologna"], "oitavas": ["ita-ac-milan", "ita-monza", "ita-atalanta", "ita-udinese"], "quartas_visitante": ["ita-juventus"] },
-    "Coupe de France": {"fase32": ["fra-us-endoume", "fra-lyon", "fra-strasbourg", "fra-le-havre", "fra-nimes", "fra-montpellier", "fra-clermont", "fra-le-mans", "fra-les-genets-d-anglet", "fra-annecy", "fra-brest", "fra-rennes", "fra-lens", "fra-auxerre", "fra-lille", "fra-troyes", "fra-racing-besancon", "fra-saint-etienne", "fra-reims", "fra-versailles", "fra-concarneau", "fra-paris-saint-germain", "fra-co-les-ulis", "fra-lorient", "fra-chambly", "fra-monaco", "fra-saint-pryve-saint-hilaire", "fra-sochaux", "fra-bayonne", "fra-nice", "fra-es-thaon", "fra-marseille"]}, "DFB-Pokal": { "quartas": ["ger-fc-augsburg", "ger-bayern-munich", "ger-eintracht-frankfurt", "ger-sc-freiburg", "ger-darmstadt-98", "ger-rb-leipzig", "ger-holstein-kiel", "ger-vfb-stuttgart"] },
-    "Taça de Portugal": { "quartas": ["por-sporting-cp", "por-maritimo", "por-benfica", "por-porto", "por-mafra"], "oitavas": ["por-farense", "por-academica", "por-gil-vicente", "por-braga", "por-felgueiras", "por-estrela-da-amadora"] },
-    "KNVB Beker": { "oitavas": ["ned-az", "ned-utrecht", "ned-almere-city", "ned-willem-ii", "ned-heerenveen", "ned-n-e-c", "ned-rkav-volendam", "ned-fortuna-sittard", "ned-go-ahead-eagles", "ned-nac-breda", "ned-ajax", "ned-feyenoord", "ned-cambuur", "ned-purmersteijn", "ned-eindhoven", "ned-psv"] }
+    "FA Cup": {
+      "fase3": [
+        "eng-brentford",
+        "eng-hull-city",
+        "eng-sunderland",
+        "eng-middlesbrough",
+        "eng-ipswich-town",
+        "eng-bournemouth",
+        "eng-nottingham-forest",
+        "eng-liverpool",
+        "eng-wrexham",
+        "eng-watford",
+        "eng-leeds-united",
+        "eng-crystal-palace",
+        "eng-grimsby-town",
+        "eng-reading",
+        "eng-sheffield-united",
+        "eng-lincoln-city",
+        "eng-wolverhampton-wanderers",
+        "eng-everton",
+        "eng-preston-north-end",
+        "eng-west-ham-united",
+        "eng-aston-villa",
+        "eng-bristol-city",
+        "eng-luton-town",
+        "eng-portsmouth",
+        "eng-southampton",
+        "eng-millwall",
+        "eng-leyton-orient",
+        "eng-chesterfield",
+        "eng-shrewsbury-town",
+        "eng-birmingham-city",
+        "eng-leicester-city",
+        "eng-wigan-athletic",
+        "eng-blackburn-rovers",
+        "eng-newcastle-united",
+        "eng-norwich-city",
+        "eng-derby-county",
+        "eng-barnet",
+        "eng-york-city",
+        "eng-coventry-city",
+        "eng-barrow",
+        "eng-blackpool",
+        "eng-queens-park-rangers",
+        "eng-mansfield-town",
+        "eng-tottenham-hotspur",
+        "eng-exeter-city",
+        "eng-manchester-city",
+        "eng-newport-county",
+        "eng-swansea-city",
+        "eng-bradford-city",
+        "eng-arsenal",
+        "eng-fulham",
+        "eng-brighton-hove-albion",
+        "eng-milton-keynes-dons",
+        "eng-cardiff-city",
+        "eng-charlton-athletic",
+        "eng-rotherham-united",
+        "eng-crewe-alexandra",
+        "eng-notts-county",
+        "eng-chelsea",
+        "eng-manchester-united",
+        "eng-west-bromwich-albion",
+        "eng-stoke-city",
+        "eng-bolton-wanderers",
+        "eng-burnley"
+      ]
+    },
+    "EFL Cup": {
+      "semifinal": [
+        "eng-manchester-city",
+        "eng-everton",
+        "eng-crystal-palace",
+        "eng-liverpool"
+      ]
+    },
+    "Copa del Rey": {
+      "oitavas": [
+        "esp-rayo-majadahonda",
+        "esp-atletico-madrid",
+        "esp-europa",
+        "esp-real-madrid",
+        "esp-antequera",
+        "esp-real-sociedad",
+        "esp-sporting-gijon",
+        "esp-barcelona",
+        "esp-castellon",
+        "esp-real-betis",
+        "esp-valencia",
+        "esp-alaves",
+        "esp-athletic-bilbao",
+        "esp-deportivo-a-coruna",
+        "esp-tenerife",
+        "esp-sevilla"
+      ]
+    },
+    "Coppa Italia": {
+      "oitavas_mandante": [
+        "ita-roma",
+        "ita-hellas-verona"
+      ],
+      "quartas": [
+        "ita-fiorentina",
+        "ita-cremonese",
+        "ita-inter-milan",
+        "ita-bologna"
+      ],
+      "oitavas": [
+        "ita-ac-milan",
+        "ita-monza",
+        "ita-atalanta",
+        "ita-udinese"
+      ],
+      "quartas_visitante": [
+        "ita-juventus"
+      ]
+    },
+    "Coupe de France": {
+      "fase32": [
+        "fra-us-endoume",
+        "fra-lyon",
+        "fra-strasbourg",
+        "fra-le-havre",
+        "fra-nimes",
+        "fra-montpellier",
+        "fra-clermont",
+        "fra-le-mans",
+        "fra-les-genets-d-anglet",
+        "fra-annecy",
+        "fra-brest",
+        "fra-rennes",
+        "fra-lens",
+        "fra-auxerre",
+        "fra-lille",
+        "fra-troyes",
+        "fra-racing-besancon",
+        "fra-saint-etienne",
+        "fra-reims",
+        "fra-versailles",
+        "fra-concarneau",
+        "fra-paris-saint-germain",
+        "fra-co-les-ulis",
+        "fra-lorient",
+        "fra-chambly",
+        "fra-monaco",
+        "fra-saint-pryve-saint-hilaire",
+        "fra-sochaux",
+        "fra-bayonne",
+        "fra-nice",
+        "fra-es-thaon",
+        "fra-marseille"
+      ]
+    },
+    "DFB-Pokal": {
+      "quartas": [
+        "ger-fc-augsburg",
+        "ger-bayern-munich",
+        "ger-eintracht-frankfurt",
+        "ger-sc-freiburg",
+        "ger-darmstadt-98",
+        "ger-rb-leipzig",
+        "ger-holstein-kiel",
+        "ger-vfb-stuttgart"
+      ]
+    },
+    "Taça de Portugal": {
+      "quartas": [
+        "por-sporting-cp",
+        "por-maritimo",
+        "por-benfica",
+        "por-porto",
+        "por-mafra"
+      ],
+      "oitavas": [
+        "por-farense",
+        "por-academica",
+        "por-gil-vicente",
+        "por-braga",
+        "por-felgueiras",
+        "por-estrela-da-amadora"
+      ]
+    },
+    "KNVB Beker": {
+      "oitavas": [
+        "ned-az",
+        "ned-utrecht",
+        "ned-almere-city",
+        "ned-willem-ii",
+        "ned-heerenveen",
+        "ned-n-e-c",
+        "ned-rkav-volendam",
+        "ned-fortuna-sittard",
+        "ned-go-ahead-eagles",
+        "ned-nac-breda",
+        "ned-ajax",
+        "ned-feyenoord",
+        "ned-cambuur",
+        "ned-purmersteijn",
+        "ned-eindhoven",
+        "ned-psv"
+      ]
+    },
+    "Copa da Bélgica": {
+      "quartas": [
+        "bel-charleroi",
+        "bel-genk",
+        "bel-zulte-waregem",
+        "bel-union-sg",
+        "bel-oh-leuven",
+        "bel-beveren",
+        "bel-la-louviere",
+        "bel-rochefort"
+      ]
+    },
+    "Copa da Turquia": {
+      "oitavas": [
+        "tur-fenerbahce",
+        "tur-kocaelispor",
+        "tur-gaziantep",
+        "tur-galatasaray",
+        "tur-kasimpasa",
+        "tur-besiktas",
+        "tur-corum",
+        "tur-trabzonspor",
+        "tur-amed",
+        "tur-samsunspor",
+        "tur-rizespor",
+        "tur-alanyaspor",
+        "tur-konyaspor",
+        "tur-erzurumspor",
+        "tur-genclerbirligi",
+        "tur-basaksehir"
+      ]
+    },
+    "Copa da Escócia": {
+      "fase32": [
+        "sco-brechin-city",
+        "sco-dundee",
+        "sco-greenock-morton",
+        "sco-aberdeen",
+        "sco-arbroath",
+        "sco-ayr-united",
+        "sco-dundee-united",
+        "sco-clachnacuddin",
+        "sco-falkirk",
+        "sco-st-johnstone",
+        "sco-johnstone-burgh",
+        "sco-hamilton-academical",
+        "sco-heart-of-midlothian",
+        "sco-cumbernauld-colts",
+        "sco-east-kilbride",
+        "sco-livingston",
+        "sco-raith-rovers",
+        "sco-stenhousemuir",
+        "sco-alloa-athletic",
+        "sco-inverness-caledonian-thistle",
+        "sco-peterhead",
+        "sco-hibernian",
+        "sco-dunfermline-athletic",
+        "sco-airdrieonians",
+        "sco-kilmarnock",
+        "sco-queen-s-park",
+        "sco-ross-county",
+        "sco-rangers",
+        "sco-motherwell",
+        "sco-celtic",
+        "sco-partick-thistle",
+        "sco-st-mirren"
+      ]
+    },
+    "ÖFB-Cup": {
+      "quartas": [
+        "aut-sk-rapid",
+        "aut-rheindorf-altach",
+        "aut-tsv-hartberg",
+        "aut-austria-lustenau",
+        "aut-lask",
+        "aut-red-bull-salzburg",
+        "aut-wsg-tirol",
+        "aut-fc-hogo-hertha-wels"
+      ]
+    },
+    "Copa da Suíça": {
+      "quartas": [
+        "sui-bruhl",
+        "sui-young-boys",
+        "sui-fc-stade-lausanne-ouchy",
+        "sui-thun",
+        "sui-fc-wil-1900",
+        "sui-lugano",
+        "sui-servette",
+        "sui-lausanne-sport"
+      ]
+    },
+    "Copa da Grécia": {
+      "quartas": [
+        "gre-olympiacos",
+        "gre-kalamata",
+        "gre-panathinaikos",
+        "gre-paok",
+        "gre-aek-athens",
+        "gre-aris",
+        "gre-atromitos",
+        "gre-asteras-tripolis"
+      ]
+    },
+    "DBU Pokalen": {
+      "semifinal": [
+        "den-agf",
+        "den-brondby",
+        "den-lyngby",
+        "den-midtjylland"
+      ]
+    },
+    "MOL Cup": {
+      "quartas": [
+        "cze-sk-slavia-prague",
+        "cze-sk-artis-brno",
+        "cze-fc-hradec-kralove",
+        "cze-fc-zlin",
+        "cze-fk-pardubice",
+        "cze-fk-mlada-boleslav",
+        "cze-fc-banik-ostrava",
+        "cze-fc-slovan-liberec"
+      ]
+    },
+    "Copa da Polônia": {
+      "quartas": [
+        "pol-ruch-chorzow",
+        "pol-gornik-zabrze",
+        "pol-polonia-sroda-wielkopolska",
+        "pol-wisla-plock",
+        "pol-siarka-tarnobrzeg",
+        "pol-gks-tychy",
+        "pol-polonia-warsaw",
+        "pol-jagiellonia-bialystok"
+      ]
+    },
+    "Copa da Croácia": {
+      "quartas": [
+        "cro-istra-1961",
+        "cro-dinamo-zagreb",
+        "cro-hajduk-split",
+        "cro-mladost",
+        "cro-rijeka",
+        "cro-segesta",
+        "cro-varazdin",
+        "cro-bsk-bijelo-brdo"
+      ]
+    },
+    "Cupa României": {
+      "quartas": [
+        "rou-uta-arad",
+        "rou-petrolul-ploiesti",
+        "rou-fcsb",
+        "rou-voluntari",
+        "rou-universitatea-craiova",
+        "rou-fc-bihor-oradea",
+        "rou-universitatea-cluj",
+        "rou-rapid-bucuresti"
+      ]
+    },
+    "Magyar Kupa": {
+      "oitavas": [
+        "hun-ajka",
+        "hun-debrecen",
+        "hun-pmfc",
+        "hun-ferencvaros",
+        "hun-mtk",
+        "hun-nyiregyhaza",
+        "hun-esmtk",
+        "hun-vasas",
+        "hun-kozarmisleny",
+        "hun-puskas-akademia",
+        "hun-kecskemet",
+        "hun-ujpest",
+        "hun-paks",
+        "hun-zalaegerszeg",
+        "hun-gyirmot",
+        "hun-sopron"
+      ]
+    },
+    "Copa da Ucrânia": {
+      "quartas": [
+        "ukr-epitsentr-kamianets-podilskyi",
+        "ukr-karpaty-lviv",
+        "ukr-shakhtar-donetsk",
+        "ukr-metalist-kharkiv",
+        "ukr-veres-rivne",
+        "ukr-fc-kharkiv",
+        "ukr-polissya-zhytomyr",
+        "ukr-kryvbas-kryvyi-rih"
+      ]
+    },
+    "Copa da Argélia": {
+      "fase64": [
+        "alg-us-biskra",
+        "alg-wb-meftah",
+        "alg-es-ben-aknoun",
+        "alg-js-boumerdes",
+        "alg-es-setif",
+        "alg-cs-constantine",
+        "alg-aso-chlef",
+        "alg-mc-oran",
+        "alg-rc-arbaa",
+        "alg-or-mers-el-hadjadj",
+        "alg-mcb-oued-sly",
+        "alg-js-saoura",
+        "alg-crb-ferdjioua",
+        "alg-msp-batna",
+        "alg-nasr-el-fedjoudj",
+        "alg-usm-tindouf",
+        "alg-irb-nezla",
+        "alg-ss-sidi-aich",
+        "alg-usm-alger",
+        "alg-ms-cherchell",
+        "alg-rc-kouba",
+        "alg-usm-el-harrach",
+        "alg-crb-beni-tamou",
+        "alg-usm-bel-abbes",
+        "alg-mo-bejaia",
+        "alg-cr-belouizdad",
+        "alg-jsm-tiaret",
+        "alg-mc-el-bayadh",
+        "alg-mc-saida",
+        "alg-nrb-teleghma",
+        "alg-usm-annaba",
+        "alg-mc-alger",
+        "alg-mc-mekhadma",
+        "alg-js-djidjel",
+        "alg-o-el-oued",
+        "alg-olympique-akbou",
+        "alg-ca-batna",
+        "alg-es-guelma",
+        "alg-us-bechar-djedid",
+        "alg-usm-khenchela",
+        "alg-nc-magra",
+        "alg-js-azazga",
+        "alg-as-khroub",
+        "alg-as-bordj-ghedir",
+        "alg-academie-mostakbal-froha",
+        "alg-js-kabylie",
+        "alg-asb-metlili-chaamba",
+        "alg-cr-zaouia",
+        "alg-asm-oran",
+        "alg-es-mostaganem",
+        "alg-irb-kheneg",
+        "alg-amel-cheikh-laifa",
+        "alg-jsm-skikda",
+        "alg-wa-mostaganem",
+        "alg-mc-el-eulma",
+        "alg-paradou-ac",
+        "alg-mb-rouissat",
+        "alg-na-hussein-dey",
+        "alg-cr-temouchent",
+        "alg-ir-ngaous",
+        "alg-krbh-yellel",
+        "alg-jrb-taghit",
+        "alg-gc-mascara",
+        "alg-js-el-biar"
+      ]
+    },
+    "Copa da Bulgária": {
+      "quartas": [
+        "bul-cherno-more",
+        "bul-cska-sofia",
+        "bul-botev-plovdiv",
+        "bul-levski",
+        "bul-cska-1948",
+        "bul-arda",
+        "bul-spartak-varna",
+        "bul-dunav"
+      ]
+    },
+    "Copa de Chipre": {
+      "quartas": [
+        "cyp-ael-limassol",
+        "cyp-krasava-e-n-y"
+      ],
+      "oitavas": [
+        "cyp-omonia-nicosia",
+        "cyp-olympiakos-nicosia",
+        "cyp-apoel",
+        "cyp-aris-limassol",
+        "cyp-aek-larnaca",
+        "cyp-anorthosis-famagusta",
+        "cyp-omonia-aradippou",
+        "cyp-omonia-29m",
+        "cyp-nea-salamina",
+        "cyp-pafos-fc",
+        "cyp-karmiotissa",
+        "cyp-apollon-limassol"
+      ]
+    },
+    "Copa do Egito": {
+      "quartas": [
+        "egy-al-mokawloon-al-arab",
+        "egy-al-ittihad",
+        "egy-al-masry",
+        "egy-zed",
+        "egy-ceramica-cleopatra"
+      ],
+      "oitavas": [
+        "egy-pyramids",
+        "egy-national-bank-of-egypt",
+        "egy-zamalek",
+        "egy-el-sharkia-enppi",
+        "egy-al-ahly",
+        "egy-montakhab-el-suez-petrojet"
+      ]
+    },
+    "Copa do Estado de Israel": {
+      "oitavas": [
+        "isr-ironi-kiryat-shmona",
+        "isr-bnei-sakhnin",
+        "isr-hapoel-acre",
+        "isr-maccabi-herzliya",
+        "isr-hapoel-ramat-gan",
+        "isr-maccabi-bnei-reineh",
+        "isr-hapoel-tel-aviv",
+        "isr-maccabi-petah-tikva",
+        "isr-maccabi-kiryat-gat",
+        "isr-hapoel-afula",
+        "isr-maccabi-netanya",
+        "isr-ironi-tiberias",
+        "isr-hapoel-rishon-lezion",
+        "isr-beitar-jerusalem",
+        "isr-hapoel-jerusalem",
+        "isr-maccabi-haifa"
+      ]
+    },
+    "Copa do Rei da Arábia Saudita": {
+      "oitavas": [
+        "ksa-al-orobah",
+        "ksa-al-okhdood",
+        "ksa-al-jabalain",
+        "ksa-al-ittihad",
+        "ksa-al-riyadh",
+        "ksa-al-fayha",
+        "ksa-al-hilal",
+        "ksa-al-hazem",
+        "ksa-al-taawoun",
+        "ksa-al-wehda",
+        "ksa-al-ula",
+        "ksa-al-ahli",
+        "ksa-al-nassr",
+        "ksa-al-kholood",
+        "ksa-al-qadsiah",
+        "ksa-neom"
+      ]
+    },
+    "Copa da Rússia": {
+      "liga": [
+        "rus-rostov",
+        "rus-orenburg",
+        "rus-krasnodar",
+        "rus-krylia-sovetov",
+        "rus-spartak",
+        "rus-cska",
+        "rus-zenit",
+        "rus-dynamo-moscow"
+      ],
+      "regioes": [
+        "rus-ska-khabarovsk",
+        "rus-akron",
+        "rus-nizhny-novgorod",
+        "rus-fakel",
+        "rus-volga-ulyanovsk",
+        "rus-rubin",
+        "rus-volna",
+        "rus-baltika"
+      ]
+    },
+    "Copa da Sérvia": {
+      "quartas": [
+        "srb-red-star-belgrade",
+        "srb-partizan",
+        "srb-ofk-beograd",
+        "srb-novi-pazar",
+        "srb-cukaricki",
+        "srb-tsc",
+        "srb-radnik"
+      ],
+      "oitavas": [
+        "srb-zemun",
+        "srb-radnicki-nis"
+      ]
+    },
+    "Copa da Eslováquia": {
+      "quartas": [
+        "svk-skalica",
+        "svk-zemplin-michalovce",
+        "svk-dukla-banska-bystrica",
+        "svk-podbrezova",
+        "svk-zilina",
+        "svk-spartak-trnava",
+        "svk-kosice"
+      ],
+      "oitavas": [
+        "svk-fc-stk-1914-samorin"
+      ],
+      "preliminar": [
+        "svk-fk-pohronie",
+        "svk-slovan-bratislava"
+      ]
+    },
+    "Copa da Eslovênia": {
+      "quartas": [
+        "svn-brezice",
+        "svn-tabor-sezana",
+        "svn-radomlje",
+        "svn-celje",
+        "svn-brinje-grosuplje",
+        "svn-bravo",
+        "svn-dob",
+        "svn-sencur"
+      ]
+    }
   }
 }

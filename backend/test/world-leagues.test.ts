@@ -18,8 +18,25 @@ test('México: na liguilla passa quem fez melhor campanha, e só a final vai à 
   assert.deepEqual(ties.slice(0, 3), [['clausura_quartas', ['merit'], false], ['clausura_semifinal', ['merit'], false], ['clausura_final', ['penalties'], true]]);
 });
 
+test('ligas de ano civil só com a primeira divisão: três dias entre rodadas, fora das datas FIFA, dentro do ano e com as datas anunciadas', () => {
+  const alone = regulations.WORLD_CALENDAR.filter((x) => !x.second && x.code !== 'MEX');
+  assert.equal(alone.length, 11);
+  for (const { code, league } of alone) for (const year of ['2027', '2028', '2034']) {
+    const stages = windowOf(league, year).stages!;
+    assert.deepEqual(Object.keys(stages).sort(), league.stages.map((x) => x.key).sort(), code);
+    for (const days of Object.values(stages)) for (const [i, d] of days.entries()) {
+      if (i) assert.ok(Date.parse(d) - Date.parse(days[i - 1]!) >= 3 * 86_400_000, `${code} ${year}: ${d}`);
+      assert.ok(d.startsWith(year) && d.slice(5) <= '12-12', `${code}: ${d}`);
+      if (year === '2027') assert.ok(![['03-22', '03-30'], ['06-07', '06-15'], ['09-20', '10-05'], ['11-08', '11-16']].some(([x, z]) => d.slice(5) >= x! && d.slice(5) <= z!), `${code}: ${d}`);
+    }
+    const first = Object.values(stages)[0]!;
+    for (const later of Object.values(stages).slice(1)) assert.ok(later[0]! > first.at(-1)!, `${code}: a fase seguinte começa depois da regular`);
+  }
+  assert.deepEqual(['CHN', 'IRL', 'KAZ'].map((c) => { const d = windowOf(of(c), '2027').stages!['liga']!; return [d.length, d[0], d.at(-1)]; }), [[30, '2027-02-28', '2027-10-24'], [36, '2027-02-07', '2027-10-31'], [30, '2027-03-07', '2027-10-31']]);
+});
+
 test('os clubes de cada liga são do país, e a maioria do elenco também', () => {
-  const plan = realUniverse(7);
+  const plan = realUniverse(7, 'all');
   for (const n of WORLD) {
     const league = plan.leagues.find((l) => l.name === n.title)!, at = plan.countries.findIndex((c) => c.code === n.code);
     assert.equal(plan.confederations[plan.countries[at]!.confederation]!.name, n.confederation);

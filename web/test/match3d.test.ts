@@ -11,7 +11,7 @@ import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
 import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
-import { holder, Lean, reaches } from '../src/match3d/touch.ts';
+import { asides, holder, Lean, reaches } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
 import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
 import { town } from '../src/match3d/town.ts';
@@ -667,4 +667,23 @@ test('torcida: levanta com o time no ataque, e mais do que a do rival', async ()
   const [home, away] = heatOf(48, 105, -1); assert.ok(home > away && away > 0);
   const [other, theirs] = heatOf(-48, 105, -1); assert.ok(theirs > other);
   assert.deepEqual(heatOf(48, 105, 1), [other, theirs], 'no segundo tempo, com os lados trocados');
+});
+
+test('carrinho: quem está de pé sai de cima das pernas de quem está no chão, e só dele', () => {
+  const m = emptyMoment(), down = { player: 14, from: 100, to: null, slide: true, rx: 1, ry: 0 };
+  const track = { downs: () => [down] } as unknown as Track;
+  m.tick = 110; m.phase = 0; for (const p of m.players) { p.on = true; p.x = 40; p.y = 30; }
+  Object.assign(m.players[14]!, { x: 0, y: 0 }); Object.assign(m.players[3]!, { x: 0.5, y: 0.1 }); Object.assign(m.players[4]!, { x: 0.5, y: -0.1 }); Object.assign(m.players[5]!, { x: 0.5, y: 0.9 });
+  const out = asides(track, m, new Map());
+  assert.ok(out.get(3)!.y > 0.3 && Math.abs(out.get(3)!.x) < 1e-9, 'sai para o lado em que já estava');
+  assert.ok(out.get(4)!.y < -0.3); assert.deepEqual([...out.keys()].sort(), [3, 4]);
+  m.phase = 1; assert.equal(asides(track, m, new Map()).size, 0, 'bola parada não mexe em ninguém');
+});
+
+test('estádio oval com cobertura só nos lados: ela segue pela curva até o meio de cada canto', () => {
+  const side = (roof: 'full' | 'none') => ({ tiers: 2, roof }), at = (outline: 'oval' | 'rounded') => layoutOf({ length: 105, width: 68 }, { name: '', capacity: 54000, plan: { outline, track: null, corners: 'closed', stands: { main: side('full'), opposite: side('full'), left: side('none'), right: side('none') } } }).parts;
+  const oval = at('oval');
+  assert.deepEqual([0, 2, 4, 6].map((i) => { const b = oval[i]!.brim!; return b.b - b.a; }), [0.5, 0.5, 0.5, 0.5]);
+  assert.deepEqual([1, 5].map((i) => oval[i]!.roof !== null), [true, true]); assert.equal(oval[3]!.roof, null);
+  assert.ok(at('rounded').every((p) => !p.brim), 'canto fechado curto não muda');
 });

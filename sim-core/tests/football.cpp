@@ -7,6 +7,7 @@
 
 #include "../tools/squad.hpp"
 #include "check.hpp"
+#include "possession.hpp"
 #include "wfe/match.hpp"
 
 using namespace wfe;
@@ -925,9 +926,32 @@ static void possession() {
   CHECK(missed / 4 < 60);    // eram 125 nas regras 5 e 46 nas 6
   CHECK(far / 4 < 65);       // eram 115
   CHECK(needless / 4 < 105);  // eram 171 nas mesmas contas, antes de conduzir ter custo
-  CHECK(crossings / 4 < 160);  // antes das regras 6 eram 495
+  CHECK(crossings / 4 < 145);  // antes das regras 6 eram 495; nas 7, 118
   CHECK(reached / touches < 0.66);  // eram 0,75 m
   CHECK(wrong == 0 && owned / playing > 0.3 && owned / playing < 0.95);
+}
+
+// Os defeitos que a pessoa viu na tela, pela conta do medidor do 3D. Nenhuma regra nova pode passar destes limites,
+// que são os números das regras 7: condução parada 58, bola longa 40, passe sem corte 56.
+static void possessionLimits() {
+  std::array<PossessionFaults, 4> part;
+  std::vector<std::thread> pool;
+  for (std::size_t w = 0; w < part.size(); ++w)
+    pool.emplace_back([&part, w] {
+      for (std::uint64_t k = w; k < 8; k += part.size()) {
+        Match m(MatchTest::config(k * 77 + 71), {squad(k * 2 + 2, 0.68), squad(k * 2 + 3, 0.68)});
+        countPossessionFaults(m, part[w]);
+      }
+    });
+  for (std::thread& t : pool) t.join();
+  PossessionFaults f;
+  for (const PossessionFaults& p : part)
+    f.minutes += p.minutes, f.still += p.still, f.loose += p.loose, f.uncut += p.uncut, f.runs += p.runs, f.advance += p.advance;
+  if (std::getenv("WFE_SHOW")) std::printf("limites: parada %.1f longa %.1f sem corte %.1f avança %.2f\n", f.per90(f.still), f.per90(f.loose), f.per90(f.uncut), f.advance / f.runs);
+  CHECK(f.per90(f.still) <= 60);
+  CHECK(f.per90(f.loose) <= 41);
+  CHECK(f.per90(f.uncut) <= 57);
+  CHECK(f.runs > 0 && f.advance / f.runs > 4.5);  // conduzir é ganhar campo
 }
 
 static void statistics() {
@@ -1035,6 +1059,7 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   goalkeeper();
   nearTheLine();
   bodies();
+  if (wholeMatches) possessionLimits();
   if (wholeMatches) possession();  // quatro partidas inteiras: em ARM com sanitizers não cabem no tempo
   restartsAndSubstitutions();
   watchedDecisions();

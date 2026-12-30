@@ -44,6 +44,27 @@ function shift(rx: number, ry: number, far = FAR): { x: number; y: number } {
   return { x: (rx / d) * by, y: (ry / d) * by };
 }
 
+/** Meia largura de dois corpos: mais perto que isto do eixo de quem está deitado, as pernas se atravessam. */
+const APART = 0.5;
+/** Quem está de pé sai de cima de quem deu o carrinho: para o lado em que já estava, e só enquanto o outro está no chão. */
+export function asides(track: Track, m: Moment, near: ReadonlyMap<number, Reach>): Map<number, { x: number; y: number }> {
+  const out = new Map<number, { x: number; y: number }>();
+  if (m.phase !== PHASE.play) return out;
+  for (const f of track.downs(m.tick)) {
+    const d = Math.hypot(f.rx, f.ry), since = (m.tick - f.from) / TICKS, w = smooth(-0.38, -0.1, since) * (f.to === null ? 1 : 1 - smooth(0, 0.35, (m.tick - f.to) / TICKS)), man = m.players[f.player]!;
+    if (!f.slide || d < 0.05 || w <= 0 || !man.on) continue;
+    const ux = f.rx / d, uy = f.ry / d, { x: mx, y: my } = near.get(f.player) ?? { x: 0, y: 0 };
+    m.players.forEach((q, i) => {
+      if (i === f.player || !q.on) return;
+      const x = q.x + (near.get(i)?.x ?? 0) - man.x - mx, y = q.y + (near.get(i)?.y ?? 0) - man.y - my, along = x * ux + y * uy, side = x * uy - y * ux, by = Math.max(0, APART - Math.abs(side)) * w * smooth(-0.9, -0.5, along) * (1 - smooth(0.95, 1.35, along));
+      if (by <= 0) return;
+      const s = side >= 0 ? by : -by, o = out.get(i);
+      if (!o || Math.hypot(o.x, o.y) < by) out.set(i, { x: uy * s, y: -ux * s });
+    });
+  }
+  return out;
+}
+
 /** Quem está com a bola: o último que tocou nela, enquanto ela segue com ele. Estar perto não basta. -1 se ela viaja sem dono. */
 export function holder(track: Track, m: Moment): number {
   if (m.phase === PHASE.keeperHolds) return keeperNear(m);
@@ -64,7 +85,7 @@ export class Lean {
   foot: Foot | null = null;
   #sx = 0; #sy = 0;
   reset(): void { this.x = this.y = this.vx = this.vy = this.#sx = this.#sy = 0; this.foot = null; }
-  step(m: Moment, i: number, r: Reach | undefined, game: number): void {
+  step(m: Moment, i: number, r: Reach | undefined, game: number, aside?: { x: number; y: number }): void {
     const p = m.players[i]!, b = m.ball, rx = b.x - p.x - (r?.x ?? 0), ry = b.y - p.y - (r?.y ?? 0);
     let gx = 0, gy = 0;
     if (m.phase === PHASE.play && b.z < 1.2 && Math.hypot(rx, ry) < 1.2) {
@@ -75,6 +96,7 @@ export class Lean {
         gx = nx * by; gy = ny * by;
       }
     }
+    if (aside) { gx += aside.x; gy += aside.y; }
     const k = game > 0 ? 1 - Math.exp(-game * 14) : 0;
     this.#sx += (gx - this.#sx) * k; this.#sy += (gy - this.#sy) * k;
     const x = (r?.x ?? 0) + this.#sx, y = (r?.y ?? 0) + this.#sy;

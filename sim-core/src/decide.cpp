@@ -12,14 +12,15 @@ constexpr double kBackSeen = 1.0, kBackError = 1.0;  // finalizar de costas: qua
 constexpr double kMarked = 0.5;  // parte do valor que o marcador colado tira
 constexpr double kShort = 0.8;  // com rival perto o toque encurta
 constexpr double kPushOn = 1.0, kPushOff = 0.4;  // m/s que o toque de condução dá a mais que a corrida
-constexpr double kDare = 0.020;  // em gols: driblar com risco só compensa quando leva a algum lugar
+constexpr double kDare = 0.021;  // em gols: driblar com risco só compensa quando leva a algum lugar
+constexpr double kThrough = 0.003;  // em gols: passe para trás com a bola à frente do corpo pede um toque para arrumá-la antes
 constexpr double kNextTouch = 0.7;  // s
 constexpr double kLinger = 0.015;  // em gols, por toque de condução na própria área
-constexpr double kCarryCost = -0.0035, kTurnCost = 0.001;  // em gols: com espaço, ficar com a bola vale um pouco mais que passar por passar
+constexpr double kCarryCost = -0.0065, kTurnCost = 0.008;  // em gols: com espaço, ficar com a bola vale um pouco mais que passar por passar
 constexpr double kScramble = 0.01;  // em gols: o que vale a bola disputada na área em um escanteio
 constexpr double kHeader = 0.7;    // o que uma cabeçada vale perto do mesmo chute com o pé
 constexpr double kFree = 0.0;  // s de vantagem que ele dá ao companheiro sobre o marcador
-constexpr double kLongShot = 0.012;  // em gols: quanto o chute livre de longe, mesmo errado, dói menos que perder a bola
+constexpr double kLongShot = 0.010;  // em gols: quanto o chute livre de longe, mesmo errado, dói menos que perder a bola
 constexpr double kWary = 0.05;  // s de folga a mais que ele quer no passe: o rival estica a perna
 constexpr double kMomentum = 0.6;
 
@@ -239,10 +240,13 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
       // Passe errado costuma morrer no caminho: conta o pior ponto dele.
       const Vec3 way = to - flat(at);
       const double loss = std::min({lost(to), lost(flat(at) + way * 0.35), lost(flat(at) + way * 0.7)});
+      const Vec3 body = own(t, field_[t][i].pos) - flat(at), u = unitXY(way, {1, 0, 0});
+      const bool through = !restart && at.z < 1.0 && dotXY(body, u) > 0 && std::fabs(body.x * u.y - body.y * u.x) < 0.25;
+      const double turnFirst = through ? kThrough : 0.0;
       if (!hands && !keeperHands && dist < 45) {
         const double v0 = std::min(24.0, groundSpeed(dist, s == 1 ? 4.0 : 6.5));
         const double ok = passSafety(t, i, j, abs, v0, false, difficulty);
-        offer({Option::Pass, ok * gain + (1 - ok) * loss, abs, v0, j, ok, gain, loss});
+        offer({Option::Pass, ok * gain + (1 - ok) * loss - turnFirst, abs, v0, j, ok, gain - turnFirst, loss - turnFirst});
       }
       // Quanto mais longe, mais o lançamento desvia: ele mira com folga da linha.
       const double spare = 1.0 + 0.18 * dist;
@@ -252,7 +256,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
         const double received = gain > 0.12 ? 0.6 * gain : 0.9 * gain;
         // No escanteio, a bola disputada na área ainda sobra para alguém; o toque curto não.
         const double scramble = kind == Restart::Corner && restart && to.x > halfL() - 13.0 && std::fabs(to.y) < 10.0 ? kScramble : 0.0;
-        offer({Option::Loft, ok * received + (1 - ok) * loss + scramble, abs, 0, j, ok, received + scramble, loss + scramble});
+        offer({Option::Loft, ok * received + (1 - ok) * loss + scramble - turnFirst, abs, 0, j, ok, received + scramble - turnFirst, loss + scramble - turnFirst});
       }
     }
   }

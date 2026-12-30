@@ -22,7 +22,7 @@ constexpr double kRunFrom = 0.0, kRunShare = 1.0, kSupport = 1.0;  // m além do
 constexpr double kOverlap = 0.8, kBehind = 9.0;  // quanto da subida o lateral faz, e a que distância da bola fica (m)
 constexpr double kTight = 0.4;      // esforço a mais de quem marca perto do próprio gol
 constexpr double kDropLine = -10.0;    // m, no referencial da equipe
-constexpr double kBehindBall = 0.35;  // m
+constexpr double kBehindBall = 0.15;  // m
 constexpr double kOwnBall = 0.8;     // s
 constexpr double kReflex = 12;       // tiques
 constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la

@@ -45,6 +45,11 @@ export const RULES = {
     { minute: 75, when: 'winning', line: -8, intensity: -4 },
     { minute: 46, when: 'fewer_players', line: -10 }, { minute: 61, when: 'fewer_players', line: -10 }, { minute: 76, when: 'fewer_players', line: -10 },
   ],
+  /**
+   * Poupar titulares, só em estadual e fora do mata-mata: a partir desta diferença de reputação, um atleta, e mais um a cada `step` pontos.
+   * O time que sobra rende ao menos `worth` % do titular; senão, poupa-se menos.
+   */
+  rest: { gap: 20, step: 8, most: 6, worth: 90 },
   swaps: [60, 70, 78], earlySwaps: [54, 64, 74], worth: 85,
 } as const;
 
@@ -60,7 +65,7 @@ export interface OwnTeam {
 /** Uma troca possível: índices no elenco da partida, fôlego em % e rendimento em centésimos, na mesma vaga. */
 export interface Swap { out: number; in: number; stamina: number; outRating: number; inRating: number }
 /** code diz o motivo; os números são os que decidiram e, em line, width e intensity, quanto mudou. */
-export type Reason = { code: 'style' | 'formation' | 'favourite' | 'underdog' | 'rival_in_form' | 'rival_out_of_form' | 'tired' | 'fresh' | 'substitution' | 'reaction' } & { [k: string]: string | number };
+export type Reason = { code: 'style' | 'formation' | 'favourite' | 'underdog' | 'rival_in_form' | 'rival_out_of_form' | 'tired' | 'fresh' | 'substitution' | 'reaction' | 'rest' } & { [k: string]: string | number };
 export interface MatchPlan extends Orders { formation: Formation; reasons: Reason[] }
 
 const pct = (n: number): number => Math.min(100, Math.max(0, n));
@@ -85,6 +90,12 @@ export function planMatch(style: Style, own: OwnTeam, rival: Rival): MatchPlan {
   if (own.condition >= R.fresh) reasons.push({ code: 'fresh', condition: own.condition, intensity: R.freshIntensity });
   const total = (k: keyof Orders): number => pct(reasons.reduce((n, r) => n + Number(r[k] ?? 0), 0));
   return { formation, line: total('line'), width: total('width'), intensity: total('intensity'), reasons };
+}
+
+/** Quantos titulares o jogo permite poupar. Usa só a reputação dos dois, que é pública. */
+export function restCount(own: { reputation: number }, rival: Rival): number {
+  const gap = own.reputation - rival.reputation, R = RULES.rest;
+  return gap < R.gap ? 0 : Math.min(R.most, 1 + Math.floor((gap - R.gap) / R.step));
 }
 
 /** Como em matches.command.only_when. */

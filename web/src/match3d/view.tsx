@@ -29,7 +29,9 @@ function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v:
     // Placa de vídeo reiniciada ou memória tomada pelo sistema: avisa, em vez de deixar o campo congelado.
     const lost = (e: Event) => { e.preventDefault(); fail(true); };
     el.addEventListener('webglcontextlost', lost);
-    void Viewer.open(el, label.current!, { pitch, home: match.home, away: match.away, track, wanted: () => !gone }).then((v) => {
+    // O estádio em que a partida acontece, que nem sempre é o do mandante. Sem público contado ainda, vale o de costume.
+    const at = match.venue, full = at && match.attendance !== null ? match.attendance / Math.max(1, at.capacity) : undefined;
+    void Viewer.open(el, label.current!, { pitch, home: match.home, away: match.away, track, venue: at, ...(full === undefined ? {} : { full }), wanted: () => !gone }).then((v) => {
       if (!v) return;
       mine = v; v.onStatus = tell; ready(v); set(v);
     }).catch(() => { if (!gone) fail(true); });
@@ -74,6 +76,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
           {(badge || again) && <p className="badge">{again ? t('pitch.slow') : badge}</p>}
           {call && !(again && call.type === 'goal') && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.startsWith('var_') ? <em>{t('var.mark')}</em> : call.type.endsWith('_card') ? <i /> : null}{side && !call.type.startsWith('var_') && !call.type.endsWith('_card') && <Crest club={match[side]} size="m" />}{added && <em>{added}</em>}<span><strong>{ruling ? t(ruling) : i18n.code('event', call.type)}</strong>{by ?? (side && match[side].name)}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
           {still && <p className="legend"><span><i data-line="last" />{t('pitch.line.last')}</span><span><i data-line="ahead" />{t('pitch.line.ahead')}</span></p>}
+          {viewer && camera === 'air' && match.venue && <p className="place"><b>{match.venue.name}</b>{match.venue.city && <span>{match.venue.city}</span>}<span>{match.attendance !== null ? t('match.attendance', { n: i18n.number(match.attendance) }) : t('pitch.capacity', { n: i18n.number(match.venue.capacity) })}</span></p>}
           {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}
         </div>
       </div>

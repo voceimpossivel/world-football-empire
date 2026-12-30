@@ -203,7 +203,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(ids.length > 14);
     assert.deepEqual(paged, ids);
     const p = full['players'][0], real = now.players.get(p.id)!, seen = observe(now.seed, now.clubs.get(mine)!, real, 2027);
-    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'guideFeeCents', 'id', 'level', 'name', 'position']);
+    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'id', 'interest', 'level', 'name', 'position']);
     assert.deepEqual(p.level, { low: seen.low, high: seen.high });
     const theirsView = (await get('position=ST&limit=100', 'rival', theirs)).body['players'];
     assert.ok(theirsView.some((q: { id: string; level: unknown }) => { const mineView = full['players'].find((y: { id: string }) => y.id === q.id); return mineView && JSON.stringify(mineView.level) !== JSON.stringify(q.level); }), 'cada clube enxerga do seu jeito');
@@ -214,8 +214,20 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(cheap.length && cheap.length < ids.length);
     const head = (await get(`position=ST&limit=3&maxFeeCents=${cap}`)).body, two = (await get(`position=ST&limit=100&maxFeeCents=${cap}&cursor=${head['nextCursor']}`)).body;
     assert.deepEqual([...head['players'], ...two['players']], cheap);
+    // Salário e interesse: o que a lista diz é o que o atleta responde, e quem viria e cabe na folha vem antes.
+    type Row = { id: string; level: { low: number; high: number }; guideWageCentsMonth: string; interest: string; fitsPayroll: boolean };
+    const rows = full['players'] as Row[], squadOf = (c: string) => [...now.players.values()].filter((y) => y.clubId === c), wage = (y: Row) => Number(y.guideWageCentsMonth);
+    for (const y of rows) {
+      const q = now.players.get(y.id)!, answer = (w: number) => answerPlayer(now.seed, 2027, q, now.clubs.get(q.clubId)!, squadOf(q.clubId), now.clubs.get(mine)!, w);
+      assert.ok(answer(wage(y)).ok && !answer(Math.floor(wage(y) * .9)).ok, `${q.name}: ${y.guideWageCentsMonth}`);
+      if (y.interest !== 'no') { const a = answer(0); assert.equal(y.interest, !a.ok && a.reason === 'club_level' ? 'unlikely' : 'likely', q.name); }
+    }
+    const rank = (y: Row) => (y.interest === 'likely' && y.fitsPayroll ? 0 : 1), sum = (y: Row) => y.level.low + y.level.high;
+    assert.ok(rows.every((y, i) => !i || rank(rows[i - 1]!) < rank(y) || (rank(rows[i - 1]!) === rank(y) && sum(rows[i - 1]!) >= sum(y))));
+    const top = rows.map(wage).sort((a, b) => a - b)[rows.length >> 1]!;
+    assert.deepEqual((await get(`position=ST&limit=100&maxWageCentsMonth=${top}`)).body['players'], rows.filter((y) => wage(y) <= top));
     for (const [who, club] of [['rival', mine], ['stranger', mine]] as const) assert.equal((await get('position=ST', who, club)).body['code'], 'forbidden');
-    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=1']) assert.equal((await get(q)).status, 400, q);
+    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=0', 'position=ST&cursor=2_90_1']) assert.equal((await get(q)).status, 400, q);
     assert.equal((await x.call('GET', `/v1/clubs/${mine}/transfers`, { token: tokens.stranger })).body['code'], 'forbidden');
     const listed = (await x.call('GET', `/v1/clubs/${mine}/transfers?state=closed&limit=2`, { token: tokens.owner })).body;
     assert.deepEqual([listed['negotiations'].length, listed['window'], listed['canNegotiate'], listed['nextCursor'] !== null], [2, { code: 'preseason', opensOn: '2027-01-05', closesOn: '2027-01-31', open: true }, true, true]);
@@ -345,8 +357,8 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
     looked += within.size; all += others.length;
   }
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
-  // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos.
-  assert.equal(sum.digest('hex'), '41298b55640705632d24a1079ec1ca82');
+  // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
+  assert.equal(sum.digest('hex'), '8e713f9de4513e0ee1dcf7e045a914a9');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
@@ -389,6 +401,14 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   // O atleta: descer de nível custa mais do que subir.
   const need = (reputation: number) => { const r = answerPlayer('1', 2027, star, club('buyer', 'Clube', 60), squad, club('buyer', 'Destino', reputation), 1); assert.ok(!r.ok); return r.minimum; };
   assert.ok(need(85) < need(60) && need(60) < need(35));
+  // Descer demais pede um salário fora do comum, e deixar o país pesa como descer mais; voltar para casa não pesa. Veterano aceita um pouco mais, não tudo.
+  const goes = (reputation: number, over: { country?: string; confederation?: string } = {}, age = 26, country = '1') => {
+    const p = man('x', 'Clube', { country, age, seasonAge: age, level: 90 }), r = answerPlayer('1', 2027, p, club('buyer', 'Clube', 60), [...squad, p], { ...club('buyer', 'Destino', reputation), ...over }, 1);
+    assert.ok(!r.ok); return r.reason === 'wage';
+  };
+  const near = { country: '2' }, overseas = { country: '3', confederation: '2' };
+  assert.deepEqual([[31, {}], [29, {}], [39, near], [41, near], [49, overseas], [51, overseas]].map(([r, c]) => goes(r as number, c as object)), [true, false, false, true, false, true]);
+  assert.deepEqual([goes(31, overseas, 26, '3'), goes(21, {}, 33), goes(19, {}, 33), goes(39, overseas, 33), goes(41, overseas, 33)], [true, true, false, false, true]);
   // A estimativa erra, é estável e nunca lê o potencial.
   const seen = observe('1', rival, young, 2027);
   assert.notEqual(seen.level, young.level);

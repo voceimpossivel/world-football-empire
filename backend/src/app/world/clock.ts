@@ -126,8 +126,8 @@ async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, n
 }
 
 async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
-  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null }>(
-    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, f.attempt leg, o.home_score "firstHome", o.away_score "firstAway", g.body regulation, ht.category, k.format, k.tier,
+  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null; region: string | null }>(
+    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, f.attempt leg, o.home_score "firstHome", o.away_score "firstAway", g.body regulation, ht.category, k.format, k.tier, k.region,
        ARRAY[f.world_day::text, coalesce(h.name, 'seleção ' || hk.code), ht.category, coalesce(a.name, 'seleção ' || ak.code), at.category] key
      FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id LEFT JOIN clubs.club h ON h.id = ht.club_id LEFT JOIN world.country hk ON hk.id = ht.country_id
      JOIN clubs.team at ON at.id = f.away_team_id LEFT JOIN clubs.club a ON a.id = at.club_id LEFT JOIN world.country ak ON ak.id = at.country_id
@@ -145,7 +145,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys()])]));
   const barred = (team: string): ReadonlySet<string> => out.get(team)!;
   const waiting = new Set(teams);
-  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct) => {
+  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct, easy: boolean) => {
     waiting.delete(team);
     // Quem está inscrito em duas equipes joga uma vez por dia, e suspenso ou não inscrito não entra neste campeonato. Com desfalques demais, o clube completa a equipe.
     const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId) && !barred(t).has(c.playerId));
@@ -154,16 +154,17 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const all = rest ?? await reinforce(tx, u, team, free(team), conduct.bench, new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team);
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
-    const coached = b?.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules) : null;
+    const coached = b?.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules, easy) : null;
     const xi = coached ? coached.xi : pickLineup(squad, conduct.bench, mine);
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
-    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.progress)), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
+    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready)), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
   };
   const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];
   for (const f of rows) {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
-    const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, conduct = conductOf(f.regulation), sides = [await side(f.home, f.away, true, rules, conduct), await side(f.away, f.home, false, rules, conduct)] as const;
+    const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, conduct = conductOf(f.regulation), easy = f.region !== null && f.category === 'men_first' && (f.stage === 'liga' || f.stage === 'grupos'); // estadual antes do mata-mata
+    const sides = [await side(f.home, f.away, true, rules, conduct, easy), await side(f.away, f.home, false, rules, conduct, easy)] as const;
     for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
     // No jogo de volta, a soma começa com a ida, em que o mando era do outro. Copa sem regulamento não tem ida: o segundo jogo é desempate.
     const decider = deciderOf(f.regulation, f.stage, f.leg, f.format), second = f.regulation !== null && f.leg === 2;

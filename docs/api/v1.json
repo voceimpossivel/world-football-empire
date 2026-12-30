@@ -3941,6 +3941,13 @@
                           "format": "date",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "academy",
+                            "signing"
+                          ]
+                        },
                         "percent": {
                           "type": "integer",
                           "minimum": 0,
@@ -3949,6 +3956,7 @@
                       },
                       "required": [
                         "since",
+                        "kind",
                         "percent"
                       ],
                       "additionalProperties": false
@@ -4639,6 +4647,13 @@
                           "format": "date",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "academy",
+                            "signing"
+                          ]
+                        },
                         "percent": {
                           "type": "integer",
                           "minimum": 0,
@@ -4647,6 +4662,7 @@
                       },
                       "required": [
                         "since",
+                        "kind",
                         "percent"
                       ],
                       "additionalProperties": false
@@ -5319,6 +5335,13 @@
                           "format": "date",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "academy",
+                            "signing"
+                          ]
+                        },
                         "percent": {
                           "type": "integer",
                           "minimum": 0,
@@ -5327,6 +5350,7 @@
                       },
                       "required": [
                         "since",
+                        "kind",
                         "percent"
                       ],
                       "additionalProperties": false
@@ -6035,6 +6059,13 @@
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                             },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "academy",
+                                "signing"
+                              ]
+                            },
                             "percent": {
                               "type": "integer",
                               "minimum": 0,
@@ -6043,6 +6074,7 @@
                           },
                           "required": [
                             "since",
+                            "kind",
                             "percent"
                           ],
                           "additionalProperties": false
@@ -6727,6 +6759,13 @@
                           "format": "date",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "academy",
+                            "signing"
+                          ]
+                        },
                         "percent": {
                           "type": "integer",
                           "minimum": 0,
@@ -6735,6 +6774,7 @@
                       },
                       "required": [
                         "since",
+                        "kind",
                         "percent"
                       ],
                       "additionalProperties": false
@@ -7396,6 +7436,13 @@
                           "format": "date",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "academy",
+                            "signing"
+                          ]
+                        },
                         "percent": {
                           "type": "integer",
                           "minimum": 0,
@@ -7404,6 +7451,7 @@
                       },
                       "required": [
                         "since",
+                        "kind",
                         "percent"
                       ],
                       "additionalProperties": false
@@ -7742,8 +7790,15 @@
                           "pattern": "^[1-9][0-9]{0,17}$"
                         },
                         "clubId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]{0,17}$"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "name": {
                           "type": "string"
@@ -12904,6 +12959,10 @@
             "type": "string",
             "pattern": "^[1-9][0-9]?$"
           },
+          "maxWageCentsMonth": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
+          },
           "limit": {
             "default": "50",
             "type": "string",
@@ -12912,10 +12971,6 @@
           "cursor": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
-          },
-          "maxWageCentsMonth": {
-            "type": "string",
-            "pattern": "^[1-9][0-9]{0,14}$"
           }
         },
         "required": [
@@ -13389,8 +13444,15 @@
                               "pattern": "^[1-9][0-9]{0,17}$"
                             },
                             "clubId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]{0,17}$"
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[1-9][0-9]{0,17}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "name": {
                               "type": "string"
@@ -13615,8 +13677,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -13660,8 +13729,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -13886,8 +13962,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -13958,8 +14041,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -14029,8 +14119,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -14257,8 +14354,15 @@
                           "pattern": "^[1-9][0-9]{0,17}$"
                         },
                         "clubId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]{0,17}$"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "name": {
                           "type": "string"
@@ -14486,8 +14590,15 @@
                                   "pattern": "^[1-9][0-9]{0,17}$"
                                 },
                                 "clubId": {
-                                  "type": "string",
-                                  "pattern": "^[1-9][0-9]{0,17}$"
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[1-9][0-9]{0,17}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "name": {
                                   "type": "string"
@@ -14695,8 +14806,15 @@
                               "pattern": "^[1-9][0-9]{0,17}$"
                             },
                             "clubId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]{0,17}$"
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[1-9][0-9]{0,17}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "name": {
                               "type": "string"
@@ -14900,8 +15018,15 @@
                           "pattern": "^[1-9][0-9]{0,17}$"
                         },
                         "clubId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]{0,17}$"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "name": {
                           "type": "string"
@@ -14947,8 +15072,15 @@
                               "pattern": "^[1-9][0-9]{0,17}$"
                             },
                             "clubId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]{0,17}$"
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[1-9][0-9]{0,17}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "name": {
                               "type": "string"
@@ -15472,8 +15604,15 @@
                             "pattern": "^[1-9][0-9]{0,17}$"
                           },
                           "clubId": {
-                            "type": "string",
-                            "pattern": "^[1-9][0-9]{0,17}$"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]{0,17}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "name": {
                             "type": "string"
@@ -15803,8 +15942,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -15848,8 +15994,15 @@
                       "pattern": "^[1-9][0-9]{0,17}$"
                     },
                     "clubId": {
-                      "type": "string",
-                      "pattern": "^[1-9][0-9]{0,17}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -18100,6 +18253,32 @@
               }
             ]
           },
+          "nextWindow": {
+            "type": "object",
+            "properties": {
+              "calledOn": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "from": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              }
+            },
+            "required": [
+              "calledOn",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
           "fixtures": {
             "type": "array",
             "items": {
@@ -18243,6 +18422,7 @@
           "teamId",
           "country",
           "callUp",
+          "nextWindow",
           "fixtures"
         ],
         "additionalProperties": false
@@ -19644,6 +19824,10 @@
             "type": "string",
             "pattern": "^[1-9][0-9]{0,14}$"
           },
+          "maxWageCentsMonth": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
+          },
           "limit": {
             "default": "50",
             "type": "string",
@@ -19651,7 +19835,7 @@
           },
           "cursor": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
+            "pattern": "^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
           }
         },
         "required": [
@@ -19794,6 +19978,21 @@
                 "guideFeeCents": {
                   "type": "string",
                   "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                "guideWageCentsMonth": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                "interest": {
+                  "type": "string",
+                  "enum": [
+                    "likely",
+                    "unlikely",
+                    "no"
+                  ]
+                },
+                "fitsPayroll": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -19805,7 +20004,10 @@
                 "category",
                 "club",
                 "level",
-                "guideFeeCents"
+                "guideFeeCents",
+                "guideWageCentsMonth",
+                "interest",
+                "fitsPayroll"
               ],
               "additionalProperties": false
             }
