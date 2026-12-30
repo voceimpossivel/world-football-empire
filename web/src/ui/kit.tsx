@@ -191,7 +191,9 @@ export function PageTitle({ children, sub, club, small, art, scene }: { children
     ref.current!.focus({ preventScroll: true });
   }, [path]);
   const text = <div className="page-title"><h1 ref={ref} tabIndex={-1}>{children}</h1>{sub}</div>;
-  return club !== undefined ? <Hero club={club} small={small ?? false} art={art}>{text}</Hero> : scene ? <div className="hero small">{text}</div> : text;
+  if (club !== undefined) return <Hero club={club} small={small ?? false} art={art}>{text}</Hero>;
+  if (scene) return <div className="hero small">{text}</div>;
+  return text;
 }
 
 /** Cabeçalho de coluna que ordena. */
