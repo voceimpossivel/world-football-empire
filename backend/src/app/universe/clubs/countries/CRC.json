@@ -2,10 +2,12 @@
   "country": "CRC",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391307334"
+    "https://en.wikipedia.org/w/index.php?oldid=1391307334",
+    "https://es.wikipedia.org/w/index.php?oldid=176739083"
   ],
   "competitions": [
-    {"competition": "Primera División", "season": 2026, "tier": 1, "entries": {"clubes": ["crc-saprissa", "crc-alajuelense", "crc-cartagines", "crc-guadalupe", "crc-herediano", "crc-liberia", "crc-perez-zeledon", "crc-puntarenas", "crc-san-carlos", "crc-sporting"]}}
+    {"competition": "Primera División", "season": 2026, "tier": 1, "entries": {"clubes": ["crc-saprissa", "crc-alajuelense", "crc-cartagines", "crc-guadalupe", "crc-herediano", "crc-liberia", "crc-perez-zeledon", "crc-puntarenas", "crc-san-carlos", "crc-sporting"]}},
+    {"competition": "Segunda División", "season": 2026, "tier": 2, "entries": {"clubes": ["crc-c-s-uruguay-de-coronado", "crc-a-d-aserri-f-c", "crc-a-d-carmelita", "crc-a-d-cariari-pococi", "crc-municipal-grecia", "crc-quepos-cambute-fc", "crc-jicaral-sercoba", "crc-cofutpa-u-san-jose", "crc-fc-moravia-fcm", "crc-a-d-sarchi", "crc-santa-cruz-pfa", "crc-santa-ana-futbol-club", "crc-pitbulls-santa-barbara", "crc-a-d-rosario"]}}
   ],
   "clubs": [
     {"id": "crc-saprissa", "name": "Saprissa", "short": "SAP", "region": "SJ", "city": "San Juan", "founded": 1935, "stadium": "Ricardo Saprissa", "capacity": 23112, "colours": ["#FFFFFF", "#830042"], "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q868582"},
@@ -17,6 +19,20 @@
     {"id": "crc-perez-zeledon", "name": "Pérez Zeledón", "short": "PER", "region": "SJ", "city": "San Isidro de El General", "founded": 1991, "stadium": "Estadio Municipal", "capacity": 3259, "colours": ["#001A4D", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q290878"},
     {"id": "crc-puntarenas", "name": "Puntarenas", "short": "PUN", "region": "P", "city": "Puntarenas", "founded": 2004, "stadium": "\"Lito\" Pérez", "capacity": 4105, "colours": ["#FF6000", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q958577"},
     {"id": "crc-san-carlos", "name": "San Carlos", "short": "SAN", "region": "A", "city": "Ciudad Quesada", "founded": 1965, "stadium": "Carlos Ugalde", "capacity": 4080, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q290891"},
-    {"id": "crc-sporting", "name": "Sporting", "short": "SPO", "region": "SJ", "city": "San José", "founded": 2016, "stadium": "Ernesto Rohrmoser", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q24828730"}
+    {"id": "crc-sporting", "name": "Sporting", "short": "SPO", "region": "SJ", "city": "San José", "founded": 2016, "stadium": "Ernesto Rohrmoser", "capacity": 3000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q24828730"},
+    {"id": "crc-c-s-uruguay-de-coronado", "name": "C.S. Uruguay de Coronado", "short": "CSU", "region": null, "city": "Coronado", "founded": 1936, "stadium": "Municipal El Labrador", "capacity": 2500, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q1024486"},
+    {"id": "crc-a-d-aserri-f-c", "name": "A.D. Aserrí F.C.", "short": "ADA", "region": null, "city": "Aserrí", "founded": 1940, "stadium": "Arabelo Fallas", "capacity": 2500, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q5708100"},
+    {"id": "crc-a-d-carmelita", "name": "A.D. Carmelita", "short": "ADC", "region": null, "city": "Alajuela", "founded": 1948, "stadium": "Rafael Bolaños", "capacity": 2400, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q290806"},
+    {"id": "crc-a-d-cariari-pococi", "name": "A.D. Cariari Pococí", "short": "ADR", "region": null, "city": "Pococí", "founded": 1972, "stadium": "Bernardo Veach", "capacity": 2200, "colours": ["#EE2E24", "#0000FF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q17462471"},
+    {"id": "crc-municipal-grecia", "name": "Municipal Grecia", "short": "MUN", "region": null, "city": "Grecia", "founded": 1998, "stadium": "Puente Piedra", "capacity": 3354, "colours": ["#010187", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q3625217"},
+    {"id": "crc-quepos-cambute-fc", "name": "Quepos Cambute FC", "short": "QCF", "region": null, "city": "Quepos", "founded": 1996, "stadium": "Finca Damas", "capacity": 1000, "colours": ["#FF6000", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q113133293"},
+    {"id": "crc-jicaral-sercoba", "name": "Jicaral Sercoba", "short": "JIC", "region": null, "city": "Lepanto", "founded": 2007, "stadium": "Asociación Cívica Jicaraleña", "capacity": 1500, "colours": ["#0191D4", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q16489036"},
+    {"id": "crc-cofutpa-u-san-jose", "name": "COFUTPA - U San Jose", "short": "CUS", "region": null, "city": "Palmares", "founded": 2012, "stadium": "Jorge \"Palmareño\" Solís", "capacity": 4000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q20022300"},
+    {"id": "crc-fc-moravia-fcm", "name": "FC Moravia FCM", "short": "FMF", "region": null, "city": "Moravia", "founded": 2017, "stadium": "José \"Colleya\" Fonseca", "capacity": 5000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q5510497"},
+    {"id": "crc-a-d-sarchi", "name": "A.D Sarchí", "short": "ADS", "region": null, "city": "Sarchí", "founded": 2020, "stadium": "Eliécer Pérez", "capacity": 2500, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q113111388"},
+    {"id": "crc-santa-cruz-pfa", "name": "Santa Cruz PFA", "short": "SCP", "region": null, "city": "Santa Cruz", "founded": 2022, "stadium": "Cacique Diria", "capacity": 2000, "colours": ["#ECCE48", "#0E8A34"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q118753400"},
+    {"id": "crc-santa-ana-futbol-club", "name": "Santa Ana Fútbol Club", "short": "SAF", "region": null, "city": "Santa Ana", "founded": 1993, "stadium": "Piedades de Santa Ana", "capacity": 2000, "colours": ["#009FC7", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q39080949"},
+    {"id": "crc-pitbulls-santa-barbara", "name": "Pitbulls Santa Bárbara", "short": "PSB", "region": null, "city": "Santa Bárbara", "founded": 2024, "stadium": "Carlos Alvarado", "capacity": 5000, "colours": ["#0F3E8D", "#000000"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q127416056"},
+    {"id": "crc-a-d-rosario", "name": "A.D. Rosario", "short": "ADO", "region": null, "city": "Naranjo", "founded": null, "stadium": "Rafael Bolaños", "capacity": 2500, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": null}
   ]
 }
