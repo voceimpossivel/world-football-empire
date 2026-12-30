@@ -41,6 +41,7 @@ float veil = mix((1.0 - smoothstep(wide - soft, wide + soft, middle)), 1.0, smoo
 veil = smoothstep(0.35, 0.65, veil) * smoothstep(0.02, 0.12, vStrip.y); if (veil < 0.1) discard;
 diffuseColor.rgb = mix(uHair, uTips, smoothstep(0.3, 0.9, vStrip.y) * step(0.0, vStrip.w)) * mix(0.42, 1.12, smoothstep(0.0, 0.75, vStrip.y)) * (0.62 + 0.75 * hair_) * (0.55 + 0.9 * grain(vStrip.z * 17.0)); diffuseColor.a = veil;`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+reflectedLight.indirectSpecular *= 0.3; reflectedLight.directSpecular *= 0.45;
 #if NUM_DIR_LIGHTS > 0
 { // Brilho que corre atravessado nos fios, e não em mancha redonda.
   vec3 h = normalize(directionalLights[0].direction + normalize(vViewPosition)); float t = dot(normalize(vAlong) + normal * (0.10 + 0.12 * (hair_ - 0.5)), h), s = sqrt(max(0.0, 1.0 - t * t));

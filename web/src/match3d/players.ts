@@ -285,6 +285,13 @@ const FLESH = /* glsl */ `
 #ifndef LITE
 if (part == 5) reflectedLight.directSpecular += vec3(1.0, 0.98, 0.94) * glint * 0.9;
 #endif
+// Entre os fios o claro do céu se perde: sem isto o cabelo preto fica cinza na partida.
+// Tecido e olho devolvem só um pouco do verde do gramado: a camisa branca ficava verde na sombra.
+if (part == 1 || part == 2 || part == 5 || (part == 0 && vRest.y <= uSock)) {
+  float soft_ = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, soft_ * diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)), 0.001), 0.75);
+}
+if (part == 5) reflectedLight.indirectSpecular = vec3(dot(reflectedLight.indirectSpecular, vec3(0.30, 0.59, 0.11))) * 0.55;
+if (part == 4) { reflectedLight.indirectSpecular *= 0.3; reflectedLight.directSpecular *= 0.45; }
 #if NUM_DIR_LIGHTS > 0 && !defined(LITE)
 if ((part == 6 || (part == 0 && vRest.y > uSock)) && uHair.r >= 0.0) {
   float lit = dot(geometryNormal, directLight.direction), wrap = max(0.0, (lit + 0.42) / 1.42) - max(0.0, lit), shine = pow(1.0 - max(0.0, dot(geometryNormal, geometryViewDir)), 4.0);
