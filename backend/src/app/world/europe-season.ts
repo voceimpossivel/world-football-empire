@@ -4,7 +4,7 @@ import { linkAward, regulations } from '../../modules/competitions/contract.ts';
 import { openCupSeason, openStagedSeason } from './divisions.ts';
 import { openNextUefa } from './uefa.ts';
 
-const { EUROPE, EUROPE_CUPS } = regulations;
+const { EUROPE, EUROPE_CUPS, EUROPE_SINGLE } = regulations;
 interface Country { universeId: string; countryId: string; code: string; seed: string }
 interface Edition { id: string; competition: string; rules: string; tier: number | null; regulation: string; finished: boolean }
 
@@ -53,7 +53,7 @@ async function openCups(tx: Tx, c: Country, season: string, cups: readonly regul
 export async function autumnCountries(tx: Tx, universeId: string): Promise<Set<string>> {
   return new Set((await tx.query<{ id: string }>(
     `SELECT DISTINCT c.country_id id FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id JOIN competitions.regulation r ON r.id = e.regulation_id
-     WHERE c.universe_id = $1 AND c.tier = 1 AND r.name = ANY($2)`, [universeId, EUROPE.map((e) => e.first.name)])).rows.map((r) => r.id));
+     WHERE c.universe_id = $1 AND c.tier = 1 AND r.name = ANY($2)`, [universeId, [...EUROPE, ...EUROPE_SINGLE].map((e) => e.first.name)])).rows.map((r) => r.id));
 }
 
 /**
@@ -64,10 +64,19 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
   const day = u.day.slice(5), season = u.day.slice(0, 4), next = String(Number(season) + 1);
   if (day < '06-21' || day > '07-31') return 0;
   const { rows } = await tx.query<{ id: string; code: string }>(
-    `SELECT k.id, k.code FROM world.country k WHERE k.universe_id = $1 AND k.code = ANY($2) AND EXISTS (SELECT 1 FROM competitions.competition c WHERE c.country_id = k.id AND c.tier = 1) ORDER BY k.code`, [u.id, EUROPE.map((e) => e.code)]);
+    `SELECT k.id, k.code FROM world.country k WHERE k.universe_id = $1 AND k.code = ANY($2) AND EXISTS (SELECT 1 FROM competitions.competition c WHERE c.country_id = k.id AND c.tier = 1) ORDER BY k.code`, [u.id, [...EUROPE, ...EUROPE_SINGLE].map((e) => e.code)]);
   let made = 0;
   for (const k of rows) {
-    const e = EUROPE.find((x) => x.code === k.code)!, c: Country = { universeId: u.id, countryId: k.id, code: k.code, seed: u.seed }, past = await editions(tx, c, season, namesOf(e));
+    const c: Country = { universeId: u.id, countryId: k.id, code: k.code, seed: u.seed }, single = EUROPE_SINGLE.find((x) => x.code === k.code);
+    if (single) {
+      // Uma divisão só: os mesmos clubes, na ordem em que terminaram.
+      const [p] = await editions(tx, c, season, [single.first.name]);
+      if (!p?.finished || (await editions(tx, c, next, [single.first.name])).length) continue;
+      const clubes = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 ORDER BY position', [p.id])).rows.map((r) => r.t);
+      if ((await openStagedSeason(tx, { competitionId: p.competition, season: next, ruleSetId: p.rules, regulation: current(single.first, next), pools: { clubes }, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:men_first:${next}:1`)) })).created) made++;
+      continue;
+    }
+    const e = EUROPE.find((x) => x.code === k.code)!, past = await editions(tx, c, season, namesOf(e));
     // Só reabre a copa que o mundo já tinha.
     const all = EUROPE_CUPS.filter((x) => x.code === k.code), held = await editions(tx, c, season, all.map((x) => x.next.name)), cups = all.filter((x) => held.some((h) => h.regulation === x.next.name));
     if (past.length < namesOf(e).length || past.some((x) => !x.finished) || held.some((x) => !x.finished) || (await editions(tx, c, next, namesOf(e))).length) continue;

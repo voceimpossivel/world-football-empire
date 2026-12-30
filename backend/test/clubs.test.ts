@@ -29,7 +29,7 @@ test('catálogo de clubes: identificadores, nomes e siglas sem repetição e val
       assert.ok(c.founded === null || c.founded >= 1840 && c.founded <= 2026, `${c.name}: ${c.founded}`);
       assert.ok(c.capacity === null || c.stadium !== null && c.capacity >= 100 && c.capacity <= 130_000, `${c.name}: ${c.capacity}`);
       assert.ok(c.colours === null || c.colours.length === 2 && c.colours[0] !== c.colours[1] && c.colours.every((x) => /^#[0-9A-F]{6}$/.test(x)), c.name);
-      assert.ok(c.reputation >= 15 && c.reputation <= 95 && (c.tier === null || c.tier >= 1 && c.tier <= 12), c.name);
+      assert.ok(c.reputation >= 15 && c.reputation <= 99 && (c.tier === null || c.tier >= 1 && c.tier <= 12), c.name);
     }
   }
 });

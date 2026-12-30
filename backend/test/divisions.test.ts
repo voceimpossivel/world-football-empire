@@ -34,7 +34,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
     const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(
       `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f
        JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN world.country k ON k.id = c.country_id
-       WHERE e.regulation_id IS NOT NULL AND (k.code IS NULL OR k.code <> ALL($1)) ORDER BY f.world_day, f.id`, [regulations.EUROPE.map((e) => e.code)])).rows;
+       WHERE e.regulation_id IS NOT NULL AND (k.code IS NULL OR k.code <> ALL($1)) ORDER BY f.world_day, f.id`, [[...regulations.EUROPE, ...regulations.EUROPE_SINGLE].map((e) => e.code)])).rows;
     for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
       queue.push(...o.games.map((x) => ({ editionId: o.editionId, round: x.round, slot: x.slot, attempt: x.attempt, homeTeamId: x.homeTeamId, awayTeamId: x.awayTeamId })));
   });

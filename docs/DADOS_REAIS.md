@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão tem 750 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 357 da Europa, as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda 26 clubes de divisões mais baixas que ainda estavam numa copa e 59 de outros 32 países que estão num torneio da Uefa ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 23 da C e 38 da D, elenco em parte real, completado até 24 com inventados. São **2.015 profissionais reais**. Nos outros 649, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 860 clubes reais em 2027: 235 do Brasil, os 158 da primeira divisão dos outros nove países da Conmebol e 467 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, a primeira de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia, 26 clubes de divisões mais baixas que ainda estavam numa copa e 27 de outros 22 países que estão num torneio da Uefa ([abaixo](#europa)). No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 23 da C e 38 da D, elenco em parte real, completado até 24 com inventados. São **2.015 profissionais reais**. Nos outros 759, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os elencos das Séries A e B, de fim de 2026, têm 1.204 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
@@ -17,7 +17,14 @@ A temporada europeia já está no meio quando o mundo começa, em 10 de janeiro 
 - Os placares lidos diferem em um gol da tabela publicada em alguns clubes (Braga, Ajax, Go Ahead Eagles, Telstar e Willem II).
 - **Todos os atletas dos clubes europeus são inventados**, e a renda dos clubes de cada país é estimativa nossa, sem fonte.
 - A edição leva o ano em que termina: a temporada 2026/27 é a de 2027.
-- As vagas europeias aparecem na tabela, mas a Liga dos Campeões, a Liga Europa e a Liga Conferência ainda não são disputadas. A terceira divisão não existe no mundo: ninguém cai da segunda nem sobe para ela.
+- As vagas europeias aparecem na tabela, e a Liga dos Campeões, a Liga Europa e a Liga Conferência são disputadas ([abaixo](#europa)). A terceira divisão não existe no mundo: ninguém cai da segunda nem sobe para ela.
+
+**Mais dez primeiras divisões.** Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia também entram na tabela real de 30/12/2026, com as punições de Anderlecht (1) e Volos (3), e cada uma segue o próprio formato: três turnos e divisão em dois grupos na Escócia e na Suíça, quatro turnos na Croácia, grupos por colocação na Áustria, Grécia, Dinamarca e Tchéquia. Limites:
+
+- **Ninguém cai:** a segunda divisão desses países ainda não é jogada, e na temporada seguinte voltam os mesmos clubes.
+- **Basel x Zürich**, interrompido em 19/12/2026, não conta e é jogado de novo.
+- Na Tchéquia, do sétimo ao décimo lugar ninguém joga depois da fase regular, porque o formato do grupo deles não foi confirmado. Na Grécia, os pontos levados a cada grupo são os da regra de 2025–26.
+- As datas das fases finais são estimadas, menos as da Grécia.
 
 **Copas nacionais.** FA Cup, EFL Cup (Copa da Liga Inglesa), Copa del Rey, Coppa Italia, DFB-Pokal, Taça de Portugal e KNVB Beker começam na fase em que estavam em 30/12/2026, com os confrontos e mandos reais já sorteados, em `clubs/results/cups-2027.json`; o resto é sorteado e jogado no jogo. Limites:
 
@@ -29,11 +36,11 @@ A temporada europeia já está no meio quando o mundo começa, em 10 de janeiro 
 
 **Torneios da Uefa.** Liga dos Campeões, Liga Europa e Liga Conferência de 2026–27 começam no ponto em que estavam em 30/12/2026: 324 placares reais e as duas rodadas de janeiro já marcadas nas duas primeiras, em `clubs/results/uefa-2027.json`; a Conferência já tinha acabado a fase de liga e abre na repescagem. A classificação que sai dos placares foi conferida com a publicada. Limites:
 
-- Os 59 clubes de países sem liga no jogo (`real-guests.ts`) só disputam o torneio da Uefa: não têm campeonato nacional, e o dinheiro deles sai dessa conta. Nome, cidade, cores e estádio são reais; os elencos são inventados, com nomes comuns em cada país.
-- Na temporada seguinte cada país mantém o número de vagas que tinha. Nos sete países com liga elas vêm da tabela, da copa nacional e dos títulos europeus; nos outros, os mesmos clubes voltam, porque o jogo não tem de onde tirar outros.
+- Os 27 clubes de países sem liga no jogo (`real-guests.ts`) só disputam o torneio da Uefa: não têm campeonato nacional, e o dinheiro deles sai dessa conta. Nome, cidade, cores e estádio são reais; os elencos são inventados, com nomes comuns em cada país.
+- Na temporada seguinte cada país mantém o número de vagas que tinha. Nos dezessete países com liga elas vêm da tabela, da copa nacional quando é jogada e dos títulos europeus; nos outros, os mesmos clubes voltam, porque o jogo não tem de onde tirar outros.
 - Os jogos que caem na mesma semana de uma copa nacional têm prioridade; quem muda de dia é a copa.
 
-O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe-cups.ts` e `uefa.ts`, em `backend/src/modules/competitions/`.
+O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe-single.ts`, `europe-cups.ts` e `uefa.ts`, em `backend/src/modules/competitions/`.
 
 ## De onde vem cada coisa
 
