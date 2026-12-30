@@ -36,6 +36,37 @@ const MEXICO: Published = {
     'as datas do Apertura 2027 são estimadas', 'não há rebaixamento, como na vida real', CARDS, WINDOWS, LIST],
 };
 
+/**
+ * Estado ou província de cada clube, na ordem que junta tanto as cinco divisões de 2027–28, de seis em seis, quanto as duas conferências, de quinze em quinze.
+ * A Califórnia vai em duas partes (CAN e CAS), porque o San Jose fica na divisão Noroeste, longe dos vizinhos do sul.
+ */
+export const MLS_REGIONS = ['QC', 'MA', 'NY', 'NJ', 'PA', 'ON', 'GA', 'NC', 'DC', 'FL', 'TN', 'IL', 'OH', 'MO', 'MN', 'TX', 'CAS', 'CO', 'OR', 'UT', 'WA', 'CAN', 'BC'] as const;
+const MLS_TABLE = table('wins', 'goal_difference', 'goals_for', 'away_difference', 'away_goals'), MLS_CONDUCT: Conduct = { yellows: 5, bench: 9, varFrom: 'conferencias' };
+const MLS_LIMITS = ['fair play não entra no desempate, e depois dos gols fora vem o sorteio', 'ninguém é rebaixado, como na vida real', 'as regras de elenco da liga, como o teto salarial e os jogadores designados, não são aplicadas', CARDS, WINDOWS, LIST];
+const mlsTie = (key: string, from: readonly Source[], legs: 1 | 2, pairing: 'inside' | 'fixed' | 'bracket'): Stage => ({ key, kind: 'knockout', from, legs, tie: ['penalties'], extraTime: true, pairing, host: 'merit' });
+/** A temporada curta de fevereiro a maio de 2027, só dentro de cada conferência, que leva a liga ao calendário de julho a maio. */
+export const MLS_SPRINT: Published = {
+  name: 'Major League Soccer', version: 2027, pools: { clubes: 30 }, conduct: MLS_CONDUCT,
+  stages: [{ key: 'conferencias', kind: 'groups', from: [{ pool: 'clubes' }], groups: 2, legs: 1, table: MLS_TABLE, near: MLS_REGIONS },
+    mlsTie('oitavas', [at('conferencias', 1, 8)], 1, 'inside'), mlsTie('quartas', [winners('oitavas')], 1, 'bracket'), mlsTie('semifinal', [winners('quartas')], 1, 'bracket'), mlsTie('final', [winners('semifinal')], 1, 'bracket')],
+  champion: winners('final'),
+  sources: ['https://www.mlssoccer.com/2027sprintseason/news/2027-mls-sprint-season-what-to-know', 'https://en.wikipedia.org/wiki/2027_Major_League_Soccer_season'],
+  simplified: ['as datas do mata-mata são estimadas, menos a da final, e prorrogação e pênaltis nele não foram achados em fonte', 'na final joga em casa quem ficou mais bem colocado na conferência; no empate de colocação, quem fez mais pontos', ...MLS_LIMITS],
+};
+/** De julho a maio: cinco divisões, todos contra todos ao menos uma vez e uma tabela só. */
+export const MLS_FULL: Published = {
+  name: 'Major League Soccer', version: 2028, pools: { clubes: 30 }, conduct: { ...MLS_CONDUCT, varFrom: 'divisoes' },
+  stages: [{ key: 'divisoes', kind: 'groups', from: [{ pool: 'clubes' }], groups: 5, legs: 2, table: MLS_TABLE, near: MLS_REGIONS, rounds: [1, 5] },
+    { key: 'geral', kind: 'groups', from: [at('divisoes', 1, 6)], groups: 5, legs: 1, table: MLS_TABLE, near: MLS_REGIONS, meet: 'outside', overall: true },
+    { key: 'divisoes_final', kind: 'groups', from: [at('divisoes', 1, 6)], groups: 5, legs: 2, table: MLS_TABLE, like: 'divisoes', rounds: [6, 10], carry: { stages: ['divisoes'] } },
+    mlsTie('oitavas', [at('divisoes_final', 1), { annual: true, best: 11, besides: { stage: 'divisoes_final', from: 1, to: 1 } }], 2, 'fixed'), mlsTie('quartas', [winners('oitavas')], 2, 'bracket'),
+    mlsTie('semifinal', [winners('quartas')], 1, 'bracket'), mlsTie('final', [winners('semifinal')], 1, 'bracket')],
+  annual: ['divisoes', 'geral', 'divisoes_final'], champion: winners('final'),
+  sources: ['https://www.mlssoccer.com/news/mls-new-competition-format-divisions-playoffs-structure-2027-28', 'https://www.nbcwashington.com/news/sports/soccer/mls-new-competition-format-postseason-2027-28/4191222/'],
+  simplified: ['a ordem dos 16 no mata-mata é a da tabela geral, mesmo para os campeões de divisão: a liga ainda não disse como os ordena', 'a liga ainda não decidiu entre prorrogação e pênaltis diretos; o jogo usa a prorrogação',
+    'quem recebe quem nos jogos entre divisões é sorteado', 'as datas são estimadas dentro dos meses anunciados', ...MLS_LIMITS],
+};
+
 export const WORLD_CALENDAR: readonly CalendarLeague[] = [
   { code: 'MEX', league: MEXICO },
   { code: 'NOR', league: single('Eliteserien', 16, 2, table('goal_difference', 'goals_for', 'head_to_head'), VAR, ['https://www.eliteserien.no/nyheter/slik-spilles-2027-sesongen'], [TIES]) },

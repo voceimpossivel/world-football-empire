@@ -6,9 +6,9 @@ import { EUROPE } from './europe.ts';
 import { AUTUMN_SINGLE, EUROPE_SINGLE, WORLD_AUTUMN } from './europe-single.ts';
 import { EUROPE_CUPS } from './europe-cups.ts';
 import { UEFA } from './uefa.ts';
-import { WORLD_CALENDAR } from './world.ts';
+import { MLS_FULL, MLS_REGIONS, MLS_SPRINT, WORLD_CALENDAR } from './world.ts';
 
-export { AUTUMN_SINGLE, EUROPE, EUROPE_CUPS, EUROPE_SINGLE, WORLD_AUTUMN, SOUTH_AMERICA, STATES, UEFA, WORLD_CALENDAR };
+export { MLS_FULL, MLS_REGIONS, MLS_SPRINT, AUTUMN_SINGLE, EUROPE, EUROPE_CUPS, EUROPE_SINGLE, WORLD_AUTUMN, SOUTH_AMERICA, STATES, UEFA, WORLD_CALENDAR };
 export type { EuropeanCup } from './europe-cups.ts';
 export type { EuropeanCountry } from './europe.ts';
 
@@ -180,4 +180,4 @@ export const WORLD_CUP: Published = {
   conduct: { yellows: 2, clearBefore: ['fase32', 'semifinal'], bench: 15, varFrom: 'grupos' },
   champion: winners('final'), sources: ['https://www.mlssoccer.com/news/2026-fifa-world-cup-tiebreakers-how-can-teams-advance', 'https://www.mlssoccer.com/news/2026-fifa-world-cup-yellow-card-and-suspension-rules'], simplified: WORLD48_GAPS,
 };
-export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups]), ...WORLD_CALENDAR.map((x) => x.league), ...AUTUMN_SINGLE.map((c) => c.first), ...EUROPE.flatMap((c) => [c.first, c.second, ...(c.playoff ? [c.playoff.regulation] : [])]), ...EUROPE_CUPS.flatMap((c) => [c.now, c.next]), ...UEFA];
+export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, WORLD_CUP, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups]), ...WORLD_CALENDAR.map((x) => x.league), ...AUTUMN_SINGLE.map((c) => c.first), MLS_FULL, ...EUROPE.flatMap((c) => [c.first, c.second, ...(c.playoff ? [c.playoff.regulation] : [])]), ...EUROPE_CUPS.flatMap((c) => [c.now, c.next]), ...UEFA];

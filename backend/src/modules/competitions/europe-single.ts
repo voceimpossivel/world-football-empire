@@ -1,6 +1,7 @@
 import type { Published } from './regulations.ts';
 import type { TableRule } from './standings.ts';
 import type { Conduct, GroupStage, Source, Stage } from './tournament.ts';
+import { MLS_SPRINT } from './world.ts';
 
 /**
  * A primeira divisão de outros países, de julho ou agosto a maio, sem a segunda. `version` é o ano em que a temporada acaba: 2027 é 2026–27.
@@ -92,4 +93,5 @@ export const WORLD_AUTUMN: readonly EuropeanLeague[] = [
   { code: 'ALG', list: 'Ligue 1', first: far('Ligue 1 da Argélia', 16, [league(DIRECT)], ['https://lagazettedufennec.com/nouvelle-saison-de-la-ligue-1-mobilis-le-calendrier-complet/', wiki('Algerian_Ligue_Professionnelle_1')], ['depois do confronto direto vale o saldo geral, e não o do primeiro turno, como na regra']) },
 ];
 /** Todas as ligas de uma divisão que atravessam o ano. */
-export const AUTUMN_SINGLE: readonly EuropeanLeague[] = [...EUROPE_SINGLE, ...WORLD_AUTUMN];
+/** A MLS nasce com o mundo na temporada curta de 2027, ainda por começar, e reabre em julho como as outras. */
+export const AUTUMN_SINGLE: readonly EuropeanLeague[] = [...EUROPE_SINGLE, ...WORLD_AUTUMN, { code: 'USA', list: MLS_SPRINT.name, first: MLS_SPRINT }];

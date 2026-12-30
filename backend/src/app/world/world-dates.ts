@@ -1,7 +1,15 @@
 import { mix, some, sundays, y } from './continental-dates.ts';
 
+const days = (list: string): string[] => list.trim().split(/\s+/);
+/** Os sábados da MLS de julho a abril, fora das datas FIFA e da pausa de inverno, e cinco quartas-feiras. Como nas outras, escritas para 2026–27. */
+const MLS_ROUNDS = days(`2026-07-25 2026-08-01 2026-08-08 2026-08-15 2026-08-19 2026-08-22 2026-08-29 2026-09-05 2026-09-12 2026-09-16 2026-09-19 2026-10-10 2026-10-17 2026-10-21 2026-10-24 2026-10-31 2026-11-07
+  2026-11-21 2026-11-28 2026-12-05 2026-12-12 2027-02-06 2027-02-13 2027-02-20 2027-02-24 2027-02-27 2027-03-06 2027-03-10 2027-03-13 2027-03-20 2027-04-03 2027-04-10 2027-04-17 2027-04-24`);
 /** Ligas de ano civil de fora da América do Sul. As do México e da Noruega seguem as rodadas publicadas; nas outras, começo, fim e pausa. */
 export const WORLD_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
+  // Começo, fim das conferências e semana da final são os anunciados. O calendário inteiro só vale de 2027–28 em diante.
+  'Major League Soccer': () => ({ conferencias: y('02-20', '02-27', '03-06', '03-10', '03-13', '03-17', '03-20', '04-03', '04-10', '04-14', '04-17', '04-21', '04-24', '05-01', '05-08'),
+    oitavas: y('05-12'), quartas: y('05-16'), semifinal: y('05-22'), final: y('05-30') }),
+  'Major League Soccer 2028': () => ({ divisoes: MLS_ROUNDS.slice(0, 5), geral: MLS_ROUNDS.slice(5, 29), divisoes_final: MLS_ROUNDS.slice(29), oitavas: y('05-01', '05-05'), quartas: y('05-09', '05-13'), semifinal: y('05-19'), final: y('05-29') }),
   'Liga MX': () => ({
     clausura: y('01-10', '01-17', '01-24', '01-31', '02-07', '02-13', '02-21', '02-28', '03-07', '03-14', '03-21', '04-04', '04-11', '04-18', '04-25', '05-02', '05-09'),
     clausura_quartas: y('05-12', '05-16'), clausura_semifinal: y('05-19', '05-23'), clausura_final: y('05-27', '05-30'),

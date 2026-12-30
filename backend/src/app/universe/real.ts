@@ -12,7 +12,7 @@ import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts'
 import { EUROPE, resultsOf, SINGLE, UEFA } from './real-europe.ts';
 import { GUESTS } from './real-guests.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
-import { FAR, WORLD } from './real-world.ts';
+import { FAR, MLS_STATE, WORLD } from './real-world.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
@@ -228,7 +228,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   });
   // Ligas de ano civil de outros continentes, da Noruega e da Suécia.
   const world = WORLD.map((n) => {
-    const all = entrants(n.code, n.league.name, SEASON).filter(isListed);
+    const all = entrants(n.code, n.league.name, SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
     if (all.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${all.length} clubes`);
     return { ...n, index: country(n.code), clubs: all };
   });
