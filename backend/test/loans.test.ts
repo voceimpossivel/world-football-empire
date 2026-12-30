@@ -4,6 +4,9 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { foundUniverse } from '../src/app/world/found.ts';
 import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
 import { clubLoans, judge, lend, LOAN, loanOptions, recall } from '../src/app/loans.ts';
+import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
+import { settlingOn } from '../src/app/world/settling.ts';
+import { athletePlansOn } from '../src/modules/academy/contract.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx } from '../src/platform/db.ts';
@@ -104,4 +107,24 @@ test('volta antecipada: só depois de um mês e com a janela aberta', async (t) 
   assert.deepEqual([squads.at(-1)!.c, squads.at(-1)!.a, squads.at(-1)!.b], [mine, tomorrow, null]);
   await assert.rejects(db.query('UPDATE transfers.loan SET recalled_on = NULL WHERE id = $1', [loanId]), /only be recalled, once/);
   assert.equal(LOAN.stay, 30);
+});
+
+test('dia a dia do elenco: emprestado some da equipe do dono, sem deixar plano, papel ou braçadeira valendo, e volta sem adaptação', async (t) => {
+  fakeEngine(t);
+  const { db, u, me, mine, offers } = await setup(t), { deal, o } = offers[0]!, id = deal.player.id, host = o.clubs[0]!;
+  const home = (await db.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_u20'`, [mine])).rows[0]!.id;
+  await putAthleteTraining(db, me, home, id, { load: 'extra', focus: 'physical' });
+  await putRole(db, me, home, id, 'key');
+  await putCaptain(db, me, home, id);
+  await lend(db, me, mine, id, { contractId: deal.contractId, hostClubId: host.club.id, subsidyCents: host.subsidyCents });
+  await runTo(db, u, '2027-01-20');
+  const away = await squadLife(db, me, home);
+  assert.ok(away.players.length > 0 && !away.players.some((p) => p.playerId === id));
+  assert.ok(away.captain && !away.captain.chosen && away.captain.playerId !== id);
+  await assert.rejects(putRole(db, me, home, id, 'regular'), code('player_not_found'));
+  await assert.rejects(talkTo(db, me, home, id, 'praise'), code('player_not_found'));
+  await assert.rejects(putAthleteTraining(db, me, home, id, { load: 'rest', focus: null }), code('player_not_found'));
+  const there = (await db.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [host.club.id])).rows[0]!.id;
+  assert.ok(!(await athletePlansOn(db, there, '2027-01-20')).has(id), 'o plano do dono não vale no outro clube');
+  assert.equal((await settlingOn(db, [there], '2027-01-20')).size, 0, 'quem chega de outro clube não está subindo da base');
 });
