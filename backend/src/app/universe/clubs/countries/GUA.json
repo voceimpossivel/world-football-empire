@@ -2,10 +2,12 @@
   "country": "GUA",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391307490"
+    "https://en.wikipedia.org/w/index.php?oldid=1391307490",
+    "https://es.wikipedia.org/w/index.php?oldid=176691822"
   ],
   "competitions": [
-    {"competition": "Liga Nacional", "season": 2026, "tier": 1, "entries": {"clubes": ["gua-coban-imperial", "gua-comunicaciones", "gua-antigua", "gua-aurora", "gua-marquense", "gua-municipal", "gua-xelaju", "gua-achuapa", "gua-malacateco", "gua-mixco", "gua-atletico-mictlan", "gua-guastatoya"]}}
+    {"competition": "Liga Nacional", "season": 2026, "tier": 1, "entries": {"clubes": ["gua-coban-imperial", "gua-comunicaciones", "gua-antigua", "gua-aurora", "gua-marquense", "gua-municipal", "gua-xelaju", "gua-achuapa", "gua-malacateco", "gua-mixco", "gua-atletico-mictlan", "gua-guastatoya"]}},
+    {"competition": "Primera División", "season": 2025, "tier": 2, "entries": {"clubes": ["gua-csd-amatitlan", "gua-coatepeque", "gua-nueva-concepcion", "gua-puerto-san-jose", "gua-quiche", "gua-deportivo-iztapa", "gua-san-pedro", "gua-solola", "gua-suchitepequez", "gua-aff-guatemala", "gua-champ-s-guatemala", "gua-csd-chiquimulilla", "gua-csd-sayaxche", "gua-csd-sacachispas", "gua-deportivo-fraijanes", "gua-nueva-santa-rosa", "gua-san-benito-fc"]}}
   ],
   "clubs": [
     {"id": "gua-coban-imperial", "name": "Cobán Imperial", "short": "COB", "region": "16", "city": "Cobán", "founded": 1924, "stadium": "Verapaz", "capacity": 15000, "colours": ["#000040", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q930748"},
@@ -19,6 +21,23 @@
     {"id": "gua-malacateco", "name": "Malacateco", "short": "MAL", "region": "12", "city": "Malacatán", "founded": 1962, "stadium": "Santa Lucía", "capacity": 8000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q3023492"},
     {"id": "gua-mixco", "name": "Mixco", "short": "MIX", "region": "01", "city": "Mixco", "founded": 1964, "stadium": "Santo Domingo de Guzmán", "capacity": 5200, "colours": ["#F4C2D7", "#C2185B"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q16838270"},
     {"id": "gua-atletico-mictlan", "name": "Atlético Mictlán", "short": "ATL", "region": "22", "city": "Asunción Mita", "founded": 1960, "stadium": "Estadio La Asunción", "capacity": 4000, "colours": ["#FFFFFF", "#D0021B"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q5260746"},
-    {"id": "gua-guastatoya", "name": "Guastatoya", "short": "GUA", "region": "02", "city": "Guastatoya", "founded": 1990, "stadium": "David Cordón Hichos", "capacity": 3100, "colours": ["#FFF000", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q5260735"}
+    {"id": "gua-guastatoya", "name": "Guastatoya", "short": "GUA", "region": "02", "city": "Guastatoya", "founded": 1990, "stadium": "David Cordón Hichos", "capacity": 3100, "colours": ["#FFF000", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q5260735"},
+    {"id": "gua-csd-amatitlan", "name": "CSD Amatitlán", "short": "CSD", "region": null, "city": "Amatitlán", "founded": null, "stadium": "Guillermo Slowing", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-coatepeque", "name": "Coatepeque", "short": "COA", "region": null, "city": "Coatepeque", "founded": 1967, "stadium": "Israel Barrios", "capacity": 25000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q5260724"},
+    {"id": "gua-nueva-concepcion", "name": "Nueva Concepción", "short": "NUE", "region": null, "city": "Nueva Concepción", "founded": 1994, "stadium": "José Luis Ibarra", "capacity": null, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q5260749"},
+    {"id": "gua-puerto-san-jose", "name": "Puerto San José", "short": "PSJ", "region": null, "city": "Puerto San José", "founded": null, "stadium": "Vicente Arévalo", "capacity": null, "colours": ["#0000D0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q33111882"},
+    {"id": "gua-quiche", "name": "Quiché", "short": "QUI", "region": null, "city": "Santa Cruz del Quiché", "founded": null, "stadium": "Municipal de Santa Cruz del Quiché", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-deportivo-iztapa", "name": "Deportivo Iztapa", "short": "DEP", "region": null, "city": "Puerto de Iztapa", "founded": null, "stadium": "El Morón", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-san-pedro", "name": "San Pedro", "short": "SAN", "region": null, "city": "San Pedro Sacatepéquez", "founded": 1994, "stadium": "Municipal Sampedrano", "capacity": null, "colours": ["#AF0500", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q5260755"},
+    {"id": "gua-solola", "name": "Sololá", "short": "SOL", "region": null, "city": "Sololá", "founded": 2012, "stadium": "Xambá", "capacity": 3500, "colours": ["#FFEF00", "#009D71"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q6131628"},
+    {"id": "gua-suchitepequez", "name": "Suchitepéquez", "short": "SUC", "region": null, "city": "Mazatenango", "founded": 1960, "stadium": "Carlos Salazar Hijo", "capacity": 11000, "colours": ["#FFFFFF", "#111111"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q2979902"},
+    {"id": "gua-aff-guatemala", "name": "AFF Guatemala", "short": "AFF", "region": null, "city": "Ciudad de Guatemala", "founded": null, "stadium": "Municipal de Bárcena", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-champ-s-guatemala", "name": "Champ's Guatemala", "short": "CSG", "region": null, "city": "Ciudad de Guatemala", "founded": null, "stadium": "Cementos Progreso", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-csd-chiquimulilla", "name": "CSD Chiquimulilla", "short": "CSC", "region": null, "city": "Chiquimulilla", "founded": null, "stadium": "Los Conacastes", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-csd-sayaxche", "name": "CSD Sayaxché", "short": "CSS", "region": null, "city": "Sayaxché", "founded": 2002, "stadium": "La Pasión", "capacity": null, "colours": ["#21610B", "#0B610B"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q5774737"},
+    {"id": "gua-csd-sacachispas", "name": "CSD Sacachispas", "short": "CSA", "region": null, "city": "Chiquimula", "founded": 1949, "stadium": "Las Victorias", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q7396554"},
+    {"id": "gua-deportivo-fraijanes", "name": "Deportivo Fraijanes", "short": "DEF", "region": null, "city": "Fraijanes", "founded": null, "stadium": "Municipal Julio Martínez", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "gua-nueva-santa-rosa", "name": "Nueva Santa Rosa", "short": "NSR", "region": null, "city": "Nueva Santa Rosa", "founded": 2019, "stadium": "Municipal Pedro G. Arredondo", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q137163877"},
+    {"id": "gua-san-benito-fc", "name": "San Benito FC", "short": "SBF", "region": null, "city": "San Benito", "founded": 1993, "stadium": "Alejandro Ochaeta Requena", "capacity": null, "colours": ["#0A7A36", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q6073712"}
   ]
 }
