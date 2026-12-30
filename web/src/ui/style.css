@@ -411,6 +411,8 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 .game-who > p:first-child { font-weight: 680; }
 .game-score { display: grid; justify-items: center; gap: .25rem; }
 .game-score .score { font-size: 1.375rem; font-stretch: 80%; font-weight: 820; line-height: 1.1; white-space: normal; text-align: center; }
+/* Em linha própria e estreita: na mesma linha do placar, esmagava o nome do adversário no celular. */
+.game-score .score small { display: block; max-width: 6rem; margin-inline: auto; font-size: .8125rem; font-stretch: 85%; font-weight: 620; }
 .game-score .outcome { margin: 0; }
 
 /* ----- competições ----- */

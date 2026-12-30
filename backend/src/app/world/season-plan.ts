@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  academyBonus, CATEGORIES, clubLevel, draftPlayer, POSITIONS, SHAPE, squadPositions, WAGE_FLOOR, wageWeight, type Attributes, type Category, type Draft, type PerCategory, type Position, type Profile,
+  academyBonus, CATEGORIES, clubLevel, draftPlayer, POSITIONS, SHAPE, squadPositions, STIPEND, TRAINEE, WAGE_FLOOR, wageWeight, type Attributes, type Category, type Draft, type PerCategory, type Position, type Profile,
 } from '../universe/generate.ts';
 import type { NamePool } from '../universe/names.ts';
 import { Rng } from '../universe/rng.ts';
@@ -156,8 +156,10 @@ export function planSeason(w: World): SeasonPlan {
     if (!d) { d = new Map(); for (const x of squadPositions(n, c)) d.set(x, (d.get(x) ?? 0) + 1); demand.set(k, d); }
     return d.get(p) ?? 0;
   };
-  const wageOf = (s: Squads, c: Category, m: { level: number; age: number; mood: number }): number =>
-    Math.min(1e10, Math.max(WAGE_FLOOR[c] * 100, Math.round(s.rate[c] * wageWeight(m.level, m.age) * (1 + .05 * m.mood) / 1000) * 1000)); // o teto é o do banco
+  const wageOf = (s: Squads, c: Category, m: { level: number; age: number; mood: number }): number => {
+    const weight = wageWeight(m.level, m.age) * (1 + .05 * m.mood), usual = m.age <= TRAINEE ? Math.min(weight, STIPEND * wageWeight(rookieLevel(s.aim, m.age), m.age)) : weight;
+    return Math.min(1e10, Math.max(WAGE_FLOOR[c] * 100, Math.round(s.rate[c] * usual / 1000) * 1000)); // o teto de cima é o do banco
+  };
   const affordable = (s: Squads, wage: number): boolean =>
     s.roster.men_first.reduce((n, m) => n + (m.deal?.wage ?? m.wage), wage) <= s.club.budget.men_first * TASTE[s.club.profile].payroll;
   const offer = (s: Squads, c: Category, m: Member): Deal => {
@@ -337,7 +339,7 @@ export function planSeason(w: World): SeasonPlan {
     }
   }
 
-  // 5. Nova geração: 14 a 16 anos, do país do clube; onde há sub-15, ela entra nele, e o sub-17 só completa as vagas com quem tem 16. A safra de cada clube varia de um ano para o outro.
+  // 5. Nova geração: 14 ou 15 anos completos, do país do clube; onde há sub-15, ela entra nele, e o sub-17 só completa as vagas com quem tem 16. A safra de cada clube varia de um ano para o outro.
   for (const s of squads) for (const c of ['men_u17', 'men_u15'] as const) if (has(s, c)) {
     const r = rngOf(seed, `intake-${nextYear}`, c === 'men_u17' ? s.club.name : `${s.club.name}:${c}`), l = s.roster[c], { min, max, keepers } = SQUAD[c];
     const target = Math.min(max, Math.max(min, TASTE[s.club.profile].base + r.int(-1, 1))), crop = 1.5 * r.gauss(), academy = academyBonus(s.club.profile), invested = s.club.intake ?? 0;
@@ -347,7 +349,7 @@ export function planSeason(w: World): SeasonPlan {
       if (l.length + mine.length >= target && goalkeepers >= keepers) break;
       if (l.length + mine.length >= max) leave(best(s, l.filter((m) => m.position !== 'GK')).at(-1)!, 'squad_limit');
       const position = goalkeepers < keepers ? 'GK' : [...POSITIONS].sort((a, b) => need(c, target, b) - have(b) - (need(c, target, a) - have(a)))[0]!;
-      const age = c === 'men_u15' ? r.weighted([[14, 7], [15, 3]] as const) : has(s, 'men_u15') ? 16 : r.weighted([[14, 3], [15, 4], [16, 3]] as const);
+      const age = c === 'men_u15' ? 15 : has(s, 'men_u15') ? 16 : r.weighted([[15, 6], [16, 4]] as const);
       const level = rookieLevel(s.aim, age) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
       const draft = draftPlayer(r, { country: 0, club: 0, category: c, position, age, level, academy }, nextYear, poolOf(s.club), w.usedNames);
       mine.push(born(s, c, r, draft, r.int(2, 3)));

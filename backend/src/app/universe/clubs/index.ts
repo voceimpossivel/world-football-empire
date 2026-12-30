@@ -52,10 +52,11 @@ export function clubById(id: string): Club {
   return club;
 }
 
-/** Os clubes de um caminho de entrada, na ordem da lista. `where` é um país (BRA) ou uma confederação (CONMEBOL). */
+/** Os clubes de um caminho de entrada, na ordem da lista. Liga que o catálogo separa em conferências entra inteira em `clubes`. `where` é um país (BRA) ou uma confederação (CONMEBOL). */
 export function entrants(where: string, competition: string, season: number, pool = 'clubes'): Club[] {
   const source = catalogCountries().includes(where) ? catalog(where) : catalogConfederations().includes(where) ? continental(where) : null;
-  const ids = source?.competitions.find((c) => c.competition === competition && c.season === season)?.entries[pool];
+  const entries = source?.competitions.find((c) => c.competition === competition && c.season === season)?.entries;
+  const ids = entries?.[pool] ?? (pool === 'clubes' && entries?.['leste'] && entries['oeste'] ? [...entries['leste'], ...entries['oeste']] : undefined);
   if (!ids) throw new Error(`sem participantes: ${where}, ${competition} ${season}, ${pool}`);
   return ids.map(clubById);
 }
