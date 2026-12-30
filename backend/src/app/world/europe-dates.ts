@@ -23,6 +23,9 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   // Na Inglaterra, o fim de semana de 10 de janeiro é da terceira fase da FA Cup.
   'Premier League': { from: '2026-08-22', to: '2027-05-30', resume: '2027-01-16' },
   'EFL Championship': { resume: '2027-01-16', from: '2026-08-08', to: '2027-05-01', knockout: { eliminatoria: ['2027-05-08'], semifinal: ['2027-05-12', '2027-05-16'], final: ['2027-05-29'] } },
+  // Os dias do mata-mata das duas são suposição, em volta dos da segunda divisão.
+  'EFL League One': { from: '2026-08-08', to: '2027-05-08', knockout: { semifinal: ['2027-05-13', '2027-05-17'], final: ['2027-05-30'] } },
+  'EFL League Two': { from: '2026-08-08', to: '2027-05-08', knockout: { semifinal: ['2027-05-14', '2027-05-18'], final: ['2027-05-31'] } },
   'La Liga': { from: '2026-08-15', to: '2027-05-30', winter: true },
   'Segunda División': { from: '2026-08-15', to: '2027-06-06', winter: true, knockout: { semifinal: ['2027-06-10', '2027-06-13'], final: ['2027-06-17', '2027-06-20'] } },
   'Serie A': { from: '2026-08-22', to: '2027-05-30' },

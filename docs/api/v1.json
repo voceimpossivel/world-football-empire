@@ -23514,6 +23514,7 @@
                     "enum": [
                       "league",
                       "second",
+                      "third",
                       "cup",
                       "continental"
                     ]

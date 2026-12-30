@@ -340,7 +340,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   const abroad = NEIGHBOURS.map((n) => ({ ...n, index: country(n.code), entrants: entrants(n.code, n.league.name, SEASON).filter(isListed), lower: n.second ? entrants(n.code, n.second.list, SEASON).filter(isListed) : [] }));
   const europe = EUROPE.map((n) => ({
     ...n, index: country(n.code), results: resultsOf(n.code),
-    divisions: ([n.first, n.second] as const).map((regulation) => {
+    divisions: (n.lower && wants(leagues, n.code) ? [n.first, n.lower.second, ...n.lower.leagues] : [n.first, n.second]).map((regulation) => {
       const all = entrants(n.code, regulation.name, SEASON).filter(isListed), spare = regulation.pools['reservas'] ?? 0;
       // Só na segunda divisão a equipe B tem caminho próprio, porque não sobe.
       const reserves = spare ? all.filter((c) => c.reserve) : [];
@@ -413,7 +413,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const pools = [...mix.map((x) => ({ pool: x.names, confederation: countries[x.index]!.confederation })), origins[0]!, { pool: SPANISH, confederation: countries[home]!.confederation }];
     for (const [i, list] of [...n.divisions.map((d) => d.entrants), n.lower].entries()) for (const c of list) {
       ids.set(c.id, clubs.length);
-      enlist(c, { country: n.index, tier: i + 1, wealth: n.wealth * (i === 0 ? 1 : i === 1 ? .75 : .5), origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
+      enlist(c, { country: n.index, tier: Math.min(i + 1, 4), wealth: n.wealth * [1, .75, .5, .35][Math.min(i, 3)]!, origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
     }
   }
   for (const g of [...single, ...guests]) {

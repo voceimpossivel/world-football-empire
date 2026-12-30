@@ -836,6 +836,7 @@ export const en: Messages = {
   'ops.continental.CAF': 'Africa: Champions League and Confederation Cup',
   'ops.adds.league': 'first division',
   'ops.adds.second': 'second division',
+  'ops.adds.third': 'lower divisions',
   'ops.adds.cup': 'national cup',
   'ops.moreClubs': '{n} more clubs',
   'ops.upTo': 'Total: up to {n} clubs.',

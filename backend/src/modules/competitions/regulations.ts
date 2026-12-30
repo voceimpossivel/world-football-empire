@@ -26,7 +26,7 @@ export { AFRICA_NEXT, ASIA_WORLD, CONCACAF_WORLD, WORLD_ENTRIES } from './nation
 export { EURO_GROUPS, EURO_QUALIFIERS, EURO_RANKING, LATE_ENTRIES, LEAGUE_WINNERS, NATION_DATES, NATIONS, NATIONS_LEAGUE, QUARTERS } from './nations.ts';
 export { EURO, EURO_HEADS, EURO_HOSTS, EURO_PLAYOFFS_2, EURO_PLAYOFFS_3, EURO_PLAYOFFS_4 } from './euro.ts';
 export type { EuropeanCup } from './europe-cups.ts';
-export type { EuropeanCountry, PlayOff } from './europe.ts';
+export type { EuropeanCountry, LowerDivisions, PlayOff } from './europe.ts';
 export type { EuropeanLeague } from './europe-single.ts';
 export type { CalendarLeague } from './world.ts';
 
@@ -198,4 +198,4 @@ export const WORLD_CUP: Published = {
   conduct: { yellows: 2, clearBefore: ['fase32', 'semifinal'], bench: 15, varFrom: 'grupos' },
   champion: winners('final'), sources: ['https://www.mlssoccer.com/news/2026-fifa-world-cup-tiebreakers-how-can-teams-advance', 'https://www.mlssoccer.com/news/2026-fifa-world-cup-yellow-card-and-suspension-rules'], simplified: WORLD48_GAPS,
 };
-export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, CONCACAF_CHAMPIONS, AFC_2027, AFC_CHAMPIONS, AFC_TWO_2027, AFC_TWO, CAF_2027, CAF_CHAMPIONS, CAF_CUP_2027, CAF_CUP, INTERCONTINENTAL_2027, INTERCONTINENTAL_2028, WORLD_CUP, ...NATIONS, ...EURO_FINALS, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...x.cups]), ...WORLD_CALENDAR.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...(x.playoffs ?? []).map((p) => p.regulation)]), ...AUTUMN_SINGLE.flatMap((c) => [c.first, ...(c.second ? [c.second.league] : []), ...(c.playoffs ?? []).map((p) => p.regulation)]), MLS_FULL, ...EUROPE.flatMap((c) => [c.first, c.second, ...(c.playoff ? [c.playoff.regulation] : [])]), ...EUROPE_CUPS.flatMap((c) => [c.now, c.next]), ...UEFA];
+export const REGULATIONS: readonly Published[] = [SERIE_A, SERIE_B, SERIE_C, SERIE_C_28, SERIE_D, COPA_DO_BRASIL, SUPERCOPA, LIBERTADORES, SUDAMERICANA, RECOPA, CONCACAF_CHAMPIONS, AFC_2027, AFC_CHAMPIONS, AFC_TWO_2027, AFC_TWO, CAF_2027, CAF_CHAMPIONS, CAF_CUP_2027, CAF_CUP, INTERCONTINENTAL_2027, INTERCONTINENTAL_2028, WORLD_CUP, ...NATIONS, ...EURO_FINALS, ...STATES, ...SOUTH_AMERICA.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...x.cups]), ...WORLD_CALENDAR.flatMap((x) => [x.league, ...(x.second ? [x.second.league] : []), ...(x.playoffs ?? []).map((p) => p.regulation)]), ...AUTUMN_SINGLE.flatMap((c) => [c.first, ...(c.second ? [c.second.league] : []), ...(c.playoffs ?? []).map((p) => p.regulation)]), MLS_FULL, ...EUROPE.flatMap((c) => [c.first, c.second, ...(c.lower?.leagues ?? []), ...(c.playoff ? [c.playoff.regulation] : [])]), ...EUROPE_CUPS.flatMap((c) => [c.now, c.next]), ...UEFA];

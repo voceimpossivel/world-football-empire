@@ -16,15 +16,15 @@ const editions = async (tx: Tx, c: Country, season: string, names: readonly stri
   `SELECT e.id, e.competition_id competition, e.rule_set_id rules, c.tier, r.name regulation, e.state = 'finished' finished FROM competitions.edition e
    JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
    WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND e.season = $3 AND r.name = ANY($4) ORDER BY c.tier NULLS LAST`, [c.universeId, c.countryId, season, names])).rows;
-/** País de duas divisões. */
-interface Pair { first: regulations.Published; second: regulations.Published; playoffs: readonly regulations.PlayOff[] }
+/** País de duas divisões ou mais. */
+interface Pair { first: regulations.Published; second: regulations.Published; lower?: regulations.LowerDivisions | undefined; playoffs: readonly regulations.PlayOff[] }
 const namesOf = (e: Pair): string[] => [e.first.name, e.second.name, ...e.playoffs.map((p) => p.regulation.name)];
 function pairOf(code: string): Pair | null {
   const e = EUROPE.find((x) => x.code === code), s = AUTUMN_SINGLE.find((x) => x.code === code);
-  return e ? { first: e.first, second: e.second, playoffs: e.playoff ? [e.playoff] : [] } : s?.second ? { first: s.first, second: s.second.league, playoffs: s.playoffs ?? [] } : null;
+  return e ? { first: e.first, second: e.second, lower: e.lower, playoffs: e.playoff ? [e.playoff] : [] } : s?.second ? { first: s.first, second: s.second.league, playoffs: s.playoffs ?? [] } : null;
 }
 /** O regulamento da temporada: a versão mais nova que já vale. */
-const current = (r: regulations.Published, season: string): regulations.Published => regulations.REGULATIONS.filter((x) => x.name === r.name && x.version <= Number(season)).sort((a, b) => b.version - a.version)[0] ?? r;
+const current = (r: regulations.Published, season: string): regulations.Published => regulations.REGULATIONS.filter((x) => x.name === r.name && x.version > r.version && x.version <= Number(season)).sort((a, b) => b.version - a.version)[0] ?? r;
 
 /** As copas da temporada, com os clubes das duas divisões dela e, atrás, os que existem sem divisão. Equipe B não joga. Chamar com as duas já abertas. */
 async function openCups(tx: Tx, c: Country, season: string, cups: readonly regulations.EuropeanCup[]): Promise<number> {
@@ -78,23 +78,27 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
       continue;
     }
     if (!e) continue;
-    const past = await editions(tx, c, season, namesOf(e));
-    if (past.length < namesOf(e).length || past.some((x) => !x.finished) || held.some((x) => !x.finished) || (await editions(tx, c, next, namesOf(e))).length) continue;
+    const below = e.lower ? await editions(tx, c, season, e.lower.leagues.map((l) => l.name)) : [], deep = below.length > 0;
+    const past = await editions(tx, c, season, namesOf(e)), chain = deep ? [e.first, e.lower!.second, ...e.lower!.leagues] : [e.first, e.second];
+    if (past.length < namesOf(e).length || [...past, ...below].some((x) => !x.finished) || held.some((x) => !x.finished) || (await editions(tx, c, next, namesOf(e))).length) continue;
     const [first, second, ...deciders] = past as [Edition, Edition, ...Edition[]];
     const table = async (id: string) => (await tx.query<{ team: string; outcome: string | null; pool: string }>(
       `SELECT s.team_id team, s.outcome, n.pool FROM competitions.final_standing s JOIN competitions.entry n ON n.edition_id = s.edition_id AND n.team_id = s.team_id WHERE s.edition_id = $1 ORDER BY s.position`, [id])).rows;
-    const [top, low] = [await table(first.id), await table(second.id)], down = top.filter((t) => t.outcome === 'relegated').map((t) => t.team), up = low.filter((t) => t.outcome === 'promoted').map((t) => t.team);
+    const divisions: { edition: Edition; regulation: regulations.Published; table: Awaited<ReturnType<typeof table>> }[] = [];
+    for (const [i, edition] of [first, second, ...below].entries()) divisions.push({ edition, regulation: chain[i]!, table: await table(edition.id) });
+    // Entre uma divisão e a seguinte: quem cai de uma e quem sobe da outra.
+    const moves = divisions.slice(1).map((d, i) => ({ down: divisions[i]!.table.filter((t) => t.outcome === 'relegated').map((t) => t.team), up: d.table.filter((t) => t.outcome === 'promoted').map((t) => t.team) }));
     for (const decider of deciders) {
       const swap = await deciderSwap(tx, decider.id);
-      if (swap) { up.push(swap.up); down.push(swap.down); }
+      if (swap) { moves[0]!.up.push(swap.up); moves[0]!.down.push(swap.down); }
     }
-    if (up.length !== down.length) throw new Error(`${k.code} ${season}: ${up.length} sobem e ${down.length} caem`);
-    const reserves = low.filter((t) => t.pool === 'reservas').map((t) => t.team), stay = low.map((t) => t.team).filter((t) => !up.includes(t) && !reserves.includes(t));
-    const open = async (p: Edition, r: regulations.Published, pools: Record<string, string[]>): Promise<void> => {
-      if ((await openStagedSeason(tx, { competitionId: p.competition, season: next, ruleSetId: p.rules, regulation: current(r, next), pools, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:men_first:${next}:${p.tier}`)) })).created) made++;
-    };
-    await open(first, e.first, { clubes: [...top.map((t) => t.team).filter((t) => !down.includes(t)), ...up] });
-    await open(second, e.second, { clubes: [...down, ...stay], ...(reserves.length ? { reservas: reserves } : {}) });
+    for (const { up, down } of moves) if (up.length !== down.length) throw new Error(`${k.code} ${season}: ${up.length} sobem e ${down.length} caem`);
+    for (const [i, d] of divisions.entries()) {
+      const above = moves[i - 1], under = moves[i], gone = new Set([...above?.up ?? [], ...under?.down ?? []]);
+      const reserves = d.table.filter((t) => t.pool === 'reservas').map((t) => t.team), stay = d.table.map((t) => t.team).filter((t) => !gone.has(t) && !reserves.includes(t));
+      const pools = { clubes: [...above?.down ?? [], ...stay, ...under?.up ?? []], ...(reserves.length ? { reservas: reserves } : {}) }, p = d.edition;
+      if ((await openStagedSeason(tx, { competitionId: p.competition, season: next, ruleSetId: p.rules, regulation: current(d.regulation, next), pools, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:men_first:${next}:${p.tier}`)) })).created) made++;
+    }
     made += await openDecider(tx, c, next) + await openCups(tx, c, next, cups);
   }
   const continent = { universeId: u.id, seed: u.seed, season, nextSeason: next, autumn: await autumnCountries(tx, u.id) };

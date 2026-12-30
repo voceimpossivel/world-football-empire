@@ -26,7 +26,9 @@ const COMMON = [CARDS, FILES, SQUADS, BENCH];
 
 /** Decisão entre a primeira e a segunda divisão: o campeão joga a primeira no ano seguinte. */
 export interface PlayOff { regulation: Published; /** Vagas que levam a ela, pelo caminho de entrada. */ from: { primeira: string; segunda: string } }
-export interface EuropeanCountry { code: string; first: Published; second: Published; playoff?: PlayOff }
+/** Da terceira divisão para baixo, para quem cria o mundo com elas: `second` é a segunda divisão com queda. */
+export interface LowerDivisions { second: Published; leagues: readonly Published[] }
+export interface EuropeanCountry { code: string; first: Published; second: Published; playoff?: PlayOff; lower?: LowerDivisions }
 
 const ENG_1: Published = {
   name: 'Premier League', version: 2027, pools: { clubes: 20 }, stages: [league(GOALS)], conduct: conduct(9, 'liga'), champion: at(1),
@@ -39,6 +41,20 @@ const ENG_2: Published = {
   conduct: conduct(9, 'eliminatoria'), champion: at(1), awards: { promoted: [at(1, 2), winners('final')] },
   sources: ['https://www.si.com/soccer/2026-27-championship-playoffs-fixtures-dates-teams', 'https://www.skysports.com/football/news/12040/13515549/championship-play-offs-efl-confirms-expansion-from-four-to-six-teams-from-2026-27-season-onwards'],
   simplified: ['o mando do jogo único e do jogo de volta, do mais bem colocado, é suposição', RESEED, 'o árbitro de vídeo só nos mata-matas é suposição', THIRD, ...COMMON],
+};
+const EFL = 'https://en.wikipedia.org/wiki/2026%E2%80%9327_English_Football_League';
+/** Divisão inglesa abaixo da segunda: vagas diretas, mata-mata dos quatro seguintes e quantos caem. */
+const efl = (name: string, direct: number, down: Source[], source: string, simplified: string[]): Published => ({
+  name, version: 2027, pools: { clubes: 24 }, stages: [league(GOALS), ko('semifinal', [at(direct + 1, direct + 4)], 2), ko('final', [winners('semifinal')], 1, { neutral: true })],
+  conduct: conduct(9), champion: at(1), awards: { promoted: [at(1, direct), winners('final')], ...(down.length ? { relegated: down } : {}) },
+  sources: [EFL, source], simplified: ['as datas do mata-mata são suposição: a liga ainda não as anunciou', ...simplified, ...COMMON],
+});
+const ENG_LOWER: LowerDivisions = {
+  second: { ...ENG_2, awards: { ...ENG_2.awards, relegated: [at(22, 24)] }, simplified: ENG_2.simplified.filter((s) => s !== THIRD) },
+  leagues: [
+    efl('EFL League One', 2, [at(21, 24)], 'https://www.si.com/soccer/2026-27-league-one-playoffs-fixtures-dates-teams', []),
+    efl('EFL League Two', 3, [], 'https://www.si.com/soccer/2026-27-league-two-playoffs-fixtures-dates-teams', ['ninguém é rebaixado: a quinta divisão do país ainda não é jogada']),
+  ],
 };
 const ESP_1: Published = {
   name: 'La Liga', version: 2027, pools: { clubes: 20 }, stages: [league(DIRECT)], conduct: conduct(12, 'liga'), champion: at(1),
@@ -118,7 +134,7 @@ const playoff = (name: string, segunda: number, stages: Stage[], sources: string
 const last = (host: 'primeira' | 'segunda'): Stage => ko('final', [{ pool: 'primeira' }, { pool: 'segunda' }], 2, { host: { pool: host } });
 
 export const EUROPE: readonly EuropeanCountry[] = [
-  { code: 'ENG', first: ENG_1, second: ENG_2 }, { code: 'ESP', first: ESP_1, second: ESP_2 }, { code: 'ITA', first: ITA_1, second: ITA_2 },
+  { code: 'ENG', first: ENG_1, second: ENG_2, lower: ENG_LOWER }, { code: 'ESP', first: ESP_1, second: ESP_2 }, { code: 'ITA', first: ITA_1, second: ITA_2 },
   { code: 'GER', first: GER_1, second: GER_2, playoff: playoff('Repescagem da Bundesliga', 1, [last('segunda')], GER_1.sources as string[], ['o jogo de volta na casa do clube da segunda é o costume, não conferido para 2027']) },
   { code: 'FRA', first: FRA_1, second: FRA_2, playoff: playoff('Repescagem da Ligue 1', 1, [last('primeira')], FRA_1.sources as string[], ['o jogo de volta na casa do clube da primeira é o costume, não conferido para 2027']) },
   { code: 'POR', first: POR_1, second: POR_2, playoff: playoff('Repescagem da Primeira Liga', 1, [last('primeira')], POR_1.sources as string[], ['o jogo de volta na casa do clube da primeira não foi conferido']) },

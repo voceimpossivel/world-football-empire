@@ -835,6 +835,7 @@ export const ptBR = {
   'ops.continental.CAF': 'África: Liga dos Campeões e Copa da Confederação',
   'ops.adds.league': 'primeira divisão',
   'ops.adds.second': 'segunda divisão',
+  'ops.adds.third': 'divisões de baixo',
   'ops.adds.cup': 'copa nacional',
   'ops.moreClubs': 'mais {n} clubes',
   'ops.upTo': 'Total: até {n} clubes.',
