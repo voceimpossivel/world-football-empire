@@ -30,6 +30,17 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 | Morumbi | R$ 2,15 milhões por dia de locação ([BNews](https://www.bnews.com.br/noticias/esporte/gigante-da-serie-a-deve-faturar-cerca-de-r16-milhoes-com-os-shows-do-bts-no-brasil.html)); cerca de R$ 20 milhões em seis eventos de 2025, com bebida e produtos ([Lance!](https://www.lance.com.br/sao-paulo/sao-paulo-projeta-quase-um-terco-da-bilheteria-de-2025-com-shows-saiba-quanto.html)) | show internacional em torno de 2,5 milhões por noite, nacional 1,5 milhão, antes do tamanho do mercado |
 | Monumental de Núñez | US$ 650 mil a 750 mil por noite internacional, carta de intenção de 2023 ([La Página Millonaria](https://lapaginamillonaria.com/riverplate/Mas-de-15-millones-de-dolares-la-fortuna-que-cobrara-River-por-20-recitales-en-el-Monumental-20230302-0010.html)) | menor, porque o jogo reduz pelo mercado do país |
 
+## Obras
+
+Só o clube dono da casa amplia o estádio, uma obra por vez, paga à vista. O gasto vira patrimônio (conta `stadium`), e não despesa. Regras em `stadium-rules.ts`, todas estimativas do jogo:
+
+- **Custo.** 10 mil por lugar novo vezes o tamanho do mercado do país. É bem menos que o real: o Anfield Road End custou cerca de £80 milhões por 7 mil lugares. O valor foi escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o presidente do Liverpool citou em 2016, já que a bilheteria do jogo também é menor que a real.
+- **Prazo.** 150 dias e mais um a cada 50 lugares. Até a entrega ficam fechados lugares em número igual à metade dos novos, no máximo 15% da casa.
+- **Público.** Nenhum clube vende mais ingresso do que 1,3 vez o que o tamanho dele pede. Antes, um clube pequeno num estádio enorme enchia a mesma parte dele que um grande.
+- **Clube da IA.** Amplia um quarto da casa por vez, só se a torcida enche, se o gasto volta em 18 anos, se não tem dívida e se sobram em caixa 30% da receita de um ano.
+
+O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a casa inteira.
+
 ## Limites conhecidos
 
 - 687 estádios sem formato, entre eles quase todos os europeus. Dos 143 com formato, 55 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
@@ -38,7 +49,7 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 - Sem casa, porque nenhuma fonte lida diz o estádio ou a capacidade: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC, Urumajó, Purmersteijn, US Endoume, CO Les Ulis e Inter Club d'Escaldes.
 - Nos estádios sem dono confirmado, a relação do clube com a casa é suposição.
 - Europa: nome e capacidade do catálogo de 30/12/2026, inclusive casas provisórias (Betis em La Cartuja, Rayo Vallecano em Butarque). Dono e administrador vêm da Wikipédia em inglês. Quando a página não cita o clube como administrador, ele entra como inquilino, o que pode subestimar concessões. Quatro estádios em cidades vizinhas usam a população da cidade principal (Lyon, Lille, Nancy, Brighton).
-- Ainda não há desgaste do gramado nem obras.
+- Ainda não há desgaste do gramado.
 
 ## Centros de treinamento
 

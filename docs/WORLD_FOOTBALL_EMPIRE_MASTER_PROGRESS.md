@@ -181,6 +181,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: obras no estádio próprio (migração 0082) e bilheteria limitada ao tamanho da torcida.
 - 30/12/2026: notícias de show no estádio e de jogo levado a outro lugar (migração 0081).
 - 30/12/2026: estádios reais (830), com dono, formato de 143 deles, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela.
 - 30/12/2026: comissão técnica no servidor (migração 0091).

@@ -73,6 +73,22 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   await visible(coach, 'Upcoming shows');
   assert.equal(await coach.locator('.panel button').count(), 0);
   assert.doesNotMatch(await main.innerText(), /\b[a-z]+_[a-z_]+\b/, 'nenhum código sem tradução');
+  // Obra na casa própria: sem dinheiro só mostra o preço; com ele, a pessoa contrata e vê o prazo.
+  await s.db.query('DELETE FROM permissions.club_role WHERE user_id = $1', [s.s.users[1]]);
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [inter]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[1], inter]);
+  await s.db.query(`WITH t AS (INSERT INTO finance.transaction (club_id, world_day, description, idempotency_key) VALUES ($1, '2027-01-10', 'aporte', 'aporte') RETURNING id)
+    INSERT INTO finance.entry (club_id, transaction_id, account_id, amount_cents) SELECT $1, t.id, a.id, CASE a.code WHEN 'cash' THEN 1 ELSE -1 END * 6000000000 FROM t, finance.account a WHERE a.club_id = $1 AND a.code IN ('cash', 'equity')`, [inter]);
+  await coach.goto(`${s.origin}/club/${inter}/stadium`);
+  const works = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Stadium works' }) }), seats = Number(await s.one('SELECT stadium_capacity::text v FROM clubs.club WHERE id = $1', [inter]));
+  await works.getByRole('button', { name: /^Start the works: 500 more seats/ }).waitFor();
+  if (SHOTS) await coach.screenshot({ path: `${SHOTS}/obra.png`, fullPage: true });
+  await works.getByRole('button', { name: /^Start the works: 500 more seats/ }).click();
+  await visible(coach, 'the works cannot be cancelled');
+  looks.push(...await audit(coach, 'obra'));
+  await coach.getByRole('dialog').getByRole('button', { name: 'Start the works' }).click();
+  await visible(coach, 'Under way: 500 more seats');
+  assert.equal(Number(await s.one('SELECT stadium_capacity::text v FROM clubs.club WHERE id = $1', [inter])), seats - 250);
   assert.deepEqual(looks, []);
   assert.deepEqual([s.problems.filter((p) => !p.includes('409')), s.logged], [[], []]);
 });

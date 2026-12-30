@@ -113,7 +113,7 @@ export function useErrorText(): (e: unknown) => string {
   return (e) => {
     const text = t(e instanceof LoginError ? `login.error.${e.code}` : e instanceof ApiError ? `error.${e.code}` : 'error.bad_response');
     // Nestes dois, o motivo exato vem nos campos.
-    const why = e instanceof ApiError && (e.code === 'squad_limit' || e.code === 'player_not_transferable' || e.code === 'venue_unavailable') ? e.fields.map((f) => code('error.why', f)) : [];
+    const why = e instanceof ApiError && (e.code === 'squad_limit' || e.code === 'player_not_transferable' || e.code === 'venue_unavailable' || e.code === 'work_unavailable') ? e.fields.map((f) => code('error.why', f)) : [];
     if (e instanceof ApiError && e.code === 'insufficient_funds' && e.fields.includes('debt_agreement')) why.push(code('error.why', 'debt_agreement'));
     if (e instanceof ApiError && e.code === 'price_out_of_range') {
       const limit = (k: string) => e.fields.find((f) => f.startsWith(`${k}:`))?.slice(k.length + 1);

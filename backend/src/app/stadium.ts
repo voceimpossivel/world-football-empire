@@ -59,7 +59,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   const league = me.editionId ? leagues.get(me.editionId)!.clubs.length : null, cash = await balance(tx, clubId, 'cash'), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
   const works = open || home.tenure !== 'owner' ? [] : sizesOf(stadium.capacity).map((n) => {
     const p = workPlan(stadium.capacity, n, me.market);
-    return { seats: n, closedSeats: p.closedSeats, readyOn: shift(c.currentDay, p.days), costCents: String(p.costCents), yearCents: String(Math.round(workReturn(me, n, homeGamesOf(league))) * 100), affordable: !recovering && cash >= p.costCents };
+    return { seats: n, closedSeats: p.closedSeats, readyOn: shift(c.currentDay, p.days), costCents: String(p.costCents), yearCents: String(Math.round(workReturn(me, n, homeGamesOf(league)) / 1000) * 100_000), affordable: !recovering && cash >= p.costCents };
   });
   return {
     ...view,
