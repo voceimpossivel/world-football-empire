@@ -62,7 +62,7 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 Na virada do ano em que faz 21, o atleta sai do sub-20: fica no profissional do clube, acha outro clube ou para. Cada clube da IA tem uma vaga de aposta, além do elenco pretendido, para um livre do país de até 22 anos que esteja até 10 pontos abaixo do nível do clube (`BET`, em `src/app/world/season-plan.ts`). De quem não acha clube aos 21 ou 22 anos e está abaixo da média do mundo, 80% param; o resto tenta mais um ano.
 
-Medido em `bench/graduates-lab.ts`, três sementes, cerca de 1.100 formados por versão, sem partidas nem mercado: com clube, de 8% para 11%; parados sem clube, de 60% para 15%; fim de carreira, de 33% para 73%. Em 20 viradas com duas sementes, a média do profissional subiu 0,2 a 0,3 ponto. **Fraco:** quem encerra a carreira some do jogo, sem outra função.
+Medido em `bench/graduates-lab.ts`, três sementes, cerca de 1.100 formados por versão, sem partidas nem mercado: com clube, de 8% para 11%; parados sem clube, de 60% para 15%; fim de carreira, de 33% para 73%. Em 20 viradas com duas sementes, a média do profissional subiu 0,2 a 0,3 ponto. Em mundos jogados com partidas e mercado (três sementes, segunda temporada), os atletas de 20 anos que terminam o ano sem clube caíram de 79 para 27, e a evolução média da idade subiu de -0,05 para 0,42 ponto. **Fraco:** quem encerra a carreira some do jogo, sem outra função.
 
 ## Centro de treinamento
 
@@ -70,7 +70,8 @@ Cada clube tem um centro com campos para a base (`academy.training_ground`, migr
 
 - **Dado real, só onde há fonte:** nome, cidade, ano e campos vêm de `training-centres.json`. No mundo real, 96 clubes têm o nome do centro e 41 o número de campos. Nos outros o jogo supõe os campos pelo tamanho do clube e marca `estimated`. Campo só do profissional não conta para a base.
 - **Obra:** `POST /v1/clubs/{clubId}/academy/pitches` encomenda mais um campo, um por vez: 120 dias, por 40% do gasto usual da base num ano, até oito. Não constrói quem está em acordo de dívida ou sem caixa.
-- **Falta:** clube da IA construir, manutenção dos campos, centro do profissional com efeito e tela.
+- **Clube da IA:** em 31/12, constrói um campo se tem menos do que quer (o usual do seu tamanho, mais dois para formador e investidor, mais um para vendedor, comprador e tradicional) e se, depois de pagar, ainda guarda um quarto da receita do ano em caixa. No mundo de clubes verdadeiros, a média vai de 4,8 para 5,2 campos em três anos e para aí.
+- **Falta:** manutenção dos campos, centro do profissional com efeito e tela.
 
 ## Empréstimo
 

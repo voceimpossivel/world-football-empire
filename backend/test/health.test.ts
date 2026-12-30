@@ -241,4 +241,20 @@ test('investimento na base da IA: só com sobra, conforme o perfil, e volta ao u
   assert.deepEqual(await list(), [{ club_id: rich, d: '2028-01-01', level: 5 }], 'a pessoa decide pelo próprio clube, e quem não tem sobra não grava nada');
   await turn();
   assert.equal((await list()).length, 1);
+  const works = await rows<{ club_id: string; cost_cents: string }>(db, 'SELECT club_id, cost_cents::text FROM academy.pitch_work ORDER BY club_id');
+  assert.ok(works.every((w) => w.club_id !== owned && w.club_id !== poor), 'obra só de clube da IA com folga');
+});
+
+test('campo novo da IA: quem está abaixo do que quer constrói um, paga uma vez e não repete com a obra aberta', async (t) => {
+  const db = await freshDb(t), { universeId: u, clubIds } = await foundUniverse(db, TINY, 5), club = clubIds[0]!;
+  await db.query(`UPDATE clubs.club SET profile = 'developer' WHERE id = $1`, [club]);
+  await walkTo(db, u, '2027-12-31');
+  await inTx(db, (tx) => postTransaction(tx, { clubId: club, worldDay: '2027-12-31', description: 'a', idempotencyKey: 'a', entries: [{ account: 'cash', cents: 10n ** 12n }, { account: 'operations', cents: -(10n ** 12n) }] }));
+  const academy = async () => BigInt((await rows<{ b: string }>(db, `SELECT balance_cents::text b FROM finance.account WHERE club_id = $1 AND code = 'academy'`, [club]))[0]?.b ?? 0), before = await academy();
+  const works = () => rows<{ ready: string; cost: string }>(db, 'SELECT ready_on::text ready, cost_cents::text cost FROM academy.pitch_work WHERE club_id = $1', [club]);
+  await inTx(db, (tx) => turnAcademies(tx, u, '2027-12-31'));
+  const [first] = await works();
+  assert.deepEqual([first!.ready, await academy() - before], ['2028-04-29', BigInt(first!.cost)]);
+  await inTx(db, (tx) => turnAcademies(tx, u, '2027-12-31'));
+  assert.equal((await works()).length, 1);
 });
