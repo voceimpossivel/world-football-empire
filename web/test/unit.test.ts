@@ -6,6 +6,8 @@ import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ATTRIBUTES, FORMATION_SLOTS, FORMATIONS, addDays, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { gains, nextStep, overall, prospects } from '../src/app/academy.ts';
+import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -317,4 +319,15 @@ test('mais fortes do elenco: cada um na sua posição, sem goleiro nem lesionado
   const p = (id: string, position: string, level: number, more: object = {}) => ({ id, position, condition: 0.5, injury: null, attributes: Object.fromEntries(ATTRIBUTES.map((k) => [k, level])), ...more }) as unknown as Parameters<typeof strongest>[0][number];
   const squad = [p('gol', 'GK', 99), p('a', 'ST', 70), p('ferido', 'CB', 98, { injury: {} }), p('b', 'CB', 80, { condition: 0.1 }), p('c', 'CM', 75), p('d', 'LB', 60), p('oculto', 'ST', 0, { attributes: null })];
   assert.deepEqual(strongest(squad).map((x) => x.id), ['b', 'c', 'a']);
+});
+
+test('base: mesma conta de nível do servidor, degrau seguinte e comparação com o profissional', () => {
+  const some = Object.fromEntries(ATTRIBUTES.map((a, i) => [a, 30 + i * 5])) as Record<(typeof ATTRIBUTES)[number], number>;
+  for (const keeper of [true, false]) assert.ok(Math.abs(overall(some, keeper) - academyRating(some, keeper)) < 1e-9);
+  assert.deepEqual(['men_u17', 'men_u20', 'men_first', 'women_first'].map(nextStep), ['men_u20', 'men_first', null, null]);
+  const p = (id: string, position: string, n: number | null) => ({ id, position, attributes: n === null ? null : Object.fromEntries(ATTRIBUTES.map((a) => [a, n])) }) as never;
+  const [boy, unseen] = prospects([{ id: '1', category: 'men_first', players: [p('a', 'CB', 60), p('b', 'CB', 50), p('c', 'ST', 10)] }, { id: '2', category: 'men_u20', players: [p('d', 'CB', 55), p('e', 'GK', null)] }]);
+  assert.deepEqual([boy!.level, boy!.bar, boy!.rivals, boy!.passed], [55, 55, 2, 1]);
+  assert.deepEqual([unseen!.level, unseen!.bar, unseen!.rivals], [null, null, 0]);
+  assert.deepEqual(gains(some, { ...some, pace: some.pace + 2, passing: some.passing - 1 }, ATTRIBUTES), [{ attribute: 'pace', by: 2 }, { attribute: 'passing', by: -1 }]);
 });
