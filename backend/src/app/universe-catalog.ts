@@ -33,6 +33,7 @@ const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { ins
   'matches.rollback.actor_user_id': 'user', 'transfers.move.actor_user_id': 'user', 'world.universe_version_change.approved_by': 'user', 'finance.transaction.idempotency_key': 'key',
   'academy.match_minutes.match_id': { ref: 'matches.match' }, 'competitions.tie.winner_team_id': { ref: 'clubs.team' }, 'competitions.tie.decided_by': 'plain',
   'competitions.regulation.body': 'plain', // regras; clubes e datas ficam na edição
+  'competitions.edition.opening': 'plain', // placares por força no torneio, não por id
   'press.news.params': 'plain', // só nomes e números; os ids da notícia estão nas colunas
   'staff.match_plan.reasons': 'plain', // só códigos e números; os índices são do elenco da própria partida
   'world.season_turn.summary': { inside: { list: 'held', field: 'countryId', ref: 'world.country' } },

@@ -40,13 +40,13 @@ const today = async (tx: Tx, universeId: string): Promise<number> =>
   toDay((await tx.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [universeId])).rows[0]!.d);
 
 async function saveStageDays(tx: Tx, editionId: string, w: Window, last: number): Promise<void> {
-  const { regulation } = await stagedProgress(tx, editionId), sizes = stageSizes(regulation), given = w.stages ?? {};
+  const { regulation, opening } = await stagedProgress(tx, editionId), sizes = stageSizes(regulation), given = w.stages ?? {};
   let before = toDay(w.from) - 1;
   if (Object.keys(given).length !== regulation.stages.length) throw new AppError('invalid_request', ['stages']);
-  for (const s of regulation.stages) {
+  for (const [i, s] of regulation.stages.entries()) {
     const days = given[s.key]?.map(toDay);
     // Datas em ordem crescente dentro da fase, e cada fase depois da anterior de que ela depende.
-    if (days?.length !== datesOf(s, sizes.get(s.key)!) || days.some((d, i) => !(d > (i ? days[i - 1]! : before - 1)) || d > last)) throw new AppError('invalid_request', ['stages']);
+    if (days?.length !== datesOf(s, sizes.get(s.key)!, i ? null : opening) || days.some((d, j) => !(d > (j ? days[j - 1]! : before - 1)) || d > last)) throw new AppError('invalid_request', ['stages']);
     if (!s.beside) before = days[0]!;
     await tx.query('INSERT INTO calendar.stage_days VALUES ($1,$2,$3)', [editionId, s.key, given[s.key]]);
   }
