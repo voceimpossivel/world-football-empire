@@ -326,15 +326,15 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     const Vec3 way = unitXY(d, {dir(t), 0, 0});
     const double top = topSpeed(t, i) * (0.72 + 0.16 * p.dribbling);
     const double now = std::max(0.0, dotXY(r.vel, way));
-    const double pace = std::min(top, now + 1.6) + 0.9;
+    const double pace = std::min(top, now + 1.2) + 0.6;
     const double err = (0.06 + 0.16 * (1 - p.dribbling)) * strain;
     // Um sorteio por comando: a ordem entre operandos de uma mesma conta varia de compilador para compilador.
     const double aside = rng_.gauss() * err;
     const double push = 1.0 + 0.5 * err * rng_.gauss();
     ball_.vel = keepIn(from, way * pace);
     ball_.vel = turnXY(ball_.vel, aside) * push;
-    // Corrige a distância para a bola sair do pé e não das costas.
-    ball_.vel = ball_.vel + flat(r.pos - ball_.pos) * 0.8;
+    // Traz a bola para a frente do pé, e não para o meio do corpo.
+    ball_.vel = around(r, ball_.vel + flat(r.pos + way * 0.30 - ball_.pos) * 0.8);
     ball_.spin = {};
     r.busyUntil = tick_ + 14;
     return;
@@ -366,7 +366,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
 
   if (o.kind == Option::Clear) {
     const Vec3 me = own(t, from);
-    const Vec3 dd = me.x < -halfL() + 12.0 && strain > 1.25 ? own(t, Vec3{-0.35, me.y >= 0 ? 1.0 : -1.0, 0}) : d;
+    const Vec3 dd = me.x < -halfL() + 9.0 && strain > 1.25 ? own(t, Vec3{-0.35, me.y >= 0 ? 1.0 : -1.0, 0}) : d;
     Vec3 v = loftVelocity(from, from + unitXY(dd, {dir(t), 0, 0}) * std::min(dist, from.z > 1.1 ? 18.0 : 45.0), 0.75);
     markOffside(t, i);
     const double aside = rng_.gauss() * 0.16 * strain;
