@@ -70,7 +70,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
       FROM competitions.result r WHERE r.edition_id = f.edition_id AND r.round < f.round AND ${team} IN (r.home_team_id, r.away_team_id)) x) ${p}`;
   const { rows: games } = await tx.query<Fixture>(
     `SELECT m.id "matchId", th.club_id home, ta.club_id away, f.edition_id IS NULL friendly, h.*, a.* FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed'
-     JOIN clubs.team th ON th.id = f.home_team_id AND th.category = 'men_first' JOIN clubs.team ta ON ta.id = f.away_team_id
+     JOIN clubs.team th ON th.id = f.home_team_id AND th.category = 'men_first' AND th.club_id IS NOT NULL JOIN clubs.team ta ON ta.id = f.away_team_id
      ${side('f.home_team_id', 'h')} ${side('f.away_team_id', 'a')}
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.attendance x WHERE x.match_id = m.id) ORDER BY m.id`, [universeId, day]);
   if (!games.length) return none;

@@ -102,7 +102,7 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   });
   const open = async (day: string) => inTx(db, (tx) => openEuropeanSeasons(tx, { id: u.universeId, seed: '7', day }));
   assert.equal(await open('2027-06-20'), 0);
-  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [39, 0]);
+  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [43, 0]);
   const members = async (name: string, season: string) => (await db.query<{ id: string }>('SELECT team_id id FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [await edition(name, season)])).rows.map((r) => r.id);
   for (const e of EUROPE) {
     const was = [await members(e.titles[0], '2027'), await members(e.titles[1], '2027')], now = [await members(e.titles[0], '2028'), await members(e.titles[1], '2028')];

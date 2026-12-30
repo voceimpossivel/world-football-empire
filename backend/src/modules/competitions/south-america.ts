@@ -73,7 +73,7 @@ const BOLIVIA = make('División Profesional', 16, {
   stages: [league()], champion: at('liga', 1), sources: ['https://diez.bo/futbol/la-temporada-2027-comenzara-con-el-torneo-de-grupos-y-dara-dos-premios-a-la-libertadores_1798076875', 'https://eju.tv/2026/12/torneos-para-2027-liga-copa-y-tambien-una-supercopa/'],
   simplified: [STAY, 'o regulamento de 2027 ainda depende de aprovação', 'empate em primeiro não leva a jogo extra', 'a Supercopa ainda não é jogada'],
 });
-const COPA_BOLIVIA = make('Torneo por grupos da Bolívia', 16, {
+const COPA_BOLIVIA = make('Torneio por grupos da Bolívia', 16, {
   stages: [{ key: 'grupos', kind: 'groups', from: [{ pool: 'clubes' }], groups: 2, legs: 2, table: TABLE }, ko('quartas', [at('grupos', 1, 4)], 2), ko('semifinal', [winners('quartas')], 2), ko('final', [winners('semifinal')], 2)],
   champion: winners('final'), awards: { libertadores_previa: [winners('final'), { stage: 'final', take: 'losers' }] },
   sources: ['https://www.reduno.com.bo/deportes/el-futbol-boliviano-ya-tiene-formato-para-el-2027-conozca-como-se-jugaran-los-torneos-20261224094015'],

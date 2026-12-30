@@ -83,6 +83,8 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','02-10')`, [u, country]);
   await db.query(`INSERT INTO academy.training_session (team_id, world_day, focus, intensity) VALUES ($1,'2027-01-12','passe',60)`, [game.team]);
   await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, min(id), max(id), '2027-01-15' FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u]);
+  await db.query(`WITH t AS (INSERT INTO clubs.team (universe_id, country_id, category) VALUES ($1,$2,'men_first') RETURNING *)
+    INSERT INTO academy.call_up (universe_id, team_id, player_id, period) SELECT $1, t.id, (SELECT min(id) FROM players.player WHERE country_id = $2 AND gender = 'men'), '[2027-03-22,2027-03-31)' FROM t`, [u, country]);
   await db.query(`UPDATE clubs.club SET region = 'SP', founded_on = make_date(founded_year, 5, 1), history = 'História de teste.', history_source = 'https://exemplo.test/' WHERE id = $1`, [game.club]);
   await db.query(`INSERT INTO staff.idol (universe_id, club_id, name, line, from_year, to_year, deceased, content_origin) VALUES ($1,$2,'Ídolo de Teste','GK',1980,1990,true,'procedural')`, [u, game.club]);
   await db.query(`WITH i AS (INSERT INTO staff.idol (universe_id, club_id, name, line, deceased, content_origin) VALUES ($1,$2,'Ídola em Cargo','MF',false,'procedural') RETURNING *)
@@ -301,7 +303,7 @@ async function forgery(t: TestContext, dir: string) {
   };
   await forge('finance.entry', (x) => x.replace('-9007199254740993', '-9007199254740992'), /not balanced/);
   await forge('players.player', (x) => x.replace('2008-05-01', '1980-05-01').replace('"men"', '"women"'), /not eligible/);
-  await forge('clubs.team', (x) => x.replace('"club_id": 1', '"club_id": 77'), /null value in column "club_id"/);
+  await forge('clubs.team', (x) => x.replace('"club_id": 1', '"club_id": 77'), /club_or_country/);
   await forge('world.country', (x) => x.replace('"confederation_id": 1', '"confederation_id": 77'), /divergente em: world\.country/);
   await forge('finance.account', (x) => x.replace(/"balance_cents": -?[1-9]\d*/, '"balance_cents": 7'), /divergente em: finance\.account/);
   await forge('finance.distress', (x) => x.replace('"until": null', '"until": "2028-01-02"'), /divergente em: finance\.distress/);
