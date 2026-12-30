@@ -1130,7 +1130,7 @@ export const es: Messages = {
   'news.fromWorld': 'De todo el mundo',
   'news.main': 'Solo las principales',
   'news.empty': 'Ninguna noticia',
-  'news.seeWorld': 'Ver noticias del mundo',
+  'news.none': 'El club aún no fue noticia.',
   'news.emptyHint': 'Las noticias salen de lo que pasa en el mundo: títulos, goleadas, fichajes, debuts. Aparecen a medida que pasan los días.',
   'news.match': 'Partido',
   'news.player': 'Jugador',

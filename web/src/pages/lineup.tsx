@@ -10,7 +10,8 @@ import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
-import { Bar, Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
+import { Fresh } from '../ui/fresh.tsx';
+import { Button, Check, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
 
 /** Vem do clube, que relê sozinho: a escalação não relê enquanto a pessoa edita. */
 type Deadline = LineupData['deadline'];
@@ -41,7 +42,7 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
         {now ? <Jersey id={now.id} name={now.name} club={club} keeper={(slot ?? now.position) === 'GK'} /> : <Shirt club={club} keeper={slot === 'GK'} />}
         <span className="slot-name">{now ? <><span className="wide">{shirtName(now.name)}</span><span className="tight">{shirtName(now.name, 9)}</span></> : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
         <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
-        {now?.condition != null && <Bar value={now.condition * 100} />}
+        {now?.condition != null && <Fresh value={now.condition} />}
       </div>
       {problem && <p className="field-error" id={`${id}-p`}>{i18n.code('lineup.problem', problem)}</p>}
     </div>
@@ -131,7 +132,7 @@ function Editor({ offer, teamId, deadline, saved, squad, callUps, day, reload }:
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
             onChange={(f) => change(reshape(draft, squad, f || null))} />
-          {eleven.length > 0 && <dl className="tiles">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
+          {eleven.length > 0 && <dl className="eleven-means">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
         {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}{missing < slots.length && <Button disabled={busy} onClick={() => change({ ...draft, starters: draft.starters.map(() => null), bench: draft.bench.map(() => null) })}>{t('lineup.clear')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>

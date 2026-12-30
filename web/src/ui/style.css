@@ -220,6 +220,7 @@ th[aria-sort] .sort { color: var(--ink); font-weight: 680; }
 .bar { display: inline-block; vertical-align: middle; width: 100%; max-width: 12rem; height: .625rem; background: var(--line); border-radius: 0 4px 4px 0; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--pitch); border-radius: 0 4px 4px 0; }
 :root[data-contrast='high'] .bar { background: none; outline: 1px solid var(--ink); }
+.freshness { display: contents; } .freshness[data-band='tired'] .bar i { background: #f0b34a; } .freshness[data-band='spent'] .bar i { background: var(--att); } :root[data-contrast='high'] .freshness .bar i { background: var(--ink); }
 th > .bar { display: block; margin-top: .25rem; }
 .with-bar .num { display: inline-block; min-width: 3.25rem; margin-right: .75rem; }
 .with-bar .bar { width: 55%; min-width: 4rem; max-width: 22rem; }
@@ -466,10 +467,10 @@ main > .games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem)
 /* ----- campo ----- */
 .tactics { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 2rem; }
 .tactics .field { width: min(12rem, 100%); }
-.tiles { display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
-.tiles > div { display: grid; }
-.tiles dt { color: var(--soft); font-size: .875rem; }
-.tiles dd { font-size: 1.75rem; font-stretch: 78%; font-weight: 820; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.eleven-means { display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
+.eleven-means > div { display: grid; }
+.eleven-means dt { color: var(--soft); font-size: .875rem; }
+.eleven-means dd { font-size: 1.75rem; font-stretch: 78%; font-weight: 820; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .panel:has(> .field-map) { container-type: inline-size; }
 /* O gramado é uma cena feita no Blender (web/art/pitch.py). --near e --far são a metade da largura do campo na altura dos pés do goleiro e do ataque, como o programa imprime. */
 .field-map { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .75rem; padding: 1rem; border-radius: 10px; background: var(--grass); color: #fff; }

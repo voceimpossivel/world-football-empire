@@ -1129,7 +1129,7 @@ export const ptBR = {
   'news.fromWorld': 'Do mundo inteiro',
   'news.main': 'Só as principais',
   'news.empty': 'Nenhuma notícia',
-  'news.seeWorld': 'Ver notícias do mundo',
+  'news.none': 'O clube ainda não virou notícia.',
   'news.emptyHint': 'As notícias saem do que acontece no mundo: títulos, goleadas, transferências, estreias. Elas aparecem conforme os dias passam.',
   'news.match': 'Partida',
   'news.player': 'Atleta',
