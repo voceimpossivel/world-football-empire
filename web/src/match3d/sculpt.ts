@@ -1,6 +1,6 @@
 /** Dá a cada jogador o próprio corpo e o próprio rosto: move os pontos do boneco comum uma vez, na hora de vestir. Depois disso não custa nada por quadro. */
 import type { Measure, PlayerAsset } from './asset.ts';
-import type { Look, Mould } from './look.ts';
+import type { Look } from './look.ts';
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x: number, y: number, z: number): number => { const h = Math.imul(Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32; };
@@ -15,9 +15,6 @@ function noise(x: number, y: number, z: number): number {
 /** Onde o coque nasce, na cabeça em repouso. */
 const KNOT = [0, 1.775, -0.015] as const;
 
-/** Até onde uma alça do rosto puxa, em metros. */
-const REACH = 0.009;
-
 export class Sculptor {
   readonly #asset: PlayerAsset;
   readonly #measures: Readonly<Record<string, Measure>>;
@@ -26,8 +23,6 @@ export class Sculptor {
   readonly #sum: Float32Array;
   /** Pontos perto da emenda do pescoço, quanto cada um cede e os vizinhos dos dois lados que dão a direção comum. */
   readonly #neck: { i: number; give: number; near: number[]; share: number[] }[];
-  /** Quanto cada alça do rosto puxa cada ponto; depende só do boneco, então se calcula uma vez. */
-  #pull: { at: readonly number[]; points: number[]; shares: Float32Array } | null = null;
   /** Pele do rosto: cada lugar, os vizinhos dele e os pontos que moram ali. Serve para medir o que é fundo e o que é saliente. */
   readonly #skin: { spots: number[]; first: number[]; next: number[]; points: [number, number][] };
   constructor(asset: PlayerAsset, measures: Readonly<Record<string, Measure>>) {
@@ -47,15 +42,13 @@ export class Sculptor {
   carve(look: Look, position: Float32Array, normal: Int8Array, /** Recebe a pele antes do cabelo: é onde cada fio nasce. */ root?: Float32Array): void {
     const { tufts, parts } = this.#asset;
     position.set(this.#asset.position);
-    // O modelo nasce de olho arregalado: em repouso, a pálpebra cobre a borda de cima da íris. A sobrancelha média também nasce caída, com ar de tristeza.
-    for (const [name, force] of Object.entries({ ...look.shape, eyeOpen: (look.shape['eyeOpen'] ?? 0) - (look.mould ? 0.7 : 0.5), browAngle: (look.shape['browAngle'] ?? 0) * 0.6 - 0.42, eyeSize: (look.shape['eyeSize'] ?? 0) + 0.3, lipTop: (look.shape['lipTop'] ?? 0) + 0.35, lipBottom: (look.shape['lipBottom'] ?? 0) + 0.4 })) {
+    // Os rostos escaneados olham arregalado para a máquina: em campo, a pálpebra cobre a borda de cima da íris.
+    for (const [name, force] of Object.entries({ scan: 1, ...look.shape, blink: 0.19 - 0.07 * look.lid[1] + (look.shape['blink'] ?? 0) })) {
       const m = this.#measures[name];
       if (!m || !force) continue;
-      const whole = (force * m.most) / 127, tilt = (hash(Math.floor(look.seed * 1e6), name.length, name.charCodeAt(0) + name.charCodeAt(name.length - 1)) - 0.5) * 0.5;
-      // Ninguém tem os dois lados do rosto iguais: cada medida pesa um pouco mais de um lado.
-      for (let i = 0; i < m.points.length; i++) { const p = m.points[i]! * 3, k = whole * (1 + tilt * Math.max(-1, Math.min(1, this.#asset.position[p]! / 0.03))); position[p]! += m.steps[i * 3]! * k; position[p + 1]! += m.steps[i * 3 + 1]! * k; position[p + 2]! += m.steps[i * 3 + 2]! * k; }
+      const whole = (force * m.most) / m.full;
+      for (let i = 0; i < m.points.length; i++) { const p = m.points[i]! * 3; position[p]! += m.steps[i * 3]! * whole; position[p + 1]! += m.steps[i * 3 + 1]! * whole; position[p + 2]! += m.steps[i * 3 + 2]! * whole; }
     }
-    if (look.mould) this.#mould(look.mould, position);
     this.#shade(position, normal, Object.keys(parts));
     this.#join(normal);
     root?.set(position);
@@ -89,28 +82,6 @@ export class Sculptor {
     }
     // Um milímetro de fundo no miúdo e três no largo enchem a escala.
     for (const [v, i] of points) { out[v * 2] = Math.max(-127, Math.min(127, deep[0]![i]! * 127e3)); out[v * 2 + 1] = Math.max(-127, Math.min(127, (deep[1]![i]! * 127e3) / 3)); }
-  }
-  #mould({ at, by }: Mould, position: Float32Array): void {
-    const n = at.length / 3, rest = this.#asset.position;
-    if (this.#pull?.at !== at) {
-      const points: number[] = [], shares: number[] = [];
-      for (let i = 0; i < this.#asset.vertices; i++) {
-        const x = rest[i * 3]!, y = rest[i * 3 + 1]!, z = rest[i * 3 + 2]!;
-        if (y < 1.54 || z < 0.02 || Math.abs(x) > 0.11) continue;
-        // Primeiro as alças do lado do ponto, depois as mesmas no espelho.
-        const near = Array.from({ length: n * 2 }, (_, k) => { const h = (k % n) * 3, dx = x - (k < n ? at[h]! : -at[h]!) / 1e4, dy = y - at[h + 1]! / 1e4, dz = z - at[h + 2]! / 1e4; return Math.exp(-(dx * dx + dy * dy + dz * dz) / (2 * REACH * REACH)); });
-        const all = near.reduce((a, b) => a + b, 0);
-        if (all < 0.02) continue;
-        points.push(i); for (const w of near) shares.push(w / Math.max(all, 0.5));
-      }
-      this.#pull = { at, points, shares: Float32Array.from(shares) };
-    }
-    const { points, shares } = this.#pull;
-    points.forEach((i, a) => {
-      let x = 0, y = 0;
-      for (let k = 0; k < n; k++) { const l = shares[a * n * 2 + k]!, r = shares[a * n * 2 + n + k]!; x += (l - r) * by[k * 2]!; y += (l + r) * by[k * 2 + 1]!; }
-      position[i * 3]! += x / 1e4; position[i * 3 + 1]! += y / 1e4;
-    });
   }
   #grow([from, to]: [number, number], position: Float32Array, normal: Int8Array, length: (x: number, y: number, z: number, up: number, grown: number) => number, look?: Look): void {
     const rest = this.#asset.position, first = this.#asset.tufts.hair[0], count = this.#asset.tufts.hair[1] - first, comb = look ? smooth(0.6, 0.25, look.cut.curl) : 0;

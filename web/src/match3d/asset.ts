@@ -28,8 +28,9 @@ export function readPlayer(buffer: ArrayBuffer): PlayerAsset {
   };
 }
 /** Uma medida do corpo ou do rosto: que pontos ela move e quanto, com força 1. */
-export interface Measure { points: Uint16Array; /** Três por ponto, em 1/127 de `most`. */ steps: Int8Array; most: number }
+export interface Measure { points: Uint16Array; /** Três por ponto, em 1/`full` de `most`. */ steps: Int8Array | Int16Array; most: number; full: number }
+/** `scan` leva a cabeça do boneco para a forma média de rostos escaneados; `id0`, `id1`… são as diferenças entre uma pessoa e outra. */
 export function readFaces(buffer: ArrayBuffer): Record<string, Measure> {
-  const { head, start } = opened<{ measures: Record<string, { most: number; n: number; at: number }> }>(buffer);
-  return Object.fromEntries(Object.entries(head.measures).map(([name, m]) => [name, { most: m.most, points: new Uint16Array(buffer, start + m.at, m.n), steps: new Int8Array(buffer, start + m.at + Math.ceil(m.n / 2) * 4, m.n * 3) }]));
+  const { head, start } = opened<{ measures: Record<string, { most: number; n: number; points: number; steps: number; fine?: boolean }> }>(buffer);
+  return Object.fromEntries(Object.entries(head.measures).map(([name, m]) => [name, { most: m.most, full: m.fine ? 32767 : 127, points: new Uint16Array(buffer, start + m.points, m.n), steps: m.fine ? new Int16Array(buffer, start + m.steps, m.n * 3) : new Int8Array(buffer, start + m.steps, m.n * 3) }]));
 }

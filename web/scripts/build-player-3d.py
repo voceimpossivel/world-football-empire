@@ -12,7 +12,7 @@ Origem e licença, também em web/public/match3d/CREDITS.md:
 - movimentos: captura de movimento da Carnegie Mellon University (mocap.cs.cmu.edu), livre para copiar, mudar e
   redistribuir, na versão ajustada a um esqueleto pelo dm_control (storage.googleapis.com/dm_control).
 """
-import json, sys
+import json, os, sys
 import numpy as np
 from pathlib import Path
 from PIL import Image
@@ -400,6 +400,9 @@ def spread(img, *parts):
 size = lambda pl: (int(pl[2] * 2048), int(pl[3] * 1024))
 SKINS = [np.asarray(Image.open(MH / f'skins/textures/young_{n}_male_diffuse{k}.png').convert('RGB'), float) for n, k in (('lightskinned', 2), ('darkskinned', ''))]
 # Cor média da pele: o rosto, da bochecha à testa.
+# Com o pacote skins02 do MPFB (CC0) ao lado dos dados do MakeHuman, a pele escura e os poros vêm de Mindfront, com mais detalhe.
+MIDDLE = Path(os.environ['MPFB_SKINS']) / 'mindfront_skin_male_african_middleage' if os.environ.get('MPFB_SKINS') else None
+if MIDDLE: SKINS[1] = np.asarray(Image.open(MIDDLE / 'skin_male_african_middleage.png').convert('RGB'), float)
 light, dark = ((s / np.median(s[950:1130, 1620:1700], axis=(0, 1))) for s in SKINS)
 put(np.asarray(Image.fromarray(np.clip(light ** 1.6 * 128, 0, 255).astype('u1')).resize((1024, 1024), Image.LANCZOS)), PLACE[SKIN])
 ao = gray(MH / 'clothes/male_casualsuit06/male_casualsuit06_ao.png', size(PLACE[SHIRT])); ao = spread(ao, shirt, shorts); put(ao / np.percentile(ao, 80) * 128, PLACE[SHIRT])
@@ -443,6 +446,10 @@ Image.fromarray(atlas.astype(np.uint8)).save(OUT / 'player.webp', quality=86, me
 # Relevo fino da pele, de fotos: poros, linhas de expressão e rugas, só o claro e escuro miúdo. Fora do rosto fica neutro.
 old_ = crop(np.asarray(Image.open(MH / 'skins/textures/old_lightskinned_male_diffuse.png').convert('RGB'), float)).mean(2); old_ = old_ / np.maximum(gaussian_filter(old_, 11), 1)
 at = where_; in_eye = np.exp(-(((np.abs(at[..., 0]) - .0303) / .017) ** 2 + ((at[..., 1] - 1.687) / .008) ** 2) ** 2); in_mouth = np.exp(-((at[..., 0] / .029) ** 2 + ((at[..., 1] - 1.6145) / .011) ** 2) ** 2); in_nose = np.exp(-((at[..., 0] / .02) ** 2 + ((at[..., 1] - 1.642) / .006) ** 2) ** 2)
+if MIDDLE:
+    # Do mapa de relevo sai o miúdo: onde a superfície vira para dentro escurece, para fora clareia.
+    nrm = crop(np.asarray(Image.open(MIDDLE / 'skin_male_african_middleage_NRM.png').convert('RGB'), float)) / 127.5 - 1
+    bumps = np.gradient(nrm[..., 0], axis=1) - np.gradient(nrm[..., 1], axis=0); bumps -= gaussian_filter(bumps, 6); old_ = old_ + np.clip(bumps / max(bumps[600:900, 200:500].std(), 1e-6), -3, 3) * .020
 clean = (1 - np.clip((grows + .012) / .012, 0, 1)) * (1 - in_eye) * (1 - in_mouth) * (1 - in_nose) * (at[..., 1] > 1.55)
 Image.fromarray(np.clip(128 + (old_ - 1) * clean * 420, 0, 255).astype('u1')).save(OUT / 'lines.webp', quality=78, method=6)
 # A foto tem uma nesga de dentes entre os lábios: a boca do jogo fica fechada.
