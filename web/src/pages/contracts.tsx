@@ -30,7 +30,7 @@ function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; 
   };
   return (
     <Confirm danger title={t('contracts.releaseTitle', { player: c.player.name })} action={t('contracts.release')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
-      <p>{t('contracts.releaseText', { value: i18n.money(c.severanceCents!) })}</p>{c.injured && <p>{t('contracts.releaseInjured')}</p>}
+      <p>{t('contracts.releaseText', { value: i18n.price(c.severanceCents!) })}</p>{c.injured && <p>{t('contracts.releaseInjured')}</p>}
     </Confirm>
   );
 }

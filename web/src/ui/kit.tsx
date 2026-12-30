@@ -108,7 +108,7 @@ export function Notice({ kind, children }: { kind: 'error' | 'info'; children: R
 }
 
 export function useErrorText(): (e: unknown) => string {
-  const { i18n: { t, code, money, day } } = useUi();
+  const { i18n: { t, code, price: money, day } } = useUi();
   return (e) => {
     const text = t(e instanceof LoginError ? `login.error.${e.code}` : e instanceof ApiError ? `error.${e.code}` : 'error.bad_response');
     // Nestes dois, o motivo exato vem nos campos.

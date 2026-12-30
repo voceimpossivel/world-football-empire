@@ -114,8 +114,9 @@ test('link do e-mail: só a troca de senha usa o token', () => {
 
 test('dinheiro: centavos exatos acima do limite do número comum', () => {
   assert.deepEqual(['0', '5', '-5', '-1234', '900719925474099312'].map(decimal), ['0.00', '0.05', '-0.05', '-12.34', '9007199254740993.12']);
-  assert.equal(createI18n('pt-BR').money('900719925474099312'), '9.007.199.254.740.993,12');
-  assert.equal(createI18n('en').money('-1234'), '-12.34');
+  assert.equal(createI18n('pt-BR').price('900719925474099312'), '9.007.199.254.740.993,12');
+  assert.equal(createI18n('en').price('-1234'), '-12.34');
+  assert.equal(createI18n('pt-BR').money('900719925474099312'), '9.007.199.254.740.993', 'nas telas de leitura, sem centavos');
   assert.equal(sum(['900719925474099312', '1', '-3']), '900719925474099310');
   assert.deepEqual([natural('revenue', '-500'), natural('liability', '0'), natural('expense', '500'), natural('asset', '-1')], ['500', '0', '500', '-1']);
 });
@@ -147,6 +148,11 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
   assert.ok(!full.starters.includes('14'), 'ninguém é improvisado sem a pessoa pedir');
+  const men = ['GK', 'GK', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'ST', 'ST', 'ST', 'LW', 'RB', 'LB', 'LB', 'RW', 'CM', 'CB', 'CM', 'GK'].map((position, i) => p(`m${i}`, position, 1 - i / 100));
+  const both = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, men), of = (id: string | null) => men.find((x) => x.id === id)?.position;
+  assert.equal(both.bench.filter(Boolean).length, 7, 'o banco também se completa');
+  assert.equal(of(both.bench[0]!), 'GK');
+  assert.equal(new Set([...both.starters, ...both.bench]).size, 18, 'ninguém em dois lugares');
   assert.equal(fillByPosition(full, [{ id: '15', position: 'CB', secondaryPositions: ['RB'], condition: 1 }]).starters[1], '15', 'quem também joga ali serve, se não houver um da posição');
   assert.deepEqual(FORMATION_SLOTS, SERVER_SLOTS, 'as mesmas vagas do servidor');
   // O melhor entra mesmo um pouco mais cansado, e a conta é a do servidor.

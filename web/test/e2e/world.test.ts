@@ -143,7 +143,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   const save = a.getByRole('button', { name: 'Salvar escalação' });
   await visible(a, 'Vagas de titular sem atleta: 11.');
   assert.ok(await save.isDisabled());
-  await a.getByRole('button', { name: 'Preencher vagas vazias' }).click();
+  await a.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   // Vagas que a posição não cobre são escolha da pessoa.
   for (const select of await a.locator('.field-map select').all()) if (!(await select.inputValue())) {
     const taken = await a.locator('.field-map select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
@@ -151,7 +151,9 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
     await select.selectOption(free[0]!);
   }
   const values = () => a.locator('.field-map select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
+  const spare = async () => (await a.locator('.bench select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value))).filter(Boolean);
   const before = await values();
+  assert.ok((await spare()).length > 0, 'preencher também completa o banco');
   // Escolher quem já está em campo troca os dois de lugar.
   await a.getByLabel('Zagueiro 1').selectOption(before[3]!);
   assert.deepEqual(await values(), [before[0], before[1], before[3], before[2], ...before.slice(4)]);
@@ -166,7 +168,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   const mine = await values();
   await save.click();
   await toast(a).getByText('Escalação salva.').waitFor();
-  assert.deepEqual(await saved(), { version: 1, formation: 1, line: 100, players: mine });
+  assert.deepEqual(await saved(), { version: 1, formation: 1, line: 100, players: [...mine, ...await spare()] });
 
   // Outra pessoa salva no meio da edição.
   await a.getByLabel('Zagueiro 1').selectOption(mine[3]!);
@@ -202,7 +204,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   await visible(b, /não mudar a escalação/);
   assert.equal(await b.getByRole('button', { name: 'Salvar escalação' }).count(), 0);
   await b.getByRole('link', { name: 'Sub-20 masculino' }).click();
-  await b.getByRole('button', { name: 'Preencher vagas vazias' }).waitFor();
+  await b.getByRole('button', { name: 'Preencher titulares e reservas' }).waitFor();
   assert.deepEqual(s.problems, []);
   assert.deepEqual(s.logged, []);
 });

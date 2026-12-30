@@ -37,13 +37,13 @@ function Past({ clubId }: { clubId: string }) {
     <Panel title={t('history.title')}><Loaded query={query}>{({ totals, seasons }) => (!seasons.length ? <p className="hint">{t('history.empty')}</p> : (
       <>
         <dl className="facts">{(['titles', 'youthTitles', 'promotions', 'relegations'] as const).map((k) => <div key={k}><dt>{t(`history.${k}`)}</dt><dd>{totals[k]}</dd></div>)}</dl>
-        <TableWrap><table>
-          <thead><tr><th scope="col">{t('history.season')}</th><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.points')}</th></tr></thead>
-          <tbody>{seasons.flatMap((s) => s.competitions.map((c) => (
-            <tr key={c.editionId}>
-              <th scope="row">{s.season}</th><td><Link to={href.edition(c.editionId)}>{c.name}</Link></td><td>{i18n.code('category', c.category)}</td>
-              <td>{c.champion ? <strong>{t('competitions.cup.champion')}</strong> : c.position !== null ? t('history.position', { n: c.position, of: c.teams }) : c.lastRound !== null ? t('history.out', { n: c.lastRound }) : '–'}{c.outcome && `, ${t(`history.${c.outcome}`)}`}</td>
-              <td className="num">{c.points ?? '–'}</td>
+        <TableWrap><table className="stacked" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col">{t('history.season')}</th><th scope="col">{t('fixtures.competition')}</th><th scope="col">{t('club.team')}</th><th scope="col">{t('competitions.standing')}</th><th scope="col" className="num">{t('table.points')}</th></tr></thead>
+          <tbody role="rowgroup">{seasons.flatMap((s) => s.competitions.map((c) => (
+            <tr key={c.editionId} role="row">
+              <th scope="row" role="rowheader">{s.season}</th><td role="cell" data-label={t('fixtures.competition')}><Link to={href.edition(c.editionId)}>{c.name}</Link></td><td role="cell" data-label={t('club.team')}>{i18n.code('category', c.category)}</td>
+              <td role="cell" data-label={t('competitions.standing')}>{c.champion ? <strong>{t('competitions.cup.champion')}</strong> : c.position !== null ? t('history.position', { n: c.position, of: c.teams }) : c.lastRound !== null ? t('history.out', { n: c.lastRound }) : '–'}{c.outcome && `, ${t(`history.${c.outcome}`)}`}</td>
+              <td role="cell" className="num" data-label={t('table.points')}>{c.points ?? '–'}</td>
             </tr>
           )))}</tbody>
         </table></TableWrap>

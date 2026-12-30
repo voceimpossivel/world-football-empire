@@ -52,6 +52,17 @@ function MoneyTile({ club }: { club: MyClub }) {
   return <Tile club={club} section="finance" value={cash && i18n.compact(Number(cash.balanceCents) / 100)}>{d && i18n.t(`dash.health.${d.health.status}`)}</Tile>;
 }
 
+function NewsTile({ club }: { club: MyClub }) {
+  const { i18n: { t, locale } } = useUi();
+  const last = useQuery('getClubNews', { params: { clubId: club.id }, query: { locale, limit: '1' } }, WORLD_REFRESH).data?.news[0];
+  return <Tile club={club} section="news">{last?.headline ?? t('menu.news')}</Tile>;
+}
+function HistoryTile({ club }: { club: MyClub }) {
+  const { i18n: { t } } = useUi();
+  const a = useQuery('getClubAbout', { params: { clubId: club.id } }).data, year = a?.foundedYear ?? a?.foundedOn?.slice(0, 4);
+  return <Tile club={club} section="history">{year ? t('menu.founded', { year }) : t('menu.history')}</Tile>;
+}
+
 /** O menu do jogo: o próximo jogo em cena e uma porta para cada parte do clube. */
 function ClubMenu({ club }: { club: MyClub }) {
   const { i18n } = useUi();
@@ -69,8 +80,8 @@ function ClubMenu({ club }: { club: MyClub }) {
         {canOpen(club, 'transfers') && <MarketTile club={club} />}
         {canOpen(club, 'finance') && <MoneyTile club={club} />}
         {canOpen(club, 'contracts') && (league ? <ContractsTile club={club} teamId={league.teamId} /> : <Tile club={club} section="contracts">{t('menu.contracts')}</Tile>)}
-        <Tile club={club} section="news">{t('menu.news')}</Tile>
-        <Tile club={club} section="history">{t('menu.history')}</Tile>
+        <NewsTile club={club} />
+        <HistoryTile club={club} />
       </ul>
       <div className="dash even"><MiniTable club={club} /><Headlines club={club} /></div>
     </section>

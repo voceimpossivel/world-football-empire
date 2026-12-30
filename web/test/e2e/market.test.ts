@@ -17,7 +17,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   const cash = (c: string) => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [c]);
   const before = [BigInt(await cash(mine)), BigInt(await cash(theirs))] as const;
   const buyer = await s.signedIn('coach0'), seller = await s.signedIn('coach1');
-  const whole = (s: string) => Number(s.replace(/\D/g, '')) / 100;
+  const whole = (s: string) => Number(s.replace(/\./g, '').replace(',', '.'));
   const text = (n: number) => n.toLocaleString('pt-BR');
   let fee = 0;
   const propose = async (p: { id: string }, wage: string) => {

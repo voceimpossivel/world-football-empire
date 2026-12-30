@@ -173,11 +173,15 @@ export function rated(p: Rated, slot: string): number {
   const a = p.attributes, skill = a ? Object.entries(WEIGHTS[slot] ?? {}).reduce((n, [k, w]) => n + a[k as keyof typeof a] * w, 0) / 10 : 1;
   return skill * (.5 + .5 * (p.condition ?? 0));
 }
-/** Completa as vagas vazias com o melhor de cada posição hoje. Ninguém é improvisado: sem atleta da posição, a vaga fica vazia. */
+// Um reserva para cada setor, na ordem em que fazem falta; depois, o melhor que sobrar na própria posição.
+const BENCH_LINES = ['GK', 'CB', 'CM', 'ST', 'RW', 'LB', 'CM'];
+/** Completa titulares e reservas com o melhor de cada posição hoje. Nenhum titular é improvisado: sem atleta da posição, a vaga fica vazia. */
 export function fillByPosition(d: Draft, squad: Rated[]): Draft {
   const used = new Set([...d.starters, ...d.bench]);
   const free = squad.filter((p) => !used.has(p.id) && !p.injury);
-  return { ...d, starters: seat(d.starters, slotsOf(d.orders.formation), free, rated) };
+  const starters = seat(d.starters, slotsOf(d.orders.formation), free, rated), bench = seat(d.bench, BENCH_LINES.slice(0, d.bench.length), free, rated);
+  free.sort((a, b) => Number(a.position === 'GK') - Number(b.position === 'GK') || rated(b, b.position) - rated(a, a.position));
+  return { ...d, starters, bench: bench.map((id) => id ?? free.shift()?.id ?? null) };
 }
 /** Põe o time que a comissão sugere, que vem nas vagas do 4-4-2, na formação do rascunho. As ordens da pessoa ficam. */
 export function suggest(d: Draft, s: { starters: readonly { playerId: string }[]; bench: readonly { playerId: string }[] }, squad: readonly Fits[]): Draft {
