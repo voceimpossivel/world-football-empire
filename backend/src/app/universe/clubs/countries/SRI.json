@@ -16,7 +16,7 @@
     {"id": "sri-navy-sea-hawks-fc", "name": "Navy Sea Hawks FC", "short": "NSH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "sri-new-youngs-sc", "name": "New Youngs SC", "short": "NEW", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
     {"id": "sri-red-stars-sc", "name": "Red Stars SC", "short": "RED", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "sri-up-country-lions-sc", "name": "Up Country Lions SC", "short": "UCL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "sri-up-country-lions-sc", "name": "Up Country Lions SC", "short": "UCL", "region": null, "city": null, "founded": 2011, "stadium": "Jayathilake Stadium", "capacity": 5000, "colours": null, "tier": 1, "ranking": null, "reputation": 26, "wikidata": "Q17056555"},
     {"id": "sri-colombo-fc", "name": "Colombo FC", "short": "COL", "region": "1", "city": "Colombo", "founded": 2008, "stadium": "Sugathadasa Stadium", "capacity": 2500, "colours": ["#FFFF00", "#000000"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q5148020"}
   ]
 }
