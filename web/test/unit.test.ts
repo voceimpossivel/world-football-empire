@@ -7,7 +7,7 @@ import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
-import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague } from '../src/app/game.ts';
+import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, scorersOf, weeksOf, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -388,4 +388,17 @@ test('alcance da busca: parte do caixa e da folha, nunca mais do que a folha ain
   assert.equal(capsOf({ ...m, wages: '100' }, 'sensible')!.wage, '100');
   assert.deepEqual(capsOf({ ...m, wages: null }, 'sensible'), { fee: '46261290', wage: null });
   assert.equal(capsOf({ ...m, cash: null }, 'sensible'), null);
+});
+
+test('placar: gols do mesmo autor numa linha, gol contra com o autor do outro time e expulso no fim', () => {
+  const T = 50 * 60, e = (m: number, type: string, side: 'home' | 'away', detail: string) => ({ tick: m * T, type, side, detail });
+  const events = [e(9.5, 'goal', 'home', 'player=9 assist=7'), e(20.5, 'red_card', 'home', 'player=3 reason=violent'), e(30.5, 'goal', 'home', 'player=4 own=1'), e(40.5, 'goal', 'home', 'player=9'), e(41, 'goal', 'away', 'player=10')];
+  assert.deepEqual(scorersOf(events, 'home', 2700).map((r) => [r.type, r.from, r.player, r.own, r.at.map((c) => clockText(c!)).join()]), [['goal', 'home', 9, false, '10,41'], ['goal', 'away', 4, true, '31'], ['red_card', 'home', 3, false, '21']]);
+  assert.equal(scorersOf(events, 'away', 2700).length, 1);
+});
+
+test('calendário: semanas do mês começam no domingo ou na segunda e cobrem todos os dias', () => {
+  const feb = weeksOf('2027-02-01', 0);
+  assert.deepEqual([feb.length, feb[0]![0], feb[0]![1], feb.flat().filter(Boolean).length], [5, null, '2027-02-01', 28]);
+  assert.deepEqual([weeksOf('2027-02-01', 1).length, weeksOf('2027-08-01', 1)[0]![6], weeksOf('2028-02-01', 0).flat().filter(Boolean).at(-1)], [4, '2027-08-01', '2028-02-29']);
 });
