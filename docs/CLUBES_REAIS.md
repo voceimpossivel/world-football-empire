@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**9147 clubes em 203 países e 457 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**9374 clubes em 203 países e 464 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -42,7 +42,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Burundi (`BDI`) | 16 | 87 | 81 | 100 | 62 | 62 | Primus League (16) |
 | Butão (`BHU`) | 10 | 100 | 100 | 100 | 60 | 40 | Premier League (10, 2025) |
 | Cabo Verde (`CPV`) | 12 | 58 | 50 | 58 | 58 | 58 | Campeonato Nacional (12, 2026) |
-| Camarões (`CMR`) | 32 | 68 | 53 | 81 | 65 | 68 | Elite One (14); Elite Two (12) |
+| Camarões (`CMR`) | 32 | 68 | 53 | 81 | 68 | 71 | Elite One (14); Elite Two (12) |
 | Camboja (`CAM`) | 16 | 100 | 68 | 100 | 81 | 56 | Premier League (11); Cambodian League 2 (5) |
 | Canadá (`CAN`) | 100 | 100 | 46 | 100 | 70 | 45 | Canadian Premier League (8, 2026); Ontario Premier League (12, 2026); Ligue1 Québec (12, 2026); Ligue2 Québec (12, 2026); Ligue3 Québec (25, 2026); British Columbia Premier League (9, 2026); Alberta Premier League (10, 2026); Ontario Premier League, Championship (12, 2026) |
 | Catar (`QAT`) | 19 | 100 | 100 | 100 | 94 | 94 | Stars League (12); Second Division (8, 2026) |
@@ -72,7 +72,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Eslovênia (`SVN`) | 24 | 100 | 91 | 100 | 100 | 100 | PrvaLiga (10); Segunda Liga (16, 2026) |
 | Espanha (`ESP`) | 496 | 100 | 78 | 100 | 97 | 95 | La Liga (20); Segunda División (22); Primera Federación (40); Segunda Federación (90); Tercera Federación (324) |
 | Essuatíni (`SWZ`) | 16 | 62 | 56 | 100 | 56 | 50 | Premier League (16) |
-| Estados Unidos (`USA`) | 102 | 100 | 100 | 100 | 100 | 99 | Major League Soccer (30); USL Championship (25, 2026); USL League One (17, 2026); MLS Next Pro (30, 2026) |
+| Estados Unidos (`USA`) | 260 | 99 | 42 | 99 | 99 | 40 | Major League Soccer (30); USL Championship (25, 2026); USL League One (17, 2026); MLS Next Pro (30, 2026); USL League Two (158, 2026) |
 | Estônia (`EST`) | 30 | 100 | 86 | 100 | 83 | 83 | Meistriliiga (10, 2026); Esiliiga (10, 2026); Esiliiga B (10, 2026) |
 | Etiópia (`ETH`) | 18 | 88 | 83 | 100 | 72 | 72 | Premier League (18) |
 | Fiji (`FIJ`) | 20 | 70 | 65 | 50 | 100 | 95 | Premier League (10, 2026); Senior League (10, 2026) |
@@ -188,7 +188,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Suécia (`SWE`) | 64 | 85 | 76 | 100 | 92 | 85 | Allsvenskan (16); Superettan (16); Ettan Norra (16); Ettan Södra (16) |
 | Suíça (`SUI`) | 40 | 82 | 82 | 95 | 82 | 92 | Super League (12); Challenge League (10); Promotion League (18) |
 | Suriname (`SUR`) | 10 | 100 | 100 | 100 | 90 | 100 | Major League (10, 2025) |
-| Tailândia (`THA`) | 34 | 100 | 100 | 100 | 100 | 97 | Thai League 1 (16); Thai League 2 (18) |
+| Tailândia (`THA`) | 103 | 100 | 34 | 100 | 75 | 32 | Thai League 1 (16); Thai League 2 (18); Thai League 3, Região Norte (12); Thai League 3, Região Nordeste (12); Thai League 3, Região Leste (11); Thai League 3, Região Centro (12); Thai League 3, Região Oeste (12); Thai League 3, Região Sul (10) |
 | Taiti (`TAH`) | 24 | 66 | 66 | 66 | 41 | 45 | Ligue 1 (16); Ligue 2 Mooréa (8) |
 | Taiwan (`TPE`) | 18 | 50 | 44 | 38 | 66 | 77 | Premier League (8); Football League 2 (10) |
 | Tajiquistão (`TJK`) | 28 | 50 | 39 | 71 | 50 | 39 | Higher League (12, 2026); First League (16, 2026) |
@@ -287,9 +287,11 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - A Copa Simón Bolívar da Bolívia (69 clubes, torneio de acesso de 2026) não conta os três clubes que desistiram.
 - No Zimbábue, a segunda divisão é regional. Estão as regiões Norte (18 clubes) e Leste (17), com a lista da tabela de 2026 lida pela busca na web; a do Leste é uma tabela do meio da temporada. As regiões Sul e Centro ficaram de fora porque as fontes não trazem a lista completa ou se contradizem.
 - A Elite Two de Camarões é a de 2026/27, com 12 clubes. A edição anterior continua no arquivo, sem `tier`.
+- A Thai League 3 (69 clubes, 2026/27) está em seis divisões regionais, com o estádio das tabelas da temporada. A capacidade ficou nula em quase todos.
+- A USL League Two dos Estados Unidos (158 clubes, 2026) é uma liga de verão, abaixo das profissionais. As equipes vêm em 20 chaves, uma por divisão regional. Cidade, estádio e fundação vêm da tabela do artigo da liga; quase todas estão sem capacidade e sem cores. `Sporting Club Jacksonville, League Two` é a equipe de base do clube da USL Championship e leva `reserve`.
 - Uniforme branco com desenho por cima não prova a cor: nesses clubes novos a cor ficou nula.
-- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.562 clubes sem estádio, 2.443 sem capacidade, 2.162 sem fundação, 2.651 sem cores, 1.227 sem cidade e 3.640 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
-- 414 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
+- Fora do Brasil também há nulos, quase todos em divisões menores sem página própria. No catálogo inteiro: 1.563 clubes sem estádio, 2.659 sem capacidade, 2.186 sem fundação, 2.872 sem cores, 1.228 sem cidade e 3.867 sem estado ou província. A tabela do começo traz a parte preenchida em cada país.
+- 422 equipes reservas disputam divisões de acesso e trazem `reserve`. O número é o das que puderam ser reconhecidas pelo nome ou pela Wikidata.
 - Uma divisão marcada com ano anterior usa a lista mais nova encontrada: um clube que subiu ou caiu pode aparecer em duas. `tier` segue a mais nova.
 - Nas divisões de baixo acrescentadas no quarto lote (31 países), a temporada de uma divisão pode não ser a mesma da primeira: **a da Série B do Equador é a de 2025** (`season` 2025), a mais nova achada. A segunda divisão ainda falta em cerca de 80 países, como Bolívia, Guatemala, Quênia e Costa do Marfim.
 - No quinto lote (11 países e dez divisões de acesso do Brasil), as listas do Cazaquistão e do Nepal são de 2025. Na Austrália só entraram as ligas de Nova Gales do Sul e de Victoria. A lista do Panamá não traz data e foi lida como a de 2026; a da Costa Rica é a do Apertura 2025. Nelas, cinco nomes que já estavam na primeira divisão da mesma temporada ficaram de fora: Unión Coclé, Universidad Latina e Veraguas United, no Panamá, Guadalupe e Liberia, na Costa Rica.

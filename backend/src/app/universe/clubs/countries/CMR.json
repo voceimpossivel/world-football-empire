@@ -1,6 +1,6 @@
 {
   "country": "CMR",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242595802",
     "https://fr.wikipedia.org/w/index.php?oldid=241634228",
@@ -29,7 +29,7 @@
     {"id": "cmr-panthere-sn", "name": "Panthère SN", "short": "PAN", "region": "OU", "city": "Bangangté", "founded": 1952, "stadium": "Stade municipal de Bangangté", "capacity": 2000, "colours": ["#FFFF00", "#008633"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q2426277"},
     {"id": "cmr-les-astres", "name": "Les Astres", "short": "LES", "region": "LT", "city": "Douala", "founded": 2002, "stadium": "Stade de la Réunification", "capacity": 39000, "colours": ["#FFFF00", "#008633"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q1671340"},
     {"id": "cmr-bamboutos-fc", "name": "Bamboutos FC", "short": "BAM", "region": "OU", "city": "Mbouda", "founded": 1966, "stadium": "Stade de Mbouda", "capacity": 12000, "colours": ["#FF0000", "#0000FF"], "tier": 2, "ranking": null, "reputation": 30, "wikidata": "Q868936"},
-    {"id": "cmr-as-fortuna", "name": "AS Fortuna", "short": "ASF", "region": null, "city": "Mfou", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q111207346"},
+    {"id": "cmr-as-fortuna", "name": "AS Fortuna", "short": "ASF", "region": null, "city": "Mfou", "founded": 1998, "stadium": null, "capacity": null, "colours": ["#DC143C", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q111207346"},
     {"id": "cmr-elecsport", "name": "Elecsport", "short": "ELE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "cmr-fauve-azur", "name": "Fauve Azur", "short": "FAU", "region": null, "city": "Yaoundé", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q122834936"},
     {"id": "cmr-mintack", "name": "Mintack", "short": "MIN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
