@@ -119,9 +119,9 @@ const last = (host: 'primeira' | 'segunda'): Stage => ko('final', [{ pool: 'prim
 
 export const EUROPE: readonly EuropeanCountry[] = [
   { code: 'ENG', first: ENG_1, second: ENG_2 }, { code: 'ESP', first: ESP_1, second: ESP_2 }, { code: 'ITA', first: ITA_1, second: ITA_2 },
-  { code: 'GER', first: GER_1, second: GER_2, playoff: playoff('Relegation', 1, [last('segunda')], GER_1.sources as string[], ['o jogo de volta na casa do clube da segunda é o costume, não conferido para 2027']) },
-  { code: 'FRA', first: FRA_1, second: FRA_2, playoff: playoff('Barrages', 1, [last('primeira')], FRA_1.sources as string[], ['o jogo de volta na casa do clube da primeira é o costume, não conferido para 2027']) },
-  { code: 'POR', first: POR_1, second: POR_2, playoff: playoff('Play-off de manutenção', 1, [last('primeira')], POR_1.sources as string[], ['o jogo de volta na casa do clube da primeira não foi conferido']) },
+  { code: 'GER', first: GER_1, second: GER_2, playoff: playoff('Repescagem da Bundesliga', 1, [last('segunda')], GER_1.sources as string[], ['o jogo de volta na casa do clube da segunda é o costume, não conferido para 2027']) },
+  { code: 'FRA', first: FRA_1, second: FRA_2, playoff: playoff('Repescagem da Ligue 1', 1, [last('primeira')], FRA_1.sources as string[], ['o jogo de volta na casa do clube da primeira é o costume, não conferido para 2027']) },
+  { code: 'POR', first: POR_1, second: POR_2, playoff: playoff('Repescagem da Primeira Liga', 1, [last('primeira')], POR_1.sources as string[], ['o jogo de volta na casa do clube da primeira não foi conferido']) },
   { code: 'NED', first: NED_1, second: NED_2, playoff: playoff('Play-offs da Eredivisie', 3, [
     ko('semifinal', [{ pool: 'primeira' }, { pool: 'segunda' }], 2, { pairing: 'open', host: { pool: 'primeira' } }), ko('final', [winners('semifinal')], 2, { pairing: 'open', host: { pool: 'primeira' } }),
   ], [KNVB], ['a chave é sorteada: na vida real o clube da Eredivisie pega o vencedor do confronto entre o quarto e o terceiro', 'entre dois clubes da segunda, o mando do jogo de volta é sorteado'], 12) },

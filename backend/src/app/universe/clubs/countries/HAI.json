@@ -1,6 +1,6 @@
 {
   "country": "HAI",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://es.wikipedia.org/w/index.php?oldid=176650494",
     "https://rezonodwes.com/2026/12/football-le-championnat-national-masculin-de-2eme-division-debutera-le-10-janvier-2027/"
@@ -33,7 +33,7 @@
     {"id": "hai-lionceaux-fc", "name": "Lionceaux FC", "short": "LIO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "hai-star-509", "name": "Star 509", "short": "STA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "hai-club-sportif-saint-louis", "name": "Club Sportif Saint-Louis", "short": "CSS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
-    {"id": "hai-roulado-fc", "name": "Roulado FC", "short": "ROU", "region": null, "city": "Gonâve Island", "founded": 1989, "stadium": "Parc Savil Dessaint", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q5411688"},
+    {"id": "hai-roulado-fc", "name": "Roulado FC", "short": "ROU", "region": null, "city": "Gonâve Island", "founded": 1989, "stadium": "Parc Savil Dessaint", "capacity": 5000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q5411688"},
     {"id": "hai-as-grand-goave", "name": "AS Grand-Goâve", "short": "AGG", "region": null, "city": "Grand-Goâve", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
     {"id": "hai-as-petit-goave", "name": "AS Petit-Goâve", "short": "APG", "region": null, "city": "Petit-Goâve", "founded": 2011, "stadium": "Parc Anglade", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q16149131"},
     {"id": "hai-les-cayes-fc", "name": "Les Cayes FC", "short": "LES", "region": null, "city": "Les Cayes", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},

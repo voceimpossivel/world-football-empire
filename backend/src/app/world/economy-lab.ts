@@ -3,10 +3,11 @@
 // Em memória, com as mesmas regras do relógio do mundo (economy.ts). NÃO simula partidas: os placares são sorteados pela diferença de reputação.
 import { parseArgs } from 'node:util';
 import { defaultUniverse, generateUniverse, PROFILES, type Profile, type UniverseConfig } from '../universe/generate.ts';
+import { INVESTMENT, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { cupRounds, doubleRoundRobin } from '../../modules/competitions/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import {
-  academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, dealState, form, leagueContext, newDeal, operatingCost, payrollTarget, prize, projectedRevenue, RECOVERY, referenceRevenue, revenueBase, RULES, scheduled,
+  academyChoice, academyCost, attendance, cents, closeBooks, creditLimit, cupPrize, dealState, form, leagueContext, newDeal, operatingCost, payrollTarget, prize, projectedRevenue, RECOVERY, referenceRevenue, revenueBase, RULES, scheduled,
   sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Deal as DebtDeal, type Draft,
 } from './economy.ts';
 import { shape, turnReputations, type Baseline } from './reputation.ts';
@@ -100,6 +101,7 @@ export function runLab(config: UniverseConfig, seed: number | string, seasons: n
       if (payroll === 'world') {
         const base = revenueBase(c.revenue.slice(-12).reduce((a, b) => a + b, 0n), true, cents(projectedRevenue(c, leagueContext(l.teams), i + 1))), open = c.agreements.find((a) => a.closed === null);
         const target = payrollTarget(c.opening.payroll, c.opening, c, { suggested: real(suggestedPayroll(c, base, withPlan(c))), base: real(base), cash: real(c.books.cash), troubled: c.books.payables > 0n || !!open });
+        c.academy = INVESTMENT[academyChoice(c.profile, INVESTMENT.map((i) => academyCost({ ...c, academy: i.cost }) / 12), USUAL_LEVEL - 1, { base: real(base), cash: real(c.books.cash), troubled: c.books.payables > 0n || !!open })]!.cost;
         // Contratos em vigor acima da folha: a virada não renova e completa o elenco com quem custa menos.
         const kept = real(staying.reduce((n, d) => n + d.wage, 0n)), share = total(ending.map((d) => d.weight)), cheap = share && kept + share * target > target * 1.05 ? .6 : 1;
         c.deals = [...staying, ...ending.map((d) => ({ ...d, wage: cents(d.weight * target * cheap), until: year + r.int(1, 4) }))];

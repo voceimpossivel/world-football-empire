@@ -70,7 +70,7 @@ Regras em `src/app/contracts.ts`; tudo vale a partir do dia seguinte e nada é a
 O atraso sem fim dos clubes grandes foi corrigido. A causa: a folha de cada virada perseguia para sempre a de abertura, sem olhar divisão nem dívidas, e o atraso corria a 16% ao ano sem saída. São três regras, iguais para clubes de pessoas e da IA:
 
 1. **Reputação muda com os resultados**, uma vez por ano: posição contra o esperado, títulos, acesso, queda e dívidas. No máximo 6 pontos por ano. A média do país é mantida e a dispersão é corrigida aos poucos: subir é passar à frente de alguém.
-2. **A folha da virada acompanha o porte** (reputação e divisão). Quem deve só tem o que as contas sustentam, com piso de 30% da receita. Clube da IA com caixa acima de um quarto da receita anual aumenta a folha, conforme o perfil, até o dobro da de referência. Nos clubes da IA, o contrato novo compensa os que seguem em vigor (de 0,7 a 1,35 vez o salário usual), para a folha chegar à pretendida sem esperar anos.
+2. **A folha da virada acompanha o porte** (reputação e divisão). Quem deve só tem o que as contas sustentam, com piso de 30% da receita. Clube da IA com caixa acima de um quarto da receita anual aumenta a folha, conforme o perfil, até o dobro da de referência, ou até gastar por ano um oitavo do excedente, se isso for mais. Quem está em dia não persegue folha menor que metade da receita, se as contas a sustentam. O clube da IA também escolhe quanto investe na base (ver YOUTH_ACADEMY). Nos clubes da IA, o contrato novo compensa os que seguem em vigor (de 0,7 a 1,35 vez o salário usual), para a folha chegar à pretendida sem esperar anos.
 3. **Acordo de dívida.** Seis meses seguidos de atraso acima de um mês de receita viram uma dívida só, a 5% ao ano: 12 meses só de juros e depois 3 a 15 anos de parcelas, com aviso três meses antes.
 
 - **Desconto:** só os juros cobrados durante o aperto e, no caso extremo, o que não cabe em 15 anos. No máximo um a cada dez anos.
@@ -280,6 +280,23 @@ A receita não infla e não há quebra em série: 11 alarmes de insolvência em 
 devagar, de 31% para 71% da receita; os clubes modestos se aproximam dos fortes; e há poucas compras, cerca de uma a cada dois anos por clube. Com o motor de mentira,
 isto não diz nada sobre títulos.
 
+### Caixa parado nas décadas: causa e correção
+No ano 50, três dos 24 clubes de cada mundo guardavam de 36% a 55% de todo o caixa; sem eles, o resto ficava entre 30% e 43% da receita. Eram duas causas:
+1. **A IA nunca investia na base**, por mais dinheiro que tivesse: ficava sempre no nível usual.
+2. **A folha pretendida só seguia a reputação.** A cota igual da TV não segue: um clube de reputação 5 recebia cerca de 18 milhões por ano, pagava 6 em salários e guardava o resto.
+
+Mesmas sementes e mesmo laboratório, médias do período; "Depois" vai até 2062:
+
+| Período | Caixa, sobre a receita: antes → depois | Folha, sobre a receita | Clubes no vermelho | Transferências por ano |
+|---|---|---|---|---|
+| 2028 a 2036 | 41% → 32% | 69% → 67% | 1,9 → 1,8 | 11 → 8 |
+| 2037 a 2046 | 55% → 40% | 74% → 73% | 0,4 → 0,6 | 13 → 10 |
+| 2047 a 2056 | 60% → 40% | 76% → 73% | 0,7 → 0,8 | 13 → 9 |
+| 2057 a 2062 | 62% → 43% | 76% → 71% | 0,8 → 0,4 | 11 → 9 |
+
+Só com o investimento na base, o período de 2047 a 2056 ficava em 49%. No fim, os três mais ricos guardam de 26% a 36%. O nível médio de todas as categorias sobe
+meio ponto (49,5 para 50,1). **Efeito ruim:** há menos compras ainda. **Em aberto:** as poucas transferências e a aproximação entre modestos e fortes.
+
 ## Séries A a D no primeiro ano
 
 Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
@@ -303,3 +320,11 @@ Com as 14 ligas da Europa (665 clubes, semente 7, motor de teste, até 20/01/202
 Com as sete copas nacionais (691 clubes, mesma semente, até o fim de 2027), 22 dos 298 clubes europeus terminaram em aperto, sete deles entre os 26 sem liga no jogo; na primeira divisão de Portugal, nenhum. Todas as copas acabaram na data, as da temporada seguinte abriram com as ligas, e nenhum clube jogou com menos de três dias de descanso. Na Copa do Brasil, as fases 3 e 4 seguem saindo de quatro a dezessete dias depois da data-base, porque dividem fevereiro com os estaduais.
 
 Com os três torneios da Uefa (750 clubes, mesma semente e motor, até o fim de 2027), 28 dos 59 clubes que só jogam a Uefa terminaram em aperto: sem liga, eles recebem de agosto a maio e pagam o ano inteiro. Todos os torneios acabaram, e nenhum clube jogou com menos de três dias de descanso. Os campeões saem de placares sorteados e não dizem nada sobre a força de ninguém.
+
+Com mais dez ligas da Europa (860 clubes, semente 7, motor de teste, até 05/01/2028), 7 dos 142 clubes delas terminaram 2027 em aperto. Todos os campeonatos de 2027 acabaram, os seguintes abriram, e nenhum clube jogou com menos de três dias de descanso. A Copa do Brasil segue com jogos até 20 dias longe da data-base.
+
+Com México, Noruega, Suécia e Coreia do Sul (930 clubes, semente 7, motor de teste, até 05/01/2028), 2 dos 64 clubes delas terminaram 2027 em aperto, os dois da Noruega. Todos os campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. Um ano e uma semente não dizem nada sobre o longo prazo.
+
+Com as 14 ligas da Europa do Leste, da Ásia, da Austrália e da África (1.144 clubes, semente 7, motor de teste, até 05/01/2028), 22 dos 218 clubes delas terminaram 2027 em aperto, três em cada uma destas: Arábia Saudita, Emirados e África do Sul. Entre os brasileiros sem divisão, são 30 de 75. Os 79 campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. A maior distância entre a data-base e o jogo foi de 14 dias, na final da Liga Europa.
+
+Com a Major League Soccer e as seleções (1.174 clubes, mesma semente e motor, até 05/01/2028), 2 ou 3 dos 30 clubes da liga terminaram em aperto, conforme a data da medida, e 30 dos 75 brasileiros sem divisão. Os campeonatos de 2027 acabaram, nenhum clube jogou com menos de três dias de descanso, e o maior atraso, de 14 dias, continua na 3ª e na 4ª fase da Copa do Brasil. É uma simulação só, com placar sorteado.
