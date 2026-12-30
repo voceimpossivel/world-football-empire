@@ -13,7 +13,7 @@ export const REPUTATION = {
   /** Entrar em acordo de dívida e romper um. */
   recovery: -300, broken: -300,
   /** Limites: mudança por ano e valor. */
-  yearly: 600, min: 500, max: 9500,
+  yearly: 600, min: 500, max: 9900,
   /** Dispersão mínima de um país, para um mundo de clubes iguais poder se diferenciar, e quanto ela é corrigida por ano, no máximo. */
   spread: 500, correction: .2,
 } as const;

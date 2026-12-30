@@ -7,6 +7,7 @@ import { writeFileSync } from 'node:fs';
 import type { TestContext } from 'node:test';
 import { defaultUniverse, smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
+import { injuryReport } from '../src/app/world/injury-lab.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { connect, migrate, type Db } from '../src/platform/db.ts';
 import { cluster } from '../test/cluster.ts';
@@ -39,6 +40,8 @@ try {
       y AS (SELECT id, max(s) top, sum(s) total, count(*) FILTER (WHERE s > 0) used, count(*) FILTER (WHERE s >= 900) often FROM x GROUP BY 1) SELECT round(avg(top))::int "mais usado", round(avg(total / 990))::int jogos, round(avg(used), 1)::float8 usados, round(avg(often), 1)::float8 "com 900 min" FROM y`, args),
     "lesões por mil horas": await one(db, `SELECT round((SELECT count(*) FROM medical.injury WHERE universe_id = ANY($1) AND injured_on BETWEEN $2 AND $3 AND origin = 'match') * 60000.0 / (SELECT sum(minutes) FROM academy.match_minutes WHERE universe_id = ANY($1) AND world_day BETWEEN $2 AND $3), 1)::float8 jogo,
       (SELECT count(*) FROM medical.injury WHERE universe_id = ANY($1) AND injured_on BETWEEN $2 AND $3 AND origin = 'training')::int treino, (SELECT count(*) FROM medical.injury WHERE universe_id = ANY($1) AND injured_on BETWEEN $2 AND $3 AND recurrence)::int recaidas`, args),
+    // Desde a fundação, em todas as categorias; a referência de estudos reais está em docs/GESTAO_DO_ELENCO.md.
+    "lesões por mundo": await Promise.all(us.map((u) => injuryReport(db, u))),
     "garotos que subiram": await one(db, `SELECT count(*)::int n, round(avg(coalesce(s, 0)))::int minutos, round(avg((coalesce(s, 0) >= 450)::int)::numeric, 3)::float8 "com 450 min" FROM academy.squad_member q JOIN clubs.team t ON t.id = q.team_id AND t.category = 'men_first'
       JOIN academy.squad_member b ON b.player_id = q.player_id AND upper(b.period) = lower(q.period) JOIN clubs.team bt ON bt.id = b.team_id AND bt.club_id = t.club_id AND bt.id <> t.id
       LEFT JOIN LATERAL (SELECT sum(minutes) s FROM academy.match_minutes n WHERE n.player_id = q.player_id AND n.world_day BETWEEN $2 AND $3 AND n.world_day >= lower(q.period)) z ON true
@@ -49,8 +52,8 @@ try {
       WHERE p.universe_id = ANY($1) AND p.retired_on IS NULL AND ($3::date - p.birth_date < 23 * 365 OR $3::date - p.birth_date > 30 * 365)`, args),
     // Um ano de cada idade: quanto o nível muda, o maior salto e quantos acabam acima do topo da faixa de potencial que o próprio clube dava no começo.
     "evolução por idade": (await db.query(`SELECT least(36, greatest(16, age)) idade, count(*)::int n, round(avg(d)::numeric, 2)::float8 "média", round(stddev(d)::numeric, 2)::float8 desvio, round((percentile_cont(.95) WITHIN GROUP (ORDER BY d))::numeric, 1)::float8 "5% que mais sobem",
-        round(max(d)::numeric, 1)::float8 "máx", round(min(d)::numeric, 1)::float8 "mín", count(high)::int "com estimativa", round(avg((v1 > high)::int)::numeric, 3)::float8 "passam do potencial"
-      FROM (SELECT extract(year FROM age($2::date, p.birth_date))::int age, a.v v0, b.v v1, b.v - a.v d, e.high FROM players.player p
+        round(max(d)::numeric, 1)::float8 "máx", round(min(d)::numeric, 1)::float8 "mín", count(high)::int "com estimativa", round(avg((v1 > high)::int)::numeric, 3)::float8 "passam do potencial", count(*) FILTER (WHERE NOT club)::int "sem clube", round((avg(d) FILTER (WHERE club))::numeric, 2)::float8 "média com clube", round((avg(d) FILTER (WHERE NOT club))::numeric, 2)::float8 "média sem clube"
+      FROM (SELECT extract(year FROM age($2::date, p.birth_date))::int age, a.v v0, b.v v1, b.v - a.v d, e.high, EXISTS (SELECT 1 FROM academy.squad_member m WHERE m.player_id = p.id AND m.period @> $3::date) club FROM players.player p
         CROSS JOIN LATERAL (SELECT CASE WHEN p.position = 'GK' THEN .5 * goalkeeping + .2 * positioning + .15 * composure + .05 * (strength + acceleration + passing) ELSE (pace + acceleration + stamina + strength + passing + dribbling + finishing + tackling + positioning + composure) / 10.0 END v FROM players.attribute_history h WHERE h.player_id = p.id AND effective_on <= $2 ORDER BY effective_on DESC LIMIT 1) a
         CROSS JOIN LATERAL (SELECT CASE WHEN p.position = 'GK' THEN .5 * goalkeeping + .2 * positioning + .15 * composure + .05 * (strength + acceleration + passing) ELSE (pace + acceleration + stamina + strength + passing + dribbling + finishing + tackling + positioning + composure) / 10.0 END v FROM players.attribute_history h WHERE h.player_id = p.id AND effective_on <= $3 ORDER BY effective_on DESC LIMIT 1) b
         LEFT JOIN LATERAL (SELECT high FROM academy.potential_estimate e WHERE e.player_id = p.id AND estimated_on <= $2 ORDER BY estimated_on DESC LIMIT 1) e ON true

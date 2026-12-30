@@ -18,7 +18,7 @@ import { mustSee, snapshot } from './reads.ts';
 import { academyBonus, CATEGORIES, clubLevel, draftPlayer, STIPEND, WAGE_FLOOR, type Attributes, type Category, type Position } from './universe/generate.ts';
 import { plain, type NamePool } from './universe/names.ts';
 import { insert, reserve } from './universe/save.ts';
-import { academyCosts } from './world/finance.ts';
+import { academyCosts, pitchPrice } from './world/finance.ts';
 import { marketClubs, marketPlayers, payrollCeiling } from './world/market.ts';
 import { usualWage } from './world/market-rules.ts';
 import { compareText, levelOf, MAX_AGE, PRODIGY, rngOf, rookieLevel, seedOf, SQUAD } from './world/season-plan.ts';
@@ -149,9 +149,6 @@ async function manage<T>(db: Db, userId: string, clubId: string, permission: str
     return work({ tx, universeId: u.id, seed: u.seed, day: u.day });
   });
 }
-
-/** Um campo custa parte do gasto usual da base num ano, seja qual for o investimento. */
-const pitchPrice = (costs: readonly bigint[]): bigint => costs[USUAL_LEVEL - 1]! * 12n * BigInt(Math.round(GROUND.price * 100)) / 100n;
 
 /** Encomenda mais um campo no centro de treinamento. pitches: quantos a pessoa viu prontos. Repetir no mesmo dia não cobra de novo. */
 export const buildPitch = (db: Db, userId: string, clubId: string, p: { pitches: number; costCents: string }) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, day }) => {
