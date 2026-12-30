@@ -12,11 +12,13 @@ import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../m
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { appointCoaches, benches, coachSide } from './coaches.ts';
-import { closeMonth, matchdayRevenue } from './finance.ts';
+import { closeMonth, marketSizes, matchdayRevenue } from './finance.ts';
+import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
 import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { turnSeason } from './season.ts';
+import { assistantEnvironment, crewDay } from './crew.ts';
 import { moraleOn, motivation } from './morale.ts';
 import { settlingOn } from './settling.ts';
 import { nationalDay } from './nationals.ts';
@@ -57,6 +59,8 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await nationalDay(tx, clock);
     await prepareMatches(tx, clock);
+    await settleStadiums(tx, clock.id); // idem, de antes dos estádios
+    await placeMatches(tx, clock);
     await also?.(tx, clock);
     return clock;
   });
@@ -85,14 +89,15 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     const { hurt, ...games } = await closeMatches(tx, u, stuck);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
-    const { absent } = await processInjuries(tx, u, hurt);
-    await processDay(tx, u.id, u.day, absent);
-    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: await youthEnvironment(tx, u), motivationByPlayer: await motivation(tx, u.id, u.day) });
+    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care);
+    await processDay(tx, u.id, u.day, absent, crew.recoveryByTeam);
+    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
-    if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
+    await showRevenue(tx, u.id, u.day);
+    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar

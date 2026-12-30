@@ -112,6 +112,15 @@ async function load(tx: Tx, e: EditionRow): Promise<State> {
 }
 const run = (s: State): Progress => progress(s.regulation, s.entrants, s.seed, s.results, s.opening);
 
+/** Rodadas da primeira fase que já tinham passado quando o mundo começou, em campeonato pego no meio. Zero nos outros. */
+export async function roundsBefore(tx: Tx, editionId: string): Promise<number> {
+  const { rows: [e] } = await tx.query<{ regulation: string; opening: Opening; clubs: number }>(
+    'SELECT regulation_id regulation, opening, (SELECT count(*)::int FROM competitions.entry n WHERE n.edition_id = e.id) clubs FROM competitions.edition e WHERE id = $1 AND opening IS NOT NULL AND regulation_id IS NOT NULL', [editionId]);
+  if (!e) return 0;
+  const first = (await regulationOf(tx, e.regulation)).stages[0]!;
+  return Math.max(0, roundsOf(first, e.clubs) - e.opening.rounds.length);
+}
+
 /** Grupos, confrontos e vagas até agora, refeitos a partir dos resultados. */
 export async function stagedProgress(tx: Tx, editionId: string): Promise<Progress & { regulation: Regulation; opening: Opening | null }> {
   const s = await load(tx, await edition(tx, editionId));

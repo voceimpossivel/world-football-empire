@@ -75,8 +75,9 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
        WHERE d.team_id = t.id AND d.world_day < $2::date AND d.world_day >= $2::date - $3::int ORDER BY d.world_day DESC LIMIT $4) g
      WHERE t.id = ANY($1::bigint[]) ORDER BY t.id, g.world_day DESC`, [[...squads.keys()], day, MORALE.days, MORALE.games]);
   // Só contam os jogos em que o atleta já era da equipe e não estava lesionado. Suspensão conta: ficar fora por cartão também abate.
+  // coalesce por dentro: least ignora nulos, e quem não entrou contaria como 90 minutos.
   const minutes = await db.query<{ team: string; player: string; games: number; share: number }>(
-    `SELECT s.team_id team, s.player_id player, count(*)::int games, coalesce(sum(least(n.minutes, 90)), 0)::float8 / (90 * count(*)) share
+    `SELECT s.team_id team, s.player_id player, count(*)::int games, coalesce(sum(least(coalesce(n.minutes, 0), 90)), 0)::float8 / (90 * count(*)) share
      FROM unnest($1::bigint[], $2::bigint[]) x (team, match) JOIN matches.match m ON m.id = x.match JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN academy.squad_member s ON s.team_id = x.team AND s.period @> f.world_day AND s.period @> $3::date
      LEFT JOIN academy.match_minutes n ON n.match_id = m.id AND n.player_id = s.player_id

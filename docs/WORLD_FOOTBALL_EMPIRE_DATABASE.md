@@ -12,6 +12,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | world | universe_version, universe_version_change | versão de cada universo e histórico imutável das mudanças |
 | identity | app_user, external_identity, session, used_login_token | sem senhas nem e-mail; só o hash do token; login de uso único |
 | multiplayer | presence | descartável, não vai para o log do banco |
+| infrastructure | stadium, home, show, venue_request, venue | estádio e dono, casa de cada clube, shows, pedidos do mandante e onde cada partida foi jogada (migração 0080) |
 | clubs | club, team, team_category | 12 categorias; origem do conteúdo, reputação, perfil e estádio de cada clube |
 | clubs | reputation_change | uma linha imutável por clube e temporada, com a origem de cada parte; a reputação do clube só muda por ela |
 | permissions | club_role, role_permission, role_invite, operator | cargos por convite; um clube por pessoa em cada universo; operador do jogo é papel à parte |
@@ -71,7 +72,8 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | 0070 | o que pesa na partida: moral e fôlego na escalação, torcida e VAR na partida |
 | 0071 | mata-mata: prorrogação, pênaltis e gols da ida; placar dos 90 minutos e da disputa |
 | 0072 | condição da ordem: só vale perdendo, empatando, vencendo ou com jogador a menos |
-| 0090 | dia a dia do elenco: plano individual de treino, papel combinado, capitão e conversas (0091 a 0099 reservadas à gestão do elenco) |
+| 0090 | dia a dia do elenco: plano individual de treino, papel combinado, capitão e conversas (0092 a 0099 reservadas à gestão do elenco) |
+| 0091 | comissão técnica contratada por mês |
 
 Torneio em fases (formato `staged`): `regulation` guarda o regulamento como documento imutável; `entry.pool` diz por que caminho o clube entrou; `award` guarda as vagas decididas e `feed` as leva a outro torneio; `calendar.stage_days` tem o dia ideal de cada data. Grupos e chave não são gravados à parte: são refeitos dos resultados.
 

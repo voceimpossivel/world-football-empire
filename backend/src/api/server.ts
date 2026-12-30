@@ -10,6 +10,7 @@ import * as identity from '../modules/identity/contract.ts';
 import { invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
 import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
+import * as championships from '../app/championships.ts';
 import * as reads from '../app/reads.ts';
 import * as nationals from '../app/national-reads.ts';
 import * as management from '../app/management.ts';
@@ -17,9 +18,11 @@ import * as transfers from '../app/transfers.ts';
 import * as life from '../app/squad-life.ts';
 import * as contracts from '../app/contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
+import * as crew from '../app/crew.ts';
 import * as academy from '../app/academy.ts';
 import * as loans from '../app/loans.ts';
 import * as posts from '../app/posts.ts';
+import * as stadium from '../app/stadium.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
@@ -160,9 +163,15 @@ export function createApi(deps: Deps): Server {
     putCaptain: ({ auth, params, body }) => life.putCaptain(db, auth.userId, params.teamId, body.playerId),
     getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
     getClubAbout: ({ auth, params }) => reads.clubAbout(db, auth.userId, params.clubId),
+    getCrew: ({ auth, params }) => crew.clubCrew(db, auth.userId, params.clubId),
+    hireCrewMember: ({ auth, params, body }) => crew.hireMember(db, auth.userId, params.clubId, body),
+    endCrewMember: ({ auth, params }) => crew.endMember(db, auth.userId, params.clubId, params.termId),
     getClubPosts: ({ auth, params }) => posts.clubPosts(db, auth.userId, params.clubId),
     appointIdol: ({ auth, params, body }) => posts.appointIdol(db, auth.userId, params.clubId, body),
     endPost: ({ auth, params }) => posts.endPost(db, auth.userId, params.clubId, params.termId),
+    getClubStadium: ({ auth, params }) => stadium.clubStadium(db, auth.userId, params.clubId),
+    answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
+    chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
     putAcademyInvestment: ({ auth, params, body }) => academy.setAcademyInvestment(db, auth.userId, params.clubId, body),
     getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
@@ -183,6 +192,9 @@ export function createApi(deps: Deps): Server {
       return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
     },
     signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
+    getUniverseCompetitions: ({ auth, params }) => championships.universeCompetitions(db, auth.userId, params.universeId),
+    getEditionFixtures: async ({ auth, params, query }) => await championships.editionRound(db, auth.userId, params.editionId, query.round) as Out<Routes['getEditionFixtures']['response']>,
+    getEditionLeaders: ({ auth, params }) => championships.editionLeaders(db, auth.userId, params.editionId),
     getStandings: ({ auth, params }) => reads.editionStandings(db, auth.userId, params.editionId),
     getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,
     claimClub: ({ auth, params }) => claimClub(db, auth.userId, params.clubId),
