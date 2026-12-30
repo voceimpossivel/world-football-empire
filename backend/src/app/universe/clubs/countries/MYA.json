@@ -1,6 +1,6 @@
 {
   "country": "MYA",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393859598",
     "https://en.wikipedia.org/w/index.php?oldid=1391307600"
@@ -12,12 +12,12 @@
   "clubs": [
     {"id": "mya-myawady", "name": "Myawady", "short": "MYA", "region": "18", "city": "Nay Pyi Taw", "founded": 2009, "stadium": "Wunna Theikdi Stadium", "capacity": 30000, "colours": ["#C51E3A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q20992030"},
     {"id": "mya-yadanarbon", "name": "Yadanarbon", "short": "YAD", "region": "04", "city": "Mandalay", "founded": 2009, "stadium": "Bahtoo Stadium", "capacity": 17000, "colours": ["#002995", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q169340"},
-    {"id": "mya-hanthawady-united", "name": "Hanthawady United", "short": "HAN", "region": "02", "city": "Bago", "founded": 2009, "stadium": "Grand Royal Stadium", "capacity": 7000, "colours": ["#002995", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q7082076"},
+    {"id": "mya-hanthawady-united", "name": "Hanthawady United", "short": "HAN", "region": "02", "city": "Bago", "founded": 2009, "stadium": "Grand Royal Stadium", "capacity": 7000, "colours": ["#002995", "#D0021B"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q7082076"},
     {"id": "mya-shan-united", "name": "Shan United", "short": "SHA", "region": "17", "city": "Taunggyi", "founded": 2003, "stadium": "Taunggyi Stadium", "capacity": 7000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q3277623"},
     {"id": "mya-chinland", "name": "Chinland", "short": "CHI", "region": "14", "city": "Hakha", "founded": 2006, "stadium": "Hakha Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q28450901"},
     {"id": "mya-sagaing-united", "name": "Sagaing United", "short": "SAG", "region": "01", "city": "Sagaing", "founded": 2015, "stadium": "Monywa Stadium", "capacity": 5000, "colours": ["#FFB6C1", "#000000"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q48967209"},
-    {"id": "mya-ayeyawady-united", "name": "Ayeyawady United", "short": "AYE", "region": "07", "city": "Pathein", "founded": 2009, "stadium": "Ayar Stadium", "capacity": 3000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3269948"},
-    {"id": "mya-yangon-united", "name": "Yangon United", "short": "YAN", "region": "06", "city": "Yangon", "founded": 2007, "stadium": "Yangon United Sports Complex", "capacity": 3500, "colours": ["#008080", "#000080"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3267086"},
+    {"id": "mya-ayeyawady-united", "name": "Ayeyawady United", "short": "AYE", "region": "07", "city": "Pathein", "founded": 2009, "stadium": "Ayar Stadium", "capacity": 3000, "colours": ["#FF0000", "#FFD100"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3269948"},
+    {"id": "mya-yangon-united", "name": "Yangon United", "short": "YAN", "region": "06", "city": "Yangon", "founded": 2007, "stadium": "Yangon United Sports Complex", "capacity": 3500, "colours": ["#008080", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q3267086"},
     {"id": "mya-university", "name": "University", "short": "UNI", "region": null, "city": null, "founded": 2009, "stadium": "University Stadium", "capacity": 4000, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q20992028"},
     {"id": "mya-kachin-utd", "name": "Kachin Utd", "short": "KAC", "region": null, "city": null, "founded": 2014, "stadium": "Myitkyina Stadium", "capacity": 4000, "colours": ["#0069B4", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q117018389"},
     {"id": "mya-glory-goal", "name": "Glory Goal", "short": "GLO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 24, "wikidata": null},

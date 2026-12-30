@@ -74,6 +74,7 @@ export class Track {
     if (!count || bytes.length % count) return;
     const size = bytes.length / count;
     if (size < BASE) return;
+    this.#run = null;
     const frames = Array.from({ length: count }, (_, i) => new DataView(bytes.buffer, bytes.byteOffset + i * size, size)), ticks = frames.map((f) => f.getUint32(0, true));
     const from = this.#find(ticks[0]!), to = replace ? this.#ticks.length : this.#find(ticks.at(-1)! + 1);
     this.#frames.splice(from, to - from, ...frames);
@@ -85,7 +86,7 @@ export class Track {
     const extra = this.#ticks.length - this.#most;
     if (extra > 0) { this.#frames.splice(0, extra); this.#ticks.splice(0, extra); this.#touches = this.#touches.filter((s) => s.tick >= this.first); this.#strikes = this.#strikes.filter((s) => s.tick >= this.first); }
   }
-  clear(): void { this.#frames = []; this.#ticks = []; this.#touches = []; this.#strikes = []; }
+  clear(): void { this.#run = null; this.#frames = []; this.#ticks = []; this.#touches = []; this.#strikes = []; }
 
   /** Índice do primeiro quadro em `tick` ou depois. */
   #find(tick: number): number {
@@ -93,11 +94,16 @@ export class Track {
     while (a < b) { const m = (a + b) >> 1; if (this.#ticks[m]! < tick) a = m + 1; else b = m; }
     return a;
   }
+  /** O último trecho sem buraco percorrido, para `reach`. */
+  #run: [number, number] | null = null;
   /** Até onde dá para mostrar sem buraco, a partir de `tick`. Nulo se o próprio tick não está aqui. */
   reach(tick: number): number | null {
+    // A tela pergunta a cada quadro: percorrer a partida inteira de novo pesa no celular.
+    if (this.#run && tick >= this.#run[0] && tick <= this.#run[1]) return this.#run[1];
     let i = this.#find(tick);
     if (i >= this.#ticks.length || (this.#ticks[i]! > tick && (i === 0 || this.#ticks[i]! - this.#ticks[i - 1]! > GAP))) return null;
     while (i + 1 < this.#ticks.length && this.#ticks[i + 1]! - this.#ticks[i]! <= GAP) i++;
+    this.#run = [tick, this.#ticks[i]!];
     return this.#ticks[i]!;
   }
 

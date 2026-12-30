@@ -2,6 +2,7 @@ import { setTitle } from '../app/title.ts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EmailReturn, LoginProvider } from '../api/login.ts';
 import { useAction } from '../app/data.ts';
+import { inviteIn } from '../app/invite.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { LOCALES, localeCodes } from '../i18n/index.ts';
 import { Button, Check, Failure, Field, Flag, Notice, Select } from '../ui/kit.tsx';
@@ -60,6 +61,7 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
         <div className="login-box">
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
           {mode === 'signIn' && <p className="lede">{t('login.intro')}</p>}
+          {inviteIn(location.pathname) && <Notice kind="info"><p>{t('login.invited')}</p></Notice>}
           {info && <Notice kind="info"><p>{info}</p></Notice>}
           {warn && <Notice kind="error"><p>{warn}</p></Notice>}
           <Failure error={error} />

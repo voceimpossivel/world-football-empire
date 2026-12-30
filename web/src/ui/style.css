@@ -134,6 +134,8 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .check { display: grid; grid-template-columns: auto 1fr; column-gap: .625rem; align-items: center; }
 .check input { width: 1.25rem; height: 1.25rem; margin: .125rem 0; accent-color: var(--pitch); }
 .check .hint { grid-column: 2; }
+.new-world { display: grid; gap: 1.25rem; } .choices { border: 0; padding: 0; margin: 0; min-width: 0; } .choices legend { font-weight: 600; padding: 0; }
+.choice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem 1.25rem; margin-top: .5rem; } .choice-list .check { align-content: start; } .choices > .btn { margin-inline-start: -.3rem; }
 .row-form { display: grid; grid-template-columns: minmax(0, 20rem) auto; gap: .75rem; align-items: start; justify-content: start; }
 .row-form .btn { margin-top: 1.75rem; }
 .notice { display: flex; gap: .75rem; padding: .875rem 1rem; border: max(1px, var(--border)) solid; border-radius: var(--radius); }
@@ -326,7 +328,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 .shirt { flex: none; width: 3rem; height: 3rem; }
 .jersey { flex: none; display: inline-grid; place-items: center; width: 3.5rem; height: 3.5rem; }
 .jersey img { width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); }
-.jersey .shirt { width: 86%; height: 86%; }
+.jersey .shirt { width: 97%; height: 97%; }
 .stand { position: relative; margin: 0; }
 .stand canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .stand canvas:active { cursor: grabbing; }
 .shirt-fold { fill: rgb(0 0 0 / .16); }
@@ -782,3 +784,15 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0 1.5rem; margin: 0; }
 .counts > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .5rem 0; border-top: var(--border) solid var(--line); }
 .counts dt { color: var(--soft); font-size: .9375rem; } .counts dd { font-weight: 680; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* Mundos de pessoas */
+.door-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.door-card { display: grid; gap: .75rem; align-content: start; justify-items: start; padding: 1.25rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); }
+.door-card h2 { display: flex; align-items: center; gap: .5rem; } .door-card .field { width: 100%; }
+.world-members { display: grid; } .world-members li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: .25rem 1rem; align-items: center; min-height: 3rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.invite-code strong { display: inline-block; padding: .5rem 1rem; background: var(--raised); border: 2px dashed var(--control); border-radius: var(--radius); font-size: 1.75rem; font-weight: 820; letter-spacing: .08em; }
+.invite-link { overflow-wrap: anywhere; user-select: all; }
+.more > summary { cursor: pointer; font-weight: 640; padding: .5rem 0; } .more[open] > summary { margin-bottom: .75rem; }
+.world-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; margin-bottom: 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--cta-line); border-radius: var(--radius); }
+.world-bar.going { border-inline-start-color: var(--on); } .world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
+@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } }

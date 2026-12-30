@@ -1,6 +1,6 @@
 {
   "country": "NIR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393659614",
     "https://en.wikipedia.org/w/index.php?oldid=1393660891"
@@ -12,7 +12,7 @@
   "clubs": [
     {"id": "nir-linfield", "name": "Linfield", "short": "LIN", "region": "BFS", "city": "Belfast", "founded": 1886, "stadium": "Windsor Park", "capacity": 18434, "colours": ["#0051A2", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q244472"},
     {"id": "nir-coleraine", "name": "Coleraine", "short": "COL", "region": "CCG", "city": "Coleraine", "founded": 1927, "stadium": "The Showgrounds", "capacity": 4843, "colours": ["#FFFFFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q1108181"},
-    {"id": "nir-glentoran", "name": "Glentoran", "short": "GLE", "region": "BFS", "city": "Belfast", "founded": 1882, "stadium": "The Oval", "capacity": 6054, "colours": ["#008822", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q249533"},
+    {"id": "nir-glentoran", "name": "Glentoran", "short": "GLE", "region": "BFS", "city": "Belfast", "founded": 1882, "stadium": "The Oval", "capacity": 6054, "colours": ["#008822", "#D0021B"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q249533"},
     {"id": "nir-ballymena-united", "name": "Ballymena United", "short": "BAL", "region": "MEA", "city": "Ballymena", "founded": 1934, "stadium": "The Showgrounds", "capacity": 3824, "colours": ["#81C0FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q805429"},
     {"id": "nir-cliftonville", "name": "Cliftonville", "short": "CLI", "region": "BFS", "city": "Belfast", "founded": 1879, "stadium": "Solitude", "capacity": 3054, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q779835"},
     {"id": "nir-crusaders", "name": "Crusaders", "short": "CRU", "region": "BFS", "city": "Belfast", "founded": 1898, "stadium": "Seaview", "capacity": 3208, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 36, "wikidata": "Q840567"},
@@ -34,7 +34,7 @@
     {"id": "nir-moyola-park", "name": "Moyola Park", "short": "MOY", "region": "DRY", "city": "Castledawson", "founded": 1880, "stadium": "Mill Meadow", "capacity": 2000, "colours": ["#3377E4", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q674867"},
     {"id": "nir-queen-s-university", "name": "Queen's University", "short": "QSU", "region": "BFS", "city": "Belfast", "founded": 1910, "stadium": "Blanchflower Stadium", "capacity": 2000, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": "Q2427114"},
     {"id": "nir-annagh-united", "name": "Annagh United", "short": "ANN", "region": "ABC", "city": "Portadown", "founded": 1963, "stadium": "BMG Arena", "capacity": 1250, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2212732"},
-    {"id": "nir-loughgall", "name": "Loughgall", "short": "LOU", "region": null, "city": "Loughgall", "founded": 1967, "stadium": "Lakeview Park", "capacity": 1300, "colours": ["#0000CD", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2244751"},
+    {"id": "nir-loughgall", "name": "Loughgall", "short": "LOU", "region": null, "city": "Loughgall", "founded": 1967, "stadium": "Lakeview Park", "capacity": 1300, "colours": ["#0000CD", "#D0021B"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2244751"},
     {"id": "nir-rathfriland-rangers", "name": "Rathfriland Rangers", "short": "RAT", "region": null, "city": "Rathfriland", "founded": 1962, "stadium": "Iveagh Park", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q7295636"},
     {"id": "nir-strabane-athletic", "name": "Strabane Athletic", "short": "STR", "region": "CCG", "city": "Limavady", "founded": 2010, "stadium": "Limavady Showgrounds", "capacity": 1500, "colours": ["#87CEFA", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q16850885"},
     {"id": "nir-warrenpoint-town", "name": "Warrenpoint Town", "short": "WAR", "region": null, "city": "Warrenpoint", "founded": 1987, "stadium": "Milltown", "capacity": 1450, "colours": ["#82CAFF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 20, "wikidata": "Q2252351"}

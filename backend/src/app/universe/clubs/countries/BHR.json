@@ -1,6 +1,6 @@
 {
   "country": "BHR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393306828",
     "https://www.rsssf.org/tablesb/bah2026.html"
@@ -11,12 +11,12 @@
   ],
   "clubs": [
     {"id": "bhr-al-hidd", "name": "Al-Hidd", "short": "ALH", "region": "15", "city": "Hidd", "founded": 1945, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q3916564"},
-    {"id": "bhr-al-khaldiya", "name": "Al-Khaldiya", "short": "ALK", "region": "17", "city": "Hamad Town", "founded": 2020, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#FFFF66", "#FFFF56"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q110269072"},
+    {"id": "bhr-al-khaldiya", "name": "Al-Khaldiya", "short": "ALK", "region": "17", "city": "Hamad Town", "founded": 2020, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#111111", "#FFFF66"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q110269072"},
     {"id": "bhr-manama", "name": "Manama", "short": "MAN", "region": "13", "city": "Manama", "founded": 1946, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q3916616"},
     {"id": "bhr-sitra", "name": "Sitra", "short": "SIT", "region": null, "city": "Sitra", "founded": 1957, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q3480681"},
     {"id": "bhr-al-riffa", "name": "Al-Riffa", "short": "ALR", "region": "14", "city": "Riffa", "founded": 1953, "stadium": "Bahrain National Stadium", "capacity": 24000, "colours": ["#52ACDB", "#FEFEFE"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q803643"},
     {"id": "bhr-malkiya", "name": "Malkiya", "short": "MAL", "region": "17", "city": "Malkiya", "founded": 1968, "stadium": "Madinat 'Isa Stadium", "capacity": 15000, "colours": ["#008000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q3916641"},
-    {"id": "bhr-al-ahli", "name": "Al-Ahli", "short": "ALA", "region": "13", "city": "Manama", "founded": 1936, "stadium": "Al Ahli Stadium", "capacity": 10000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q286659"},
+    {"id": "bhr-al-ahli", "name": "Al-Ahli", "short": "ALA", "region": "13", "city": "Manama", "founded": 1936, "stadium": "Al Ahli Stadium", "capacity": 10000, "colours": ["#FFD100", "#111111"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q286659"},
     {"id": "bhr-al-muharraq", "name": "Al-Muharraq", "short": "ALM", "region": "15", "city": "Muharraq", "founded": 1928, "stadium": "Al Muharraq Stadium", "capacity": 10000, "colours": ["#DD0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q152572"},
     {"id": "bhr-a-ali", "name": "A'Ali", "short": "AAL", "region": "17", "city": "A'ali", "founded": 1968, "stadium": null, "capacity": null, "colours": ["#00FFB5", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 38, "wikidata": "Q130417188"},
     {"id": "bhr-al-ittifaq-maqaba", "name": "Al-Ittifaq Maqaba", "short": "AIM", "region": null, "city": "Maqaba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 38, "wikidata": null},

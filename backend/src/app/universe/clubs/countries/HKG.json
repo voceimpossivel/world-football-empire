@@ -1,6 +1,6 @@
 {
   "country": "HKG",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393843021",
     "https://en.wikipedia.org/w/index.php?oldid=1393183061"
@@ -11,12 +11,12 @@
   ],
   "clubs": [
     {"id": "hkg-eastern-district", "name": "Eastern District", "short": "EAD", "region": null, "city": null, "founded": 2002, "stadium": "Siu Sai Wan Sports Ground", "capacity": 11981, "colours": ["#367072", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q5330112"},
-    {"id": "hkg-eastern", "name": "Eastern", "short": "EAS", "region": "HK", "city": "Hong Kong", "founded": 1932, "stadium": "Mong Kok Stadium", "capacity": 6664, "colours": ["#EF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1278130"},
+    {"id": "hkg-eastern", "name": "Eastern", "short": "EAS", "region": "HK", "city": "Hong Kong", "founded": 1932, "stadium": "Mong Kok Stadium", "capacity": 6664, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q1278130"},
     {"id": "hkg-lee-man", "name": "Lee Man", "short": "LEE", "region": "HK", "city": "Hong Kong", "founded": 2017, "stadium": "Mong Kok Stadium", "capacity": 6664, "colours": ["#FFEE00", "#000000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q33124133"},
     {"id": "hkg-sha-tin", "name": "Sha Tin", "short": "SHA", "region": null, "city": null, "founded": 1982, "stadium": "Hammer Hill Road Sports Ground", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q867710"},
     {"id": "hkg-southern", "name": "Southern", "short": "SOU", "region": "HK", "city": "Aberdeen", "founded": 2002, "stadium": "Aberdeen Sports Ground", "capacity": 4500, "colours": ["#DF0D17", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q4352372"},
     {"id": "hkg-kitchee", "name": "Kitchee", "short": "KIT", "region": "HK", "city": "Kowloon", "founded": 1931, "stadium": "Tseung Kwan O Sports Ground", "capacity": 3500, "colours": ["#052D54", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q141045"},
-    {"id": "hkg-tai-po", "name": "Tai Po", "short": "TAI", "region": null, "city": "Tai Po", "founded": 2002, "stadium": "Tai Po Sports Ground", "capacity": 3200, "colours": ["#0F714C", "#05264B"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1210621"},
+    {"id": "hkg-tai-po", "name": "Tai Po", "short": "TAI", "region": null, "city": "Tai Po", "founded": 2002, "stadium": "Tai Po Sports Ground", "capacity": 3200, "colours": ["#0F714C", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q1210621"},
     {"id": "hkg-hkfc", "name": "HKFC", "short": "HKF", "region": null, "city": "Happy Valley", "founded": 1886, "stadium": "Hong Kong Football Club Stadium", "capacity": 2750, "colours": ["#262F6A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1186068"},
     {"id": "hkg-kowloon-city", "name": "Kowloon City", "short": "KOW", "region": null, "city": null, "founded": 2002, "stadium": "Kai Tak Youth Sports Ground", "capacity": 2194, "colours": ["#ED253F", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q121590593"},
     {"id": "hkg-north-district", "name": "North District", "short": "NOR", "region": null, "city": null, "founded": 2002, "stadium": "North District Sports Ground", "capacity": 2500, "colours": ["#FB030B", "#000000"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q44712"},
@@ -29,11 +29,11 @@
     {"id": "hkg-kui-tan", "name": "Kui Tan", "short": "KUI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": ["#87CEFA", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q10948038"},
     {"id": "hkg-leaper", "name": "Leaper", "short": "LEA", "region": null, "city": null, "founded": 2008, "stadium": "Po Kong Village Road Park", "capacity": 1500, "colours": ["#555555", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q1187218"},
     {"id": "hkg-lucky-mile", "name": "Lucky Mile", "short": "LUC", "region": null, "city": null, "founded": null, "stadium": "Hong Kong Football Club Stadium", "capacity": 2750, "colours": ["#262F6A", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q20688723"},
-    {"id": "hkg-resources-capital", "name": "Resources Capital", "short": "RES", "region": null, "city": "Kowloon", "founded": 1982, "stadium": null, "capacity": null, "colours": ["#F51D8A", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q1051301"},
+    {"id": "hkg-resources-capital", "name": "Resources Capital", "short": "RES", "region": null, "city": "Kowloon", "founded": 1982, "stadium": null, "capacity": null, "colours": ["#EE6FA8", "#111111"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q1051301"},
     {"id": "hkg-south-china", "name": "South China", "short": "SOC", "region": null, "city": "Causeway Bay", "founded": 1910, "stadium": "South China AA-Jockey Club Stadium", "capacity": null, "colours": ["#B4030D", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q1140533"},
     {"id": "hkg-sky-leader", "name": "Sky Leader", "short": "SKY", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q17499681"},
     {"id": "hkg-sham-shui-po", "name": "Sham Shui Po", "short": "SSP", "region": null, "city": null, "founded": 2002, "stadium": "Sham Shui Po Sports Ground", "capacity": 2194, "colours": ["#014923", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q7487366"},
-    {"id": "hkg-tung-sing", "name": "Tung Sing", "short": "TUN", "region": null, "city": null, "founded": 1959, "stadium": null, "capacity": null, "colours": ["#FC5200", "#000000"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q11103523"},
+    {"id": "hkg-tung-sing", "name": "Tung Sing", "short": "TUN", "region": null, "city": null, "founded": 1959, "stadium": null, "capacity": null, "colours": ["#FC5200", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q11103523"},
     {"id": "hkg-yuen-long", "name": "Yuen Long", "short": "YUE", "region": null, "city": "Yuen Long", "founded": 1959, "stadium": "Tin Yip Road Park", "capacity": null, "colours": ["#EC622F", "#000000"], "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q3573106"}
   ]
 }

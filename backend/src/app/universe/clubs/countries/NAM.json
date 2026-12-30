@@ -1,6 +1,6 @@
 {
   "country": "NAM",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391358255",
     "https://www.rsssf.org/tablesn/nami2026.html"
@@ -23,7 +23,7 @@
     {"id": "nam-julinho-sporting", "name": "Julinho Sporting", "short": "JUL", "region": "KE", "city": "Rundu", "founded": 2002, "stadium": null, "capacity": null, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q17322669"},
     {"id": "nam-okahandja-united", "name": "Okahandja United", "short": "OKA", "region": "OD", "city": "Okahandja", "founded": 2015, "stadium": "Nau-AIB Stadium", "capacity": null, "colours": ["#008800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q120644127"},
     {"id": "nam-unam", "name": "UNAM", "short": "UNA", "region": "KH", "city": "Windhoek", "founded": 1992, "stadium": "UNAM Stadium", "capacity": 2000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q18028840"},
-    {"id": "nam-young-african", "name": "Young African", "short": "YOU", "region": "OH", "city": "Gobabis", "founded": 2013, "stadium": "Legare Stadium", "capacity": 2000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q56293728"},
+    {"id": "nam-young-african", "name": "Young African", "short": "YOU", "region": "OH", "city": "Gobabis", "founded": 2013, "stadium": "Legare Stadium", "capacity": 2000, "colours": ["#FF0000", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 29, "wikidata": "Q56293728"},
     {"id": "nam-blue-waters", "name": "Blue Waters", "short": "BLU", "region": "ER", "city": "Walvis Bay", "founded": 1936, "stadium": "Kuisebmund Stadium", "capacity": 4000, "colours": ["#80BBFF", "#0000FF"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q885938"},
     {"id": "nam-eleven-arrows", "name": "Eleven Arrows", "short": "ELE", "region": "ER", "city": "Walvis Bay", "founded": 1961, "stadium": "Kuisebmund Stadium", "capacity": 4000, "colours": ["#FF6600", "#FF0000"], "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q1328395"},
     {"id": "nam-khomas-nampol", "name": "Khomas NAMPOL", "short": "KHO", "region": null, "city": null, "founded": 2014, "stadium": "UNAM Stadium", "capacity": 3000, "colours": null, "tier": 1, "ranking": null, "reputation": 28, "wikidata": "Q127592297"},
@@ -54,7 +54,7 @@
     {"id": "nam-okakarara-young-warriors", "name": "Okakarara Young Warriors", "short": "OYW", "region": null, "city": "Okakarara", "founded": 2015, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q118969281"},
     {"id": "nam-golden-bees", "name": "Golden Bees", "short": "GOB", "region": null, "city": "Outjo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q1534842"},
     {"id": "nam-africa-motto", "name": "Africa Motto", "short": "AFM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
-    {"id": "nam-young-brazilians", "name": "Young Brazilians", "short": "YOB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
+    {"id": "nam-young-brazilians", "name": "Young Brazilians", "short": "YOB", "region": null, "city": null, "founded": 2005, "stadium": "J. Stephanus Stadium", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 22, "wikidata": "Q56295639"},
     {"id": "nam-mariental-sport-club", "name": "Mariental Sport Club", "short": "MSC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "nam-try-again", "name": "Try Again", "short": "TRY", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "nam-dates-eleven", "name": "Dates Eleven", "short": "DAT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 22, "wikidata": null},
@@ -75,7 +75,7 @@
     {"id": "nam-sorento-bucks-fc", "name": "Sorento Bucks FC", "short": "SBF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "nam-kuiseb-fc", "name": "Kuiseb FC", "short": "KUI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "nam-blue-bird-fc", "name": "Blue Bird FC", "short": "BBF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": null},
-    {"id": "nam-swakopmund-fc", "name": "Swakopmund FC", "short": "SWA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "nam-swakopmund-fc", "name": "Swakopmund FC", "short": "SWA", "region": null, "city": null, "founded": 1929, "stadium": "SFC-Stadion", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": "Q1279805"},
     {"id": "nam-african-allstar", "name": "African Allstar", "short": "AFA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "nam-namibian-navy-fc", "name": "Namibian Navy FC", "short": "NNF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": null},
     {"id": "nam-fc-classics", "name": "FC Classics", "short": "FCC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 18, "wikidata": null},
@@ -310,7 +310,7 @@
     {"id": "nam-blue-kings-fc", "name": "Blue Kings FC", "short": "BKF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "nam-tenacity-united-fc", "name": "Tenacity United FC", "short": "TUF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "nam-runs-united-fc", "name": "Runs United FC", "short": "RUS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "nam-oshakati-city-fc", "name": "Oshakati City FC", "short": "OSC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "nam-oshakati-city-fc", "name": "Oshakati City FC", "short": "OSC", "region": null, "city": null, "founded": 1966, "stadium": null, "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 4, "ranking": null, "reputation": 15, "wikidata": "Q2033280"},
     {"id": "nam-pescanova-fc", "name": "Pescanova FC", "short": "PES", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "nam-okatana-franco-united-fc", "name": "Okatana Franco United FC", "short": "OFU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "nam-ekuku-terrific-tigers-fc", "name": "Ekuku Terrific Tigers FC", "short": "ETT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 15, "wikidata": null},

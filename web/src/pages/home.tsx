@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
@@ -8,7 +8,7 @@ import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { Icon, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
-import { EndingContracts, Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
+import { EndingContracts, Headlines, LoanAsks, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NextUp, ended } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { PendingOffers } from './transfers.tsx';
@@ -115,7 +115,8 @@ const WALL = 12, /** País que abre a lista, pela língua da tela. */ HOME = { '
 /** Primeiro acesso: os clubes à mostra, em vez de um aviso de tela vazia. */
 function Wall() {
   // O mundo com mais países é o do jogo; os demais costumam ser de teste.
-  const universe = useQuery('getUniverses', {}).data?.universes.toSorted((a, b) => b.countries.length - a.countries.length)[0];
+  // O mundo da própria pessoa vem antes de todos: ela acabou de criá-lo ou de entrar nele.
+  const universe = useQuery('getUniverses', {}).data?.universes.toSorted((a, b) => Number(b.access !== 'official') - Number(a.access !== 'official') || b.countries.length - a.countries.length)[0];
   return universe ? <Free universeId={universe.id} countries={universe.countries} /> : null;
 }
 function Free({ universeId, countries }: { universeId: string; countries: readonly { id: string; code: string; name: string }[] }) {
@@ -147,15 +148,15 @@ export function HomePage() {
             <li key={c.id}><OnStage club={c} /></li>
           ))}</ul>
         ) : (
-          <div className="stage-empty"><p className="stage-title">{t('home.empty')}</p><p>{t('home.emptyHint')}</p><p><Link className="btn primary" to={href.universes()}>{t('home.choose')}</Link></p></div>
+          <div className="stage-empty"><p className="stage-title">{t('home.empty')}</p><p>{t('home.emptyHint')}</p><p className="actions"><Link className="btn primary" to={href.universes()}>{t('home.choose')}</Link> <Link className="btn plain" to={href.worlds()}>{t('home.worlds')}</Link></p></div>
         )}
         {clubs.length === 1 && <Stars club={clubs[0]!} />}
       </div>
       <MyInvites />
       {clubs.filter((c) => c.permissions.includes('transfers.negotiate')).map((c) => <PendingOffers key={c.id} clubId={c.id} club={c.name} />)}
-      {clubs.filter((c) => c.permissions.includes('contracts.view')).map((c) => <EndingContracts key={c.id} club={c} />)}
+      {clubs.filter((c) => c.permissions.includes('contracts.view')).map((c) => <Fragment key={c.id}><LoanAsks club={c} /><EndingContracts club={c} /></Fragment>)}
       {clubs.map((c) => <ClubMenu key={c.id} club={c} />)}
-      {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link></p> : <Wall />}
+      {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
     </>
   );
 }

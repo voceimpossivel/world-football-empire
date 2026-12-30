@@ -29,19 +29,21 @@ function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset
     // Calça na maior parte da arquibancada e na comissão técnica.
     if (staff || (!bench && i % 5 !== 0)) f.trousers();
     s.add(f.root);
+    // Vestir já custa um quadro inteiro num celular: as poses ficam para os seguintes.
+    yield;
     // O primeiro traduz o programa da placa sem parar a página.
     if (i === only[0]) { const back = begin(); r.setRenderTarget(rt); const ready = r.compileAsync(s, view); back(); yield ready; }
-    const end = begin();
     for (let wild = 0; wild < poses; wild++) {
       // Mãos juntas à frente do peito leem como palmas; braços no meio do caminho, como quem já vai gritar.
       const m = new Motion(asset), clap: Action = { kind: 'hold', at: 1 }, a: Action | null = wild === 2 ? [clap, null, { kind: 'cheer', at: 0.5 + (i % 5) * 0.05 } as Action, clap][i % 4]! : wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : bench || i % 5 < 3 ? { kind: 'sit', at: 0 } : i % 2 ? clap : null, turn = (roll() - 0.5) * 0.7;
-      for (let n = 0; n < 30; n++) m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: Math.sin(turn), by: -Math.cos(turn), keeper: false, action: a, aim: null });
+      for (let n = 0; n < 15; n++) m.step({ dt: 0.1, game: 0.1, vx: 0, vy: 0, bx: Math.sin(turn), by: -Math.cos(turn), keeper: false, action: a, aim: null });
       f.pose(m, 0, 0);
       const x = (i % COLS) * CELL.w, y = (Math.floor(i / COLS) + wild * 2) * CELL.h;
       rt.viewport.set(x, y, CELL.w, CELL.h); rt.scissor.set(x, y, CELL.w, CELL.h);
-      r.setRenderTarget(rt); r.render(s, view);
+      const end = begin(); r.setRenderTarget(rt); r.render(s, view); end();
+      yield;
     }
-    end(); s.remove(f.root); f.root.removeFromParent(); done.push(f);
+    s.remove(f.root); f.root.removeFromParent(); done.push(f);
     yield;
   }
   for (const f of done) f.dispose(); blank.texture.dispose();
@@ -60,8 +62,8 @@ export class Crowd {
   readonly #geometry = new InstancedBufferGeometry();
   readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, heat: { value: [0, 0] }, uNight: { value: 0 } };
   readonly #total: number;
-  constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Poucas pessoas diferentes: sem placa de vídeo, fotografar cada uma leva décimos de segundo. */ few: boolean, /** Reservas e comissão: sentados, com o uniforme do time, e em pé só no gol. */ bench = false) {
-    const all = Array.from({ length: KINDS }, (_, i) => i), only = bench ? (few ? [0, 1, 7, 24, 25, 31] : [0, 1, 2, 3, 4, 5, 6, 7, 24, 25, 26, 27, 28, 29, 30, 31]) : few ? [0, 1, 2, 18, 19, 24, 25] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
+  constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Quantas pessoas diferentes: fotografar cada uma custa tempo, décimos de segundo sem placa de vídeo. */ cast: 'all' | 'some' | 'bare', /** Reservas e comissão: sentados, com o uniforme do time, e em pé só no gol. */ bench = false) {
+    const all = Array.from({ length: KINDS }, (_, i) => i), few = cast === 'bare', only = bench ? (few ? [0, 1, 7, 24, 25, 31] : cast === 'some' ? [0, 1, 2, 7, 24, 25, 26, 31] : [0, 1, 2, 3, 4, 5, 6, 7, 24, 25, 26, 27, 28, 29, 30, 31]) : few ? [0, 1, 2, 18, 19, 24, 25] : cast === 'some' ? [0, 1, 2, 3, 4, 8, 13, 15, 17, 18, 21, 24, 25, 27, 30, 31] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
     this.#u.uNight = roof.night; const poses = few || bench ? 2 : 3, rows = poses * 2;
     this.#rt = new WebGLRenderTarget(COLS * CELL.w, rows * CELL.h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, samples: 4 });
     this.#rt.texture.colorSpace = SRGBColorSpace; this.#rt.texture.anisotropy = 4; this.portraits = portraits(this.#rt, r, squad, asset, kits, only, bench, poses); this.#u.map.value = this.#rt.texture; this.#total = seats.length;

@@ -2,13 +2,13 @@
 
 Quem está em cada elenco, de onde vem cada dado, como as notas são calculadas e o que é estimado. Clubes, ligas e competições: [Clubes e atletas reais](../DADOS_REAIS.md).
 
-Os elencos das Séries A e B, de fim de 2026, têm 1.121 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](../DADOS_REAIS.md#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
+Os elencos das Séries A e B, de fim de 2026, têm 1.122 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](../DADOS_REAIS.md#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
 Fotos: 405 atletas têm foto de licença livre no Wikimedia Commons, listada em `web/src/app/photos.json` com autor, licença e página de origem. As imagens não estão no repositório: `cd web && npm run photos` as baixa, e a página do atleta mostra a foto com o crédito. Ficaram de fora fotos em que o atleta podia ser menor de 18 anos, com pedido de exclusão ou revisão pendente, sem autor quando a licença pede crédito, ou em que o nome do atleta não aparece no arquivo. A ligação com o atleta foi conferida pelos dados do arquivo. Em 29 e 30/12/2026 as imagens foram vistas em miniatura, e saíram aquelas em que o atleta estava de costas, longe demais ou borrado; algumas ainda mostram o lance inteiro ou mais de uma pessoa. A licença trata do direito do fotógrafo: **o direito de imagem do atleta é outro, e nenhum autorizou o uso.**
 
 ## Elencos da Europa
 
-`real-europe-squads.json` tem 2.716 atletas de 132 clubes, com `squadAsOf` e `source` em cada clube.
+`real-europe-squads.json` tem 2.714 atletas de 132 clubes, com `squadAsOf` e `source` em cada clube.
 
 | Liga | Quem está no elenco | Data |
 |---|---|---|
@@ -67,17 +67,29 @@ O que continua **estimado**: a reputação dos clubes, que diz o tamanho deles; 
 
 ## Carreira dos atletas
 
-A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 1.819 dos 4.818 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Cerca de 1.470 têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; para 193 atletas das Séries A e B, os clubes, jogos e gols vêm do quadro de carreira da **Wikipédia em inglês**, mais completo, e o campo `source` leva ao artigo; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá.
+A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 3.167 dos 4.886 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Quase todos (3.154) têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; para 2.541 atletas, os clubes, jogos e gols vêm do quadro de carreira da **Wikipédia em inglês**, mais completo, e o campo `source` leva ao artigo; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá. Por divisão: 644 de 1.122 nas Séries A e B, 2.304 de 2.714 na Europa e 219 de 981 nas Séries C e D. Nos 1.352 que entraram só pela Wikipédia falta a seleção, e nulo no país quer dizer clube não reconhecido.
 
-- **Os números são de liga e costumam estar atrasados**, porque voluntários os atualizam. Nos clubes brasileiros o quadro da Wikipédia costuma somar o estadual ao nacional. Total incompatível com isso fica nulo, como os 712 jogos do Cássio no Corinthians, que contam todas as competições. Valem como "pelo menos", até a leitura. Falta clube, principalmente recente: por isso a ficha não soma nada como total de carreira. Nulo é "não se sabe", nunca zero.
+- **Os números são de liga e costumam estar atrasados**, porque voluntários os atualizam. Nos clubes brasileiros o quadro da Wikipédia costuma somar o estadual ao nacional. Total incompatível com isso fica nulo, como os 712 jogos do Cássio no Corinthians e os 789 do Fábio no Cruzeiro (mais de 45 por ano em passagem longa). Valem como "pelo menos", até a leitura. Falta clube, principalmente recente: por isso a ficha não soma nada como total de carreira. Nulo é "não se sabe", nunca zero.
 - Só entra quem foi ligado à Wikidata por nome e nascimento iguais. Trinta ligações mais fracas ficaram de fora, e quem não tem data de nascimento também.
 - Saíram os números impossíveis, como mais gols do que o plausível para os jogos, gols de goleiro e anos antes da infância.
 - Os nomes dos clubes são os do nosso catálogo quando o item da Wikidata é o mesmo; aí a ficha leva à página do clube, se ele estiver no mundo. Os outros ficam como na Wikidata, com os brasileiros abreviados.
 - Atleta inventado e menor de 18 anos não têm carreira. Os nomes dos prêmios estão só em português.
 
+## Posições pela Wikipédia
+
+O quadro de 2.711 artigos da Wikipédia em inglês deu a posição exata de 1.111 atletas de quem só se sabia o setor, e a segunda posição de 235 (`real-positions.json`, com o endereço da versão lida). "Winger" sem lado vale para os dois lados. Quem o quadro mostra com uma posição só segue com a segunda **sorteada** entre as vizinhas. Em 18 casos o quadro diverge da posição que já tínhamos do elenco do clube, e ficou a do clube. Programa: `posicoes.py`, na pasta do projeto.
+
+### Homônimos
+
+O mesmo cruzamento mostrou cinco atletas da Europa com os dados de outra pessoa de mesmo nome, porque o clube de hoje não aparecia no quadro do artigo. Idrissa Gueye (Udinese) e Luís Silva (Académico de Viseu) receberam a data certa; Aarón Martín foi do Genoa para o Racing Santander, onde está; José Gomes (Nacional) e Francisco Silva (Marítimo) saíram até haver a data de nascimento. O programa `homonimos.py`, na pasta do projeto, repete a conferência. Só alcança quem tem artigo lido. Outros 17 atletas, ligados ao artigo só por nome e data e sem o clube de hoje no quadro, ficaram sem carreira e sem posição nova por precaução.
+
+## Pé preferido
+
+De 119 atletas vem de fonte (`real-feet.json`): Wikidata, ou a frase do artigo na Wikipédia em inglês. A Wikidata quase não tem esse dado, 95 de 2.581 fichas. Para os outros é **sorteio**, que segue o lado da posição: lateral quase sempre do pé do lado em que joga, ponta muitas vezes com o pé trocado. Esses pesos são estimativa do assistente. O pé hoje só aparece na ficha; não muda a partida.
+
 ## Títulos
 
-O campo `career.titles` traz os títulos de 593 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
+O campo `career.titles` traz os títulos de 688 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
 
 - **Clube:** Libertadores, Sul-Americana, Séries A e B, Copa do Brasil, Liga dos Campeões, Liga Europa, Liga Conferência, os campeonatos de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, e as copas dos cinco primeiros. O campeão de cada ano é cruzado com os anos do atleta no clube, os mesmos da carreira.
 - **A lista é "pelo menos estes".** Ficam de fora o ano de chegada, o de saída, o ano com outra passagem no meio, quem não jogou pelo clube, quem ainda não tinha 18 anos, e toda passagem sem data de fim quando o atleta já está em outro clube. Por isso faltam títulos conhecidos, como a Série A de 2018 do Weverton e a Libertadores de 2019 do Arrascaeta, ganhas no ano em que chegaram.
@@ -95,6 +107,8 @@ O campo `career.titles` traz os títulos de 593 atletas com o clube ou a seleç�
 | Elenco da Inter de Limeira | [Rápido no Ar, 21/12/2026](https://rapidonoar.com.br/inter-de-limeira-contrata-o-atacante-enzo-munerato-do-fluminense/) e [Agência Razão, 29/12/2026](https://www.agenciarazao.com.br/noticia/7804/esporte/saf-conclui-processo-para-assumir-a-inter-de-limeira-e-inicia-anuncios-do-elenco-para-2027.html). Faltam Kauã Jesus e Nabil, sem prova de maioridade | boa |
 | Voltas ao Fortaleza (Mancuso e Matheus Pereira) e Saymom, do CRB | [O Povo, 26/12/2026](https://www.opovo.com.br/esportes/futebol/times/fortaleza/2026/12/26/fortaleza-se-reapresenta-neste-domingo-27-para-iniciar-proxima-temporada.html) e [TNH1, 17/11/2026](https://www.tnh1.com.br/noticia/nid/de-olho-em-2027-crb-tem-17-jogadores-em-fim-de-contrato-vejam-quem-ja-se-despediu/) | boa |
 | Fortaleza | elenco reapresentado em 27/12/2026, no [site oficial do clube](https://fortaleza1918.com.br/fortaleza-inicia-a-pre-temporada-2027-com-reapresentacao-do-elenco-e-avaliacao-medica/), com os contratos e empréstimos de [O Povo, 01/12/2026](https://www.opovo.com.br/esportes/futebol/times/fortaleza/2026/12/01/fortaleza-tem-19-jogadores-com-contrato-ate-o-fim-de-2026-veja-situacao-do-elenco.html). Voltam de empréstimo Pochettino, Pablo Roberto e Kuscevic, ainda em conversa com o clube; saem Vitinho, Miritello, Ryan e Iarley, com vínculo até 31/12/2026 e fora da lista. César, Lucyo e Lócio faltam, sem nascimento conferido | boa |
+| Henry Mosquera, do Bragantino para o Vasco; Vitor Bueno, no Juventude | anúncio do Vasco em 22/12/2026 ([Boca](https://boca.com.br/esportes/vasco-anuncia-contratacao-henry-mosquera), [CNN Brasil](https://www.cnnbrasil.com.br/esportes/futebol/vasco-da-gama/vasco-finaliza-tramites-e-assina-com-mosquera-por-quatro-temporadas/)); anúncio do Juventude em [Gazeta Esportiva, 29/12/2026](https://gazetaesportiva.com/futebol/mercado/siga-as-novidades-do-mercado-da-bola-desta-terca-feira-29-de-dezembro), nascimento na [Wikipédia](https://en.wikipedia.org/wiki/Vitor_Bueno) | boa |
+| Nascimento de Marlon, do Ceará | ficha no anúncio da contratação, [Meu Vozão, 18/12/2026](https://meuvozao.com) | boa |
 | São Paulo | [temporada de 2027 na Wikipédia em inglês](https://en.wikipedia.org/wiki/2027_S%C3%A3o_Paulo_FC_season) e [VTV News](https://vtvnews.com.br/noticias/esportes/elenco-sao-paulo-2027-quem-chega-e-quem-sai-bb/), lidas em 30/12/2026; nascimento e altura na página de cada um na Wikipédia. Maílton fica aqui até o empréstimo ao Vila Nova ser oficial. Adson, Patrick e Kanu, ainda sem anúncio, não entraram | boa |
 | Ceará | [numeração de 2027 em O Povo, 24/12/2026](https://www.opovo.com.br/esportes/futebol/times/ceara/2026/12/24/ceara-divulga-numeracao-do-elenco-para-2027-conheca-as-historias-por-tras-das-escolhas.html), [reapresentação no No Ataque, 16/12](https://noataque.com.br/noticia/2026/12/16/ao-lado-de-campeao-pelo-cruzeiro-alex-inicia-pre-temporada-no-ceara-com-desfalques/) e [Kauê Leonardo, 26/12](https://www.opovo.com.br/esportes/futebol/times/ceara/2026/12/26/ceara-contrata-lateral-direito-kaue-leonardo-ex-botafogo-e-londrina.html). Saíram nove que não estão em nenhuma das duas listas. Faltam jovens sem prova de maioridade, Figueiredo e Renzo López, por dúvida sobre quem é ou se fica | boa |
 | João Victor, fora do Mirassol | negociado com o Shimizu S-Pulse, segundo o [site do clube, 27/12/2026](https://mirassolfc.com.br/blogs/news/mirassol-se-reapresenta-pra-temporada-2027-sob-comando-de-mozart); os outros 20 conferem com [Futebol Interior](https://www.futebolinterior.com.br/mirassol-reapresentacao-mozart-elenco-2027/) | alta |

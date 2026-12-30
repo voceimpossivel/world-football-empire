@@ -1,4 +1,5 @@
 import type { NamePool } from './names.ts';
+import { NATION_NAMES } from './nation-names.ts';
 import { DUTCH, ENGLISH, FRENCH, GERMAN, ITALIAN } from './real-europe.ts';
 import { SPANISH } from './real-neighbours.ts';
 
@@ -65,4 +66,4 @@ const SMALL: Readonly<Record<string, NamePool>> = {
   LIE: GERMAN, SMR: ITALIAN, MLT: MALTESE, MDA: MOLDOVAN, NIR: ENGLISH, WAL: ENGLISH, MKD: SOUTH_SLAVIC, MNE: SOUTH_SLAVIC, KVX: ALBANIAN, LUX: both(FRENCH, GERMAN),
 };
 /** Nomes para completar a seleção de um país com poucos atletas no jogo. Nulo: país sem lista. */
-export const nationNames = (code: string): NamePool | null => SMALL[code] ?? GUESTS[code]?.names ?? null;
+export const nationNames = (code: string): NamePool | null => SMALL[code] ?? GUESTS[code]?.names ?? NATION_NAMES[code] ?? null;

@@ -1,6 +1,6 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
-import { administered, permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
+import { administered, permissionsOf, seesUniverse, worldsOf } from '../modules/permissions/contract.ts';
 import { lentBy } from '../modules/transfers/contract.ts';
 import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { candidates } from './world/lineup.ts';
@@ -16,7 +16,7 @@ import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar
 import { attendanceOf, lastMatchesOf, matchesOfFixtures, matchView, NO_GAMES, scorelessByEdition, seasonsOfPlayer, teamTotals } from '../modules/matches/contract.ts';
 import { stagedProgress, bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
 import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
-import { officialUniverses, paceOf } from '../modules/world/contract.ts';
+import { officialUniverses, paceOf, universesNamed } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
 import { balances, transactions } from '../modules/finance/contract.ts';
@@ -104,9 +104,11 @@ export const match = (db: Db, userId: string, matchId: string) => snapshot(db, a
   return { ...m, venue: at ? { ...at.stadium, reason: at.reason, weather: at.weather } : null, attendance: await attendanceOf(tx, matchId) };
 });
 
-export const universes = (db: Db) => snapshot(db, async (tx) => {
-  const list = await officialUniverses(tx), paces = await paceOf(tx, list.map((u) => u.id));
-  return { universes: list.map((u) => ({ ...u, pace: paces.get(u.id) ?? null })) };
+/** Os oficiais e os mundos de que a pessoa faz parte. */
+export const universes = (db: Db, userId?: string) => snapshot(db, async (tx) => {
+  const mine = new Map((userId ? await worldsOf(tx, userId) : []).map((w) => [w.universeId, w.mode]));
+  const list = [...await universesNamed(tx, [...mine.keys()]), ...await officialUniverses(tx)], paces = await paceOf(tx, list.map((u) => u.id));
+  return { universes: list.map((u) => ({ ...u, access: mine.get(u.id) ?? ('official' as const), pace: paces.get(u.id) ?? null })) };
 });
 
 export const universeClubs = (db: Db, userId: string, universeId: string, page: { country?: string | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {

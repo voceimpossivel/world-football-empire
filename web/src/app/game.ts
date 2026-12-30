@@ -166,10 +166,14 @@ export function place(d: Draft, group: 'starters' | 'bench', at: number, playerI
 }
 
 type Fits = { id: string; position: string; secondaryPositions?: readonly string[] };
+/** As formações só têm meio-campista, e volante e meia de ofício jogam ali quase como em casa, como na conta da comissão (familiarity em lineup.ts). */
+const MIDDLE = ['DM', 'CM', 'AM'];
+/** Joga ali também, sem ser a posição de origem. */
+export const alsoPlays = (p: Pick<Fits, 'position' | 'secondaryPositions'>, slot: string): boolean => (p.secondaryPositions?.includes(slot) ?? false) || (MIDDLE.includes(p.position) && MIDDLE.includes(slot));
 /** Preenche as vagas vazias de `starters` com quem joga na posição: primeiro os de origem, depois os que também jogam ali. */
 function seat<T extends Fits>(starters: readonly (string | null)[], slots: readonly string[], free: T[], score: (p: T, slot: string) => number = () => 0): (string | null)[] {
   const out = [...starters];
-  for (const fits of [(p: T, slot: string) => p.position === slot, (p: T, slot: string) => p.secondaryPositions?.includes(slot) ?? false]) {
+  for (const fits of [(p: T, slot: string) => p.position === slot, alsoPlays]) {
     for (const [i, slot] of slots.entries()) {
       if (out[i]) continue;
       const at = free.reduce((best, p, k) => (fits(p, slot) && (best < 0 || score(p, slot) > score(free[best]!, slot)) ? k : best), -1);
@@ -229,7 +233,7 @@ export function reshape(d: Draft, squad: readonly Fits[], formation: Formation |
   const starters = seat(kept, slots, known);
   // Dois atacantes para uma vaga: vai para o meio o que também joga ali, mesmo que a vaga de ataque já fosse dele.
   for (const [i, slot] of slots.entries()) if (!starters[i]) {
-    const from = starters.findIndex((id, k) => squad.find((p) => p.id === id)?.secondaryPositions?.includes(slot) && known.some((p) => p.position === slots[k]));
+    const from = starters.findIndex((id, k) => squad.some((p) => p.id === id && alsoPlays(p, slot)) && known.some((p) => p.position === slots[k]));
     if (from < 0) continue;
     starters[i] = starters[from]!;
     starters[from] = known.splice(known.findIndex((p) => p.position === slots[from]), 1)[0]!.id;
