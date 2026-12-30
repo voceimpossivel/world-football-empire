@@ -11,6 +11,7 @@ import { Stand } from '../ui/athlete.tsx';
 import { ClubName, Position } from '../ui/club.tsx';
 import { Bar, Loaded, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Development } from './development.tsx';
+import { RealCareer } from './career.tsx';
 import { Manage } from './manage.tsx';
 import { OwnLoan } from './loans.tsx';
 import { PlayerPhoto } from '../ui/photo.tsx';
@@ -78,6 +79,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
           <Stats playerId={p.id} keeper={p.position === 'GK'} />
+          {p.career && <RealCareer career={p.career} clubId={p.club?.id} keeper={p.position === 'GK'} />}
           <div className="dash"><div className="stack">
           <Panel title={t('player.facts')}><PlayerPhoto name={p.name} birthDate={p.birthDate} /><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
           {grew && <Evolution history={p.attributeHistory!} today={p.currentDay} position={p.position} />}
