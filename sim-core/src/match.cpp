@@ -834,6 +834,12 @@ std::vector<std::uint8_t> Match::snapshot() const {
   for (int t = 0; t < 2; ++t)
     for (int i = 0; i < kOnPitch; ++i) active |= static_cast<std::uint32_t>(field_[t][i].active) << (t * kOnPitch + i);
   for (int i = 0; i < 3; ++i) o.push_back(static_cast<std::uint8_t>(active >> (8 * i)));
+  // Quem tem a bola, quem a tocou por último e o tique desse toque: a tela não precisa adivinhar pela distância.
+  const auto seat = [](int t, int i) { return static_cast<std::uint8_t>(t < 0 || i < 0 ? 255 : t * kOnPitch + i); };
+  const bool still = play_.phase == Phase::Restart || play_.phase == Phase::KeeperHolds;
+  o.push_back(still ? seat(play_.team, play_.taker) : play_.phase == Phase::Play && ballControlled() ? seat(play_.lastTeam, play_.lastPlayer) : seat(-1, -1));
+  o.push_back(seat(play_.lastTeam, play_.lastPlayer));
+  o.push_back(static_cast<std::uint8_t>(play_.lastTick));
   return o;
 }
 

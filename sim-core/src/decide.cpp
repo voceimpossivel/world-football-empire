@@ -8,6 +8,10 @@
 
 namespace wfe {
 
+constexpr double kCarryCost = 0.0015, kTurnCost = 0.004;  // em gols: conduzir sem ganhar nada vale menos que passar
+constexpr double kMomentum = 0.8;
+
+
 constexpr double kLoss = 0.025;  // perder a bola custa mais do que a posição diz: o time está aberto
 
 struct Match::Option {
@@ -257,6 +261,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
   constexpr double kHalfRoot = 0.70710678118654752;
   constexpr Vec3 kWays[8] = {{1, 0, 0}, {kHalfRoot, kHalfRoot, 0}, {kHalfRoot, -kHalfRoot, 0}, {0, 1, 0}, {0, -1, 0}, {-kHalfRoot, kHalfRoot, 0}, {-kHalfRoot, -kHalfRoot, 0}, {-1, 0, 0}};
   const Vec3 ahead = unitXY(Vec3{halfL() - at.x, -at.y * (at.x > halfL() - 30 ? 1.0 : 0.3), 0}, {1, 0, 0});
+  const Vec3 running = own(t, field_[t][i].vel);
   for (const Vec3& w : kWays) {
     const Vec3 way{ahead.x * w.x - ahead.y * w.y, ahead.x * w.y + ahead.y * w.x, 0};
     const Vec3 to = flat(at) + way * 5.0;
@@ -273,7 +278,9 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
       safe *= 1.0 - danger * clamp(0.62 + 0.35 * (spec(1 - t, o).tackling - p.dribbling), 0.15, 0.95);
     }
     safe *= grip * 0.985 * (1.0 - 0.22 * pressure);
-    offer({Option::Carry, safe * worth(to) + (1 - safe) * std::min(lost(at), lost(to)), own(t, to), 0, -1, safe, worth(to), std::min(lost(at), lost(to))});
+    // Mudar de rumo custa tempo e deixa a bola para trás; seguir a corrida, não.
+    const double turn = lengthXY(running) > 1.0 ? 1.0 - dotXY(unitXY(running, {}), way) : 0.5;
+    offer({Option::Carry, safe * worth(to) + (1 - safe) * std::min(lost(at), lost(to)) - kCarryCost - kTurnCost * turn, own(t, to), 0, -1, safe, worth(to), std::min(lost(at), lost(to))});
   }
 
   // Chutão: só no próprio campo e em apuro. Garante pouco, afasta o perigo.
@@ -331,12 +338,13 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     // Um sorteio por comando: a ordem entre operandos de uma mesma conta varia de compilador para compilador.
     const double aside = rng_.gauss() * err;
     const double push = 1.0 + 0.5 * err * rng_.gauss();
-    ball_.vel = keepIn(from, way * pace);
+    // Ele não vira na hora: a bola leva parte do embalo que ele ainda tem, e os dois seguem juntos.
+    ball_.vel = keepIn(from, way * pace + (r.vel - way * dotXY(r.vel, way)) * kMomentum);
     ball_.vel = turnXY(ball_.vel, aside) * push;
     // Traz a bola para a frente do pé, e não para o meio do corpo.
     ball_.vel = around(r, ball_.vel + flat(r.pos + way * 0.30 - ball_.pos) * 0.8);
     ball_.spin = {};
-    r.busyUntil = tick_ + 14;
+    r.busyUntil = tick_ + 19;
     return;
   }
 

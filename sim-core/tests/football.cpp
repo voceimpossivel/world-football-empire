@@ -827,6 +827,39 @@ static void nearTheLine() {
   CHECK(left.x < 0 && left.x > -5 && left.y < 0 && left.y > -6);
 }
 
+static void possession() {
+  // Quatro partidas, tique por tique: a bola não atravessa quem a tem, o toque sai do pé e o quadro diz quem é o dono.
+  double crossings = 0, touches = 0, reached = 0, owned = 0, wrong = 0, playing = 0;
+  for (std::uint64_t seed = 1; seed <= 4; ++seed) {
+    Match m(MatchTest::config(seed * 77), {squad(seed * 2, 0.68), squad(seed * 2 + 1, 0.68)});
+    bool inside = false;
+    while (!m.finished()) {
+      const std::int64_t last = m.play().lastTick;
+      const Vec3 was = m.ball().pos;
+      const Phase before = m.play().phase;
+      m.step();
+      const Play& p = m.play();
+      if (p.phase != Phase::Play || before != Phase::Play || p.lastTeam < 0) continue;
+      ++playing;
+      const Runner& r = m.player(p.lastTeam, p.lastPlayer);
+      const double gap = lengthXY(m.ball().pos - r.pos);
+      const bool in = gap < 0.2 && m.ball().pos.z < 1.6;
+      crossings += in && !inside;
+      inside = in;
+      if (p.lastTick != last) ++touches, reached += lengthXY(was - r.pos);
+      const std::vector<std::uint8_t> frame = m.snapshot();
+      const std::size_t n = frame.size();
+      if (frame[n - 3] == 255) continue;
+      ++owned;
+      wrong += frame[n - 3] != p.lastTeam * kOnPitch + p.lastPlayer || frame[n - 2] != frame[n - 3] || gap > 1.61 || frame[n - 1] != static_cast<std::uint8_t>(p.lastTick);
+    }
+  }
+  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f\n", crossings / 4, reached / touches, owned / playing);
+  CHECK(crossings / 4 < 160);  // antes das regras 6 eram 495
+  CHECK(reached / touches < 0.66);  // eram 0,75 m
+  CHECK(wrong == 0 && owned / playing > 0.3 && owned / playing < 0.95);
+}
+
 static void statistics() {
   const Setup even = [](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>&) {};
   const Totals s = season(48, 1, even);
@@ -894,6 +927,7 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   outsideTheLines();
   goalkeeper();
   nearTheLine();
+  possession();
   restartsAndSubstitutions();
   watchedDecisions();
   if (wholeMatches) wholeMatch();

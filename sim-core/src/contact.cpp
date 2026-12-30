@@ -8,6 +8,8 @@
 namespace wfe {
 
 constexpr double kFoot = 0.50;  // m do centro do corpo ao pé que domina
+constexpr double kStretch = 0.85;  // m que o rival alcança com a perna
+constexpr double kLoose = 0.25;  // m: quanto mais perto da bola que o dono ele precisa estar
 constexpr double kBody = 0.36;  // m: a bola passa ao lado, não por dentro
 
 namespace {
@@ -113,13 +115,13 @@ void Match::resolveContacts(Vec3 from) {
         if (i == 0 && inOwnBox(t, r.pos) && inOwnBox(t, ball_.pos) && !(play_.lastTeam == t && play_.lastDeliberate && play_.lastByFoot))
           reach = z < p.height * 1.35 + 0.15 ? 0.56 + 0.90 * p.goalkeeping : 0;  // braços
         else if (z < 0.9 && play_.shotTeam == 1 - t) reach = 1.1;
-        else if (z < 0.6) reach = t == play_.lastTeam ? 0.95 : 0.50;  // o companheiro espera a bola; o rival estica a perna
+        else if (z < 0.6) reach = t == play_.lastTeam ? 0.95 : kStretch;  // o companheiro espera a bola; o rival estica a perna
         else if (z < 1.3) reach = 0.6;
         else if (z < p.height + 0.25 + 0.35 * p.strength) reach = 0.55;           // cabeça, com salto
         // Bola rápida dá menos tempo de esticar a perna; quem lê o jogo se antecipa.
         if (i != 0) reach /= 1.0 + std::max(0.0, pace - 7.0) * 0.015 * (1.35 - p.positioning);
-        // Bola dominada pelo rival só sai no desarme.
-        if (controlled && t != play_.lastTeam) reach = 0;
+        // Bola dominada pelo rival só sai no desarme, a não ser que ele a tenha adiantado demais e este chegue antes.
+        if (controlled && t != play_.lastTeam && d > lengthXY(field_[play_.lastTeam][play_.lastPlayer].pos - ball_.pos) - kLoose) reach = 0;
         // Bola rápida que já se afasta não é alcançada por trás.
         if (pace > 3.0 && s <= 0 && dotXY(rel, ball_.vel - r.vel) <= 0) reach = 0;
       }
