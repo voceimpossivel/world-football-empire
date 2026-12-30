@@ -24,6 +24,7 @@ test('história e ídolos: todos leem; o dono chama e encerra; falecido nunca é
   await page.reload();
   await visible(page, 'Isto é ficção do jogo');
   const ambassador = page.locator('.posts > li', { has: page.getByRole('heading', { name: 'Embaixador do clube' }) }), who = ambassador.getByRole('combobox');
+  await who.waitFor(); // o aviso aparece antes de a lista chegar
   const names = (await who.locator('option').allInnerTexts()).slice(1).map((n) => n.replace(/ \([^)]*\)$/, ''));
   assert.equal(names.length, living);
   assert.ok(!names.includes(dead));
