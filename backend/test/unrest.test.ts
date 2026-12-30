@@ -1,0 +1,143 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
+import { clubContracts } from '../src/app/contracts.ts';
+import { answerQuarrel, dressingRoom, letGo, setSidelined } from '../src/app/dressing-room.ts';
+import { checkIntegrity } from '../src/app/integrity.ts';
+import { suggestedLineup } from '../src/app/management.ts';
+import { squadLife } from '../src/app/squad-life.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { unrestDay } from '../src/app/world/unrest.ts';
+import { balance } from '../src/modules/finance/contract.ts';
+import { grow, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Stage } from '../src/modules/squad/contract.ts';
+import { inTx } from '../src/platform/db.ts';
+import { AppError } from '../src/platform/errors.ts';
+import { start } from './api-support.ts';
+import { walkTo } from './support.ts';
+
+const code = (c: string, ...fields: string[]) => (e: unknown) => { assert.ok(e instanceof AppError, String(e)); assert.deepEqual([e.code, e.fields], [c, fields]); return true; };
+const CALM = { gap: 0, games: 6, promisedDays: null, offerDays: null, paid: 1, ambition: false, sidelined: false, exit: null, calm: .5 } as const;
+/** As semanas de um mesmo motivo. */
+function weeks(p: Partial<Parameters<typeof grow>[1]>, n: number, from: { heat: number; stage: Stage } | null = null) {
+  const out: ReturnType<typeof grow>[] = []; let now = from;
+  for (let i = 0; i < n; i++) { const x = grow(now, { ...CALM, ...p }); out.push(x); now = x; }
+  return out;
+}
+
+test('insatisfação: cresce por semanas, some quando o motivo some, e quem é explosivo chega antes', () => {
+  assert.deepEqual(weeks({}, 1)[0], { heat: 0, stage: 'calm', causes: [] });
+  const benched = weeks({ gap: .75 }, 20), first = (l: ReturnType<typeof weeks>, s: Stage) => l.findIndex((x) => x.stage === s) + 1;
+  assert.ok(first(benched, 'complains') >= 2 && first(benched, 'complains') <= 4 && first(benched, 'wants_out') >= 5 && first(benched, 'wants_out') <= 10, benched.map((x) => x.heat).join());
+  assert.ok(first(weeks({ gap: .75, calm: 0 }, 20), 'wants_out') < first(benched, 'wants_out'));
+  assert.ok(weeks({ gap: .75, calm: 1 }, 40).at(-1)!.heat < UNREST.out, 'o mais paciente reclama, mas fica');
+  assert.ok(weeks({ gap: .75, promisedDays: 40 }, 6).at(-1)!.heat > benched[5]!.heat);
+  assert.deepEqual([weeks({ gap: .75, games: 2 }, 9).at(-1)!.heat, weeks({ gap: .15 }, 9).at(-1)!.heat], [0, 0]);
+  const over = weeks({}, 12, { heat: 100, stage: 'wants_out' });
+  assert.equal(over[0]!.stage, 'wants_out');
+  assert.equal(over[4]!.stage, 'calm');
+  assert.deepEqual(weeks({ gap: .75, exit: 'waiting' }, 1, { heat: 80, stage: 'wants_out' })[0]!.causes, [], 'com a saída prometida, ele espera');
+  assert.deepEqual(weeks({ paid: .5, exit: 'broken' }, 1)[0]!.causes, ['exit', 'wage']);
+  assert.ok(unrestEffect(UNREST.complains - 1) === 0 && unrestEffect(100) === -UNREST.morale);
+});
+
+test('briga: rara em vestiário tranquilo, mais comum com má fase e gente querendo sair; o capitão segura', () => {
+  assert.ok(quarrelChance(.3, 0, 0, 0) === QUARREL.base && quarrelChance(-.5, 2, 3, 0) > .1 && quarrelChance(-1, 20, 0, 0) === QUARREL.most && quarrelChance(-.5, 2, 3, 1) < quarrelChance(-.5, 2, 3, 0));
+  const q = { days: 0, kind: null, worked: null, blamedId: null };
+  assert.equal(quarrelEffect(q, 'a'), QUARREL.effect);
+  assert.ok(quarrelEffect({ ...q, kind: 'mediate', worked: true }, 'a') > quarrelEffect({ ...q, kind: 'mediate', worked: false }, 'a'));
+  const fined = { ...q, kind: 'fine' as const, blamedId: 'a' };
+  assert.ok(quarrelEffect(fined, 'a') < QUARREL.effect && quarrelEffect(fined, 'b') > QUARREL.effect);
+  assert.ok(quarrelEffect({ ...q, days: QUARREL.fades }, 'a') === 0);
+});
+
+const CONFIG: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
+async function setup(t: TestContext) {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7);
+  const club = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id LIMIT 1', [u])).rows[0]!.id;
+  const token = await x.login('treinador'), who = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${club}/claim`, { token })).status, 200);
+  const seed = (await db.query('SELECT seed::text s FROM world.universe WHERE id = $1', [u])).rows[0].s as string;
+  const team = (await db.query(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [club])).rows[0].id as string;
+  const men = (await clubContracts(db, who, club)).contracts.filter((c) => c.category === 'men_first' && !c.injured && c.player.position !== 'GK' && c.player.age >= 20).map((c) => c.player);
+  const week = async (day: string) => { await walkTo(db, u, day); return inTx(db, (tx) => unrestDay(tx, { id: u, day, seed })); };
+  const row = (id: string, day: string, heat: number, stage: string) => db.query(`INSERT INTO squad.unrest VALUES ($1,$2,$3,$4,$5,$6,'{wage}')`, [u, club, id, day, heat, stage]);
+  return { ...x, u, club, token, who, seed, team, men, week, row };
+}
+
+test('vestiário: pedido para sair, saída prometida, afastamento e volta', async (t) => {
+  const x = await setup(t), { db, club, who, men } = x, [a, b, c, d] = men as [typeof men[number], typeof men[number], typeof men[number], typeof men[number]];
+  await walkTo(db, x.u, '2027-02-01');
+  await x.row(a.id, '2027-02-01', 100, 'wants_out'); await x.row(b.id, '2027-02-01', 60, 'complains');
+  let room = await dressingRoom(db, who, club);
+  assert.deepEqual(room.players.map((p) => [p.player.id, p.stage, p.canSideline]), [[a.id, 'wants_out', true], [b.id, 'complains', true]]);
+  assert.deepEqual((await clubContracts(db, who, club)).contracts.filter((y) => y.player.id === a.id).map((y) => [y.will, y.willReason]), [['refuses', 'unhappy']]);
+  const mood = async (id: string) => (await squadLife(db, who, x.team)).players.find((p) => p.playerId === id)!.reasons.find((r) => r.code === 'unrest')?.effect ?? 0;
+  assert.equal(await mood(a.id), -UNREST.morale);
+  assert.equal(await mood(c.id), 0);
+
+  // Só promete a saída a quem pediu; repetir não muda nada.
+  await assert.rejects(letGo(db, who, club, b.id), code('invalid_request', 'stage'));
+  room = await letGo(db, who, club, a.id);
+  assert.equal(room.players[0]!.exitPromisedUntil, '2027-06-01');
+  assert.deepEqual(await letGo(db, who, club, a.id), room);
+
+  // Afastado a partir de amanhã; ninguém que está em paz pode ser afastado.
+  await assert.rejects(setSidelined(db, who, club, c.id, true), code('invalid_request', 'stage'));
+  room = await setSidelined(db, who, club, a.id, true);
+  assert.equal(room.players[0]!.sidelinedUntil, '2027-02-16');
+  await setSidelined(db, who, club, b.id, true);
+  const named = async () => { const l = await suggestedLineup(db, who, x.team); return [...l.starters, ...l.bench].map((p) => p.playerId); };
+  await walkTo(db, x.u, '2027-02-02');
+  assert.deepEqual((await named()).filter((id) => id === a.id || id === b.id), []);
+  await setSidelined(db, who, club, b.id, false);
+  assert.equal((await dressingRoom(db, who, club)).players.find((p) => p.player.id === b.id)!.sidelinedUntil, null);
+  assert.deepEqual([d.id === a.id, (await checkIntegrity(db, 4)).flatMap((y) => y.problems)], [false, []]);
+
+  // Prometida a saída, a queixa só esfria.
+  await setSidelined(db, who, club, a.id, false);
+  await walkTo(db, x.u, '2027-02-08');
+  const heat = async (id: string, on: string) => (await db.query(`SELECT heat FROM squad.unrest WHERE player_id = $1 AND week = $2`, [id, on])).rows[0]?.heat as number | undefined;
+  await x.week('2027-02-08');
+  assert.equal(await heat(a.id, '2027-02-08'), 75);
+  // O prazo passou e ele continua aqui: volta pior.
+  await x.week('2027-06-07');
+  assert.ok((await heat(a.id, '2027-06-07'))! >= UNREST.exit * UNREST.temper[1]);
+});
+
+test('briga: uma resposta por vez, multa que sai do salário, e quem não tem cargo não vê', async (t) => {
+  const x = await setup(t), { db, club, who, men } = x, [a, b] = men as [typeof men[number], typeof men[number]];
+  await walkTo(db, x.u, '2027-02-01');
+  const fight = async (day: string, one: string, two: string | null) => (await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,$5) RETURNING id`, [x.u, club, one, two, day])).rows[0].id as string;
+  const q1 = await fight('2027-01-25', a.id, b.id), q2 = await fight('2027-02-01', a.id, null);
+  const room = await dressingRoom(db, who, club), seen = room.quarrels.find((q) => q.id === q1)!;
+  assert.deepEqual([room.quarrels.map((q) => q.kind), seen.answerUntil, seen.ruling], [['coach', 'teammates'], '2027-02-07', null]);
+  const fine = seen.players.find((p) => p.id === b.id)!.fineCents!, cash = () => inTx(db, (tx) => balance(tx, club, 'cash')), before = await cash();
+  await assert.rejects(answerQuarrel(db, who, club, q1, { kind: 'fine', blamedId: b.id, fineCents: '1' }), code('version_conflict'));
+  await assert.rejects(answerQuarrel(db, who, club, q1, { kind: 'fine', blamedId: men[5]!.id, fineCents: fine }), code('invalid_request', 'blamedId'));
+  const after = await answerQuarrel(db, who, club, q1, { kind: 'fine', blamedId: b.id, fineCents: fine });
+  assert.deepEqual(await answerQuarrel(db, who, club, q1, { kind: 'fine', blamedId: b.id, fineCents: fine }), after);
+  assert.equal(await cash() - before, BigInt(fine));
+  await assert.rejects(answerQuarrel(db, who, club, q1, { kind: 'mediate' }), code('version_conflict'));
+  const talked = (await answerQuarrel(db, who, club, q2, { kind: 'mediate' })).quarrels.find((q) => q.id === q2)!.ruling!;
+  assert.deepEqual([talked.kind, typeof talked.worked, talked.fineCents], ['mediate', 'boolean', null]);
+  const rows = (await squadLife(db, who, x.team)).players.filter((p) => p.reasons.some((r) => r.code === 'row')).map((p) => p.playerId).sort();
+  assert.deepEqual(rows, [a.id, b.id].sort());
+  const stranger = await x.login('curioso');
+  assert.equal((await x.call('GET', `/v1/clubs/${club}/dressing-room`, { token: stranger })).status, 403);
+  assert.equal((await x.call('PUT', `/v1/clubs/${club}/quarrels/999999/`.replace(/\/$/, ''), { token: x.token, body: { kind: 'mediate' } })).status, 404);
+  await walkTo(db, x.u, '2027-02-20');
+  await assert.rejects(answerQuarrel(db, who, club, await fight('2027-02-02', a.id, b.id), { kind: 'mediate' }), code('invalid_request', 'quarrel'));
+});
+
+test('o vestiário se repete igual com a mesma semente, e má fase longa acaba em queixa', async (t) => {
+  const run = async () => {
+    const x = await setup(t);
+    // Titulares mal pagos por meses.
+    await x.db.query(`UPDATE contracts.contract SET wage_cents_month = 100000 WHERE club_id = $1`, [x.club]);
+    for (let day = '2027-02-01'; day <= '2027-04-26'; day = new Date(Date.parse(day) + 7 * 86_400_000).toISOString().slice(0, 10)) await x.week(day);
+    return (await x.db.query(`SELECT p.full_name n, u.week::text w, u.heat, u.stage, u.causes FROM squad.unrest u JOIN players.player p ON p.id = u.player_id ORDER BY 1, 2`)).rows;
+  };
+  const [one, two] = [await run(), await run()];
+  assert.deepEqual(one, two);
+  assert.ok(one.some((r) => r.stage === 'complains') && one.every((r) => r.causes.includes('wage') || r.causes.includes('ambition') || r.heat < 40), JSON.stringify(one.slice(0, 5)));
+});

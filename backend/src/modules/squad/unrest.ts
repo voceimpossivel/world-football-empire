@@ -1,0 +1,120 @@
+import type { Db, Tx } from '../../platform/db.ts';
+
+/**
+ * Insatisfação e brigas. Os números são suposições de projeto. A queixa tem memória: cada semana guarda três quartos da anterior e soma o que ainda
+ * incomoda, então um motivo passageiro some sozinho e um que dura vira pedido para sair.
+ */
+export const CAUSES = ['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined'] as const;
+export type Cause = (typeof CAUSES)[number];
+export const STAGES = ['calm', 'complains', 'wants_out'] as const;
+export type Stage = (typeof STAGES)[number];
+export const UNREST = {
+  /** Parte da queixa que sobra de uma semana para outra. */
+  keeps: .75,
+  /** Queixa a partir da qual ele reclama e pede para sair, e abaixo da qual desiste de sair. */
+  complains: 40, out: 75, settles: 50,
+  /** Falta de minutos: por parte dos minutos que esperava e não jogou, acima da folga. */
+  minutes: 30, slack: .2, games: 3,
+  /** Papel prometido há um mês ou mais e não cumprido. */
+  promise: 8, promiseDays: 30,
+  /** Proposta de clube maior que o clube recusou, e em quantos dias ele esquece. */
+  offer: 12, offerDays: 56,
+  /** Ganha menos do que esta parte do que o clube costuma pagar por alguém como ele. */
+  wage: 10, underpaid: .6,
+  ambition: 8, sidelined: 10,
+  /** Prometeram deixá-lo sair e não deixaram. */
+  exit: 15, exitDays: 120,
+  /** Do mais explosivo ao mais paciente. */
+  temper: [1.25, .75],
+  /** O máximo que a queixa tira da moral. */
+  morale: .15,
+} as const;
+
+export interface Pressures {
+  /** expected - share dos últimos jogos. */
+  gap: number; games: number; promisedDays: number | null;
+  /** Dias desde a última proposta de clube maior recusada; nulo: nenhuma. */
+  offerDays: number | null;
+  /** Salário sobre o usual para ele. */
+  paid: number; ambition: boolean; sidelined: boolean;
+  exit: 'waiting' | 'broken' | null;
+  /** De 0, explosivo, a 1, paciente. */
+  calm: number;
+}
+/** A queixa desta semana, a partir da anterior. */
+export function grow(before: { heat: number; stage: Stage } | null, p: Pressures): { heat: number; stage: Stage; causes: Cause[] } {
+  const short = p.games >= UNREST.games && p.gap > UNREST.slack, why: [Cause, number][] = [
+    ['minutes', short ? UNREST.minutes * p.gap : 0], ['promise', short && p.promisedDays !== null && p.promisedDays >= UNREST.promiseDays ? UNREST.promise : 0],
+    ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
+    ['ambition', p.ambition ? UNREST.ambition : 0], ['exit', p.exit === 'broken' ? UNREST.exit : 0], ['sidelined', p.sidelined ? UNREST.sidelined : 0],
+  ];
+  // Enquanto espera a saída prometida, só o afastamento ainda o irrita.
+  const felt = why.filter(([c, n]) => n > 0 && (p.exit !== 'waiting' || c === 'sidelined')).sort((a, b) => b[1] - a[1]);
+  const [hot, cold] = UNREST.temper, sum = felt.reduce((n, [, x]) => n + x, 0) * (hot + (cold - hot) * p.calm);
+  const heat = Math.min(100, Math.floor((before?.heat ?? 0) * UNREST.keeps + sum));
+  const stage: Stage = heat >= UNREST.out || (before?.stage === 'wants_out' && heat >= UNREST.settles) ? 'wants_out' : heat >= UNREST.complains ? 'complains' : 'calm';
+  return { heat, stage, causes: felt.map(([c]) => c) };
+}
+export const unrestEffect = (heat: number): number => (heat < UNREST.complains ? 0 : -UNREST.morale * (heat - UNREST.complains) / (100 - UNREST.complains));
+
+export const QUARREL = {
+  /** Chance por semana: num vestiário tranquilo, e o que somam a má fase, quem pediu para sair e quem reclama. O capitão evita até metade. */
+  base: .01, mood: .12, out: .03, complains: .01, most: .25, captain: .5,
+  /** Efeito na moral de cada envolvido, em quantos dias passa, e quanto sobra depois de uma conversa que deu certo ou de ver o outro multado. */
+  effect: -.12, blamed: -.15, fades: 28, settled: .35,
+  /** Dias para a pessoa responder. Chance de a conversa funcionar, e o que a liderança do capitão que está de fora soma. */
+  answer: 14, mediate: .45, helper: .5,
+  /** Multa, em parte do salário do mês. */
+  fine: .1,
+} as const;
+export const quarrelChance = (teamMood: number, out: number, complaining: number, captain: number): number =>
+  Math.min(QUARREL.most, QUARREL.base + QUARREL.mood * Math.max(0, -teamMood) + QUARREL.out * out + QUARREL.complains * complaining) * (1 - QUARREL.captain * captain);
+export interface Quarrel { id: string; clubId: string; playerId: string; otherId: string | null; happenedOn: string; days: number; ruledOn: string | null; kind: 'mediate' | 'fine' | null; worked: boolean | null; blamedId: string | null; fineCents: string | null }
+export function quarrelEffect(q: Pick<Quarrel, 'days' | 'kind' | 'worked' | 'blamedId'>, playerId: string): number {
+  if (q.days < 0 || q.days >= QUARREL.fades) return 0;
+  const size = q.blamedId === playerId ? QUARREL.blamed : QUARREL.effect * (q.worked || q.kind === 'fine' ? QUARREL.settled : 1);
+  return size * (1 - q.days / QUARREL.fades);
+}
+
+export const SIDELINE = { days: 14, perClub: 2, recent: 14 } as const;
+
+export interface Unrest { clubId: string; playerId: string; week: string; heat: number; stage: Stage; causes: Cause[] }
+/** A última linha de cada atleta, se é desta semana ou da anterior: quem não tem nenhuma está em paz. */
+export async function unrestOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<Unrest[]> {
+  return (await db.query<Unrest>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", week::text, heat, stage, causes FROM squad.unrest
+    WHERE club_id = ANY($1::bigint[]) AND week <= $2::date AND week >= $2::date - 7 ORDER BY club_id, player_id, week DESC`, [clubIds, day])).rows;
+}
+export const recordUnrest = (tx: Tx, u: Unrest & { universeId: string }) => tx.query('INSERT INTO squad.unrest (universe_id, club_id, player_id, week, heat, stage, causes) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+  [u.universeId, u.clubId, u.playerId, u.week, u.heat, u.stage, u.causes]);
+
+export interface ExitPromise { clubId: string; playerId: string; madeOn: string; until: string }
+export async function exitPromisesOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<ExitPromise[]> {
+  return (await db.query<ExitPromise>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", made_on::text "madeOn", until::text FROM squad.exit_promise
+    WHERE club_id = ANY($1::bigint[]) AND made_on <= $2::date AND until > $2::date - 90 ORDER BY club_id, player_id, made_on DESC`, [clubIds, day])).rows;
+}
+export const promiseExit = (tx: Tx, p: ExitPromise & { universeId: string }) => tx.query('INSERT INTO squad.exit_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,$5)', [p.universeId, p.clubId, p.playerId, p.madeOn, p.until]);
+
+/** Brigas dos últimos dias, da mais nova para a mais antiga. */
+export async function quarrelsOf(db: Db | Tx, clubIds: readonly string[], day: string, back: number = QUARREL.fades): Promise<Quarrel[]> {
+  return (await db.query<Quarrel>(`SELECT q.id, q.club_id "clubId", q.player_id "playerId", q.other_id "otherId", q.happened_on::text "happenedOn", $2::date - q.happened_on days,
+      r.ruled_on::text "ruledOn", r.kind, r.worked, r.blamed_id "blamedId", r.fine_cents::text "fineCents" FROM squad.quarrel q LEFT JOIN squad.quarrel_ruling r ON r.quarrel_id = q.id
+    WHERE q.club_id = ANY($1::bigint[]) AND q.happened_on <= $2::date AND q.happened_on > $2::date - $3::int ORDER BY q.happened_on DESC, q.id DESC`, [clubIds, day, back])).rows;
+}
+export const recordQuarrel = (tx: Tx, q: { universeId: string; clubId: string; playerId: string; otherId: string | null; on: string }) =>
+  tx.query('INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,$5)', [q.universeId, q.clubId, q.playerId, q.otherId, q.on]);
+export const ruleQuarrel = (tx: Tx, r: { quarrelId: string; on: string; kind: 'mediate' | 'fine'; worked: boolean | null; blamedId: string | null; fineCents: string | null }) =>
+  tx.query('INSERT INTO squad.quarrel_ruling (quarrel_id, ruled_on, kind, worked, blamed_id, fine_cents) VALUES ($1,$2,$3,$4,$5,$6)', [r.quarrelId, r.on, r.kind, r.worked, r.blamedId, r.fineCents]);
+
+export interface Sidelined { clubId: string; playerId: string; until: string }
+/** Afastados no dia. until: o primeiro dia em que volta a poder jogar. */
+export async function sidelinedOn(db: Db | Tx, clubIds: readonly string[], day: string): Promise<Sidelined[]> {
+  return (await db.query<Sidelined>(`SELECT club_id "clubId", player_id "playerId", upper(period)::text until FROM squad.sideline WHERE club_id = ANY($1::bigint[]) AND period @> $2::date ORDER BY player_id`, [clubIds, day])).rows;
+}
+/** Vale a partir de on; quem já está afastado continua com o prazo que tinha. */
+export const sidelinePlayer = (tx: Tx, s: { universeId: string; clubId: string; playerId: string; on: string; until: string }) =>
+  tx.query('INSERT INTO squad.sideline (universe_id, club_id, player_id, period) VALUES ($1,$2,$3,daterange($4::date, $5::date))', [s.universeId, s.clubId, s.playerId, s.on, s.until]);
+/** De volta a partir de on. Se o afastamento nem começou, é como se não tivesse existido. */
+export async function reinstate(tx: Tx, clubId: string, playerId: string, on: string): Promise<void> {
+  await tx.query('DELETE FROM squad.sideline WHERE club_id = $1 AND player_id = $2 AND lower(period) >= $3::date', [clubId, playerId, on]);
+  await tx.query('UPDATE squad.sideline SET period = daterange(lower(period), $3::date) WHERE club_id = $1 AND player_id = $2 AND period @> $3::date', [clubId, playerId, on]);
+}

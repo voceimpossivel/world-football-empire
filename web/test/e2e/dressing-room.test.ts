@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { audit, toast, visible, world } from './stack.ts';
+
+test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no banco, no computador e no celular', async (t) => {
+  const s = await world(t, '2027-02-09', { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } }), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  const page = await s.signedIn('coach0'), dialog = page.getByRole('dialog');
+  await page.goto(`${s.origin}/club/${club}/daily`);
+  await visible(page, 'O vestiário está em paz.');
+  const men = (await s.db.query<{ id: string; name: string }>(`SELECT p.id, p.full_name name FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id JOIN contracts.contract c ON c.player_id = p.id AND c.club_id = t.club_id AND c.period @> '2027-02-10'::date
+    WHERE t.club_id = $1 AND t.category = 'men_first' AND m.period @> '2027-02-09'::date AND p.position <> 'GK' ORDER BY p.id LIMIT 4`, [club])).rows as [{ id: string; name: string }, { id: string; name: string }, { id: string; name: string }, { id: string; name: string }];
+  const uni = await s.one('SELECT universe_id::text v FROM clubs.club WHERE id = $1', [club]);
+  await s.db.query(`INSERT INTO squad.unrest VALUES ($1,$2,$3,'2027-02-08',90,'wants_out','{offer,ambition}'), ($1,$2,$4,'2027-02-08',55,'complains','{minutes}')`, [uni, club, men[0].id, men[1].id]);
+  await s.db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,'2027-02-01'), ($1,$2,$5,NULL,'2027-02-08')`, [uni, club, men[1].id, men[2].id, men[3].id]);
+  await page.reload();
+  await visible(page, 'Pediu para sair do clube.');
+  await visible(page, `${men[3].name} discutiu com o treinador em 8 de fev. de 2027.`);
+  const looks = await audit(page, 'vestiário');
+  if (process.env['WFE_SHOTS']) await page.locator('.panel', { has: page.getByRole('heading', { name: 'Vestiário' }) }).screenshot({ path: `${process.env['WFE_SHOTS']}/vestiario.png` });
+
+  await page.getByRole('button', { name: `Prometer a saída a ${men[0].name}` }).click();
+  await dialog.getByRole('button', { name: 'Prometer a saída' }).click();
+  await toast(page).getByText(`Saída prometida a ${men[0].name}.`).waitFor();
+  assert.equal(await s.one('SELECT until::text v FROM squad.exit_promise WHERE player_id = $1', [men[0].id]), '2027-06-09');
+  await page.getByRole('button', { name: `Afastar ${men[0].name}` }).click();
+  await dialog.getByRole('button', { name: 'Afastar', exact: true }).click();
+  await visible(page, 'Afastado. Pode voltar a jogar em 24 de fev. de 2027.');
+  await page.getByRole('button', { name: `Multar ${men[2].name}` }).click();
+  await dialog.getByRole('button', { name: 'Multar', exact: true }).click();
+  await toast(page).getByText(`${men[2].name} foi multado.`).waitFor();
+  assert.equal(await s.one('SELECT blamed_id::text v FROM squad.quarrel_ruling WHERE kind = $1', ['fine']), men[2].id);
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  looks.push(...await audit(page, 'vestiário 360'));
+  await page.getByRole('button', { name: `Conversar com eles: ${men[3].name}` }).click();
+  looks.push(...await audit(page, 'conversar 360'));
+  await dialog.getByRole('button', { name: 'Conversar com eles' }).click();
+  await visible(page, /A conversa (resolveu|não resolveu)/);
+  if (process.env['WFE_SHOTS']) await page.locator('.panel', { has: page.getByRole('heading', { name: 'Vestiário' }) }).screenshot({ path: `${process.env['WFE_SHOTS']}/vestiario-celular.png` });
+  assert.deepEqual(looks, []);
+  assert.deepEqual(s.problems, []);
+});
