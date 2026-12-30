@@ -686,9 +686,11 @@ static void videoReferee(int matches) {
   // "reviews", e não "checks": CHECK soma no contador de mesmo nome e inflaria este.
   int reviews = 0, resumed = 0;
   std::array<int, 4> kinds{};
-  // Revisão de pênalti é rara (uma em dezenas de partidas): a amostra cresce, até quatro vezes, enquanto nenhuma for retomada.
+  // A amostra cresce, até quatro vezes, enquanto faltar o que se quer ver: uma revisão de pênalti (rara, uma em dezenas de
+  // partidas) no conjunto inteiro, ou uma revisão qualquer retomada nas poucas partidas do conjunto rápido.
   const auto more = [&](std::uint64_t seed) {
-    return seed <= static_cast<std::uint64_t>(matches) || (matches >= 24 && !kinds[2] && seed <= static_cast<std::uint64_t>(4 * matches));
+    return seed <= static_cast<std::uint64_t>(matches) ||
+           (seed <= static_cast<std::uint64_t>(4 * matches) && (matches >= 24 ? !kinds[2] : !resumed));
   };
   for (std::uint64_t seed = 1; more(seed); ++seed) {
     MatchConfig c = MatchTest::config(seed);
