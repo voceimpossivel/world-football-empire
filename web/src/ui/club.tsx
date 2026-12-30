@@ -29,6 +29,8 @@ export const duel = (home: ClubLook, away: ClubLook): object => ({ '--a': glow(h
 /** Sempre decorativo: o nome do clube está escrito ao lado. */
 export function Crest({ club, size = 'm' }: { club: ClubLook; size?: 's' | 'm' | 'l' | 'xl' }) {
   const id = useId(), { main, second, ink, pattern, shape, initials } = identityOf(club), official = crestOf(club.name);
+  // O escudo das federações não está no jogo, e não se inventa um: vale o código do país.
+  if (club.clubId === null) return <span className="country-code" aria-hidden="true">{club.shortName}</span>;
   if (official) return <img className={`crest ${size}`} src={official} alt="" />;
   return (
     <svg className={`crest ${size}`} viewBox="0 0 64 66" aria-hidden="true">

@@ -323,6 +323,15 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
   return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };
 }
 
+/**
+ * O que o atleta diria a uma sondagem do comprador, pelas contas de answerPlayer. ask: o salário pedido, arredondado para cima em dois algarismos, para que
+ * oferecer isso baste. likely: viria por ele; unlikely: acha o clube pequeno demais e só viria por esse salário fora do comum; no: pede mais do que `most`, o teto do mundo.
+ */
+export function sound(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, most: number): { ask: number; interest: 'likely' | 'unlikely' | 'no' } {
+  const a = answerPlayer(seed, year, p, seller, sellerSquad, buyer, 0), least = a.ok ? 0 : a.minimum, step = 10 ** Math.max(0, String(least).length - 2), ask = Math.ceil(least / step) * step;
+  return { ask, interest: least > most ? 'no' : !a.ok && a.reason === 'club_level' ? 'unlikely' : 'likely' };
+}
+
 /** O que a pessoa pode fazer com os contratos do próprio clube. */
 export const DEALS = {
   /** Propostas por atleta em cada mês. O banco confere. */
