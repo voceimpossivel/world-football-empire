@@ -19,6 +19,7 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await page.goto(`${s.origin}/club/${club}/academy`);
   await visible(page, `${all} de ${all} atletas`);
   // O número ao lado do conselho é o de quem aparece ao escolher.
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   const filter = page.getByLabel('Conselho'), choice = filter.locator('option').nth(1), [, n] = /\((\d+)\)$/.exec((await choice.textContent())!)!;
   await filter.selectOption((await choice.getAttribute('value'))!);
   await visible(page, `${n} de ${all} atletas`);
@@ -46,6 +47,23 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await visible(page, 'Ninguém conhece o limite certo dele.');
   await page.getByRole('button', { name: 'Dispensar' }).waitFor();
   looks.push(...await audit(page, 'ficha 390'));
+
+  // Degrau cheio: a lotação aparece antes, sem botão que só falharia no fim. A resposta é a do servidor, com o limite baixado.
+  await page.route('**/v1/clubs/*/academy', async (route) => {
+    const r = await route.fetch(), d = await r.json();
+    for (const x of d.teams) if (x.category === 'men_u20') x.maximum = x.size;
+    await route.fulfill({ response: r, json: d });
+  });
+  await page.goto(`${s.origin}/club/${club}/academy`);
+  await page.getByRole('button', { name: /^Sub-17/ }).click();
+  await page.locator('.prospect').getByText('Sub-20 cheio').first().waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Subir ao Sub-20/ }).count(), 0);
+  looks.push(...await audit(page, 'degrau cheio 390'));
+  await page.locator('.prospect h3 a').first().click();
+  await page.getByRole('button', { name: /^Subir ao Sub-20/ }).click();
+  await page.getByRole('dialog').getByText(/^Sub-20 cheio: \d+ de \d+/).waitFor();
+  assert.equal(await page.getByRole('dialog').getByRole('button', { name: 'Levar para o Sub-20' }).isDisabled(), true);
+  await page.unroute('**/v1/clubs/*/academy');
 
   // O coordenador da base leva ao sub-20, não ao principal, e não mexe em contrato.
   const youth = await s.signedIn('coach1');
@@ -87,6 +105,38 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   assert.ok(['men_u15', 'men_u17'].includes(await s.one(`SELECT t.category v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE p.full_name = $1 AND m.period @> '2027-02-05'::date`, [name])));
 
   await page.getByRole('button', { name: 'Investimento' }).click();
+  // Centro de treinamento: o que é suposto aparece como suposto, e a obra custa o que o diálogo diz.
+  await visible(page, 'O número de campos é suposto pelo jogo: não achamos uma fonte.');
+  const pitches = Number(await page.locator('.ground dd').first().textContent());
+  assert.equal(await page.locator('.ground-plan svg').count(), pitches);
+  // O texto acompanha o número de campos: cinco são o centro médio, e cada um vale 0,75%.
+  const gap = (Math.min(pitches, 8) - 5) * 75 / 100;
+  await page.locator('.ground').getByText(gap === 0 ? 'igual ao de um centro médio' : `${new Intl.NumberFormat('pt-BR').format(Math.abs(gap))}% mais ${gap > 0 ? 'rápido' : 'lento'}`).waitFor();
+  await visible(page, `O clube tem ${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(Number(await cash()) / 100)} em caixa.`);
+  looks.push(...await audit(page, 'centro 390'));
+  // Sem caixa para a obra, a tela diz antes, sem deixar pedir.
+  await page.route('**/v1/clubs/*/finance*', async (route) => {
+    const r = await route.fetch(), d = await r.json();
+    d.accounts.find((x: { code: string }) => x.code === 'cash').balanceCents = '50000000';
+    await route.fulfill({ response: r, json: d });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Investimento' }).click();
+  await visible(page, 'O clube tem 500.000 em caixa: não dá para pagar agora.');
+  assert.equal(await page.getByRole('button', { name: 'Construir campo' }).isDisabled(), true);
+  looks.push(...await audit(page, 'centro sem caixa 390'));
+  await page.unroute('**/v1/clubs/*/finance*');
+  await page.reload();
+  await page.getByRole('button', { name: 'Investimento' }).click();
+  await page.getByRole('button', { name: 'Construir campo' }).click();
+  const had = BigInt(await cash()), price = (await dialog.getByText(/O clube paga/).textContent())!;
+  await dialog.getByRole('button', { name: 'Construir campo' }).click();
+  await toast(page).getByText('Obra encomendada.').waitFor();
+  assert.ok(price.includes(new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' }).format(Number(had - BigInt(await cash())) / 100)), price);
+  await visible(page, /Um campo em obra, pronto em/);
+  assert.equal(await page.locator('.ground-plan svg').count(), pitches + 1);
+  assert.equal(await page.getByRole('button', { name: 'Construir campo' }).count(), 0, 'uma obra de cada vez');
+  assert.equal(await s.one('SELECT count(*)::text v FROM academy.pitch_work WHERE club_id = $1', [club]), '1');
   await page.getByRole('button', { name: 'Escolher: Alto' }).click();
   await dialog.getByRole('button', { name: 'Mudar investimento' }).click();
   await visible(page, /Passa para Alto em 1º? de mar\. de 2027/);
@@ -100,6 +150,7 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   looks.push(...await audit(coach, 'base 320'));
   await coach.getByRole('button', { name: 'Investimento' }).click();
   await visible(coach, 'Seu cargo permite ver, mas não mudar o investimento.');
+  assert.equal(await coach.getByRole('button', { name: 'Construir campo' }).count(), 0);
   assert.equal(await coach.getByRole('button', { name: /^Escolher/ }).count(), 0);
   looks.push(...await audit(coach, 'investimento 320'));
   await coach.getByRole('button', { name: 'Peneiras' }).click();

@@ -19,6 +19,14 @@ export const LOAN = { /** O empréstimo é para o profissional de outro clube: a
 
 export type HostRefusal = 'host_not_available' | 'host_abroad' | 'host_debt' | 'host_full' | 'host_no_place';
 export interface HostView { role: LoanRole; subsidyCents: bigint; hostPaysCentsMonth: bigint }
+/** Onde o atleta entraria no profissional de quem o recebe, com todos descansados; nulo se não jogaria. */
+export function placeIn(p: Pick<MarketPlayer, 'id' | 'position'>, me: Candidate, fit: readonly Candidate[]): LoanRole | null {
+  const rested = [...fit, me].map((c) => ({ ...c, condition: 1 })), eleven = (from: Candidate[]): string[] => (pickLineup(from, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId);
+  const best = eleven(rested);
+  if (best.includes(p.id)) return 'starter';
+  // Goleiro reserva quase não joga: só vai para ser o titular.
+  return p.position !== 'GK' && eleven(rested.filter((c) => !best.includes(c.playerId))).includes(p.id) ? 'rotation' : null;
+}
 /**
  * O que um clube acha de receber o atleta. O dono mostra quem ele é, então o nível é o verdadeiro. O papel sai da mesma conta que escala os clubes da
  * IA, com todos descansados: titular se entra no melhor time, rodízio se entra no segundo. Mais atrás do que isso ele não jogaria, e o clube não o quer.
@@ -30,12 +38,10 @@ export function judge(days: number, owner: MarketClub, p: MarketPlayer, me: Cand
   if (host.recovering) return 'host_debt';
   const first = squad.filter((x) => x.category === 'men_first');
   if (first.length >= SQUAD.men_first.max) return 'host_full';
-  const rested = [...fit, me].map((c) => ({ ...c, condition: 1 })), eleven = (from: Candidate[]): string[] => (pickLineup(from, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId);
-  const best = eleven(rested), starter = best.includes(p.id);
-  // Goleiro reserva quase não joga: só vai para ser o titular.
-  if (!starter && (p.position === 'GK' || !eleven(rested.filter((c) => !best.includes(c.playerId))).includes(p.id))) return 'host_no_place';
+  const role = placeIn(p, me, fit);
+  if (!role) return 'host_no_place';
   const wage = BigInt(p.wage), usual = BigInt(Math.round(usualWage(squad, 'men_first', p.level, p.seasonAge))), hostPays = usual < wage ? usual : wage;
-  return { role: starter ? 'starter' : 'rotation', hostPaysCentsMonth: hostPays, subsidyCents: (wage - hostPays) * 12n * BigInt(days) / 365n };
+  return { role, hostPaysCentsMonth: hostPays, subsidyCents: (wage - hostPays) * 12n * BigInt(days) / 365n };
 }
 
 
@@ -67,7 +73,8 @@ export async function arrange(tx: Tx, a: { universeId: string; day: string; owne
 export const LENDING = { oldest: 22, out: 2, into: 2, look: 4 } as const;
 /**
  * Uma vez por semana, com a janela aberta, cada clube da IA procura onde pôr para jogar um atleta de 18 a 22 anos que não tem lugar no próprio
- * profissional. Só vale se ele for titular; entre os clubes que o querem, vai para o de maior reputação. Um por clube e por semana.
+ * profissional. Só vale se ele for titular num clube que não seja maior do que o dele; entre os
+ * que o querem, vai para o de maior reputação. Um por clube e por semana. O terceiro goleiro fica: só sai o que passa dos três.
  */
 export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promise<number> {
   if (new Date(`${u.day}T00:00:00Z`).getUTCDay() !== 3) return 0;
@@ -96,13 +103,14 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
     const squad = squads.get(owner.id) ?? [], first = rested(owner.teams.get('men_first')!);
     // Quem entraria no primeiro ou no segundo time do próprio clube fica.
     const best = (pickLineup(first, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), second = (pickLineup(first.filter((c) => !best.includes(c.playerId)), 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), needed = new Set([...best, ...second]);
-    const offered = squad.filter((p) => p.age >= LOAN.youngest && p.seasonAge <= LENDING.oldest && (p.category === 'men_u20' || p.category === 'men_first') && !p.moved && p.until > back && !needed.has(p.id) && !limit(p, squad, [], p.category)?.startsWith('seller.'))
+    const spareKeeper = squad.filter((p) => p.position === 'GK' && p.category === 'men_first').length > 3;
+    const offered = squad.filter((p) => (p.position !== 'GK' || p.category === 'men_u20' || spareKeeper) && p.age >= LOAN.youngest && p.seasonAge <= LENDING.oldest && (p.category === 'men_u20' || p.category === 'men_first') && !p.moved && p.until > back && !needed.has(p.id) && !limit(p, squad, [], p.category)?.startsWith('seller.'))
       .sort((a, b) => b.level - a.level || compareText(a.key, b.key)).slice(0, LENDING.look);
     offer: for (const p of offered) {
       const me = fit.get(owner.teams.get(p.category)!)?.find((c) => c.playerId === p.id);
       if (!me) continue;
       for (const host of byCountry.get(owner.country)!) {
-        if (host.control !== 'ai' || host.id === owner.id || count('hostClubId', host.id) >= LENDING.into || (squads.get(host.id) ?? []).filter((x) => x.category === 'men_first').length + count('hostClubId', host.id) >= SQUAD.men_first.max) continue;
+        if (host.control !== 'ai' || host.id === owner.id || host.reputation > owner.reputation || count('hostClubId', host.id) >= LENDING.into || (squads.get(host.id) ?? []).filter((x) => x.category === 'men_first').length + count('hostClubId', host.id) >= SQUAD.men_first.max) continue;
         if (!beats(me, host.teams.get('men_first')!)) continue;
         const view = judge(days, owner, p, me, host, squads.get(host.id) ?? [], fit.get(host.teams.get('men_first')!) ?? []);
         if (typeof view === 'string' || view.role !== 'starter') continue;

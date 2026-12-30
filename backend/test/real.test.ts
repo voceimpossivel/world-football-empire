@@ -1,11 +1,12 @@
+import { chosen } from '../src/app/universe/leagues.ts';
 import { regulations } from '../src/modules/competitions/contract.ts';
 import { STATES } from '../src/modules/competitions/states.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts';
+import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, LOWER, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, honour } from '../src/app/universe/real-career.ts';
 import { player as readPlayer } from '../src/app/reads.ts';
@@ -38,6 +39,13 @@ test('finanças de abertura: o clube do catálogo abre todo mundo com o mesmo pe
       const c = plan.clubs.find((x) => x.name === name && code(x) === country)!;
       assert.ok(loans(c) / revenue(c) > .75 * wealth(country), `${name} é dos mais endividados`);
     }
+  // Séries A e B: a proporção entre os clubes é a da dívida publicada, também igual em todos os mundos.
+  const elite = REAL.clubs.map((c) => [plan, other].map((p) => p.clubs.find((x) => x.name === c.name && x.country === plan.clubs[0]!.country)!));
+  for (const [a, b] of elite) assert.ok(Math.abs(loans(a!) - loans(b!)) <= loans(a!) * .11 + 2000, `${a!.name}: ${loans(a!)} e ${loans(b!)}`);
+  const share = (name: string): number => { const c = REAL.clubs.find((x) => x.name === name)!; return openingDebt(name, c.profile as Profile); };
+  for (const c of REAL.clubs) assert.ok(share(c.name) >= 0 && share(c.name) <= .5, c.name);
+  for (const name of ['Corinthians', 'Atlético Mineiro', 'São Paulo']) assert.equal(share(name), .5, name);
+  assert.ok(share('Santos') > share('Palmeiras') && share('Palmeiras') > share('Flamengo') && share('Flamengo') > share('Bahia') && share('Bahia') > share('Mirassol'));
 });
 
 test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valor impossível', () => {
@@ -279,7 +287,7 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   assert.deepEqual([u.totals.clubs, u.totals.leagues], [1349, 72]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   assert.equal(Number((await one(`SELECT count(*) n FROM players.player WHERE content_origin = 'public'`))[0]), [...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].reduce((n, c) => n + c.players.length, 0));
-  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', 'Liga Sub-15 do Brasil', 'Liga Sub-15 do Brasil, Segunda Divisão', ...NEIGHBOURS.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), ...EUROPE.flatMap((n) => n.titles), ...SINGLE.map((n) => n.first.name), ...FAR.map((n) => n.first.name), ...WORLD.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa Sub-15 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneio por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'SWE', 'ENG', 'GER', 'FRA', 'KOR', 'NOR'].flatMap((c) => { const e = [...EUROPE, ...WORLD.map((x) => ({ ...x, cups: [] }))].find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), 'Copa Libertadores', 'Copa Sul-Americana']);
+  assert.deepEqual(await one(`SELECT name n FROM competitions.competition ORDER BY id`), ['Série A do Brasil', 'Série B do Brasil', 'Série C do Brasil', 'Série D do Brasil', 'Liga Sub-20 do Brasil', 'Liga Sub-20 do Brasil, Segunda Divisão', 'Liga Sub-17 do Brasil', 'Liga Sub-17 do Brasil, Segunda Divisão', 'Liga Sub-15 do Brasil', 'Liga Sub-15 do Brasil, Segunda Divisão', ...NEIGHBOURS.flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), ...EUROPE.flatMap((n) => n.titles), ...chosen(SINGLE, []).flatMap((n) => [n.first.name, ...(n.second ? [n.second.league.name] : [])]), ...chosen(FAR, []).flatMap((n) => [n.first.name, ...(n.second ? [n.second.league.name] : [])]), ...chosen(WORLD, []).flatMap((n) => [n.title, ...(n.second ? [n.secondTitle!] : [])]), 'Recopa Sul-Americana', ...regulations.UEFA.map((r) => r.name), 'Copa Sub-20 do Brasil', 'Copa Sub-17 do Brasil', 'Copa Sub-15 do Brasil', 'Copa do Brasil', 'Supercopa Rei', ...STATES.map((r) => r.name), 'Copa de la Liga AUF', 'Torneio por grupos da Bolívia', ...['POR', 'ESP', 'ITA', 'NED', 'SWE', 'ENG', 'GER', 'FRA', 'KOR', 'NOR'].flatMap((c) => { const e = [...EUROPE, ...WORLD.map((x) => ({ ...x, cups: [] }))].find((x) => x.code === c)!; return [...e.cups.map((x) => x.regulation.name), ...(e.playoff ? [e.playoff.regulation.name] : [])]; }), 'Copa Libertadores', 'Copa Sul-Americana', ...regulations.NATIONS.map((r) => r.name)]);
   assert.deepEqual(await one(`SELECT c.tier || ' ' || r.name || ' ' || e.entrants n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
     WHERE c.category = 'men_first' AND c.tier IS NOT NULL AND c.name LIKE '% do Brasil' ORDER BY c.tier`), ['1 Série A 20', '2 Série B 20', '3 Série C 24', '4 Série D 96']);
   // Recopa nas datas da Conmebol, com a volta na casa do campeão da Libertadores; são os outros jogos dos dois que mudam de dia.

@@ -106,6 +106,34 @@ function Captaincy({ p, life, act, busy }: { p: Man; life: Life; act: Do; busy: 
   );
 }
 
+const PAIRS = 3;
+/** Um veterano que cuida de um garoto. A mesma seção serve aos dois lados da dupla. */
+function Mentor({ p, life, act, busy }: { p: Man; life: Life; act: Do; busy: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n, [picked, pick] = useState('none');
+  const pupil = life.players.find((x) => x.mentor?.playerId === p.playerId), now = p.mentor;
+  if (pupil) return <section><h3>{t('daily.mentor')}</h3><p>{t('daily.mentorOf', { player: pupil.name, day: i18n.day(pupil.mentor!.since) })}</p></section>;
+  if (!p.canHaveMentor) return null;
+  const free = life.players.filter((x) => x.canBeMentor && x.playerId !== p.playerId).sort((a, b) => (b.leadership ?? 0) - (a.leadership ?? 0));
+  const shut = p.mentorChangeOn ? t(now ? 'daily.mentorLocked' : 'daily.mentorWait', { day: i18n.day(p.mentorChangeOn) }) : !now && life.players.filter((x) => x.mentor).length >= PAIRS ? t('daily.mentorFull', { n: PAIRS }) : !free.length ? t('daily.mentorNobody') : null;
+  const save = async (mentorId: string | null, done: string) => { if (await act((call) => call('putMentor', { params: { teamId: life.teamId, playerId: p.playerId }, body: { mentorId } }), done)) pick('none'); };
+  const chosen = free.find((x) => x.playerId === picked);
+  return (
+    <section>
+      <h3>{t('daily.mentor')}</h3>
+      <p>{now ? t('daily.mentorNow', { mentor: now.name, day: i18n.day(now.since) }) : t('daily.mentorNone')}</p>
+      <p className="hint">{t('daily.mentorHint')}</p>
+      {life.canLead && <>
+        {shut ? <p className="hint">{shut}</p> : <Select label={t(now ? 'daily.mentorSwap' : 'daily.mentorPick')} value={chosen ? picked : 'none'} options={[['none', t('daily.mentorChoose')], ...free.map((x) => [x.playerId, t('daily.mentorOption', { player: x.name, age: x.age, n: Math.round((x.leadership ?? 0) * 100) })] as [string, string])]} onChange={pick} />}
+        {(chosen || now) && <div className="actions">
+          {chosen && <Button kind="primary" busy={busy} onClick={() => void save(chosen.playerId, t('daily.mentorSaved', { mentor: chosen.name, player: p.name }))}>{t('daily.mentorSave')}</Button>}
+          {now && <Button busy={busy} onClick={() => void save(null, t('daily.mentorEnded', { player: p.name }))}>{t('daily.mentorEnd')}</Button>}
+        </div>}
+      </>}
+    </section>
+  );
+}
+
 /** Tudo o que se decide sobre um atleta no dia a dia, num lugar só. */
 export function Care({ p, life, reload, onClose }: { p: Man; life: Life; reload: () => Promise<void>; onClose: () => void }) {
   const { i18n, say } = useUi();
@@ -129,6 +157,7 @@ export function Care({ p, life, reload, onClose }: { p: Man; life: Life; reload:
       <Talks p={p} life={life} act={act} busy={busy} />
       <Training p={p} teamId={life.teamId} can={life.canTrain} act={act} busy={busy} />
       <Role p={p} teamId={life.teamId} can={life.canLead} act={act} busy={busy} />
+      <Mentor p={p} life={life} act={act} busy={busy} />
       <Captaincy p={p} life={life} act={act} busy={busy} />
     </Dialog>
   );
@@ -143,8 +172,8 @@ function Card({ p, captain, open }: { p: Man; captain: boolean; open: () => void
       <div className="man-who">
         <Jersey id={p.playerId} name={p.name} club={look} keeper={p.position === 'GK'} />
         <div><h3><Link to={href.player(p.playerId)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('transfers.years', { n: p.age })}{captain && `, ${t('daily.captain').toLocaleLowerCase(i18n.locale)}`}</p></div>
-        <Button aria-label={`${t('daily.care')}: ${p.name}`} onClick={open}>{t('daily.care')}</Button>
       </div>
+      <Button aria-label={`${t('daily.care')}: ${p.name}`} onClick={open}>{t('daily.care')}</Button>
       {p.injured && <p className="hint out">{t('daily.injured')}</p>}
       <Alerts p={p} />
       <dl className="man-facts">
@@ -152,6 +181,7 @@ function Card({ p, captain, open }: { p: Man; captain: boolean; open: () => void
         <div><dt className="sr">{t('daily.minutes7')}</dt><dd>{t('daily.week', { n: i18n.number(p.load.minutes7) })}</dd></div>
         <div><dt className="sr">{t('squad.condition')}</dt><dd>{p.condition === null ? '–' : t('daily.condition', { n: i18n.percent(p.condition) })}</dd></div>
       </dl>
+      {p.mentor && <p className="hint">{t('daily.mentorCard', { mentor: p.mentor.name })}</p>}
       {planned(p) && <p className="hint">{t('daily.ownPlan', { plan: i18n.names([...(p.training.tomorrow.load === 'auto' ? [] : [t(`daily.load.${p.training.tomorrow.load}`)]), ...(p.training.tomorrow.focus ? [t(`training.focus.${p.training.tomorrow.focus}`)] : [])]).toLocaleLowerCase(i18n.locale) })}</p>}
     </li>
   );
