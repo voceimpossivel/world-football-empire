@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, FEET, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, FEET, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, SECONDARY, STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { player as readPlayer } from '../src/app/reads.ts';
@@ -157,6 +157,19 @@ test('pé preferido: só de atleta do jogo, com fonte, sem repetir', () => {
   const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`)));
   assert.equal(new Set(FEET.players.map((p) => `${p.name}|${p.birth}`)).size, FEET.players.length);
   for (const p of FEET.players) assert.ok(pros.has(`${p.name}|${p.birth}`) && ['left', 'right', 'both'].includes(p.foot) && /^https:\/\/(www\.wikidata|en\.wikipedia)\.org\//.test(p.source), p.name);
+});
+
+test('segundas posições: só de atleta do jogo, com fonte, e chegam ao mundo', () => {
+  const pros = new Map([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => [`${p.name}|${p.birth}`, p.pos] as const)));
+  assert.equal(new Set(SECONDARY.players.map((p) => `${p.name}|${p.birth}`)).size, SECONDARY.players.length);
+  for (const p of SECONDARY.players) {
+    assert.ok(pros.has(`${p.name}|${p.birth}`) && /^https:\/\/en\.wikipedia\.org\//.test(p.source), p.name);
+    assert.ok(p.secondary.length > 0 && !p.secondary.includes('GK') && !p.secondary.includes(pros.get(`${p.name}|${p.birth}`) as never), p.name);
+  }
+  const known = new Map(SECONDARY.players.map((p) => [`${p.name}|${p.birth}`, p.secondary]));
+  const seen = realUniverse(3).players.filter((p) => p.origin === 'public' && known.has(`${p.fullName}|${p.birthDate}`));
+  assert.ok(seen.length > 30);
+  for (const p of seen) assert.deepEqual(p.secondary, known.get(`${p.fullName}|${p.birthDate}`), p.fullName);
 });
 
 test('títulos: só de campeão da lista, em ano inteiro de clube, e nunca de quem não é do jogo', () => {

@@ -2,6 +2,7 @@ import data from './real-2027.json' with { type: 'json' };
 import lowerSquads from './real-lower-2027.json' with { type: 'json' };
 import europeSquads from './real-europe-squads.json' with { type: 'json' };
 import feet from './real-feet.json' with { type: 'json' };
+import positionsFile from './real-positions.json' with { type: 'json' };
 import coaches from './real-coaches.json' with { type: 'json' };
 import youth from './real-u20-2027.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
@@ -30,6 +31,9 @@ import { regulations } from '../../modules/competitions/contract.ts';
  */
 /** Pé preferido com fonte (Wikidata ou frase do artigo na Wikipédia). Para os outros, sorteio que segue o lado da posição. */
 export const FEET = feet as { readOn: string; players: { name: string; birth: string; foot: string; source: string }[] };
+/** Segundas posições que o quadro do artigo na Wikipédia em inglês traz. Para os outros, sorteio entre as vizinhas. */
+export const SECONDARY = positionsFile as { readOn: string; players: { name: string; birth: string; secondary: Position[]; source: string }[] };
+const secondaryOf = new Map(SECONDARY.players.map((p) => [`${p.name}|${p.birth}`, p.secondary]));
 const footOf = new Map(FEET.players.map((p) => [`${p.name}|${p.birth}`, p.foot]));
 
 interface RealPlayer {
@@ -146,7 +150,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
     const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = (footOf.get(`${p.name}|${p.birth}`) ?? facts[i]?.foot) as Draft['foot'] | undefined;
     // O nome sorteado é descartado: vale o verdadeiro.
     const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0, ...(p.height ? { height: p.height } : {}), ...(facts[i] ? { known: facts[i]!.source ? { noise: .3, wear: .6 } : { noise: .7, wear: .8 } } : covered ? { known: { noise: .5, wear: 1 } } : {}) }, SEASON, BRAZILIAN, scratch);
-    return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };
+    return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, secondary: secondaryOf.get(`${p.name}|${p.birth}`)?.filter((x) => x !== position) ?? d.secondary, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };
   }).sort((a, b) => a.i - b.i).map((x) => x.draft);
   const missing: Position[] = Array.from({ length: Math.max(0, MINIMUM.keepers - positions.filter((p) => p === 'GK').length) }, () => 'GK');
   const count = (list: readonly Position[], x: Position): number => list.filter((p) => p === x).length, shape = squadPositions(size ?? 0, 'men_first');

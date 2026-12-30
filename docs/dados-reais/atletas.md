@@ -75,6 +75,10 @@ A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez 
 - Os nomes dos clubes são os do nosso catálogo quando o item da Wikidata é o mesmo; aí a ficha leva à página do clube, se ele estiver no mundo. Os outros ficam como na Wikidata, com os brasileiros abreviados.
 - Atleta inventado e menor de 18 anos não têm carreira. Os nomes dos prêmios estão só em português.
 
+## Posições pela Wikipédia
+
+O quadro de 1.012 artigos da Wikipédia em inglês deu a posição exata de 229 atletas de quem só se sabia o setor, e a segunda posição de 119 (`real-positions.json`, com o endereço da versão lida). "Winger" sem lado vale para os dois lados. Quem o quadro mostra com uma posição só segue com a segunda **sorteada** entre as vizinhas. Em 15 casos o quadro diverge da posição que já tínhamos do elenco do clube, e ficou a do clube; o zagueiro ou lateral José Gomes, que o quadro chama de atacante, também não mudou. Programa: `posicoes.py`, na pasta do projeto.
+
 ## Pé preferido
 
 De 119 atletas vem de fonte (`real-feet.json`): Wikidata, ou a frase do artigo na Wikipédia em inglês. A Wikidata quase não tem esse dado, 95 de 2.581 fichas. Para os outros é **sorteio**, que segue o lado da posição: lateral quase sempre do pé do lado em que joga, ponta muitas vezes com o pé trocado. Esses pesos são estimativa do assistente. O pé hoje só aparece na ficha; não muda a partida.
