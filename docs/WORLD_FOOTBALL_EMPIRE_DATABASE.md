@@ -12,6 +12,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | world | universe_version, universe_version_change | versão de cada universo e histórico imutável das mudanças |
 | identity | app_user, external_identity, session, used_login_token | sem senhas nem e-mail; só o hash do token; login de uso único |
 | multiplayer | presence | descartável, não vai para o log do banco |
+| infrastructure | stadium, home, show, venue_request, venue | estádio e dono, casa de cada clube, shows, pedidos do mandante e onde cada partida foi jogada (migração 0080) |
 | clubs | club, team, team_category | 12 categorias; origem do conteúdo, reputação, perfil e estádio de cada clube |
 | clubs | reputation_change | uma linha imutável por clube e temporada, com a origem de cada parte; a reputação do clube só muda por ela |
 | permissions | club_role, role_permission, role_invite, operator | cargos por convite; um clube por pessoa em cada universo; operador do jogo é papel à parte |

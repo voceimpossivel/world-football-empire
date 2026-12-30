@@ -16,6 +16,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 | Fonte | Regra |
 |---|---|
 | Bilheteria | público da partida, limitado pelo estádio; amistoso tem metade do público e do preço; base é gratuita |
+| Shows e aluguel do estádio | só em universo real: dono ou administrador recebe por noite de show e 35% da bilheteria de quem joga lá; regras em `docs/ESTADIOS_REAIS.md` |
 | Transmissão | 30% da receita de referência da liga: metade igual para todos, metade pela posição |
 | Patrocínio | 45% da receita de referência do próprio clube |
 | Prêmio de liga | 4% da receita de referência da liga, no fim, maior para quem termina acima |
@@ -26,7 +27,7 @@ As regras são funções puras em `src/app/world/economy.ts`, usadas pelo relóg
 |---|---|
 | Folha | contrato por contrato, proporcional aos dias |
 | Dispensa | metade dos salários que faltam no contrato; lesionado recebe tudo; nunca menos de um mês. Sai do caixa na hora |
-| Estádio | por lugar, mais caro com a reputação; clube que encolheu fecha setores |
+| Estádio | por lugar, mais caro com a reputação; clube que encolheu fecha setores; quem joga de aluguel não paga manutenção e deixa 35% da bilheteria |
 | Funcionamento e base | 11,5% e 6% da receita de referência; a base vai de metade ao triplo conforme o investimento escolhido (ver YOUTH_ACADEMY) |
 | Juros | 8% ao ano; atraso custa 16%; dívida em acordo, 5% |
 
@@ -96,6 +97,20 @@ Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão
 | `node src/app/balance.ts <universo> <ano inicial> <ano final>` | mede um universo ano a ano pelo próprio histórico, só leitura; `compare` mostra a diferença entre dois relatórios | limites dos alarmes são provisórios; só avisam |
 
 **Medido com `market-lab`, 10 temporadas, com e sem mercado, antes do acordo de dívida e da copa:** o talento se espalha mais entre os clubes e a folha sobe de 3 a 8 pontos percentuais da receita. É um universo pequeno e sem o motor real; serve para comparar regras, não para prever o jogo.
+
+### Estádios, shows e aluguel no mundo real
+
+`bench/seasons.ts --real --seed=1 --seasons=5` com o motor de mentira (só o dinheiro vale, os placares não), com e sem os estádios, antes da comissão técnica (0091). Receita em bilhões da moeda do jogo.
+
+| Ano | Receita sem / com | Caixa sobre a receita sem / com | Clubes no vermelho sem / com | Transferências sem / com |
+|---|---|---|---|---|
+| 2027 | 54,4 / 55,5 | 24,8% / 25,5% | 69 / 49 | 249 / 283 |
+| 2028 | 54,3 / 55,5 | 27,8% / 29,2% | 71 / 61 | 196 / 254 |
+| 2029 | 53,9 / 55,1 | 29,9% / 32,4% | 84 / 56 | 289 / 359 |
+| 2030 | 53,8 / 54,9 | 34,7% / 36,6% | 60 / 36 | 309 / 410 |
+| 2031 | 53,8 / 54,9 | 37,6% / 40,5% | 39 / 32 | 377 / 467 |
+
+A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já crescia, cresce um pouco mais: 3 pontos a mais em cinco anos. Foi uma semente só, com as 14 primeiras ligas da Europa e sem as dez seguintes.
 
 ### 25 temporadas com o motor real
 

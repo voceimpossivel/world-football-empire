@@ -1,4 +1,5 @@
 // Regras do jogo em lances montados e partidas inteiras: o placar nasce da bola cruzando a linha.
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <string>
@@ -45,6 +46,7 @@ struct MatchTest {
   void mark(int team, int passer) { m.markOffside(team, passer); }
   void foul(int t, int i, int victim, double severity) { m.foul(t, i, {1 - t, victim}, severity); }
   void touch(int t, int i) { m.touch(t, i, 0); }
+  static Vec3 keepIn(const Match& m, Vec3 from, Vec3 vel) { return m.keepIn(from, vel); }
   void deflect(int t, int i) { m.deflect(t, i, {1, 0, 0}); }
   void hold() { while (m.play_.phase == Phase::KeeperHolds) { m.updateRestart(); ++m.tick_; } }
   // Cobra um pênalti com os 22 em campo e diz se virou gol até 2 s depois do chute.
@@ -443,7 +445,17 @@ static void watchedDecisions() {
   CHECK(order);
   std::uint32_t officialShots = 0, officialPasses = 0;
   for (int t = 0; t < 2; ++t) for (const PlayerStats& s : seen.stats(t)) officialShots += s.shots, officialPasses += s.passes;
-  CHECK(shots + passesIn == officialShots && passes == officialPasses && shots > 0);
+  // Cruzamento que ia entrar e o goleiro defendeu também conta como finalização.
+  std::uint32_t passesSaved = 0;
+  for (const Event& e : seen.events()) {
+    if (e.type != "save") continue;
+    const int by = std::stoi(e.detail.substr(e.detail.find("shooter=") + 8));
+    const Decision* from = nullptr;
+    for (const Decision& d : log)
+      if (d.tick <= e.tick && d.team != e.team && d.player == by) from = &d;
+    passesSaved += from != nullptr && std::string(from->done) != "shot";
+  }
+  CHECK(shots + passesIn + passesSaved == officialShots && passes == officialPasses && shots > 0);
   CHECK(goals <= static_cast<std::uint32_t>(seen.score(0) + seen.score(1)));
 }
 
@@ -816,6 +828,83 @@ static void longerMatches(int matches) {
   CHECK(count(late, "command_applied") == 1 && late.tactics(0).line == 80);
 }
 
+static void nearTheLine() {
+  // Conduzindo para a linha o toque encurta; para dentro, ou longe dela, não muda.
+  const MatchTest a;
+  const Vec3 out = MatchTest::keepIn(a.m, {0, 32, 0}, {3, 6, 0}), in = MatchTest::keepIn(a.m, {0, 32, 0}, {3, -6, 0}), far = MatchTest::keepIn(a.m, {0, 0, 0}, {3, 6, 0});
+  CHECK(out.x == 3 && out.y > 0 && 32 + 1.6 * out.y < 34);
+  CHECK(in.y == -6 && far.y == 6);
+  const Vec3 left = MatchTest::keepIn(a.m, {-51, -32, 0}, {-5, -6, 0});
+  CHECK(left.x < 0 && left.x > -5 && left.y < 0 && left.y > -6);
+}
+
+static void possession() {
+  // Quatro partidas, tique por tique: a bola não atravessa quem a tem, o toque sai do pé e o quadro diz quem é o dono.
+  double crossings = 0, touches = 0, reached = 0, owned = 0, wrong = 0, playing = 0;
+  double missed = 0, far = 0, needless = 0;  // passe na frente do rival sem corte, bola longe do pé, condução arriscada com passe seguro
+  for (std::uint64_t seed = 1; seed <= 4; ++seed) {
+    Match m(MatchTest::config(seed * 77), {squad(seed * 2, 0.68), squad(seed * 2 + 1, 0.68)});
+    std::vector<Decision> log;
+    m.watch(&log);
+    bool inside = false;
+    int holder = -1;
+    double away = 0;
+    std::array<double, 2 * kOnPitch> closest;
+    closest.fill(9);
+    while (!m.finished()) {
+      const std::int64_t last = m.play().lastTick;
+      const Vec3 was = m.ball().pos;
+      const Phase before = m.play().phase;
+      m.step();
+      const Play& p = m.play();
+      if (p.phase != Phase::Play || before != Phase::Play || p.lastTeam < 0) {
+        closest.fill(9);
+        away = 0;
+        holder = -1;
+        continue;
+      }
+      ++playing;
+      const int toucher = p.lastTeam * kOnPitch + p.lastPlayer;
+      if (p.lastTick != last) {
+        for (int k = 0; k < 2 * kOnPitch; ++k) missed += k != toucher && closest[static_cast<std::size_t>(k)] < 1.0;
+        far += toucher == holder && away > 2.0;
+        holder = toucher;
+        closest.fill(9);
+        away = 0;
+      }
+      away = std::max(away, lengthXY(m.ball().pos - m.player(p.lastTeam, p.lastPlayer).pos));
+      if (m.ball().pos.z < 0.6 && p.shotTeam < 0 && lengthXY(m.ball().vel) > 4.0)
+        for (int i = 1; i < kOnPitch; ++i) {
+          const Runner& d = m.player(1 - p.lastTeam, i);
+          double& near = closest[static_cast<std::size_t>((1 - p.lastTeam) * kOnPitch + i)];
+          if (d.active && m.tick() >= d.busyUntil && m.tick() >= d.downUntil) near = std::min(near, lengthXY(d.pos - m.ball().pos));
+        }
+      const Runner& r = m.player(p.lastTeam, p.lastPlayer);
+      const double gap = lengthXY(m.ball().pos - r.pos);
+      const bool in = gap < 0.2 && m.ball().pos.z < 1.6;
+      crossings += in && !inside;
+      inside = in;
+      if (p.lastTick != last) ++touches, reached += lengthXY(was - r.pos);
+      const std::vector<std::uint8_t> frame = m.snapshot();
+      const std::size_t n = frame.size();
+      if (frame[n - 3] == 255) continue;
+      ++owned;
+      wrong += frame[n - 3] != p.lastTeam * kOnPitch + p.lastPlayer || frame[n - 2] != frame[n - 3] || gap > 1.61 || frame[n - 1] != static_cast<std::uint8_t>(p.lastTick);
+    }
+    for (const Decision& d : log) {
+      if (std::string(d.done) != "carry" || d.options[static_cast<std::size_t>(d.chosen)].ok >= 0.75) continue;
+      needless += std::any_of(d.options.begin(), d.options.end(), [](const Alternative& a) { return std::string(a.kind) == "pass" && a.ok > 0.75; });
+    }
+  }
+  if (std::getenv("WFE_SHOW")) std::printf("posse: %.1f %.2f %.2f\n", crossings / 4, reached / touches, owned / playing), std::printf("defeitos: %.1f %.1f %.1f\n", missed / 4, far / 4, needless / 4);
+  CHECK(missed / 4 < 80);    // eram 125
+  CHECK(far / 4 < 65);       // eram 115
+  CHECK(needless / 4 < 105);  // eram 171 nas mesmas contas, antes de conduzir ter custo
+  CHECK(crossings / 4 < 160);  // antes das regras 6 eram 495
+  CHECK(reached / touches < 0.66);  // eram 0,75 m
+  CHECK(wrong == 0 && owned / playing > 0.3 && owned / playing < 0.95);
+}
+
 static void statistics() {
   const Setup even = [](std::uint64_t, TeamSheet&, TeamSheet&, std::vector<Command>&) {};
   const Totals s = season(48, 1, even);
@@ -831,8 +920,9 @@ static void statistics() {
   within("acerto de passe", s.completed / s.passes, 0.66, 0.88);
   within("passes", s.passes, 700, 1500);
   within("faltas", s.fouls, 7, 32);
-  within("escanteios", s.corners, 2, 14);
-  within("laterais", s.throwIns, 12, 60);
+  within("escanteios", s.corners, 7.5, 14);  // antes das regras 6 eram 5: ninguém mandava para fora
+  within("laterais", s.throwIns, 25, 58);
+  within("impedimentos", s.offsides, 1.3, 5);
   within("amarelos", s.yellows, 0.8, 7);
   within("vermelhos", s.reds, 0, 0.7);
   within("km por jogador", s.km, 8, 12.5);
@@ -881,6 +971,8 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   foulsAndCards();
   outsideTheLines();
   goalkeeper();
+  nearTheLine();
+  if (wholeMatches) possession();  // quatro partidas inteiras: em ARM com sanitizers não cabem no tempo
   restartsAndSubstitutions();
   watchedDecisions();
   if (wholeMatches) wholeMatch();
