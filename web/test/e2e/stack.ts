@@ -60,6 +60,7 @@ export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeo
   const db = await freshDb(t);
   const s = await seed(db);
   for (const [i, u] of s.users.entries()) await db.query('INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ($1,$2,$3)', ['test', `coach${i}`, u]);
+  await broadcast(db, s.match);
   const logged: unknown[] = [];
   const noMatch = async (): Promise<never> => { throw new AppError('match_server_unavailable'); };
   const api = createApi({
@@ -100,6 +101,9 @@ export async function stack(t: TestContext, live?: (db: Awaited<ReturnType<typeo
   };
   return { db, s, logged, login, origin, open, enter, signedIn, problems, setDown: (v: boolean) => { down = v; if (v) for (const r of flowing) r.destroy(); } };
 }
+
+/** Marca a partida para ser transmitida, com a hora já passada. Sem isto o servidor a joga de uma vez, sem plateia. */
+export const broadcast = (db: Awaited<ReturnType<typeof freshDb>>, match: string) => db.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) VALUES ($1, now() - interval '1 minute', 1, now() + interval '1 day')`, [match]);
 
 export const visible = (page: Page, text: string | RegExp) => page.getByText(text).first().waitFor();
 export const toast = (page: Page) => page.locator('.toast');
