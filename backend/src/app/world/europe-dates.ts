@@ -136,9 +136,9 @@ const CUPS: Readonly<Record<string, Record<string, string[]>>> = {
   'Copa da Sérvia': { preliminar: ['2026-09-23'], oitavas: ['2027-02-17'], quartas: ['2027-03-03'], semifinal: ['2027-04-07'], final: ['2027-05-12'] },
   'Copa da Rússia': {
     liga: ['2027-03-03', '2027-03-17'], regioes: ['2027-03-17'], regioes_etapa2: ['2027-04-07'], liga_quartas: ['2027-04-07', '2027-04-21'], regioes_quartas: ['2027-04-21'], regioes_quartas2: ['2027-05-05'],
-    liga_semifinal: ['2027-05-05', '2027-05-19'], regioes_semifinal: ['2027-05-19'], preliminar: ['2026-08-26'], oitavas: ['2026-10-28'], quartas: ['2027-03-17'], semifinal: ['2027-04-21'], final: ['2027-06-06'],
+    liga_semifinal: ['2027-05-05', '2027-05-19'], regioes_semifinal: ['2027-05-19'], preliminar: ['2026-08-26'], fase32: ['2026-09-23'], oitavas: ['2026-10-28'], quartas: ['2027-03-17'], semifinal: ['2027-04-21'], final: ['2027-06-06'],
   },
-  'Copa da Bulgária': { preliminar: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-14', '2027-04-28'], final: ['2027-05-19'] },
+  'Copa da Bulgária': { preliminar: ['2026-09-23'], oitavas: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-14', '2027-04-28'], final: ['2027-05-19'] },
   'Copa da Eslováquia': { preliminar: ['2027-02-10'], oitavas: ['2027-02-24'], quartas: ['2027-03-10'], semifinal: ['2027-04-07'], final: ['2027-05-01'] },
   'Copa da Eslovênia': { preliminar: ['2026-10-28'], quartas: ['2027-03-03'], semifinal: ['2027-04-14'], final: ['2027-05-12'] },
   'Copa do Estado de Israel': { preliminar: ['2026-12-16'], oitavas: ['2027-01-13'], quartas: ['2027-02-03'], semifinal: ['2027-04-28'], final: ['2027-05-26'] },

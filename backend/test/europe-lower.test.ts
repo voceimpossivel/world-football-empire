@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { windowOf } from '../src/app/world/divisions.ts';
+import { openCupSeason, windowOf } from '../src/app/world/divisions.ts';
 import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { resultsOf } from '../src/app/universe/real-europe.ts';
@@ -89,4 +89,18 @@ test('doze países: do meio da temporada real ao fim, quem sobe, quem cai e os m
     }
   }
   assert.ok(swaps && holds, `mata-matas: ${swaps} trocas, ${holds} permanências`);
+});
+
+test('mundo criado antes da segunda divisão: a copa seguinte da Rússia e da Bulgária abre com os clubes de antes, uma data por fase', async (t) => {
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Antes', leagues: ['RUS', 'BUL'] }), cups = regulations.EUROPE_CUPS.filter((c) => c.before);
+  assert.deepEqual(cups.map((c) => c.code), ['RUS', 'BUL']);
+  for (const { code, before } of cups) {
+    const size = Object.values(before!.pools).reduce((a, b) => a + b, 0), { rows } = await db.query<{ id: string; country: string }>(`SELECT n.team_id id, c.country_id country FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id
+      JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE k.code = $1 AND c.tier IS NOT NULL ORDER BY c.tier, n.seed LIMIT $2`, [code, size]);
+    let from = 0;
+    const pools = Object.fromEntries(Object.entries(before!.pools).map(([k, n]) => [k, rows.slice(from, from += n).map((r) => r.id)]));
+    const made = await inTx(db, (tx) => openCupSeason(tx, { universeId: u.universeId, countryId: rows[0]!.country, name: before!.name, season: '2028', regulation: before!, pools, drawSeed: 7n }));
+    assert.ok(made.created, code);
+    assert.deepEqual((await db.query('SELECT stage, count(*)::int n FROM calendar.fixture WHERE edition_id = $1 GROUP BY 1', [made.editionId])).rows, [{ stage: 'preliminar', n: before!.pools['preliminar']! / 2 }], code);
+  }
 });
