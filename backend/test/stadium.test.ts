@@ -6,9 +6,10 @@ import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
 import { answerShowOffer, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
+import { aiWorks } from '../src/app/world/works.ts';
 import { attendance, fanBase, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { attendanceAway, biggestWork, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
+import { affordableWork, attendanceAway, biggestWork, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { recordNews } from '../src/modules/press/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
@@ -73,9 +74,9 @@ test('regras: noites de show, aluguel e público fora de casa', () => {
   assert.equal(takes({ startsOn: '2027-05-10', nights: 2 }, '2027-05-07') || takes({ startsOn: '2027-05-10', nights: 2 }, '2027-05-13'), false);
 });
 
-async function setup(t: TestContext) {
+async function setup(t: TestContext, config = CONFIG) {
   fakeEngine(t);
-  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7);
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, config, 7);
   const clubs = (await db.query<{ id: string; name: string }>('SELECT id, name FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id', [u])).rows, mine = clubs[0]!.id;
   const token = await x.login('dono'), me = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
   assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
@@ -169,6 +170,8 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0 && workReturn(club(30, 40_000), 5000, 22) === 0);
   assert.ok(wantedWork(club(90, 30_000), 22) === 7500, 'um quarto da casa por vez');
   assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
+  const cost = Number(workPlan(30_000, 7500, 1).costCents);
+  assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
   // Time pequeno em estádio enorme não vende mais ingresso do que o tamanho dele pede.
   const crowd = (c: ClubEconomy) => attendance({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
   assert.ok(crowd(club(30, 80_000)) < fanBase(30) && crowd(club(30, 80_000)) === crowd(club(30, 40_000)));
@@ -202,5 +205,32 @@ test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe
   await runTo(db, u, new Date(Date.parse(pick.readyOn) + 86_400_000).toISOString().slice(0, 10));
   assert.deepEqual(await seats(), { s: before.s + pick.seats, c: before.s + pick.seats });
   assert.equal((await clubStadium(db, me, mine)).work, null);
+  assert.deepEqual(await balanceDrift(db), []);
+});
+
+test('clube da IA com empréstimo antigo e dinheiro livre amplia a casa pequena; com conta em atraso, não', async (t) => {
+  const { db, u, mine } = await setup(t, { ...CONFIG, clubsPerDivision: 20 }), one = async (sql: string, args: unknown[]) => (await db.query(sql, args)).rows[0];
+  const club = (await one(`SELECT c.id, h.stadium_id stadium FROM clubs.club c JOIN infrastructure.home h ON h.club_id = c.id JOIN clubs.team t ON t.club_id = c.id AND t.category = 'men_first'
+    WHERE c.universe_id = $1 AND h.tenure = 'owner' AND c.id <> $2 AND EXISTS (SELECT FROM finance.account a WHERE a.club_id = c.id AND a.code = 'loans' AND a.balance_cents < 0) ORDER BY c.reputation DESC, c.id LIMIT 1`, [u, mine])) as { id: string; stadium: string };
+  const day = (await one('SELECT current_day::text d, seed::text FROM world.universe WHERE id = $1', [u])) as { d: string; seed: string }, big = 100_000_000_000n;
+  // Casa pequena para a torcida do maior clube; com poucos jogos em casa por ano nenhuma obra se paga.
+  await inTx(db, async (tx) => { await tx.query('UPDATE infrastructure.stadium SET capacity = 9000 WHERE id = $1', [club.stadium]); await tx.query('UPDATE clubs.club SET stadium_capacity = 9000 WHERE id = $1', [club.id]); });
+  const post = (key: string, account: string, cents: bigint) => inTx(db, (tx) => postTransaction(tx, { clubId: club.id, worldDay: day.d, description: key, idempotencyKey: key, entries: [{ account: 'equity', cents: -cents }, { account, cents }] as never }));
+  await post('aporte', 'cash', big);
+  // O sorteio de cada mês depende do dia: em dez anos de tentativas, sem jogar nada, alguma cai.
+  const tryAll = async (): Promise<number> => {
+    for (let m = 0; m < 120; m++) {
+      const last = new Date(Date.UTC(2027, m + 1, 0)).toISOString().slice(0, 10);
+      await inTx(db, (tx) => aiWorks(tx, { id: u, seed: day.seed }, last));
+      const n = (await one('SELECT count(*)::int n FROM infrastructure.work WHERE club_id = $1', [club.id])).n as number;
+      if (n) return n;
+    }
+    return 0;
+  };
+  await post('atraso', 'payables', -1n);
+  assert.equal(await tryAll(), 0, 'conta em atraso vem antes');
+  await post('quitado', 'payables', 1n);
+  assert.equal(await tryAll(), 1);
+  assert.equal((await one('SELECT count(*)::int n FROM infrastructure.work WHERE club_id = $1', [mine])).n, 0, 'clube de pessoa decide sozinho');
   assert.deepEqual(await balanceDrift(db), []);
 });

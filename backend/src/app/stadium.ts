@@ -31,7 +31,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   const c = (await clubHeads(tx, [clubId]))[0];
   if (!c) throw new AppError('club_not_found');
   await mustSee(tx, userId, c.universeId, 'club_not_found');
-  const { clubs, leagues, grounds: g } = await economy(tx, c.universeId, c.currentDay, false), home = g.homes.get(clubId);
+  const { clubs, grounds: g } = await economy(tx, c.universeId, c.currentDay, false), home = g.homes.get(clubId);
   if (!home) return { currentDay: c.currentDay, canManage: false, home: null, shows: [], work: null, inside: null };
   const stadium = g.stadiums.get(home.stadiumId)!, me = clubs.get(clubId)!, may = await permissionsOf(tx, userId, clubId), to = shift(c.currentDay, AHEAD);
   const ground = groundOf(g, clubId), all = (await showsBetween(tx, c.universeId, c.currentDay, to)), here = all.filter((s) => s.stadiumId === stadium.id), accepted = here.filter((s) => s.answer === 'accepted');
@@ -56,10 +56,10 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   const usual = attendance(gate), wanted = new Set(asked.values());
   const others = substitutes(g, clubId, me.reputation, () => false), options = [...others.slice(0, OPTIONS), ...others.slice(OPTIONS).filter((o) => wanted.has(o.stadium.id))];
   const year = c.currentDay.slice(0, 4), sums = await earned(tx, clubId, `${year}-01-01`, ['events', 'stadium_rental', 'rent']);
-  const league = me.editionId ? leagues.get(me.editionId)!.clubs.length : null, cash = await balance(tx, clubId, 'cash'), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
+  const yearGames = (await homeGamesOf(tx, [me]))(clubId), cash = await balance(tx, clubId, 'cash'), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
   const works = open || home.tenure !== 'owner' ? [] : sizesOf(stadium.capacity).map((n) => {
     const p = workPlan(stadium.capacity, n, me.market);
-    return { seats: n, closedSeats: p.closedSeats, readyOn: shift(c.currentDay, p.days), costCents: String(p.costCents), yearCents: String(Math.round(workReturn(me, n, homeGamesOf(league)) / 1000) * 100_000), affordable: !recovering && cash >= p.costCents };
+    return { seats: n, closedSeats: p.closedSeats, readyOn: shift(c.currentDay, p.days), costCents: String(p.costCents), yearCents: String(Math.round(workReturn(me, n, yearGames) / 1000) * 100_000), affordable: !recovering && cash >= p.costCents };
   });
   return {
     ...view,

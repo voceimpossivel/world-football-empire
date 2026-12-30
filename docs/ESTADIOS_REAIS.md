@@ -39,7 +39,7 @@ Só o clube dono da casa amplia o estádio, uma obra por vez, paga à vista. O g
 - **Custo.** 10 mil por lugar novo vezes o tamanho do mercado do país. É bem menos que o real: o Anfield Road End custou cerca de £80 milhões por 7 mil lugares. O valor foi escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o presidente do Liverpool citou em 2016, já que a bilheteria do jogo também é menor que a real.
 - **Prazo.** 150 dias e mais um a cada 50 lugares. Até a entrega ficam fechados lugares em número igual à metade dos novos, no máximo 15% da casa.
 - **Público.** Nenhum clube vende mais ingresso do que 1,3 vez o que o tamanho dele pede. Antes, um clube pequeno num estádio enorme enchia a mesma parte dele que um grande.
-- **Clube da IA.** Amplia um quarto da casa por vez, só se a torcida enche, se o gasto volta em 18 anos, se não tem dívida e se sobram em caixa 30% da receita de um ano.
+- **Clube da IA.** Amplia um quarto da casa por vez, só se a torcida enche e se o gasto volta em 18 anos. Faz a parte que o dinheiro livre paga: guarda em caixa 20% da receita de um ano. Quem tem conta em atraso, acordo de dívida ou empréstimo acima de metade da receita não constrói.
 
 O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a casa inteira.
 

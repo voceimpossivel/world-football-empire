@@ -32,8 +32,8 @@ export const STADIUM = {
   workDays: 150, seatsPerDay: 50,
   /** Lugares fechados durante a obra, sobre os novos, e o máximo da casa. */
   closedPerSeat: .5, maxClosed: .15,
-  /** Clube da IA: chance por mês de pensar em obra, parte da casa que amplia, anos em que o gasto precisa voltar e parte da receita anual que fica em caixa. */
-  workChance: 1 / 12, aiWork: .25, payback: 18, workReserve: .3,
+  /** Clube da IA: chance por mês de pensar em obra, parte da casa que amplia, anos em que o gasto precisa voltar, parte da receita anual que fica em caixa e empréstimos, sobre a receita, com que ainda se constrói. */
+  workChance: 1 / 12, aiWork: .25, payback: 18, workReserve: .2, workLoans: .5,
 } as const;
 
 
@@ -91,4 +91,9 @@ export function wantedWork(c: ClubEconomy, homeGames: number): number {
   const room = Math.floor(Math.min(SEATS_NEEDED * fanBase(c.reputation) - (c.capacity ?? 0), Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0)) / 100) * 100;
   if (room < STADIUM.minWork) return 0;
   return Number(workPlan(c.capacity!, room, c.market).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
+}
+/** A parte da obra que o dinheiro livre paga, em centenas de lugares; 0 quando nem a menor cabe. spare em centavos. */
+export function affordableWork(capacity: number, seats: number, market: number, spare: number): number {
+  const most = Math.min(seats, Math.floor(seats * spare / Number(workPlan(capacity, seats, market).costCents) / 100) * 100);
+  return most >= STADIUM.minWork ? most : 0;
 }
