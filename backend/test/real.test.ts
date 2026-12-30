@@ -177,6 +177,10 @@ test('mesma semente, mesmo mundo; outra semente muda as estimativas, nunca os cl
   for (const s of [-1, 1.5, 'abc', '']) assert.throws(() => realUniverse(s), RangeError);
 });
 
+test('nome real sem data recebe uma sorteada que já dá 18 anos no primeiro dia do mundo', () => {
+  for (const seed of [3, 4, 9]) assert.deepEqual(realUniverse(seed).players.filter((p) => p.origin === 'public' && p.birthDate > '2009-01-10').map((p) => `${p.fullName} ${p.birthDate}`), [], `semente ${seed}`);
+});
+
 test('setor sem posição exata vai para onde falta gente; quem tem posição não muda', () => {
   const p = (pos: string) => ({ name: pos, pos });
   assert.deepEqual(placeSquad([p('DF'), p('CB'), p('RB'), p('DF'), p('GK')]), ['LB', 'CB', 'RB', 'CB', 'GK']);
