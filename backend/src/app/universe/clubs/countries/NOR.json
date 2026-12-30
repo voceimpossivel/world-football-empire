@@ -1,6 +1,6 @@
 {
   "country": "NOR",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392723933",
     "https://en.wikipedia.org/w/index.php?oldid=1393227028",
@@ -87,7 +87,7 @@
     {"id": "nor-gamle-oslo", "name": "Gamle Oslo", "short": "GAM", "region": null, "city": "Oslo", "founded": 2001, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q64398250"},
     {"id": "nor-ready", "name": "Ready", "short": "REA", "region": null, "city": "Oslo", "founded": 1907, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q1027355"},
     {"id": "nor-valerenga-2", "name": "Vålerenga 2", "short": "VAE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
-    {"id": "nor-baerum", "name": "Bærum", "short": "BAE", "region": null, "city": "Sandvika", "founded": 1910, "stadium": "Sandvika stadion", "capacity": null, "colours": ["#FFFF00", "#000000"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q1019345"},
+    {"id": "nor-baerum", "name": "Bærum", "short": "BAE", "region": null, "city": "Sandvika", "founded": 1910, "stadium": "Sandvika stadion", "capacity": 2000, "colours": ["#FFFF00", "#000000"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q1019345"},
     {"id": "nor-union-carl-berner", "name": "Union Carl Berner", "short": "UCB", "region": null, "city": null, "founded": 2008, "stadium": "Veitvet kunstgress", "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q17773720"},
     {"id": "nor-frigg", "name": "Frigg", "short": "FRI", "region": null, "city": "Oslo", "founded": 1904, "stadium": "Frogner stadion", "capacity": 4200, "colours": ["#2F3B71", "#2994DA"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q1464858"},
     {"id": "nor-kfum-oslo-2", "name": "KFUM Oslo 2", "short": "KFO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
@@ -118,7 +118,7 @@
     {"id": "nor-askoy", "name": "Askøy", "short": "ASO", "region": null, "city": "Askøy", "founded": 1999, "stadium": "Follese Tertnes Holding Arena", "capacity": null, "colours": ["#FF3300", "#FFFFFF"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q1776978"},
     {"id": "nor-austevoll", "name": "Austevoll", "short": "AUS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": null},
     {"id": "nor-forde", "name": "Førde", "short": "FOR", "region": null, "city": null, "founded": 1920, "stadium": "Førde Stadion", "capacity": 2000, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q11971354"},
-    {"id": "nor-stord", "name": "Stord", "short": "STD", "region": null, "city": "Stord", "founded": 1914, "stadium": "Stord Stadion", "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q71249634"},
+    {"id": "nor-stord", "name": "Stord", "short": "STD", "region": null, "city": "Stord", "founded": 1914, "stadium": "Stord Stadion", "capacity": null, "colours": ["#FFFFFF", "#111111"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q71249634"},
     {"id": "nor-sogndal-2", "name": "Sogndal 2", "short": "SON", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
     {"id": "nor-asane-2", "name": "Åsane 2", "short": "ASN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 18, "wikidata": null, "reserve": true},
     {"id": "nor-varegg", "name": "Varegg", "short": "VAG", "region": null, "city": "Bergen", "founded": 1947, "stadium": null, "capacity": null, "colours": ["#FFFF00", "#0000FF"], "tier": 4, "ranking": null, "reputation": 22, "wikidata": "Q3791923"},
