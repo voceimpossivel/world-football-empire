@@ -22,7 +22,8 @@ import { darkAt } from '../src/match3d/daylight.ts';
 import { CHEER, CLOSE, FACE, GoalShow, KICK } from '../src/match3d/goalshow.ts';
 import { cuesBetween, tension } from '../src/match3d/sound.ts';
 import { lineOf, Officials } from '../src/match3d/officials.ts';
-import { apart, kitsFor } from '../src/match3d/kit.ts';
+import { apart, kitOf, kitsFor } from '../src/match3d/kit.ts';
+import { PATTERNS, identityOf } from '../src/app/identity.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
 interface Shot { ball?: [number, number, number]; speed?: [number, number, number]; men?: Record<number, [number, number]>; score?: [number, number]; off?: number[] }
@@ -686,4 +687,12 @@ test('estádio oval com cobertura só nos lados: ela segue pela curva até o mei
   assert.deepEqual([0, 2, 4, 6].map((i) => { const b = oval[i]!.brim!; return b.b - b.a; }), [0.5, 0.5, 0.5, 0.5]);
   assert.deepEqual([1, 5].map((i) => oval[i]!.roof !== null), [true, true]); assert.equal(oval[3]!.roof, null);
   assert.ok(at('rounded').every((p) => !p.brim), 'canto fechado curto não muda');
+});
+
+test('fora de jogo, a camisa do clube nunca perde o desenho, e a do goleiro se distingue dela', () => {
+  for (let i = 0; i < 400; i++) {
+    const c = { name: `Clube ${i}` }, own = identityOf(c), k = kitOf(c);
+    assert.deepEqual([k.home.shirt, k.home.trim, PATTERNS[k.home.pattern]], [own.main, own.second, own.pattern], c.name);
+    assert.ok(apart(k.keeper.shirt, own.main) > 150, `${c.name}: ${k.keeper.shirt} e ${own.main}`);
+  }
 });

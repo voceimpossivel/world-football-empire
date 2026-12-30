@@ -33,6 +33,12 @@ function lettering(shirt: string, trim: string, busy: boolean): { ink: string; e
 const plain = (shirt: string, trim: string): Kit => ({ shirt, trim, ...lettering(shirt, trim, false), pattern: 0, shorts: shirt, socks: shirt });
 const first = (i: Identity): Kit => ({ shirt: i.main, trim: i.second, ...lettering(i.main, i.second, i.pattern !== 'plain'), pattern: PATTERNS.indexOf(i.pattern), shorts: apart(i.main, '#ffffff') < 90 ? i.second : i.pattern === 'plain' ? i.second : i.main, socks: i.main });
 
+/** Camisa de um clube sozinho, fora de jogo: sem adversário, nada a faz trocar de desenho. */
+export function kitOf(club: ClubLook): { home: Kit; keeper: Kit } {
+  const home = first(identityOf(club)), clear = (c: string) => Math.min(apart(c, seen(home)), apart(c, GRASS));
+  return { home, keeper: plain(KEEPERS.reduce((x, y) => (clear(y) > clear(x) ? y : x)), DARK) };
+}
+
 /** O mandante joga com a cor principal. O visitante só troca se de longe os dois se confundem, e a primeira opção é a segunda cor do próprio clube. Goleiros não repetem cor nenhuma. */
 export function kitsFor(home: ClubLook, away: ClubLook): { home: Kit; away: Kit; homeKeeper: Kit; awayKeeper: Kit; referee: Kit } {
   const own = identityOf(home), v = identityOf(away),
