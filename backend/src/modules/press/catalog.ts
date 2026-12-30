@@ -32,7 +32,7 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
   'pt-BR': {
     title_league: { headline: '{club} é campeão', body: '{competition}, temporada {season}: {club} termina em primeiro lugar, com {points} pontos.' },
     title_cup: { headline: '{club} é campeão', body: '{competition}, temporada {season}: {club} conquista o título.' },
-    season_champion: { headline: 'Temporada {season} encerrada: título de {club}', body: '{competition} fecha a temporada {season} com {club} como campeão.' },
+    season_champion: { headline: 'Temporada {season} encerrada: {club} é campeão', body: '{competition} fecha a temporada {season} com {club} como campeão.' },
     promoted: { headline: '{club} conquista o acesso', body: 'Pela classificação final de {season}, {club} garante vaga para subir. Divisão atual: {fromCompetition}. Vaga conquistada: {toCompetition}.' },
     relegated: { headline: '{club} é rebaixado', body: 'Pela classificação final de {season}, {club} fica na zona de descenso. Divisão atual: {fromCompetition}. Destino: {toCompetition}.' },
     top_scorer: { headline: '{player} termina na artilharia, com {goals} gols', body: '{competition}, temporada {season}: ninguém marcou mais do que {player} ({club}), com {goals} gols.' },
@@ -42,9 +42,9 @@ export const TEMPLATES: Record<Locale, Record<Code, Template>> = {
     win_streak: { headline: '{club} chega a {count} vitórias seguidas', body: 'Com {goalsFor} a {goalsAgainst} sobre {other}, {club} soma {count} vitórias consecutivas em jogos oficiais.' },
     loss_streak: { headline: '{club} chega a {count} derrotas seguidas', body: 'Contra {other}, {club} fez {goalsFor} e levou {goalsAgainst}: são {count} derrotas consecutivas em jogos oficiais.' },
     unbeaten_run: { headline: '{club} chega a {count} jogos sem perder', body: 'Contra {other}, {club} fez {goalsFor} e levou {goalsAgainst}: são {count} jogos oficiais consecutivos de invencibilidade.' },
-    transfer: { headline: '{club} contrata {player}', body: '{player} troca {other} por {club} em transferência definitiva.' },
-    absence: { headline: '{player} está fora dos relacionados de {club} há {count} jogos', body: 'Titular nos {count} jogos oficiais anteriores, {player} não aparece entre os relacionados de {club} nos últimos {count}.' },
-    youth_debut: { headline: 'Aos {age} anos, {player} estreia por {club}', body: 'Contra {other}, {player} fez seu primeiro jogo oficial em uma equipe principal, aos {age} anos.' },
+    transfer: { headline: '{club} contrata {player}', body: 'Transferência definitiva de {player}. Clube anterior: {other}. Novo clube: {club}.' },
+    absence: { headline: '{club}: {player} está fora dos relacionados há {count} jogos', body: 'Titular nos {count} jogos oficiais anteriores, {player} não aparece entre os relacionados nos últimos {count}.' },
+    youth_debut: { headline: '{club}: {player} estreia aos {age} anos', body: 'Contra {other}, {player} fez seu primeiro jogo oficial em uma equipe principal, aos {age} anos.' },
     retirement: { headline: '{player} encerra a carreira aos {age} anos', body: 'Último clube: {club}. Jogos oficiais por equipes principais registrados neste universo: {count}.' },
   },
   en: {

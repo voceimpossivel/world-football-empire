@@ -12,10 +12,10 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 ## O mundo hoje
 
-- **Clubes e atletas reais.** O padrão tem 393 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, e os 158 da primeira divisão dos outros nove países da Conmebol. São 1.580 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e bases são gerados pela semente. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
+- **Clubes e atletas reais.** O padrão tem 860 clubes de 2027: 235 do Brasil, nas Séries A a D e em dezessete estaduais, os 158 da primeira divisão dos outros nove países da Conmebol e 467 da Europa: as duas primeiras divisões de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, que começam na tabela real de 30/12/2026, a primeira divisão de Bélgica, Turquia, Escócia, Áustria, Suíça, Grécia, Dinamarca, Tchéquia, Polônia e Croácia, no formato de cada uma, 26 clubes de divisões mais baixas e 27 de outros 22 países, nos torneios da Uefa; os 26 ainda estavam nas copas nacionais, jogadas a partir dos confrontos reais (menos a da França). São 1.995 profissionais com nome verdadeiro, todos do Brasil; atributos, salários e quase toda a base são gerados pela semente; o sub-20 de cinco clubes tem 103 atletas reais, todos com 18 anos ou mais. Fontes e limites em [DADOS_REAIS](DADOS_REAIS.md).
 - **Mundo inventado** continua disponível, com 6 países, 168 clubes e 10.752 atletas. Nos dois, a mesma semente dá o mesmo mundo.
 - **Temporada é o ano civil.** Ligas de fevereiro a novembro, em turno e returno, com acesso e descenso. Nenhuma equipe joga duas vezes no mesmo dia.
-- **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada tem jogo extra com mando invertido; novo empate, sorteio.
+- **Empate na tabela** se resolve pelos critérios do regulamento e, no fim, por sorteio registrado. Copa empatada vai aos pênaltis na própria partida. O jogo extra com mando invertido, e o sorteio se empatar de novo, só valem se a partida não jogou a disputa.
 - **Copa nacional** todo ano, em cada país, com todos os clubes das divisões. Os mais fortes folgam na primeira fase quando o número não é potência de dois. O servidor já joga torneios em fases, inclusive entre países, e as Séries A, B, C e D já são disputadas assim no mundo real. A última divisão se completa com clubes sem divisão, por reputação; no Brasil de verdade, as vagas da Série D vêm dos estaduais, e essa ligação ainda não existe no jogo.
 - **Copa do Brasil e Supercopa** substituem a copa nacional no mundo real. Em 2027, os 128 clubes e o caminho de cada um são os reais. Nos anos seguintes, a Série A entra na 5ª fase e os outros 108 lugares vão para quem está melhor nas divisões, porque os estaduais do jogo ainda não dão vaga. A Supercopa reúne o campeão da Série A e o da Copa do Brasil; se for o mesmo, joga o vice da Série A. A 1ª fase da Copa do Brasil fica em 13 de janeiro, uma semana depois da real, porque o mundo começa no dia 10. As Séries A, B e C deixam livres as datas da Copa a partir da 5ª fase, como no calendário da CBF. O prêmio de cada fase divide a mesma verba entre quem chegou a ela.
 - **Estaduais.** Dezessete são jogados no mundo real, entre janeiro e março, com os clubes de 2027: Paulista, Carioca, Mineiro, Gaúcho, Paranaense, Catarinense, Baiano, Cearense, Goiano, Pernambucano, Paraense, Maranhense, Sul-Mato-Grossense, Potiguar, Paraibano, Capixaba e Alagoano. Ficam com os domingos, e o Brasileirão com o meio da semana. Quem cai dá lugar ao clube de maior reputação do estado que ficou de fora, porque as divisões de acesso não são jogadas; sem ninguém de fora, continua. O título estadual rende prêmio e notícia, mas não muda a reputação. Faltam Acre, Amapá, Amazonas, Mato Grosso, Piauí, Rondônia, Roraima, Sergipe, Tocantins e o Distrito Federal: não achamos o regulamento de 2027 deles.
@@ -80,13 +80,38 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
   | Copa do Mundo | 2 | depois dos grupos e das quartas | 15 (não confirmado) | não se aplica |
 
   Ligas e copas do mundo atual, sem regulamento próprio, usam 3 amarelos e banco de 7. Suspensão que sobra no fim do campeonato não passa para a edição seguinte. O limite de estrangeiros cede se faltar gente para formar onze ou goleiro.
-- **Pênaltis** nesses torneios são sorteados com chance igual, sem usar os atletas, até o motor jogar a disputa. Não há prorrogação.
-- **Faltam:** listas de inscritos com trocas por fase, os outros estaduais e as divisões de acesso, regionais, segundas divisões e outras copas dos vizinhos, Recopa, Intercontinental, Mundial de Clubes (formato de 2029 ainda não oficial), seleções, Europa e demais países.
+- **Prorrogação e pênaltis** são jogados pelo motor, com os atletas em campo, no último jogo de cada confronto, já somada a ida. Vão direto aos pênaltis: Copa do Brasil, Supercopa, estaduais, ligas dos vizinhos, fases da Libertadores e da Sul-Americana e as copas sem regulamento próprio. Têm prorrogação antes: as finais da Libertadores e da Sul-Americana, a volta da Recopa e o mata-mata da Copa do Mundo. Nos acessos das Séries B e D passa a melhor campanha, sem disputa. O sorteio antigo só vale para a partida que o motor não levou à disputa, como as de regras anteriores.
+- **Faltam:** listas de inscritos com trocas por fase, os outros estaduais e as divisões de acesso, regionais, segundas divisões e outras copas dos vizinhos, Intercontinental, Mundial de Clubes (formato de 2029 ainda não oficial), seleções, Europa e demais países.
 - **Reputação muda uma vez por ano** com resultados e dívidas; não há pontos para todos: subir é passar alguém. Ver ECONOMY.
 - **Notícias** contam só o que aconteceu, em três idiomas. Elas ainda não mudam nada no jogo.
 - **Ídolos em cargos.** Quem gere os cargos do clube pode chamar um ídolo vivo dele para embaixador (público em casa até 3% maior, sem passar da lotação) ou coordenador da base (ambiente de evolução 5% melhor nas equipes de base, por semana inteira no cargo). O cargo começa no dia seguinte, acaba no fim de um mês e custa meses inteiros. O embaixador custa cerca de 10% mais do que rende a um clube em campanha comum: só compensa a quem enche o estádio. Clube da IA não chama ninguém. É ficção: a pessoa real não ocupa o cargo nem autorizou o uso do nome, e a tela precisa dizer isso. Duas pessoas de mesmo nome contam como uma.
 - **Clubes de IA** escalam, renovam, promovem, compram e vendem conforme um perfil de clube. Cada clube tem um treinador (de verdade em 39 dos 40 clubes reais, inventado nos demais; estilo e reputação são sempre do jogo) com estilo (equilibrado, posse, pressão, contra-ataque ou jogo pelos lados), que escolhe formação, instruções e até três trocas antes do jogo, só com o que um rival poderia saber. Ele ainda não reage ao placar, não é demitido e não muda de clube. Não há dirigente de IA como pessoa.
 - **Um clube por pessoa em cada universo.** Pode-se assumir um clube livre do universo oficial ou entrar em outro por convite aceito.
+
+## O dia a dia do elenco
+
+`GET /v1/teams/{teamId}/squad-life` reúne o que quem treina precisa ver, e quatro ações mudam o grupo. Regras em `src/modules/squad/rules.ts`; os números são **suposições de projeto**.
+
+- **Moral explicada.** Cada atleta mostra as partes da própria moral: fase da equipe, minutos, papel, conversas, braçadeira e o quanto o capitão segura.
+- **Papel combinado** (peça-chave, titular, rodízio, reserva ou promessa). Prometer mais do que ele se acha anima na hora e cobra minutos depois. Rebaixar abate, e ele só aceita metade da redução. Um papel novo só depois de 30 dias.
+- **Conversas** (elogiar, cobrar, encorajar, explicar): três por semana em cada equipe e uma a cada 14 dias com o mesmo atleta. O efeito depende do momento, passa em 28 dias e perde força quando o assunto se repete. Cada atleta responde melhor a um assunto, que só aparece depois da primeira conversa.
+- **Capitão.** Calma, experiência e tempo de clube fazem um líder, que segura até um quarto da moral ruim da equipe. Quem perde a braçadeira se abate.
+- **Teto.** Papel, conversas e braçadeira, juntos, mexem no máximo 0,25 na moral, de -1 a 1. Conversar não substitui jogar bem.
+- **Consequências.** A moral vai a campo, muda a evolução da semana em até 10% e pesa no salário pedido na renovação.
+- **Adaptação.** Quem sobe da base com até 21 anos passa e se posiciona pior no começo, até 6%. O efeito some em 180 dias ou 1.350 minutos.
+- **Clubes de IA** não conversam nem combinam papéis; o capitão é o atleta mais indicado.
+
+**Medido** com o motor real, só com clubes de IA (`backend/bench/squad-lab.ts`): três mundos, as mesmas sementes, a segunda temporada, 597 jogos adultos.
+
+| | Antes | Depois |
+|---|---|---|
+| Titulares que entram com menos de 75% de condição | 1,3% | 0,3% |
+| Desvio da moral dos titulares; pior caso | 0,27; -1 | 0,23; -0,8 |
+| Lesões em jogo por mil horas | 33,0 | 32,5 |
+| Pontos ganhos por atleta de até 23 anos no ano | 1,40 | 1,41 |
+| Gols por jogo; vitórias do mandante | 2,30; 42,9% | 2,21; 40,2% |
+
+As diferenças de lesões, gols e mando cabem no acaso desta amostra. O efeito de uma pessoa usando papel, conversa e plano individual durante uma temporada ainda não foi medido.
 
 ## Quem decide o quê no clube
 
@@ -94,9 +119,9 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 |---|---|
 | Proprietário | tudo no clube, inclusive cargos e transferir a propriedade |
 | Treinador | ver elenco, escalar, treinar e comandar a partida, em todas as categorias |
-| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres e mover entre equipes |
-| Diretor financeiro | finanças; vê contratos e negociações |
-| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas |
+| Diretor esportivo | ver elenco e contratos, negociar atletas, renovar, dispensar, contratar livres, emprestar e mover entre equipes; investir na base e fazer peneiras |
+| Diretor financeiro | finanças; vê contratos e negociações; investir na base |
+| Coordenador da base | ver elenco, escalar e treinar as equipes de base; mover atletas entre elas; fazer peneiras |
 
 **Silêncio não é decisão.** O jogo não aceita, recusa nem vende nada em nome de um clube com pessoa. As exceções existem para o mundo não parar: completar uma escalação com vagas e renovar o mínimo de contratos na virada do ano. A prévia da virada mostra isso antes, e dá tempo de decidir diferente.
 
@@ -106,7 +131,7 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 2. Toda decisão tem custo ou renúncia visível.
 3. Incerteza é mostrada como incerteza: potencial é faixa, volta de lesão é previsão, nível de atleta alheio é aproximado.
 4. A partida é explicável: o jogador consegue descobrir por que sofreu o gol.
-5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
+5. Nomes de clubes e atletas são reais, por decisão da pessoa em 29/12/2026. Escudos, só os que constam como domínio público, com aviso de marca registrada. Fotos, só as de licença livre no Wikimedia Commons, com crédito e baixadas à parte; o direito de imagem do atleta não está liberado. Uniformes e outras marcas oficiais não entram. Nada licenciado é presumido.
 6. Sem vantagem paga.
 
 ## Perguntas que a fatia precisa responder

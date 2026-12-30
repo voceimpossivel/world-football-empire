@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hash64 } from '../src/modules/competitions/draw.ts';
 import { rank } from '../src/modules/competitions/standings.ts';
-import { progress, shootout, stageSizes, titlePath, zonesOf, type Entrant, type GroupStage, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
+import { deciderOf, progress, shootout, stageSizes, titlePath, zonesOf, type Entrant, type GroupStage, type Progress, type Regulation, type StageGame, type StageResult } from '../src/modules/competitions/tournament.ts';
 import { CARIOCA, MINEIRO, STATES } from '../src/modules/competitions/states.ts';
-import { COPA_DO_BRASIL, LIBERTADORES, REGULATIONS, SERIE_A, SERIE_B, SERIE_D, SUDAMERICANA, WORLD_CUP } from '../src/modules/competitions/regulations.ts';
+import { COPA_DO_BRASIL, LIBERTADORES, RECOPA, REGULATIONS, SERIE_A, SERIE_B, SERIE_D, SUDAMERICANA, WORLD_CUP } from '../src/modules/competitions/regulations.ts';
 
 const UF = ['RR', 'AP', 'AM', 'AC', 'RO', 'PA', 'TO', 'MA', 'PI', 'CE', 'RN', 'PB', 'PE', 'AL', 'SE', 'BA', 'MT', 'MS', 'GO', 'DF', 'MG', 'ES', 'RJ', 'SP', 'PR', 'SC', 'RS'];
 const SIX = ['BOL', 'ECU', 'PAR', 'PER', 'URU', 'VEN'], EIGHT = [...SIX, 'CHI', 'COL'];
@@ -113,6 +113,15 @@ test('ida e volta: agregado, gol fora, melhor campanha e pênaltis', () => {
   assert.deepEqual(end(pair({ tie: ['merit'] }), legs([1, 0], [1, 0])), ['forte', 'merit', 0]);
 });
 
+test('prorrogação e pênaltis só no último jogo do confronto, e só onde o regulamento manda', () => {
+  const on = (r: Regulation | null, stage: string | null, leg: number, format = 'staged') => { const d = deciderOf(r, stage, leg, format); return `${+d.extraTime}${+d.shootout}`; };
+  const key = pair({}).stages[0]!.key;
+  assert.deepEqual([on(pair({}), key, 1), on(pair({}), key, 2), on(pair({ extraTime: true }), key, 1), on(pair({ extraTime: true }), key, 2)], ['00', '01', '00', '11']);
+  assert.deepEqual([on(pair({ tie: ['merit'] }), key, 2), on(pair({ tie: ['away_goals', 'penalties'] }), key, 2)], ['00', '00'], 'o motor só conhece a soma dos gols');
+  assert.deepEqual([on(LIBERTADORES, 'grupos', 1), on(LIBERTADORES, 'semifinal', 2), on(LIBERTADORES, 'final', 1), on(RECOPA, 'final', 2), on(COPA_DO_BRASIL, 'final', 1), on(SERIE_B, 'playoff', 2)], ['00', '01', '11', '11', '01', '00']);
+  assert.deepEqual([on(null, null, 1, 'cup'), on(null, null, 1, 'league'), deciderOf(null, null, 1, null).shootout], ['01', '00', false]);
+});
+
 test('regulamento que não fecha é recusado', () => {
   const r = pair({});
   assert.throws(() => stageSizes({ ...r, pools: { x: 3 } }), /3 equipes/);
@@ -167,7 +176,10 @@ test('a fase paralela não segura o mata-mata, e o torneio só acaba com as duas
   assert.equal(p.championTeamId, null);
   // Grupos em 6 rodadas e quadrangular em outras 6: as quartas abrem na 13ª, e o quadrangular não está no caminho do título.
   assert.deepEqual(titlePath(CARIOCA), [1, 13, 14, 15]);
-  assert.throws(() => stageSizes({ ...CARIOCA, champion: { stage: 'permanencia', from: 1, to: 1 }, stages: CARIOCA.stages.map((s) => (s.key === 'final' ? { ...s, from: [{ stage: 'permanencia', from: 1, to: 2 }] } : s)) }), /fase paralela/);
+// Fase que sai da paralela espera por ela, mesmo com o caminho do título todo jogado.
+  const late2 = { ...CARIOCA, stages: [...CARIOCA.stages, { key: 'extra', kind: 'knockout' as const, from: [{ stage: 'permanencia', from: 1, to: 2 }], legs: 1 as const, tie: ['penalties' as const], pairing: 'ranked' as const, host: 'merit' as const }] };
+  assert.equal(progress(late2, e, 9n, results.filter((r) => !late.includes(r))).stages.some((s) => s.key === 'extra'), false);
+  assert.equal(progress(late2, e, 9n, results).stages.some((s) => s.key === 'extra'), true);
 });
 
 test('zonas da tabela: vêm do regulamento, cobrem só colocações que existem e dizem quando dependem de outro torneio', () => {

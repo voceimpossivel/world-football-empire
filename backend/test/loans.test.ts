@@ -1,0 +1,130 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { clubContracts, dismissPlayer, renewContract } from '../src/app/contracts.ts';
+import { clubLoans, judge, lend, LOAN, loanOptions, recall } from '../src/app/loans.ts';
+import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
+import { settlingOn } from '../src/app/world/settling.ts';
+import { athletePlansOn } from '../src/modules/academy/contract.ts';
+import { checkIntegrity } from '../src/app/integrity.ts';
+import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
+import { inTx } from '../src/platform/db.ts';
+import { AppError } from '../src/platform/errors.ts';
+import { SLOTS, type Candidate } from '../src/app/world/lineup.ts';
+import type { MarketClub, MarketPlayer } from '../src/app/world/market-rules.ts';
+import { start } from './api-support.ts';
+import { fakeEngine, runTo } from './world-support.ts';
+
+const CONFIG: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
+const code = (c: string, ...fields: string[]) => (e: unknown) => { assert.ok(e instanceof AppError, String(e)); assert.deepEqual([e.code, e.fields], [c, fields]); return true; };
+
+async function setup(t: TestContext) {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7);
+  const mine = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id LIMIT 1', [u])).rows[0]!.id;
+  const token = await x.login('dono'), me = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
+  await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: '2027-01-10', description: 'aporte', idempotencyKey: 'aporte', entries: [{ account: 'cash', cents: 50_000_000_000n }, { account: 'equity', cents: -50_000_000_000n }] }));
+  // O melhor garoto do sub-20 que algum clube receberia.
+  const deals = (await clubContracts(db, me, mine)).contracts.filter((c) => c.category === 'men_u20' && c.player.age >= 17 && !c.injured);
+  const offers = [];
+  for (const deal of deals) { const o = await loanOptions(db, me, mine, deal.player.id); if (o.clubs.length) offers.push({ deal, o }); }
+  assert.ok(offers.length > 3, 'há quem receba garotos da base');
+  return { ...x, u, mine, token, me, offers };
+}
+const spells = async (db: Awaited<ReturnType<typeof setup>>['db'], player: string) => [
+  (await db.query(`SELECT club_id c, lower(period)::text a, upper(period)::text b FROM contracts.contract WHERE player_id = $1 ORDER BY period`, [player])).rows,
+  (await db.query(`SELECT t.club_id c, t.category k, lower(s.period)::text a, upper(s.period)::text b FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE player_id = $1 ORDER BY s.period`, [player])).rows,
+] as const;
+
+test('quem recebe: papel pelo elenco, salário pelo que costuma pagar', () => {
+  const club = (id: string, over: Partial<MarketClub> = {}): MarketClub => ({ id, name: id, control: 'ai', reputation: 50, profile: 'balanced', country: '1', confederation: '1', teams: new Map([['men_first', id]]), recovering: false, ...over } as MarketClub);
+  const man = (n: number, level: number): MarketPlayer => ({ id: String(n), key: `a${n}|2000-01-01`, name: `a${n}`, age: 25, seasonAge: 25, position: 'CB', country: '1', confederation: '1', level, potential: null, clubId: 'h', category: 'men_first', wage: 100_000, until: '2029-01-01', moved: false });
+  const fit = (n: number, level: number, position: string): Candidate => ({ playerId: String(n), position, secondary: [], heightCm: 180, foreign: false, condition: 1, skills: { pace: level, acceleration: level, stamina: level, strength: level, passing: level, dribbling: level, finishing: level, tackling: level, positioning: level, goalkeeping: position === 'GK' ? level : 5, composure: level } });
+  // Dois times inteiros, o primeiro no nível 60 e o segundo no 50.
+  const eleven = [...SLOTS, ...SLOTS].map((s, i) => fit(i, i < 11 ? 60 : 50, s)), squad = eleven.map((c, i) => man(i, c.skills.pace)), owner = club('o'), p = { ...man(99, 70), age: 19, seasonAge: 19, clubId: 'o', wage: 9_000_000 };
+  const ask = (level: number, host = club('h'), position = 'CB') => judge(365, owner, { ...p, level, position: position as MarketPlayer['position'] }, fit(99, level, position), host, squad, eleven);
+  const star = ask(70), spare = ask(55);
+  assert.ok(typeof star !== 'string' && star.role === 'starter' && star.subsidyCents === (9_000_000n - star.hostPaysCentsMonth) * 12n && star.subsidyCents > 0n);
+  assert.ok(typeof spare !== 'string' && spare.role === 'rotation');
+  assert.equal(ask(40), 'host_no_place');
+  assert.equal(ask(55, club('h'), 'GK'), 'host_no_place', 'goleiro só vai para ser titular');
+  assert.equal(ask(70, club('h', { control: 'human' })), 'host_not_available');
+  assert.equal(ask(70, club('h', { country: '2' })), 'host_abroad');
+  assert.equal(ask(70, club('h', { recovering: true })), 'host_debt');
+  assert.equal(ask(70, owner), 'host_not_available');
+});
+
+test('empréstimo: sai amanhã, joga lá, ninguém o negocia, e volta antes da virada', async (t) => {
+  fakeEngine(t);
+  const x = await setup(t), { db, u, me, mine, token } = x, { deal, o } = x.offers[0]!, id = deal.player.id, host = o.clubs[0]!;
+  const body = { contractId: deal.contractId, hostClubId: host.club.id, subsidyCents: host.subsidyCents }, path = `/v1/clubs/${mine}/players/${id}`;
+  await assert.rejects(lend(db, me, mine, id, { ...body, subsidyCents: String(BigInt(host.subsidyCents) + 1n) }), code('version_conflict', `subsidy:${host.subsidyCents}`));
+  await assert.rejects(lend(db, me, mine, id, { ...body, hostClubId: mine }), code('loan_refused', 'host_not_available'));
+  const stranger = await x.login('outra');
+  assert.equal((await x.call('POST', `${path}/loan`, { token: stranger, body })).status, 403);
+  const r = await x.call('POST', `${path}/loan`, { token, body });
+  assert.deepEqual([r.status, r.body['startsOn'], r.body['endsOn'], r.body['role'], r.body['replayed']], [200, '2027-01-11', '2027-12-30', host.role, false], JSON.stringify(r.body));
+  assert.equal((await x.call('POST', `${path}/loan`, { token, body })).body['replayed'], true);
+  const [contracts, squads] = await spells(db, id);
+  assert.deepEqual(contracts.map((c) => [c.c, c.a, c.b]).slice(-3).map((c) => c.slice(0, 2)), [[mine, contracts.at(-3)!.a], [host.club.id, '2027-01-11'], [mine, '2027-12-31']]);
+  assert.deepEqual(squads.slice(-2), [{ c: host.club.id, k: 'men_first', a: '2027-01-11', b: '2027-12-31' }, { c: mine, k: 'men_u20', a: '2027-12-31', b: null }]);
+  await assert.rejects(recall(db, me, mine, id, { loanId: r.body['loanId'] }), code('loan_refused', 'too_soon', 'retry_on:2027-02-09'));
+  await assert.rejects(renewContract(db, me, mine, id, { contractId: deal.contractId, seasons: 4, wageCentsMonth: '10000000' }), (e: unknown) => e instanceof AppError);
+
+  await runTo(db, u, '2027-06-20');
+  await assert.rejects(dismissPlayer(db, me, mine, id, { contractId: deal.contractId, severanceCents: '99999999999' }), (e: unknown) => e instanceof AppError);
+  const l = (await x.call('GET', `/v1/clubs/${mine}/loans`, { token })).body['loans'][0];
+  assert.deepEqual([l.state, l.player.id, l.host.id], ['running', id, host.club.id]);
+  assert.ok(l.minutes > 0, 'jogou pelo clube que o recebeu');
+  await runTo(db, u, '2028-01-03');
+  const after = await spells(db, id), now = after[1].at(-1)!;
+  assert.ok(after[0].some((c) => c.c === mine && c.a === '2027-12-31'), 'o contrato com o dono recomeçou');
+  assert.ok(after[1].some((s) => s.c === mine && s.a === '2027-12-31') || now.c === mine, 'e o elenco também');
+  assert.equal((await db.query(`SELECT 1 FROM transfers.negotiation WHERE player_id = $1 AND opened_on BETWEEN '2027-01-11' AND '2027-12-30' AND state = 'completed'`, [id])).rowCount, 0);
+  assert.deepEqual(await balanceDrift(db), []);
+  assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
+});
+
+test('volta antecipada: só depois de um mês e com a janela aberta', async (t) => {
+  fakeEngine(t);
+  const x = await setup(t), { db, u, me, mine } = x, { deal, o } = x.offers[1]!, id = deal.player.id, host = o.clubs[0]!;
+  const { loanId } = await lend(db, me, mine, id, { contractId: deal.contractId, hostClubId: host.club.id, subsidyCents: host.subsidyCents });
+  await runTo(db, u, '2027-01-12');
+  await assert.rejects(lend(db, me, mine, id, { contractId: deal.contractId, hostClubId: host.club.id, subsidyCents: host.subsidyCents }), code('loan_refused', 'on_loan'));
+  // A primeira janela com o empréstimo já maduro.
+  const { rows: [w] } = await db.query<{ opens: string }>(`SELECT min(opens) opens FROM (SELECT opens FROM transfers.country_window WHERE universe_id = $1 UNION ALL SELECT opens FROM transfers.season_window WHERE universe_id = $1) w WHERE opens > '02-15'`, [u]);
+  const [m, day] = w!.opens.split('-');
+  await runTo(db, u, '2027-05-02');
+  await assert.rejects(recall(db, me, mine, id, { loanId }), code('window_closed'));
+  await runTo(db, u, `2027-${m}-${day}`);
+  await runTo(db, u, (await clubLoans(db, me, mine)).window!.opensOn);
+  const tomorrow = new Date(Date.parse((await clubLoans(db, me, mine)).currentDay) + 86_400_000).toISOString().slice(0, 10), back = await recall(db, me, mine, id, { loanId });
+  assert.deepEqual([back.recalled, back.replayed], [true, false]);
+  assert.equal((await recall(db, me, mine, id, { loanId })).replayed, true);
+  const [contracts, squads] = await spells(db, id);
+  assert.deepEqual([contracts.at(-2)!.b, contracts.at(-1)!.a, contracts.at(-1)!.c], [tomorrow, tomorrow, mine]);
+  assert.deepEqual([squads.at(-1)!.c, squads.at(-1)!.a, squads.at(-1)!.b], [mine, tomorrow, null]);
+  await assert.rejects(db.query('UPDATE transfers.loan SET recalled_on = NULL WHERE id = $1', [loanId]), /only be recalled, once/);
+  assert.equal(LOAN.stay, 30);
+});
+
+test('dia a dia do elenco: emprestado some da equipe do dono, sem deixar plano, papel ou braçadeira valendo, e volta sem adaptação', async (t) => {
+  fakeEngine(t);
+  const { db, u, me, mine, offers } = await setup(t), { deal, o } = offers[0]!, id = deal.player.id, host = o.clubs[0]!;
+  const home = (await db.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_u20'`, [mine])).rows[0]!.id;
+  await putAthleteTraining(db, me, home, id, { load: 'extra', focus: 'physical' });
+  await putRole(db, me, home, id, 'key');
+  await putCaptain(db, me, home, id);
+  await lend(db, me, mine, id, { contractId: deal.contractId, hostClubId: host.club.id, subsidyCents: host.subsidyCents });
+  await runTo(db, u, '2027-01-20');
+  const away = await squadLife(db, me, home);
+  assert.ok(away.players.length > 0 && !away.players.some((p) => p.playerId === id));
+  assert.ok(away.captain && !away.captain.chosen && away.captain.playerId !== id);
+  await assert.rejects(putRole(db, me, home, id, 'regular'), code('player_not_found'));
+  await assert.rejects(talkTo(db, me, home, id, 'praise'), code('player_not_found'));
+  await assert.rejects(putAthleteTraining(db, me, home, id, { load: 'rest', focus: null }), code('player_not_found'));
+  const there = (await db.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [host.club.id])).rows[0]!.id;
+  assert.ok(!(await athletePlansOn(db, there, '2027-01-20')).has(id), 'o plano do dono não vale no outro clube');
+  assert.equal((await settlingOn(db, [there], '2027-01-20')).size, 0, 'quem chega de outro clube não está subindo da base');
+});

@@ -1,0 +1,19 @@
+{
+  "readOn": "2026-12-30",
+  "note": "Quem ainda estava vivo em cada copa, pelos caminhos de europe-cups.ts. Confrontos já sorteados: vizinhos na lista, com o mandante primeiro.",
+  "cups": {
+    "FA Cup": { "fase3": [
+      "eng-brentford", "eng-hull-city", "eng-sunderland", "eng-middlesbrough", "eng-ipswich-town", "eng-bournemouth", "eng-nottingham-forest", "eng-liverpool", "eng-wrexham", "eng-watford", "eng-leeds-united", "eng-crystal-palace",
+      "eng-grimsby-town", "eng-reading", "eng-sheffield-united", "eng-lincoln-city", "eng-wolverhampton-wanderers", "eng-everton", "eng-preston-north-end", "eng-west-ham-united", "eng-aston-villa", "eng-bristol-city", "eng-luton-town", "eng-portsmouth",
+      "eng-southampton", "eng-millwall", "eng-leyton-orient", "eng-chesterfield", "eng-shrewsbury-town", "eng-birmingham-city", "eng-leicester-city", "eng-wigan-athletic", "eng-blackburn-rovers", "eng-newcastle-united", "eng-norwich-city", "eng-derby-county",
+      "eng-barnet", "eng-york-city", "eng-coventry-city", "eng-barrow", "eng-blackpool", "eng-queens-park-rangers", "eng-mansfield-town", "eng-tottenham-hotspur", "eng-exeter-city", "eng-manchester-city", "eng-newport-county", "eng-swansea-city",
+      "eng-bradford-city", "eng-arsenal", "eng-fulham", "eng-brighton-hove-albion", "eng-milton-keynes-dons", "eng-cardiff-city", "eng-charlton-athletic", "eng-rotherham-united", "eng-crewe-alexandra", "eng-notts-county", "eng-chelsea", "eng-manchester-united",
+      "eng-west-bromwich-albion", "eng-stoke-city", "eng-bolton-wanderers", "eng-burnley"] },
+    "EFL Cup": { "semifinal": ["eng-manchester-city", "eng-everton", "eng-crystal-palace", "eng-liverpool"] },
+    "Copa del Rey": { "oitavas": ["esp-rayo-majadahonda", "esp-atletico-madrid", "esp-europa", "esp-real-madrid", "esp-antequera", "esp-real-sociedad", "esp-sporting-gijon", "esp-barcelona", "esp-castellon", "esp-real-betis", "esp-valencia", "esp-alaves", "esp-athletic-bilbao", "esp-deportivo-a-coruna", "esp-tenerife", "esp-sevilla"] },
+    "Coppa Italia": { "oitavas_mandante": ["ita-roma", "ita-hellas-verona"], "quartas": ["ita-fiorentina", "ita-cremonese", "ita-inter-milan", "ita-bologna"], "oitavas": ["ita-ac-milan", "ita-monza", "ita-atalanta", "ita-udinese"], "quartas_visitante": ["ita-juventus"] },
+    "Coupe de France": {"fase32": ["fra-us-endoume", "fra-lyon", "fra-strasbourg", "fra-le-havre", "fra-nimes", "fra-montpellier", "fra-clermont", "fra-le-mans", "fra-les-genets-d-anglet", "fra-annecy", "fra-brest", "fra-rennes", "fra-lens", "fra-auxerre", "fra-lille", "fra-troyes", "fra-racing-besancon", "fra-saint-etienne", "fra-reims", "fra-versailles", "fra-concarneau", "fra-paris-saint-germain", "fra-co-les-ulis", "fra-lorient", "fra-chambly", "fra-monaco", "fra-saint-pryve-saint-hilaire", "fra-sochaux", "fra-bayonne", "fra-nice", "fra-es-thaon", "fra-marseille"]}, "DFB-Pokal": { "quartas": ["ger-fc-augsburg", "ger-bayern-munich", "ger-eintracht-frankfurt", "ger-sc-freiburg", "ger-darmstadt-98", "ger-rb-leipzig", "ger-holstein-kiel", "ger-vfb-stuttgart"] },
+    "Taça de Portugal": { "quartas": ["por-sporting-cp", "por-maritimo", "por-benfica", "por-porto", "por-mafra"], "oitavas": ["por-farense", "por-academica", "por-gil-vicente", "por-braga", "por-felgueiras", "por-estrela-da-amadora"] },
+    "KNVB Beker": { "oitavas": ["ned-az", "ned-utrecht", "ned-almere-city", "ned-willem-ii", "ned-heerenveen", "ned-n-e-c", "ned-rkav-volendam", "ned-fortuna-sittard", "ned-go-ahead-eagles", "ned-nac-breda", "ned-ajax", "ned-feyenoord", "ned-cambuur", "ned-purmersteijn", "ned-eindhoven", "ned-psv"] }
+  }
+}
