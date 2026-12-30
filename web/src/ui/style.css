@@ -229,6 +229,7 @@ th > .bar { display: block; margin-top: .25rem; }
 .books { columns: 19rem; column-gap: 1.25rem; } .books > * { break-inside: avoid; margin-bottom: 1.25rem; } .books > *:last-child { margin-bottom: 0; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; align-items: start; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem 1.5rem; }
+.about { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem 1.5rem; } .about .jersey { width: 7.5rem; height: 7.5rem; } @container page (max-width: 30rem) { .about .jersey { width: 5.5rem; height: 5.5rem; } .about .facts { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }
 .facts dt { color: var(--soft); font-size: .875rem; }
 .facts dd { font-size: 1.125rem; font-weight: 680; }
 .figure { display: grid; }

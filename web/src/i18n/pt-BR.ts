@@ -1265,6 +1265,7 @@ export const ptBR = {
   'history.seats': '{n} lugares',
   'history.source': 'Fonte: Wikipédia',
   'history.language': 'Texto disponível só em português.',
+  'history.nothing': "A história e os ídolos deste clube ainda não foram registrados.",
   'history.noText': 'A história deste clube ainda não foi escrita.',
   'history.idols': 'Ídolos',
   'history.noIdols': 'Nenhum ídolo registrado neste clube.',

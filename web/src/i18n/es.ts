@@ -1266,6 +1266,7 @@ export const es: Messages = {
   'history.seats': '{n} plazas',
   'history.source': 'Fuente: Wikipedia',
   'history.language': 'Texto disponible solo en portugués.',
+  'history.nothing': "La historia y los ídolos de este club aún no se han registrado.",
   'history.noText': 'La historia de este club aún no se ha escrito.',
   'history.idols': 'Ídolos',
   'history.noIdols': 'Ningún ídolo registrado en este club.',
