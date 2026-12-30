@@ -9,6 +9,7 @@ import { Actions } from '../src/match3d/actions.ts';
 import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
+import { hasLocks, Locks } from '../src/match3d/locks.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, TICKS, Track } from '../src/match3d/frames.ts';
 import { Motion } from '../src/match3d/motion.ts';
@@ -385,4 +386,16 @@ test('estádio pelas medidas: a lotação do desenho acompanha a capacidade, e c
   // Com pista, a primeira fileira fica mais longe do campo; estádio pela metade tem metade da gente.
   const far = layoutOf(pitch, { ...venue, plan: { ...none, track: true } }); assert.ok(far.opening.inner.x > pitch.length / 2 + 20 && far.lawn.x > pitch.length / 2 + 3 && far.lawn.z > pitch.width / 2 + 3);
   const half = seatsOf(land, 0.5).length / land.places; assert.ok(half > 0.42 && half < 0.58, `${half}`);
+});
+
+test('mechas: nascem no couro cabeludo, ficam perto da cabeça e são sempre as mesmas para o mesmo atleta', () => {
+  const asset = readPlayer(file('player.bin')), carver = new Sculptor(asset, readFaces(file('faces.bin')));
+  for (const name of ['short', 'quiff', 'curls', 'fringe'] as const) {
+    const look = { ...lookOf('p7'), cut: CUTS[name] }, tip = asset.position.slice(), root = asset.position.slice(); assert.ok(hasLocks(look), name);
+    carver.carve(look, tip, asset.normal.slice(), root);
+    const grown = () => { const l = new Locks(asset, layoutOf({ length: 105, width: 68 }, null).opening); l.grow(look, root, tip); return l; }, a = grown(), at = a.geometry.getAttribute('position').array, n = a.geometry.drawRange.count;
+    assert.ok(n > 5000 && n <= a.geometry.index!.count, `${name}: ${n}`); assert.deepEqual(at, grown().geometry.getAttribute('position').array);
+    for (let i = 0; i < at.length; i += 3) if (at[i + 1]) assert.ok(Math.hypot(at[i]!, at[i + 1]! - 1.692, at[i + 2]! - 0.028) < 0.23, `${name}: mecha longe da cabeça`);
+  }
+  assert.ok(!hasLocks({ ...lookOf('p7'), cut: CUTS.buzz }));
 });
